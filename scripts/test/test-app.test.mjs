@@ -170,12 +170,13 @@ test("test-app resolves the executables of each platform from its declared appli
     assert.equal(checks.env[`SOKSAK_BINARY_${app.toUpperCase()}`], application, app);
     assert.ok(plan.find((item) => item.name === "remaining processes").paths.includes(artifact), app);
   }
-  // On Linux the artifact is the executable that the build writes, and sok lies beside it.
+  // On Linux the artifact is the application folder <build>/<app>/soksak that the build writes, which holds the executable sok-<app>
+  // and sok (docs/spec/installation.md#application-forms).
   const linux = await e2ePlan({ root, configRoot, script: "test-app", platform: "linux", fixtures: ["probe"] });
-  assert.deepEqual(linux.find((item) => item.name === "start tauriv2").argv.slice(0, 3), ["/work/target/debug/sok-tauriv2", "--config-dir",
-    "/work/target/e2e/run/soksak-check-tauriv2"]);
-  assert.deepEqual(linux.find((item) => item.name === "registry mygo").argv.slice(0, 1), ["/work/target/debug/sok"]);
-  assert.ok(linux.find((item) => item.name === "remaining processes").paths.includes("/work/target/debug/sok-wailsv3"));
+  assert.deepEqual(linux.find((item) => item.name === "start tauriv2").argv.slice(0, 3), ["/work/target/debug/tauriv2/soksak/sok-tauriv2",
+    "--config-dir", "/work/target/e2e/run/soksak-check-tauriv2"]);
+  assert.deepEqual(linux.find((item) => item.name === "registry mygo").argv.slice(0, 1), ["/work/target/debug/mygo/soksak/sok"]);
+  assert.ok(linux.find((item) => item.name === "remaining processes").paths.includes("/work/target/debug/wailsv3/soksak"));
   // A platform without a declared application artifact fails before any step can start an application, with the named operation.
   await assert.rejects(() => e2ePlan({ root, configRoot, script: "test-app", platform: "win32" }),
     { name: "PlatformOperationNotImplemented", message: "applicationArtifact is not implemented on win32" });
@@ -192,7 +193,7 @@ test("--application runs one application, and the window checks cover that appli
   assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_TAURIV2"]);
   // The one application ends by the quit key, as the last application of a run does.
   assert.equal(plan.find((item) => item.name === "quit tauriv2").by, "key");
-  assert.deepEqual(plan.find((item) => item.name === "remaining processes").paths, ["/work/target/e2e/run", "/work/target/debug/sok-tauriv2"]);
+  assert.deepEqual(plan.find((item) => item.name === "remaining processes").paths, ["/work/target/e2e/run", "/work/target/debug/tauriv2/soksak"]);
   await assert.rejects(() => e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "linux", app: "browser" }),
     /^Error: --application browser is not one of wailsv3, tauriv2, mygo$/);
 });
