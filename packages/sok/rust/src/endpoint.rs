@@ -26,6 +26,22 @@ pub enum Failure {
     Other(String),
 }
 
+impl Failure {
+    /// The reason of a failure that refuses the request itself, or None: the answer that a requester receives for its own fault or
+    /// for a request that came early, which is no failure of the application (docs/spec/logging.md#entrances): params that the
+    /// method refuses (-32602), a name that nothing declares (1001), a declared name that no owner has registered yet (1002), and a
+    /// process of no surface (1014).
+    pub fn refusal_reason(&self) -> Option<&'static str> {
+        match self {
+            Failure::Endpoint { code: -32602, .. } => Some("invalid-params"),
+            Failure::Endpoint { code: 1001, .. } => Some("unknown-name"),
+            Failure::Endpoint { code: 1002, .. } => Some("not-registered"),
+            Failure::Endpoint { code: 1014, .. } => Some("process-of-no-surface"),
+            _ => None,
+        }
+    }
+}
+
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

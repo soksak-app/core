@@ -14,12 +14,21 @@ use crate::event_log::Level;
 use crate::event_record::emit_host;
 use crate::log_policy::Class;
 
-/// The reason of a failed request whose error is an answer that the method gives by design, or None: `agent.surface` refuses a
-/// process that belongs to no surface with 1014, which is how a caller learns that it runs outside every surface
-/// (docs/spec/sidecars.md#process-identity), so the refusal is no failure of the application.
+/// The reason of a failed request whose error refuses the request itself, or None. Such a refusal is the answer that the requester
+/// receives for its own fault or for a request that came early, and no failure of the application (docs/spec/logging.md#entrances):
+/// params that the method refuses (-32602), a name that nothing declares (1001), a declared name that no owner has registered yet
+/// (1002), and `agent.surface` for a process of no surface (1014), which is how a caller learns that it runs outside every surface
+/// (docs/spec/sidecars.md#process-identity). Every other error can come from a failure of the application or of its documents and
+/// keeps no reason.
 fn refusal_reason(method: &str, failure: &Failure) -> Option<&'static str> {
-    (method == "agent.surface" && failure.code == crate::endpoint::NO_SURFACE_OF)
-        .then_some("process-of-no-surface")
+    use crate::endpoint::{INVALID_PARAMS, NO_SURFACE_OF, NOT_REGISTERED, UNKNOWN_NAME};
+    match failure.code {
+        INVALID_PARAMS => Some("invalid-params"),
+        UNKNOWN_NAME => Some("unknown-name"),
+        NOT_REGISTERED => Some("not-registered"),
+        NO_SURFACE_OF if method == "agent.surface" => Some("process-of-no-surface"),
+        _ => None,
+    }
 }
 
 /// The params of a request, as received.
@@ -75,7 +84,7 @@ impl Call {
     }
 
     /// Stores the event with the result and the microseconds since the request began. A failed request is at the level
-    /// `warn`, and its error text is the code and the message that the client receives; a refusal that the method gives by design
+    /// `warn`, and its error text is the code and the message that the client receives; a refusal of the request itself
     /// (refusal_reason) is at the level `info` with its reason.
     pub(crate) fn record<T>(self, outcome: &Result<T, Failure>) {
         let reason = match outcome {

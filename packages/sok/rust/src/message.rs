@@ -320,7 +320,7 @@ fn write_report(
 /// The text of an error, for a message that wraps it.
 fn error_text(error: Error) -> String {
     match error {
-        Error::Failed(text) | Error::Usage(text) => text,
+        Error::Failed(text) | Error::Usage(text) | Error::Refused(text, _) => text,
     }
 }
 

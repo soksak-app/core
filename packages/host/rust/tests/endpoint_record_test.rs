@@ -176,6 +176,70 @@ fn the_refusal_of_a_process_of_no_surface_is_info_with_its_reason() {
     assert!(calls[1]["fields"].get("reason").is_none(), "{}", calls[1]);
 }
 
+// contract: endpoint.record.refusal-of-the-request-is-info
+#[test]
+fn a_refusal_of_the_request_itself_is_info_with_its_reason() {
+    let requests = [
+        (
+            json!({"window": "main", "name": "probe.state"}),
+            1002,
+            Some("not-registered"),
+        ),
+        (
+            json!({"window": "main", "name": "host.nosuch"}),
+            1001,
+            Some("unknown-name"),
+        ),
+        (json!({"window": "main"}), -32602, Some("invalid-params")),
+        // A window that does not exist, or the end of the document that owns a name, can be a failure of the application.
+        (
+            json!({"window": "absent", "name": "core.layout"}),
+            1003,
+            None,
+        ),
+    ];
+    let mut replies = Vec::new();
+    let calls = calls_of(
+        vec![refused_exchange(
+            "status.get",
+            json!({"name": "probe.state"}),
+            1002,
+            "status probe.state is not registered",
+        )],
+        |connection| {
+            for (id, (params, _, _)) in requests.iter().enumerate() {
+                replies.push(request(
+                    connection,
+                    id as u64 + 1,
+                    "status.get",
+                    params.clone(),
+                ));
+            }
+        },
+    );
+    assert_eq!(calls.len(), requests.len(), "{calls:?}");
+    for (i, (params, code, reason)) in requests.iter().enumerate() {
+        assert_eq!(
+            replies[i]["error"]["code"], *code,
+            "status.get {params}: {}",
+            replies[i]
+        );
+        let level = if reason.is_some() { "info" } else { "warn" };
+        assert_eq!(
+            calls[i]["level"], level,
+            "status.get {params}: {}",
+            calls[i]
+        );
+        assert_eq!(calls[i]["fields"]["ok"], false, "{}", calls[i]);
+        assert_eq!(
+            calls[i]["fields"].get("reason").and_then(Value::as_str),
+            *reason,
+            "status.get {params}: {}",
+            calls[i]
+        );
+    }
+}
+
 // contract: endpoint.record.arguments-are-cut-before-copying
 #[test]
 fn the_arguments_of_an_endpoint_event_are_cut_at_the_bound() {

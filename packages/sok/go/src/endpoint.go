@@ -35,6 +35,28 @@ type EndpointError struct {
 
 func (e *EndpointError) Error() string { return fmt.Sprintf("%s (%d)", e.Message, e.Code) }
 
+// RefusalReason is the reason of an error that refuses the request itself, or "": the answer that a requester receives for its own
+// fault or for a request that came early, which is no failure of the application (docs/spec/logging.md#entrances): params that the
+// method refuses (-32602), a name that nothing declares (1001), a declared name that no owner has registered yet (1002), and a
+// process of no surface (1014).
+func RefusalReason(err error) string {
+	var refused *EndpointError
+	if !errors.As(err, &refused) {
+		return ""
+	}
+	switch refused.Code {
+	case -32602:
+		return "invalid-params"
+	case 1001:
+		return "unknown-name"
+	case 1002:
+		return "not-registered"
+	case 1014:
+		return "process-of-no-surface"
+	}
+	return ""
+}
+
 // UnmarshalJSON reads an error member, which names its code and its message. A member without either is refused, so no empty
 // message or code stands for it.
 func (e *EndpointError) UnmarshalJSON(data []byte) error {

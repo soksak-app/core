@@ -92,7 +92,7 @@ fn target_config_dir(args: &[String], options: &Options) -> Result<std::path::Pa
         index += 1;
     }
     config_dir_of(&values, options).map_err(|error| match error {
-        Error::Usage(message) | Error::Failed(message) => message,
+        Error::Usage(message) | Error::Failed(message) | Error::Refused(message, _) => message,
     })
 }
 
@@ -180,6 +180,23 @@ struct Record {
     recorded: Mutex<bool>,
 }
 
+/// The reason of the error of the running command when the application refused the request itself (Failure::refusal_reason); the
+/// record of the command is then at the level info with that reason.
+static RUN_REFUSAL: Mutex<Option<&'static str>> = Mutex::new(None);
+
+/// Stores the refusal of the running command, or clears it with None.
+pub(crate) fn set_run_refusal(reason: Option<&'static str>) {
+    // default: the lock guards only the reason, and a panic of another thread must not stop the record of this command.
+    *RUN_REFUSAL.lock().unwrap_or_else(PoisonError::into_inner) = reason;
+}
+
+/// Takes the refusal of the running command and clears it.
+fn take_run_refusal() -> Option<&'static str> {
+    // default: the lock guards only the reason, and a panic of another thread must not stop the record of this command.
+    let mut reason = RUN_REFUSAL.lock().unwrap_or_else(PoisonError::into_inner);
+    reason.take()
+}
+
 impl Record {
     fn finish(&self, status: i32, error_text: &str) {
         // default: the lock guards only the flag that the command was stored, and a panic of another thread must not stop this record.
@@ -202,6 +219,12 @@ impl Record {
         let mut level = Level::Debug;
         if status != 0 {
             level = Level::Warn;
+            if status == 1
+                && let Some(reason) = take_run_refusal()
+            {
+                level = Level::Info;
+                fields["reason"] = json!(reason);
+            }
             let (error, error_cut) = cut_text(error_text, CALL_TEXT_BYTES);
             fields["error"] = json!(error);
             cut = cut || error_cut;

@@ -21341,6 +21341,58 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1904",
+    implementation: [
+      { file: "packages/sok/go/src/sok.go", symbol: "func untilOf(a arguments) (*untilValue, error) {" },
+      { file: "packages/sok/rust/src/sok.rs", symbol: "fn until_of(a: &Arguments, watch: bool) -> Result<Option<Value>, Error> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/sok_test.go", id: "TestAWatchWithUntilEndsAfterItPrintedTheValue" },
+      { file: "packages/sok/go/tests/sok_test.go", id: "TestUntilNeedsAWatchAndAJSONValue" },
+      { file: "packages/sok/rust/tests/sok_test.rs", id: "a_watch_with_until_ends_after_it_printed_the_value" },
+      { file: "packages/sok/rust/tests/sok_test.rs", id: "until_needs_a_watch_and_a_json_value" },
+    ],
+    expected: "sok status --watch --until JSON ends with status 0 after it printed a value equal to JSON, sending status.unwatch and closing the connection after its answer, in the Go and the Rust sok.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1903",
+    implementation: [{ file: "packages/plugin-api/view.js", symbol: "const unlistenedAnswer = (method, name, kind) => {" }],
+    tests: [{ file: "packages/plugin-api/test/view-document.test.mjs", id: "a view whose plugin listens for no exposure request answers each forwarded request" }],
+    expected: "A view whose plugin listens for no exposure request answers each forwarded request: status.unwatch with null and any other request with 1002, so the release of a watch of a reloaded view ends.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1902",
+    implementation: [
+      { file: "packages/host/go/src/endpoint.go", symbol: "if errors.Is(err, net.ErrClosed) {" },
+      { file: "packages/host/rust/src/endpoint.rs", symbol: "fn write_peer_frame<W: Write + ?Sized>(writer: &mut W, frame: &[u8]) -> Result<(), Unsent> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/endpoint_write_closed_test.go", id: "TestAWriteThatTheCloseOfTheConnectionEndsIsNoError" },
+      { file: "packages/host/rust/src/endpoint_write_closed_test.rs", id: "a_write_after_the_close_of_the_connection_is_its_end" },
+    ],
+    expected: "A frame whose write meets a connection that its reader closed at the end of the peer is recorded as not sent at info and is no error record, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1901",
+    implementation: [
+      { file: "packages/host/go/src/endpoint_record.go", symbol: "func refusalReason(method string, err error) string {" },
+      { file: "packages/host/rust/src/endpoint_record.rs", symbol: "fn refusal_reason(method: &str, failure: &Failure) -> Option<&'static str> {" },
+      { file: "packages/sok/go/src/endpoint.go", symbol: "func RefusalReason(err error) string {" },
+      { file: "packages/sok/rust/src/endpoint.rs", symbol: "pub fn refusal_reason(&self) -> Option<&'static str> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/endpoint_record_test.go", id: "TestARefusalOfTheRequestItselfIsInfoWithItsReason" },
+      { file: "packages/host/rust/tests/endpoint_record_test.rs", id: "a_refusal_of_the_request_itself_is_info_with_its_reason" },
+      { file: "packages/sok/go/tests/agent_window_test.go", id: "TestAReadRefusedForTheRequestItselfIsRecordedAtInfo" },
+      { file: "packages/sok/rust/tests/agent_window_test.rs", id: "a_read_refused_for_the_request_itself_is_recorded_at_info" },
+    ],
+    expected: "A request refused for the request itself (-32602, 1001, 1002, 1014) is recorded at info with its reason by the hosts and by sok; other failures stay at warn.",
+    levels: ["unit"],
+  },
+  {
     id: "F1899",
     implementation: [{ file: "packages/plugin-api/view.js", symbol: "const coreRequests = () => {};" }],
     tests: [

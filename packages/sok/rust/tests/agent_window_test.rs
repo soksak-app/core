@@ -691,6 +691,35 @@ fn each_status_read_is_recorded() {
     );
 }
 
+// contract: cli.record.refusal-of-the-request-is-info
+#[test]
+fn a_read_refused_for_the_request_itself_is_recorded_at_info() {
+    let player = play_case("sok-status-not-registered");
+    let dir = player.dir();
+    policy::store_every_level(Path::new(&dir));
+    let (code, _, stderr) = run_with(
+        true,
+        &["status", "fixture.value", "--window", "main"],
+        Some(&dir),
+    );
+    assert_eq!(
+        (code, stderr.as_str()),
+        (1, "sok: status fixture.value is not registered (1002)\n")
+    );
+    let recorded = events(Path::new(&dir));
+    for name in ["sok.status.read", "sok.command"] {
+        let found = named(&recorded, name);
+        assert_eq!(found.len(), 1, "{name}: {recorded:?}");
+        assert!(
+            found[0]["level"] == "info"
+                && found[0]["fields"]["reason"] == "not-registered"
+                && found[0]["fields"]["ok"] == false,
+            "{name} is {}, want info with the reason not-registered",
+            found[0]
+        );
+    }
+}
+
 // contract: cli.status.read-recorded
 #[test]
 fn a_watch_records_its_status_read() {

@@ -11,6 +11,10 @@
 - F1898: Registry가 설정되지 않았으면 Go와 Rust host의 `appUpdateState`는 `plugins/registry.json`에서 실패하지 않고 `{version, available: null}`로 답하며 info record `application update: no registry is configured`를 남긴다.
 - F1899: agent-gui의 service처럼 plugin이 exposure 항목을 하나도 등록하지 않은 view가 창 snapshot에 빈 부분으로 답한다. 그래서 `exposure.snapshot`과 `sok describe`가 끝없이 기다리지 않고 끝난다.
 - F1922: `sok capture [window] --covered`는 가려진 창의 image region을 still 하나를 위해 그린다: 가려진 채 그리기를 켜고, 보이는 각 region이 frame을 present할 때까지 `host.window` watch로 기다린 뒤 still을 쓰고, 실패해도 그리기를 끈다. window check가 terminal 같은 region을 가렸다가 다시 그릴 때 현재 화면을 전체 크기로 그리는지 확인한다. spec은 가려진 terminal이 session과 화면을 유지한다는 것과 가려진 창이 그리지 않는 이유를 밝힌다.
+- F1901: 요청 자체의 잘못으로 거절된 요청(-32602, 1001, 1002, `agent.surface`의 1014)은 Go와 Rust host와 `sok`이 `reason`과 함께 info로 기록한다. 다른 실패는 warn으로 남는다.
+- F1902: Go host의 쓰기가 연결의 닫힘을 만나면 연결을 끝내고 error 기록 대신 `<name> not sent`를 info로 기록한다.
+- F1903: plugin이 exposure 요청을 듣지 않는 view는 `status.unwatch`에 null로, 다른 전달된 요청에 1002로 답한다. 그래서 reload된 view의 watch 해제가 끝난다.
+- F1904: `sok status NAME --watch --until JSON`은 JSON과 같은 값을 출력한 뒤 `status.unwatch`를 보내고 상태 0으로 끝난다.
 - F1892: view surface, 곧 탭의 본문이나 sidebar의 section에 대한 press가 workbench 위의 바깥 press처럼 `core.picker.close`로 mygo workbench의 열린 picker를 닫는다. view는 여전히 그 press를 받는다.
 - F1895: 세션 재시작 hook은 tab을 가진 애플리케이션의 `sok`을 실행한다. 명령은 `[ -n "$SOKSAK_CONFIG_DIR" ] || exit 0; [ -x "$SOKSAK_CONFIG_DIR/sok" ] || exec sok role identity --soksak-hook; exec "$SOKSAK_CONFIG_DIR/sok" role identity --soksak-hook`이고 경로를 담지 않으며, Go host와 Rust host는 시작할 때마다 설정 폴더의 `sok`을 자기 번들의 `sok`으로 링크한다. 이전 `sok setup install hook`이 쓴, `sok`의 경로를 가리키는 hook 항목은 `differs`로 보고되고 다음 설치가 바꾸므로, 옮겨지거나 지워진 번들 때문에 모든 session이 `SessionStart:startup hook failed`로 실패하지 않는다. MCP 등록은 등록한 `sok`의 경로를 유지한다.
 - F1871-6: view 가 `runtime.files.watch(paths, listener, {recursive})` 로 file 을 감시한다. Go host 와 Rust host 가 system 이 모든 경로를 잡은 뒤 `{watch}` 를 답하고, 경로 없는 `files.changed {watch}` 를 보내며, view 문서의 끝, surface 의 닫힘, 창의 끝에서 그 문서의 감시를 끝낸다. macOS 에서만 돌렸다.

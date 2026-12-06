@@ -69,6 +69,8 @@ Endpoint connection이 열려 있는 동안 host는 platform의 connection activ
 
 HTTP 요청 줄은 최대 길이보다 큰 길이 접두 또는 올바르지 않은 JSON으로 읽히므로, 호스트는 메서드를 실행하기 전에 연결을 종료한다.
 
+client는 status를 watch하는 연결도 닫아서 연결을 끝내고, 닫힘은 그 watch를 해제한다. 호스트는 상대의 끝을 읽고 연결을 닫으며, 같은 때 쓰는 frame, 예를 들어 watch의 `status.changed`는 닫힌 연결을 만난다. 그 frame은 연결이 끝나서 보내지지 않은 것이고, 호스트는 관찰 `<name> not sent: <reason>`을 저장하며 error 기록을 남기지 않는다. 다른 이유로 실패한 쓰기만 장소 `endpoint connection write`의 error 기록이다.
+
 ## 응답과 종료
 
 요청마다 응답 문맥이 하나 있다. 그 완료 결과는 네 가지 중 하나다. 응답을 썼거나, 응답이 없는 notification 이었거나, 쓰기에 실패했거나, 답을 포기했다. 쓰기 실패는 응답을 쓴 것이 아니다. 문맥은 응답의 쓰기와 flush 시도가 끝나고 연결 writer 잠금이 풀린 뒤 한 번 완료된다. 완료 뒤에 등록한 작업은 같은 결과로 바로 실행된다. 문맥의 복사본을 버려도 문맥은 완료되지 않는다.
@@ -89,7 +91,7 @@ HTTP 요청 줄은 최대 길이보다 큰 길이 접두 또는 올바르지 않
 
 ## 기록
 
-host는 선언된 메서드를 부른 client의 모든 요청을 성능 trace가 켜져 있는지와 상관없이 event `host.endpoint.call`로 저장한다. 메서드, 받은 그대로의 params(1024바이트로 자름), 결과, 마이크로초를 담는다([logging](logging.ko.md#입구)). 실패한 요청은 level `warn`이다. 다만 메서드가 설계대로 답한 실패는 level `info`이고 필드 `reason`을 가진다(`agent.surface`의 1014 거부는 `reason` `process-of-no-surface`). 연결을 닫게 하는 frame(한도를 넘은 frame, 잘못된 JSON, JSON-RPC 2.0 요청이 아닌 값, 선언되지 않은 메서드)은 메서드의 요청이 아니므로 host는 닫는 이유를 `endpoint` 자리의 record로 저장한다.
+host는 선언된 메서드를 부른 client의 모든 요청을 성능 trace가 켜져 있는지와 상관없이 event `host.endpoint.call`로 저장한다. 메서드, 받은 그대로의 params(1024바이트로 자름), 결과, 마이크로초를 담는다([logging](logging.ko.md#입구)). 실패한 요청은 level `warn`이다. 다만 요청 자체의 거절은 level `info`이고 필드 `reason`을 가진다([logging](logging.ko.md#입구)). 연결을 닫게 하는 frame(한도를 넘은 frame, 잘못된 JSON, JSON-RPC 2.0 요청이 아닌 값, 선언되지 않은 메서드)은 메서드의 요청이 아니므로 host는 닫는 이유를 `endpoint` 자리의 record로 저장한다.
 
 연결의 끝은 `subscriptions`(해제가 성공한 그 연결의 subscription 수)와 `failed`(해제가 실패한 수)를 가진 event `host.endpoint.end`다. 실패한 해제 각각은 place `endpoint release`의 오류 record이기도 하다. host는 그 subscription 각각의 해제가 결과를 얻은 뒤, 곧 마지막 watch의 해제가 page에 보내는 `status.unwatch`까지 포함해 결과를 얻은 뒤 이를 저장하므로, 기록을 읽는 쪽은 그 연결이 더 보내는 것이 없음을 안다([logging](logging.md#entrances)). `status.unwatch`를 보내는 해제는 page 요청이며 시간 한도가 없다. page의 답, page의 끝 또는 reload가 그것을 끝내고, event는 그 끝 뒤에만 저장된다. event writer는 queue bound에서 이 event를 거부할 수 있으므로(`log.dropped`), endpoint는 같은 시점에 끝난 연결도 세고 각 변화를 알린다(Go `Endpoint.Ended`, Rust `Endpoint::await_ended`). 연결의 끝을 기다리는 check는 그 count를 읽으며, 어떤 bound도 그것을 버리지 않는다.
 

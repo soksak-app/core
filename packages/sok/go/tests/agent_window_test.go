@@ -140,6 +140,52 @@ func TestWatchRecordsItsStatusRead(t *testing.T) {
 	}
 }
 
+// storedLevels are the level and the fields of each event of the name in every event file of the configuration directory.
+func storedLevels(t *testing.T, config, name string) []map[string]any {
+	t.Helper()
+	events := []map[string]any{}
+	for _, file := range eventFiles(t, config) {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(strings.TrimSpace(string(content)), "\n") {
+			var event struct {
+				Event  string         `json:"event"`
+				Level  string         `json:"level"`
+				Fields map[string]any `json:"fields"`
+			}
+			if err := json.Unmarshal([]byte(line), &event); err != nil {
+				t.Fatalf("%s: %v", file, err)
+			}
+			if event.Event == name {
+				events = append(events, map[string]any{"level": event.Level, "fields": event.Fields})
+			}
+		}
+	}
+	return events
+}
+
+// contract: cli.record.refusal-of-the-request-is-info
+func TestAReadRefusedForTheRequestItselfIsRecordedAtInfo(t *testing.T) {
+	player := playCase(t, "sok-status-not-registered")
+	support.StoreEveryLevel(t, player.configDir)
+	code, _, stderr := loggedRun(player.configDir, sok.Run, "status", "fixture.value", "--window", "main")
+	if code != 1 || stderr != "sok: status fixture.value is not registered (1002)\n" {
+		t.Fatalf("code %d stderr %q", code, stderr)
+	}
+	for _, name := range []string{"sok.status.read", "sok.command"} {
+		events := storedLevels(t, player.configDir, name)
+		if len(events) != 1 {
+			t.Fatalf("%s events %v, want one", name, events)
+		}
+		fields := events[0]["fields"].(map[string]any)
+		if events[0]["level"] != "info" || fields["reason"] != "not-registered" || fields["ok"] != false {
+			t.Fatalf("%s is %v, want info with the reason not-registered", name, events[0])
+		}
+	}
+}
+
 // contract: cli.window.surface-in-no-window-fails
 func TestASurfaceInNoWindowFails(t *testing.T) {
 	player := playCase(t, "sok-surface-in-no-window")

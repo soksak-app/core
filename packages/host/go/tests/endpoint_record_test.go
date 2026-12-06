@@ -116,6 +116,44 @@ func TestTheRefusalOfAProcessOfNoSurfaceIsInfoWithItsReason(t *testing.T) {
 	}
 }
 
+// contract: endpoint.record.refusal-of-the-request-is-info
+func TestARefusalOfTheRequestItselfIsInfoWithItsReason(t *testing.T) {
+	log := support.UseEventLog(t)
+	unregistered := pageExchange("status.get", `{"name":"probe.state"}`, `null`)
+	unregistered.reply = casePageReply{Error: &host.RPCError{Code: 1002, Message: "status probe.state is not registered"}}
+	_, address, _, _ := servePage(t, unregistered)
+	conn := dial(t, address)
+	requests := []struct {
+		params map[string]any
+		code   int
+		reason string
+		level  string
+	}{
+		{map[string]any{"window": "main", "name": "probe.state"}, 1002, "not-registered", "info"},
+		{map[string]any{"window": "main", "name": "host.nosuch"}, 1001, "unknown-name", "info"},
+		{map[string]any{"window": "main"}, -32602, "invalid-params", "info"},
+		// A window that does not exist, or the end of the document that owns a name, can be a failure of the application.
+		{map[string]any{"window": "absent", "name": "core.layout"}, 1003, "", "warn"},
+	}
+	for i, request := range requests {
+		reply := call(t, conn, i+1, "status.get", request.params)
+		if reply.Error == nil || reply.Error.Code != request.code {
+			t.Fatalf("status.get %v answered %+v, want the error %d", request.params, reply, request.code)
+		}
+	}
+	calls := endpointCalls(t, log)
+	if len(calls) != len(requests) {
+		t.Fatalf("%d events host.endpoint.call, want %d: %v", len(calls), len(requests), calls)
+	}
+	for i, request := range requests {
+		fields := calls[i]["fields"].(map[string]any)
+		reason, has := fields["reason"]
+		if calls[i]["level"] != request.level || fields["ok"] != false || (request.reason == "" && has) || (request.reason != "" && reason != request.reason) {
+			t.Fatalf("the refusal %d of status.get %v is %v, want %s with the reason %q", request.code, request.params, calls[i], request.level, request.reason)
+		}
+	}
+}
+
 // contract: endpoint.record.arguments-are-cut-before-copying
 func TestTheArgumentsOfAnEndpointEventAreCutAtTheBound(t *testing.T) {
 	log := support.UseEventLog(t)

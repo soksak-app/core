@@ -71,7 +71,8 @@ commands:
   describe [window] [--surface S] [--full] [--after KEY] [--limit N]
                             prints the description of the window in pages; --after takes the next key of a page
                             web pages: When a plugin of the window opens web addresses, such as browser, every web page that you open, test, play or check, a local server too, goes into a tab of that plugin first: open it with core.layout.open {card, plugin, params?}, go to the address with its navigate command, such as browser.navigate {url}, and read and act through its declared commands, statuses and elements. Use an outside browser, a headless browser or a browser automation library only when no such plugin is installed or the person asks for one, and state which case applies.
-  status NAME [window] [--surface S] [--watch]
+  status NAME [window] [--surface S] [--watch [--until JSON]]
+                            --until ends the watch with status 0 after it printed a value equal to JSON
   element rect|click|input|dispatch NAME [window] [--surface S] [--index N] [--value V] [--event JSON]
   input pointer [window] [--pointer NAME] --x X --y Y --phase move|down|drag|up|scroll [--button left|right] [--delta-x N] [--delta-y N] [--clicks N] [--activate]
   input gesture [window] [--pointer NAME] [--button left|right] [--clicks N] --points X,Y[;X,Y]...
@@ -121,11 +122,16 @@ common options:
 enum Error {
     Usage(String),
     Failed(String),
+    /// A request that the application refused for the request itself, with the reason of the refusal (Failure::refusal_reason).
+    Refused(String, &'static str),
 }
 
 impl From<Failure> for Error {
     fn from(failure: Failure) -> Self {
-        Error::Failed(failure.to_string())
+        match failure.refusal_reason() {
+            Some(reason) => Error::Refused(failure.to_string(), reason),
+            None => Error::Failed(failure.to_string()),
+        }
     }
 }
 
@@ -329,7 +335,8 @@ fn compact(fields: Vec<(&str, Option<Value>)>) -> Map<String, Value> {
 /// `method` with its params, on one connection.
 pub(crate) enum Mode {
     Once,
-    Watch,
+    /// A watch, and the value of --until after whose print it ends.
+    Watch(Option<Value>),
     Gesture(Vec<Map<String, Value>>),
     /// `capture --covered` of the window (diagnostics.rs), which runs its own requests on the connection.
     #[cfg(feature = "diagnostics")]
@@ -388,6 +395,7 @@ fn plan(
         "status" => {
             let name = a.positional(1, "NAME")?;
             let watch = a.flag("watch");
+            let until = until_of(a, watch)?;
             let window = window()?;
             Ok(Request {
                 method: if watch { "status.watch" } else { "status.get" },
@@ -396,7 +404,11 @@ fn plan(
                     ("name", text(name)),
                     ("surface", a.optional("surface")),
                 ])),
-                mode: if watch { Mode::Watch } else { Mode::Once },
+                mode: if watch {
+                    Mode::Watch(until)
+                } else {
+                    Mode::Once
+                },
                 field: None,
             })
         }
@@ -795,6 +807,11 @@ fn record_status_read(
     let mut level = crate::event_log::Level::Debug;
     if let Err(failure) = sent {
         level = crate::event_log::Level::Warn;
+        // A read that the application refused for the request itself is the answer to the requester, at info with its reason.
+        if let Some(reason) = failure.refusal_reason() {
+            level = crate::event_log::Level::Info;
+            fields["reason"] = serde_json::json!(reason);
+        }
         let (text, cut) =
             crate::event_bounds::cut_text(&failure.to_string(), crate::logged::CALL_TEXT_BYTES);
         fields["error"] = serde_json::json!(text);
@@ -808,6 +825,7 @@ fn record_status_read(
 fn watch(
     client: &mut Client,
     params: Map<String, Value>,
+    until: Option<Value>,
     stdout: &mut dyn Write,
 ) -> Result<(), Error> {
     let stopped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -833,11 +851,23 @@ fn watch(
     let window = params.get("window").cloned();
     let name = params.get("name").cloned();
     let out = std::cell::RefCell::new(stdout);
+    // reached is true once the watch printed the value of --until; the notifications that arrive after it are not printed.
+    let reached = std::cell::Cell::new(false);
+    // listening is true while the watch reads with listen, which only an error of notify ends; a request reads to its own answer.
+    let listening = std::cell::Cell::new(false);
     let print = |raw: &str| -> Result<(), String> {
+        if reached.get() {
+            return Ok(());
+        }
         let line = compact_line(raw)?;
         out.borrow_mut()
             .write_all(line.as_bytes())
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.to_string())?;
+        if let Some(until) = &until {
+            let value: Value = serde_json::from_str(raw).map_err(|error| error.to_string())?;
+            reached.set(json_equal(&value, until));
+        }
+        Ok(())
     };
     let mut notify = |method: &str, raw: &RawValue| -> Result<(), String> {
         if method != "status.changed" && method != "status.ended" {
@@ -865,7 +895,11 @@ fn watch(
             };
             return Err(format!("status {shown} ended: {reason}"));
         }
-        print(&notice["value"].to_string())
+        print(&notice["value"].to_string())?;
+        if reached.get() && listening.get() {
+            return Err(UNTIL_REACHED.into());
+        }
+        Ok(())
     };
     if let Err(failure) = client.request(
         "status.watch",
@@ -894,8 +928,54 @@ fn watch(
     if let Err(error) = print(&value) {
         return finish(Error::Failed(error));
     }
-    let reason = client.listen(&mut notify);
-    finish(Error::Failed(reason))
+    // A change that arrived before the answer of status.get was printed first, and it can be the value of --until too.
+    if !reached.get() {
+        listening.set(true);
+        let reason = client.listen(&mut notify);
+        if reason != UNTIL_REACHED {
+            return finish(Error::Failed(reason));
+        }
+    }
+    // The watch printed the value of --until: the status.unwatch tells the application that the watch ended, and the connection
+    // closes after its answer (docs/spec/cli.md).
+    if let Err(failure) = client.request("status.unwatch", Some(Value::Object(params)), &mut notify)
+    {
+        return finish(failure.into());
+    }
+    client.closer()?().map_err(Error::Failed)
+}
+
+/// The reason with which notify ends the reading of a watch that printed the value of --until.
+const UNTIL_REACHED: &str = "the watch printed the value of --until";
+
+/// Reads --until of a status command, which needs --watch and a JSON value.
+fn until_of(a: &Arguments, watch: bool) -> Result<Option<Value>, Error> {
+    let Some(text) = a.values.get("until") else {
+        return Ok(None);
+    };
+    if !watch {
+        return Err(Error::Usage("--until needs --watch".into()));
+    }
+    serde_json::from_str(text)
+        .map(Some)
+        .map_err(|error| Error::Usage(format!("--until must be a JSON value: {error}")))
+}
+
+/// Tells whether two JSON values are equal: objects by their members, whatever their order, and numbers by their value, as the
+/// Go sok compares them.
+fn json_equal(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| json_equal(x, y))
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len()
+                && x.iter()
+                    .all(|(key, x)| y.get(key).is_some_and(|y| json_equal(x, y)))
+        }
+        _ => a == b,
+    }
 }
 
 /// The application and the operating system that this command line belongs to.
@@ -938,6 +1018,11 @@ fn run_with_process_wait(
         Ok(()) => return 0,
         Err(Error::Usage(message)) => (writeln!(stderr, "sok: {message}\n{USAGE}"), 2),
         Err(Error::Failed(message)) => (writeln!(stderr, "sok: {message}"), 1),
+        Err(Error::Refused(message, reason)) => {
+            // The record of the command is at info with the reason (logged.rs).
+            crate::logged::set_run_refusal(Some(reason));
+            (writeln!(stderr, "sok: {message}"), 1)
+        }
     };
     match written {
         Ok(()) => status,
@@ -1122,8 +1207,13 @@ mod process_wait_tests;
 fn send(client: &mut Client, request: Request, stdout: &mut dyn Write) -> Result<(), Error> {
     match request.mode {
         Mode::Once => {}
-        Mode::Watch => {
-            return watch(client, request.params.expect("status has params"), stdout);
+        Mode::Watch(until) => {
+            return watch(
+                client,
+                request.params.expect("status has params"),
+                until,
+                stdout,
+            );
         }
         #[cfg(feature = "diagnostics")]
         Mode::Covered(_) => {

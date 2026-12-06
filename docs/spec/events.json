@@ -395,6 +395,7 @@
       "class": "call",
       "level": [
         "debug",
+        "info",
         "warn"
       ],
       "fields": {
@@ -419,6 +420,15 @@
           "error": {
             "type": "string"
           },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "invalid-params",
+              "unknown-name",
+              "not-registered",
+              "process-of-no-surface"
+            ]
+          },
           "truncated": {
             "type": "boolean"
           }
@@ -431,13 +441,14 @@
           "status"
         ]
       },
-      "description": "One run of the command line tool: the command word, the arguments and the error text cut to 1024 bytes (`truncated` is true when either was cut), the microseconds, the exit status, and the first line of its standard error for a status other than 0."
+      "description": "One run of the command line tool: the command word, the arguments and the error text cut to 1024 bytes (`truncated` is true when either was cut), the microseconds, the exit status, and the first line of its standard error for a status other than 0. A command that the application refused for the request itself is at info with `reason`, as `host.endpoint.call` (docs/spec/logging.md#entrances)."
     },
     "sok.status.read": {
       "layer": "sok",
       "class": "call",
       "level": [
         "debug",
+        "info",
         "warn"
       ],
       "fields": {
@@ -465,6 +476,15 @@
           "error": {
             "type": "string"
           },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "invalid-params",
+              "unknown-name",
+              "not-registered",
+              "process-of-no-surface"
+            ]
+          },
           "truncated": {
             "type": "boolean"
           }
@@ -477,7 +497,7 @@
           "ok"
         ]
       },
-      "description": "One status read that the command line tool sends with status.get: the window, the status name, the surface that the command named (null when it named none), the microseconds, and for a failed read the error text cut to 1024 bytes (`truncated` is true when it was cut)."
+      "description": "One status read that the command line tool sends with status.get: the window, the status name, the surface that the command named (null when it named none), the microseconds, and for a failed read the error text cut to 1024 bytes (`truncated` is true when it was cut). A read that the application refused for the request itself is at info with `reason`, as `host.endpoint.call` (docs/spec/logging.md#entrances)."
     },
     "sok.exec": {
       "layer": "sok",
@@ -3158,7 +3178,13 @@
             "type": "string"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "invalid-params",
+              "unknown-name",
+              "not-registered",
+              "process-of-no-surface"
+            ]
           }
         },
         "required": [
@@ -3169,7 +3195,7 @@
           "truncated"
         ]
       },
-      "description": "A method that a client of the endpoint called; `args` is the params as received (`null` when absent) cut to 1024 bytes, `error` is the code and the message that the client received. A failed request is at warn, except a refusal that the method gives by design, which is at info with `reason`: process-of-no-surface for the refusal 1014 of agent.surface, which tells a process that it belongs to no surface (docs/spec/sidecars.md#process-identity)."
+      "description": "A method that a client of the endpoint called; `args` is the params as received (`null` when absent) cut to 1024 bytes, `error` is the code and the message that the client received. A failed request is at warn, except a refusal of the request itself, the answer to a fault or an early request of the requester, which is at info with `reason`: invalid-params (-32602), unknown-name (1001), not-registered (1002), or process-of-no-surface for the refusal 1014 of agent.surface (docs/spec/logging.md#entrances)."
     },
     "host.endpoint.end": {
       "layer": "host",

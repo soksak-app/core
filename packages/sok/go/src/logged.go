@@ -112,6 +112,10 @@ func (f *firstLine) Write(data []byte) (int, error) {
 // command.
 var runLog atomic.Pointer[EventLog]
 
+// runRefusal is the reason of the error of the running command when the application refused the request itself (RefusalReason), or
+// ""; the record of the command is then at the level info with that reason.
+var runRefusal atomic.Value
+
 // interruptRecorder stores the command with the status and the error text of a run that a termination signal ends, flushes the
 // event file and closes it; Logged installs it for the run.
 var interruptRecorder atomic.Pointer[func(status int, errorText string)]
@@ -161,6 +165,7 @@ func Logged(args []string, stdout, stderr io.Writer, options Options, command Co
 	}
 	runLog.Store(log)
 	defer runLog.Store(nil)
+	runRefusal.Store("")
 	captured := &firstLine{stream: stderr}
 	var recorded sync.Once
 	// finish stores the command with its result once, whichever entrance ends the run.
@@ -171,6 +176,11 @@ func Logged(args []string, stdout, stderr io.Writer, options Options, command Co
 			level := LevelDebug
 			if status != 0 {
 				level = LevelWarn
+				// default: the run stores the empty reason at its start, so a command that refused nothing has none.
+				if reason, _ := runRefusal.Load().(string); reason != "" && status == 1 {
+					level = LevelInfo
+					fields["reason"] = reason
+				}
 				var errorCut bool
 				fields["error"], errorCut = CutText(errorText, callTextBytes)
 				cut = cut || errorCut

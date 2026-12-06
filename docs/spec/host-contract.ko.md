@@ -259,6 +259,9 @@ fn invalid_json_closes_connection() {
 | `endpoint.record.call-is-an-event` | endpoint client의 모든 요청(구독 변경도)은 성능 trace가 꺼져 있을 때도 layer `host`, level `debug`이고 `name`, `args`(받은 그대로의 params, 없으면 `null`), `micros`, `ok: true`, `truncated: false`를 가진 event `host.endpoint.call`이다. | all |
 | `endpoint.record.failure-names-the-error` | 설계된 거부를 뺀 실패한 요청은 level `warn`이고 `ok: false`와 client가 받는 코드와 메시지인 `error` `<code>: <message>`를 가진 event `host.endpoint.call`이다. | all |
 | `endpoint.record.designed-refusal-is-info` | 어느 surface의 process도 아닌 process에 대한 `agent.surface`의 1014 거부는 level `info`이고 `ok: false`, 그 `error`, `reason` `process-of-no-surface`를 가진 event `host.endpoint.call`이다. | all |
+| `endpoint.record.refusal-of-the-request-is-info` | -32602, 1001, 1002로 거절된 요청은 level `info`이고 `reason` `invalid-params`, `unknown-name`, `not-registered`를 가진 event `host.endpoint.call`이다. 없는 창처럼 1003으로 실패한 요청은 `reason` 없이 `warn`으로 남는다. | all |
+| `endpoint.connection.write-after-its-close-is-its-end` | 상대의 끝에서 reader가 닫은 연결을 만난 frame의 쓰기는 보내지지 않은 것이다. host는 `info`로 `<name> not sent: <reason>`를 저장하고 error 기록을 남기지 않는다. | all |
+| `cli.record.refusal-of-the-request-is-info` | 애플리케이션이 1002로 거절한 `sok status` 읽기는 오류와 함께 1로 끝나고, 그 기록 `sok.status.read`와 `sok.command`는 `reason` `not-registered`와 함께 `info`다. | all |
 | `endpoint.record.end-is-an-event` | endpoint 연결의 끝은 layer `host`, level `debug`의 event `host.endpoint.end`이며, `subscriptions`는 해제가 성공한 subscription 수이고 `failed`는 해제가 실패한 수다. 해제된 마지막 watch 각각의 `status.unwatch`에 page가 답한 뒤 저장된다. | all |
 | `endpoint.record.failed-release-is-counted` | page가 거부한 해제는 `host.endpoint.end`의 `failed`에 세어지고, topic, window, 오류 text를 가진 place `endpoint release`의 error record다. | all |
 | `endpoint.record.unanswered-request-is-an-error` | endpoint가 window에 보낸 request가 10초 뒤에도 결과가 없으면, request가 계속 기다리는 동안 `<method> on <window> is in progress after 10s`를 가진 place `endpoint window request`의 error record가 된다. | all |
@@ -1245,6 +1248,7 @@ fn invalid_json_closes_connection() {
 | `cli.diagnostics.capture-covered-draws-until-the-still` | 진단 build의 sok은 `capture --covered`를 `status.get host.window`, `draw`가 true인 `diagnostics.window.draw-covered`, 보이는 각 image region이 그리기 상태가 되어 전에 가졌던 것과 다른 frame을 present하면 끝나는 `host.window` watch, `status.unwatch`, `diagnostics.capture.still`, `draw`가 false인 `diagnostics.window.draw-covered`로 실행하고, 첫 draw-covered 뒤의 단계가 실패해도 마지막 것을 보낸다. | all |
 | `cli.diagnostics.capture-only-in-diagnostic-builds` | 진단 build의 sok은 `capture`를 고른 창과 함께 `diagnostics.capture.still`로 보내고, 다른 build는 `capture`를 사용법 오류 `capture needs a diagnostic build of sok`로 거부하며 진단 method를 담지 않는다. | all |
 | `cli.status.watch-prints-value-and-changes` | `status --watch`는 현재 값과 그 뒤 같은 status의 각 변경을 compact JSON 한 줄씩 출력하고, 다른 status의 변경은 무시한다. | all |
+| `cli.status.watch-until-ends-at-the-value` | `status --watch --until <json>`은 `<json>`과 같은 값까지 값을 출력하고, `status.unwatch`를 보내며, 그 답 뒤에 연결을 닫고 0으로 끝난다. `--watch` 없는 `--until`이나 JSON이 아닌 값은 2로 끝난다. | all |
 | `cli.status.signal-ends-a-watch-that-waits-in-a-write` | `sok`이 받은 SIGINT나 SIGTERM은 아무도 읽지 않는 표준 출력의 write에서 command가 기다리는 동안에도 `sok status --watch`를 끝내고, command는 exit 0으로 끝난다([command](cli.ko.md)). | all |
 | `cli.config-dir.default-uses-application-identifier` | `--config-dir`이 없으면 명령은 `<사용자 설정 폴더>/<application identifier>`를 쓴다. | all |
 | `debug.files.lists-the-logs-folder` | 디버그 파일은 `<config-dir>/logs/` 아래 모든 파일이고, 설정 폴더에 대한 상대 경로, 크기, 수정 시각을 담아 경로 순으로 나열된다. | all |
