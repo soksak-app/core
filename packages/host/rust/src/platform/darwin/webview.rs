@@ -30,7 +30,7 @@ unsafe extern "C" {
     fn main_view_retain(view: *mut c_void);
     fn main_view_release(view: *mut c_void);
     fn webviewSetFrame(view: *mut c_void, x: f64, y: f64, width: f64, height: f64);
-    fn sp_surface_set_window_overlays(main: *mut c_void, rects: *const f64, count: usize);
+    fn sp_surface_set_window_overlays(window: *mut c_void, rects: *const f64, count: usize);
 }
 
 /// Creates a surface in the window composition of the window.
@@ -212,10 +212,11 @@ pub fn file_drop(main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), Strin
     }
 }
 
-pub fn set_window_overlays(main: Handle, overlays: &[WindowOverlay]) {
+/// Gives the visible window overlays to the window composition of window.
+pub fn set_window_overlays(window: Handle, overlays: &[WindowOverlay]) {
     let values = visible_window_overlay_rects(overlays);
     unsafe {
-        sp_surface_set_window_overlays(main as *mut c_void, values.as_ptr(), values.len() / 5)
+        sp_surface_set_window_overlays(window as *mut c_void, values.as_ptr(), values.len() / 5)
     }
 }
 

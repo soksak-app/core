@@ -1370,18 +1370,14 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 	return prepared, err
 }
 
-// setWindowOverlays gives the main web view of window the declared overlays. A window without a main page has none, because its
-// workbench draws over native views through the covers of the framework (docs/spec/native-surfaces.md#surface-host-container).
-// mainPage tells whether the windows of the framework show a main page.
+// setWindowOverlays gives the window composition of window the declared overlays. A window without a main page has none, because
+// the workbench of the mygo framework draws over native views through the covers of the framework
+// (docs/spec/native-surfaces.md#surface-host-container). mainPage tells whether the windows of the framework show a main page.
 func setWindowOverlays(mainPage bool, window platform.Window, overlays []platform.WindowOverlay) error {
 	if !mainPage {
 		return nil
 	}
-	main, err := system.MainWebview(window)
-	if err != nil {
-		return err
-	}
-	return system.SetWindowOverlays(main, overlays)
+	return system.SetWindowOverlays(window, overlays)
 }
 
 // PrepareRasterUpdate starts the prepared raster configuration before the caller replies, and cancels a failed preparation.

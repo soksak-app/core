@@ -35,7 +35,7 @@ var (
 	mainSpSurfaceSetClip           func(surface unsafe.Pointer, clipped bool, x, y, width, height float64)
 	mainSpSurfaceFocus             func(surface unsafe.Pointer)
 	mainSpSurfaceFocusForRegion    func(surface unsafe.Pointer)
-	mainSpSurfaceSetWindowOverlays func(main unsafe.Pointer, rects *float64, count uint64)
+	mainSpSurfaceSetWindowOverlays func(window uintptr, rects *float64, count uint64)
 	mainWebviewSetFrame            func(view unsafe.Pointer, x, y, width, height float64)
 	mainWebviewGetFrame            func(view unsafe.Pointer, out *float64)
 	mainWebviewSetSurfaceHidden    func(view unsafe.Pointer, hidden bool)
@@ -204,18 +204,18 @@ func (implementation) SetSurfaceAlphaHandle(surface unsafe.Pointer, alpha float6
 	mainWebviewSetSurfaceAlpha(surface, alpha)
 }
 
-// SetWindowOverlays gives the visible overlays of the window of the main web view main to the library, which leaves their
-// rectangles out of the surface hosts.
-func (implementation) SetWindowOverlays(main unsafe.Pointer, overlays []platform.WindowOverlay) error {
-	if main == nil {
-		return errors.New("cannot set window overlays without the registered main web view")
+// SetWindowOverlays gives the visible overlays of window to the library, which leaves their rectangles out of the surface hosts of
+// the composition of the window.
+func (implementation) SetWindowOverlays(window platform.Window, overlays []platform.WindowOverlay) error {
+	if window == 0 {
+		return errors.New("cannot set window overlays without a window")
 	}
 	values := platform.VisibleWindowOverlayRects(overlays)
 	var data *float64
 	if len(values) > 0 {
 		data = &values[0]
 	}
-	mainSpSurfaceSetWindowOverlays(main, data, uint64(len(values)/5))
+	mainSpSurfaceSetWindowOverlays(uintptr(window), data, uint64(len(values)/5))
 	return nil
 }
 

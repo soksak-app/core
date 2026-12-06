@@ -222,6 +222,8 @@ pub struct FixtureFrontend {
     name: String,
     /// The native main webview of the window, which `with_webview` hands to the work of its label.
     main: Option<usize>,
+    /// Whether the window is a real window of the platform, which reports the scale of the standard display.
+    scaled: bool,
     /// The frames of a window whose workbench the host draws, or None for a window whose main page draws it.
     frames: Option<Arc<WindowFrames>>,
     /// The receiver of each event that the window delivers to its workbench, with its name and payload.
@@ -246,6 +248,7 @@ impl FixtureFrontend {
             page: false,
             name: "fixture".to_string(),
             main: None,
+            scaled: false,
             listeners: Mutex::new(Vec::new()),
             frames: None,
             events: None,
@@ -282,6 +285,7 @@ impl FixtureFrontend {
     ) -> Self {
         Self {
             main: Some(main),
+            scaled: true,
             listeners: Mutex::new(Vec::new()),
             // The main page of the window receives the events of the window, such as the page-ready event of its first commit.
             page: true,
@@ -328,6 +332,7 @@ impl FixtureFrontend {
     pub fn with_native_workbench(native: usize) -> Self {
         Self {
             page: true,
+            scaled: true,
             ..Self::with_native(native, Ok(1))
         }
     }
@@ -399,14 +404,11 @@ impl Frontend for FixtureFrontend {
         Err(absent())
     }
 
-    // A window with a main webview of the platform reports the scale of the standard display, which the layout of the test
-    // windows aligns to. The layout asserts nothing about the scale, so the value is the one a standard display reports.
+    // A real window of the platform, with a main webview or a workbench of its own, reports the scale of the standard display,
+    // which the layout of the test windows aligns to. The layout asserts nothing about the scale, so the value is the one a
+    // standard display reports.
     fn scale_factor(&self) -> Result<f64> {
-        if self.main.is_some() {
-            Ok(1.0)
-        } else {
-            Err(absent())
-        }
+        if self.scaled { Ok(1.0) } else { Err(absent()) }
     }
 
     fn size(&self) -> Result<LogicalSize> {

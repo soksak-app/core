@@ -591,7 +591,9 @@ type Platform interface {
 	// keyboard or closed before that (docs/spec/native-modals.md#keyboard). Call them on the main thread.
 	ModalHold(window Window)
 	ModalHoldEnd(window Window)
-	SetWindowOverlays(main unsafe.Pointer, overlays []WindowOverlay) error
+	// SetWindowOverlays gives the window overlays of window to its window composition
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	SetWindowOverlays(window Window, overlays []WindowOverlay) error
 	// SetSurfaceOverlays sets the declared DOM overlays to process before the native input.
 	SetSurfaceOverlays(view unsafe.Pointer, overlays []DOMOverlay)
 	// ConfigureModal sets the accessibility name and the corner radius of a modal web view.

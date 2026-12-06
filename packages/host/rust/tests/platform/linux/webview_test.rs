@@ -256,7 +256,7 @@ pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
         platform.set_surface_hidden_handle(surface, false)?;
         platform.set_surface_alpha_handle(surface, 0.5)?;
         platform.set_surface_overlays(surface, &[])?;
-        platform.set_window_overlays(view as usize, &[])?;
+        platform.set_window_overlays(window.window, &[])?;
         platform.mark_dialog_surface(surface)?;
         platform.focus_surface_for_region(surface)?;
         // SAFETY: the window is alive.
@@ -658,8 +658,7 @@ impl Drop for Dropped {
 }
 
 // The host gives the visible window overlays of a window to the library, whose window composition then passes the pointer to the
-// main web view inside each of them, and refuses the window overlays of the handle 0, which names no registered main web view,
-// before the library.
+// main web view inside each of them, and refuses the window overlays of the handle 0, which names no window, before the library.
 // contract: platform.linux.window-overlays-are-given-to-the-library
 pub fn the_host_gives_the_window_overlays_to_the_library() -> Result<(), String> {
     use soksak_host::platform::WindowOverlay;
@@ -707,9 +706,9 @@ pub fn the_host_gives_the_window_overlays_to_the_library() -> Result<(), String>
             cut: false,
         };
         let before = in_main(40, 50);
-        platform.set_window_overlays(main as usize, &[shown, hidden])?;
+        platform.set_window_overlays(window.window, &[shown, hidden])?;
         let answers = [in_main(40, 50), in_main(80, 50), in_main(60, 50)];
-        platform.set_window_overlays(main as usize, &[])?;
+        platform.set_window_overlays(window.window, &[])?;
         let ended = in_main(40, 50);
         platform.close_surface(surface)?;
         if before {
@@ -730,11 +729,7 @@ pub fn the_host_gives_the_window_overlays_to_the_library() -> Result<(), String>
     wait_for_child_processes()?;
     given?;
     match refused {
-        Err(reason)
-            if reason == "cannot set window overlays without the registered main web view" =>
-        {
-            Ok(())
-        }
+        Err(reason) if reason == "cannot set window overlays without a window" => Ok(()),
         other => Err(format!(
             "the window overlays of the handle 0 answered {other:?}"
         )),

@@ -47,7 +47,7 @@ unsafe extern "C" {
     fn main_view_release(view: *mut c_void);
     fn main_sp_surface_focus(surface: *mut c_void);
     fn main_sp_surface_focus_for_region(surface: *mut c_void);
-    fn main_sp_surface_set_window_overlays(main: *mut c_void, rects: *const f64, count: usize);
+    fn main_sp_surface_set_window_overlays(window: usize, rects: *const f64, count: usize);
     fn main_webviewSetFrame(view: *mut c_void, x: f64, y: f64, width: f64, height: f64);
     fn main_webviewGetFrame(view: *mut c_void, out: *mut f64);
     fn main_webviewSetSurfaceHidden(view: *mut c_void, hidden: bool);
@@ -327,17 +327,15 @@ pub fn set_surface_alpha_handle(surface: Handle, alpha: f64) {
     unsafe { main_webviewSetSurfaceAlpha(surface as *mut c_void, alpha) }
 }
 
-/// Gives the visible window overlays to the window composition of the registered main web view main; the handle 0 names no main
-/// web view and is refused before the library.
-pub fn set_window_overlays(main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
-    if main == 0 {
-        return Err("cannot set window overlays without the registered main web view".into());
+/// Gives the visible window overlays to the window composition of window; the handle 0 names no window and is refused before the
+/// library.
+pub fn set_window_overlays(window: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
+    if window == 0 {
+        return Err("cannot set window overlays without a window".into());
     }
     let values = visible_window_overlay_rects(overlays);
-    // SAFETY: main is the registered main web view, which the library checks; values holds five values per overlay.
-    unsafe {
-        main_sp_surface_set_window_overlays(main as *mut c_void, values.as_ptr(), values.len() / 5)
-    }
+    // SAFETY: the library checks that window is a window; values holds five values per overlay.
+    unsafe { main_sp_surface_set_window_overlays(window, values.as_ptr(), values.len() / 5) }
     Ok(())
 }
 

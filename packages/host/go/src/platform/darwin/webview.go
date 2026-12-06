@@ -187,9 +187,9 @@ func (implementation) ModalHoldEnd(window platform.Window) {
 func (implementation) SetSurfaceAlphaHandle(surface unsafe.Pointer, alpha float64) {
 	native.MainWebviewSetSurfaceAlpha(surface, float64(alpha))
 }
-func (implementation) SetWindowOverlays(main unsafe.Pointer, overlays []platform.WindowOverlay) error {
-	if main == nil {
-		return fmt.Errorf("cannot set window overlays without the registered main webview")
+func (implementation) SetWindowOverlays(window platform.Window, overlays []platform.WindowOverlay) error {
+	if window == 0 {
+		return fmt.Errorf("cannot set window overlays without a window")
 	}
 	packed := platform.VisibleWindowOverlayRects(overlays)
 	values := make([]float64, len(packed))
@@ -200,7 +200,7 @@ func (implementation) SetWindowOverlays(main unsafe.Pointer, overlays []platform
 	if len(values) > 0 {
 		data = &values[0]
 	}
-	native.MainSpSurfaceSetWindowOverlays(main, data, uint64(len(values)/5))
+	native.MainSpSurfaceSetWindowOverlays(uintptr(window), data, uint64(len(values)/5))
 	return nil
 }
 

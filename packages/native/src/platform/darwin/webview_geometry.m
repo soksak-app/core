@@ -1063,11 +1063,14 @@ double sp_surface_scale(void *handle) {
     return 1;
 }
 
-void sp_surface_set_window_overlays(void *mainHandle, const double *rects, size_t count) {
+void sp_surface_set_window_overlays(void *window, const double *rects, size_t count) {
     NSCAssert(NSThread.isMainThread, @"surface input belongs to the UI thread");
-    WKWebView *main = (WKWebView *)mainHandle;
-    if (![main.superview isKindOfClass:SPWindowComposition.class]) return;
-    SPWindowComposition *composition = (SPWindowComposition *)main.superview;
+    NSView *view = [(id)window isKindOfClass:NSWindow.class] ? sp_window_composition(window) : nil;
+    if (![view isKindOfClass:SPWindowComposition.class]) {
+        sp_log_error("surface", "the window overlays name a window without a window composition");
+        return;
+    }
+    SPWindowComposition *composition = (SPWindowComposition *)view;
     NSMutableArray<NSValue *> *overlays = [NSMutableArray arrayWithCapacity:count];
     NSMutableArray<NSValue *> *cuts = [NSMutableArray array];
     for (size_t index = 0; index < count; index++) {

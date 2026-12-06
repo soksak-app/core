@@ -298,8 +298,12 @@ impl Platform for Windows {
     fn set_surface_alpha_handle(&self, surface: Handle, alpha: f64) -> Result<(), String> {
         unsupported::set_surface_alpha_handle(surface, alpha)
     }
-    fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
-        unsupported::set_window_overlays(main, overlays)
+    fn set_window_overlays(
+        &self,
+        window: Handle,
+        overlays: &[WindowOverlay],
+    ) -> Result<(), String> {
+        unsupported::set_window_overlays(window, overlays)
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         unsupported::file_drop(main, receive)

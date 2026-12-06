@@ -178,8 +178,8 @@ func Functions() abi.NativeFunctions {
 		MainSpSurfaceSetClip: func(a0 unsafe.Pointer, a1 bool, a2 float64, a3 float64, a4 float64, a5 float64) {
 			C.main_sp_surface_set_clip(a0, C.bool(a1), C.double(a2), C.double(a3), C.double(a4), C.double(a5))
 		},
-		MainSpSurfaceSetWindowOverlays: func(a0 unsafe.Pointer, a1 *float64, a2 uint64) {
-			C.main_sp_surface_set_window_overlays(a0, (*C.double)(unsafe.Pointer(a1)), C.size_t(a2))
+		MainSpSurfaceSetWindowOverlays: func(a0 uintptr, a1 *float64, a2 uint64) {
+			C.main_sp_surface_set_window_overlays(C.uintptr_t(a0), (*C.double)(unsafe.Pointer(a1)), C.size_t(a2))
 		},
 		MainSpViewImportMapSet:      func(a0 *byte) { C.main_sp_view_import_map_set((*C.char)(unsafe.Pointer(a0))) },
 		MainSpWebviewCollectGarbage: func(a0 unsafe.Pointer) bool { return bool(C.main_sp_webview_collect_garbage(a0)) },

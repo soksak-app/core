@@ -2020,9 +2020,6 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
         // every transaction that it reports.
         note_layout_viewport(ticket, request.viewport);
         surface_dispatch_result(dispatch, || {
-            // A window without a main page has no main web view to give the overlays, because its workbench draws over the
-            // native views through the covers of the framework (docs/spec/native-surfaces.md#surface-host-container).
-            let main_handle = crate::windows::main_webview(&turn_window, platform)?;
             let begin_window = turn_window.clone();
             with_native_owner(&begin_window.clone(), move |owner| {
                 let callback_dispatch = surface_dispatch(
@@ -2062,9 +2059,10 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
                                 scale,
                                 ticket,
                             };
-                            apply_layout(&turn, &request, allowed, || match main_handle {
-                                Some(main) => platform.set_window_overlays(main, &overlays),
-                                None => Ok(()),
+                            // The overlays go to the window composition, also in a window without a main page, whose
+                            // workbench draws below the composition (docs/spec/native-surfaces.md#surface-host-container).
+                            apply_layout(&turn, &request, allowed, || {
+                                platform.set_window_overlays(owner, &overlays)
                             })
                         });
                         if applied_tx.send(outcome).is_err() {

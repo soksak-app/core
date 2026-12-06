@@ -286,7 +286,7 @@ func isClosed(channel <-chan struct{}) bool {
 }
 
 // The host gives the visible window overlays of a window to the library, whose window composition then passes the pointer to the
-// main web view inside each of them, and refuses the window overlays of a missing main web view before the library.
+// main web view inside each of them, and refuses the window overlays of a missing window before the library.
 // contract: platform.linux.window-overlays-are-given-to-the-library
 func TestTheHostGivesTheWindowOverlaysToTheLibrary(t *testing.T) {
 	system := current(t)
@@ -327,11 +327,11 @@ func TestTheHostGivesTheWindowOverlaysToTheLibrary(t *testing.T) {
 		shown := platform.WindowOverlay{X: 30, Y: 40, W: 20, H: 20, Visible: true}
 		hidden := platform.WindowOverlay{X: 70, Y: 40, W: 20, H: 20}
 		before := inMain(40, 50)
-		if err := system.SetWindowOverlays(main, []platform.WindowOverlay{shown, hidden}); err != nil {
+		if err := system.SetWindowOverlays(platform.Window(window.window), []platform.WindowOverlay{shown, hidden}); err != nil {
 			return err
 		}
 		answers := []bool{inMain(40, 50), inMain(80, 50), inMain(60, 50)}
-		if err := system.SetWindowOverlays(main, nil); err != nil {
+		if err := system.SetWindowOverlays(platform.Window(window.window), nil); err != nil {
 			return err
 		}
 		ended := inMain(40, 50)
@@ -345,14 +345,14 @@ func TestTheHostGivesTheWindowOverlaysToTheLibrary(t *testing.T) {
 		}
 		return nil
 	}()
-	refused := system.SetWindowOverlays(nil, nil)
+	refused := system.SetWindowOverlays(0, nil)
 	window.destroy()
 	releaseWebContext(t, context)
 	if given != nil {
 		t.Fatal(given)
 	}
-	if refused == nil || refused.Error() != "cannot set window overlays without the registered main web view" {
-		t.Fatalf("the window overlays of a missing main web view answered %v", refused)
+	if refused == nil || refused.Error() != "cannot set window overlays without a window" {
+		t.Fatalf("the window overlays of a missing window answered %v", refused)
 	}
 }
 

@@ -364,8 +364,12 @@ impl Platform for Darwin {
         webview::set_surface_alpha_handle(surface, alpha);
         Ok(())
     }
-    fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
-        webview::set_window_overlays(main, overlays);
+    fn set_window_overlays(
+        &self,
+        window: Handle,
+        overlays: &[WindowOverlay],
+    ) -> Result<(), String> {
+        webview::set_window_overlays(window, overlays);
         Ok(())
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {

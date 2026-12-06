@@ -845,7 +845,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// decision of the workbench waits. Call them on the main thread.
     fn modal_hold(&self, window: Handle) -> Result<(), String>;
     fn modal_hold_end(&self, window: Handle) -> Result<(), String>;
-    fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String>;
+    /// Gives the window overlays of window to its window composition (docs/spec/native-surfaces.md#surface-host-container).
+    fn set_window_overlays(&self, window: Handle, overlays: &[WindowOverlay])
+    -> Result<(), String>;
     /// Receives the files dropped on the window of the main webview. receive receives {"urls":[...],"x":..,"y":..}
     /// (page coordinates).
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String>;

@@ -100,10 +100,11 @@ void sp_surface_place_view(void *surface, GtkWidget *view);
 // The native plane of the surface host, or NULL for a handle that is no surface host.
 GtkWidget *sp_surface_native_plane(void *surface);
 
-// The window overlays of the composition of the main web view main as (x, y, w, h, cut) in the coordinates of the composition: the
-// main web view takes the pointer in each rectangle, and the container of the surface hosts draws nothing in each rectangle whose
-// cut is not 0.
-void sp_surface_set_window_overlays(void *main, const double *rects, size_t count);
+// The window overlays of the composition of window (sp_window_composition) as (x, y, w, h, cut) in the coordinates of the
+// composition: the main web view, or in a window without one the view below the native view, takes the pointer in each rectangle,
+// and the container of the surface hosts draws nothing in each rectangle whose cut is not 0. Writes the reason to the application
+// log and changes nothing for a window without a composition.
+void sp_surface_set_window_overlays(GtkWindow *window, const double *rects, size_t count);
 
 // The frame of the surface host in the coordinates of its composition. The edges are rounded to the logical pixels of GTK, which
 // places a widget only at a whole logical pixel; webviewGetFrame reads the frame that the host took.

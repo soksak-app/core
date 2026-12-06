@@ -181,10 +181,14 @@ void main_webviewSetSurfaceAlpha(void *view, double alpha) {
 
 static void setWindowOverlaysOnMain(void *context) {
     surfaceCall *call = context;
+    if (!GTK_IS_WINDOW(call->surface)) {
+        sp_log_error("surface", "the window overlays name no window");
+        return;
+    }
     sp_surface_set_window_overlays(call->surface, call->values, call->count);
 }
-void main_sp_surface_set_window_overlays(void *main, const double *rects, size_t count) {
-    surfaceCall call = {.surface = main, .values = rects, .count = count};
+void main_sp_surface_set_window_overlays(uintptr_t window, const double *rects, size_t count) {
+    surfaceCall call = {.surface = (void *)window, .values = rects, .count = count};
     hostRunOnMain(setWindowOverlaysOnMain, &call);
 }
 

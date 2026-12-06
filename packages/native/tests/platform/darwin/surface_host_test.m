@@ -131,10 +131,10 @@ int main(void) { @autoreleasepool {
     check(hit == main || [hit isDescendantOf:main], "declared DOM overlay owns input above native content");
     webviewSetSurfaceOverlays(surface, NULL, 0);
     double modal[5] = {0, 0, 800, 500, 0};
-    sp_surface_set_window_overlays(main, modal, 1);
+    sp_surface_set_window_overlays(window, modal, 1);
     hit = [window.contentView hitTest:fieldPoint];
     check(hit == main || [hit isDescendantOf:main], "window DOM modal blocks native document input");
-    sp_surface_set_window_overlays(main, NULL, 0);
+    sp_surface_set_window_overlays(window, NULL, 0);
     hit = [window.contentView hitTest:fieldPoint];
     check(hit == field || [hit isDescendantOf:field], "closing a DOM modal restores native input");
     check(coordinates.layer.mask == nil, "an overlay without a cut leaves the container of the surface hosts whole");
@@ -142,7 +142,7 @@ int main(void) { @autoreleasepool {
     // shows through at the toast and takes the pointer there (docs/spec/native-modals.md#toast-overlay).
     NSRect fieldInMain = [field convertRect:field.bounds toView:main];
     double toast[5] = {NSMinX(fieldInMain), NSMinY(fieldInMain), 40, 20, 1};
-    sp_surface_set_window_overlays(main, toast, 1);
+    sp_surface_set_window_overlays(window, toast, 1);
     CAShapeLayer *cut = (CAShapeLayer *)coordinates.layer.mask;
     check([cut isKindOfClass:CAShapeLayer.class], "a cut overlay masks the container of the surface hosts");
     NSPoint inToast = [coordinates convertPointToLayer:[coordinates convertPoint:NSMakePoint(NSMinX(fieldInMain) + 5, NSMinY(fieldInMain) + 5) fromView:main]];
@@ -151,7 +151,7 @@ int main(void) { @autoreleasepool {
     check(CGPathContainsPoint(cut.path, NULL, besideToast, true), "the mask keeps the container beside the cut");
     hit = [window.contentView hitTest:[main convertPoint:NSMakePoint(NSMinX(fieldInMain) + 5, NSMinY(fieldInMain) + 5) toView:window.contentView.superview]];
     check(hit == main || [hit isDescendantOf:main], "the main web view takes the pointer at a cut");
-    sp_surface_set_window_overlays(main, NULL, 0);
+    sp_surface_set_window_overlays(window, NULL, 0);
     check(coordinates.layer.mask == nil, "removing the cut removes the mask");
     NSPoint outside = [surface convertPoint:NSMakePoint(-1, 10) toView:window.contentView.superview];
     hit = [window.contentView hitTest:outside];

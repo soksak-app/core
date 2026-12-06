@@ -703,11 +703,10 @@ GtkWidget *sp_surface_native_plane(void *surface) {
     return host ? host->plane : NULL;
 }
 
-void sp_surface_set_window_overlays(void *main, const double *rects, size_t count) {
-    GtkWidget *view = WEBKIT_IS_WEB_VIEW(main) ? GTK_WIDGET(main) : NULL;
-    composition *record = view ? compositionOf(gtk_widget_get_parent(view)) : NULL;
+void sp_surface_set_window_overlays(GtkWindow *window, const double *rects, size_t count) {
+    composition *record = compositionOf(sp_window_composition(window));
     if (!record) {
-        sp_log_error("surface", "the window overlays name no main web view in a composition");
+        sp_log_error("surface", "the window overlays name a window without a composition");
         return;
     }
     g_array_set_size(record->overlays, 0);

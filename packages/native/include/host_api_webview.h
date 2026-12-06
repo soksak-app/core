@@ -38,7 +38,8 @@ void main_sp_window_modal_hold(uintptr_t window);
 void main_sp_window_modal_hold_end(uintptr_t window);
 void main_webviewSetSurfaceHidden(void *view, bool hidden);
 void main_webviewSetSurfaceAlpha(void *view, double alpha);
-void main_sp_surface_set_window_overlays(void *main, const double *rects, size_t count);
+// Gives the window overlays as (x, y, w, h, cut) to the composition of window, also in a window without a main web view.
+void main_sp_surface_set_window_overlays(uintptr_t window, const double *rects, size_t count);
 void main_webviewSetSurfaceOverlays(void *view, const double *values, size_t count);
 bool windowFileDrop(void *main, uintptr_t context);
 void modalViewConfigure(void* handle, const char* title, double radius);

@@ -207,7 +207,7 @@ type NativeFunctions struct {
 	MainSpSurfaceFocusForRegion            func(unsafe.Pointer)
 	MainSpSurfaceMarkDialog                func(unsafe.Pointer)
 	MainSpSurfaceSetClip                   func(unsafe.Pointer, bool, float64, float64, float64, float64)
-	MainSpSurfaceSetWindowOverlays         func(unsafe.Pointer, *float64, uint64)
+	MainSpSurfaceSetWindowOverlays         func(uintptr, *float64, uint64)
 	MainSpViewImportMapSet                 func(*byte)
 	MainSpWebviewCollectGarbage            func(unsafe.Pointer) bool
 	MainSpWindowColorSpaceFacts            func(uintptr) *byte

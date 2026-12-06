@@ -189,7 +189,7 @@ pub fn modal_hold_end(_window: Handle) -> Result<(), String> {
 pub fn set_surface_alpha_handle(_surface: Handle, _alpha: f64) -> Result<(), String> {
     missing("surface opacity")
 }
-pub fn set_window_overlays(_main: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
+pub fn set_window_overlays(_window: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
     missing("window DOM overlays")
 }
 
