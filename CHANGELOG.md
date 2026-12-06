@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit settings tab chooses the folder of a setting and names the value text of a Select, and the debug view shows the timeline of the log.
 - F1798-1-6: The host library sends the view source events of a window without a main page to its workbench.
 - F1798-1-5: The gpuikit settings tab draws Number and Slider items and the sub row of a dependent item, and the debug view shows and compares state files.
 - F1798-1-5: The page and mygo debug views read the state files of the gpuikit host.
