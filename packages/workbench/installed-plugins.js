@@ -6,6 +6,7 @@ import { setPluginRows } from "./missing-plugins.js";
 import { createPluginOperations } from "./plugin-operations.js";
 import { emitEvent } from "./page-log.js";
 import { showError } from "./shown-errors.js";
+import { showTabError } from "./settings-errors.js";
 
 const listeners = new Set();
 const notify = () => { for (const fn of listeners) fn(); };
@@ -14,8 +15,16 @@ export const pluginOperations = createPluginOperations({ host, loaded: pluginUni
 // The states of the missing plugins of the sets and the sidebars come from these rows (docs/spec/plugins.md#missing-plugins).
 setPluginRows(() => pluginOperations.status().plugins);
 
-/** The application update of this window (app-update.js), which redraws the same listeners. */
-export const appUpdate = createAppUpdate({ host, plugins: () => pluginOperations.state(), changed: notify });
+/**
+ * The application update of this window (app-update.js), which redraws the same listeners. A failed update is the error of the
+ * core update row, shown and recorded when it fails, as the row of the settings tab shows it.
+ */
+export const appUpdate = createAppUpdate({
+  host,
+  plugins: () => pluginOperations.state(),
+  changed: notify,
+  failed: (text) => showTabError("core update", text),
+});
 
 /** Calls fn whenever the plugin operation state changes. */
 export function onPluginOperations(fn) {
