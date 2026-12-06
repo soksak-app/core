@@ -45,14 +45,20 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	s.surfaces.drawnPlane = s.plane
 	project := s.opened()
 	s.drawSpaces(c, project, width)
-	stage := height - s.spaceRowHeight()
+	// The stage takes the height that the space row leaves, which is none when the window is lower than the rows, as the flex item of
+	// the page with min-height 0 takes no negative height.
+	stage := max(0, height-s.spaceRowHeight())
 	inset := s.stageInset()
 	// The plane stands on the device pixel grid, so the stage holds it moved by the part of a device pixel that the rows above and
 	// left of it leave.
 	shiftX, shiftY := s.alignPlane(width, stage)
 	shareLeft, shareTop := s.stageShare()
-	if err := s.plane.Resize(s.planeBox.W, s.planeBox.H); err != nil {
-		s.fail(err)
+	// A plane of no room gives every card no area, and a resize to it drops every px size to 0, so the grid keeps its size, as
+	// setGap of packages/workbench/plane.js and hostResized of packages/soksak/src/dom.ts keep it for a plane that measures 0.
+	if s.planeBox.W > 0 && s.planeBox.H > 0 {
+		if err := s.plane.Resize(s.planeBox.W, s.planeBox.H); err != nil {
+			s.fail(err)
+		}
 	}
 	held := float32(s.planeBox.W) + 2*inset
 	heldHeight := float32(s.planeBox.H) + 2*inset
@@ -151,7 +157,9 @@ func (s *Shell) alignPlane(width, stage float32) (float32, float32) {
 	left, top := s.stageShare()
 	area := layout.Rect{
 		X: float64(s.projectColumnWidth() + inset - left), Y: float64(s.chromeHeight() + s.spaceRowHeight() + inset - top),
-		W: float64(width - 2*inset + left), H: float64(stage - 2*inset + top),
+		// The plane is the content box of the stage, which CSS gives no negative size: a stage smaller than its insets holds a plane of
+		// no room.
+		W: float64(max(0, width-2*inset+left)), H: float64(max(0, stage-2*inset+top)),
 	}
 	s.planeBox = area
 	window, err := s.windowView()
