@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { SETTLE_RULE, settledFootprints, settleStep, settleWaitMs } from "../footprints.mjs";
+import { footprintOf, SETTLE_RULE, settledFootprints, settleStep, settleWaitMs } from "../footprints.mjs";
 
 const MB = 1024 * 1024;
 
@@ -48,4 +48,10 @@ test("footprints that do not settle within their readings fail with the last two
     { footprints: [[10, 6 * MB]], framesBefore: [null], frames: [null] },
   ], 3), /the footprints did not settle within 3 readings 5 s apart; pid 10: 4096 KB then 6144 KB; frames null then null in the last 3 s/);
   await assert.rejects(settledFootprints({ readFootprints: null, readFrames: null, readings: 1 }), /settledFootprints needs at least 2 readings, not 1/);
+});
+
+test("the peak of a footprint reading is never below the footprint of the same reading", () => {
+  // One rusage reading of CI gave a lifetime peak 16 KB below the footprint: the kernel raises the balance before it raises the peak.
+  assert.deepEqual(footprintOf({ footprintBytes: 34794752, peakFootprintBytes: 34778368 }), { bytes: 34794752, peakBytes: 34794752 });
+  assert.deepEqual(footprintOf({ footprintBytes: 1000, peakFootprintBytes: 5000 }), { bytes: 1000, peakBytes: 5000 });
 });

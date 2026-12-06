@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1958",
+    implementation: [{ file: "scripts/footprints.mjs", symbol: "export function footprintOf(row) {" }],
+    tests: [{ file: "scripts/test/footprints.test.mjs", id: "the peak of a footprint reading is never below the footprint of the same reading" }],
+    expected: "The peak of a footprint reading is the larger of the lifetime peak and the footprint of that reading, so a peak that the kernel has not raised yet is not below the footprint.",
+    levels: ["unit"],
+  },
+  {
     id: "F1957",
     implementation: [{ file: "packages/client/testing/sok-build.js", symbol: "const built = build();" }],
     tests: [{ file: "packages/client/test/sok-build.test.mjs", id: "the first test that asks for the built sok gets it without waiting for its build" }],
