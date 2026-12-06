@@ -6,8 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "acorn";
 import { corePackageNames } from "./check-boundaries.mjs";
 import { checklistCounts, checklistText } from "./checklist.mjs";
-import { checklist } from "@soksak/kit/checklist";
-import { checklistFiles } from "@soksak/kit/checklist-release";
+import { auditExemptions, repositoryExemptions } from "./workbench-exemptions.mjs";
 import { repositoryWorkbenches } from "./workbench-implementations.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -177,6 +176,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("unimplemented operation audit", "js-ts", ["scripts/check-unsupported-items.mjs"], ["scripts/test/check-unsupported-items.test.mjs"]),
   lane("file URL path", "js-ts", ["scripts/url-path.mjs"], ["scripts/test/url-path.test.mjs"]),
   lane("workbench implementations table", "js-ts", ["scripts/workbench-implementations.mjs"], ["scripts/test/workbench-implementations.test.mjs"]),
+  lane("workbench exemptions", "js-ts", ["scripts/workbench-exemptions.mjs"], ["scripts/test/workbench-exemptions.test.mjs"]),
   lane("process tool audit", "js-ts", ["scripts/check-process-tools.mjs"], ["scripts/test/check-process-tools.test.mjs"]),
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
   lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
@@ -24930,35 +24930,11 @@ export function workbenchCaseSides(workbenches) {
 const sideOf = (sides, path) => sides.find(({ directories, file }) => directories.some((directory) => path.startsWith(directory)) && file.test(path));
 
 /**
- * The pending rows of each checklist item that names a package of a workbench in a code span and lists cases in the form
- * ``Cases: `<id>`, ...``: for each {file, text} of the checklist files, the item, whether it is open, the workbench and the ids.
+ * Checks that each case of the table "Workbench cases" has a test of each side, or is listed under Cases: by an open item of that
+ * side, with the exemption rules of workbench-exemptions.mjs, that a test declares only a case of the workbench table or of the table
+ * of contract cases, and that each declaration stands directly above a test.
  */
-export function pendingWorkbenchCases(checklists, sides) {
-  const pending = [];
-  for (const { file, text } of checklists) {
-    const errors = [];
-    const entries = checklist(text, file, errors);
-    if (errors.length) throw new Error(errors.join("\n"));
-    for (const { id: item, state, label } of entries) {
-      const list = label.match(/\bCases: ((?:`[^`]+`(?:,? (?:and )?)?)+)/);
-      if (!list) continue;
-      const ids = [...list[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]);
-      const spans = new Set([...label.matchAll(/`([^`]+)`/g)].map((match) => match[1]));
-      for (const { side, packages } of sides) {
-        if (!packages.some((dir) => spans.has(dir))) continue;
-        pending.push({ file, item, open: [" ", "~", "!"].includes(state), side, ids });
-      }
-    }
-  }
-  return pending;
-}
-
-/**
- * Checks that each case of the table "Workbench cases" has a test of each side, or is pending in an open item of that side, that a
- * pending case is uncovered and its item open, that a test declares only a case of the workbench table or of the table of contract
- * cases, and that each declaration stands directly above a test.
- */
-export function auditWorkbenchCases(specification, files, sides, pending = []) {
+export function auditWorkbenchCases(specification, files, sides, exemptions = []) {
   const SPEC = "docs/spec/host-contract.md";
   const start = specification.indexOf("\n## Workbench cases\n");
   if (start < 0) return [`${SPEC} has no "Workbench cases" section`];
@@ -24983,20 +24959,10 @@ export function auditWorkbenchCases(specification, files, sides, pending = []) {
       }
     });
   }
-  for (const { file, item, open, side, ids } of pending) {
-    for (const id of ids) {
-      if (!cases.includes(id)) continue;
-      if (open && declared.get(side).has(id)) errors.push(`${file}: ${item} lists workbench case ${id} as pending, and a ${side} test declares it`);
-      if (!open && !declared.get(side).has(id)) errors.push(`${file}: ${item} is closed, and workbench case ${id} that it lists has no ${side} test`);
-    }
-  }
   for (const { side } of sides) {
-    const named = new Set(pending.filter((entry) => entry.open && entry.side === side).flatMap(({ ids }) => ids));
-    for (const id of cases) {
-      if (!declared.get(side).has(id) && !named.has(id) && !errors.some((error) => error.includes(`declaration of ${id} `))) {
-        errors.push(`${SPEC}: workbench case ${id} has no ${side} test and no open item of ${side} lists it`);
-      }
-    }
+    const gaps = new Map(cases.filter((id) => !declared.get(side).has(id) && !errors.some((error) => error.includes(`declaration of ${id} `)))
+      .map((id) => [id, SPEC]));
+    errors.push(...auditExemptions({ workbench: side, key: "cases", what: "the workbench case", gaps, exemptions }));
   }
   return errors;
 }
@@ -25173,7 +25139,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const sides = workbenchCaseSides(repositoryWorkbenches(ROOT));
   errors.push(...auditWorkbenchCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
     repositoryFiles().filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
-    sides, pendingWorkbenchCases(checklistFiles(ROOT).en.map((file) => ({ file, text: readFileSync(`${ROOT}${file}`, "utf8") })), sides)));
+    sides, repositoryExemptions(ROOT, repositoryWorkbenches(ROOT))));
   // F795-3 to F795-10 replace the stand-ins that this audit finds; until they are complete the check prints the count of
   // each kind, and F795-11 makes every finding an error when they are complete.
   const standIns = auditStandIns(repositoryFiles());

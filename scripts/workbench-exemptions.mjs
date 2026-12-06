@@ -1,0 +1,63 @@
+// Reads and judges the named exemptions of the workbenches (docs/spec/host-parity.md#workbench-conformance, rule 5). An open checklist
+// item of a workbench, an item whose text names a package of its row of the implementations table in a code span, lists what that
+// workbench does not yet implement in the forms ``Cases: `<id>`, ...``, ``Names: `<name>`, ...`` and ``Host calls: `<name>`, ...``. A
+// check fails for a gap that no open item lists, for a listed id that is no gap, and for a closed item that lists a gap.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { checklist } from "@soksak/kit/checklist";
+import { checklistFiles } from "@soksak/kit/checklist-release";
+
+// The lists of an item, each with the label that opens it.
+export const EXEMPTION_LISTS = Object.freeze({ cases: "Cases", names: "Names", hostCalls: "Host calls" });
+
+/**
+ * The exemptions of the checklist files: for each {file, text}, each item that lists ids under a label of EXEMPTION_LISTS and names a
+ * package of a workbench, with whether it is open, the workbench and the ids of each list. A checklist that the reader refuses is an
+ * error.
+ */
+export function workbenchExemptions(checklists, workbenches) {
+  const exemptions = [];
+  for (const { file, text } of checklists) {
+    const errors = [];
+    const entries = checklist(text, file, errors);
+    if (errors.length) throw new Error(errors.join("\n"));
+    for (const { id: item, state, label } of entries) {
+      const lists = Object.fromEntries(Object.entries(EXEMPTION_LISTS).map(([key, name]) => {
+        const list = label.match(new RegExp(`\\b${name}: ((?:\`[^\`]+\`(?:,? (?:and )?)?)+)`));
+        return [key, list ? [...list[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]) : []];
+      }));
+      if (Object.values(lists).every((ids) => ids.length === 0)) continue;
+      const spans = new Set([...label.matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+      for (const { name, packages } of workbenches) {
+        if (packages.some((dir) => spans.has(dir))) exemptions.push({ file, item, open: [" ", "~", "!"].includes(state), workbench: name, lists });
+      }
+    }
+  }
+  return exemptions;
+}
+
+/** The exemptions of the checklist files of the repository at root. */
+export function repositoryExemptions(root, workbenches) {
+  return workbenchExemptions(checklistFiles(root).en.map((file) => ({ file, text: readFileSync(join(root, file), "utf8") })), workbenches);
+}
+
+/**
+ * Judges the gaps of one list of one workbench: gaps holds each id that the workbench does not implement, with the file that shows it,
+ * what names the kind of the ids, and key the list of EXEMPTION_LISTS. normalize gives the form in which a listed id is compared.
+ */
+export function auditExemptions({ workbench, key, what, gaps, exemptions, normalize = (id) => id }) {
+  const errors = [];
+  const own = exemptions.filter((exemption) => exemption.workbench === workbench);
+  const listed = new Set(own.filter(({ open }) => open).flatMap(({ lists }) => lists[key].map(normalize)));
+  for (const { file, item, open, lists } of own) {
+    for (const id of lists[key]) {
+      const gap = gaps.has(normalize(id));
+      if (open && !gap) errors.push(`${file}: ${item} lists ${what} ${id} under ${EXEMPTION_LISTS[key]}:, and ${workbench} is not missing it`);
+      if (!open && gap) errors.push(`${file}: ${item} is closed, and ${workbench} is still missing ${what} ${id} that it lists`);
+    }
+  }
+  for (const [id, where] of [...gaps].sort(([left], [right]) => left.localeCompare(right))) {
+    if (!listed.has(id)) errors.push(`${where}: ${workbench} is missing ${what} ${id}, and no open item of ${workbench} lists it under ${EXEMPTION_LISTS[key]}:`);
+  }
+  return errors;
+}
