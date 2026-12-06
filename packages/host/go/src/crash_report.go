@@ -94,8 +94,8 @@ func readCrashRuns(runs string) ([]crashRun, error) {
 		}
 		pid, pidErr := strconv.Atoi(parts[0])
 		micros, atErr := strconv.ParseInt(parts[1], 10, 64)
-		if pidErr != nil || atErr != nil {
-			return nil, fmt.Errorf("crash reports: %s: the line %q is not a run", runs, line)
+		if err := errors.Join(pidErr, atErr); err != nil {
+			return nil, fmt.Errorf("crash reports: %s: the line %q is not a run: %w", runs, line, err)
 		}
 		recorded = append(recorded, crashRun{pid: pid, at: time.UnixMicro(micros)})
 	}
@@ -216,8 +216,8 @@ func (r crashReport) crashOf(path string, recorded []crashRun) (bool, error) {
 		}
 		launch, launchErr := time.Parse(crashReportTime, r.launch)
 		capture, captureErr := time.Parse(crashReportTime, r.capture)
-		if launchErr != nil || captureErr != nil {
-			return false, fmt.Errorf("crash report %s: the process %d of a run has no readable procLaunch and captureTime", path, r.pid)
+		if err := errors.Join(launchErr, captureErr); err != nil {
+			return false, fmt.Errorf("crash report %s: the process %d of a run: its procLaunch or captureTime: %w", path, r.pid, err)
 		}
 		if !launch.After(run.at) && !capture.Before(run.at) {
 			return true, nil

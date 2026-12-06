@@ -73,26 +73,43 @@ fn read_runs(runs: &Path) -> Result<Vec<Run>, String> {
     for line in text.lines().filter(|line| !line.is_empty()) {
         let mut parts = line.split_whitespace();
         let run = match (parts.next(), parts.next(), parts.next()) {
-            (Some(pid), Some(at), None) => pid.parse().ok().zip(at.parse().ok()),
-            _ => None,
+            (Some(pid), Some(at), None) => {
+                number(pid, "process").and_then(|pid| Ok((pid, number(at, "moment")?)))
+            }
+            _ => Err("it does not hold two fields".to_string()),
         };
-        let Some((pid, at_us)) = run else {
-            return Err(format!(
-                "crash reports: {}: the line {line:?} is not a run",
+        let (pid, at_us) = run.map_err(|error| {
+            format!(
+                "crash reports: {}: the line {line:?} is not a run: {error}",
                 runs.display()
-            ));
-        };
+            )
+        })?;
         recorded.push(Run { pid, at_us });
     }
     Ok(recorded)
 }
 
-/// The microseconds since the epoch of a time of a report, `2026-12-06 14:22:54.4064 +0900`, or `None` for another form.
-fn report_time_us(text: &str) -> Option<i64> {
-    let (date, rest) = text.split_once(' ')?;
-    let (clock, zone) = rest.split_once(' ')?;
-    let mut day = date.split('-').map(|part| part.parse::<i64>().ok());
-    let (year, month, day_of_month) = (day.next()??, day.next()??, day.next()??);
+/// The whole number `text`, or the error that names `what` and the text.
+fn number(text: &str, what: &str) -> Result<i64, String> {
+    text.parse::<i64>()
+        .map_err(|error| format!("the {what} {text:?} is not a number: {error}"))
+}
+
+/// The microseconds since the epoch of a time of a report, `2026-12-06 14:22:54.4064 +0900`, or the error that names the part
+/// that is not of that form.
+fn report_time_us(text: &str) -> Result<i64, String> {
+    let form = || format!("{text:?} is not a time of the form 2026-12-06 14:22:54.4064 +0900");
+    let (date, rest) = text.split_once(' ').ok_or_else(form)?;
+    let (clock, zone) = rest.split_once(' ').ok_or_else(form)?;
+    let day: Vec<&str> = date.split('-').collect();
+    let [year, month, day_of_month] = day[..] else {
+        return Err(form());
+    };
+    let (year, month, day_of_month) = (
+        number(year, "year")?,
+        number(month, "month")?,
+        number(day_of_month, "day")?,
+    );
     // A time in whole seconds has no fraction, which the Go host accepts as well; a fraction holds 1 to 9 digits, and a dot
     // without digits or a fraction of another form is not a time of a report.
     let (whole, micros) = match clock.split_once('.') {
@@ -102,23 +119,32 @@ fn report_time_us(text: &str) -> Option<i64> {
                 || fraction.len() > 9
                 || !fraction.chars().all(|digit| digit.is_ascii_digit())
             {
-                return None;
+                return Err(format!(
+                    "{text:?} has the fraction {fraction:?}, not 1 to 9 digits"
+                ));
             }
-            (whole, format!("{fraction:0<6}")[..6].parse::<i64>().ok()?)
+            (whole, number(&format!("{fraction:0<6}")[..6], "fraction")?)
         }
     };
-    let mut time = whole.split(':').map(|part| part.parse::<i64>().ok());
-    let (hour, minute, second) = (time.next()??, time.next()??, time.next()??);
-    let sign = match zone.as_bytes().first()? {
-        b'+' => 1,
-        b'-' => -1,
-        _ => return None,
+    let time: Vec<&str> = whole.split(':').collect();
+    let [hour, minute, second] = time[..] else {
+        return Err(form());
     };
-    let offset = zone.get(1..)?;
-    if offset.len() != 4 {
-        return None;
+    let (hour, minute, second) = (
+        number(hour, "hour")?,
+        number(minute, "minute")?,
+        number(second, "second")?,
+    );
+    let sign = match zone.as_bytes().first() {
+        Some(b'+') => 1,
+        Some(b'-') => -1,
+        _ => return Err(form()),
+    };
+    let offset = &zone[1..];
+    if offset.len() != 4 || !offset.chars().all(|digit| digit.is_ascii_digit()) {
+        return Err(form());
     }
-    let offset_minutes = offset[..2].parse::<i64>().ok()? * 60 + offset[2..].parse::<i64>().ok()?;
+    let offset_minutes = number(&offset[..2], "zone")? * 60 + number(&offset[2..], "zone")?;
     // The days since 1970-01-01 of a civil date (the algorithm of Howard Hinnant).
     let shifted = if month <= 2 { year - 1 } else { year };
     let era = shifted.div_euclid(400);
@@ -128,7 +154,7 @@ fn report_time_us(text: &str) -> Option<i64> {
     let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     let days = era * 146097 + day_of_era - 719468;
     let seconds = days * 86400 + hour * 3600 + minute * 60 + second - sign * offset_minutes * 60;
-    Some(seconds * 1_000_000 + micros)
+    Ok(seconds * 1_000_000 + micros)
 }
 
 /// The file under the logs folder of `config` that lists the announced crash reports.
@@ -167,15 +193,19 @@ impl Report {
     /// report of the identifier of a run whose times cannot be read is an error.
     fn crash_of(&self, path: &Path, runs: &[Run]) -> Result<bool, String> {
         for run in runs.iter().filter(|run| run.pid == self.pid) {
-            let launch = self.launch.as_deref().and_then(report_time_us);
-            let capture = self.capture.as_deref().and_then(report_time_us);
-            let (Some(launch), Some(capture)) = (launch, capture) else {
-                return Err(format!(
-                    "crash report {}: the process {} of a run has no readable procLaunch and captureTime",
+            let read = |name: &str, time: &Option<String>| {
+                let text = time.as_deref().ok_or_else(|| format!("it has no {name}"))?;
+                report_time_us(text).map_err(|error| format!("its {name} {error}"))
+            };
+            let times = read("procLaunch", &self.launch)
+                .and_then(|launch| Ok((launch, read("captureTime", &self.capture)?)));
+            let (launch, capture) = times.map_err(|error| {
+                format!(
+                    "crash report {}: the process {} of a run: {error}",
                     path.display(),
                     self.pid
-                ));
-            };
+                )
+            })?;
             if launch <= run.at_us && run.at_us <= capture {
                 return Ok(true);
             }
