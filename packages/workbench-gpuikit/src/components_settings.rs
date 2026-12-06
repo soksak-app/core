@@ -2824,6 +2824,16 @@ fn plugin_row_lines(
     lines
 }
 
+/// contribution_line draws one contribution line of the info card of a plugin page, the Caption text as the element
+/// core.settings-tab.plugins.contribution ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn contribution_line(
+    binder: &Rc<Binder>,
+    look: &Look,
+    text: impl Into<SharedString>,
+) -> impl IntoElement {
+    controls::Caption::new(text, *look).bound(binder, "core.settings-tab.plugins.contribution")
+}
+
 /// plugin_row draws PluginRow, one plugin row standing alone, with the notices under it.
 pub fn plugin_row(binder: &Rc<Binder>, look: &Look, row: PluginRow) -> impl IntoElement {
     div()

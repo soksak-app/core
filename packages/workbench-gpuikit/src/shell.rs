@@ -40,7 +40,7 @@ use crate::{
     components_controls::FieldState,
     components_settings::PaneScroll,
     components_work::settings_tab_host,
-    debug, debug_timeline,
+    contributions, debug, debug_timeline,
     declarations::declarations,
     events, exposure_list, focus,
     home_folders::HomeFolders,
@@ -277,6 +277,9 @@ pub struct Model {
     pub plugin_state: Option<Result<StateRead, String>>,
     /// releases holds the release of each plugin that the window loaded by its id, as the installed plugins document lists it.
     pub releases: BTreeMap<String, Release>,
+    /// contributions holds the contributed items of the installed and enabled plugins, resolved when the window was built
+    /// ([extension points](../../../docs/spec/plugins.md#extension-points)).
+    pub contributions: Vec<Value>,
     /// plugin_operation is the latest plugin operation that a command of the window ran, None before the first one.
     pub plugin_operation: Option<plugin_state::Operation>,
     /// left holds each plugin of the installed plugins document that the window left out by its id
@@ -427,6 +430,7 @@ impl Model {
         for (place, text) in accepted.errors {
             model.fail(&place, text);
         }
+        model.contribute(&accepted.entries)?;
         Ok(model)
     }
 
@@ -501,6 +505,7 @@ impl Model {
             folders: HomeFolders::default(),
             plugin_state: None,
             releases: BTreeMap::new(),
+            contributions: Vec::new(),
             plugin_operation: None,
             left: BTreeMap::new(),
             settings: SettingsTab {
@@ -827,6 +832,23 @@ impl Model {
             },
             self.plugin_operation.as_ref(),
         )
+    }
+
+    /// contribute resolves the contributions of the accepted entries `{id, package, version, folder, manifest}` of the plugins that
+    /// the window loads. Each invalid contribution shows its line at its place through the error display
+    /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    fn contribute(&mut self, entries: &[Value]) -> Result<(), String> {
+        self.contributions = contributions::resolve(entries)?;
+        let invalid: Vec<(String, String)> = self
+            .contributions
+            .iter()
+            .filter(|item| item["state"] == "invalid")
+            .map(|item| (contributions::place(item), contributions::line(item)))
+            .collect();
+        for (place, text) in invalid {
+            self.fail(&place, text);
+        }
+        Ok(())
     }
 
     /// installed_plugins returns the installed plugins in id order, those that the last read of `pluginsState` lists and those that
@@ -5919,6 +5941,7 @@ fn read_status(
         "core.sessions" => Some(Ok(model.sessions_status())),
         "core.settings.secret" => Some(Ok(model.secrets.status())),
         "core.plugins" => Some(model.plugins_status()),
+        "core.contributions" => Some(Ok(contributions::status(&model.contributions))),
         "core.debug" => Some(Ok(model.debug_status())),
         "core.appearance" => Some(match &model.appearance {
             Some(mode) => Ok(json!({"mode": mode})),

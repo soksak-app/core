@@ -31,6 +31,7 @@ pub mod components_sidebar;
 pub mod components_spaces;
 pub mod components_tabs;
 pub mod components_work;
+pub mod contributions;
 pub mod debug;
 pub mod debug_timeline;
 pub mod declarations;

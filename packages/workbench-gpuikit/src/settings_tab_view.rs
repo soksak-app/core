@@ -20,10 +20,11 @@ use crate::{
     components_settings::{
         Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PluginRow, PreviewCard,
         PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, ThemeSwatch,
-        account_list, account_new, field_error, foot, look_preview, main_column, menu, page_column,
-        page_head, pane, plugin_list, result_row, scope_mark, secret_control, section, set_editor,
-        set_list, settings_row, settings_tab as tab, theme_swatches, wide_row,
+        account_list, account_new, contribution_line, field_error, foot, look_preview, main_column,
+        menu, page_column, page_head, pane, plugin_list, result_row, scope_mark, secret_control,
+        section, set_editor, set_list, settings_row, settings_tab as tab, theme_swatches, wide_row,
     },
+    contributions,
     declarations::declarations,
     plugin_state,
     settings_plugins::is_address,
@@ -99,8 +100,24 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         ),
         _ => None,
     };
-    let mut body: Vec<_> = accounts
+    // A plugin page shows one line for each contribution of the plugin, in a box without a title under the page head
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    let lines: Vec<_> = model
+        .contributions
+        .iter()
+        .filter(|item| model.settings.plugin.as_deref() == item["plugin"].as_str())
+        .map(|item| {
+            (
+                false,
+                contribution_line(draw.binder, &draw.look, contributions::line(item)),
+            )
+        })
+        .collect();
+    let lines = (!lines.is_empty())
+        .then(|| section(&look, "", "", lines, None::<Caption>, false).into_any_element());
+    let mut body: Vec<_> = lines
         .into_iter()
+        .chain(accounts)
         .chain(shown.sections.iter().enumerate().map(|(index, declared)| {
             page_section(draw, &look, declared, &shown.prefix, index + 1 == count)
                 .into_any_element()
