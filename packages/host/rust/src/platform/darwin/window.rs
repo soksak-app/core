@@ -6,7 +6,8 @@ use crate::framework::Window;
 use block2::{Block, RcBlock};
 use serde_json::Value;
 
-use super::super::{Frame, FullscreenResult, Handle, Hit, WindowFactsRead};
+use super::super::{Frame, FullscreenResult, Handle, Hit};
+use super::WindowFactsRead;
 
 /// Returns the NSWindow address of the window.
 pub fn handle(window: &Window) -> Result<Handle, String> {

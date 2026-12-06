@@ -4,7 +4,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::json;
 
-use crate::platform::WindowFactsRead;
 use crate::windows::use_owner_facts;
 
 /// host.window reads the AppKit facts of the window in a main-thread step and the order of the window from the window
@@ -33,9 +32,13 @@ fn the_window_facts_ask_the_window_server_after_the_main_thread_step() {
                 .lock()
                 .unwrap()
                 .push(work_inside.load(Ordering::SeqCst));
-            Ok((WindowFactsRead { read: 0, order: 0 }, 7))
+            Ok(("read", 7))
         },
-        move |_| {
+        move |read| {
+            assert_eq!(
+                read, "read",
+                "the finish takes the read that the work began"
+            );
             finish_finished
                 .lock()
                 .unwrap()

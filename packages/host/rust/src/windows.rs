@@ -789,12 +789,12 @@ pub(crate) fn with_native_owner<T: Send + 'static>(
 
 /// Runs work in one main-thread step of the window, as use_owner does, and finishes after the step the window facts read
 /// that work began, so the main thread does not wait for the window server for the order of the window.
-pub fn use_owner_facts<W: Send + 'static, T: Send + 'static>(
+pub fn use_owner_facts<W: Send + 'static, R: Send + 'static, T: Send + 'static>(
     window: W,
     on_main: impl FnOnce(MainStep) -> Result<(), String>,
     owner: impl FnOnce(&W) -> Result<Option<Handle>, String> + Send + 'static,
-    work: impl FnOnce(Handle) -> Result<(platform::WindowFactsRead, T), String> + Send + 'static,
-    finish: impl FnOnce(platform::WindowFactsRead) -> Result<Value, String>,
+    work: impl FnOnce(Handle) -> Result<(R, T), String> + Send + 'static,
+    finish: impl FnOnce(R) -> Result<Value, String>,
 ) -> Result<(Value, T), NativeFailure> {
     let (read, value) = use_owner(window, on_main, owner, work)?;
     Ok((finish(read).map_err(NativeFailure::Failed)?, value))

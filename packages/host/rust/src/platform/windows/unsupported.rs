@@ -688,12 +688,13 @@ pub fn dock_select(_title: &str) -> Result<(), String> {
     missing("Dock menu")
 }
 
-pub fn window_facts_begin(_window: Handle) -> Result<super::super::WindowFactsRead, String> {
+pub fn window_facts_begin(_window: Handle) -> Result<super::WindowFactsRead, String> {
     missing("window state")
 }
 
-pub fn window_facts_finish(_read: super::super::WindowFactsRead) -> Result<Value, String> {
-    missing("window state")
+/// No read exists on Windows, because window_facts_begin reads none.
+pub fn window_facts_finish(read: super::WindowFactsRead) -> Result<Value, String> {
+    match read {}
 }
 
 pub fn window_on_screen(_window: Handle) -> Result<bool, String> {

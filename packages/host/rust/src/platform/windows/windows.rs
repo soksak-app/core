@@ -21,6 +21,9 @@ use super::{
     WindowOverlay,
 };
 
+/// The facts of a window read. Windows reads no window facts, so no read exists.
+pub enum WindowFactsRead {}
+
 /// The time that a press or a release waits for the web view to receive it, and the time that an activation waits for the
 /// foreground. They are time limits of the Windows host, which no Windows machine verifies (F584-6).
 const RECEIVE_WAIT: Duration = Duration::from_secs(2);
@@ -184,10 +187,10 @@ impl Platform for Windows {
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         unsupported::hit(window, x, y)
     }
-    fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
+    fn window_facts_begin(&self, window: Handle) -> Result<WindowFactsRead, String> {
         unsupported::window_facts_begin(window)
     }
-    fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
+    fn window_facts_finish(&self, read: WindowFactsRead) -> Result<Value, String> {
         unsupported::window_facts_finish(read)
     }
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {

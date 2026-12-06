@@ -9,7 +9,8 @@ use std::sync::{Mutex, PoisonError};
 use crate::framework::Window;
 use serde_json::Value;
 
-use super::super::{Frame, FullscreenResult, Handle, Hit, WindowFactsRead};
+use super::super::{Frame, FullscreenResult, Handle, Hit};
+use super::WindowFactsRead;
 
 unsafe extern "C" {
     fn main_sp_window_register_main_webview(window: usize, main: *mut c_void) -> *mut c_char;

@@ -106,22 +106,6 @@ impl Drop for StopWatch {
     }
 }
 
-/// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
-/// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
-/// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
-/// dropped unfinished releases its native facts.
-#[cfg_attr(
-    windows,
-    expect(
-        dead_code,
-        reason = "only the macOS and Linux implementations read the window facts"
-    )
-)]
-pub struct WindowFactsRead {
-    pub(crate) read: usize,
-    pub(crate) order: i64,
-}
-
 #[cfg(target_os = "macos")]
 #[path = "darwin/darwin.rs"]
 mod darwin;
@@ -156,6 +140,17 @@ pub use windows::{IMAGE_TOKEN_KIND, TransferImage};
 
 #[cfg(target_os = "linux")]
 pub use linux::{IMAGE_TOKEN_KIND, TransferImage};
+
+// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
+// window_facts_finish reads after the step. What a read holds is a type of the platform module that reads it.
+#[cfg(target_os = "macos")]
+pub use darwin::WindowFactsRead;
+
+#[cfg(windows)]
+pub use windows::WindowFactsRead;
+
+#[cfg(target_os = "linux")]
+pub use linux::WindowFactsRead;
 
 #[cfg(windows)]
 pub use windows::keep_front_on_show;

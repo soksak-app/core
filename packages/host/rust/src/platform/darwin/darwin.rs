@@ -144,8 +144,17 @@ mod webview;
 #[path = "window.rs"]
 mod window;
 
+/// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
+/// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
+/// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
+/// dropped unfinished releases its native facts.
+pub struct WindowFactsRead {
+    read: usize,
+    order: i64,
+}
+
 /// Releases the native facts of a window facts read that was dropped unfinished.
-impl Drop for super::WindowFactsRead {
+impl Drop for WindowFactsRead {
     fn drop(&mut self) {
         window::release_facts(self);
     }
@@ -262,10 +271,10 @@ impl Platform for Darwin {
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         window::hit(window, x, y)
     }
-    fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
+    fn window_facts_begin(&self, window: Handle) -> Result<WindowFactsRead, String> {
         window::facts_begin(window)
     }
-    fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
+    fn window_facts_finish(&self, read: WindowFactsRead) -> Result<Value, String> {
         window::facts_finish(read)
     }
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {

@@ -1,6 +1,6 @@
 //! The window facts of Linux: a read that fails returns the reason of the native library as its error.
 
-use super::super::WindowFactsRead;
+use super::WindowFactsRead;
 use super::window::facts_finish;
 
 // contract: platform.linux.failed-window-facts-read-gives-the-reason
