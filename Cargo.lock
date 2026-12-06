@@ -3650,7 +3650,7 @@ dependencies = [
 [[package]]
 name = "gpui-pre-linux"
 version = "0.3.15"
-source = "git+https://github.com/min-0-max/gpui-pre?tag=gpui-pre-v0.3.15-soksak.1#06dbc979b3522b301c1b435553729488bbeee303"
+source = "git+https://github.com/min-0-max/gpui-pre?tag=gpui-pre-v0.3.15-soksak.2#9ee180d23097e5c482b5868824c352f65dd5d90b"
 dependencies = [
  "accesskit 0.25.2",
  "accesskit_unix 0.24.1",
