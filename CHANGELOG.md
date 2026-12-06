@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- Test removals: a recursive removal of a path read from a child's output or an app reply accepts only an absolute path inside the folder that the test or the run created (F1798-436). Red: the removal of `.` removed the files of the working folder. Green: 62 tests pass.
 - Linux display run tests: a removal of a session folder accepts only a file path inside a `soksak-display-*` folder, so a failed nested display run no longer empties the current folder (F1798-434). Red: the unit test removed the files of its working folder. Green: `display-run.test.mjs` 8 and `display-session.test.mjs` 5 pass.
 - Host contract check: `scripts/test-hosts.mjs` reads the workbench host-call tests of gpuikit and mygo, and gpuikit declares every contract case of its scope on Linux (F1798-432). Red: six tests of `test-hosts.test.mjs` failed. Green: they pass.
 - gpuikit workbench: closing a modified tab asks the unsaved-changes question and answers `{closed: false}`; a modified tab shows `● ` and `core.grid` reports `modified` (F1798-1-5). Red: `layout.close.unsaved-tab-answers-at-once` failed because `core.grid` reported `modified` false. Green: `layout_operations_test` 19 and `card_commands_test` 36 pass.
