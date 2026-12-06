@@ -4,11 +4,14 @@
 // window manager, the main web view fills the box of the window and loads a page of the fixture folder and refuses another name,
 // its wait runs on a thread that is not the main thread, and the reads of the library refuse another thread and a missing window,
 // and the end of the interface refuses an open window and leaves no child process of the test. The sampler of the main thread finds
-// the stack pointer of the main thread inside its stack and outside it, while the thread runs and while it waits.
+// the stack pointer of the main thread inside its stack and outside it, while the thread runs and while it waits. The recorder of
+// the main run loop keeps each wait of the default main context with the timeout of its poll and each wake, with the counts of the
+// stall watch, so a send of the watch into a wait shows in the wake that ends it, and it counts the activities beyond its capacity.
 #define _GNU_SOURCE
 #include "support/event_wait.h"
 #include "support/host_test_api.h"
 #include "support/main_window.h"
+#include "stall_watch.h"
 #include "window_facts.h"
 
 #include <errno.h>
@@ -206,8 +209,85 @@ static void checkSampler(void) {
     free(stack);
 }
 
+// Sets the fault injection of the stall watch once the context waits, so the watch wakes that wait and returns.
+static gpointer sendIntoTheWait(gpointer unused) {
+    (void)unused;
+    uint64_t now = 0, answered = 0;
+    do {
+        g_usleep(1000);
+        sp_stall_heartbeat(&now, &answered);
+    } while (now != answered);
+    sp_stall_set_send_in_next_wait_for_test(true);
+    sp_stall_await_awake();
+    return NULL;
+}
+
+static gboolean keepSource(gpointer unused) {
+    (void)unused;
+    return G_SOURCE_CONTINUE;
+}
+
+// The recorder keeps the waits and the wakes of the default main context that the stall watch observes, in their order, with the
+// timeout of each wait and the counts of the watch: a wait under a timer of 5 s has a timer at most 5 s away, a wake that the
+// fault injection of the watch causes counts one send into a wait more than the wait that it ends, the recorder keeps nothing after
+// its stop and nothing of a run before its start, and it counts the activities beyond its capacity as dropped.
+static void checkRecorder(void) {
+    uint64_t now = 0, answered = 0;
+    sp_stall_heartbeat(&now, &answered);
+    // The first heartbeat installs the watch of the context and wakes it once, which this iteration takes.
+    g_main_context_iteration(NULL, FALSE);
+    sp_host_test_recorder_start();
+    // The timer of 5 s does not end the waits of the check, which the wake of the check and the send of the watch end.
+    guint timer = g_timeout_add(5000, keepSource, NULL);
+    g_main_context_wakeup(NULL);
+    g_main_context_iteration(NULL, TRUE);
+    GThread *sender = g_thread_new("host-test-send", sendIntoTheWait, NULL);
+    g_main_context_iteration(NULL, TRUE);
+    g_thread_join(sender);
+    g_source_remove(timer);
+    uint64_t count = sp_host_test_recorder_stop();
+    g_main_context_wakeup(NULL);
+    g_main_context_iteration(NULL, TRUE);
+    uint64_t at[4] = {0}, sentInWait[4] = {0}, answeredAt[4] = {0};
+    int32_t activity[4] = {0}, defaultMode[4] = {0}, hasTimer[4] = {0};
+    int64_t timerIn[4] = {0};
+    bool complete = count == 4;
+    for (uint64_t index = 0; complete && index < 4; index++) {
+        complete = sp_host_test_recorder_entry_at(index, &at[index], &activity[index], &defaultMode[index], &hasTimer[index],
+            &timerIn[index], &sentInWait[index], &answeredAt[index]) == 1;
+    }
+    char detail[256];
+    snprintf(detail, sizeof detail, "%llu entries, activities %d %d %d %d, timers %d %lld, sends into a wait %llu %llu %llu %llu",
+        (unsigned long long)count, activity[0], activity[1], activity[2], activity[3], hasTimer[0], (long long)timerIn[0],
+        (unsigned long long)sentInWait[0], (unsigned long long)sentInWait[1], (unsigned long long)sentInWait[2],
+        (unsigned long long)sentInWait[3]);
+    check(complete && activity[0] == SP_HOST_TEST_RUN_LOOP_BEFORE_WAITING && activity[1] == SP_HOST_TEST_RUN_LOOP_AFTER_WAITING
+            && activity[2] == SP_HOST_TEST_RUN_LOOP_BEFORE_WAITING && activity[3] == SP_HOST_TEST_RUN_LOOP_AFTER_WAITING
+            && at[0] <= at[1] && at[1] <= at[2] && at[2] <= at[3] && defaultMode[0] && defaultMode[3],
+        "the recorder keeps each wait and each wake of the main context in their order, after its start and up to its stop", detail);
+    check(complete && hasTimer[0] && timerIn[0] > 0 && timerIn[0] <= 5000000000ll && hasTimer[2] && timerIn[2] <= timerIn[0] && !hasTimer[1],
+        "a wait under a timer keeps the timeout of its poll as the time until its timer", detail);
+    check(complete && sentInWait[1] == sentInWait[0] && sentInWait[3] == sentInWait[2] + 1 && answeredAt[3] > answeredAt[0],
+        "the wake that a send of the watch into a wait causes counts one send into a wait more than the wait that it ends", detail);
+    check(sp_host_test_recorder_entry_at(count, &at[0], &activity[0], &defaultMode[0], &hasTimer[0], &timerIn[0], &sentInWait[0],
+              &answeredAt[0]) == 0 && sp_host_test_recorder_dropped() == 0,
+        "the recorder keeps no entry past its count and drops nothing within its capacity", NULL);
+    // Each iteration that finds the context woken waits with no timeout and wakes at once, two activities.
+    sp_host_test_recorder_start();
+    for (int turn = 0; turn < SP_HOST_TEST_RECORDER_CAPACITY / 2 + 1; turn++) {
+        g_main_context_wakeup(NULL);
+        g_main_context_iteration(NULL, TRUE);
+    }
+    count = sp_host_test_recorder_stop();
+    snprintf(detail, sizeof detail, "%llu entries, %llu dropped", (unsigned long long)count,
+        (unsigned long long)sp_host_test_recorder_dropped());
+    check(count == SP_HOST_TEST_RECORDER_CAPACITY && sp_host_test_recorder_dropped() == 2,
+        "the recorder keeps its capacity and counts the activities beyond it as dropped", detail);
+}
+
 int main(int argc, char **argv) {
     checkSampler();
+    checkRecorder();
     mainWindowStart(&argc, &argv);
 
     checkAborts(callWithoutHandoff, "sp_host_test_call_without_handoff: the tests of the Go host install no handoff of purego",
