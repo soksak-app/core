@@ -1,6 +1,6 @@
 //! The questions of the modified tabs before a removal ([tab reports](../../../docs/spec/plugins.md#tab-reports)): the window asks one
 //! modified tab at a time, those of the shown space first, and shows the project and the space of each tab before its question;
-//! 저장하지 않고 닫기 goes on to the next tab and the removal runs after the last one, and 닫지 않기 and closing the layer end the
+//! Close without saving goes on to the next tab and the removal runs after the last one, and Do not close and closing the layer end the
 //! removal with every tab kept ([settings](../../../docs/spec/projects.md#settings)).
 
 use std::{
@@ -204,7 +204,7 @@ fn a_removal_asks_each_modified_tab_in_its_space_and_removes_the_project_after_t
     assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
     assert_eq!(shown(&shell, cx), ("p".into(), "s1".into()));
     assert!(called(&record, "projectRemoveAsk").is_empty());
-    // 저장하지 않고 닫기 shows the space of the next modified tab and asks at that tab.
+    // Close without saving shows the space of the next modified tab and asks at that tab.
     run(&shell, cx, "core.picker.pick", json!({"index": 0}));
     assert_eq!(question(&shell, cx), asked("tab-ffffff"));
     assert_eq!(shown(&shell, cx), ("p".into(), "s2".into()));
@@ -230,7 +230,7 @@ fn a_kept_tab_and_a_closed_layer_end_the_removal_and_keep_every_tab() {
     );
     run(&shell, cx, "core.home.remove", json!({"project": "p"}));
     assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
-    // 닫지 않기 ends the removal: no other tab is asked and the project stays.
+    // Do not close ends the removal: no other tab is asked and the project stays.
     run(&shell, cx, "core.picker.pick", json!({"index": 1}));
     assert!(!question(&shell, cx).0);
     assert_eq!(shown(&shell, cx), ("p".into(), "s1".into()));

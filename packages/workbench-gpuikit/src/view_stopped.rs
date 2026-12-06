@@ -1,6 +1,6 @@
 //! The failed state of a view surface: the host sends the event `view-stopped {surface, plugin, reason}` when a view stopped its
 //! restarts or when its page failed before its first call, and the surface of its tab then shows that reason through the error
-//! display path, as `표면 오류 · <reason>` at the place `surface <surface>`, and its card draws the 다시 불러오기 control, whose
+//! display path, as Surface error · `<reason>` at the place `surface <surface>`, and its card draws the Reload control, whose
 //! command `core.tab.reload` restarts the view through the host. The reload, and a placement that leaves the surface out, whose view
 //! the host then closes, end the failed state and withdraw its error
 //! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), [tab memory](../../../docs/spec/exposure.md#tab-memory)).

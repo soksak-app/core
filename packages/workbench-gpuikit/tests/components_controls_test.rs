@@ -688,7 +688,7 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     );
 }
 
-/// A Text with a change handler sends each typed change, as the identifier field of the row 새 계정 keeps its text in the settings
+/// A Text with a change handler sends each typed change, as the identifier field of the row New account keeps its text in the settings
 /// tab ([accounts](../../../docs/spec/plugins.md#accounts)); a disabled one sends none.
 #[gpui_kit::test]
 fn a_text_with_a_change_handler_sends_each_typed_change(app: &mut TestAppContext) {

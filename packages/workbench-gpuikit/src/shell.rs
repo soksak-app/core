@@ -104,7 +104,7 @@ impl Project {
 /// shows ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)) and the scope that `core.settings-tab.scope`
 /// chose, `common` or `project`, which the tab shows while a project is selected ([page head](../../../docs/spec/settings.md#page-head)).
 /// While the tab shows a plugin page, page is `plugin`, plugin names the plugin and back the page that the back link returns to,
-/// `installed` or `browse` ([page head](../../../docs/spec/settings.md#page-head)). filter is the filter of 설치됨: `all`, `active`,
+/// `installed` or `browse` ([page head](../../../docs/spec/settings.md#page-head)). filter is the filter of Installed: `all`, `active`,
 /// `disabled`, `updates` or `problems` ([installed](../../../docs/spec/settings.md#installed)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingsTab {
@@ -389,7 +389,7 @@ pub struct Model {
     /// modified holds the ids of the tabs whose surfaces reported changes that are not saved, which the layout does not store
     /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) modified: HashSet<String>,
-    /// settled is the tab whose question of a removal the last pick answered with 저장하지 않고 닫기, which the removal takes before
+    /// settled is the tab whose question of a removal the last pick answered with Close without saving, which the removal takes before
     /// its next question ([modified tabs](crate::modified_tabs)).
     pub(crate) settled: Option<String>,
     /// responder is the first responder of the window that the last event `window-responder` gave, `{owner, surface, document}`,
@@ -1699,7 +1699,7 @@ impl Model {
                 self.settings.open = true;
                 self.settings.front = true;
             }
-            // core.plugins.browse opens the settings tab on 설치됨, and core.plugins.show-updates on 설치됨 with the filter updates
+            // core.plugins.browse opens the settings tab on Installed, and core.plugins.show-updates on Installed with the filter updates
             // ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
             ModelCommand::PluginsBrowse | ModelCommand::PluginsShowUpdates => {
                 self.picker = None;
@@ -1728,8 +1728,8 @@ impl Model {
                 self.settings.plugin = None;
                 self.clear_new_ids();
             }
-            // A plugin page is opened from 찾아보기 with the back link to 찾아보기, and from every other page with the back link to
-            // 설치됨; a null plugin returns to 설치됨 ([page head](../../../docs/spec/settings.md#page-head)).
+            // A plugin page is opened from Browse with the back link to Browse, and from every other page with the back link to
+            // Installed; a null plugin returns to Installed ([page head](../../../docs/spec/settings.md#page-head)).
             ModelCommand::SettingsTabPlugin => match &params["plugin"] {
                 Value::Null => {
                     self.settings.page = "installed".to_string();
@@ -1920,7 +1920,7 @@ pub struct Fields {
     pub settings_texts: HashMap<String, FieldState>,
     /// settings_secrets holds the masked field of each secret Text item of the settings pages that the tab showed, by its key.
     pub settings_secrets: HashMap<String, FieldState>,
-    /// account_ids holds the identifier field of the row 새 계정 of each plugin that declares accounts, by its plugin.
+    /// account_ids holds the identifier field of the row New account of each plugin that declares accounts, by its plugin.
     pub account_ids: HashMap<String, FieldState>,
     /// set_title is the name field of the editor of the edited set ([set editor](../../../docs/spec/settings.md#set-editor)).
     pub set_title: FieldState,
@@ -2382,7 +2382,7 @@ impl Shell {
 
     /// read_plugins reads the plugin state through `pluginsState` and the outdated sidecars through `sidecarsOutdated`; the reads
     /// answer in the order of their calls, so the last read stands. A read that finds what the window holds draws nothing. A failed
-    /// read shows `플러그인 상태를 읽지 못했습니다: <message>` and an index that could not be read `레지스트리를 읽지 못했습니다:
+    /// read shows the line that the plugin state could not be read, with `<message>` and an index that could not be read the line that the registry could not be read, with `
     /// <message>`, and each failure of the update at start shows at its place, through the error display path, once for each read
     /// that brings another one ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands),
     /// [update at start](../../../docs/spec/installation.md#update-at-start)).
@@ -2429,7 +2429,7 @@ impl Shell {
                         model.fail(&place, text);
                     }
                 }
-                // A plugin page of a plugin that is no longer installed returns to 설치됨, as the removal of the plugin from its page
+                // A plugin page of a plugin that is no longer installed returns to Installed, as the removal of the plugin from its page
                 // does ([plugin page](../../../docs/spec/settings.md#plugin-page)).
                 if let Some(plugin) = model.settings.plugin.clone()
                     && !model
@@ -2635,7 +2635,7 @@ impl Shell {
                     move |model, answer: AccountRead| {
                         if let Ok(Some((plugin, id, _))) = &answer {
                             model.answers.insert(answered, json!({"id": id}));
-                            // A finished add clears the identifier field of its row 새 계정.
+                            // A finished add clears the identifier field of its row New account.
                             if let Some(fields) = model.accounts.new.get_mut(plugin) {
                                 fields.id.clear();
                             }
@@ -5370,7 +5370,7 @@ impl Shell {
     }
 
     /// settle_modified asks about each modified tab of scope before an operation proceeds, one tab at a time
-    /// ([modified tabs](crate::modified_tabs)), and runs done with true when every tab was answered with 저장하지 않고 닫기, at once for a
+    /// ([modified tabs](crate::modified_tabs)), and runs done with true when every tab was answered with Close without saving, at once for a
     /// scope without a modified tab, and with false when a tab was kept or the questions failed. A project tab that the window does
     /// not show opens through the host as `core.project.activate` opens it. A settle that starts while another asks ends the other
     /// with false, as a new question replaces the open one. A failure shows its error at the place `tabs`.
@@ -6320,7 +6320,7 @@ impl Render for Shell {
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
             }
-            // The identifier field of the row 새 계정 shows the identifier that the model keeps, which a finished add and another
+            // The identifier field of the row New account shows the identifier that the model keeps, which a finished add and another
             // page clear; a typed text is already the kept one and is not set again, so the cursor stays where it is.
             for plugin in model.account_plugins() {
                 let (id, _) = model

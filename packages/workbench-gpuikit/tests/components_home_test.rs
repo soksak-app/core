@@ -276,8 +276,8 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
     }
 }
 
-/// A row whose folder the host cannot read marks it with the line 폴더를 열 수 없음 under the path, a row whose stored layout fails
-/// with the line 레이아웃을 열 수 없음, and a row of a readable folder and layout shows no such line (`.home-row__missing`,
+/// A row whose folder the host cannot read marks it with the line Folder cannot be opened under the path, a row whose stored layout fails
+/// with the line Layout cannot be opened, and a row of a readable folder and layout shows no such line (`.home-row__missing`,
 /// [persistence](../../../docs/spec/projects.md#persistence)).
 #[test]
 fn a_row_whose_folder_is_missing_marks_it_under_the_path() {

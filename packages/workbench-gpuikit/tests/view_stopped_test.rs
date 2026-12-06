@@ -1,5 +1,5 @@
 //! The stop of a view in a window of the GPUI test platform: the event `view-stopped` of the host gives the surface of its tab the
-//! failed state, which shows its reason through the error display path and draws the 다시 불러오기 control of the card, whose press runs
+//! failed state, which shows its reason through the error display path and draws the Reload control of the card, whose press runs
 //! `core.tab.reload` of the tab; the reload restarts the view through the host and ends the failed state
 //! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
 
@@ -163,7 +163,7 @@ impl Window<'_> {
 }
 
 /// The failed state of the surface of the shown tab shows the reason through the error display path, and the card draws the
-/// 다시 불러오기 control, whose press restarts the view through the host and ends the failed state with its error.
+/// Reload control, whose press restarts the view through the host and ends the failed state with its error.
 #[gpui_kit::test]
 fn a_stopped_view_shows_its_reason_and_a_reload_control_that_restarts_it(app: &mut TestAppContext) {
     let mut window = open(app);

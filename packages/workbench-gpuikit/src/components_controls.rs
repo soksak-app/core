@@ -876,7 +876,7 @@ impl RenderOnce for Caption {
 }
 
 /// Folder is the Folder of the component set: the path of a folder setting in the UI mono font at set-text-xs in the muted color,
-/// cut at the end of the control column, and after it the small button 찾아보기 of the button name, whose press runs the handler that
+/// cut at the end of the control column, and after it the small button Browse of the button name, whose press runs the handler that
 /// chooses a folder ([controls](../../../docs/spec/settings.md#controls)). A disabled folder dims its button, which takes no press.
 #[derive(IntoElement)]
 pub struct Folder {

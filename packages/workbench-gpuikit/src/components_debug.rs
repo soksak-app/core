@@ -596,7 +596,7 @@ pub fn debug_group(
 }
 
 /// debug_compare draws the choice of the state file that the shown state file is compared with, the select core.debug.state.with
-/// with 비교 안 함, whose value is empty, and the other state files, in a group at the start of its row, space-3 above the differences.
+/// with No comparison, whose value is empty, and the other state files, in a group at the start of its row, space-3 above the differences.
 /// A choice runs choose with the chosen path.
 pub fn debug_compare(
     binder: &Rc<Binder>,

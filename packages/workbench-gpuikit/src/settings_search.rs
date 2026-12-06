@@ -1,4 +1,4 @@
-//! The search of the settings tab and the filter of 설치됨 ([search](../../../docs/spec/settings.md#search),
+//! The search of the settings tab and the filter of Installed ([search](../../../docs/spec/settings.md#search),
 //! [installed](../../../docs/spec/settings.md#installed)): the settings of the declared core pages and plugin pages, the installed
 //! plugins and the catalog plugins that a query matches, and the filter that `core.settings-tab.filter` keeps.
 
@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::{declarations::declarations, shell::Model};
 
-/// FILTERS are the filters of 설치됨 in the order of their choices.
+/// FILTERS are the filters of Installed in the order of their choices.
 const FILTERS: [&str; 5] = ["all", "active", "disabled", "updates", "problems"];
 
 /// SearchResults is the result of a query that is not blank: the trimmed query, the groups of the matching settings by page, the
@@ -21,7 +21,7 @@ pub struct SearchResults {
     pub catalog: Vec<String>,
 }
 
-/// ResultGroup is the group of the matching settings of one page: its heading, the page name for a core page and `플러그인 › <name>`
+/// ResultGroup is the group of the matching settings of one page: its heading, the page name for a core page and Plugins › `<name>`
 /// for a plugin page, the plugin of a plugin page, and its rows in declaration order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResultGroup {
@@ -83,7 +83,7 @@ fn page_rows(page: &Value, prefix: &str, query: &str, further: &[&str]) -> Vec<R
 }
 
 impl Model {
-    /// filter_installed keeps the filter of 설치됨 that `core.settings-tab.filter` names, and refuses another value.
+    /// filter_installed keeps the filter of Installed that `core.settings-tab.filter` names, and refuses another value.
     pub(crate) fn filter_installed(&mut self, params: &Value) -> Result<(), String> {
         let filter = params["filter"].as_str().unwrap_or_default();
         if !FILTERS.contains(&filter) {

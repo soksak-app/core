@@ -94,7 +94,7 @@ func (t toastMeasure) block(text string, width float32) float32 {
 }
 
 // toastCloseButton dresses the close control of a toast: width by height with padX at each side, its mark centred, the pointer cursor and
-// its name 닫기.
+// its name Close.
 func toastCloseButton(close ui.Element, width, height, padX float32) {
 	close.Size(width, height).Shrink(0).PaddingX(padX).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer)
 }

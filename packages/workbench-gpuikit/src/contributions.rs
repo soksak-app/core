@@ -125,7 +125,7 @@ pub fn status(resolved: &[Value]) -> Value {
         .collect()
 }
 
-/// line returns the line of the resolved item on the plugin page, `<point> 기여 <n>: <state>` with the label of its state, or with its
+/// line returns the line of the resolved item on the plugin page, `<point>` contribution `<n>`: `<state>` with the label of its state, or with its
 /// reason in place of the state for an invalid item, where `<n>` counts the items of the point from 1
 /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 pub fn line(item: &Value) -> String {

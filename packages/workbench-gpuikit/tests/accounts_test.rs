@@ -175,7 +175,7 @@ fn elements(binder: &Binder, name: &str) -> Vec<Element> {
         .collect()
 }
 
-/// add_press returns the press of the button 추가 of the row 새 계정, None while it is disabled.
+/// add_press returns the press of the button Add of the row New account, None while it is disabled.
 fn add_press(binder: &Binder) -> Option<Press> {
     let adds = elements(binder, "core.settings-tab.account-add");
     assert_eq!(adds.len(), 1, "the agents page draws one button 추가");
@@ -591,8 +591,8 @@ fn a_failed_status_run_records_its_row_error_once_when_it_appears() {
     );
 }
 
-/// The agents page draws one AccountList for the plugin, whose rows draw the accounts and whose row 새 계정 keeps the typed identifier
-/// and the chosen kind through their field commands, enables 추가 only for an identifier of the form that no record holds, and clears
+/// The agents page draws one AccountList for the plugin, whose rows draw the accounts and whose row New account keeps the typed identifier
+/// and the chosen kind through their field commands, enables Add only for an identifier of the form that no record holds, and clears
 /// the identifier after a finished add and on another page ([agents](../../../docs/spec/settings.md#agents)).
 #[test]
 fn the_agents_page_draws_the_accounts_and_the_row_new_account_of_the_plugin() {
@@ -674,7 +674,7 @@ fn the_agents_page_draws_the_accounts_and_the_row_new_account_of_the_plugin() {
     );
 }
 
-/// The page of a plugin that declares accounts shows the group 계정 with the account list of the plugin above its settings, reads the
+/// The page of a plugin that declares accounts shows the group Accounts with the account list of the plugin above its settings, reads the
 /// state of its accounts when it appears and when the window becomes the key window, and holds the status core.accounts while it
 /// shows ([accounts](../../../docs/spec/plugins.md#accounts)).
 #[test]

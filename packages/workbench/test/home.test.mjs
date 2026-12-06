@@ -309,7 +309,7 @@ test("the save dialog of the project home suggests the name of the shared projec
   assert.deepEqual(asked, [{ suggestedName: cases.suggestedName }]);
 });
 
-// A project whose stored layout fails is marked 레이아웃을 열 수 없음 under its path, shows its error once through the error display at
+// A project whose stored layout fails is marked Layout cannot be opened under its path, shows its error once through the error display at
 // the place home layout <root>, and core.home reports it under previewErrors; a valid layout marks nothing (docs/spec/projects.md#persistence).
 test("a row whose stored layout fails is marked and shows its error once", async () => {
   const broken = project("broken", "broken", { spaces: [{ id: "broken-s", title: "main", layout: { ...fresh(), edgeWidth: 200 } }] });

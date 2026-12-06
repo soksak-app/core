@@ -669,7 +669,7 @@ fn a_state_file_shows_its_keys_in_file_order_as_tree_lines() {
 }
 
 /// A comparison lists the paths of the shown file whose value differs, in file order, and then the paths that only the other file has,
-/// each as `path: <value in the shown file> -> <value in the other file>` with `(없음)` for a value that a file lacks.
+/// each as `path: <value in the shown file> -> <value in the other file>` with (none) for a value that a file lacks.
 #[test]
 fn a_comparison_lists_the_differing_paths_of_both_files() {
     let shown = parse_state(SHOWN, STATE, false).expect("the shown state file");
@@ -761,7 +761,7 @@ fn a_file_that_is_no_state_is_refused_with_what_was_found() {
 }
 
 /// `core.debug.state` shows a state file of the list as its tree with the list button and the comparison box, and the row of each
-/// state file has the 상태 button; `core.debug.state.compare` lists the differences with another state file, an empty `with` ends
+/// state file has the State button; `core.debug.state.compare` lists the differences with another state file, an empty `with` ends
 /// the comparison, and `core.debug.list` shows the list again.
 #[test]
 fn a_shown_state_file_compares_with_another_until_the_list_shows() {

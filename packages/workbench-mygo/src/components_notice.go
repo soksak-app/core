@@ -227,7 +227,7 @@ func (s *Shell) noticeKindColor(kind string) ui.Color {
 	return s.palette.Muted
 }
 
-// noticeCloseButton dresses the close control of a card notice: a square of size with the pointer cursor, its name 닫기, and its icon.
+// noticeCloseButton dresses the close control of a card notice: a square of size with the pointer cursor, its name Close, and its icon.
 func noticeCloseButton(close ui.Element, size float32, icon func()) {
 	close.Size(size, size).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(icon)
 }

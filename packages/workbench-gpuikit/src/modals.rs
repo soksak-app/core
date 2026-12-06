@@ -20,7 +20,7 @@ const MODAL_NAME: &str = "@modal";
 /// SIDES are the sides toward which a modal places its tab.
 const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
 
-/// Modal is a modal of the window: its surface id, its plugin, its params, the place where 탭으로 열기 puts it, `{card, side,
+/// Modal is a modal of the window: its surface id, its plugin, its params, the place where Open as tab puts it, `{card, side,
 /// neighbour}`, and its opener, the surface of the caller of the open or `core`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Modal {

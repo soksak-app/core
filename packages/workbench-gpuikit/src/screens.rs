@@ -33,7 +33,7 @@ use crate::{
 /// error_toasts draws the errors of the window as toasts in the form of the setting `toastStyle`
 /// ([toasts](../../../docs/spec/notifications.md#toasts)), in the room from top to above the status bar at bottom of a window width
 /// wide, the newest lowest. The card form shows the three newest toasts toast-right from the right edge and toast-bottom above the
-/// status bar, under the line `+<n>개 더` that counts the rest; the deck form shows every toast there, each behind the toast below it;
+/// status bar, under the line +`<n>` more that counts the rest; the deck form shows every toast there, each behind the toast below it;
 /// and the line form shows the newest toast as a line at the centre, toast-line-bottom above the status bar, with the count of the
 /// others in the error color, which shows them as the card column above the line while `core.toasts.list` holds the list open. Each
 /// count runs `core.toasts.list` with the opposite of the list state. A toast holds the title and the text of its error notice and its
@@ -315,7 +315,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                             ),
                         )
                     });
-            // 모두 저장 stands above the list under its caption, disabled while a save of the logs folder runs, whose progress
+            // Save all stands above the list under its caption, disabled while a save of the logs folder runs, whose progress
             // shows below it while the host writes.
             let writing = draw.model.debug_writing();
             let saving = shown.operation.as_ref().is_some_and(|operation| {

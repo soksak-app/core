@@ -1,4 +1,4 @@
-//! The search of the settings tab and the filter of 설치됨 ([search](../../../docs/spec/settings.md#search),
+//! The search of the settings tab and the filter of Installed ([search](../../../docs/spec/settings.md#search),
 //! [installed](../../../docs/spec/settings.md#installed)): `core.settings-tab.find` keeps the typed query and the results are the
 //! settings of the core pages and of the plugin pages, the installed plugins and the count of the catalog plugins that match it, and
 //! `core.settings-tab.filter` keeps one of the five filters.
@@ -18,7 +18,7 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Shell},
 };
 
-/// notes returns the manifest of the plugin notes in the category edit, with a settings page whose section 동기화 holds the switch
+/// notes returns the manifest of the plugin notes in the category edit, with a settings page whose section Sync holds the switch
 /// sync.
 fn notes() -> Value {
     json!({

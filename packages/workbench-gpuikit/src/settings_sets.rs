@@ -575,7 +575,7 @@ impl Model {
     /// set_users returns what uses the set id in the scope that the settings tab shows, joined by `, `, or None when nothing uses it:
     /// the sides of the window and the plugin windows whose links of that scope name it, in link order, then the cards that chose it,
     /// by space of the projects that the scope covers, every project without its own sets in the common scope and the selected
-    /// project in the project scope, each space as `<space> 카드 <n>개` with `<project> · ` before it in the common scope
+    /// project in the project scope, each space as `<space>`: `<n>` cards with `<project> · ` before it in the common scope
     /// ([set editor](../../../docs/spec/settings.md#set-editor)).
     pub fn set_users(&self, id: &str) -> Option<String> {
         let mut users = Vec::new();

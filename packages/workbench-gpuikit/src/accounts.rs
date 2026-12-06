@@ -96,7 +96,7 @@ pub struct Shown {
 }
 
 /// Accounts holds what the window knows of the accounts beyond their records: the shown state of each account by plugin and id, the
-/// run of each login that runs, the last run number that the window chose, and the fields of the row 새 계정 of each plugin.
+/// run of each login that runs, the last run number that the window chose, and the fields of the row New account of each plugin.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Accounts {
     pub shown: BTreeMap<(String, String), Shown>,
@@ -105,7 +105,7 @@ pub struct Accounts {
     pub new: BTreeMap<String, NewFields>,
 }
 
-/// NewFields is what the fields of the row 새 계정 of a plugin hold in the settings tab: the typed identifier, and the chosen kind, None
+/// NewFields is what the fields of the row New account of a plugin hold in the settings tab: the typed identifier, and the chosen kind, None
 /// until the person chooses one, while the select shows the first declared kind ([accounts](../../../docs/spec/plugins.md#accounts)).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NewFields {
@@ -113,7 +113,7 @@ pub struct NewFields {
     pub kind: Option<String>,
 }
 
-/// FIELD_COMMANDS are the commands of the fields of the row 새 계정.
+/// FIELD_COMMANDS are the commands of the fields of the row New account.
 pub const FIELD_COMMANDS: [&str; 2] = [
     "core.settings-tab.account-id",
     "core.settings-tab.account-kind",
@@ -232,7 +232,7 @@ impl Model {
             .collect())
     }
 
-    /// account_field runs `core.settings-tab.account-id {plugin, id}`, which keeps the typed identifier of the row 새 계정 of plugin, and
+    /// account_field runs `core.settings-tab.account-id {plugin, id}`, which keeps the typed identifier of the row New account of plugin, and
     /// `core.settings-tab.account-kind {plugin, kind}`, which keeps its chosen kind and refuses a kind that the plugin does not declare.
     pub fn account_field(&mut self, command: &str, params: &Value) -> Result<Value, String> {
         let text = |key: &str| {
@@ -260,7 +260,7 @@ impl Model {
         Ok(Value::Null)
     }
 
-    /// new_account returns the typed identifier of the row 새 계정 of plugin and its kind, the chosen one or the first declared kind,
+    /// new_account returns the typed identifier of the row New account of plugin and its kind, the chosen one or the first declared kind,
     /// which [declared] requires.
     pub fn new_account(&self, plugin: &str) -> Result<(String, String), String> {
         let declared = self.account_plugin(plugin)?;
@@ -272,7 +272,7 @@ impl Model {
         Ok((fields.id, kind))
     }
 
-    /// new_account_error returns the line under the identifier field of the row 새 계정 of plugin: the form of an identifier for a
+    /// new_account_error returns the line under the identifier field of the row New account of plugin: the form of an identifier for a
     /// typed text outside it, the held identifier for one that a record holds, and None otherwise.
     pub fn new_account_error(&self, plugin: &str) -> Result<Option<&'static str>, String> {
         let (id, _) = self.new_account(plugin)?;
@@ -289,7 +289,7 @@ impl Model {
         Ok(held.then_some(ID_HELD))
     }
 
-    /// clear_new_ids clears the identifier of the row 새 계정 of each plugin, which a finished add and another page clear.
+    /// clear_new_ids clears the identifier of the row New account of each plugin, which a finished add and another page clear.
     pub fn clear_new_ids(&mut self) {
         for fields in self.accounts.new.values_mut() {
             fields.id.clear();

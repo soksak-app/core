@@ -1404,7 +1404,7 @@ fn a_layout_close_of_a_modified_tab_asks_and_answers_not_closed_at_once() {
         Ok(json!({"closed": false}))
     );
     assert_eq!(question(&shell, cx), asked);
-    // 닫지 않기 keeps the tab with its changes.
+    // Do not close keeps the tab with its changes.
     assert_eq!(
         answer(&shell, cx, "core.picker.pick", json!({"index": 1})),
         Ok(Value::Null)
@@ -1415,7 +1415,7 @@ fn a_layout_close_of_a_modified_tab_asks_and_answers_not_closed_at_once() {
         ["tab-aaaaaa*", "tab-bbbbbb"]
     );
     assert_eq!(modified(&shell, cx, "main", "tab-bbbbbb"), json!(true));
-    // 저장하지 않고 닫기 closes the tab and discards its changes.
+    // Close without saving closes the tab and discards its changes.
     assert_eq!(
         answer(&shell, cx, "core.tab.close", close.clone()),
         Ok(json!({"closed": false}))

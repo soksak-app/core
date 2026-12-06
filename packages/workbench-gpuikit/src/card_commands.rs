@@ -76,8 +76,8 @@ const TAB: &str = "core.card.tab";
 /// The question of a close of a tab with changes that are not saved, after the name of the tab.
 const UNSAVED_ASK: &str = "탭에 저장하지 않은 변경이 있습니다";
 
-/// UNSAVED_ANSWERS are the keys and the names of the answers of the question of a modified tab: 저장하지 않고 닫기 closes the tab and
-/// discards its changes, and 닫지 않기 keeps it ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+/// UNSAVED_ANSWERS are the keys and the names of the answers of the question of a modified tab: Close without saving closes the tab and
+/// discards its changes, and Do not close keeps it ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
 const UNSAVED_ANSWERS: [(&str, &str); 2] =
     [("discard", "저장하지 않고 닫기"), ("keep", "닫지 않기")];
 
@@ -746,8 +746,8 @@ impl Model {
         Ok(json!({"closed": true}))
     }
 
-    /// ask_unsaved opens at the tab tab of the card card of tree the question `<name> 탭에 저장하지 않은 변경이 있습니다` with the answers
-    /// 저장하지 않고 닫기 and 닫지 않기, whose discard runs then, and answers `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
+    /// ask_unsaved opens at the tab tab of the card card of tree the question that the tab <name> holds unsaved changes with the answers
+    /// Close without saving and Do not close, whose discard runs then, and answers `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
     /// frame did not draw is refused, since the question stands at the tab ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) fn ask_unsaved(
         &mut self,
@@ -910,8 +910,8 @@ impl Model {
         Ok(Value::Null)
     }
 
-    /// close_menu opens under the anchor name of the group card id, at the bounds at, the close menu of the group: 그룹 닫기, which
-    /// closes the group card with the cards inside it, and 그룹 풀기, which dissolves it. Neither item draws an icon, as on the page.
+    /// close_menu opens under the anchor name of the group card id, at the bounds at, the close menu of the group: Close group, which
+    /// closes the group card with the cards inside it, and Ungroup, which dissolves it. Neither item draws an icon, as on the page.
     fn close_menu(&mut self, id: &str, name: &'static str, at: Bounds<Pixels>) {
         let d = declarations();
         let item = |key: &str, name: &str| LayerItem {
@@ -1407,7 +1407,7 @@ impl Model {
     }
 
     /// new_tab returns a new tab of the loaded plugin with a surface named plugin with params, checked against its `surface.params`:
-    /// an id that no space of the workspace holds and no tab that the window closed held, the title `탭 <n>` with the number after the
+    /// an id that no space of the workspace holds and no tab that the window closed held, the title Tab `<n>` with the number after the
     /// tab counter `named` of the shown layout, origin, the `{directory}` of its source tab, and no agent role
     /// ([tab origin](../../../docs/spec/projects.md#tab-origin)). The counter changes when the layout takes the tab.
     pub(crate) fn new_tab(

@@ -898,8 +898,8 @@ func TestTheRemovalConfirmationRowDrawsTheErrorTint(t *testing.T) {
 	}
 }
 
-// A row whose folder the host cannot read is marked 폴더를 열 수 없음 under its path, and a row whose stored layout fails is marked
-// 레이아웃을 열 수 없음 and shows the error of the layout once at the place home layout <root>; the reasons go through the error
+// A row whose folder the host cannot read is marked Folder cannot be opened under its path, and a row whose stored layout fails is marked
+// Layout cannot be opened and shows the error of the layout once at the place home layout <root>; the reasons go through the error
 // display and not onto the row (docs/spec/projects.md#persistence).
 func TestARowOfAnUnreadableFolderOrLayoutIsMarkedAndShowsItsErrorOnce(t *testing.T) {
 	project := storedProject(tab("tab-aaaaaa", "notes"))

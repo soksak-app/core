@@ -166,8 +166,8 @@ fn redraw(cx: &mut VisualTestContext) {
     });
 }
 
-/// The look page draws the Number item 글자 크기 as a stepper with its two steps and its value field, and the Slider items 통로 and
-/// 모서리 as sliders with their value fields; a step writes the value one step away, and an entry in a value field writes the typed
+/// The look page draws the Number item Text size as a stepper with its two steps and its value field, and the Slider items Gap and
+/// Radius as sliders with their value fields; a step writes the value one step away, and an entry in a value field writes the typed
 /// value, or shows the refusal of the store and writes nothing.
 #[test]
 fn the_number_and_slider_rows_step_and_take_an_entry() {
@@ -183,7 +183,7 @@ fn the_number_and_slider_rows_step_and_take_an_entry() {
         .filter(|element| element.role == Some("slider"))
         .collect();
     assert_eq!(sliders.len(), 2);
-    // The value fields of 통로, 모서리 and 글자 크기, in the order of the page.
+    // The value fields of Gap, Radius and Text size, in the order of the page.
     let values = tab.named("core.settings-tab.number-value");
     assert_eq!(values.len(), 3);
     assert!(values.iter().all(|value| value.role == Some("textbox")));
@@ -227,8 +227,8 @@ fn the_number_and_slider_rows_step_and_take_an_entry() {
     );
 }
 
-/// On the behavior page the Slider 숨긴 뒤 내리기까지 depends on the switch 메모리 절약, which is on by default, and the Number 닫힐 때까지
-/// on the switch 오류·경고 자동 닫힘, which is off by default: the value field of the first takes an entry and that of the second,
+/// On the behavior page the Slider Delay before unload depends on the switch Memory saver, which is on by default, and the Number Delay before close
+/// on the switch Close errors and warnings automatically, which is off by default: the value field of the first takes an entry and that of the second,
 /// with its steps, is disabled.
 #[test]
 fn an_item_is_disabled_while_its_switch_is_off() {
@@ -249,7 +249,7 @@ fn an_item_is_disabled_while_its_switch_is_off() {
     );
 }
 
-/// The Folder item 프로젝트 폴더 of the workspace page shows its path and its button core.settings-tab.choose-folder, which runs
+/// The Folder item Project folder of the workspace page shows its path and its button core.settings-tab.choose-folder, which runs
 /// core.settings.choose-folder with its key and the shown scope: a cancelled folder dialog writes nothing, and a chosen folder is written
 /// as the value of the key ([controls](../../../docs/spec/settings.md#controls)).
 #[test]
@@ -285,7 +285,7 @@ fn the_folder_row_chooses_a_folder_and_writes_it() {
     assert_eq!(shown, json!("/srv/work"));
 }
 
-/// The value text in the box of each Select of the look page, 모드, 글꼴 and 글자 크기 배율, is the element
+/// The value text in the box of each Select of the look page, Mode, Font and Text scale, is the element
 /// core.settings-tab.select-value, inside the box of its Select, the element core.settings-tab.choice.
 #[test]
 fn the_value_text_of_each_select_is_named() {
@@ -335,9 +335,9 @@ fn notes() -> Value {
     })
 }
 
-/// The menu group 설정이 있는 플러그인 lists each loaded plugin as the element core.settings-tab.plugin-item; its press opens the
-/// plugin page with the back link to 설치됨, the description line of the plugin and the rows of its declared sections, which store
-/// under `<plugin>.<key>` and follow dependsOn within the plugin; the back link returns to 설치됨, and a plugin without settings shows
+/// The menu group Plugins with settings lists each loaded plugin as the element core.settings-tab.plugin-item; its press opens the
+/// plugin page with the back link to Installed, the description line of the plugin and the rows of its declared sections, which store
+/// under `<plugin>.<key>` and follow dependsOn within the plugin; the back link returns to Installed, and a plugin without settings shows
 /// no row ([menu](../../../docs/spec/settings.md#menu), [plugin page](../../../docs/spec/settings.md#plugin-page)).
 #[test]
 fn a_plugin_item_opens_the_plugin_page_with_its_rows() {
@@ -417,7 +417,7 @@ fn a_plugin_item_opens_the_plugin_page_with_its_rows() {
 
 /// The Text items of a plugin page, title of kind text and site of kind address, are the fields core.settings-tab.text: a submitted
 /// text is stored as typed, and while the text of the address field is not an accepted address it is not stored and the field shows
-/// the line `http:// 또는 https:// 로 시작` under it as the element core.settings-tab.text-error
+/// the line Starts with http:// or https:// under it as the element core.settings-tab.text-error
 /// ([controls](../../../docs/spec/settings.md#controls)).
 #[test]
 fn a_text_row_stores_its_text_and_refuses_an_address() {

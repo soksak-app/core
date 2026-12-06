@@ -46,8 +46,8 @@ fn entry(id: &str, manifest: Value) -> Value {
 }
 
 /// A window built with the installed plugins reports their contributions in `core.contributions` as `{plugin, point, index, state,
-/// reason}`, shows each invalid item as `<point> 기여 <n>: <reason>` at `plugin <id> contribution <point> <n>`, and the page of a
-/// plugin shows the line `<point> 기여 <n>: <state>` of each of its contributions as core.settings-tab.plugins.contribution.
+/// reason}`, shows each invalid item as `<point>` contribution `<n>`: `<reason>` at `plugin <id> contribution <point> <n>`, and the page of a
+/// plugin shows the line `<point>` contribution `<n>`: `<state>` of each of its contributions as core.settings-tab.plugins.contribution.
 #[test]
 fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
     let mut app = TestAppContext::single();

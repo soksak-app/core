@@ -344,8 +344,8 @@ fn plugins(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     .unwrap_or_else(|refusal| panic!("the status core.plugins: {refusal:?}"))
 }
 
-/// A state that cannot be read shows `플러그인 상태를 읽지 못했습니다: <message>` once and lists no plugin; an index that cannot be read
-/// shows `레지스트리를 읽지 못했습니다: <message>` and keeps the installed plugins; each failure of the update at start shows at its
+/// A state that cannot be read shows the line that the plugin state could not be read, with `<message>` once and lists no plugin; an index that cannot be read
+/// shows the line that the registry could not be read, with `<message>` and keeps the installed plugins; each failure of the update at start shows at its
 /// place; a read that finds the same state shows nothing again.
 #[test]
 fn the_failures_of_the_state_show_once_through_the_error_display() {

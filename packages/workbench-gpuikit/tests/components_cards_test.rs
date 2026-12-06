@@ -1112,7 +1112,7 @@ fn each_button_of_a_card_head_shows_its_title_as_its_tooltip(app: &mut TestAppCo
 /// A name that `tab-max-w` cuts.
 const LONG_TAB: &str = "a tab name far longer than the widest tab that a card head draws";
 
-/// A card tab shows its whole name as its tooltip, also where `tab-max-w` cuts it, and its close mark shows 닫기, as the page sets
+/// A card tab shows its whole name as its tooltip, also where `tab-max-w` cuts it, and its close mark shows Close, as the page sets
 /// the `title` of each ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
 #[gpui_kit::test]
 fn a_card_tab_shows_its_whole_name_and_its_close_mark_shows_its_action_as_tooltips(

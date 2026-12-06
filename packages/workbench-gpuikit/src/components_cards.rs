@@ -592,8 +592,8 @@ fn overlays_width(overlays: &[OverlayToggle], window: &Window) -> f64 {
         .sum::<f64>()
 }
 
-/// overlay_tip returns the tooltip of the toggle of the overlay with the label label: `<label> 닫고 탭 보기` while shown is true and
-/// `<label> 보기` otherwise. The ⋯ menu of a head that folds the toggles lists each under it
+/// overlay_tip returns the tooltip of the toggle of the overlay with the label label: Close `<label>` and show the tab while shown is true and
+/// Show `<label>` otherwise. The ⋯ menu of a head that folds the toggles lists each under it
 /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 pub fn overlay_tip(label: &str, shown: bool) -> String {
     match shown {
@@ -794,8 +794,8 @@ pub fn status_note(look: &Look, text: impl Into<SharedString>, color: Rgba) -> i
 }
 
 /// card_status draws the content of the status line of a card: the status text in color and, before it, the failed state of the
-/// surface of the shown tab when failed holds that tab and the press of its control: the state label 표면 오류 in color, whose reason
-/// the error display shows, and the 다시 불러오기 button of the element `core.tab.reload` with the key of the tab
+/// surface of the shown tab when failed holds that tab and the press of its control: the state label Surface error in color, whose reason
+/// the error display shows, and the Reload button of the element `core.tab.reload` with the key of the tab
 /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
 pub fn card_status(
     binder: &Rc<Binder>,
@@ -1432,7 +1432,7 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// CardTab is a tab of a card head, the `.tab` of the design: the whole tab is the button `core.card.tab`, which shows the tab, with
 /// its name in the card tab text size inside the padding `tab-pad-y` and `tab-pad-x`, cut at `tab-max-w`, and the close control
 /// `core.card.tab-close` after the name. The tab shows its whole name as its Tooltip, also where `tab-max-w` cuts it, and the close
-/// control shows 닫기. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
+/// control shows Close. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
 /// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
 /// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). The head of its card decides
 /// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab

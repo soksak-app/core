@@ -2,7 +2,7 @@
 //! an operation that removes a space or a project, or closes the window, asks one modified tab at a time, the tabs of the shown space
 //! first. The window keeps the view of every tab of its spaces and project tabs ([placement](crate::placement)), so a tab that it
 //! does not show can hold changes, and the window shows its project and its space before the question, which stands at the tab.
-//! 저장하지 않고 닫기 goes on to the next tab, and 닫지 않기 and closing the layer end the operation with every tab kept. The shell runs
+//! Close without saving goes on to the next tab, and Do not close and closing the layer end the operation with every tab kept. The shell runs
 //! the steps ([Shell::settle_modified](crate::shell::Shell::settle_modified)); the model holds what each step reads and changes.
 
 use gpui_kit::{Pixels, Size};
@@ -175,7 +175,7 @@ impl Model {
     }
 
     /// settle_answer returns the answer to the question of the tab tab of a removal: None while the question is open, true after
-    /// 저장하지 않고 닫기, and false after 닫지 않기 or a close of the layer.
+    /// Close without saving, and false after Do not close or a close of the layer.
     pub fn settle_answer(&mut self, tab: &str) -> Option<bool> {
         let open = self.picker.as_ref().is_some_and(|picker| {
             picker.pick

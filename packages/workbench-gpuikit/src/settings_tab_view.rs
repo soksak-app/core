@@ -78,7 +78,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     }
     let shown = shown_page(model);
     let count = shown.sections.len();
-    // A plugin page shows the group 계정 of a plugin that declares accounts below the heading and above its settings, with the
+    // A plugin page shows the group Accounts of a plugin that declares accounts below the heading and above its settings, with the
     // commands of the account list of the agents page ([accounts](../../../docs/spec/plugins.md#accounts)).
     let accounts = match &model.settings.plugin {
         Some(plugin) if model.account_plugins().contains(plugin) => Some(
@@ -123,7 +123,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 .into_any_element()
         }))
         .collect();
-    // A plugin page shows the group 설정 with its line only when the plugin declares no settings page
+    // A plugin page shows the group Settings with its line only when the plugin declares no settings page
     // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     if shown.plugin.is_some() && shown.sections.is_empty() {
         body.push(
@@ -170,7 +170,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
 }
 
 /// head_scope returns head with the scope control of page ([page head](../../../docs/spec/settings.md#page-head)): the badge
-/// `전역 전용` for a page declared with the scope `global` or with rows but no setting that a project overrides, and otherwise, while
+/// Global only for a page declared with the scope `global` or with rows but no setting that a project overrides, and otherwise, while
 /// a project is selected, the Segmented of the common scope and the project scope, whose project segment counts the settings of the
 /// page that the project overrides, and whose choice runs `core.settings-tab.scope`.
 fn head_scope(draw: &Draw, shown: &ShownPage, head: PageHead) -> PageHead {
@@ -379,9 +379,9 @@ fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
     )
 }
 
-/// plugin_item returns the item of the menu group 설정이 있는 플러그인 of plugin: the element core.settings-tab.plugin-item with the
+/// plugin_item returns the item of the menu group Plugins with settings of plugin: the element core.settings-tab.plugin-item with the
 /// chevron and the plugin name, which runs `core.settings-tab.plugin` with the plugin, ending in the dot of an enabled plugin or the
-/// badge 꺼짐 of a disabled one ([menu](../../../docs/spec/settings.md#menu)).
+/// badge Off of a disabled one ([menu](../../../docs/spec/settings.md#menu)).
 fn plugin_item(draw: &Draw, plugin: InstalledPlugin) -> MenuItem {
     let item = MenuItem::new(
         "core.settings-tab.plugin-item",
@@ -676,7 +676,7 @@ fn item_row(
             .into_any_element()
         }
         // A Text of kind text or address is one line that stores its text on Enter and on blur; while the text of an address
-        // is not an accepted address, the field shows the line `http:// 또는 https:// 로 시작` and stores nothing
+        // is not an accepted address, the field shows the line Starts with http:// or https:// and stores nothing
         // ([controls](../../../docs/spec/settings.md#controls)).
         "Text" if item["kind"] != "secret" => {
             let field = draw.fields.settings_texts.get(&key)?.state();
@@ -700,7 +700,7 @@ fn item_row(
             text.into_any_element()
         }
         // A Text of kind secret is the masked field, always empty, the badge of the stored state while it is known and the
-        // buttons 설정 and 지우기; Enter in the field and 설정 send the typed text once and empty the field. On a platform without
+        // buttons Set and Clear; Enter in the field and Set send the typed text once and empty the field. On a platform without
         // a keychain the field and both buttons are disabled ([secret settings](../../../docs/spec/settings.md#secret-settings)).
         "Text" => {
             let plugin = prefix.trim_end_matches('.').to_string();
@@ -820,9 +820,9 @@ fn item_row(
     Some(settings_row(look, name, description, control, marks).into_any_element())
 }
 
-/// search_column draws the result of a search in the main column: the heading `“<query>” 찾기` over the line of the counts, the scope
+/// search_column draws the result of a search in the main column: the heading Search “<query>” over the line of the counts, the scope
 /// control of the matching settings, the group of each page with the rows of its matching settings, each with its section label
-/// above it, the group 설치된 플러그인 of the matching installed plugins, and `일치하는 설정이 없다.` for a query that matches nothing
+/// above it, the group Installed plugins of the matching installed plugins, and No setting matches for a query that matches nothing
 /// ([search](../../../docs/spec/settings.md#search)). The card of the matching catalog plugins runs `core.settings-tab.browse`,
 /// which the window does not run yet, so the result counts those plugins without the card.
 fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> impl IntoElement {
@@ -936,11 +936,11 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
     )
 }
 
-/// installed_row returns the plugin row of row, an entry of the plugin list of `core.plugins`, as 설치됨 shows it: the Mark of the
-/// plugin, its name, the badges 꺼짐, `업데이트 <latest>` for the newer release update, `<id> 필요` and `창을 다시 불러오면 적용` that its state gives, the meta line
-/// `분류 · 패키지 또는 키 · v<버전> · 만든 이`, and its actions: `<id> 설치` for each missing required plugin, 업데이트 when it has an
+/// installed_row returns the plugin row of row, an entry of the plugin list of `core.plugins`, as Installed shows it: the Mark of the
+/// plugin, its name, the badges Off, Update `<latest>` for the newer release update, `<id>` required and Applies when the window reloads that its state gives, the meta line
+/// `<category> · <package or key> · v<version> · <author>`, and its actions: Install `<id>` for each missing required plugin, Update when it has an
 /// update, the switch that enables or disables it and the button that opens its plugin page. While a plugin operation runs, every
-/// action is disabled and the row of its plugin shows `<plugin> <action> 진행 중`
+/// action is disabled and the row of its plugin shows `<plugin> <action>` in progress
 /// ([installed](../../../docs/spec/settings.md#installed)).
 fn installed_row(draw: &Draw, row: &Value, update: Option<&str>) -> PluginRow {
     let id = text(&row["id"]).to_string();
@@ -1016,8 +1016,8 @@ fn installed_row(draw: &Draw, row: &Value, update: Option<&str>) -> PluginRow {
 
 /// sets draws the SetList of the sets that the settings tab shows in its scope: the row of each set with its usage line, its section
 /// chips and its buttons, the confirmation of a removal in place of the buttons, the editor of the edited set under its row, and the
-/// button 새 세트, each running its command with the scope of the tab, then the scope marks of `sets`, whose chip in the common scope
-/// reads `<project>: 세트 <n>개` ([set editor](../../../docs/spec/settings.md#set-editor),
+/// button New set, each running its command with the scope of the tab, then the scope marks of `sets`, whose chip in the common scope
+/// reads `<project>`: `<n>` sets ([set editor](../../../docs/spec/settings.md#set-editor),
 /// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 fn sets(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
@@ -1119,7 +1119,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
 }
 
 /// set_sections returns the chip of each section of set: the name of a section of a loaded plugin, and the id of a section of a plugin
-/// that is not loaded with the tip `<name>(<id>) 플러그인 필요`, where the name is the plugin id
+/// that is not loaded with the tip `<name>(<id>)` plugin required, where the name is the plugin id
 /// ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
 fn set_sections(draw: &Draw, set: &Value) -> Vec<(String, Option<SharedString>)> {
     set["sections"]
@@ -1147,7 +1147,7 @@ fn set_sections(draw: &Draw, set: &Value) -> Vec<(String, Option<SharedString>)>
 }
 
 /// editor returns the editor of set, whose controls run the commands of the sets with scope: the name field, which stores a name on
-/// Enter and on blur and shows `이름이 필요하다.` for an empty name, the layout segments, the chips of the sections with their removals
+/// Enter and on blur and shows A name is required for an empty name, the layout segments, the chips of the sections with their removals
 /// and the select of the registered sections that the set does not contain, in plugin and declaration order with the plugin id as
 /// the hint ([set editor](../../../docs/spec/settings.md#set-editor)).
 fn editor(draw: &Draw, set: &Value, scope: &str) -> SetEditor {
@@ -1267,7 +1267,7 @@ fn theme_row(
     ))
 }
 
-/// core_account_list returns the AccountList item of the agents page, whose commands the group 계정 of a plugin page runs.
+/// core_account_list returns the AccountList item of the agents page, whose commands the group Accounts of a plugin page runs.
 fn core_account_list() -> Value {
     declared_page("agents")["sections"]
         .as_array()
@@ -1279,7 +1279,7 @@ fn core_account_list() -> Value {
 }
 
 /// account_lists draws the AccountList item for each plugin of plugins: a wide row, headed by the plugin name when headed, that
-/// holds the row of each account in the order of its records and the row 새 계정, whose buttons run the five commands of the item by
+/// holds the row of each account in the order of its records and the row New account, whose buttons run the five commands of the item by
 /// their position, 1 add, 2 remove, 3 login, 4 login-cancel and 5 logout, each with the plugin
 /// ([accounts](../../../docs/spec/plugins.md#accounts), [account list](../../../docs/spec/settings.md#plugin-page)). Records that the
 /// store refuses draw their error in place of the rows; the read of the page showed it when the page appeared.
@@ -1441,8 +1441,8 @@ fn account_lists(
 }
 
 /// scope_marks returns the scope marks of the row of the setting key of item, whose label is label, while a project is selected
-/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)): in the project scope the badge `전역 전용` of a global
-/// setting, and the badge `<project> 값` and the reset control of a setting that the project overrides, whose press runs
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)): in the project scope the badge Global only of a global
+/// setting, and the badge `<project>` value and the reset control of a setting that the project overrides, whose press runs
 /// `core.settings.reset` with the key; in the common scope the chip `<project>: <value>` of a setting that the project overrides,
 /// whose press runs `core.settings-tab.scope` with the project scope.
 fn scope_marks(draw: &Draw, item: &Value, key: &str, label: &str) -> Vec<impl IntoElement> {
@@ -1481,7 +1481,7 @@ fn scope_marks(draw: &Draw, item: &Value, key: &str, label: &str) -> Vec<impl In
         .collect()
 }
 
-/// value_label returns the text of value of the setting of item in a mark: a switch shows 켬 or 끔, a declared choice shows its
+/// value_label returns the text of value of the setting of item in a mark: a switch shows On or Off, a declared choice shows its
 /// label, and another value shows its text with the declared unit of item.
 fn value_label(item: &Value, value: &Value) -> String {
     if let Some(on) = value.as_bool() {

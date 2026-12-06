@@ -364,12 +364,12 @@ pub fn wide_row(
 /// ScopeMark is a scope mark of the row of a setting in the scope that the settings tab shows
 /// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 pub enum ScopeMark {
-    /// Override is the badge `<project> 값` (acc) of a project value in the project scope, the element `core.settings-tab.override`.
+    /// Override is the badge `<project>` value (acc) of a project value in the project scope, the element `core.settings-tab.override`.
     Override { project: SharedString },
     /// Reset is the reset control of a project value in the project scope, the element `core.settings-tab.reset`: the small ghost
-    /// icon-only Button with the icon `settings-reset`, titled `<label> 전역 값으로 되돌리기`, whose press runs the reset of the value.
+    /// icon-only Button with the icon `settings-reset`, titled Reset `<label>` to the global value, whose press runs the reset of the value.
     Reset { label: SharedString, press: Press },
-    /// Global is the badge `전역 전용` (neutral) of a global setting in the project scope, the element `core.settings-tab.badge`.
+    /// Global is the badge Global only (neutral) of a global setting in the project scope, the element `core.settings-tab.badge`.
     Global,
     /// Applied is the chip `<project>: <value>` (warn badge) of a project value in the common scope, the element
     /// `core.settings-tab.applied`, whose press opens the project scope.
@@ -3500,7 +3500,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
 }
 
 /// account_list draws AccountList, the design's .set-accounts-list: the row of each account one under another, and under them its
-/// last row new, the row 새 계정 that account_new draws ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+/// last row new, the row New account that account_new draws ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 pub fn account_list(
     binder: &Rc<Binder>,
     look: &Look,
@@ -3591,7 +3591,7 @@ pub struct ThemeSwatch {
     pub press: Press,
 }
 
-/// theme_swatches draws the Theme of the component set, the design's .c-themes: the radio group 테마 whose swatches stand in as many
+/// theme_swatches draws the Theme of the component set, the design's .c-themes: the radio group Theme whose swatches stand in as many
 /// columns of at least theme-swatch-min-w as its width holds, theme-grid-gap apart, with theme-grid-margin under it. Each swatch is the
 /// element core.settings-tab.theme with the role radio and the name of its theme, which runs core.settings.theme through its press
 /// ([theme](../../../docs/spec/settings.md#theme)).

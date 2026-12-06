@@ -992,7 +992,7 @@ fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> R
             groups[group] = Some(candidate);
         }
     }
-    // A kept group card keeps its name; a new group card takes its name, or the smallest `그룹 <n>` that no group of the space has,
+    // A kept group card keeps its name; a new group card takes its name, or the smallest Group `<n>` that no group of the space has,
     // numbered in reading order of its first card.
     let wanted = group_names(&shape);
     let mut names: Vec<String> = vec![String::new(); shape_groups.len()];

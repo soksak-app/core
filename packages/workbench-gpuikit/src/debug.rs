@@ -87,7 +87,7 @@ pub struct Difference {
 }
 
 impl Difference {
-    /// line returns the line of the difference, `path: <value in the shown file> -> <value in the other file>` with `(없음)` for a
+    /// line returns the line of the difference, `path: <value in the shown file> -> <value in the other file>` with (none) for a
     /// value that a file lacks.
     pub fn line(&self) -> String {
         let value = |text: &Option<String>| text.clone().unwrap_or_else(|| "(없음)".to_string());

@@ -314,7 +314,7 @@ fn a_key_that_is_no_secret_is_refused_before_the_keychain() {
 /// The plugin page draws a secret row for each secret key: the masked field core.settings-tab.secret, the badge
 /// core.settings-tab.secret-state only for a key with a state, and the buttons core.settings-tab.secret-set and
 /// core.settings-tab.secret-clear; Enter in the field sends the typed text with core.settings.secret.set and empties the field, and
-/// 지우기 runs core.settings.secret.clear.
+/// Clear runs core.settings.secret.clear.
 #[test]
 fn the_secret_row_sets_and_clears_its_key() {
     let mut app = TestAppContext::single();

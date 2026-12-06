@@ -1,7 +1,7 @@
 //! The sidebar sets of the settings ([set editor](../../../docs/spec/settings.md#set-editor),
 //! [stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)): `core.settings.sets.create`, `update`, `row` and
 //! `delete` change the list of the scope that their parameter names and store it through one settings write, `core.settings.set`
-//! stores a patch of settings in one write, and the page 사이드바 세트 shows each set with its usage, its editor and the
+//! stores a patch of settings in one write, and the page Sidebar sets shows each set with its usage, its editor and the
 //! confirmation of its removal.
 
 use std::{
@@ -80,7 +80,7 @@ fn sets(model: &Model) -> Value {
     model.applied("sets").0
 }
 
-/// A create takes the first id that no set and no card holds, titled 새 세트 with layout list and no sections; an update changes
+/// A create takes the first id that no set and no card holds, titled New set with layout list and no sections; an update changes
 /// the title or the layout, a row adds a registered section once and removes a row by its index, and each refusal changes nothing.
 #[test]
 fn the_set_commands_change_the_common_sets() {
@@ -326,7 +326,7 @@ fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, par
     redraw(cx);
 }
 
-/// The page 사이드바 세트 draws a row for each set; 새 세트 stores a new set and opens its editor with the name field, a removal is
+/// The page Sidebar sets draws a row for each set; New set stores a new set and opens its editor with the name field, a removal is
 /// confirmed under its row, and its yes answer stores the list without the set and the links to it.
 #[test]
 fn the_sets_page_creates_edits_and_deletes_a_set() {

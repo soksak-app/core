@@ -346,7 +346,7 @@ fn replace_and_registry_call_the_host_and_read_the_state_again() {
     );
 }
 
-/// core.plugins.browse opens the settings tab on 설치됨, and core.plugins.show-updates on 설치됨 with the filter updates.
+/// core.plugins.browse opens the settings tab on Installed, and core.plugins.show-updates on Installed with the filter updates.
 #[test]
 fn browse_and_show_updates_open_the_installed_page() {
     let mut app = TestAppContext::single();
