@@ -2,6 +2,9 @@
 
 #include <json-glib/json-glib.h>
 #include <libsecret/secret.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "application_log.h"
 
 // A secret is one item of the Secret Service of the session bus (org.freedesktop.secrets), which libsecret reaches. The item has
@@ -9,8 +12,7 @@
 // generic password of the macOS keychain, and it is stored in the default collection of the service. The calls run on the calling
 // thread: each synchronous call of libsecret runs a main context of its own until the service answers, so a call on the main
 // thread would hold every callback of the main thread for that wait, and the item is written with no prompt of the person when
-// the default collection is unlocked. The memory of json-glib comes from malloc since GLib 2.46, so the caller frees a result with
-// free.
+// the default collection is unlocked. Each result is a copy from malloc of the text of json-glib, which the caller frees with free.
 
 static const SecretSchema schema = {
     "app.soksak.Secret",
@@ -34,9 +36,15 @@ static char *reply(const char *status, const char *member, const char *value) {
     }
     json_builder_end_object(builder);
     JsonNode *root = json_builder_get_root(builder);
-    char *text = json_to_string(root, FALSE);
+    char *json = json_to_string(root, FALSE);
     json_node_unref(root);
     g_object_unref(builder);
+    char *text = strdup(json);
+    g_free(json);
+    if (!text) {
+        fprintf(stderr, "error: secret: no memory for a result\n");
+        abort();
+    }
     return text;
 }
 

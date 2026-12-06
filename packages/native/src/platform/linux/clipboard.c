@@ -6,13 +6,15 @@
 #include <gtk/gtk.h>
 #include <json-glib/json-glib.h>
 #include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "application_log.h"
 
 // GTK owns each GtkClipboard for the life of its display, so a handle is the GtkClipboard itself and closing it releases nothing.
 // A read first asks the X server for the owner of the selection: GTK reports a selection without an owner and an owner that
-// answers no data both as NULL, and only the first one is absent. The memory of json-glib and GLib comes from malloc since GLib
-// 2.46, so the caller frees a result with free.
+// answers no data both as NULL, and only the first one is absent. Each result is a copy from malloc of the text of json-glib,
+// which the caller frees with free.
 //
 // An X selection ends with its owner, so a written text is marked storable (gtk_clipboard_set_can_store) and sp_clipboard_store
 // hands it to the clipboard manager of the display at the quit (gtk_clipboard_store), which keeps it after the process ended.
@@ -24,9 +26,15 @@ static GSList *written;
 static char *reply(JsonBuilder *builder) {
     json_builder_end_object(builder);
     JsonNode *root = json_builder_get_root(builder);
-    char *text = json_to_string(root, FALSE);
+    char *json = json_to_string(root, FALSE);
     json_node_unref(root);
     g_object_unref(builder);
+    char *text = strdup(json);
+    g_free(json);
+    if (!text) {
+        fprintf(stderr, "error: clipboard: no memory for a result\n");
+        abort();
+    }
     return text;
 }
 

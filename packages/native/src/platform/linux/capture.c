@@ -1872,12 +1872,23 @@ bool sp_capture_open(long windowNumber, bool display, char **error) {
     return true;
 }
 
-// Ends a start that failed before its recording began: its token is forgotten and its error returned.
+// The error of sp_capture_start, which the caller frees with free (capture.h): a copy from malloc of a text of GLib, which it frees.
+static char *startError(char *failure) {
+    char *text = strdup(failure);
+    g_free(failure);
+    if (text == NULL) {
+        fprintf(stderr, "error: capture: no memory for an error text\n");
+        abort();
+    }
+    return text;
+}
+
+// Ends a start that failed before its recording began: its token is forgotten and its error, a text of GLib, returned.
 static bool refuseStart(uint64_t token, char **error, char *failure) {
     g_mutex_lock(&recordingLock);
     forgetEnds(token);
     g_mutex_unlock(&recordingLock);
-    *error = failure;
+    *error = startError(failure);
     return false;
 }
 
@@ -1936,7 +1947,11 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
         prepareFailure = stepFailure(request);
     }
     if (prepareFailure == NULL && prepareWindows(request, false, &prepareFailure) != NULL) r->target = g_array_ref(request->numbers);
-    else r->targetFailure = prepareFailure;
+    else {
+        // The failure of a step comes from malloc, and the recording keeps its texts in GLib strings.
+        r->targetFailure = g_strdup(prepareFailure);
+        free(prepareFailure);
+    }
     r->area = request->area;
     r->scale = request->scale > 0 ? request->scale : 1;
     g_mutex_lock(&request->lock);
@@ -2014,7 +2029,7 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     g_free(ended);
     g_free(firstError);
     g_free(timerFailure);
-    *error = failure;
+    *error = startError(failure);
     return false;
 }
 
