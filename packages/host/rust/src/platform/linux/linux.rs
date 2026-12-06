@@ -372,6 +372,14 @@ impl Platform for Linux {
         webview::mark_dialog_surface(surface);
         Ok(())
     }
+    fn retain_view(&self, view: Handle) -> Result<(), String> {
+        webview::retain_view(view);
+        Ok(())
+    }
+    fn release_view(&self, view: Handle) -> Result<(), String> {
+        webview::release_view(view);
+        Ok(())
+    }
     fn close_surface(&self, surface: Handle) -> Result<(), String> {
         webview::close_surface(surface);
         Ok(())

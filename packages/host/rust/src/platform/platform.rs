@@ -803,6 +803,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Marks the surface host of a dialog surface, so the surface hosts created after it stand below it
     /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after create_surface.
     fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String>;
+    /// Keeps view, a surface host or a web view of the library, alive until release_view, so a native view element of a window
+    /// without a main page can name it after its surface closed (docs/spec/hosts.md#native-views).
+    fn retain_view(&self, view: Handle) -> Result<(), String>;
+    /// Ends a retain_view of view.
+    fn release_view(&self, view: Handle) -> Result<(), String>;
     fn close_surface(&self, surface: Handle) -> Result<(), String>;
     fn place_surface(&self, surface: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String>;
     fn surface_frame(&self, surface: Handle) -> Result<[f64; 4], String>;

@@ -253,6 +253,12 @@ impl Platform for Windows {
     fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
         unsupported::mark_dialog_surface(surface)
     }
+    fn retain_view(&self, view: Handle) -> Result<(), String> {
+        unsupported::retain_view(view)
+    }
+    fn release_view(&self, view: Handle) -> Result<(), String> {
+        unsupported::release_view(view)
+    }
     fn close_surface(&self, surface: Handle) -> Result<(), String> {
         unsupported::close_surface(surface)
     }

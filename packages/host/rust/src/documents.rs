@@ -1741,6 +1741,15 @@ pub(crate) fn sync_view(
                             "surface {surface:?} closed while its view was created"
                         ));
                     }
+                    // The element of the surface names the web view of the view page, which takes the keyboard.
+                    crate::surface_elements::set_element(
+                        window,
+                        surface,
+                        crate::surface_elements::SurfaceElement {
+                            surface: surface_handle,
+                            key: handle,
+                        },
+                    );
                     handle
                 }
                 Err(error) => {

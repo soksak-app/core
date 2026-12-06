@@ -144,6 +144,12 @@ pub fn create_surface(_window: Handle) -> Result<Handle, String> {
 pub fn mark_dialog_surface(_surface: Handle) -> Result<(), String> {
     missing("dialog surface host")
 }
+pub fn retain_view(_view: Handle) -> Result<(), String> {
+    missing("view retain")
+}
+pub fn release_view(_view: Handle) -> Result<(), String> {
+    missing("view release")
+}
 pub fn close_surface(_surface: Handle) -> Result<(), String> {
     missing("surface host removal")
 }

@@ -176,7 +176,7 @@ pub fn start_page(app: &AppHandle, webview: &str) -> Result<Vec<u8>, String> {
             // row, and then the controls are read (docs/spec/native-surfaces.md#title-bar-height).
             start_parts(
                 snapshot,
-                |common| crate::windows::start_titlebar(&window, common),
+                |common| crate::windows::start_titlebar(&window, common, false),
                 || {
                     serde_json::to_value(crate::windows::window_chrome(&window)?)
                         .map_err(|error| error.to_string())
@@ -189,6 +189,37 @@ pub fn start_page(app: &AppHandle, webview: &str) -> Result<Vec<u8>, String> {
                 .pending_detach_surfaces())
         },
     )
+}
+
+/// Starts the workbench of window as a main page starts: the host leaves the previous workbench of the window. A workbench without a
+/// page calls it for each build, in place of the request of the start document, and draws its own title bar row. shown tells that the
+/// window shows the last frame of its previous workbench, which it holds until the first screen of the new workbench. A failed step
+/// ends the reloads that wait for the workbench and fails the start with its reason, as a start document request fails; a snapshot
+/// that fails sets the title bar for absent settings and leaves its error to the workbench, which reads the workspace itself.
+pub fn start_workbench(window: &crate::framework::Window, shown: bool) -> Result<(), String> {
+    let started = (|| {
+        let target = window.clone();
+        crate::exposure::on_main(window, move || crate::windows::page_started(&target))?;
+        // The workbench draws its first row at the height of the common settings (docs/spec/native-surfaces.md#title-bar-height).
+        let snapshot = crate::windows::start_snapshot(window.app_handle(), window.label());
+        start_parts(
+            snapshot,
+            |common| crate::windows::start_titlebar(window, common, shown),
+            || Ok(Value::Null),
+        )
+        .map(drop)
+    })();
+    if let Err(reason) = &started
+        && let Ok(data) = crate::windows::window_data(window)
+    {
+        crate::windows::end_reloads(
+            &data,
+            Err(crate::windows::ReloadEnd::NotStarted(format!(
+                "the reloaded page did not start: {reason}"
+            ))),
+        );
+    }
+    started
 }
 
 /// Starts a page as `after_page_started` does and ends the reloads that wait for it when it does not start: when a step

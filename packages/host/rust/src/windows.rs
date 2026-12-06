@@ -42,6 +42,8 @@ pub struct WindowData {
     pub(crate) theme: CurrentTheme,
     pub(crate) motion: CurrentMotion,
     pub(crate) views: Views,
+    /// The native view elements of the surfaces of a window without a main page (docs/spec/hosts.md#native-views).
+    pub(crate) elements: crate::surface_elements::SurfaceElements,
     /// The handle of the logical SurfaceHost. It is a native host below the main WebView and not a DOM WebView.
     pub surface_hosts: Mutex<HashMap<String, Handle>>,
     pub(crate) watching: Watching,
@@ -492,6 +494,12 @@ pub(crate) fn reload_surface_documents(window: &Window) -> Result<(), String> {
     for (surface, handle) in surfaces {
         let surface_detachments = data.images.begin_reload(&surface);
         platform.set_surface_hidden_handle(handle, true)?;
+        // An element retains the view page, which would keep its process past the page.
+        crate::surface_elements::set_element(
+            &window,
+            &surface,
+            crate::surface_elements::SurfaceElement::NONE,
+        );
         crate::exposure::surface_closed(&window, &surface);
         let view_plugin = data.documents.views().plugin(&surface);
         let view_generation = data.view_source_origins.current_view(&surface);
@@ -2235,6 +2243,12 @@ impl WindowClose {
             platform.end_responder_observation(responder_observation);
             platform.end_cursor_observation(cursor_observation);
             platform.end_sheet_observation(sheet_observation);
+            // An element retains the surface host and the web view of the view page, so it leaves before they close; the closed
+            // window presents no frame that could name them.
+            crate::surface_elements::end_elements(
+                &natives.elements,
+                std::rc::Rc::new(crate::surface_elements::ClosedViews(platform)),
+            );
             // A logical surface holds the main webview, so if it is not closed, the main webview and its web
             // content process remain.
             let surfaces = std::mem::take(
@@ -2527,35 +2541,52 @@ pub fn start_titlebar_height(common: &serde_json::Value) -> Result<f64, String> 
         .round())
 }
 
-/// Before it answers the start document, sets the title bar of the window to the first row height of the common
-/// setting. A new window that is not visible yet is set at once, and a window that shows the previous page is set
-/// inside the start transaction of a new ticket and committed together with the first presentation of the new page
-/// (docs/spec/native-surfaces.md#title-bar-height). A window in full screen does not change the height.
-pub(crate) fn start_titlebar(window: &Window, common: &serde_json::Value) -> Result<(), String> {
-    let height = start_titlebar_height(common)?;
-    let handle = native_owner(window)?;
-    let ticket = window_data(window)?
-        .running
-        .prepared
-        .fetch_add(1, Ordering::Relaxed)
-        + 1;
-    let (tx, rx) = mpsc::channel::<Result<(), String>>();
-    crate::exposure::on_main(window, move || {
-        platform::current()?.start_page_titlebar(
-            handle,
-            ticket,
-            height,
-            Box::new(move |result| {
-                if tx.send(result).is_err() {
-                    crate::application_log::log_info(
-                        "window",
-                        "the start title bar result arrived after its request ended",
-                    );
-                }
-            }),
-        )
-    })?;
-    rx.recv().map_err(|e| e.to_string())?
+/// Before the start of the workbench of the window ends, sets the title bar of the window to the first row height of the common
+/// setting. A window with a main page sets it before it answers the start document: a new window that is not visible yet at once,
+/// and a window that shows the previous page inside the start transaction of a new ticket, committed together with the first
+/// presentation of the new page (docs/spec/native-surfaces.md#title-bar-height). A window without a main page sets it at once unless
+/// it shows the last frame of its previous workbench (shown), whose title bar it keeps (`surface_elements::start_titlebar_step`). A
+/// window in full screen does not change the height. A start that reaches a closed window fails with the error that names no start
+/// window.
+pub(crate) fn start_titlebar(
+    window: &Window,
+    common: &serde_json::Value,
+    shown: bool,
+) -> Result<(), String> {
+    let main_page = window.app_handle().framework().main_page();
+    crate::surface_elements::start_titlebar_step(
+        common,
+        main_page,
+        shown,
+        |height| {
+            with_native_owner(window, move |owner| {
+                platform::current()?.set_titlebar_height(owner, height)
+            })
+        },
+        |height| {
+            let data = window_data(window).map_err(NativeFailure::Failed)?;
+            let (tx, rx) = mpsc::channel::<Result<(), String>>();
+            with_native_owner(window, move |owner| {
+                let ticket = data.running.prepared.fetch_add(1, Ordering::Relaxed) + 1;
+                platform::current()?.start_page_titlebar(
+                    owner,
+                    ticket,
+                    height,
+                    Box::new(move |result| {
+                        if tx.send(result).is_err() {
+                            crate::application_log::log_info(
+                                "window",
+                                "the start title bar result arrived after its request ended",
+                            );
+                        }
+                    }),
+                )
+            })?;
+            rx.recv()
+                .map_err(|error| NativeFailure::Failed(error.to_string()))?
+                .map_err(NativeFailure::Failed)
+        },
+    )
 }
 
 /// The values of the window that the page uses to draw the first line. controls is the window button area and row is

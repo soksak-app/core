@@ -130,6 +130,7 @@ pub mod source_origins;
 pub mod stall_dump;
 pub mod stall_watch;
 pub mod start;
+pub mod surface_elements;
 pub mod surfaces;
 #[cfg(feature = "diagnostics")]
 pub mod test_mark;

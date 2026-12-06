@@ -43,6 +43,8 @@ unsafe extern "C" {
     fn main_sp_surface_create(window: usize) -> *mut c_void;
     fn main_sp_surface_close(surface: *mut c_void);
     fn main_sp_surface_mark_dialog(surface: *mut c_void);
+    fn main_view_retain(view: *mut c_void);
+    fn main_view_release(view: *mut c_void);
     fn main_sp_surface_focus(surface: *mut c_void);
     fn main_sp_surface_focus_for_region(surface: *mut c_void);
     fn main_sp_surface_set_window_overlays(main: *mut c_void, rects: *const f64, count: usize);
@@ -270,6 +272,18 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
 }
 
 /// Marks the surface host of a dialog surface, so the surface hosts created after it stand below it.
+/// Keeps view alive until release_view.
+pub fn retain_view(view: Handle) {
+    // SAFETY: view is a surface host or a web view of the library, which the library retains on the main thread.
+    unsafe { main_view_retain(view as *mut c_void) }
+}
+
+/// Ends a retain_view of view.
+pub fn release_view(view: Handle) {
+    // SAFETY: view is a view that retain_view retained.
+    unsafe { main_view_release(view as *mut c_void) }
+}
+
 pub fn mark_dialog_surface(surface: Handle) {
     // SAFETY: surface is a handle of create_surface, which the library checks against its surface hosts.
     unsafe { main_sp_surface_mark_dialog(surface as *mut c_void) }
