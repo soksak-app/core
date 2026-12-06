@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench는 plugin의 account를 실행한다.
+- F1798-1-6: gpuikit workbench는 각 frame에서 surface의 slot을 기록하고, 명세는 view 시작값의 surface 선언을 적는다.
 - F1798-1-5: gpuikit workbench는 surface의 space를 답한다.
 - F1798-420-2: Rust language host library는 native block을 block2로 만들고, native library는 더 이상 block 생성자를 갖지 않는다.
 - F1798-1-22: gpuikit home은 활성 plugin과 설치 plugin 수를 센다.

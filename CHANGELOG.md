@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench runs the accounts of a plugin.
+- F1798-1-6: The gpuikit workbench records the slots of surfaces in each frame, and the specification states the surface declarations of the view start values.
 - F1798-1-5: The gpuikit workbench answers the space of a surface.
 - F1798-420-2: The Rust language host library makes the native blocks with block2, and the native library no longer holds block constructors.
 - F1798-1-22: The gpuikit home counts the enabled and the installed plugins.
