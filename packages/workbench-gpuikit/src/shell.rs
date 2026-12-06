@@ -1449,6 +1449,8 @@ pub enum Screen {
 pub struct Fields {
     pub home_search: FieldState,
     pub settings_find: FieldState,
+    /// settings_numbers holds the value field of each Number and Slider item of the settings pages that the tab showed, by its key.
+    pub settings_numbers: HashMap<String, FieldState>,
     pub rename: FieldState,
     pub settings_scroll: PaneScroll,
     pub debug_scroll: ScrollHandle,
@@ -1485,6 +1487,23 @@ impl Draw<'_> {
         })
     }
 
+    /// entry returns the handler that runs the declared command command with params and the text that it gets as the member field on
+    /// the shell and draws the window again; an error of the command shows as a toast of the window.
+    pub fn entry(&self, command: &'static str, params: Value, field: &'static str) -> Text {
+        let shell = self.shell.clone();
+        Rc::new(move |text: SharedString, _, cx: &mut App| {
+            let mut params = params.clone();
+            params[field] = json!(text.as_ref());
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(command, &params, cx);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
     /// press_card returns the handler that makes the card id the text size scope when the pointer goes down on it
     /// ([scope](../../../docs/spec/text-size.md#scope)).
     pub fn press_card(&self, id: &str) -> Press {
@@ -1503,16 +1522,7 @@ impl Draw<'_> {
     /// input returns the handler that runs the declared command command with the text that it gets as the parameter param on the
     /// shell and draws the window again; an error of the command shows as a toast of the window.
     pub fn input(&self, command: &'static str, param: &'static str) -> Text {
-        let shell = self.shell.clone();
-        Rc::new(move |text: SharedString, _, cx: &mut App| {
-            let ran = shell.update(cx, |shell, cx| {
-                shell.perform(command, &json!({ param: text.as_ref() }), cx);
-                cx.notify();
-            });
-            if let Err(error) = ran {
-                panic!("{command}: the shell of a drawn element is gone: {error}");
-            }
-        })
+        self.entry(command, json!({}), param)
     }
 
     /// rename_commit returns the handler of Enter and of the loss of the focus of the rename field: it runs `core.rename.commit` while a
@@ -1646,6 +1656,7 @@ impl Shell {
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
+                settings_numbers: HashMap::new(),
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
@@ -3175,6 +3186,15 @@ impl Render for Shell {
         if field.read(cx).value().as_ref() != model.query {
             let query = model.query.clone();
             field.update(cx, |field, cx| field.set_value(query, window, cx));
+        }
+        // A Number or Slider item of the shown page edits its value in a field that the window keeps across frames.
+        if screen == Screen::Settings {
+            for key in settings_tab_view::number_keys(&model.settings.page) {
+                self.fields
+                    .settings_numbers
+                    .entry(key)
+                    .or_insert_with(|| FieldState::new(window, cx));
+            }
         }
         if std::mem::take(&mut self.find_focus) && screen == Screen::Settings {
             self.fields.settings_find.focus(window, cx);

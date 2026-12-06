@@ -1304,7 +1304,8 @@ impl RenderOnce for Search {
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).change.borrow_mut() = self.query.clone();
         let look = self.look;
-        self.state.update(cx, |state, _| state.set_editor_style(editor_style(&look)));
+        self.state
+            .update(cx, |state, _| state.set_editor_style(editor_style(&look)));
         let focused = self.state.focus_handle(cx).is_focused(window);
         let state = self.state.clone();
         let frame = field_frame(&self.look, focused, false, false)
@@ -1355,13 +1356,15 @@ impl RenderOnce for Search {
 
 /// Number is the stepper of the component set: `− value unit +` in one box of the field height. A step runs the change handler with
 /// the value one step away, and a step at its bound is disabled; Enter and the loss of the focus run it with the typed text, which
-/// the store refuses when it is outside the range. The box is the element of its name with the role spinbutton, and each step the
-/// element of the step name with the role button.
+/// the store refuses when it is outside the range. The box is the element of its name with the role spinbutton, each step the
+/// element of the step name with the role button, and the value field, when a value name is given, the element of that name with the
+/// role textbox, which takes an entry as the box does.
 #[derive(IntoElement)]
 pub struct Number {
     binder: Rc<Binder>,
     name: SharedString,
     step_name: SharedString,
+    value_name: Option<SharedString>,
     key: SharedString,
     state: Entity<InputState>,
     look: Look,
@@ -1393,6 +1396,7 @@ impl Number {
             binder: binder.clone(),
             name,
             step_name: step_name.into(),
+            value_name: None,
             key: SharedString::default(),
             state: state.clone(),
             look,
@@ -1408,6 +1412,12 @@ impl Number {
 
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = key.into();
+        self
+    }
+
+    /// value_name sets the element name of the value field.
+    pub fn value_name(mut self, name: impl Into<SharedString>) -> Self {
+        self.value_name = Some(name.into());
         self
     }
 
@@ -1538,7 +1548,22 @@ impl RenderOnce for Number {
                             .border_color(p.rule)
                             .stack_font(&mono_font())
                             .text_size(d.length("set-text-sm"))
-                            .child(Input::new(&self.state)),
+                            .child(match self.value_name {
+                                Some(name) => {
+                                    let field = Bound::new(
+                                        self.binder.clone(),
+                                        name,
+                                        div().size_full().child(Input::new(&self.state)),
+                                    )
+                                    .role("textbox");
+                                    match (disabled, enter.clone()) {
+                                        (false, enter) => field.on_value(enter),
+                                        (true, _) => field,
+                                    }
+                                    .into_any_element()
+                                }
+                                None => Input::new(&self.state).into_any_element(),
+                            }),
                     )
                     .when_some(self.unit, |region, unit| {
                         region.child(

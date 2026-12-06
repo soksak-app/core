@@ -1,0 +1,229 @@
+//! The rows of the settings tab of the gpuikit shell that the plain controls of the component set draw
+//! ([controls](../../../docs/spec/settings.md#controls), [values](../../../docs/spec/settings.md#values)): a Number item is a stepper
+//! with its steps and its value field, a Slider item a slider with its value field, an entry in a value field is sent to
+//! `core.settings.change` as typed, and an item that depends on a switch is disabled while the switch is off
+//! ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
+
+use std::{
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
+use serde_json::{Value, json};
+use soksak_workbench_gpuikit::{
+    binder::{Binder, Element},
+    declarations::declarations,
+    host_calls::Calls,
+    registry::answer,
+    shell::{Model, Shell},
+};
+
+/// host returns the calls of a host that answers the appearance of the system dark and records the argument of each `workspace`
+/// call, the write of a setting, in writes, answering true.
+fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
+    Arc::new(move |name, argument| match name {
+        "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
+        "appUpdateState" if argument.is_null() => {
+            Ok(json!({"version": "1.0.0", "available": null}))
+        }
+        "workspace" => {
+            writes
+                .lock()
+                .map_err(|error| error.to_string())?
+                .push(argument.clone());
+            Ok(json!(true))
+        }
+        _ => Err(format!(
+            "the settings tab calls no host call {name} {argument}"
+        )),
+    })
+}
+
+/// Tab is a window that shows no project, with its settings tab open.
+struct Tab {
+    binder: Rc<Binder>,
+    shell: Entity<Shell>,
+    writes: Arc<Mutex<Vec<Value>>>,
+}
+
+/// open opens the settings tab of a window that shows no project and draws the page page.
+fn open<'a>(app: &'a mut TestAppContext, page: &str) -> (Tab, &'a mut VisualTestContext) {
+    let model = Model::declared(
+        "main",
+        &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
+        &[],
+    )
+    .expect("the model");
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let writes = Arc::new(Mutex::new(Vec::new()));
+    let (shell, cx) = app.add_window_view({
+        let (binder, writes) = (binder.clone(), writes.clone());
+        move |window, cx| Shell::new(binder, model, host(writes), window, cx)
+    });
+    cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(2000.)));
+    redraw(cx);
+    let tab = Tab {
+        binder,
+        shell,
+        writes,
+    };
+    act(
+        &tab,
+        cx,
+        "core.chrome.settings",
+        0,
+        json!({"action": "click"}),
+    )
+    .expect("the chip");
+    // The items of the menu run core.settings-tab.nav in the order of the pages of settingsMenu.
+    let at = declarations()
+        .settings_menu()
+        .iter()
+        .flat_map(|group| group["pages"].as_array().cloned().unwrap_or_default())
+        .position(|id| id == page)
+        .expect("a page of the menu");
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.nav",
+        at,
+        json!({"action": "click"}),
+    )
+    .expect("the page");
+    assert_eq!(
+        cx.update(|_, cx| tab.shell.read(cx).model().settings.page.clone()),
+        page
+    );
+    (tab, cx)
+}
+
+impl Tab {
+    /// named returns the elements of name in the last frame.
+    fn named(&self, name: &str) -> Vec<Element> {
+        self.binder
+            .tree()
+            .into_iter()
+            .filter(|element| element.name == name)
+            .collect()
+    }
+
+    /// written returns the patches of the settings that the host received.
+    fn written(&self) -> Vec<Value> {
+        self.writes
+            .lock()
+            .expect("the writes")
+            .iter()
+            .map(|write| write["patch"].clone())
+            .collect()
+    }
+}
+
+/// act runs element.act with fields on the element of name at index in the last frame and draws the next frame.
+fn act(
+    tab: &Tab,
+    cx: &mut VisualTestContext,
+    name: &str,
+    index: usize,
+    mut fields: Value,
+) -> Result<(), String> {
+    fields["name"] = json!(name);
+    fields["index"] = json!(index);
+    cx.update(|window, cx| answer(&tab.binder, "element.act", &fields, window, cx))
+        .map_err(|error| format!("{name} {index}: {error:?}"))?;
+    redraw(cx);
+    Ok(())
+}
+
+/// redraw runs the pending work of the window and draws the next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+}
+
+/// The look page draws the Number item 글자 크기 as a stepper with its two steps and its value field, and the Slider items 통로 and
+/// 모서리 as sliders with their value fields; a step writes the value one step away, and an entry in a value field writes the typed
+/// value, or shows the refusal of the store and writes nothing.
+#[test]
+fn the_number_and_slider_rows_step_and_take_an_entry() {
+    let mut app = TestAppContext::single();
+    let (tab, cx) = open(&mut app, "look");
+    assert_eq!(tab.named("core.settings-tab.stepper").len(), 1);
+    let steps = tab.named("core.settings-tab.step");
+    assert_eq!(steps.len(), 2);
+    assert!(steps.iter().all(|step| step.role == Some("button")));
+    let sliders: Vec<Element> = tab
+        .named("core.settings-tab.set")
+        .into_iter()
+        .filter(|element| element.role == Some("slider"))
+        .collect();
+    assert_eq!(sliders.len(), 2);
+    // The value fields of 통로, 모서리 and 글자 크기, in the order of the page.
+    let values = tab.named("core.settings-tab.number-value");
+    assert_eq!(values.len(), 3);
+    assert!(values.iter().all(|value| value.role == Some("textbox")));
+
+    let size = cx.update(|_, cx| tab.shell.read(cx).model().shown_setting("size"));
+    let size = size.as_i64().expect("the size is an integer");
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.step",
+        1,
+        json!({"action": "click"}),
+    )
+    .expect("the step +");
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.number-value",
+        0,
+        json!({"action": "input", "value": "12"}),
+    )
+    .expect("the entry of 통로");
+    assert_eq!(
+        tab.written(),
+        [json!({"size": size + 1}), json!({"gap": 12})]
+    );
+
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.number-value",
+        1,
+        json!({"action": "input", "value": "99"}),
+    )
+    .expect("the entry of 모서리");
+    assert_eq!(tab.written().len(), 2, "the store refuses 99 for 모서리");
+    let failures = cx.update(|_, cx| tab.shell.read(cx).model().failures.clone());
+    assert_eq!(
+        failures.last().map(|failure| failure.text.clone()),
+        Some("Invalid setting radius: 99 is not an integer from 0 to 20".to_string())
+    );
+}
+
+/// On the behavior page the Slider 숨긴 뒤 내리기까지 depends on the switch 메모리 절약, which is on by default, and the Number 닫힐 때까지
+/// on the switch 오류·경고 자동 닫힘, which is off by default: the value field of the first takes an entry and that of the second,
+/// with its steps, is disabled.
+#[test]
+fn an_item_is_disabled_while_its_switch_is_off() {
+    let mut app = TestAppContext::single();
+    let (tab, _cx) = open(&mut app, "behavior");
+    let values = tab.named("core.settings-tab.number-value");
+    assert_eq!(values.len(), 2);
+    assert!(values[0].value.is_some(), "memorySaverDelay takes an entry");
+    assert!(
+        values[1].value.is_none(),
+        "problemToastDismissSeconds is disabled"
+    );
+    assert!(
+        tab.named("core.settings-tab.step")
+            .iter()
+            .all(|step| step.press.is_none()),
+        "the steps of a disabled stepper take no press"
+    );
+}

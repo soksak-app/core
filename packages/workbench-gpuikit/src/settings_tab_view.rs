@@ -12,7 +12,8 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Caption, Choice, Search, Segmented, Select, SelectOption, Toggle, Tone,
+        Badge, Caption, Choice, Number, Search, Segmented, Select, SelectOption, Slider, Toggle,
+        Tone,
     },
     components_settings::{
         MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, ScopeMark,
@@ -186,6 +187,18 @@ fn choose<V: AsRef<str> + 'static>(presses: Vec<(V, Press)>) -> Chosen {
     })
 }
 
+/// number_keys returns the key of each Number and Slider item of the declared settings page id, whose value fields the window keeps.
+pub fn number_keys(id: &str) -> Vec<String> {
+    declared_page(id)["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
+        .filter(|item| matches!(text(&item["component"]), "Number" | "Slider"))
+        .filter_map(|item| item["key"].as_str().map(str::to_string))
+        .collect()
+}
+
 /// declared_page returns the declaration of the settings page id, which the model holds only when it is declared.
 fn declared_page(id: &str) -> Value {
     declarations()
@@ -215,9 +228,10 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
 }
 
 /// page_section draws a section of the shown page with a row for each item of a setting that a plain control of the component set
-/// shows, a Toggle, a Segmented or a Select, at the value that the tab shows for its setting in the shown scope, whose change runs
-/// `core.settings.change` with that scope, the row of the theme swatches and the row of the diagnostic switch; in the project scope
-/// the control of a global setting is disabled, and the row of a setting shows its scope marks
+/// shows, a Toggle, a Segmented, a Select, a Number or a Slider, at the value that the tab shows for its setting in the shown scope,
+/// whose change runs `core.settings.change` with that scope, the row of the theme swatches and the row of the diagnostic switch; in the
+/// project scope the control of a global setting is disabled, the control of an item that depends on a switch is disabled while the
+/// switch is off, and the row of a setting shows its scope marks
 /// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)). The items of the other special components of the tab
 /// have no row yet.
 fn page_section(
@@ -259,7 +273,12 @@ fn page_section(
         }
         let value = draw.model.shown_setting(&key);
         let scope = draw.model.settings_scope();
-        let disabled = scope == "project" && declarations().is_global(&key);
+        // An item that depends on a switch is disabled while the switch is off
+        // ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
+        let parent_off = item["dependsOn"]
+            .as_str()
+            .is_some_and(|parent| draw.model.shown_setting(parent) == Value::Bool(false));
+        let disabled = (scope == "project" && declarations().is_global(&key)) || parent_off;
         let change = |value: &Value| {
             draw.press(
                 "core.settings.change",
@@ -345,6 +364,53 @@ fn page_section(
             .disabled(disabled)
             .on_choose(choose(presses()))
             .into_any_element(),
+            "Number" | "Slider" => {
+                let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
+                let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;
+                let field = draw.fields.settings_numbers.get(&key)?.state();
+                // An entry is sent as typed; the store refuses a value that is not an integer inside the range
+                // ([controls](../../../docs/spec/settings.md#controls)).
+                let entered = draw.entry(
+                    "core.settings.change",
+                    json!({"key": key, "scope": scope}),
+                    "value",
+                );
+                let unit = text(&item["unit"]).to_string();
+                if text(&item["component"]) == "Number" {
+                    let number = Number::new(
+                        draw.binder,
+                        "core.settings-tab.stepper",
+                        "core.settings-tab.step",
+                        field,
+                        (shown, min, max),
+                        draw.look,
+                    )
+                    .value_name("core.settings-tab.number-value")
+                    .key(key.clone())
+                    .step(item["step"].as_i64().unwrap_or(1))
+                    .disabled(disabled)
+                    .on_change(entered);
+                    match unit.is_empty() {
+                        true => number,
+                        false => number.unit(unit),
+                    }
+                    .into_any_element()
+                } else {
+                    Slider::new(
+                        draw.binder,
+                        "core.settings-tab.set",
+                        "core.settings-tab.number-value",
+                        field,
+                        (shown, min, max, item["step"].as_i64()?),
+                        unit,
+                        draw.look,
+                    )
+                    .key(key.clone())
+                    .disabled(disabled)
+                    .on_change(entered)
+                    .into_any_element()
+                }
+            }
             _ => return None,
         };
         let marks = scope_marks(draw, item, &key, name);
