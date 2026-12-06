@@ -26,9 +26,11 @@ use soksak_workbench_gpuikit::{
     components::DeclaredIcons,
     declarations::declarations,
     host_calls::Calls,
+    platform::MAC_KEYS,
     projects::Random,
     registry::Changed,
     shell::{Model, Project, Shell},
+    shortcuts::keystroke,
 };
 
 /// The fullscreen refusal of a change of the layout of a card while the card a is fullscreen.
@@ -1458,7 +1460,9 @@ fn each_key_of_the_picker_close_closes_the_open_menu_of_the_card_head_and_change
         let before = layout(&shell, cx);
         perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
         assert_eq!(status(&shell, cx, "core.picker")["open"], true);
-        cx.simulate_keystrokes(&key.to_lowercase());
+        let stroke = keystroke("core.picker.close", &key, MAC_KEYS)
+            .unwrap_or_else(|error| panic!("shortcuts.json: {error}"));
+        cx.simulate_keystrokes(&stroke);
         redraw(cx);
         assert_eq!(
             status(&shell, cx, "core.picker")["open"],

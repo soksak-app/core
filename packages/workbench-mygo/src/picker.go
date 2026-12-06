@@ -845,7 +845,7 @@ func (s *Shell) pickerCell(metrics pickerMetrics) float32 {
 }
 
 // drawPicker draws the open layer over a window of width and height. A press outside it and each key of a row of core.picker.close,
-// Escape and Tab, close it through core.picker.close.
+// Escape, Tab and Shift+Tab, close it through core.picker.close.
 func (s *Shell) drawPicker(c *ui.Context, width, height float32) {
 	layer := &s.picker
 	if !layer.open {

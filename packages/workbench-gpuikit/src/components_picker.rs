@@ -118,9 +118,9 @@ pub fn picker_layer(
 
 /// LayerKeys holds the keyboard of the window while the layer that draws it is open, as the layer of the page and of the mygo
 /// workbench take their keys with their own handler: it takes the focus when it is drawn without it, and runs the press of each key
-/// of keys, the keys of the workbench rows of the shortcut table that the layer takes: Escape and Tab run `core.picker.close`, and
-/// ArrowUp and ArrowDown run `core.picker.focus` ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)). It lays
-/// out its content as a column.
+/// of keys, the keys of the workbench rows of the shortcut table that the layer takes: Escape, Tab and Shift+Tab run
+/// `core.picker.close`, and ArrowUp and ArrowDown run `core.picker.focus`
+/// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)). It lays out its content as a column.
 #[derive(IntoElement)]
 struct LayerKeys {
     keys: Vec<(String, Press)>,

@@ -883,7 +883,17 @@ test("each key that the shortcut table binds to core.picker.close closes the ope
     const before = stored();
     await run("core.card.tab-list", { card: "card-1" });
     assert.equal(plane.pickerState().open, true);
-    document.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key, bubbles: true }));
+    // A key of the table is its modifiers and its key joined by +, such as shift+Tab.
+    const parts = key.split("+");
+    const modifiers = parts.slice(0, -1);
+    document.dispatchEvent(new dom.window.KeyboardEvent("keydown", {
+      key: parts.at(-1),
+      shiftKey: modifiers.includes("shift"),
+      altKey: modifiers.includes("opt"),
+      metaKey: modifiers.includes("cmd"),
+      ctrlKey: modifiers.includes("ctrl"),
+      bubbles: true,
+    }));
     await drawn();
     assert.equal(plane.pickerState().open, false, `${key} closes the menu`);
     assert.equal(stored(), before, `${key} changes no layout`);

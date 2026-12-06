@@ -940,21 +940,25 @@ const onPickerOutside = (e) => {
   if (picker?.anchor?.contains(e.target)) return;
   return run("core.picker.close");
 };
-// The keys of the workbench rows of shortcuts.json whose command is core.picker.close, Escape and Tab, which close an open layer
-// (docs/spec/exposure.md#keyboard-shortcuts). The layer takes them with its own listener, so a row of a modifier would not be one of them.
-const PICKER_CLOSE_KEYS = new Set(shortcutTable.shortcuts
+// The keys of the workbench rows of shortcuts.json whose command is core.picker.close, Escape, Tab and Shift+Tab, which close an open
+// layer (docs/spec/exposure.md#keyboard-shortcuts), each with whether it holds Shift. The layer takes them with its own listener, which
+// compares Shift only, so a row of another modifier is an error that names the row.
+const PICKER_CLOSE_KEYS = shortcutTable.shortcuts
   .filter((row) => row.owner === "workbench" && row.command === "core.picker.close")
   .map((row) => {
-    if (row.key.length > 1 && row.key.includes("+")) throw new Error(`shortcut ${row.key} of core.picker.close has a modifier, which the picker layer does not take`);
-    return row.key;
-  }));
+    const parts = row.key.length > 1 ? row.key.split("+") : [row.key];
+    const modifiers = parts.slice(0, -1);
+    if (modifiers.some((modifier) => modifier !== "shift")) throw new Error(`shortcut ${row.key} of core.picker.close has a modifier other than shift, which the picker layer does not take`);
+    return { key: parts.at(-1), shift: modifiers.includes("shift") };
+  });
 const onPickerKey = (e) => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
     e.stopPropagation();
     return run("core.picker.focus", { step: e.key === "ArrowDown" ? 1 : -1 });
   }
-  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !PICKER_CLOSE_KEYS.has(e.key)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!PICKER_CLOSE_KEYS.some((row) => row.key === e.key && row.shift === e.shiftKey)) return;
   e.stopPropagation();
   return run("core.picker.close");
 };

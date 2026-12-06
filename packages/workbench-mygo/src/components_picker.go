@@ -6,7 +6,7 @@ import (
 
 // drawPickerLayer draws the popover of the open layer of width by height at its anchor, or at its position when the anchor is not drawn,
 // and returns whether the popover stays open: a press outside it and each key of a workbench row of core.picker.close in the shortcut
-// table, Escape and Tab, close it (docs/spec/exposure.md#keyboard-shortcuts).
+// table, Escape, Tab and Shift+Tab, close it (docs/spec/exposure.md#keyboard-shortcuts).
 func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pickerMetrics) bool {
 	layer := &s.picker
 	anchor, attached := layer.drawn[layer.anchor]
