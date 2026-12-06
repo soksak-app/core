@@ -5,6 +5,8 @@
 #import <IOSurface/IOSurface.h>
 #import <QuartzCore/QuartzCore.h>
 #import "surface_layout.h"
+#import "event_ring.h"
+#import "support/records.h"
 #import "capture.h"
 #import "image_region.h"
 #import "input_inject.h"
@@ -1307,6 +1309,38 @@ int main(void) { @autoreleasepool {
     surfaceLayoutBegin(window, 104, ^(int allowed) {});
     check(surfaceLayoutCommit(window, 104) && surfaceLayoutTraceStop(trace, 4) == 0,
         @"a stopped trace records nothing");
+
+    // While the class frame stores its trace events, the end of a transaction stores its parts as native.layout.commit on the
+    // clock of sp_mono_ns: the call, the commit of the hold, the flush, and the CPU and runnable time over the call (F1954).
+    const int8_t frameTrace[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_TRACE};
+    const int8_t errorsOnly[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
+    check(sp_event_set_policy(frameTrace), @"the fixture stores the frame trace events");
+    __block BOOL partsCommitted = NO;
+    __block uint64_t partsBefore = 0, partsAfter = 0;
+    NSArray<NSDictionary *> *partEvents = capturedEvents(^{
+        surfaceLayoutBegin(window, 114, ^(int allowed) {});
+        partsBefore = sp_mono_ns();
+        partsCommitted = surfaceLayoutCommit(window, 114);
+        partsAfter = sp_mono_ns();
+    });
+    check(sp_event_set_policy(errorsOnly), @"the fixture restores the default error-only event policy");
+    NSDictionary *parts = nil;
+    for (NSDictionary *event in partEvents) {
+        if ([event[@"name"] isEqual:@"native.layout.commit"] && [event[@"fields"][@"ticket"] isEqual:@114]) parts = event[@"fields"];
+    }
+    uint64_t (^ns)(NSString *) = ^uint64_t(NSString *key) {
+        id value = parts[key];
+        return [value isKindOfClass:NSString.class] ? strtoull([value UTF8String], NULL, 10) : 0;
+    };
+    uint64_t partsEntered = ns(@"entered_ns"), partsCommit = ns(@"commit_ns"), partsCommittedAt = ns(@"committed_ns"),
+        partsFlush = ns(@"flush_ns"), partsFlushed = ns(@"flushed_ns"), partsReturned = ns(@"returned_ns");
+    check(partsCommitted && parts && [parts[@"path"] isEqual:@"present"] && partsBefore <= partsEntered &&
+        partsEntered <= partsCommit && partsCommit <= partsCommittedAt && partsCommittedAt <= partsFlush &&
+        partsFlush <= partsFlushed && partsFlushed <= partsReturned && partsReturned <= partsAfter &&
+        [parts[@"cpu_ns"] isKindOfClass:NSString.class] && ns(@"cpu_ns") <= partsReturned - partsEntered &&
+        ns(@"commit_cpu_ns") <= partsCommittedAt - partsCommit && [parts[@"runnable_ns"] isKindOfClass:NSString.class],
+        [NSString stringWithFormat:@"the end of a transaction stores its parts in their order on the clock of sp_mono_ns (%@)",
+            parts]);
     // A layer change outside every explicit transaction opens the implicit transaction of the thread, as a drawable that presents
     // with the transaction does, and the system commits that transaction at a later update of the display. The hold that opens
     // after it nests in it, so the commit of the layout sends the implicit transaction at once.

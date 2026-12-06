@@ -1,6 +1,10 @@
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
+#include <libproc.h>
+#include <mach/mach_time.h>
+#include <sys/resource.h>
+#include <time.h>
 #import "surface_layout.h"
 #import "application_log.h"
 #import "event_ring.h"
@@ -806,12 +810,80 @@ static void refuseStarting(void *owner, bool exact, uint64_t ticket) {
     }
 }
 
+// The name of a commit path (SURFACE_LAYOUT_COMMIT_*) in native.layout.commit, as in the layout trace of the endpoint.
+static const char *commitPathName(int path) {
+    switch (path) {
+        case SURFACE_LAYOUT_COMMIT_PRESENT: return "present";
+        case SURFACE_LAYOUT_COMMIT_START: return "start";
+        case SURFACE_LAYOUT_COMMIT_VIEW_JOIN: return "view-join";
+        case SURFACE_LAYOUT_COMMIT_VIEW_ABANDON: return "view-abandon";
+        case SURFACE_LAYOUT_COMMIT_CANCEL: return "cancel";
+        case SURFACE_LAYOUT_COMMIT_INPUT: return "input";
+        default: return "unknown";
+    }
+}
+
+// The time that the threads of this process have spent runnable without running, in nanoseconds of the monotonic clock, or 0
+// when the system does not answer. The system counts it in units of the mach timebase.
+static uint64_t processRunnableNs(void) {
+    struct rusage_info_v4 usage;
+    if (proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&usage) != 0) return 0;
+    static mach_timebase_info_data_t timebase;
+    if (timebase.denom == 0) mach_timebase_info(&timebase);
+    return usage.ri_runnable_time * timebase.numer / timebase.denom;
+}
+
+// The parts of one end of a layout transaction on the clock of sp_mono_ns, which is also the clock of the dispatch stamps of the
+// hosts: the call, the commit of the Core Animation hold that sends the layout to the render server, the flush of the implicit
+// transaction, and the call of the host that hears the end. The CPU time of the main thread over the call and over the commit of
+// the hold, and the runnable time of the process over the call, tell a wait (little CPU time, little runnable time), a busy main
+// thread (CPU time near the wall time) and a starved one (runnable time) apart (F1954).
+typedef struct {
+    bool on;
+    uint64_t entered, commit, committed, flush, flushed, ended, endedReturn, returned;
+    uint64_t cpuEntered, cpuReturned, cpuCommit, cpuCommitted, runnableEntered, runnableReturned;
+} SPCommitParts;
+
+static uint64_t threadCpuNs(void) { return clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); }
+
+// Stores the parts as native.layout.commit while the class frame stores its trace events.
+static void storeCommitParts(const SPCommitParts *parts, uint64_t ticket, int path) {
+    if (!parts->on) return;
+    NSMutableString *fields = [NSMutableString stringWithFormat:@"{\"ticket\":%llu,\"path\":\"%s\",\"entered_ns\":\"%llu\","
+        "\"returned_ns\":\"%llu\",\"cpu_ns\":\"%llu\",\"runnable_ns\":\"%llu\"", (unsigned long long)ticket, commitPathName(path),
+        (unsigned long long)parts->entered, (unsigned long long)parts->returned,
+        (unsigned long long)(parts->cpuReturned - parts->cpuEntered),
+        (unsigned long long)(parts->runnableReturned >= parts->runnableEntered ? parts->runnableReturned - parts->runnableEntered : 0)];
+    if (parts->commit) {
+        [fields appendFormat:@",\"commit_ns\":\"%llu\",\"committed_ns\":\"%llu\",\"commit_cpu_ns\":\"%llu\"",
+            (unsigned long long)parts->commit, (unsigned long long)parts->committed,
+            (unsigned long long)(parts->cpuCommitted - parts->cpuCommit)];
+    }
+    if (parts->flush) {
+        [fields appendFormat:@",\"flush_ns\":\"%llu\",\"flushed_ns\":\"%llu\"", (unsigned long long)parts->flush,
+            (unsigned long long)parts->flushed];
+    }
+    if (parts->ended) {
+        [fields appendFormat:@",\"ended_ns\":\"%llu\",\"ended_return_ns\":\"%llu\"", (unsigned long long)parts->ended,
+            (unsigned long long)parts->endedReturn];
+    }
+    [fields appendString:@"}"];
+    sp_event(SP_CLASS_FRAME, SP_EVENT_TRACE, "native.layout.commit", fields.UTF8String);
+}
+
 // Ends the open transaction of owner through path (SURFACE_LAYOUT_COMMIT_*). The hold commits when no other transaction is open,
 // and the preparations of the window that waited for this commit start. The record of the transaction names the path and the
 // other pairs of this code that were open at the commit.
 static void finishTransaction(void *owner, int path) {
     SPWindowLayout *layout = [[layoutOf(owner) retain] autorelease];
     if (!layout) return;
+    SPCommitParts parts = {.on = sp_event_gate(SP_CLASS_FRAME, SP_EVENT_TRACE)};
+    if (parts.on) {
+        // The wall times enclose the CPU and runnable reads, so the CPU time of a part never exceeds its wall time.
+        parts.entered = sp_mono_ns();
+        parts.runnableEntered = processRunnableNs();
+        parts.cpuEntered = threadCpuNs();
+    }
     uint64_t ticket = layout.preparation;
     [layouts removeObjectForKey:[NSValue valueWithPointer:owner]];
     // The transaction sends the changes of every preparation that it carried, so each of their records names this commit.
@@ -824,18 +896,40 @@ static void finishTransaction(void *owner, int path) {
     }
     if (holdOpen && layouts.count == 0) {
         holdOpen = NO;
+        if (parts.on) {
+            parts.commit = sp_mono_ns();
+            parts.cpuCommit = threadCpuNs();
+        }
         surfaceTransactionCommit();
+        if (parts.on) {
+            parts.cpuCommitted = threadCpuNs();
+            parts.committed = sp_mono_ns();
+        }
     }
     for (NSNumber *sent in tickets) traceMark(sent.unsignedLongLongValue, 3);
     // A hold that opened while the implicit transaction of the thread was open, which a layer change outside every explicit
     // transaction opens, such as a drawable that presents with the transaction, nests in it; the system commits that transaction
     // at a later update of the display, so the flush sends it, and the commit with it, now.
-    if (openTransactions == 0) [CATransaction flush];
+    if (openTransactions == 0) {
+        if (parts.on) parts.flush = sp_mono_ns();
+        [CATransaction flush];
+        if (parts.on) parts.flushed = sp_mono_ns();
+    }
     endDrawn(owner);
-    if (layoutEnded) layoutEnded(owner);
+    if (layoutEnded) {
+        if (parts.on) parts.ended = sp_mono_ns();
+        layoutEnded(owner);
+        if (parts.on) parts.endedReturn = sp_mono_ns();
+    }
     releaseWhenFree(owner);
     startWaiting(owner, [[layout.waiting copy] autorelease]);
     releaseSettled();
+    if (parts.on) {
+        parts.cpuReturned = threadCpuNs();
+        parts.runnableReturned = processRunnableNs();
+        parts.returned = sp_mono_ns();
+    }
+    storeCommitParts(&parts, ticket, path);
 }
 
 // Detaches a join from the transaction of its owner. It returns false when the join already ended, so each join ends once.

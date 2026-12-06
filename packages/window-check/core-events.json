@@ -5739,6 +5739,97 @@
       },
       "description": "A turn of the main run loop that started at a wake and ended in a wait, stored while the class frame stores its debug events (docs/spec/logging.md#entrances): the times of that wake and that wait on the monotonic clock of the records, and capture, whether the turn ran work of the recording of a check."
     },
+    "native.layout.commit": {
+      "layer": "native",
+      "class": "frame",
+      "level": "trace",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "path": {
+            "enum": [
+              "present",
+              "start",
+              "view-join",
+              "view-abandon",
+              "cancel",
+              "input"
+            ]
+          },
+          "entered_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "returned_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "cpu_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "runnable_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "commit_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "committed_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "commit_cpu_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "flush_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "flushed_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "ended_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "ended_return_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        },
+        "required": [
+          "ticket",
+          "path",
+          "entered_ns",
+          "returned_ns",
+          "cpu_ns",
+          "runnable_ns"
+        ],
+        "dependentRequired": {
+          "commit_ns": [
+            "committed_ns",
+            "commit_cpu_ns"
+          ],
+          "flush_ns": [
+            "flushed_ns"
+          ],
+          "ended_ns": [
+            "ended_return_ns"
+          ]
+        },
+        "additionalProperties": false
+      },
+      "description": "The parts of the end of one layout transaction of macOS, stored while the class frame stores its trace events (docs/spec/logging.md#entrances), on the monotonic clock of the records, which is also the clock of the dispatch stamps of the hosts (host.frame.surface.dispatch): ticket and path (the commit path of the layout trace), entered_ns and returned_ns the call, commit_ns and committed_ns the commit of the Core Animation hold that sends the layout to the render server, flush_ns and flushed_ns the flush of the implicit transaction, ended_ns and ended_return_ns the call of the host that hears the end; a part that did not run is absent. cpu_ns is the CPU time of the main thread over the call and commit_cpu_ns over the commit of the hold, and runnable_ns the time that the threads of the process spent runnable without running over the call, so a wait, a busy main thread and a starved one can be told apart."
+    },
     "native.memory.pressure": {
       "layer": "native",
       "class": "lifecycle",

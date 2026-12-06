@@ -109,6 +109,7 @@ const EXACT = new Map([
   ["native.input.source_changed", "input"],
   ["native.input.virtual", "lifecycle"],
   ["native.keyboard.wait_dropped", "input"],
+  ["native.layout.commit", "frame"],
   ["native.log.gated", "lifecycle"],
   ["native.main.due", "lifecycle"],
   ["native.main.sample", "frame"],

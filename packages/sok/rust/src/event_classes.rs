@@ -164,6 +164,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "native.input.source_changed" => Some(Class::Input),
         "native.input.virtual" => Some(Class::Lifecycle),
         "native.keyboard.wait_dropped" => Some(Class::Input),
+        "native.layout.commit" => Some(Class::Frame),
         "native.log.gated" => Some(Class::Lifecycle),
         "native.main.due" => Some(Class::Lifecycle),
         "native.main.sample" => Some(Class::Frame),

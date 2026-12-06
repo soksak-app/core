@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1954",
+    implementation: [{ file: "native/darwin/src/surface_layout.m", symbol: "static void storeCommitParts(const SPCommitParts *parts, uint64_t ticket, int path) {" }],
+    tests: [{ file: "native/darwin/tests/surface_layout_test.m", id: "the end of a transaction stores its parts in their order on the clock of sp_mono_ns" }],
+    expected: "While the class frame stores its trace events, the end of a layout transaction stores native.layout.commit with the call, the commit of the hold, the flush and the call of the host on the clock of the dispatch stamps, and the CPU and runnable time over the call.",
+    levels: ["native"],
+  },
+  {
     id: "F1953",
     implementation: [
       { file: "native/darwin/src/surface_layout.m", symbol: "static uint64_t traceRequest(uint64_t ticket) {" },
