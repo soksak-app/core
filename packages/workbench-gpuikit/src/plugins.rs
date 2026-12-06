@@ -36,6 +36,9 @@ pub struct LoadedPlugin {
     pub params: Option<Map<String, Value>>,
     /// opens holds the file name extensions of `surface.opens`, empty when the plugin declares none.
     pub opens: Vec<String>,
+    /// presentations holds the places of `surface.presentations` where core presents the surface, `["tab"]` when the plugin
+    /// declares none ([presentations](../../../docs/spec/plugins.md#presentations)).
+    pub presentations: Vec<String>,
     pub sections: Vec<String>,
     pub categories: Vec<String>,
     pub overlays: Vec<TabOverlay>,
@@ -104,6 +107,23 @@ impl LoadedPlugin {
                 })
                 .collect::<Result<_, _>>()?,
         };
+        let presentations = match manifest["surface"].get("presentations") {
+            // default: surface.presentations is an optional member of plugin.json; a surface without it is presented as a tab only.
+            None => vec!["tab".to_string()],
+            Some(Value::Array(presentations)) => presentations
+                .iter()
+                .map(|presentation| {
+                    presentation.as_str().map(str::to_string).ok_or_else(|| {
+                        format!("plugin {id}: the presentation {presentation} is not a text")
+                    })
+                })
+                .collect::<Result<_, _>>()?,
+            Some(presentations) => {
+                return Err(format!(
+                    "plugin {id}: surface.presentations is {presentations}, not a list"
+                ));
+            }
+        };
         let sections = match manifest.get("sections") {
             // default: sections is an optional member of plugin.json; a plugin without it has no sections.
             None => Vec::new(),
@@ -159,6 +179,7 @@ impl LoadedPlugin {
             activities,
             params,
             opens,
+            presentations,
             sections,
             categories,
             overlays,

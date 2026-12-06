@@ -35,7 +35,7 @@ use crate::{
     home_page,
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
-    layout_operations,
+    layout_operations, modals,
     plugins::LoadedPlugin,
     program_state::ProgramState,
     projects::{
@@ -264,6 +264,13 @@ pub struct Model {
     /// closed_tabs holds the ids of the tabs that the window closed while it is open, which no new tab takes
     /// ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)).
     pub(crate) closed_tabs: HashSet<String>,
+    /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
+    /// ([presentations](../../../docs/spec/plugins.md#presentations)).
+    pub(crate) modals: Vec<crate::modals::Modal>,
+    /// modal_count counts the modals that the window opened, which number their surface ids.
+    pub(crate) modal_count: u64,
+    /// ended_modals holds the surface ids of the modals of the window that ended, which a close answers again.
+    pub(crate) ended_modals: HashSet<String>,
     /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
     pub random: Random,
     next_failure: u64,
@@ -358,6 +365,9 @@ impl Model {
             group_requests: Default::default(),
             dissolved: HashSet::new(),
             closed_tabs: HashSet::new(),
+            modals: Vec::new(),
+            modal_count: 0,
+            ended_modals: HashSet::new(),
             random: Random(system_random),
             next_failure: 0,
         };
@@ -1875,6 +1885,8 @@ impl Shell {
                 .card_command(command, params, &self.binder, self.plane)
         } else if layout_operations::LAYOUT_COMMANDS.contains(&command) {
             self.model.layout_command(command, params, self.plane)
+        } else if modals::MODAL_COMMANDS.contains(&command) {
+            self.model.modal_command(command, params, self.plane)
         } else {
             self.model.run(command, params)
         }?;
@@ -2066,6 +2078,8 @@ fn read_status(
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.picker" => Some(model.picker_status()),
         "core.activity" => Some(model.activity_state()),
+        "core.modals" => Some(Ok(model.modals_status())),
+        "core.modal" => Some(Ok(model.modal_status())),
         _ => None,
     }
 }

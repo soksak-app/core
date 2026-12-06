@@ -31,6 +31,7 @@ pub mod home_page;
 pub mod host_calls;
 pub mod layout;
 pub mod layout_operations;
+pub mod modals;
 #[path = "platform/platform.rs"]
 pub mod platform;
 pub mod plugins;

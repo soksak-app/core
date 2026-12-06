@@ -71,8 +71,9 @@ impl Model {
     /// space of the plane of the size plane: it selects the first tab of the plugin whose params equal params as JSON values in the
     /// target card, the card or with side its neighbour toward side, and answers `{card, tab}`; otherwise it adds such a tab to the
     /// card, or with side to the neighbour when neighbour is true and the card has one, or splits the card toward side with it by the
-    /// rule of sizes. A path stands for the plugin that opens its extension with the params `{path}` in its normal form. A list of
-    /// cards and the presentation `modal` are refused, since the gpuikit workbench draws no modal and runs no list.
+    /// rule of sizes. A path stands for the plugin that opens its extension with the params `{path}` in its normal form. With the
+    /// presentation `modal` it opens a modal whose place is the card, side and neighbour (Model::open_modal). A list of cards is
+    /// refused, since the gpuikit workbench runs no list.
     fn open_layout_tab(
         &mut self,
         params: &Value,
@@ -82,6 +83,8 @@ impl Model {
         let path = params.get("path").and_then(Value::as_str);
         let side = params.get("side").and_then(Value::as_str);
         let neighbour = params["neighbour"].as_bool().unwrap_or(false);
+        // default: an open without a presentation opens a tab; the declared schema takes only tab and modal.
+        let modal = params["presentation"] == "modal";
         match () {
             _ if plugin.is_some() && path.is_some() => {
                 return Err("core.layout.open takes plugin or path, not both".to_string());
@@ -96,8 +99,8 @@ impl Model {
                 return Err(unknown_side(side.unwrap_or_default()));
             }
             _ if neighbour && side.is_none() => return Err("neighbour needs a side".to_string()),
-            _ if params["presentation"] == "modal" => {
-                return Err("core.layout.open: the gpuikit workbench draws no modal, so the presentation modal is refused".to_string());
+            _ if path.is_some() && modal => {
+                return Err("core.layout.open takes path only for a tab".to_string());
             }
             _ => {}
         }
@@ -107,6 +110,11 @@ impl Model {
         let tree = self.plane_tree(plane)?;
         let card = self.layout_card(&tree, card)?;
         self.changeable(&tree, &card)?;
+        if modal {
+            // The card, the side and neighbour are the place of the modal, checked now as the open of a tab checks them.
+            let place = json!({"card": card, "side": side, "neighbour": neighbour});
+            return self.open_modal(plugin.unwrap_or_default(), params.get("params"), place);
+        }
         let (plugin, tab_params) = match path {
             Some(path) => {
                 let file = open_path(path)?;
