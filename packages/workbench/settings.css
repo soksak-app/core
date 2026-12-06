@@ -5,13 +5,14 @@
    (docs/spec/settings.md#theme). The design colors bg0, bg1, bg4, fg2 and acc-soft, which no key takes, are the theme tokens of their
    own names. */
 
-/* The container of the tab (index.html #settingsTab) holds the menu and the content beside it (docs/spec/settings.md#menu). */
+/* The container of the tab (index.html #settingsTab) holds the menu and the content beside it (docs/spec/settings.md#menu). Its surface is
+   the bg1 of the window of the design (.win), on which the content stands. */
 .settings-tab {
   display: grid;
   grid-template-columns: var(--set-menu-w) minmax(0, 1fr);
   height: var(--fill);
   min-height: 0;
-  background: var(--bg);
+  background: var(--bg1);
   color: var(--fg);
   font-size: var(--set-text);
   /* The design draws the settings in its sans font (body{font:13px/1.5 var(--sans)}) and keeps var(--ui-mono-font) for code values. */
@@ -32,6 +33,7 @@
   padding-bottom: var(--set-menu-pad-y);
   padding-left: var(--set-menu-pad-x);
   border-right: var(--bw) solid var(--rule);
+  background: var(--card);
 }
 
 .set-menu__group {
@@ -816,6 +818,7 @@
   padding-bottom: 0;
   padding-left: var(--space-4);
   border-top: var(--bw) solid var(--rule);
+  background: var(--bg1);
   color: var(--muted);
   font-size: var(--set-text-help);
 }

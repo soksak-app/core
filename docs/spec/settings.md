@@ -22,7 +22,7 @@ The settings tab has one menu, one page at a time and one content pane. While th
 
 The menu stands at the left of the tab. Its top holds the search field.
 
-The menu follows the menu of the settings design: it is 204 points wide and starts at the top of the tab with the padding 10 by 8; the search field is the Search of the component set ([controls](#controls)), the field height (28) with the search icon at its start; a group label is bold small muted text; an item is 30 points high, with the declared icon of its page at its start (a plugin item has a chevron), its name, and its badge, count or dot at the end; the item of the shown page is bold on the selection color. No two elements of the menu overlap.
+The menu follows the menu of the settings design: it is 204 points wide and starts at the top of the tab with the padding 10 by 8; the search field is the Search of the component set ([controls](#controls)), the field height (28) with the search icon at its start; a group label is bold small muted text; an item is 30 points high, with the declared icon of its page at its start (a plugin item has a chevron), its name, and its badge, count or dot at the end; the item of the shown page is bold on the selection color. The menu stands on the `card` surface, the `bg2` of the design's `.c-nav`, with a `rule` line at its right, and the rest of the tab stands on `bg1`, the surface of the design's window (`.win`). No two elements of the menu overlap.
 
 | Element | Text | Command |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ A setting that the shown scope does not store shows its default. The default of 
 ## Saving and undo
 
 - Every change is saved when it is made. The page has no save button.
-- The foot of the tab shows the check-circle icon `badge-ok` in the ok tone, then the text `바꾼 값은 바로 저장된다`.
+- The foot of the tab, on the `bg1` surface of the design's `.c-foot`, shows the check-circle icon `badge-ok` in the ok tone, then the text `바꾼 값은 바로 저장된다`.
 - A change of a setting shows a toast `<label>: <old> → <new>` with the button `되돌리기` for 5 seconds (5000 ms). The button `되돌리기` (`core.settings-tab.undo`) runs the command of the change with the old value and removes the toast. A new toast replaces the one that is shown. The toast has no close control and disappears when its time ends. The toast is the element `core.settings-tab.toast`, drawn in the foot of the tab with its text and the button `되돌리기`; the foot is the row below the page body.
 - The toast of a side switch reads `왼쪽 사이드바 보이기: 켬 → 끔`. The toast of a sidebar order reads `배치 순서: 왼쪽 → 오른쪽 → 위 → 아래`. The toast of a plugin order reads `창 사이드바 배치 순서: <sides>` or `카드 사이드바 배치 순서: <sides>`, where `<sides>` joins the side names with ` → `.
 - A slider does not show a toast while it is dragged. It shows one toast when the drag ends.
