@@ -2,14 +2,19 @@
 //! installed plugins and the enabled ones among them, which the window reads through the host call `pluginsState` when it opens, when
 //! the plugins change and each time the window becomes active, as the page reads the plugin state.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 use soksak_sok::install::InstalledState;
 
-/// PluginCounts holds the counts of the installed plugins of the host and of the enabled plugins among them.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// PluginCounts holds the counts of the installed plugins of the host and of the enabled plugins among them, and whether each
+/// installed plugin is enabled by its id, which the menu of the settings tab lists
+/// ([menu](../../../docs/spec/settings.md#menu)).
+#[derive(Clone, Debug, PartialEq)]
 pub struct PluginCounts {
     pub enabled: usize,
     pub installed: usize,
+    pub plugins: BTreeMap<String, bool>,
 }
 
 impl PluginCounts {
@@ -25,6 +30,11 @@ impl PluginCounts {
                 .filter(|plugin| plugin.enabled)
                 .count(),
             installed: installed.plugins.len(),
+            plugins: installed
+                .plugins
+                .iter()
+                .map(|(id, plugin)| (id.clone(), plugin.enabled))
+                .collect(),
         })
     }
 

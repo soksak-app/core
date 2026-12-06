@@ -51,12 +51,21 @@ struct Tab {
     chosen: Arc<Mutex<Value>>,
 }
 
-/// open opens the settings tab of a window that shows no project and draws the page page.
+/// open opens the settings tab of a window that shows no project and loads no plugin, and draws the page page.
 fn open<'a>(app: &'a mut TestAppContext, page: &str) -> (Tab, &'a mut VisualTestContext) {
+    open_loaded(app, page, &[])
+}
+
+/// open_loaded opens the settings tab of a window that shows no project and loads the plugins of manifests, and draws the page page.
+fn open_loaded<'a>(
+    app: &'a mut TestAppContext,
+    page: &str,
+    manifests: &[Value],
+) -> (Tab, &'a mut VisualTestContext) {
     let model = Model::declared(
         "main",
         &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
-        &[],
+        manifests,
     )
     .expect("the model");
     app.update(gpui_kit::init);
@@ -294,4 +303,108 @@ fn the_value_text_of_each_select_is_named() {
             "the value text at {value:?} lies outside its select at {select:?}"
         );
     }
+}
+
+/// notes returns the manifest of the plugin notes with its description and a settings page whose section holds the switch sync and
+/// the Number interval, which depends on sync.
+fn notes() -> Value {
+    json!({
+        "id": "notes",
+        "name": "Notes",
+        "description": "Keeps notes beside the work.",
+        "settings": [{
+            "id": "main",
+            "label": "노트",
+            "description": "노트 설정.",
+            "sections": [{
+                "id": "sync",
+                "label": "동기화",
+                "items": [
+                    {"component": "Toggle", "key": "sync", "label": "동기화", "default": true},
+                    {"component": "Number", "key": "interval", "label": "간격", "min": 1, "max": 60,
+                     "default": 5, "dependsOn": "sync"}
+                ]
+            }]
+        }]
+    })
+}
+
+/// The menu group 설정이 있는 플러그인 lists each loaded plugin as the element core.settings-tab.plugin-item; its press opens the
+/// plugin page with the back link to 설치됨, the description line of the plugin and the rows of its declared sections, which store
+/// under `<plugin>.<key>` and follow dependsOn within the plugin; the back link returns to 설치됨, and a plugin without settings shows
+/// no row ([menu](../../../docs/spec/settings.md#menu), [plugin page](../../../docs/spec/settings.md#plugin-page)).
+#[test]
+fn a_plugin_item_opens_the_plugin_page_with_its_rows() {
+    let mut app = TestAppContext::single();
+    let (tab, cx) = open_loaded(
+        &mut app,
+        "look",
+        &[notes(), json!({"id": "plain", "name": "Plain"})],
+    );
+    let items = tab.named("core.settings-tab.plugin-item");
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|item| item.role == Some("menuitem")));
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.plugin-item",
+        0,
+        json!({"action": "click"}),
+    )
+    .expect("the item of notes");
+    let settings = cx.update(|_, cx| tab.shell.read(cx).model().settings.clone());
+    assert_eq!(
+        (settings.page.as_str(), settings.plugin.as_deref()),
+        ("plugin", Some("notes"))
+    );
+    assert_eq!(tab.named("core.settings-tab.back").len(), 1);
+    assert_eq!(tab.named("core.settings-tab.plugins.about").len(), 1);
+    assert_eq!(tab.named("core.settings-tab.set").len(), 1);
+    let values = tab.named("core.settings-tab.number-value");
+    assert_eq!(values.len(), 1);
+    assert!(
+        values[0].value.is_some(),
+        "interval takes an entry while sync is on"
+    );
+
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.set",
+        0,
+        json!({"action": "click"}),
+    )
+    .expect("the switch sync");
+    assert_eq!(tab.written(), [json!({"notes.sync": false})]);
+    assert!(
+        tab.named("core.settings-tab.number-value")[0]
+            .value
+            .is_none(),
+        "interval is disabled while sync is off"
+    );
+
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.back",
+        0,
+        json!({"action": "click"}),
+    )
+    .expect("the back link");
+    let settings = cx.update(|_, cx| tab.shell.read(cx).model().settings.clone());
+    assert_eq!(
+        (settings.page.as_str(), settings.plugin.as_deref()),
+        ("installed", None)
+    );
+
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.plugin-item",
+        1,
+        json!({"action": "click"}),
+    )
+    .expect("the item of plain");
+    assert_eq!(tab.named("core.settings-tab.plugins.about").len(), 0);
+    assert_eq!(tab.named("core.settings-tab.set").len(), 0);
 }

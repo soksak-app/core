@@ -53,7 +53,7 @@ use crate::{
     registry::{self, Changed, Refusal, Statuses},
     rename::{self, Committed},
     requests, screens, settings_plugins,
-    settings_plugins::PluginSetting,
+    settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_view, settings_values,
     shortcuts::window_rows,
     surfaces::SurfaceSlots,
@@ -90,12 +90,24 @@ impl Project {
 /// SettingsTab is the settings tab of the window: whether it is open, whether it stands in front of the work, the page that it
 /// shows ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)) and the scope that `core.settings-tab.scope`
 /// chose, `common` or `project`, which the tab shows while a project is selected ([page head](../../../docs/spec/settings.md#page-head)).
+/// While the tab shows a plugin page, page is `plugin`, plugin names the plugin and back the page that the back link returns to,
+/// `installed` or `browse` ([page head](../../../docs/spec/settings.md#page-head)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingsTab {
     pub open: bool,
     pub front: bool,
     pub page: String,
     pub scope: String,
+    pub plugin: Option<String>,
+    pub back: String,
+}
+
+/// InstalledPlugin is an installed plugin of the menu of the settings tab: its id, its name and whether it is enabled.
+#[derive(Clone, Debug, PartialEq)]
+pub struct InstalledPlugin {
+    pub id: String,
+    pub name: String,
+    pub enabled: bool,
 }
 
 /// Failure is an error that the window shows as a toast: its identity, the place where it happened and its text.
@@ -251,6 +263,9 @@ pub struct Model {
     /// plugin_settings are the settings that the loaded plugins declare
     /// ([settings declarations](../../../docs/spec/plugins.md#settings-declarations)).
     pub plugin_settings: Vec<PluginSetting>,
+    /// plugin_pages are the plugin pages of the settings tab of the loaded plugins
+    /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    pub plugin_pages: Vec<PluginPage>,
     /// defaults holds the defaults of the settings that the window declares beside `workbench.json`: `sets` and `links` from the
     /// sidebars of the environment declaration or of the loaded plugins, each plugin setting, and the orders of the sidebars of each
     /// loaded plugin, `<plugin id>.win.order` and, for a plugin with a surface, `<plugin id>.card.order`, which start as the declared
@@ -344,6 +359,7 @@ impl Model {
             .collect::<Result<Vec<_>, _>>()?;
         let (sets, links) = settings_sets::defaults(environment, manifests, &plugins)?;
         let plugin_settings = settings_plugins::declared(environment, manifests, &plugins)?;
+        let plugin_pages = settings_plugins::plugin_pages(manifests, &plugins)?;
         let mut defaults =
             Map::from_iter([("sets".to_string(), sets), ("links".to_string(), links)]);
         let order = Value::from(settings_plugins::sides().to_vec());
@@ -390,6 +406,8 @@ impl Model {
                 front: false,
                 page: page.to_string(),
                 scope: "common".to_string(),
+                plugin: None,
+                back: "installed".to_string(),
             },
             notices: false,
             debug: debug::DebugView::default(),
@@ -397,6 +415,7 @@ impl Model {
             grid,
             plugins,
             plugin_settings,
+            plugin_pages,
             defaults,
             overlays_open: HashMap::new(),
             programs: HashMap::new(),
@@ -635,6 +654,36 @@ impl Model {
     /// in front ([page head](../../../docs/spec/settings.md#page-head)).
     pub fn settings_project(&self) -> Option<&Project> {
         self.opened().filter(|_| !self.browsing)
+    }
+
+    /// installed_plugins returns the installed plugins in id order, those that the last read of `pluginsState` lists and those that
+    /// the window loaded, each with the name of its loaded manifest or else its id, and whether it is enabled: as the read states, and
+    /// enabled for a loaded plugin that the read does not list ([menu](../../../docs/spec/settings.md#menu)).
+    pub fn installed_plugins(&self) -> Vec<InstalledPlugin> {
+        let listed = match &self.plugin_counts {
+            Some(Ok(counts)) => counts.plugins.clone(),
+            // default: before the plugin state is read, and when the read failed, the window knows only the plugins it loaded; the
+            // failed read is shown through the error display path.
+            _ => Default::default(),
+        };
+        let mut ids: Vec<&str> = listed
+            .keys()
+            .map(String::as_str)
+            .chain(self.plugins.iter().map(|plugin| plugin.id.as_str()))
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids.into_iter()
+            .map(|id| InstalledPlugin {
+                id: id.to_string(),
+                name: self
+                    .plugins
+                    .iter()
+                    .find(|plugin| plugin.id == id)
+                    .map_or_else(|| id.to_string(), |plugin| plugin.name.clone()),
+                enabled: listed.get(id).copied().unwrap_or(true),
+            })
+            .collect()
     }
 
     /// settings_scope returns the scope that the settings tab shows: `project` while the tab chose the project scope and a project is
@@ -1303,6 +1352,45 @@ impl Model {
                     return Err(format!("{command}: no settings page {page}"));
                 }
                 self.settings.page = page;
+                self.settings.plugin = None;
+            }
+            // A plugin page is opened from 찾아보기 with the back link to 찾아보기, and from every other page with the back link to
+            // 설치됨; a null plugin returns to 설치됨 ([page head](../../../docs/spec/settings.md#page-head)).
+            "core.settings-tab.plugin" => match &params["plugin"] {
+                Value::Null => {
+                    self.settings.page = "installed".to_string();
+                    self.settings.plugin = None;
+                }
+                Value::String(plugin) => {
+                    if !self
+                        .installed_plugins()
+                        .iter()
+                        .any(|installed| installed.id == *plugin)
+                    {
+                        return Err(format!("{command}: no installed plugin {plugin}"));
+                    }
+                    if self.settings.page != "plugin" {
+                        self.settings.back = match self.settings.page.as_str() {
+                            "browse" => "browse",
+                            _ => "installed",
+                        }
+                        .to_string();
+                    }
+                    self.settings.page = "plugin".to_string();
+                    self.settings.plugin = Some(plugin.clone());
+                }
+                plugin => {
+                    return Err(format!(
+                        "{command}: the plugin {plugin} is not a text or null"
+                    ));
+                }
+            },
+            "core.settings-tab.back" => {
+                if self.settings.plugin.is_none() {
+                    return Err(format!("{command}: the settings tab shows no plugin page"));
+                }
+                self.settings.page = self.settings.back.clone();
+                self.settings.plugin = None;
             }
             // The project scope exists only while a project is selected; every workbench refuses it with one text
             // ([page head](../../../docs/spec/settings.md#page-head)).
@@ -1716,6 +1804,17 @@ impl Shell {
                 let read = Some(read);
                 let changed = model.plugin_counts != read;
                 model.plugin_counts = read;
+                // A plugin page of a plugin that is no longer installed returns to 설치됨, as the removal of the plugin from its page
+                // does ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+                if let Some(plugin) = model.settings.plugin.clone()
+                    && !model
+                        .installed_plugins()
+                        .iter()
+                        .any(|installed| installed.id == plugin)
+                {
+                    model.settings.page = "installed".to_string();
+                    model.settings.plugin = None;
+                }
                 Ok(changed)
             },
             cx,
@@ -3453,7 +3552,7 @@ impl Render for Shell {
         }
         // A Number or Slider item of the shown page edits its value in a field that the window keeps across frames.
         if screen == Screen::Settings {
-            for key in settings_tab_view::number_keys(&model.settings.page) {
+            for key in settings_tab_view::number_keys(model) {
                 self.fields
                     .settings_numbers
                     .entry(key)

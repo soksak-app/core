@@ -16,12 +16,12 @@ use crate::{
         Toggle, Tone,
     },
     components_settings::{
-        MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, ScopeMark,
+        BackLink, MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, ScopeMark,
         SettingsPane, ThemeSwatch, foot, look_preview, main_column, menu, page_column, page_head,
         pane, scope_mark, section, settings_row, settings_tab as tab, theme_swatches, wide_row,
     },
     declarations::declarations,
-    shell::Draw,
+    shell::{Draw, InstalledPlugin, Model},
 };
 
 /// settings_tab draws the settings tab with the page of the model in its pane.
@@ -29,8 +29,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
         .unwrap_or_else(|error| panic!("the settings pane: {error}"));
-    let page = declared_page(&model.settings.page);
-    let groups = declarations()
+    let mut groups: Vec<MenuGroup> = declarations()
         .settings_menu()
         .iter()
         .map(|group| MenuGroup {
@@ -46,23 +45,52 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 .unwrap_or_default(),
         })
         .collect();
+    let installed = model.installed_plugins();
+    if !installed.is_empty() {
+        groups.push(MenuGroup {
+            label: "설정이 있는 플러그인".into(),
+            items: installed
+                .into_iter()
+                .map(|plugin| plugin_item(draw, plugin))
+                .collect(),
+        });
+    }
     let find = Search::new(
         draw.binder,
         "core.settings-tab.find",
         draw.fields.settings_find.state(),
         draw.look,
     );
-    let sections = page["sections"].as_array().cloned().unwrap_or_default();
-    let count = sections.len();
-    let body = sections
+    let shown = shown_page(model);
+    let count = shown.sections.len();
+    let mut body: Vec<_> = shown
+        .sections
         .iter()
         .enumerate()
-        .map(|(index, declared)| page_section(draw, &look, declared, index + 1 == count));
-    let mut head = head_scope(
-        draw,
-        &page,
-        PageHead::page(text(&page["title"]), text(&page["description"])),
-    );
+        .map(|(index, declared)| {
+            page_section(draw, &look, declared, &shown.prefix, index + 1 == count)
+                .into_any_element()
+        })
+        .collect();
+    // A plugin page shows the group 설정 with its line only when the plugin declares no settings page
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    if shown.plugin.is_some() && shown.sections.is_empty() {
+        body.push(
+            section(
+                &look,
+                "설정",
+                "플러그인이 선언한 설정.",
+                [(
+                    false,
+                    Caption::new("이 플러그인에는 설정이 없다.", draw.look),
+                )],
+                None::<Caption>,
+                true,
+            )
+            .into_any_element(),
+        );
+    }
+    let mut head = head_scope(draw, &shown, page_head_of(draw, &shown));
     if let (Some(project), "project") = (model.settings_project(), model.settings_scope()) {
         head = head.folder(project.root.clone());
     }
@@ -72,7 +100,12 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             draw.binder,
             &look,
             &draw.fields.settings_scroll,
-            format!("{}/{}", model.settings.page, model.settings_scope()),
+            format!(
+                "{}/{}/{}",
+                model.settings.page,
+                model.settings.plugin.as_deref().unwrap_or_default(),
+                model.settings_scope()
+            ),
             page_column(body),
         ),
         foot(
@@ -89,26 +122,25 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
 /// `전역 전용` for a page declared with the scope `global` or with rows but no setting that a project overrides, and otherwise, while
 /// a project is selected, the Segmented of the common scope and the project scope, whose project segment counts the settings of the
 /// page that the project overrides, and whose choice runs `core.settings-tab.scope`.
-fn head_scope(draw: &Draw, page: &Value, head: PageHead) -> PageHead {
+fn head_scope(draw: &Draw, shown: &ShownPage, head: PageHead) -> PageHead {
     let global_badge = |head: PageHead| {
         head.scope(
             Badge::new("전역 전용", Tone::Neutral, draw.look)
                 .named(draw.binder, "core.settings-tab.badge"),
         )
     };
-    if page["scope"] == "global" {
+    if shown.global {
         return global_badge(head);
     }
-    let items: Vec<Value> = page["sections"]
-        .as_array()
-        .into_iter()
-        .flatten()
+    let items: Vec<Value> = shown
+        .sections
+        .iter()
         .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
         .collect();
     let mut keys: Vec<String> = Vec::new();
     for item in &items {
         let stored: Vec<String> = match (item["key"].as_str(), text(&item["component"])) {
-            (Some(key), _) => vec![key.to_string()],
+            (Some(key), _) => vec![format!("{}{key}", shown.prefix)],
             (None, "Order") => declarations()
                 .setting_sides()
                 .into_iter()
@@ -187,16 +219,113 @@ fn choose<V: AsRef<str> + 'static>(presses: Vec<(V, Press)>) -> Chosen {
     })
 }
 
-/// number_keys returns the key of each Number and Slider item of the declared settings page id, whose value fields the window keeps.
-pub fn number_keys(id: &str) -> Vec<String> {
-    declared_page(id)["sections"]
-        .as_array()
-        .into_iter()
-        .flatten()
+/// number_keys returns the setting key of each Number and Slider item of the page that the settings tab of model shows, whose value
+/// fields the window keeps.
+pub fn number_keys(model: &Model) -> Vec<String> {
+    let shown = shown_page(model);
+    shown
+        .sections
+        .iter()
         .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
         .filter(|item| matches!(text(&item["component"]), "Number" | "Slider"))
-        .filter_map(|item| item["key"].as_str().map(str::to_string))
+        .filter_map(|item| {
+            item["key"]
+                .as_str()
+                .map(|key| format!("{}{key}", shown.prefix))
+        })
         .collect()
+}
+
+/// ShownPage is the page that the settings tab shows: the declaration of a core page, or the plugin of a plugin page with the sections
+/// of every settings page that it declares, in their order; prefix is the text before the key of each item in the setting key, empty
+/// for a core page and `<plugin id>.` for a plugin page, and global tells a core page declared with the scope `global`.
+struct ShownPage {
+    page: Value,
+    plugin: Option<(InstalledPlugin, Option<String>)>,
+    sections: Vec<Value>,
+    prefix: String,
+    global: bool,
+}
+
+/// shown_page returns the page that the settings tab of model shows. A plugin page of a plugin that the window did not load has no
+/// sections and no description ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn shown_page(model: &Model) -> ShownPage {
+    let Some(id) = &model.settings.plugin else {
+        let page = declared_page(&model.settings.page);
+        return ShownPage {
+            sections: page["sections"].as_array().cloned().unwrap_or_default(),
+            global: page["scope"] == "global",
+            page,
+            plugin: None,
+            prefix: String::new(),
+        };
+    };
+    let installed = model
+        .installed_plugins()
+        .into_iter()
+        .find(|plugin| plugin.id == *id)
+        .unwrap_or_else(|| panic!("the settings tab shows the page of no installed plugin {id}"));
+    let loaded = model.plugin_pages.iter().find(|page| page.id == *id);
+    ShownPage {
+        page: Value::Null,
+        sections: loaded
+            .into_iter()
+            .flat_map(|loaded| &loaded.pages)
+            .flat_map(|page| page["sections"].as_array().cloned().unwrap_or_default())
+            .collect(),
+        plugin: Some((
+            installed,
+            loaded.and_then(|loaded| loaded.description.clone()),
+        )),
+        prefix: format!("{id}."),
+        global: false,
+    }
+}
+
+/// page_head_of returns the head of shown: the title and the description of a core page, and for a plugin page the back link to the
+/// page named by back, the plugin name and its description ([page head](../../../docs/spec/settings.md#page-head)).
+fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
+    let Some((plugin, description)) = &shown.plugin else {
+        return PageHead::page(text(&shown.page["title"]), text(&shown.page["description"]));
+    };
+    let label = match draw.model.settings.back.as_str() {
+        "browse" => "찾아보기",
+        _ => "설치된 플러그인",
+    };
+    PageHead::plugin(
+        BackLink {
+            label: label.into(),
+            icon: "icons/settings-left.svg".into(),
+            press: draw.press("core.settings-tab.back", json!({})),
+        },
+        plugin.name.clone(),
+        description
+            .iter()
+            .cloned()
+            .map(SharedString::from)
+            .collect(),
+    )
+}
+
+/// plugin_item returns the item of the menu group 설정이 있는 플러그인 of plugin: the element core.settings-tab.plugin-item with the
+/// chevron and the plugin name, which runs `core.settings-tab.plugin` with the plugin, ending in the dot of an enabled plugin or the
+/// badge 꺼짐 of a disabled one ([menu](../../../docs/spec/settings.md#menu)).
+fn plugin_item(draw: &Draw, plugin: InstalledPlugin) -> MenuItem {
+    let item = MenuItem::new(
+        "core.settings-tab.plugin-item",
+        format!("plugin:{}", plugin.id),
+        plugin.name,
+        "icons/chevron.svg",
+        draw.press("core.settings-tab.plugin", json!({"plugin": plugin.id})),
+    )
+    .selected(draw.model.settings.plugin.as_deref() == Some(plugin.id.as_str()));
+    match plugin.enabled {
+        true => item.dot(),
+        false => item.badge(
+            Badge::new("꺼짐", Tone::Neutral, draw.look)
+                .named(draw.binder, "core.settings-tab.badge"),
+        ),
+    }
 }
 
 /// declared_page returns the declaration of the settings page id, which the model holds only when it is declared.
@@ -238,10 +367,16 @@ fn page_section(
     draw: &Draw,
     look: &SettingsPane,
     declared: &Value,
+    prefix: &str,
     last: bool,
 ) -> impl IntoElement {
     let row = |item: &Value| {
-        let key = text(&item["key"]).to_string();
+        // The item of a plugin page stores its value under `<plugin>.<key>`, and its dependsOn names a key of the same plugin
+        // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+        let key = match item["key"].as_str() {
+            Some(key) => format!("{prefix}{key}"),
+            None => String::new(),
+        };
         let name = text(&item["label"]);
         let description = text(&item["description"]);
         if text(&item["component"]) == "Theme" {
@@ -275,9 +410,9 @@ fn page_section(
         let scope = draw.model.settings_scope();
         // An item that depends on a switch is disabled while the switch is off
         // ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
-        let parent_off = item["dependsOn"]
-            .as_str()
-            .is_some_and(|parent| draw.model.shown_setting(parent) == Value::Bool(false));
+        let parent_off = item["dependsOn"].as_str().is_some_and(|parent| {
+            draw.model.shown_setting(&format!("{prefix}{parent}")) == Value::Bool(false)
+        });
         let disabled = (scope == "project" && declarations().is_global(&key)) || parent_off;
         let change = |value: &Value| {
             draw.press(
