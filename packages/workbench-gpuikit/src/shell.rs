@@ -1712,8 +1712,9 @@ pub struct Shell {
     /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
     /// exits or a cancel ends it.
     logins: HashMap<u64, Task<()>>,
-    /// accounts_shown is whether the last frame showed the agents page, whose appearance reads the state of the accounts.
-    accounts_shown: bool,
+    /// accounts_shown holds the plugins whose accounts the last frame showed, on the agents page or a plugin page, whose appearance
+    /// reads the state of their accounts.
+    accounts_shown: Vec<String>,
     /// statuses holds the watched statuses of the window.
     statuses: Statuses,
     /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
@@ -1791,7 +1792,7 @@ impl Shell {
             calls,
             orders: HashMap::new(),
             logins: HashMap::new(),
-            accounts_shown: false,
+            accounts_shown: Vec::new(),
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
@@ -1885,30 +1886,26 @@ impl Shell {
 
     /// window_active reads what changes without an event of the host again when the window becomes the key window
     /// (`window-active`): the plugin state and the candidate of the application update, because the registry sends no change event,
-    /// and the state of each account while the agents page shows, because a login in a terminal sends none
+    /// and the state of each account that the agents page or a plugin page shows, because a login in a terminal sends none
     /// ([plugin operations](../../../docs/spec/installation.md#plugin-operations-in-the-application), [accounts](../../../docs/spec/plugins.md#accounts)).
     pub fn window_active(&mut self, cx: &mut Context<Self>) {
         self.read_plugins(cx);
         self.read_app_update(cx);
-        if self.accounts_shown {
-            self.read_all_accounts(cx);
-        }
-    }
-
-    /// read_shown_accounts reads the state of every account when the agents page appears.
-    fn read_shown_accounts(&mut self, cx: &mut Context<Self>) {
-        let shown = self.model.screen() == Screen::Settings && self.model.settings.page == "agents";
-        if shown && !self.accounts_shown {
-            self.read_all_accounts(cx);
-        }
-        self.accounts_shown = shown;
-    }
-
-    /// read_all_accounts reads the state of the accounts of each plugin that declares accounts.
-    fn read_all_accounts(&mut self, cx: &mut Context<Self>) {
-        for plugin in self.model.account_plugins() {
+        for plugin in self.accounts_shown.clone() {
             self.read_accounts(&plugin, cx);
         }
+    }
+
+    /// read_shown_accounts reads the state of the accounts of each plugin that the shown page shows when the agents page or the page
+    /// of a plugin that declares accounts appears.
+    fn read_shown_accounts(&mut self, cx: &mut Context<Self>) {
+        let shown = self.model.shown_account_plugins();
+        if shown != self.accounts_shown {
+            for plugin in &shown {
+                self.read_accounts(plugin, cx);
+            }
+        }
+        self.accounts_shown = shown;
     }
 
     /// read_accounts runs the `status` program of each account of plugin, one run after the other, and keeps the state that each run

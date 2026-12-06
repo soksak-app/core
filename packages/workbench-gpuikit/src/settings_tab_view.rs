@@ -66,14 +66,34 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     );
     let shown = shown_page(model);
     let count = shown.sections.len();
-    let mut body: Vec<_> = shown
-        .sections
-        .iter()
-        .enumerate()
-        .map(|(index, declared)| {
+    // A plugin page shows the group 계정 of a plugin that declares accounts below the heading and above its settings, with the
+    // commands of the account list of the agents page ([accounts](../../../docs/spec/plugins.md#accounts)).
+    let accounts = match &model.settings.plugin {
+        Some(plugin) if model.account_plugins().contains(plugin) => Some(
+            section(
+                &look,
+                "계정",
+                "에이전트 CLI 계정.",
+                account_lists(
+                    draw,
+                    &look,
+                    &core_account_list(),
+                    vec![plugin.clone()],
+                    false,
+                ),
+                None::<Caption>,
+                false,
+            )
+            .into_any_element(),
+        ),
+        _ => None,
+    };
+    let mut body: Vec<_> = accounts
+        .into_iter()
+        .chain(shown.sections.iter().enumerate().map(|(index, declared)| {
             page_section(draw, &look, declared, &shown.prefix, index + 1 == count)
                 .into_any_element()
-        })
+        }))
         .collect();
     // A plugin page shows the group 설정 with its line only when the plugin declares no settings page
     // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
@@ -710,10 +730,12 @@ fn page_section(
                 .flat_map(|item| match text(&item["component"]) {
                     // The AccountList of the agents page is one list for each plugin that declares accounts
                     // ([agents](../../../docs/spec/settings.md#agents)).
-                    "AccountList" => account_lists(draw, look, item, draw.model.account_plugins())
-                        .into_iter()
-                        .map(|(sub, row)| (sub, row.into_any_element()))
-                        .collect::<Vec<_>>(),
+                    "AccountList" => {
+                        account_lists(draw, look, item, draw.model.account_plugins(), true)
+                            .into_iter()
+                            .map(|(sub, row)| (sub, row.into_any_element()))
+                            .collect::<Vec<_>>()
+                    }
                     _ => row(item)
                         .map(|row| (item.get("dependsOn").is_some(), row))
                         .into_iter()
@@ -779,16 +801,28 @@ fn theme_row(
     ))
 }
 
-/// account_lists draws the AccountList item for each plugin of plugins: a wide row headed by the plugin name that holds the row of
-/// each account in the order of its records and the row 새 계정, whose buttons run the five commands of the item by their position, 1
-/// add, 2 remove, 3 login, 4 login-cancel and 5 logout, each with the plugin ([accounts](../../../docs/spec/plugins.md#accounts),
-/// [account list](../../../docs/spec/settings.md#plugin-page)). Records that the store refuses draw their error in place of the rows;
-/// the read of the page showed it when the page appeared.
+/// core_account_list returns the AccountList item of the agents page, whose commands the group 계정 of a plugin page runs.
+fn core_account_list() -> Value {
+    declared_page("agents")["sections"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
+        .find(|item| item["component"] == "AccountList")
+        .unwrap_or_else(|| panic!("workbench.json declares no AccountList on the agents page"))
+}
+
+/// account_lists draws the AccountList item for each plugin of plugins: a wide row, headed by the plugin name when headed, that
+/// holds the row of each account in the order of its records and the row 새 계정, whose buttons run the five commands of the item by
+/// their position, 1 add, 2 remove, 3 login, 4 login-cancel and 5 logout, each with the plugin
+/// ([accounts](../../../docs/spec/plugins.md#accounts), [account list](../../../docs/spec/settings.md#plugin-page)). Records that the
+/// store refuses draw their error in place of the rows; the read of the page showed it when the page appeared.
 fn account_lists(
     draw: &Draw,
     look: &SettingsPane,
     item: &Value,
     plugins: Vec<String>,
+    headed: bool,
 ) -> Vec<(bool, impl IntoElement)> {
     let model = draw.model;
     let command = |position: usize| {
@@ -807,11 +841,14 @@ fn account_lists(
             let (id, kind) = model
                 .new_account(&plugin)
                 .unwrap_or_else(|error| panic!("the row 새 계정 of {plugin}: {error}"));
-            let name = model
-                .plugins
-                .iter()
-                .find(|loaded| loaded.id == plugin)
-                .map_or(plugin.as_str(), |loaded| loaded.name.as_str());
+            let name = match headed {
+                true => model
+                    .plugins
+                    .iter()
+                    .find(|loaded| loaded.id == plugin)
+                    .map_or(plugin.as_str(), |loaded| loaded.name.as_str()),
+                false => "",
+            };
             let label = |kind: &str| {
                 declared
                     .kinds

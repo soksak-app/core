@@ -181,9 +181,9 @@ impl Model {
     }
 
     /// accounts_status returns the status `core.accounts`: an entry for each loaded plugin that declares accounts, in the order of the
-    /// plugin ids, while the settings tab shows the agents page, and null otherwise.
+    /// plugin ids, while the settings tab shows the agents page or the page of a plugin that declares accounts, and null otherwise.
     pub fn accounts_status(&self) -> Result<Value, String> {
-        if self.screen() != Screen::Settings || self.settings.page != "agents" {
+        if self.shown_account_plugins().is_empty() {
             return Ok(Value::Null);
         }
         let entries = self
@@ -207,6 +207,20 @@ impl Model {
             .collect();
         plugins.sort_unstable();
         plugins
+    }
+
+    /// shown_account_plugins returns the plugins whose accounts the settings tab shows: every plugin that declares accounts on the
+    /// agents page, the plugin of a plugin page when it declares accounts, and none on another page or screen.
+    pub fn shown_account_plugins(&self) -> Vec<String> {
+        if self.screen() != Screen::Settings {
+            return Vec::new();
+        }
+        let plugins = self.account_plugins();
+        match &self.settings.plugin {
+            Some(plugin) => plugins.into_iter().filter(|id| id == plugin).collect(),
+            None if self.settings.page == "agents" => plugins,
+            None => Vec::new(),
+        }
     }
 
     /// account_rows returns the entry of each account of plugin in the order of its records, as the status reports it.

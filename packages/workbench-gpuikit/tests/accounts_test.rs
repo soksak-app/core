@@ -631,3 +631,51 @@ fn the_agents_page_draws_the_accounts_and_the_row_new_account_of_the_plugin() {
         "another page clears the identifier"
     );
 }
+
+/// The page of a plugin that declares accounts shows the group 계정 with the account list of the plugin above its settings, reads the
+/// state of its accounts when it appears and when the window becomes the key window, and holds the status core.accounts while it
+/// shows ([accounts](../../../docs/spec/plugins.md#accounts)).
+#[test]
+fn the_plugin_page_shows_the_accounts_of_its_plugin_and_reads_them_when_it_appears() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock().expect("the host").records = Some(json!([{"id": "work", "kind": "claude"}]));
+    let (shell, binder, cx) = opened(&mut app, host.clone());
+    let runs = |host: &Shared| {
+        host.lock()
+            .expect("the host")
+            .calls
+            .iter()
+            .filter(|call| call.starts_with("accountRun"))
+            .count()
+    };
+    run(&shell, cx, "core.settings.open", json!({}));
+    run(
+        &shell,
+        cx,
+        "core.settings-tab.plugin",
+        json!({"plugin": "agent"}),
+    );
+    assert_eq!(
+        runs(&host),
+        1,
+        "the plugin page reads its accounts when it appears"
+    );
+    assert_eq!(
+        status(&shell, cx),
+        json!({"plugins": [{"plugin": "agent", "accounts": [read("work", "claude")]}]})
+    );
+    let count = |name: &str| elements(&binder, name).len();
+    assert_eq!(count("core.settings-tab.account"), 1);
+    assert_eq!(count("core.settings-tab.account-id"), 1);
+    assert!(add_press(&binder).is_none());
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.window_active(cx)));
+    redraw(cx);
+    assert_eq!(runs(&host), 2, "the key window reads the accounts again");
+    assert_eq!(
+        run(&shell, cx, "core.settings-tab.back", json!({})),
+        Vec::<String>::new()
+    );
+    assert_eq!(status(&shell, cx), Value::Null);
+    assert_eq!(count("core.settings-tab.account"), 0);
+}
