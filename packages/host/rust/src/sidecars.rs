@@ -825,6 +825,18 @@ pub fn closed_image_answer(body: &str) -> Option<(String, Box<RawValue>)> {
     Some((image.name, answer))
 }
 
+/// The root that an answer of the host for surface carries: the root of the last request of the surface to the running
+/// process of sidecar, as a request carries it, also after the close of the surface. A surface that the process never
+/// received has the root of its window session, or the empty root when it has none (docs/spec/sidecars.md#messages).
+fn answer_root<'a, O: Owner>(state: &'a State<O>, sidecar: &str, surface: &str) -> &'a str {
+    state
+        .running
+        .get(sidecar)
+        .and_then(|process| process.roots.get(surface))
+        .or_else(|| state.roots.get(surface))
+        .map_or("", String::as_str)
+}
+
 /// The error of a reply that the bound of the pending replies refused.
 fn refused_reply(sidecar: &str, limit: &str, surface: &str) -> String {
     format!(
@@ -845,19 +857,23 @@ impl<O: Owner> ResponseSender for ReadThreadResponseSender<O> {
         #[derive(Serialize)]
         struct Response<'a> {
             surface: &'a str,
+            root: &'a str,
             body: &'a RawValue,
         }
-
-        let response = Response { surface, body };
-        let mut line = serde_json::to_vec(&response)
-            .map_err(|e| ResponseError::Failed(format!("response serialization: {e}")))?;
-        line.push(b'\n');
 
         // The send and the hold are one step under the state lock, so the writer that finds the queue empty finds the held
         // response.
         // default: a lock that a panicking thread poisoned still holds the sidecar state, which the response buffer amends;
         // the panic hook records the panic.
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let response = Response {
+            surface,
+            root: answer_root(&state, &self.sidecar_name, surface),
+            body,
+        };
+        let mut line = serde_json::to_vec(&response)
+            .map_err(|e| ResponseError::Failed(format!("response serialization: {e}")))?;
+        line.push(b'\n');
         let queued = (state.clock)();
         match self
             .tx
@@ -1332,6 +1348,10 @@ struct Process {
     plugins: Vec<String>,
     /// The surfaces that sent a request to this process. They are the surfaces to which a failure is reported.
     surfaces: HashSet<String>,
+    /// The root that the last request of each surface in surfaces carried. An answer of the host to this process carries it,
+    /// also after the close of the surface, since the sidecar finds a session by root and surface
+    /// (docs/spec/sidecars.md#messages).
+    roots: HashMap<String, String>,
     /// Sessions closed after native-view removal, whose later messages are discarded while a persistent owner remains.
     closed_surfaces: HashSet<String>,
     /// The surfaces that sent a grant request to this process. A grant request keeps no session, so such a surface is not in
@@ -2877,6 +2897,7 @@ impl<O: Owner> Sidecars<O> {
         if delivered.is_ok() && !grant {
             process.closed_surfaces.remove(surface);
             process.surfaces.insert(surface.to_string());
+            process.roots.insert(surface.to_string(), root.clone());
             let persistent = process.persistent.is_some();
             state.owners.insert(surface.to_string(), owner.clone());
             if !root.is_empty() {
@@ -3994,14 +4015,9 @@ impl<O: Owner> Sidecars<O> {
         #[derive(Serialize)]
         struct Response<'a> {
             surface: &'a str,
+            root: &'a str,
             body: &'a RawValue,
         }
-
-        let response = Response { surface, body };
-        let mut line = serde_json::to_vec(&response).map_err(|e| {
-            ResponseError::Failed(format!("sidecar {name}: response serialize: {e}"))
-        })?;
-        line.push(b'\n');
 
         let mut state = self
             .core
@@ -4017,6 +4033,16 @@ impl<O: Owner> Sidecars<O> {
             .running
             .get(name)
             .ok_or_else(|| ResponseError::Ended(format!("sidecar {name} is not running")))?;
+        let root = answer_root(&state, name, surface);
+        let response = Response {
+            surface,
+            root,
+            body,
+        };
+        let mut line = serde_json::to_vec(&response).map_err(|e| {
+            ResponseError::Failed(format!("sidecar {name}: response serialize: {e}"))
+        })?;
+        line.push(b'\n');
 
         let queued = (state.clock)();
         // It sends to the channel without blocking. When the channel is full, it buffers.
@@ -4757,6 +4783,7 @@ impl<O: Owner> Core<O> {
                 persistent: None,
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
+                roots: HashMap::new(),
                 closed_surfaces: HashSet::new(),
                 grant_surfaces: HashSet::new(),
                 read_ended: Some(read_ended),
@@ -5487,6 +5514,7 @@ impl<O: Owner> Core<O> {
                 writing,
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
+                roots: HashMap::new(),
                 closed_surfaces: HashSet::new(),
                 grant_surfaces: HashSet::new(),
                 read_ended: Some(read_ended),

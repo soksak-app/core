@@ -887,6 +887,7 @@ fn invalid_json_closes_connection() {
 | `sidecars.send.delivers-only-to-owning-window` | 각 창의 사이드카 메시지는 사이드카, 표면, 본문이 그대로인 이벤트로 그 창에만 돌아온다. | all |
 | `sidecars.send.rejects-surface-owned-by-another-window` | 다른 창이 소유한 표면으로 보내면 "another window"로 실패한다. | all |
 | `sidecars.protocol.request-lines-carry-surface-root-body` | 사이드카는 surface, root, body 요청 줄을 보낸 순서로 받는다. | all |
+| `sidecars.protocol.answer-line-carries-surface-root` | transfer image에 대한 답 같은, 호스트가 사이드카에 보내는 답은 `{"surface", "root", "body"}` 줄이고, `root`는 그 표면이 그 프로세스에 보낸 마지막 요청의 root이며 표면이 닫힌 뒤에도 같다. | all |
 | `sidecars.close-owner.sends-closed-per-surface` | 창의 소유를 닫으면 각 표면의 closed 알림을 보낸다. | all |
 | `sidecars.close.reaches-holding-sidecar` | surface를 닫으면 그 surface에 요청을 보낸 사이드카 프로세스에만 closed 알림을 보낸다. 그 surface의 session을 갖지 않은 다른 사이드카는 알림을 받지 않는다. | all |
 | `sidecars.close.keeps-other-sessions` | 제거된 surface를 닫으면 그 surface에만 closed 알림을 보낸다. surface가 아닌 plugin 상태 session을 포함한 창의 다른 session은 열린 채로 남고, 창의 project가 해제된 뒤에도 첫 요청의 root를 유지한다. | all |

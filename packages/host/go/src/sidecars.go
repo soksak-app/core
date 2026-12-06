@@ -155,6 +155,10 @@ type sidecar struct {
 	listed map[string]json.RawMessage
 	// surfaces are the surfaces that sent requests to this process. They are the surfaces to tell about a failure. c.mu protects it.
 	surfaces map[string]bool
+	// roots holds the root that the last request of each surface in surfaces carried. An answer of the host to this process
+	// carries it, also after the close of the surface, since the sidecar finds a session by root and surface
+	// (docs/spec/sidecars.md#messages). c.mu protects it.
+	roots map[string]string
 	// closedSurfaces marks sessions this process must no longer deliver after native-view removal. c.mu protects it.
 	closedSurfaces map[string]bool
 	// grants holds, for each surface that sent a grant request to this process, the window that receives its replies. A grant request
@@ -937,6 +941,10 @@ func (c *Sidecars) sendRootGuarded(ctx context.Context, owner SidecarOwner, name
 			process.grants[surface] = owner
 		} else {
 			process.surfaces[surface] = true
+			if process.roots == nil {
+				process.roots = map[string]string{}
+			}
+			process.roots[surface] = root
 			c.owners[surface] = owner
 			// A surface of a window that shows no project has no session to keep: no retain list can name it without a root.
 			if _, ok := c.roots[surface]; !ok && root != "" {
@@ -1028,12 +1036,12 @@ func (c *Sidecars) SendResponse(name, surface, image string, body json.RawMessag
 // stop removed that process from the running list. A stdio process is ending and releases the image at process exit; a
 // persistent service remains connected through close-owner and must receive the reply before shutdown.
 func (c *Sidecars) sendResponse(source *sidecar, name, surface, image string, body json.RawMessage) error {
-	// First serializes the JSON outside the mutex.
-	type response struct {
-		Surface string          `json:"surface"`
-		Body    json.RawMessage `json:"body"`
-	}
-	line, err := json.Marshal(response{Surface: surface, Body: body})
+	// The answer carries the root that the process received for the surface, as a request does (docs/spec/sidecars.md#messages).
+	c.mu.Lock()
+	root := c.answerRoot(source, name, surface)
+	c.mu.Unlock()
+	// Serializes the JSON outside the mutex.
+	line, err := json.Marshal(sidecarRequest{Surface: surface, Root: root, Body: body})
 	if err != nil {
 		return fmt.Errorf("sidecar %s: response serialize: %w", name, err)
 	}
@@ -1083,6 +1091,22 @@ func (c *Sidecars) sendResponse(source *sidecar, name, surface, image string, bo
 		defer process.responseMutex.Unlock()
 	}
 	return c.queueResponse(process, name, surface, image, body, line)
+}
+
+// answerRoot returns the root of the last request of surface to the process that an answer goes to: source, or the running
+// process of name when source is nil. A surface that the process never received has the root of its window session, or the
+// empty root when it has none. It is called with c.mu held.
+func (c *Sidecars) answerRoot(source *sidecar, name, surface string) string {
+	process := source
+	if process == nil {
+		process = c.running[name]
+	}
+	if process != nil {
+		if root, ok := process.roots[surface]; ok {
+			return root
+		}
+	}
+	return c.roots[surface]
 }
 
 // queueResponse writes a response without blocking, or buffers the immutable line when the outbox is full. It is called

@@ -21294,6 +21294,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1887",
+    implementation: [
+      { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) answerRoot(source *sidecar, name, surface string) string {" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn answer_root<'a, O: Owner>(state: &'a State<O>, sidecar: &str, surface: &str) -> &'a str {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestAnAnswerToTheSidecarCarriesTheRootOfItsSurface" },
+      { file: "packages/host/rust/tests/sidecars_test.rs", id: "an_answer_to_the_sidecar_carries_the_root_of_its_surface" },
+    ],
+    expected: "Every answer of the host to a sidecar carries the root of the last request of its surface to that sidecar process, also after the close of the surface.",
+    levels: ["unit"],
+  },
+  {
     id: "F1886",
     implementation: [
       { file: ".github/workflows/release.yml", symbol: "  workflow_dispatch:" },

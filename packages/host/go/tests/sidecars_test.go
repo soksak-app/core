@@ -1429,6 +1429,43 @@ func TestSidecarRequestCarriesTheCorrelationIdentifiers(t *testing.T) {
 	}
 }
 
+// An answer of the host, such as the answer to a transfer image, carries the root of its surface as a request does: a sidecar
+// finds the session of an answer by its root and surface. After the close of the surface the answer carries the root that the
+// closed message carried.
+// contract: sidecars.protocol.answer-line-carries-surface-root
+func TestAnAnswerToTheSidecarCarriesTheRootOfItsSurface(t *testing.T) {
+	directory := t.TempDir()
+	record := filepath.Join(directory, "lines")
+	sidecars := fixtureSidecars(t, directory, "ignore-term\non 1 tee "+record+"\non any keep "+record+"\n")
+	owner := support.NewSidecarRecorder(t, "/projects/a")
+	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
+		t.Fatal(err)
+	}
+	owner.Next(t)
+	consumed := `{"image":{"consumed":{"name":"view","generation":1,"raster":1,"sequence":1}}}`
+	if err := sidecars.SendResponse(support.EchoSidecar, "s1", "view", json.RawMessage(consumed)); err != nil {
+		t.Fatal(err)
+	}
+	sidecars.Close("s1")
+	closed := `{"image":{"error":"closed","name":"view","generation":1,"raster":1,"sequence":2}}`
+	if err := sidecars.SendResponse(support.EchoSidecar, "s1", "view", json.RawMessage(closed)); err != nil {
+		t.Fatal(err)
+	}
+	sidecars.Stop()
+	lines, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"surface":"s1","root":"/projects/a","body":{"operation":"open"}}
+{"surface":"s1","root":"/projects/a","body":` + consumed + `}
+{"surface":"s1","root":"/projects/a","closed":true}
+{"surface":"s1","root":"/projects/a","body":` + closed + `}
+`
+	if string(lines) != want {
+		t.Fatalf("lines =\n%s\nwant\n%s", lines, want)
+	}
+}
+
 // contract: sidecars.image.closed-surface-is-answered, sidecars.image.retired-owner-dispositions
 func TestAnImageOfAClosedSurfaceIsAnsweredClosed(t *testing.T) {
 	support.CaptureLog(t)
@@ -1449,7 +1486,7 @@ func TestAnImageOfAClosedSurfaceIsAnsweredClosed(t *testing.T) {
 	if err := json.Unmarshal(event.Body, &answer); err != nil {
 		t.Fatalf("the returned answer %s is not JSON: %v", event.Body, err)
 	}
-	want := map[string]any{"surface": "s2", "body": map[string]any{"image": map[string]any{
+	want := map[string]any{"surface": "s2", "root": "/projects/a", "body": map[string]any{"image": map[string]any{
 		"error": "closed", "name": "view", "generation": float64(3), "raster": float64(4), "sequence": float64(5)}}}
 	if event.Surface != "s1" || !reflect.DeepEqual(answer, want) {
 		t.Fatalf("the host answered %s for the image of the closed surface; want %v", event.Body, want)

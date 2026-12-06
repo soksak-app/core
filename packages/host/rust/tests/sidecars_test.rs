@@ -2257,6 +2257,45 @@ fn a_request_carries_the_correlation_identifiers() {
     );
 }
 
+// An answer of the host, such as the answer to a transfer image, carries the root of its surface as a request does: a sidecar
+// finds the session of an answer by its root and surface. After the close of the surface the answer carries the root that the
+// closed message carried.
+// contract: sidecars.protocol.answer-line-carries-surface-root
+#[test]
+fn an_answer_to_the_sidecar_carries_the_root_of_its_surface() {
+    let (sidecars, directory) =
+        fixture_sidecars("ignore-term\non 1 tee DIR/lines\non any keep DIR/lines\n");
+    let (window, events) = owner("a", "/projects/a");
+    sidecars
+        .send_as(&window, ECHO, "s1", &raw(r#"{"operation":"open"}"#))
+        .unwrap();
+    events.recv().unwrap();
+    let consumed =
+        r#"{"image":{"consumed":{"name":"view","generation":1,"raster":1,"sequence":1}}}"#;
+    sidecars
+        .send_response(ECHO, "s1", "view", &raw(consumed))
+        .unwrap();
+    sidecars
+        .retain(&window, &|surface| surface != "s1")
+        .unwrap();
+    let closed =
+        r#"{"image":{"error":"closed","name":"view","generation":1,"raster":1,"sequence":2}}"#;
+    sidecars
+        .send_response(ECHO, "s1", "view", &raw(closed))
+        .unwrap();
+    sidecars.stop();
+    let lines = std::fs::read_to_string(directory.path().join("lines")).unwrap();
+    assert_eq!(
+        lines,
+        format!(
+            "{{\"surface\":\"s1\",\"root\":\"/projects/a\",\"body\":{{\"operation\":\"open\"}}}}\n\
+             {{\"surface\":\"s1\",\"root\":\"/projects/a\",\"body\":{consumed}}}\n\
+             {{\"surface\":\"s1\",\"root\":\"/projects/a\",\"closed\":true}}\n\
+             {{\"surface\":\"s1\",\"root\":\"/projects/a\",\"body\":{closed}}}\n"
+        )
+    );
+}
+
 /// A control text that answers three requests: an error with identifiers, an answer with identifiers, and an error without,
 /// and then sends a message that is no reply.
 const REPLY_CONTROL: &str = r#"skip-line
@@ -2445,7 +2484,7 @@ fn an_image_of_a_closed_surface_is_answered_closed() {
     assert_eq!(event.surface, "s1");
     assert_eq!(
         answer,
-        serde_json::json!({"surface": "s2", "body": {"image": {"error": "closed", "name": "view", "generation": 3, "raster": 4, "sequence": 5}}})
+        serde_json::json!({"surface": "s2", "root": "/projects/a", "body": {"image": {"error": "closed", "name": "view", "generation": 3, "raster": 4, "sequence": 5}}})
     );
     // The sidecar ends at its stop, which ends by that exit; a stop that does not end stops at the limit of the runner.
     sidecars.stop();

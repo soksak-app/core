@@ -884,6 +884,7 @@ Items:
 | `sidecars.send.delivers-only-to-owning-window` | Each window's sidecar message returns as an event only to that window with the sidecar, surface, and body unchanged. | all |
 | `sidecars.send.rejects-surface-owned-by-another-window` | Sending to a surface that another window owns fails with "another window". | all |
 | `sidecars.protocol.request-lines-carry-surface-root-body` | The sidecar receives surface, root, and body request lines in send order. | all |
+| `sidecars.protocol.answer-line-carries-surface-root` | An answer of the host to a sidecar, such as the answer to a transfer image, is the line `{"surface", "root", "body"}` whose `root` is the root of the last request of the surface to that process, also after the close of the surface. | all |
 | `sidecars.close-owner.sends-closed-per-surface` | Closing a window's ownership sends a closed notice for each of its surfaces. | all |
 | `sidecars.close.reaches-holding-sidecar` | Closing a surface sends a closed notice only to the sidecar processes that received a request for that surface; another sidecar that holds no session of it receives none. | all |
 | `sidecars.close.keeps-other-sessions` | Closing a removed surface sends a closed notice for that surface only; the window's other sessions, including plugin state sessions that are not surfaces, stay open and keep the root of their first request after the window's project is released. | all |
