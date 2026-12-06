@@ -1778,18 +1778,27 @@ pub fn a_file_dragged_from_another_application_reaches_the_root_of_the_window() 
                 f64::from(width),
                 f64::from(height),
             )?;
-            // The source lies beside the GPUI window, where no part of the window covers it.
+            let (target_x, target_y) = (width / 2, height / 2);
+            let target = (left + target_x, top + target_y);
+            // The source lies beside the GPUI window, where no part of the window covers it. GPUI clips its default window size to
+            // the screen, so on a screen that the window fills the source lies over the top-left corner of the window that the
+            // screen shows; the source is mapped after the window, so it stands above it, and the target lies outside it.
             let (source_x, source_y) = [
                 (left - SOURCE - 10, top),
                 (left, top - SOURCE - 10),
                 (left + width + 10, top),
                 (left, top + height + 10),
+                (left.max(0), top.max(0)),
             ]
             .into_iter()
             .find(|&(x, y)| {
-                x >= 0 && y >= 0 && x + SOURCE <= screen_width && y + SOURCE <= screen_height
+                x >= 0
+                    && y >= 0
+                    && x + SOURCE <= screen_width
+                    && y + SOURCE <= screen_height
+                    && !((x..x + SOURCE).contains(&target.0) && (y..y + SOURCE).contains(&target.1))
             })
-            .ok_or("the screen has no room for the drag source beside the GPUI window")?;
+            .ok_or("the screen has no room for the drag source outside the target of the drop")?;
             let source =
                 native::file_drag_source(source_x, source_y, SOURCE, SOURCE, &urls.join("\n"))?;
             let step = std::time::Duration::from_millis(20);
@@ -1810,8 +1819,20 @@ pub fn a_file_dragged_from_another_application_reaches_the_root_of_the_window() 
                     .map_err(|e| failed(&e))
             };
             let start = (source_x + SOURCE / 2, source_y + SOURCE / 2);
-            let (target_x, target_y) = (width / 2, height / 2);
-            let target = (left + target_x, top + target_y);
+            // Before the drag the pointer at the target lies over the composition window: during the drag it lies over the drag icon
+            // of GTK, a top-level window that follows the pointer, which the X server names instead.
+            input(xproto::MOTION_NOTIFY_EVENT, 0, target.0, target.1)?;
+            executor.timer(step * 5).await;
+            let pointer = connection
+                .query_pointer(id)
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?;
+            if pointer.child == x11rb::NONE {
+                return Err(format!(
+                    "the pointer lies over the GPUI window {id} itself, not over its composition window"
+                ));
+            }
             input(xproto::MOTION_NOTIFY_EVENT, 0, start.0, start.1)?;
             executor.timer(step).await;
             input(xproto::BUTTON_PRESS_EVENT, 1, start.0, start.1)?;
@@ -1832,20 +1853,10 @@ pub fn a_file_dragged_from_another_application_reaches_the_root_of_the_window() 
                 input(xproto::MOTION_NOTIFY_EVENT, 0, target.0 + offset, target.1)?;
                 executor.timer(step * 5).await;
             }
-            let pointer = connection
-                .query_pointer(id)
-                .map_err(|e| failed(&e))?
-                .reply()
-                .map_err(|e| failed(&e))?;
-            if pointer.child == x11rb::NONE {
-                return Err(format!(
-                    "the pointer lies over the GPUI window {id} itself, not over its composition window"
-                ));
-            }
             input(xproto::BUTTON_RELEASE_EVENT, 1, target.0, target.1)?;
             let mut waited = std::time::Duration::ZERO;
             let text = loop {
-                if let Ok(Some(text)) = dropped.try_next() {
+                if let Ok(text) = dropped.try_recv() {
                     break Some(text);
                 }
                 let (ended, _) = native::file_drag_report()?;
@@ -1857,7 +1868,7 @@ pub fn a_file_dragged_from_another_application_reaches_the_root_of_the_window() 
             };
             let (motions, drops) = native::composition_drags()?;
             let (ended, drag_failed) = native::file_drag_report()?;
-            let passed = passed.try_next().ok().flatten();
+            let passed = passed.try_recv().ok();
             native::file_drag_close()?;
             let measured = format!(
                 "the GTK web view under the pointer received {motions} drag motions and {drops} drops, the element around the \

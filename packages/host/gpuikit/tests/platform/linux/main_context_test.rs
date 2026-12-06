@@ -41,10 +41,10 @@ fn each_ready_call_hands_one_event_to_the_dispatch_task() {
     let context = std::ptr::from_ref(&sender).cast_mut().cast::<c_void>();
     ready(context);
     ready(context);
-    assert_eq!(readies.try_next().ok(), Some(Some(())));
-    assert_eq!(readies.try_next().ok(), Some(Some(())));
+    assert_eq!(readies.try_recv().ok(), Some(()));
+    assert_eq!(readies.try_recv().ok(), Some(()));
     assert!(
-        readies.try_next().is_err(),
+        readies.try_recv().is_err(),
         "two calls handed more than two events"
     );
 }
