@@ -19,7 +19,7 @@ Native 기능은 공유 native library `packages/native`에 C와 Objective-C로 
 
 Go callback 소유자는 마지막 native 사용이 끝나 소유자가 해제할 때까지 0이 아닌 정수 token으로 값을 유지한다. 0과 해제된 token은 무효이며, 이중 해제와 무효 token 조회는 panic으로 거부한다. token은 Go pointer가 아니며 해제 뒤 재사용하지 않는다. callback package는 `CGO_ENABLED=0`으로 build되고 실행된다. handle 연산만 사용해도 `runtime/cgo.Handle`은 cgo runtime symbol을 링크하므로, `sync.Map`과 atomic token 할당을 사용한다.
 
-공유 native header `packages/native/include/host_callbacks.h`는 기본 callback 42개와 진단 callback 7개의 native-to-host ABI를 선언한다. 각 profile은 해당 작업 시작 전에 한 번 등록한다. native library는 완전한 table을 복사하며 누락이나 교체를 거부한다. 함수 주소는 process 종료까지 유효하다. native code는 Go export를 링크하는 대신 등록된 `sp_host_callback_*`와 `sp_host_diagnostic_callback_*` 진입점을 참조하며, 각 호출은 여전히 `hostRunOnWorker`나 `ON_WORKER`를 거친다. profile 등록 전 callback을 호출하면 진입점 이름을 남기고 abort한다. `make create-host-callbacks`는 clang을 통해 header에서 cgo 등록을 생성하고, `make check-host-callbacks`는 오래된 binding을 거부하며 native build가 아니라 Go host의 macOS build와 test의 선행 조건이다. 진단 등록은 Go의 `diagnostics` build tag에서만 선택된다. native library의 구성은 하나이며, 기본과 진단의 함수와 callback을 모두 담는다. `diagnostics` build option이 없는 host build는 진단 callback을 등록하지 않고 진단 함수를 부르지 않는다.
+공유 native header `packages/native/include/host_callbacks.h`는 기본 callback 46개와 진단 callback 7개의 native-to-host ABI를 선언한다. 각 profile은 해당 작업 시작 전에 한 번 등록한다. native library는 완전한 table을 복사하며 누락이나 교체를 거부한다. 함수 주소는 process 종료까지 유효하다. native code는 Go export를 링크하는 대신 등록된 `sp_host_callback_*`와 `sp_host_diagnostic_callback_*` 진입점을 참조하며, 각 호출은 여전히 `hostRunOnWorker`나 `ON_WORKER`를 거친다. profile 등록 전 callback을 호출하면 진입점 이름을 남기고 abort한다. `make create-host-callbacks`는 clang을 통해 header에서 cgo 등록을 생성하고, `make check-host-callbacks`는 오래된 binding을 거부하며 native build가 아니라 Go host의 macOS build와 test의 선행 조건이다. 진단 등록은 Go의 `diagnostics` build tag에서만 선택된다. native library의 구성은 하나이며, 기본과 진단의 함수와 callback을 모두 담는다. `diagnostics` build option이 없는 host build는 진단 callback을 등록하지 않고 진단 함수를 부르지 않는다.
 
 mygo adapter의 cgo 없는 callback binding은 같은 header에서 `src/platform/darwin/nativecallback`으로 생성한다. Darwin LP64 scalar의 정확한 폭과 native pointer 간접 참조를 유지하며 지원하지 않는 선언은 거부한다. callback 주소 할당 전 필수 함수 전부를 확인한다. `Bind`는 시작 시 profile마다 한 번 호출하며 반환 table을 재사용하고 함수 주소는 process 종료까지 유지한다. `make test-host-callbacks`는 격리된 native ABI fixture를 컴파일하고 callback 43개와 native table 크기·offset을 확인하는 cgo 없는 소유 test를 실행한다. 이 ABI test는 main-thread worker 통합이나 drag frame 성능의 근거가 아니다.
 
@@ -185,6 +185,22 @@ packages/host/mygo/
   benchmark/                                        차이 H35
     platform/darwin/main.go  benchmark의 command
 ```
+
+### Host 기능의 출처
+
+host는 각 platform 기능을, 그 기능의 계약을 만족하는 다음 출처 중 첫 번째에서 얻는다.
+
+1. application framework의 public API: Wails, mygo, GPUI, Tauri.
+2. framework가 제공하지 않고, Go host가 필요로 하거나 여러 host가 필요로 하는 기능은 공유 native library `packages/native`.
+3. Rust host에만 있는 빈틈은, 이 문서 첫머리의 binding 규칙대로 그 framework가 그 operating system에서 이미 가져오는 binding crate로 메우고, framework API가 채우지 못하는 계약 조건을 code comment에 적는다.
+4. framework가 binding crate를 가져오지 않는 operating system에서 Rust host에만 있는 빈틈은 native library의 기능.
+
+각 결정은 host가 하는 일, 그 결정이 답하는 대안, 근거를 적는다.
+
+- **H1 Go host는 cgo를 쓰지 않는다.** Wails 3.1과 mygo는 cgo 없이 실행되고, Go host는 purego로 native library를 load하므로 Go host에는 C toolchain도 cgo runtime도 필요 없다. 답하는 대안: Go host의 darwin binding에 cgo를 유지하는 것. 근거: cgo는 호출 하나만으로도 cgo runtime을 program 전체에 link하고, `runtime/cgo.Handle`은 handle 연산만 써도 그것을 link한다.
+- **H2 Rust host는 framework가 가져오는 binding을 native library로 옮기지 않는다.** 답하는 대안: Rust host가 `objc2`를 이름으로 부르지 않도록 Rust host의 각 AppKit 호출을 library의 C 함수로 옮기는 것. 근거: GPUI(`gpui-pre-macos`)와 tao, wry, `tauri-runtime-wry`는 `Cargo.lock`에서 macOS의 `objc2`, `block2`, `objc2-*` crate에 의존하므로, 옮겨도 build에서 빠지는 것이 없다. `objc2-*` framework crate는 SDK header에서 생성되지만, 옮기려고 쓴 C 함수와 그 Rust `extern "C"` 선언은 서로 검사되지 않는다. 옮긴 창, menu, panel, deep link 함수는 호출자가 gpuikit host 하나였다. Go host는 이 기능을 Wails와 mygo에서 얻기 때문이다(mygo는 `OnOpenURL`).
+- **H3 Rust host는 framework API가 제공하는 것을 binding crate로 다시 쓰지 않는다.** 답하는 대안: gpuikit host의 창 event, application menu, panel, deep link를 adapter의 `objc2` code로 유지하는 것. 근거: `gpui-pre` 0.3.15는 `App::on_open_urls`(`gpui-pre-macos`가 `application:openURLs:`로 처리), `PathPromptOptions`를 받는 `prompt_for_paths`와 `prompt_for_new_path`, keymap을 받는 `set_menus`, 창 관찰 `observe_window_bounds`, `observe_window_activation`, `on_window_should_close`를 제공한다. 이를 다시 쓴 adapter code에는 framework에 없는 결함이 둘 있었다. 관찰하는 창마다 창들의 notification을 한 번씩 관찰해서 각 notification이 관찰된 창의 수만큼 listener에 전달되었고, GURL Apple event의 URL을 event의 direct object가 아니라 system이 URL을 넣지 않는 GURL keyword에서 읽었다.
+- **H4 framework API의 빈틈은 host가 그것을 메우는 곳에 적는다.** `gpui-pre-linux` 0.3.15의 `set_menus`는 menu를 저장만 하고 보이지 않으므로, Linux에서 gpuikit host의 application menu는 GPUI API의 빈틈이다. GPUI는 Linux에서 gtk-rs crate를 가져오지 않으므로, 그 빈틈은 C interface로 GTK를 호출하는 native library의 기능이다(출처 4).
 
 ## 규칙
 
