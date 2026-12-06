@@ -2848,3 +2848,135 @@ fn the_plane_draws_the_dividers_of_its_boundaries_and_none_crosses_a_group_heade
         "the press of the grab area left the share {centered} of card-4, moved to {moved}, uncentered"
     );
 }
+
+/// open_recorded opens a window of 1400 by 800 that shows model and records each host call of the shell with its argument in recorded,
+/// in their order, the batches of the event writer included.
+fn open_recorded(
+    app: &mut TestAppContext,
+    model: Model,
+    recorded: Arc<Mutex<Vec<(String, Value)>>>,
+) -> (Entity<Shell>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(move |name, argument| {
+        recorded
+            .lock()
+            .expect("the recorded calls")
+            .push((name.to_string(), argument.clone()));
+        match name {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
+        }
+    });
+    let (shell, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |window, cx| Shell::new(binder, model, calls, window, cx)
+    });
+    cx.simulate_resize(size(px(1400.), px(800.)));
+    redraw(cx);
+    (shell, cx)
+}
+
+/// A status watch of a view that has delivered a value holds the values of the status while the drag of a group header runs, records
+/// each held value that a newer value replaces as `workbench.view.event.cancel`, and delivers the newest value when the placement
+/// after the release has presented ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_status_watch_holds_its_values_while_a_group_header_is_dragged() {
+    let mut app = TestAppContext::single();
+    let recorded: Arc<Mutex<Vec<(String, Value)>>> = Arc::default();
+    let (shell, cx) = open_recorded(&mut app, model(grouped()), recorded.clone());
+    perform(&shell, cx, "core.card.focus", json!({"card": "b"}));
+    for (id, name) in [(1, "core.drag"), (2, "core.grid")] {
+        let call = json!({"surface": "a1", "plugin": "notes", "generation": 2, "id": id,
+            "command": "runtime.status.watch", "params": {"name": name}});
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+        redraw(cx);
+    }
+    let calls = || recorded.lock().expect("the recorded calls").clone();
+    let events = |calls: &[(String, Value)]| -> Vec<(usize, Value)> {
+        calls
+            .iter()
+            .enumerate()
+            .filter(|(_, (name, argument))| name == "viewEvent" && argument["event"] == "status")
+            .map(|(index, (_, argument))| (index, argument["data"].clone()))
+            .collect()
+    };
+    let named = |events: &[(usize, Value)], name: &str| -> Vec<(usize, Value)> {
+        events
+            .iter()
+            .filter(|(_, data)| data["name"] == name)
+            .cloned()
+            .collect()
+    };
+    let before = events(&calls());
+    assert_eq!(
+        named(&before, "core.drag")
+            .into_iter()
+            .map(|(_, data)| data)
+            .collect::<Vec<_>>(),
+        [json!({"name": "core.drag", "value": null})]
+    );
+    assert_eq!(named(&before, "core.grid").len(), 1, "{before:?}");
+
+    let grid = status(&shell, cx, "core.grid");
+    let head = f64::from(declarations().number("head-h"));
+    let (gx, gy, _, _) = rect(&grid, "card-3");
+    let (bx, by, bw, bh) = rect(&grid, "b");
+    let from = plane_point(&grid, gx + 40., gy + head / 2.);
+    let to = plane_point(&grid, bx + bw - 4., by + bh / 2.);
+    drag(cx, from, to);
+    assert_eq!(status(&shell, cx, "core.drag")["card"], "card-3");
+    assert_eq!(
+        events(&calls()),
+        before,
+        "a watch delivered a value while the drag runs"
+    );
+    let released = calls().len();
+    cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+    redraw(cx);
+    let after = calls();
+    let grids = named(&events(&after), "core.grid");
+    assert_eq!(grids.len(), 2, "the newest core.grid is delivered once");
+    let (delivered, value) = grids[1].clone();
+    let moved = rect(&value["value"], "card-3").0;
+    let beside = rect(&value["value"], "b").0;
+    assert!(
+        moved > beside,
+        "the delivered core.grid is not the grid after the move: {value}"
+    );
+    let presented = after[released..]
+        .iter()
+        .rposition(|(name, _)| name == "presentSurfaces")
+        .map(|index| index + released);
+    assert!(
+        presented.is_none_or(|presented| delivered > presented),
+        "the newest value was delivered at {delivered}, before the presentation at {presented:?}"
+    );
+    assert_eq!(
+        named(&events(&after), "core.drag").len(),
+        1,
+        "the drag ended with the value that the view has"
+    );
+    let cancels: Vec<Value> = after
+        .iter()
+        .filter(|(name, _)| name == "log")
+        .flat_map(|(_, argument)| {
+            argument["request"]["events"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .filter(|event| event["event"] == "workbench.view.event.cancel")
+        .map(|event| event["fields"].clone())
+        .collect();
+    assert!(!cancels.is_empty(), "no held value was replaced");
+    for fields in cancels {
+        assert_eq!(
+            fields,
+            json!({"plugin": "notes", "surface": "a1", "event": "status"})
+        );
+    }
+}

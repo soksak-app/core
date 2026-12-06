@@ -92,6 +92,17 @@ impl Model {
         self.events.push(Event::now(level, event, fields));
     }
 
+    /// record_view_event_cancel queues `workbench.view.event.cancel` with plugin, surface and event, the view event of the view of
+    /// surface of plugin that the window does not deliver, such as a status value that a newer value replaced during a run
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    pub fn record_view_event_cancel(&mut self, plugin: &str, surface: &str, event: &str) {
+        self.events.push(Event::now(
+            "debug",
+            "workbench.view.event.cancel",
+            json!({"plugin": plugin, "surface": surface, "event": event}),
+        ));
+    }
+
     /// record_tab_state_stored queues `workbench.tab.state.stored` with the key tab of the entry that the tab state store wrote and
     /// bytes, the size of the written file ([memory saver events](../../../docs/spec/logging.md#memory-saver-events)).
     pub fn record_tab_state_stored(&mut self, tab: &str, bytes: u64) {

@@ -21,18 +21,28 @@ use crate::{
 /// WATCH is the view call that starts a status watch, whose refusals the spec words with its name.
 const WATCH: &str = "runtime.status.watch";
 
-/// StatusWatch is a watch of a view: the surface and the generation of the view document, the name of the status, the surface that
-/// the watch names, whether the status is a core status, the value that the window delivered last, None before the first one, and
-/// the error of the last read of the status, None while it reads.
+/// StatusWatch is a watch of a view: the surface, the plugin and the generation of the view document, the name of the status, the
+/// surface that the watch names, whether the status is a core status, the value that the window delivered last, None before the
+/// first one, the value that the watch holds during a run, and the error of the last read of the status, None while it reads.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StatusWatch {
     pub surface: String,
+    pub plugin: String,
     pub generation: u64,
     pub name: String,
     pub named: Option<String>,
     pub core: bool,
     pub delivered: Option<Value>,
+    pub held: Option<Value>,
     pub failed: Option<String>,
+}
+
+/// Offered is what a watch does with a value that the window read for it: the argument of the host call `viewEvent` that delivers
+/// it, None for a value that the watch holds or that the view has, and whether the value replaced a value that the watch held.
+#[derive(Debug, PartialEq)]
+pub struct Offered {
+    pub event: Option<Value>,
+    pub replaced: bool,
 }
 
 impl StatusWatch {
@@ -43,6 +53,41 @@ impl StatusWatch {
             None => json!({"name": self.name, "value": value}),
         };
         json!({"surface": self.surface, "generation": self.generation, "event": "status", "data": data})
+    }
+
+    /// offer takes value, the value of the status that the window read, while run states whether a run of the window continues, such as
+    /// the drag of a group header ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). A watch that has delivered a
+    /// value holds each value that differs during a run, so the newest is delivered at the end of the run, and a value that replaces a
+    /// held value replaces it; outside a run the watch delivers a value that differs from the value it delivered last.
+    pub fn offer(&mut self, value: Value, run: bool) -> Offered {
+        if run && self.delivered.is_some() {
+            let current = self.held.as_ref().or(self.delivered.as_ref());
+            if current == Some(&value) {
+                return Offered {
+                    event: None,
+                    replaced: false,
+                };
+            }
+            let replaced = self.held.is_some();
+            self.held = (self.delivered.as_ref() != Some(&value)).then_some(value);
+            return Offered {
+                event: None,
+                replaced,
+            };
+        }
+        self.held = None;
+        if self.delivered.as_ref() == Some(&value) {
+            return Offered {
+                event: None,
+                replaced: false,
+            };
+        }
+        let event = self.event(&value);
+        self.delivered = Some(value);
+        Offered {
+            event: Some(event),
+            replaced: false,
+        }
     }
 
     /// place returns the place of an error of the watch, `surface <surface> status <name>`, the place at which a view records an error

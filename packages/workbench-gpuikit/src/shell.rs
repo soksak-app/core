@@ -2130,6 +2130,9 @@ pub struct Shell {
     held: Held,
     /// placing is whether a placement runs; the lines that frames leave meanwhile wait for its answer.
     placing: bool,
+    /// run is the end of the drag of a group header, the run of the window, which waits for the presentation of its settled placement
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    run: Run,
     /// services_failed is whether the last placement of the services alone failed, after which the services wait for the next frame
     /// that draws other lines.
     services_failed: bool,
@@ -2233,6 +2236,7 @@ impl Shell {
             surfaces: Rc::default(),
             held: Held::default(),
             placing: false,
+            run: Run::Idle,
             services_failed: false,
             last_placement: Ok(()),
             placement_waits: Vec::new(),
@@ -3113,7 +3117,30 @@ impl Shell {
         }
     }
 
-    /// place runs the placement of the lines that the frames left, while no placement runs: it builds the request of the lines
+    /// place starts the placement of the lines that the frames left (start_placement), and ends the run of the window that waits for a
+    /// placement when no placement runs: the run ends when the placement that started after the release of the drag has presented,
+    /// failed or been cancelled, and at once when the release left nothing to place
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    fn place(&mut self, cx: &mut Context<Self>) {
+        if self.placing {
+            return;
+        }
+        self.start_placement(cx);
+        if let Run::Ending { placed: false } = self.run {
+            match self.placing {
+                true => self.run = Run::Ending { placed: true },
+                false => self.end_run(cx),
+            }
+        }
+    }
+
+    /// end_run ends the run of the window and delivers to each status watch of the views the newest value that it held.
+    fn end_run(&mut self, cx: &mut Context<Self>) {
+        self.run = Run::Idle;
+        self.follow_statuses(cx);
+    }
+
+    /// start_placement runs the placement of the lines that the frames left, while no placement runs: it builds the request of the lines
     /// ([placement](crate::placement)), declares each composition that the host does not hold, sends the preparation `syncSurfaces`
     /// and then its presentation `presentSurfaces`, one after the other on a thread of the background executor, because the
     /// preparation waits for the main thread ([layout replies](../../../docs/spec/native-surfaces.md#layout-replies)). A placement
@@ -3123,7 +3150,7 @@ impl Shell {
     /// lines of the last placement, and a service that the placement gave other start values restarts with `viewReload` after it
     /// ([services](../../../docs/spec/plugins.md#services)). Each refusal and failure shows as an error of the window; after a failed
     /// placement of the services alone, the services wait for the next frame that draws other lines, so the failure shows once.
-    fn place(&mut self, cx: &mut Context<Self>) {
+    fn start_placement(&mut self, cx: &mut Context<Self>) {
         if self.placing {
             return;
         }
@@ -3206,6 +3233,9 @@ impl Shell {
                             shell.services_failed = unframed;
                             shell.model.fail("surface placement", error);
                         }
+                    }
+                    if shell.run == (Run::Ending { placed: true }) {
+                        shell.end_run(cx);
                     }
                     shell.place(cx);
                     // A placement that the end of this one started is the last placement of each request that waits.
@@ -4365,11 +4395,13 @@ impl Shell {
         }
         self.status_watches.add(StatusWatch {
             surface: call.surface.clone(),
+            plugin: call.plugin.clone(),
             generation: call.generation,
             name: name.to_string(),
             named,
             core,
             delivered: None,
+            held: None,
             failed: None,
         });
         Ok(())
@@ -4393,15 +4425,19 @@ impl Shell {
     /// no surface registers it ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)). The window forwards
     /// `status.watch` to the view of each surface that it starts to follow and `status.unwatch` to the view of each surface that it
     /// stops following while no client of the exposure watches the status there. A read that fails shows once at the place of the
-    /// watch and delivers nothing.
+    /// watch and delivers nothing. While the drag of a group header runs, a watch that has delivered a value holds the values that
+    /// differ, and each held value that a newer value replaces is recorded as `workbench.view.event.cancel`
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     fn follow_statuses(&mut self, cx: &mut Context<Self>) {
         if self.status_watches.views.is_empty() && self.status_watches.followed.is_empty() {
             return;
         }
+        let run = self.model.dragging.is_some() || self.run != Run::Idle;
         let visible = self.visible_surfaces();
         let mut wanted = std::collections::BTreeSet::new();
         let mut events = Vec::new();
         let mut failures = Vec::new();
+        let mut cancels = Vec::new();
         for index in 0..self.status_watches.views.len() {
             let watch = &self.status_watches.views[index];
             let read = match watch.core {
@@ -4429,11 +4465,12 @@ impl Shell {
             match read {
                 Ok(value) => {
                     watch.failed = None;
-                    if let Some(value) = value
-                        && watch.delivered.as_ref() != Some(&value)
-                    {
-                        events.push(watch.event(&value));
-                        watch.delivered = Some(value);
+                    if let Some(value) = value {
+                        let offered = watch.offer(value, run);
+                        events.extend(offered.event);
+                        if offered.replaced {
+                            cancels.push((watch.plugin.clone(), watch.surface.clone()));
+                        }
                     }
                 }
                 Err(error) => {
@@ -4465,6 +4502,10 @@ impl Shell {
         for (place, error) in failures {
             self.model.fail(&place, error);
             cx.notify();
+        }
+        for (plugin, surface) in cancels {
+            self.model
+                .record_view_event_cancel(&plugin, &surface, "status");
         }
         for event in events {
             self.call_in_order(
@@ -4765,6 +4806,7 @@ impl Shell {
         let Some(dragging) = self.model.drag_end() else {
             return;
         };
+        self.run = Run::Ending { placed: false };
         if let Some(params) = dragging.move_params().filter(|_| dropped) {
             self.perform("core.card.move", &params, cx);
         }
@@ -6550,6 +6592,15 @@ impl Shell {
 struct Caller {
     plugin: Option<String>,
     surface: Option<String>,
+}
+
+/// Run is the end of the run of a window, the drag of a group header ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)):
+/// Idle while no released drag waits, and Ending from the release until the placement after it presents, fails or is cancelled, with
+/// whether that placement started. The drag itself runs while the model holds it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Run {
+    Idle,
+    Ending { placed: bool },
 }
 
 /// Asker is what an answer that the shell sends after a frame answers: the request `command.run` of its id, or a call of a view.
