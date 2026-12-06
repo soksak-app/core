@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { APPS, MAIN_PAGE_APPS, open } from "@soksak/window-check/app.mjs";
+import { APPS, mainPageApps, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "./fixture.mjs";
 
 // The application menu is built from one ko/en table, so the check follows the menu language.
@@ -95,7 +95,7 @@ for (const app of Object.values(APPS)) {
     assert.equal(barAfter.height, Math.round(Math.max(38, 36 * 1.5)),
       `the first row must follow the frame factor 1.5: ${barBefore.height} → ${barAfter.height}`);
     assert.equal(spaceTab.zoom, 1, `the space tab zoom must be 1 at factor 1: ${spaceTab.zoom}`);
-    if (MAIN_PAGE_APPS.some((candidate) => candidate.name === app.name)) {
+    if ((await mainPageApps()).some((candidate) => candidate.name === app.name)) {
       assert.equal(spaceAfter.zoom, 1.5, `the space tab zoom must follow the frame factor 1.5: ${spaceAfter.zoom}`);
     } else {
       assert.equal(spaceAfter.zoom, 1, `the mygo workbench answers zoom 1: ${spaceAfter.zoom}`);

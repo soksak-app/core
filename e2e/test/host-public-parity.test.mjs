@@ -51,7 +51,7 @@ test("page transcript consumers stay on main-page hosts while public behavior co
   for(const name of ["every host answers the same page the same way","every host lays out the same page the same way after a resize"]){
     const start=source.indexOf(`test("${name}"`);assert.ok(start>=0);
     const next=source.indexOf("\nif (requiresAll",start+1);const block=source.slice(start,next<0?undefined:next);
-    assert.match(block,/all\(t, MAIN_PAGE_APPS\)/);
+    assert.match(block,/all\(t, await mainPageApps\(\)\)/);
   }
   assert.match(source,/test\("every host preserves public surface, hit and layout parity through drag, resize and settings"/);
   assert.match(source,/comparePublicHostStates\(/);

@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { APPS, MAIN_PAGE_APPS, drag, open, requiresAll } from "@soksak/window-check/app.mjs";
+import { APPS, mainPageApps, drag, open, requiresAll } from "@soksak/window-check/app.mjs";
 import { fresh, recordCatalog, rightSidebar, settingsClosed, settingsShown } from "./fixture.mjs";
 import { publicHostState, comparePublicHostStates } from "./host-public-parity.mjs";
 import { atRest, byPosition, restingFrames, settled, settledFrames, settledX, transcript } from "./host-transcript.mjs";
@@ -53,7 +53,7 @@ const comparison = (sessions) => {
 };
 
 if (requiresAll(process.env)) test("every host answers the same page the same way", async (t) => {
-  const sessions = await all(t, MAIN_PAGE_APPS);
+  const sessions = await all(t, await mainPageApps());
   const dragged = {};
   const results = {};
   const logs = {};
@@ -141,7 +141,7 @@ if (requiresAll(process.env)) test("every host answers the same page the same wa
 });
 
 if (requiresAll(process.env)) test("every host lays out the same page the same way after a resize", async (t) => {
-  const sessions = await all(t, MAIN_PAGE_APPS);
+  const sessions = await all(t, await mainPageApps());
   const rested = {};
   for (const [name, s] of Object.entries(sessions)) {
     // The call records show which phase of presentSurfaces held a commit that does not settle. The settled-commit wait reads

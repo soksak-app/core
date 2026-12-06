@@ -5,10 +5,10 @@ import { join } from "node:path";
 const ROOT = new URL("../e2e/", import.meta.url);
 
 // A window check iterates the applications of the session, Object.values(APPS), or, when its subject is the main page or a
-// modal web view, the applications that have one, MAIN_PAGE_APPS (docs/operations/examples.md#window-checks). These
-// operations go over every application of such a list; any other use of APPS or MAIN_PAGE_APPS selects a part of it.
+// modal web view, the applications that have one, mainPageApps() (docs/operations/examples.md#window-checks). These
+// operations go over every application of such a list; any other use of APPS or mainPageApps() selects a part of it.
 const EVERY = new Set(["forEach", "map", "flatMap", "reduce", "every", "some"]);
-const COLLECTION = /\bObject\.(\w+)\(\s*APPS\s*\)|\bMAIN_PAGE_APPS\b|\bAPPS\b/g;
+const COLLECTION = /\bObject\.(\w+)\(\s*APPS\s*\)|(\(\s*await\s+mainPageApps\(\s*\)\s*\)|\bmainPageApps\(\s*\))|\bAPPS\b/g;
 
 /** The source with its import statements and comments replaced by blank text of the same lines. */
 function code(source) {
@@ -19,12 +19,12 @@ function code(source) {
     .replace(/(^|\s)\/\/[^\n]*/g, (text, space) => space + blank(text.slice(space.length)));
 }
 
-/** The uses of APPS and MAIN_PAGE_APPS in the code that select a part of the applications, as `<line>: <expression>`. */
+/** The uses of APPS and mainPageApps() in the code that select a part of the applications, as `<line>: <expression>`. */
 function selections(text) {
   const found = [];
   for (const match of text.matchAll(COLLECTION)) {
     const line = text.slice(0, match.index).split("\n").length;
-    const whole = match[1] === "values" || match[0] === "MAIN_PAGE_APPS";
+    const whole = match[1] === "values" || match[2] !== undefined;
     const next = /^\s*(?:\.\s*(\w+)|(\[))/.exec(text.slice(match.index + match[0].length));
     // A count of the applications, such as Object.keys(APPS).length, names no application and selects none.
     if (next?.[1] === "length") continue;
@@ -32,7 +32,7 @@ function selections(text) {
       found.push(`${line}: ${match[0].replace(/\s+/g, "")}`);
       continue;
     }
-    const expression = match[1] === "values" ? "Object.values(APPS)" : match[0];
+    const expression = match[1] === "values" ? "Object.values(APPS)" : match[0].replace(/\s+/g, " ");
     if (next?.[2]) found.push(`${line}: ${expression}[`);
     else if (next?.[1] && !(whole && EVERY.has(next[1]))) found.push(`${line}: ${expression}.${next[1]}`);
     else if (!whole && !next) found.push(`${line}: ${expression}`);
@@ -48,19 +48,19 @@ export function auditE2EHostParity(
   const shared = [];
   for (const file of files.sort()) {
     const source = read(file);
-    if (!/import\s*\{[^}]*\b(APPS|MAIN_PAGE_APPS)\b[^}]*\}\s*from\s+["']@soksak\/window-check\/app\.mjs["']/.test(source)) {
-      errors.push(`${file}: app behavior test imports neither APPS nor MAIN_PAGE_APPS`);
+    if (!/import\s*\{[^}]*\b(APPS|mainPageApps)\b[^}]*\}\s*from\s+["']@soksak\/window-check\/app\.mjs["']/.test(source)) {
+      errors.push(`${file}: app behavior test imports neither APPS nor mainPageApps`);
       continue;
     }
     const text = code(source);
     const selected = selections(text);
     for (const item of selected) {
       const [line, expression] = item.split(": ");
-      errors.push(`${file}:${line}: window check selects ${expression}; it iterates Object.values(APPS) or MAIN_PAGE_APPS`);
+      errors.push(`${file}:${line}: window check selects ${expression}; it iterates Object.values(APPS) or mainPageApps()`);
     }
     if (selected.length) continue;
-    if (!/Object\.values\(\s*APPS\s*\)|\bMAIN_PAGE_APPS\b/.test(text)) {
-      errors.push(`${file}: app behavior test iterates neither Object.values(APPS) nor MAIN_PAGE_APPS`);
+    if (!/Object\.values\(\s*APPS\s*\)|\bmainPageApps\(\s*\)/.test(text)) {
+      errors.push(`${file}: app behavior test iterates neither Object.values(APPS) nor mainPageApps()`);
       continue;
     }
     shared.push(file);

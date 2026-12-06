@@ -84,16 +84,16 @@ export function runProcesses(env = process.env) {
     .map((file) => JSON.parse(readFileSync(file, "utf8")).pid);
 }
 
-// The applications that have a main page on the platform of the run: their host draws the workbench in a web page; the mygo host
-// draws it in native UI and has no main page (docs/spec/hosts.md#mygo-host), and a gpuikit window has one only on macOS. A platform
-// without the operation fails the import with the operation that it lacks.
-const MAIN_PAGE_NAMES = await mainPageApplications();
-
 /**
- * The applications of APPS that have a main page. A window check whose subject is the main page or a modal web view
- * iterates this list; every other window check iterates Object.values(APPS).
+ * The applications of APPS that have a main page on the platform of the run: their host draws the workbench in a web page; the mygo
+ * host draws it in native UI and has no main page (docs/spec/hosts.md#mygo-host), and a gpuikit window has one only on macOS. A window
+ * check whose subject is the main page or a modal web view iterates this list; every other window check iterates Object.values(APPS).
+ * The list is read from the platform when a caller asks for it, so a platform without the operation fails only that caller.
  */
-export const MAIN_PAGE_APPS = Object.values(APPS).filter((app) => MAIN_PAGE_NAMES.includes(app.name));
+export async function mainPageApps() {
+  const names = await mainPageApplications();
+  return Object.values(APPS).filter((app) => names.includes(app.name));
+}
 
 /** Verifies that the running endpoint is not older than the current build. */
 export function assertEndpointUsesCurrentBuild(endpoint, resolvedBinary, binaryMtimeMs) {

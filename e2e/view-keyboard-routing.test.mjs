@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { currentEventOffsets, readEvents, untilEventLine, untilEventLines } from "@soksak/window-check/event-log.mjs";
-import { APPS, MAIN_PAGE_APPS, keepCommonSettings, open } from "@soksak/window-check/app.mjs";
+import { APPS, mainPageApps, keepCommonSettings, open } from "@soksak/window-check/app.mjs";
 import { pasteboardText, writePasteboard } from "@soksak/window-check/pasteboard.mjs";
 import { fresh, reading } from "./fixture.mjs";
 import { documentPoint, fieldPoint, inputProbeTab } from "./input-probe.mjs";
@@ -136,9 +136,9 @@ function assertDeliveredKey(events, key, label, { downResponder } = {}) {
 
 // A key pressed while the picker loads waits for the picker and never reaches the view behind it
 // (docs/spec/native-modals.md#keyboard). The diagnostic hold of the modal document keeps the picker loading, so the check runs on
-// the applications that create modal web views (MAIN_PAGE_APPS); e2e/modal-escape-keys.test.mjs presses a key as the picker
+// the applications that create modal web views (mainPageApps); e2e/modal-escape-keys.test.mjs presses a key as the picker
 // opens on every application.
-for (const app of MAIN_PAGE_APPS) {
+for (const app of await mainPageApps()) {
   test(`${app.name}: an Escape pressed while the page picker loads dismisses the picker once`, { timeout: 60000 }, async (t) => {
     const s = await openProbe(t, app);
     const { surface } = await focusedDocument(s);

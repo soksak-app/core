@@ -39,7 +39,7 @@ export function releasePlatform({ platform = runPlatform(), arch = process.arch 
 
 /**
  * The applications whose window holds a main page on the platform: the window checks of the main page and of a modal web view run on
- * these (MAIN_PAGE_APPS of app.mjs).
+ * these (mainPageApps of app.mjs).
  */
 export async function mainPageApplications({ platform = runPlatform() } = {}) {
   return (await implementation("mainPageApplications", platform))();

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 
-import { APPS, holdCovered, MAIN_PAGE_APPS, open } from "@soksak/window-check/app.mjs";
+import { APPS, holdCovered, mainPageApps, open } from "@soksak/window-check/app.mjs";
 import { fresh as prepare, holdDialogs } from "./fixture.mjs";
 import { channelOtherSeqs, expectedTimeline, PAGE_ROWS } from "./debug-timeline-files.mjs";
 
@@ -47,8 +47,8 @@ async function background(s, enabled) {
 }
 
 // These cases read the modal document (core.modal document), hold its first answer (diagnostics.modal.hold) or dispatch events
-// to its elements, so they run on the applications that create modal web views (MAIN_PAGE_APPS).
-for (const app of MAIN_PAGE_APPS) {
+// to its elements, so they run on the applications that create modal web views (mainPageApps).
+for (const app of await mainPageApps()) {
 
   test(`${app.name}: add and split menus are transparent and have no backdrop`, { timeout: 30000 }, async (t) => {
     const s = await open(t, app);
