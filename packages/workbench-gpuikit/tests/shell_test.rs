@@ -2380,7 +2380,7 @@ fn the_shell_runs_the_command_requests_of_the_host_and_answers_after_the_next_fr
         cx,
         run(
             7,
-            json!({"name": "core.home.import", "params": {}, "caller": core}),
+            json!({"name": "core.window.new", "params": {}, "caller": core}),
         ),
     );
     redraw(cx);
@@ -2389,7 +2389,7 @@ fn the_shell_runs_the_command_requests_of_the_host_and_answers_after_the_next_fr
         [refused(
             7,
             FAILED,
-            "core.home.import: the gpuikit workbench runs no handler of this command"
+            "core.window.new: the gpuikit workbench runs no handler of this command"
         )]
     );
     let change = json!({"name": "core.settings.change", "params": {"key": "left", "value": true}, "caller": core});
