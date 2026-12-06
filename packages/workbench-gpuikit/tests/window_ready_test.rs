@@ -4,6 +4,9 @@
 //! ([host statuses](../../../docs/spec/exposure.md#host-entries)), and the event `window-responder` is read as
 //! [keyboard focus](../../../docs/spec/exposure.md#keyboard-focus) states it.
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -80,6 +83,10 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
     let record: Record = Arc::default();
     let into = record.clone();
     let calls: Calls = Arc::new(move |name, argument| {
+        // The role status that the shell reads when the window opens is that of a host without roles.
+        if roles::is_read(name, &argument) {
+            return Ok(roles::status());
+        }
         into.lock()
             .expect("the record of the calls")
             .push((name.to_string(), argument.clone()));

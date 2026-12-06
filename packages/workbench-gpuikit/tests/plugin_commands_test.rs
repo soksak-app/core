@@ -2,6 +2,9 @@
 //! `pluginsRun` with their record in `core.plugins`, `core.plugins.update-all`, `core.plugins.replace`, `core.plugins.registry`,
 //! `core.plugins.browse` and `core.plugins.show-updates`.
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     collections::HashMap,
     rc::Rc,
@@ -67,6 +70,7 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         "sidecarsOutdated" => Ok(json!([])),
         "pluginsRun" => Ok(json!({"plugin": argument["plugin"]})),
         "pluginsUseRegistry" => Ok(json!({"index": argument["index"]})),
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         _ => Ok(Value::Null),
     }
 }

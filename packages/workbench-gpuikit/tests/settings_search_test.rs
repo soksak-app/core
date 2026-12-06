@@ -3,6 +3,9 @@
 //! settings of the core pages and of the plugin pages, the installed plugins and the count of the catalog plugins that match it, and
 //! `core.settings-tab.filter` keeps one of the five filters.
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -203,10 +206,11 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, Rc<Binder>, &mut VisualTest
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let failures = Arc::new(Mutex::new(Vec::<String>::new()));
-    let calls: Calls = Arc::new(move |name, _| match name {
+    let calls: Calls = Arc::new(move |name, argument| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
         "pluginsState" => Ok(plugins_state()),
         "sidecarsOutdated" => Ok(json!([])),
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         _ => {
             failures
                 .lock()

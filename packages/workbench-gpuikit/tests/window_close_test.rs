@@ -4,6 +4,9 @@
 //! `windowCloseKept` when a tab was kept ([process lifecycle](../../../docs/spec/hosts.md#process-lifecycle)). `core.window.close`
 //! reports the step that the close waits for.
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -81,6 +84,10 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
     let record: Record = Arc::default();
     let into = record.clone();
     let calls: Calls = Arc::new(move |name, argument| {
+        // The role status that the shell reads when the window opens is that of a host without roles.
+        if roles::is_read(name, &argument) {
+            return Ok(roles::status());
+        }
         into.lock()
             .expect("the record of the calls")
             .push((name.to_string(), argument.clone()));

@@ -4,6 +4,9 @@
 //! stores a patch of settings in one write, and the page Sidebar sets shows each set with its usage, its editor and the
 //! confirmation of its removal.
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -273,6 +276,7 @@ fn open(
                 );
             }
             "sidecarsOutdated" => return Ok(json!([])),
+            _ if roles::is_read(name, &argument) => return Ok(roles::status()),
             _ => {}
         }
         if name == "workspace" && argument["kind"] == "settings" {
