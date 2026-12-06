@@ -46,6 +46,11 @@ static atomic_bool sendInNextWait;
 
 void sp_stall_mark_capture_work(void) { atomic_store(&captureWork, true); }
 
+// The hook of the checks that hears each wait and wake of the main context (sp_stall_set_poll_hook_for_test).
+static void (*_Atomic pollHook)(bool wake, int timeout);
+
+void sp_stall_set_poll_hook_for_test(void (*hook)(bool wake, int timeout)) { atomic_store(&pollHook, hook); }
+
 // Stores the turn that ends in a wait as `native.main.turn`, from its wake to its wait, while the class frame stores its trace events
 // (docs/spec/logging.md#entrances). A turn runs at each frame of a drawing window, so the record is a trace event, which only a check
 // that reads it stores. capture says that the turn ran work of the recording of a check.
@@ -63,6 +68,9 @@ static void beforePoll(gint timeout) {
     atomic_store(&lastAnswer, now);
     atomic_fetch_add(&polls, 1);
     if (timeout == 0) return;
+    // The hook hears the wait before the watch reads it, so a send of the watch into the wait follows the wait that the hook heard.
+    void (*hook)(bool, int) = atomic_load(&pollHook);
+    if (hook) hook(false, timeout);
     atomic_store(&contextWaits, true);
     bool capture = atomic_exchange(&captureWork, false);
     storeTurn(now, capture);
@@ -78,6 +86,9 @@ static void afterPoll(gint timeout) {
     atomic_store(&contextWaits, false);
     pthread_cond_broadcast(&contextWoke);
     pthread_mutex_unlock(&waitLock);
+    // The hook hears the wake after the watch read it, so every send of the watch into the wait precedes the wake that it heard.
+    void (*hook)(bool, int) = atomic_load(&pollHook);
+    if (hook) hook(true, timeout);
 }
 
 static pthread_once_t observeOnce = PTHREAD_ONCE_INIT;

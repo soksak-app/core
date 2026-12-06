@@ -7,7 +7,9 @@
 #include "document_view.h"
 #include "image_region_linux.h"
 #include "main_thread_linux.h"
+#include "event_ring.h"
 #include "stall_sample.h"
+#include "stall_watch.h"
 #include "view_presentation_fault.h"
 #include "window_keyboard.h"
 
@@ -864,3 +866,69 @@ uint64_t sp_host_test_sampler_failure_count(void) { return atomic_load(&samplerF
 int sp_host_test_sampler_failure_last(void) { return atomic_load(&samplerLastFailure); }
 uintptr_t sp_host_test_sampler_stack_low(void) { return samplerLow; }
 uintptr_t sp_host_test_sampler_stack_high(void) { return samplerHigh; }
+
+// The recorder of the main run loop (host_test_api.h). The poll hook of the stall watch calls recorderHeard on the main thread
+// alone, so each entry has one writer: it reserves its index, writes its fields and then marks the entry written.
+typedef struct {
+    uint64_t at;
+    int32_t activity;
+    int32_t hasTimer;
+    int64_t timerIn;
+    uint64_t sentInWait;
+    uint64_t answered;
+    atomic_bool written;
+} RecorderEntry;
+
+static RecorderEntry recorderEntries[SP_HOST_TEST_RECORDER_CAPACITY];
+static _Atomic uint64_t recorderCount;
+static _Atomic uint64_t recorderDropped;
+
+static void recorderHeard(bool wake, int timeout) {
+    uint64_t now = sp_mono_ns();
+    uint64_t sent, sentInWait, answered;
+    sp_stall_counts(&sent, &sentInWait, &answered);
+    uint64_t index = atomic_fetch_add(&recorderCount, 1);
+    if (index >= SP_HOST_TEST_RECORDER_CAPACITY) {
+        atomic_fetch_add(&recorderDropped, 1);
+        return;
+    }
+    RecorderEntry *entry = &recorderEntries[index];
+    entry->at = now;
+    entry->activity = wake ? SP_HOST_TEST_RUN_LOOP_AFTER_WAITING : SP_HOST_TEST_RUN_LOOP_BEFORE_WAITING;
+    entry->hasTimer = !wake && timeout > 0;
+    entry->timerIn = entry->hasTimer ? (int64_t)timeout * 1000000 : 0;
+    entry->sentInWait = sentInWait;
+    entry->answered = answered;
+    atomic_store_explicit(&entry->written, true, memory_order_release);
+}
+
+void sp_host_test_recorder_start(void) {
+    sp_stall_set_poll_hook_for_test(NULL);
+    for (uint64_t index = 0; index < SP_HOST_TEST_RECORDER_CAPACITY; index++) atomic_store(&recorderEntries[index].written, false);
+    atomic_store(&recorderCount, 0);
+    atomic_store(&recorderDropped, 0);
+    sp_stall_set_poll_hook_for_test(recorderHeard);
+}
+
+uint64_t sp_host_test_recorder_stop(void) {
+    sp_stall_set_poll_hook_for_test(NULL);
+    uint64_t count = atomic_load(&recorderCount);
+    return count < SP_HOST_TEST_RECORDER_CAPACITY ? count : SP_HOST_TEST_RECORDER_CAPACITY;
+}
+
+uint64_t sp_host_test_recorder_dropped(void) { return atomic_load(&recorderDropped); }
+
+int sp_host_test_recorder_entry_at(uint64_t index, uint64_t *at, int32_t *activity, int32_t *default_mode, int32_t *has_timer,
+    int64_t *timer_in, uint64_t *sent_in_wait, uint64_t *answered) {
+    if (index >= SP_HOST_TEST_RECORDER_CAPACITY) return 0;
+    RecorderEntry *entry = &recorderEntries[index];
+    if (!atomic_load_explicit(&entry->written, memory_order_acquire)) return 0;
+    *at = entry->at;
+    *activity = entry->activity;
+    *default_mode = 1;
+    *has_timer = entry->hasTimer;
+    *timer_in = entry->timerIn;
+    *sent_in_wait = entry->sentInWait;
+    *answered = entry->answered;
+    return 1;
+}

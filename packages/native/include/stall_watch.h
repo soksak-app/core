@@ -47,3 +47,10 @@ void sp_stall_set_blocked_hook_for_test(void (*blocked)(void));
 // calls it after it read that the run loop does not wait and before it sends, so a check lets the run loop start its wait at that
 // point. NULL removes it. Only the macOS library has it, because the heartbeat of Linux sends nothing.
 void sp_stall_set_send_hook_for_test(void (*send)(void));
+
+// The hook of the checks that hears each wait of the main run loop and its wake on the thread of the run loop: the watch calls it
+// with wake false and the timeout of the poll before it reads the wait, and with wake true after it read the wake, so a send of
+// the watch into a wait lies between the two calls. NULL removes it. Only the Linux library has it, where the run loop is the
+// default GLib main context and the timeout is that of its poll in milliseconds, -1 without a timeout; the recorder of the macOS
+// tests observes the run loop itself.
+void sp_stall_set_poll_hook_for_test(void (*hook)(bool wake, int timeout));

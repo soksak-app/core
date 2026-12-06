@@ -158,3 +158,23 @@ uint64_t sp_host_test_sampler_failure_count(void);
 int sp_host_test_sampler_failure_last(void);
 uintptr_t sp_host_test_sampler_stack_low(void);
 uintptr_t sp_host_test_sampler_stack_high(void);
+
+// The recorder of the main run loop, which the stall check of the Go framework adapters reads (tests/platform/stallcheck), as the
+// recorder of the macOS test library records the observer of the main run loop. On Linux the main run loop is the default GLib
+// main context: the recorder installs the poll hook of the stall watch (sp_stall_set_poll_hook_for_test), so it keeps each wait
+// (SP_HOST_TEST_RUN_LOOP_BEFORE_WAITING) and each wake (SP_HOST_TEST_RUN_LOOP_AFTER_WAITING) that the watch observes, with the time
+// on the clock of sp_mono_ns, the counts of the watch (sp_stall_counts) and, for a wait with a timeout, the timeout of its poll as
+// the time until its next timer. The context has one mode, so every entry is in the default mode. The recorder keeps up to
+// SP_HOST_TEST_RECORDER_CAPACITY entries and counts the activities beyond them as dropped. sp_host_test_recorder_start clears the
+// entries and starts keeping them; sp_host_test_recorder_stop stops and returns the number of entries that it kept;
+// sp_host_test_recorder_entry_at returns 0 for an index at or past that number or for an entry whose writer has not finished.
+enum {
+    SP_HOST_TEST_RECORDER_CAPACITY = 4096,
+    SP_HOST_TEST_RUN_LOOP_BEFORE_WAITING = 1,
+    SP_HOST_TEST_RUN_LOOP_AFTER_WAITING = 2,
+};
+void sp_host_test_recorder_start(void);
+uint64_t sp_host_test_recorder_stop(void);
+uint64_t sp_host_test_recorder_dropped(void);
+int sp_host_test_recorder_entry_at(uint64_t index, uint64_t *at, int32_t *activity, int32_t *default_mode, int32_t *has_timer,
+    int64_t *timer_in, uint64_t *sent_in_wait, uint64_t *answered);
