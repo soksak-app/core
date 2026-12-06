@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 	"unsafe"
@@ -28,25 +29,31 @@ const windowLimit = time.Minute
 
 // TestMain runs the tests inside a running Wails application, whose windows the layer of Linux observes through the native library,
 // as Run of the adapter runs it: with the run loop and the worker query of the main-thread protocol that the layer registered. A run
-// that only lists the tests runs no application.
+// that only lists the tests runs no application. The application does not quit when the last window of a test closes, because
+// Wails ends the process at the quit, which ends the tests that follow. Run of Wails does not return on Linux: after the quit, Wails
+// shuts its services down and ends the process with the status of its main loop, so PostShutdown, which Wails calls just before
+// that end, ends the process with the status of the tests.
 func TestMain(m *testing.M) {
 	flag.Parse()
 	if flag.Lookup("test.list").Value.String() != "" {
 		os.Exit(m.Run())
 	}
-	app := application.New(application.Options{Name: "soksak-linux-layer-test", Linux: adapterplatform.LinuxOptions()})
-	code := 1
+	linux := adapterplatform.LinuxOptions()
+	linux.DisableQuitOnLastWindowClosed = true
+	var code atomic.Int32
+	code.Store(1)
+	app := application.New(application.Options{
+		Name: "soksak-linux-layer-test", Linux: linux, PostShutdown: func() { os.Exit(int(code.Load())) },
+	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		go func() {
-			code = m.Run()
+			code.Store(int32(m.Run()))
 			app.Quit()
 		}()
 	})
-	if err := app.Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "the application of the tests failed:", err)
-		os.Exit(1)
-	}
-	os.Exit(code)
+	err := app.Run()
+	fmt.Fprintln(os.Stderr, "the application of the tests returned from its run:", err)
+	os.Exit(1)
 }
 
 // openWindow opens a window of the running application that shows a page, and closes it when the test ends.
