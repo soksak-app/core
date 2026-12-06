@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { connect } from '@soksak/client';
+import { connectThroughSok } from '@soksak/client';
 import { untilFolderState } from '@soksak/window-check/folder-wait.mjs';
 import { applicationArtifact, applicationExecutables, crashReports, listProcesses, quitApplication as requestQuit, runNativeTests,
   verifyApplicationArtifact, waitForLockRelease } from './platform/platform.js';
@@ -157,7 +157,7 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
     // last one by the key, and the run, the parent of each process, checks that it exits with status 0.
     ...APPS.map((app, index) => ({
       name: `quit ${app}`, phase: 'cleanup', kind: 'quit', by: index === APPS.length - 1 ? 'key' : 'menu', app, configDir: configDir(configRoot, app),
-      platform,
+      sok: executables.get(app).sok, platform,
     })),
     // A persistent service exits when its folder is removed, or by SIGTERM (docs/spec/persistent-services.md), and a quit keeps the services,
     // so the run ends them before its audit of the processes.
@@ -260,7 +260,7 @@ async function startApplication(item, children) {
  * interrupt of the terminal signals the whole foreground group, the applications with it, and each quits by itself. Its exit status
  * is then the result of the quit, as for a quit that it received, and the step waits for no replacement.
  */
-export async function quitApplication(item, children, since, write, connectClient = connect, lockRelease = waitForLockRelease,
+export async function quitApplication(item, children, since, write, connectClient = connectThroughSok, lockRelease = waitForLockRelease,
   limitMs = QUIT_LIMIT_MS, processes = listProcesses, interrupted = undefined) {
   if (typeof limitMs !== 'number' || !Number.isFinite(limitMs) || limitMs <= 0) throw new Error(`quitApplication needs a limit of more than 0 ms, not ${limitMs}`);
   const child = children.get(item.app);
@@ -371,7 +371,7 @@ async function quitNormally(item, ending, since, write, connectClient, lockRelea
   try {
     action = await Promise.race([
       (async () => {
-        const connected = await connectClient({ configDir: item.configDir });
+        const connected = await connectClient({ configDir: item.configDir, sok: item.sok });
         if (expired) {
           // Connection establishment is not cancellable. A late connection
           // belongs to the expired step and must never dispatch a new Quit.
@@ -489,7 +489,7 @@ async function runNative(item, interrupted) {
  * `lockRelease` and `processes` are the lock release wait and the process list of the platform; a test passes its own readers.
  * `quitLimitMs` is the limit of each quit step (QUIT_LIMIT_MS by default); a test passes a shorter limit.
  */
-export async function runPlan(steps, { write, children = new Map(), interrupted, outcome = () => {}, connectClient = connect,
+export async function runPlan(steps, { write, children = new Map(), interrupted, outcome = () => {}, connectClient = connectThroughSok,
   lockRelease = waitForLockRelease, processes = listProcesses, quitLimitMs = QUIT_LIMIT_MS, serviceLimitMs = SERVICE_END_LIMIT_MS, serviceFolderLimitMs = SERVICE_FOLDER_LIMIT_MS }) {
   const failures = [];
   const since = Date.now();

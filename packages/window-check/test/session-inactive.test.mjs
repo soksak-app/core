@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,7 +7,9 @@ import { join } from "node:path";
 import test from "node:test";
 import { playApplication } from "../fixtures/endpoint-player.mjs";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "soksak-session-inactive-")));
+// The sok of a session dials the socket of the case player, whose path lies in this folder; a Unix socket path holds at most
+// 104 bytes, so the folder has a short name.
+const root = realpathSync(mkdtempSync(join(tmpdir(), "wi-")));
 process.env.TMPDIR = root;
 delete process.env.SOKSAK_APP;
 delete process.env.SOKSAK_RUN_ID;
@@ -23,7 +26,7 @@ const observed = () => ({ active: false, activationObservation: { registered: tr
  */
 async function setup(t, caseName, application, values) {
   const player = await playApplication(t, caseName, application, values === undefined ? {} : { values });
-  return { player, app: { name: application, binary: process.execPath, configDir: player.configDir } };
+  return { player, app: { name: application, binary: process.execPath, sok: builtSok(), configDir: player.configDir } };
 }
 const idle = (t, application) => setup(t, "window-check-open-idle", application);
 const observing = (t, values, application = "mygo") => setup(t, "window-check-inactive-observation", application, values);

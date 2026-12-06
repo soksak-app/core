@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { flockWait, pageProcesses, pageRecord, plannedLength, sampleProcess, sampleStall, samplerState } from "../../../../stall-sample.mjs";
 
 const { Session, whilePending } = await import("../../../../app.mjs");
@@ -227,7 +228,7 @@ test("a session request of a drag names the planned length of the drag in its st
   const host = spawn(process.execPath, [stallHost, configDir], { stdio: ["ignore", "pipe", "inherit"] });
   t.after(() => host.kill("SIGKILL"));
   await once(host.stdout, "data");
-  const client = await connect({ configDir });
+  const client = await connectThroughSok({ configDir, sok: builtSok() });
   t.after(() => client.close());
   // The stall delay is a declared option of the session, so the stall line is reported without waiting for STALL_AFTER.
   const s = new Session({ name: "mygo", configDir }, client, { stallAfter: 0 });

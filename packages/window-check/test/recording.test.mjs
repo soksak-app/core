@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 
 import { drag, finishSession, Session } from "../app.mjs";
@@ -45,7 +46,7 @@ function written(directory, name, { gap = 1000 / 120, stills = 4096, window = 7,
 async function play(t, name, values = {}) {
   const server = await startCasePlayer(name, { values });
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { server, client };
 }

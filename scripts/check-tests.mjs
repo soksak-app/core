@@ -21587,6 +21587,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1928",
+    implementation: [
+      { file: "packages/client/client.js", symbol: "export async function connectThroughSok({ configDir, sok }) {" },
+      { file: "packages/window-check/app.mjs", symbol: "export function sokOf(app) {" },
+    ],
+    tests: [
+      { file: "packages/client/test/client-through-sok.test.mjs", id: "requests through sok are matched to their replies by id when answered out of order" },
+      { file: "packages/client/test/client-through-sok.test.mjs", id: "a watch through sok resolves from a status.changed notification and unwatches" },
+      { file: "packages/window-check/test/session-relaunch.test.mjs", id: "a relaunch waits until every window of the new process reports a ready page" },
+    ],
+    expected: "Every request of a window check goes through one sok session of the sok of the bundle of the application.",
+    levels: ["unit", "application"],
+  },
+  {
     id: "F1911",
     implementation: [
       { file: "packages/host/go/src/view_lifecycle.go", symbol: "func viewEndLevel(caller string) Level {" },

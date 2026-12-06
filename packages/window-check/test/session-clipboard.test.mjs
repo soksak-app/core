@@ -2,6 +2,7 @@
 // reach the pasteboard of the system: the fault point of the pasteboard operations fails each read before it runs, and the tests that
 // read or write the pasteboard of macOS are in test/platform/darwin/system/session-clipboard.test.mjs.
 import assert from "node:assert/strict";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { once } from "node:events";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -39,7 +40,7 @@ function context(name) {
 /** The application `application` whose endpoint names `endpointApplication` and the player of its endpoint. */
 async function setup(t, application, endpointApplication = application) {
   const player = await playApplication(t, "window-check-open-idle", endpointApplication);
-  return { player, app: { name: application, binary: process.execPath, configDir: player.configDir } };
+  return { player, app: { name: application, binary: process.execPath, sok: builtSok(), configDir: player.configDir } };
 }
 
 /** Resolves when the connection of the session to the player has ended: a session that opened and was rejected closed it. */

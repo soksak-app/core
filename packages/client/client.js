@@ -1,4 +1,6 @@
-// Local endpoint client: reads endpoint.json, connects, and handles JSON-RPC requests and notifications.
+// Local endpoint client: reads endpoint.json, connects, and handles JSON-RPC requests and notifications. connect opens the socket
+// of the endpoint itself; connectThroughSok sends every message through one `sok session` process (docs/spec/cli.md#session).
+import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { connect as connectSocket } from "node:net";
 import { join } from "node:path";
@@ -67,11 +69,134 @@ export async function connect({ configDir }) {
     });
     s.once("error", (error) => reject(new Error(`cannot connect to ${endpoint.address}: ${error.message}`)));
   });
-  return new Client(socket, endpoint);
+  return new Client(socketChannel(socket), endpoint);
+}
+
+/**
+ * Connects to the endpoint of the configuration directory through the command line `sok` at the path sok: one `sok session`
+ * process holds the connection, and the client writes each request as one line of its standard input and reads each answer and
+ * notification as one line of its standard output (docs/spec/cli.md#session). The client has the methods of a client of connect;
+ * `stopped` resolves when the process of sok has ended.
+ */
+export async function connectThroughSok({ configDir, sok }) {
+  if (!configDir) throw new Error("configDir is required");
+  const endpoint = await readEndpoint(configDir);
+  if (!sok) throw new Error("sok is required");
+  const child = spawn(sok, ["session", "--config-dir", configDir], { stdio: ["pipe", "pipe", "pipe"] });
+  await new Promise((resolve, reject) => {
+    child.once("spawn", resolve);
+    child.once("error", (error) => reject(new Error(`cannot start ${sok}: ${error.message}`)));
+  });
+  const channel = sokChannel(child);
+  // The first line of the session tells that its connection is open, and names the process that it reached.
+  const connected = await channel.connected;
+  if (connected.pid !== endpoint.pid) {
+    channel.destroy();
+    await channel.stopped;
+    throw new Error(`sok session connected to process ${connected.pid}, not to process ${endpoint.pid} of ${join(configDir, "endpoint.json")}`);
+  }
+  return new Client(channel, endpoint);
+}
+
+// The channel of a client on the socket of the endpoint: one frame per message.
+function socketChannel(socket) {
+  const reader = new FrameReader();
+  return {
+    stopped: null,
+    send: (message) => socket.write(encodeFrame(message)),
+    destroy: () => socket.destroy(),
+    start(receive, fail) {
+      socket.on("data", (chunk) => {
+        try {
+          for (const message of reader.push(chunk)) receive(message);
+        } catch (error) {
+          fail(new Error(`invalid frame from endpoint: ${error.message}`));
+        }
+      });
+      socket.on("error", (error) => fail(new Error(`endpoint connection failed: ${error.message}`)));
+      socket.on("close", () => fail(new Error("endpoint connection closed")));
+    },
+  };
+}
+
+// The channel of a client through a `sok session` process: one line per message. The first line is the notification
+// session.connected, which resolves `connected`; a line that arrives before the client starts the channel waits for it. The end of
+// its standard input closes the connection, and the end of the process is the end of the connection, with the error that sok
+// wrote to its standard error.
+function sokChannel(child) {
+  let stderr = "";
+  let pending = "";
+  let receive = null;
+  let fail = null;
+  const waiting = [];
+  let ended = null;
+  let connect;
+  const connected = new Promise((resolve, reject) => (connect = { resolve, reject }));
+  const stopped = new Promise((resolve) => child.once("close", () => resolve()));
+  const deliver = (message) => {
+    if (connect !== null) {
+      const first = connect;
+      connect = null;
+      if (message?.method === "session.connected" && Number.isInteger(message.params?.pid)) first.resolve(message.params);
+      else first.reject(new Error(`sok session wrote ${JSON.stringify(message)} before session.connected`));
+      return;
+    }
+    if (receive) receive(message);
+    else waiting.push(message);
+  };
+  const end = (error) => {
+    if (connect !== null) {
+      connect.reject(error);
+      connect = null;
+    }
+    if (fail) fail(error);
+    // default: before start, the first end is kept for the client and a later end of the same process adds nothing.
+    else ended ??= error;
+  };
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => {
+    pending += chunk;
+    for (let at = pending.indexOf("\n"); at >= 0; at = pending.indexOf("\n")) {
+      const line = pending.slice(0, at);
+      pending = pending.slice(at + 1);
+      if (line === "") continue;
+      let message;
+      try {
+        message = JSON.parse(line);
+      } catch (error) {
+        end(new Error(`invalid line from sok session: ${error.message}`));
+        return;
+      }
+      deliver(message);
+    }
+  });
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (chunk) => (stderr += chunk));
+  // A write after the end of the process fails with EPIPE; the end of the process reports the reason.
+  child.stdin.on("error", () => {});
+  child.on("error", (error) => end(new Error(`sok session failed: ${error.message}`)));
+  child.once("close", (code, signal) => {
+    const reason = stderr.trim().split("\n")[0]?.replace(/^sok: /, "");
+    if (code === 0) end(new Error("endpoint connection closed"));
+    // default: a sok that wrote no reason ends with its signal, or with its status when no signal ended it.
+    else end(new Error(reason || `sok session ended with ${signal ?? `status ${code}`}`));
+  });
+  return {
+    connected,
+    stopped,
+    send: (message) => child.stdin.write(`${JSON.stringify(message)}\n`),
+    destroy: () => child.stdin.end(),
+    start(onMessage, onFail) {
+      receive = onMessage;
+      fail = onFail;
+      for (const message of waiting.splice(0)) onMessage(message);
+      if (ended) onFail(ended);
+    },
+  };
 }
 
 class Client {
-  #socket;
+  #channel;
   #nextId = 1;
   #pending = new Map();
   #listeners = new Map();
@@ -82,20 +207,11 @@ class Client {
   #ended;
   #end;
 
-  constructor(socket, endpoint) {
+  constructor(channel, endpoint) {
     this.endpoint = endpoint;
     this.#ended = new Promise((resolve) => (this.#end = resolve));
-    this.#socket = socket;
-    const reader = new FrameReader();
-    socket.on("data", (chunk) => {
-      try {
-        for (const message of reader.push(chunk)) this.#receive(message);
-      } catch (error) {
-        this.#fail(new Error(`invalid frame from endpoint: ${error.message}`));
-      }
-    });
-    socket.on("error", (error) => this.#fail(new Error(`endpoint connection failed: ${error.message}`)));
-    socket.on("close", () => this.#fail(new Error("endpoint connection closed")));
+    this.#channel = channel;
+    channel.start((message) => this.#receive(message), (error) => this.#fail(error));
   }
 
   /** Sends a request and returns the result. An error response rejects with an EndpointError. */
@@ -106,7 +222,7 @@ class Client {
     if (params !== undefined) message.params = params;
     return new Promise((resolve, reject) => {
       this.#pending.set(id, { resolve, reject });
-      this.#socket.write(encodeFrame(message));
+      this.#channel.send(message);
     });
   }
 
@@ -201,6 +317,15 @@ class Client {
     return this.#ended;
   }
 
+  /**
+   * A promise that resolves when the connection has ended at its source: for a client of connectThroughSok, when the process of
+   * sok has ended after it closed the connection; for a client of connect, when the connection ended.
+   */
+  get stopped() {
+    // default: a socket channel has no process, so its connection has stopped when it ended.
+    return this.#channel.stopped ?? this.#ended.then(() => {});
+  }
+
   #closeListeners = new Set();
 
   #onClose(fn) {
@@ -293,7 +418,7 @@ class Client {
   #fail(error) {
     if (this.#closed) return;
     this.#closed = error;
-    this.#socket.destroy();
+    this.#channel.destroy();
     for (const { reject } of this.#pending.values()) reject(error);
     this.#pending.clear();
     for (const fn of [...this.#closeListeners]) fn(error);

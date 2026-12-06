@@ -2,6 +2,7 @@
 // macOS that has a name of its own and that the file releases when it ends, so they never read or write the general pasteboard of
 // the person. These tests read and write the pasteboard of the system, so they run only on macOS.
 import assert from "node:assert/strict";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { once } from "node:events";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -52,7 +53,7 @@ function context(name) {
 /** The application `application` whose endpoint names `endpointApplication` and the player of its endpoint. */
 async function setup(t, application, endpointApplication = application) {
   const player = await playApplication(t, "window-check-open-idle", endpointApplication);
-  return { player, app: { name: application, binary: process.execPath, configDir: player.configDir } };
+  return { player, app: { name: application, binary: process.execPath, sok: builtSok(), configDir: player.configDir } };
 }
 
 /** Resolves when the connection of the session to the player has ended: a session that opened and was rejected closed it. */

@@ -7,9 +7,9 @@ import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { appendFileSync, closeSync, existsSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { loadavg, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { connect, EndpointError } from "@soksak/client";
+import { connectThroughSok, EndpointError } from "@soksak/client";
 import { STALL_AFTER, announceStall, pageProcesses, plannedLength, sampleStall, stallDeadline } from "./stall-sample.mjs";
 import { untilEndpoint } from "./endpoint-wait.mjs";
 import { joinedFailure } from "./failure.mjs";
@@ -59,12 +59,23 @@ export function requiresAll(env) {
   return APP_NAMES.every((name) => names.includes(name));
 }
 
-/** The applications to check: the executable and the configuration folder. */
+/**
+ * The command line sok through which a session sends the requests of a check to the application: the member sok of the
+ * application, else the sok beside its executable, which is the sok of its bundle.
+ */
+export function sokOf(app) {
+  return app.sok ?? join(dirname(app.binary), "sok");
+}
+
+/** The applications to check: the executable, the command line sok of its bundle and the configuration folder. */
 export const APPS = Object.fromEntries(requiredApps(process.env).map((name) => [name, {
   name,
   // The executable is read when it is used. Without a declaration, the check that tests that application fails and
   // names the variable.
   get binary() { return declared(name); },
+  // Every request of a check goes through the command line sok of the bundle of the executable (docs/spec/cli.md#session), the
+  // sok whose methods and core version match the application.
+  get sok() { return join(dirname(declared(name)), "sok"); },
   // default: without an explicit configuration directory or isolated root from the launch, window checks use a
   // disposable temporary endpoint directory.
   configDir: process.env.SOKSAK_CONFIG_DIR ?? join(process.env.SOKSAK_CONFIG_ROOT ?? tmpdir(), `soksak-check-${name}`),
@@ -309,7 +320,7 @@ export async function open(t, app, { clipboard = false, inactive = false, pasteb
   const releaseSlot = await acquireWindowCheckSlot(app.name);
   let client;
   try {
-    client = await connect({ configDir: app.configDir });
+    client = await connectThroughSok({ configDir: app.configDir, sok: sokOf(app) });
   } catch (error) {
     releaseSlot();
     throw new Error(
@@ -327,8 +338,13 @@ export async function open(t, app, { clipboard = false, inactive = false, pasteb
   // immediately; the after hook observes that completed cleanup without releasing twice.
   let finished;
   const pendingDisposal = [];
-  const finish = () => finished ??= finishSessionAudit(t, session, () => {
-    try { session.client.close(); } finally { releaseSlot(); }
+  // The close ends the sok session of the client, and the slot is released after its process ended, so no sok of this check
+  // runs into the next one.
+  const finish = () => finished ??= finishSessionAudit(t, session, async () => {
+    try {
+      session.client.close();
+      await session.client.stopped;
+    } finally { releaseSlot(); }
   }, pendingDisposal);
   afterSession(t, finish, preserve => disposeSessionRecordings(t, pendingDisposal, preserve));
   try {
@@ -535,7 +551,7 @@ async function finishSessionAudit(t, session, close, pendingDisposal) {
     // The end mark is a request that may start a stall sample, and a sample stores its dump through the connection, so
     // every sample ends before the connection is closed.
     await settleStallSamples(t, session);
-    close();
+    await close();
   }
   if (failures.length === 1) throw failures[0];
   if (failures.length) throw joinedFailure(`${failures.length} cleanup steps failed`, failures);
@@ -693,7 +709,8 @@ export class Session {
     }
     const { endpoint } = outcome;
     this.client.close();
-    this.client = await connect({ configDir: this.app.configDir });
+    await this.client.stopped;
+    this.client = await connectThroughSok({ configDir: this.app.configDir, sok: sokOf(this.app) });
     if (this.client.endpoint.pid !== endpoint.pid) {
       throw new Error(`${this.app.name}: the relaunch connected to process ${this.client.endpoint.pid}, not ${endpoint.pid}`);
     }

@@ -9,6 +9,7 @@ import test from "node:test";
 import { startCasePlayer } from "@soksak/client/testing";
 
 import { runNormalShutdown, runSokProcessWait } from "../normal-shutdown-runner.mjs";
+import { builtSok } from "@soksak/client/testing/sok-build";
 
 // The bundled sok executable of the tests is a real program in the folder of the host binary: the fixture program of the CLI, which
 // answers once the process of the PID is gone, and the fixture program that writes its arguments as text, which answers no JSON.
@@ -46,7 +47,9 @@ async function startApp(t, name, { onQuit, removeEndpoint = true } = {}) {
     if (removeEndpoint) rmSync(join(server.configDir, "endpoint.json"));
     onQuit?.({ log, configDir: server.configDir });
   });
-  return { server, log, app: { name: "wailsv3", configDir: server.configDir, binary: sok.binary } };
+  // The requests of the check go through the built sok (docs/spec/cli.md#session); the bundled sok of the host folder answers the
+  // waits for the end of a service.
+  return { server, log, app: { name: "wailsv3", configDir: server.configDir, binary: sok.binary, sok: builtSok() } };
 }
 
 /** Writes the endpoint file of a persistent service of the raster probe in its folder of the configuration folder. */

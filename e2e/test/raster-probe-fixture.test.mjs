@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 import { validateManifest, validateSidecar } from "@soksak/plugin-api";
 import { Session } from "@soksak/window-check/app.mjs";
@@ -335,7 +336,7 @@ async function play(t, name) {
   const configDir = mkdtempSync(join(tmpdir(), "soksak-raster-probe-"));
   t.after(() => rmSync(configDir, { recursive: true, force: true }));
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { s: new Session({ name: "fixture", configDir }, client), server };
 }
