@@ -401,7 +401,9 @@ fn a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system() {
             |error| panic!("watch of the crash reports: {error}"),
         )
         .unwrap();
-        watcher.watch(&[reports.clone()], false).unwrap();
+        watcher
+            .watch(std::slice::from_ref(&reports), false)
+            .unwrap();
         let mut child = std::process::Command::new(&executable)
             .args([
                 "--exact",
