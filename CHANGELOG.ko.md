@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-396: mygo가 작은 window에서 stage와 plane에 음수 크기를 주지 않고 자리 없는 plane에는 grid 크기를 지킨다.
+- F1798-349: 공유 case `stage-inset.json`이 stage inset을 밝히고 page, mygo, gpuikit이 돈다.
 - F1798-398: page, mygo, gpuikit에서 Shift+Tab이 Tab처럼 picker layer를 닫는다.
 - F1798-395: Enter와 Space가 gpuikit picker layer의 focus된 item을 고른다.
 - F1798-391: `core.settings-tab.scope`가 page, mygo, gpuikit에서 선택된 project 없는 project scope를 `no project is selected`로 거부한다.

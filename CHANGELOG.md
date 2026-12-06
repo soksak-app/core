@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-396: mygo gives the stage and the plane no negative size at a small window and keeps the grid size for a plane without room.
+- F1798-349: The shared case `stage-inset.json` states the stage inset, which the page, mygo and gpuikit run.
 - F1798-398: Shift+Tab closes a picker layer on the page, in mygo and in gpuikit, as Tab does.
 - F1798-395: Enter and Space pick the focused item of a gpuikit picker layer.
 - F1798-391: `core.settings-tab.scope` refuses the project scope without a selected project with `no project is selected` on the page, in mygo and in gpuikit.
