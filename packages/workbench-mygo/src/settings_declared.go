@@ -387,7 +387,8 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		return []settingsRow{{name: item.Label, description: item.Description, key: key, wide: true, sides: sides}}, err
 	case "Text":
 		if item.Kind == "secret" {
-			return []settingsRow{s.secretRow(b, item, plugin)}, nil
+			row, err := s.secretRow(b, item, plugin)
+			return []settingsRow{row}, err
 		}
 	case "Toggle":
 		// A Toggle that runs core.settings.debug is the debug switch, which shows the trace state rather than a stored setting
@@ -414,16 +415,10 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 		row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge}))
 	}
 	row.key, row.description = key, item.Description
-	// A dependent item is indented under its parent switch and takes no press while the parent is off; the parent of a plugin item is a
-	// key of the same plugin (docs/spec/settings.md#dependency-and-validation-rules).
 	if item.DependsOn != "" {
-		parent := item.DependsOn
-		if plugin != "" {
-			parent = plugin + "." + parent
-		}
-		on, ok := s.value(parent).(bool)
-		if !ok {
-			return nil, fmt.Errorf("the item %s depends on %s, which holds no switch value: %v", key, parent, s.value(parent))
+		on, err := s.parentOn(item, plugin, key)
+		if err != nil {
+			return nil, err
 		}
 		row.indent = true
 		if !on {
@@ -459,14 +454,27 @@ func (s *Shell) orderRows(b *settingsBuilder, key string) ([]settingsRow, error)
 	return rows, nil
 }
 
-// chipRow is the wide row of a Chip item: the label of the item over one chip per value with its label, and the ×
-// of a removable chip, which runs the item command with the value of the chip (docs/spec/settings.md#controls). A Chip with source takes
-// its values from the status of its source, and draws no chip while the source has no value (docs/spec/settings.md#declarations).
+// parentOn is the state of the switch that the dependent item of key depends on. A dependent item is indented under its parent switch
+// and takes no press while the parent is off; the parent of a plugin item is a key of the same plugin
+// (docs/spec/settings.md#dependency-and-validation-rules).
+func (s *Shell) parentOn(item DeclaredItem, plugin, key string) (bool, error) {
+	parent := item.DependsOn
+	if plugin != "" {
+		parent = plugin + "." + parent
+	}
+	on, ok := s.value(parent).(bool)
+	if !ok {
+		return false, fmt.Errorf("the item %s depends on %s, which holds no switch value: %v", key, parent, s.value(parent))
+	}
+	return on, nil
+}
+
 // secretRow draws a Text item of kind secret: the masked field, the stored state of its key when a read or a command has reached it, and the
 // buttons Set and Clear (docs/spec/settings.md#secret-settings). Enter in the field and Set run the set command with the typed text. On a
 // platform without a keychain, once a keychain call answered its refusal, the field and both buttons are disabled and the description
-// line shows the refusal in place of the declared description.
-func (s *Shell) secretRow(b *settingsBuilder, item DeclaredItem, plugin string) settingsRow {
+// line shows the refusal in place of the declared description. A dependent secret item is the sub row of its switch, and its field and
+// both buttons are disabled while the switch is off.
+func (s *Shell) secretRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
 	key := plugin + "." + item.Key
 	params := map[string]any{"plugin": plugin, "key": item.Key}
 	controls := []*SettingsControl{b.add(SettingsControl{Name: "core.settings-tab.secret", Key: text(key), Value: text(""), Label: item.Placeholder, kind: controlText, masked: true, Command: settingCommand("core.settings.secret.set", params), param: "value"})}
@@ -481,15 +489,29 @@ func (s *Shell) secretRow(b *settingsBuilder, item DeclaredItem, plugin string) 
 		b.add(SettingsControl{Name: "core.settings-tab.secret-set", Key: text(key), Label: "설정", kind: controlButton, Primary: true, small: true, draftValue: true, Command: settingCommand("core.settings.secret.set", params)}),
 		b.add(SettingsControl{Name: "core.settings-tab.secret-clear", Key: text(key), Label: "지우기", kind: controlButton, small: true, Command: settingCommand("core.settings.secret.clear", params)}))
 	row := settingsRow{name: item.Label, description: item.Description, key: key, controls: controls}
+	off := false
+	if item.DependsOn != "" {
+		on, err := s.parentOn(item, plugin, key)
+		if err != nil {
+			return settingsRow{}, err
+		}
+		row.indent, off = true, !on
+	}
 	if s.secretRefusal != "" {
-		row.description, row.disabled = s.secretRefusal, true
+		row.description = s.secretRefusal
+	}
+	if off || s.secretRefusal != "" {
+		row.disabled = true
 		for _, control := range controls {
 			control.Disabled = true
 		}
 	}
-	return row
+	return row, nil
 }
 
+// chipRow is the wide row of a Chip item: the label of the item over one chip per value with its label, and the ×
+// of a removable chip, which runs the item command with the value of the chip (docs/spec/settings.md#controls). A Chip with source takes
+// its values from the status of its source, and draws no chip while the source has no value (docs/spec/settings.md#declarations).
 func (s *Shell) chipRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
 	row := settingsRow{name: item.Label, description: item.Description, wide: true}
 	type chip struct {

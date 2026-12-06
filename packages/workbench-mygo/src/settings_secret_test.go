@@ -212,8 +212,13 @@ func TestASecretRowIsDisabledWithTheRefusalOfAPlatformWithoutAKeychain(t *testin
 	})
 	item := DeclaredItem{Component: "Text", Key: "token", Kind: "secret", Label: "토큰", Description: "API 토큰."}
 	row := func() settingsRow {
+		t.Helper()
 		b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
-		return s.secretRow(b, item, "tty")
+		row, err := s.secretRow(b, item, "tty")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return row
 	}
 	disabled := func(row settingsRow) []bool {
 		var states []bool
@@ -232,5 +237,41 @@ func TestASecretRowIsDisabledWithTheRefusalOfAPlatformWithoutAKeychain(t *testin
 	shown := row()
 	if !shown.disabled || shown.description != "not implemented on linux" || !slices.Equal(disabled(shown), []bool{true, true, true}) {
 		t.Fatalf("the row after the refusal is disabled %v with the description %q and the disabled controls %v", shown.disabled, shown.description, disabled(shown))
+	}
+}
+
+// A secret item with dependsOn follows the rule of every dependent item: it is the sub row under its switch, a key of the same plugin,
+// and its field and both buttons take no press while the switch is off (docs/spec/settings.md#dependency-and-validation-rules).
+func TestADependentSecretRowIsTheSubRowOfItsSwitchAndIsDisabledWhileTheSwitchIsOff(t *testing.T) {
+	s := secretShell(t, map[string]string{})
+	item := DeclaredItem{Component: "Text", Key: "token", Kind: "secret", Label: "토큰", DependsOn: "remote"}
+	row := func() settingsRow {
+		t.Helper()
+		b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
+		row, err := s.secretRow(b, item, "tty")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return row
+	}
+	disabled := func(row settingsRow) []bool {
+		var states []bool
+		for _, control := range row.controls {
+			states = append(states, control.Disabled)
+		}
+		return states
+	}
+	s.settings.common["tty.remote"] = false
+	if shown := row(); !shown.indent || !shown.disabled || !slices.Equal(disabled(shown), []bool{true, true, true}) {
+		t.Fatalf("the row under an off switch is indented %v and disabled %v with the disabled controls %v", shown.indent, shown.disabled, disabled(shown))
+	}
+	s.settings.common["tty.remote"] = true
+	if shown := row(); !shown.indent || shown.disabled || slices.Contains(disabled(shown), true) {
+		t.Fatalf("the row under an on switch is indented %v and disabled %v with the disabled controls %v", shown.indent, shown.disabled, disabled(shown))
+	}
+	s.settings.common["tty.remote"] = "on"
+	b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
+	if _, err := s.secretRow(b, item, "tty"); err == nil || err.Error() != "the item tty.token depends on tty.remote, which holds no switch value: on" {
+		t.Fatalf("a parent without a switch value gave %v", err)
 	}
 }
