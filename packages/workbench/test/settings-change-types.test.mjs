@@ -10,6 +10,7 @@ import { selectPageWire } from "@soksak/runtime";
 import { pageMarkup } from "./support/page-markup.mjs";
 
 const INVALID_PARAMS = -32602;
+const FAILED = -32000;
 
 /** Starts the core commands over a memory store with one plugin of each declared string form. */
 async function start(t) {
@@ -167,6 +168,20 @@ test("core.settings.change gives each setting a value of its declared type", asy
     await change("gap", 9);
     assert.equal(memory.common.gap, 9);
     await settings.flushSettings();
+  });
+
+  // A change that passes its checks is a valid request, so a write that the host refuses fails as the handler, -32000, with the
+  // error of the host (docs/spec/projects.md#settings).
+  await t.test("a write that the host refuses fails as the command, not as invalid params", async () => {
+    for (const [name, params] of [
+      ["core.settings.change", { key: "gap", value: 5, scope: "common" }],
+      ["core.settings.set", { patch: { gap: 6 }, scope: "common" }],
+    ]) {
+      memory.refusals = 1;
+      const reply = await registry.handle({ method: "command.run", params: { name, params, caller: { kind: "outside" } } });
+      assert.deepEqual(reply.error, { code: FAILED, message: "the disk is full" }, name);
+      await settings.flushSettings();
+    }
   });
 
   await t.test("every setting declares the type of its default", () => {

@@ -121,7 +121,7 @@ Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스
 
 애플리케이션 설정 디렉터리의 `projects.json`에는 정렬된 레지스트리, 프로젝트 화면 상태, `plugins` 아래의 프로젝트별 플러그인 데이터([프로젝트 데이터](plugins.ko.md#프로젝트-데이터))를 저장한다. 파일은 `projects` member 옆의 member `format`에 자기 형식을 싣는다(형식 4가 현재 형식이다. 이 형식에서 각 탭은 [agent role](agent-roles.ko.md#tab-role-state)의 member `role`을 가지며, 스페이스 레이아웃은 group card를 상자로 하는 grid의 slicing tree와 각 레벨의 leader를 담는다([group card](groups.ko.md#저장)). 형식 1부터 3까지와 프로젝트의 bare 배열을 포함한 다른 형태의 파일은 거부된다, [저장 데이터 형식](installation.ko.md#저장-데이터-형식)). Wails와 Tauri는 각자의 애플리케이션 설정 디렉터리를 쓴다. 네이티브 호스트는 변경을 직렬화하고, 영향을 받는 파일을 갱신하기 전에 다시 읽으며, 같은 디렉터리에 임시 파일을 쓰고, 쓰기가 끝나면 대상 파일을 교체한다. 교체가 성공하면 열린 창에 변경을 알린다. 설정 파일은 다시 불러올 때와 프로젝트를 선택할 때 다시 읽는다. 저장 실패는 화면에 보이게 알리며, 기본값으로 초기화하거나 저장된 데이터를 조용히 덮어쓰지 않는다. 준비된 프로젝트 창을 닫을 때는 대기 중인 저장을 끝낸 뒤 네이티브 자원을 해제한다. 메인 페이지를 다시 불러올 때는 준비된 페이지에 대기 중인 저장을 끝내도록 요청(`core.projects.flush`)한 뒤 페이지를 교체한다. 앱을 종료하면 준비된 모든 창에 같은 저장을 요청한 뒤 종료한다.
 
-호스트가 거부한 레이아웃이나 설정 쓰기는 그 쓰기를 호출한 call을 실패시킨다. 다음 쓰기는 그대로 호스트에 전달되며, 거부된 레이아웃의 다음 저장이 그것을 다시 쓴다.
+호스트가 거부한 레이아웃이나 설정 쓰기는 그 쓰기를 호출한 call을 실패시킨다. 호스트가 설정 쓰기를 거부한 command, 예를 들어 `core.settings.change`나 `core.settings.set`은 -32000과 호스트의 오류로 실패한다([오류](exposure.ko.md#오류)): 그 request는 변경의 검사를 통과했으며, 그 검사의 거부만 -32602(invalid params)이다. 다음 쓰기는 그대로 호스트에 전달되며, 거부된 레이아웃의 다음 저장이 그것을 다시 쓴다.
 
 창은 보이는 프로젝트의 레이아웃 변경을 하나하나 호스트를 통해 쓴다: `core.tab.select`, `core.space.activate`, 그리고 `core.tab.overlay`가 저장하는 member `overlay`를 포함해, 스페이스, 활성 스페이스 또는 스페이스의 레이아웃을 바꾸는 명령 뒤에 창은 `workspace {kind: patch, id, patch: {spaces, activeSpaceId, named}}`를 쓰므로, 재시작은 창이 남긴 레이아웃을 연다. 레이아웃을 그대로 두는 명령은 아무것도 쓰지 않는다. `docs/spec/cases/layout-writes.json`은 이 명령들 각각의 뒤에 저장된 기록을 값으로 적고, 세 workbench의 테스트가 이를 실행한다.
 

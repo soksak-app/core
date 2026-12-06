@@ -825,10 +825,12 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   status("core.chrome", chrome);
   status("core.rail", () => (currentGrid() ? railState() : null));
 
-  // A refusal of a settings command is an invalid request argument (docs/spec/settings.md).
-  const invalid = (run) => async (params) => {
+  // A settings command checks its request before it writes: a refusal of the checks is an invalid request argument
+  // (docs/spec/settings.md), and the write that the host then refuses fails the command with the error of the host
+  // (docs/spec/projects.md#settings). The checks throw before the write starts, so only a synchronous throw is invalid params.
+  const checked = (write) => {
     try {
-      return await run(params);
+      return write();
     } catch (error) {
       throw new ExposureError(EXPOSURE_ERRORS.invalidParams, error.message);
     }
@@ -844,39 +846,43 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     if (space !== null) return { space };
     return sectionDrawn(surface) ? { space: null } : null;
   });
-  registry.command("core.settings.set", invalid(async ({ patch, scope }) => {
-    await set(patch, scope, "core.settings.set");
-  }));
+  registry.command("core.settings.set", async ({ patch, scope }) => {
+    await checked(() => set(patch, scope, "core.settings.set"));
+  });
   registry.command("core.settings.reset", async ({ keys }) => { await reset(keys, "core.settings.reset"); });
   registry.command("core.settings.debug", async ({ on }) => {
     if (typeof on !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "on must be a boolean");
     await setDebug(on, "core.settings.debug");
   });
-  registry.command("core.settings.change", invalid(async ({ key, value: input, scope }) => {
-    await changeSetting(key, input, scope, "core.settings.change");
-  }));
+  registry.command("core.settings.change", async ({ key, value: input, scope }) => {
+    await checked(() => changeSetting(key, input, scope, "core.settings.change"));
+  });
   // The folder control of a setting: the system folder dialog gives the folder, and a cancelled dialog changes nothing.
-  registry.command("core.settings.choose-folder", invalid(async ({ key, scope = "common" }) => {
+  registry.command("core.settings.choose-folder", async ({ key, scope = "common" }) => {
     const path = await windows.chooseFolder();
     if (!path) return;
-    await changeSetting(key, path, scope, "core.settings.choose-folder");
-  }));
+    await checked(() => changeSetting(key, path, scope, "core.settings.choose-folder"));
+  });
   // The side key of a window side negates its applied value, written to the scope of that value (docs/spec/external-sidebars.md#window-tools).
-  registry.command("core.sidebar.toggle", invalid(async ({ side }) => {
-    if (projects.inHome()) throw new Error("the work screen is not shown");
-    const next = !value(side);
-    await changeSetting(side, next, appliedPatch(side, next).scope, "core.sidebar.toggle");
-  }));
+  registry.command("core.sidebar.toggle", async ({ side }) => {
+    await checked(() => {
+      if (projects.inHome()) throw new Error("the work screen is not shown");
+      const next = !value(side);
+      return changeSetting(side, next, appliedPatch(side, next).scope, "core.sidebar.toggle");
+    });
+  });
   registry.command("core.settings.theme", async ({ name, mode, scope = "common" }) => {
     // default: when mode is omitted, the current mode is used, and when scope is omitted, the global scope is used (core.settings.theme in exposure.json).
     await applyTheme(name, mode ?? scopedValue("mode", scope), scope, "core.settings.theme");
   });
-  registry.command("core.settings.link", invalid(async ({ place, plugin = null, set: choice, scope = "common" }) => {
-    if (choice !== "off" && choice !== "inherit" && !scopedValue("sets", scope).some((s) => s.id === choice)) {
-      throw new Error(`unknown set ${choice}`);
-    }
-    await link(place, plugin, choice, scope, "core.settings.link");
-  }));
+  registry.command("core.settings.link", async ({ place, plugin = null, set: choice, scope = "common" }) => {
+    await checked(() => {
+      if (choice !== "off" && choice !== "inherit" && !scopedValue("sets", scope).some((s) => s.id === choice)) {
+        throw new Error(`unknown set ${choice}`);
+      }
+      return link(place, plugin, choice, scope, "core.settings.link");
+    });
+  });
   registry.command("core.settings.sets.create", async ({ scope = "common" }) => {
     const sets = createSet(scopedValue("sets", scope), projects.all());
     const { id } = sets.at(-1);
@@ -884,16 +890,20 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     if (settingsTabFront()) await registry.run("core.settings-tab.edit", { set: id });
     return { id };
   });
-  registry.command("core.settings.sets.update", invalid(async ({ id, title, layout, scope = "common" }) => {
-    // A set name of spaces only is refused with the text that the settings tab shows (docs/spec/settings.md#stored-sets-and-links).
-    if (title !== undefined && typeof title === "string" && title.trim() === "") throw new Error("이름이 필요하다.");
-    const change = Object.fromEntries(Object.entries({ title, layout }).filter(([, v]) => v !== undefined));
-    await set({ sets: updateSet(scopedValue("sets", scope), id, change) }, scope, "core.settings.sets.update");
-  }));
-  registry.command("core.settings.sets.row", invalid(async ({ id, action, index, section: sectionId, scope = "common" }) => {
-    const registered = pluginUnits().flatMap((u) => u.sections);
-    await set({ sets: changeRow(scopedValue("sets", scope), id, { action, index, section: sectionId }, registered) }, scope, "core.settings.sets.row");
-  }));
+  registry.command("core.settings.sets.update", async ({ id, title, layout, scope = "common" }) => {
+    await checked(() => {
+      // A set name of spaces only is refused with the text that the settings tab shows (docs/spec/settings.md#stored-sets-and-links).
+      if (title !== undefined && typeof title === "string" && title.trim() === "") throw new Error("이름이 필요하다.");
+      const change = Object.fromEntries(Object.entries({ title, layout }).filter(([, v]) => v !== undefined));
+      return set({ sets: updateSet(scopedValue("sets", scope), id, change) }, scope, "core.settings.sets.update");
+    });
+  });
+  registry.command("core.settings.sets.row", async ({ id, action, index, section: sectionId, scope = "common" }) => {
+    await checked(() => {
+      const registered = pluginUnits().flatMap((u) => u.sections);
+      return set({ sets: changeRow(scopedValue("sets", scope), id, { action, index, section: sectionId }, registered) }, scope, "core.settings.sets.row");
+    });
+  });
   registry.command("core.settings.sets.delete", async ({ id, scope = "common" }) => {
     await set(deleteSet(scopedValue("sets", scope), scopedValue("links", scope), id), scope, "core.settings.sets.delete");
   });
