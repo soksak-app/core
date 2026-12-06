@@ -4,6 +4,9 @@
 //! overlays that a change offers to a tab through the host as a layout change ([program state](../../../docs/spec/program-state.md),
 //! [tab overlays](../../../docs/spec/plugins.md#tab-overlays), [persistence](../../../docs/spec/projects.md#persistence)).
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -86,6 +89,9 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
         let writes = writes.clone();
         move |window, cx| {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
+                "pluginsState" | "sidecarsOutdated" => {
+                    plugin_state::answer(name).ok_or_else(|| format!("no answer of {name}"))
+                }
                 "appearance" => Ok(json!({"mode": "dark"})),
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "workspace" if argument["kind"] == "patch" => {

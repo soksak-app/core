@@ -3,6 +3,9 @@
 //! agents page, and the commands of the account list add, remove, log in, cancel a login and log out through the host calls of the
 //! homes, the account runs and the plugin data.
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -129,7 +132,7 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
             }
             _ => Ok(reply(0, "")),
         },
-        _ => Ok(Value::Null),
+        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     }
 }
 

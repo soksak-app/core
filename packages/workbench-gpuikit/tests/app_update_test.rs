@@ -50,6 +50,8 @@ fn entry(id: &str, versions: Vec<Value>) -> Value {
 fn plugins() -> Value {
     let record = |version: &str| json!({"version": version, "path": format!("plugins/x/{version}"), "enabled": true, "sidecars": {}});
     json!({
+        "core": "1.0.0", "registry": "https://example.com/index.json", "folders": 4, "firstRun": false, "starter": null,
+        "held": [],
         "installed": {"format": 1, "sidecars": {}, "plugins": {
             "beta": record("1.0.0"), "alpha": record("1.0.0"), "gamma": record("9.9.9"), "delta": record("1.0.0"),
         }},
@@ -72,7 +74,8 @@ struct Host {
 }
 
 impl Host {
-    /// listing returns a host that runs core 1.0.0 and lists the candidate 2.0.0 whose release is at url, or no candidate for None.
+    /// listing returns a host that runs core 1.0.0 and lists the candidate 2.0.0 whose release is at url, or no candidate for None, and
+    /// no outdated sidecar.
     fn listing(url: Option<&str>) -> Self {
         let host = Self::default();
         let available = url.map_or(
@@ -85,6 +88,7 @@ impl Host {
             json!({"version": "1.0.0", "available": available}),
         );
         host.answer("pluginsState", plugins());
+        host.answer("sidecarsOutdated", json!([]));
         host.answer(
             "appUpdateStage",
             json!({"bundle": "/config/updates/2.0.0/Soksak.app"}),

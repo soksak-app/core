@@ -2,6 +2,9 @@
 //! ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)): a key reaches the root of the window after the focused
 //! element, and the first row of the key whose condition holds runs its command with its params.
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -118,7 +121,7 @@ fn open(app: &mut TestAppContext, work: bool) -> Window<'_> {
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
-            _ => Ok(Value::Null),
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
     let binder = Rc::new(Binder::default());

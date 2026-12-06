@@ -49,8 +49,8 @@ fn workbench(frontend: &soksak_host_gpuikit::StagedFrontend) -> Result<Port, Str
     Ok(Port(App::new(environment, Box::new(installed))))
 }
 
-/// The manifests of the plugins that the configuration folder of the application installs, as `/installed-plugins.json` gives them
-/// to a main page.
+/// The entries `{id, package, version, manifest}` of the plugins that the configuration folder of the application installs, as
+/// `/installed-plugins.json` gives them to a main page.
 fn installed(window: &Window) -> Result<Vec<Value>, String> {
     let folder =
         soksak_host::config_directory(window.app_handle()).map_err(|error| error.to_string())?;
@@ -62,10 +62,7 @@ fn installed(window: &Window) -> Result<Vec<Value>, String> {
         return Err(format!("installed plugins: {error}"));
     }
     match document["plugins"].take() {
-        Value::Array(plugins) => Ok(plugins
-            .into_iter()
-            .map(|mut plugin| plugin["manifest"].take())
-            .collect()),
+        Value::Array(plugins) => Ok(plugins),
         plugins => Err(format!(
             "installed plugins: plugins is {plugins}, not an array"
         )),

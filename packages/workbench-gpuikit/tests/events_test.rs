@@ -3,6 +3,9 @@
 //! call `log`, each event with the start of the workbench and the clocks of its occurrence, and shows a batch that the host refuses
 //! without a record of it.
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -46,7 +49,7 @@ fn open(
                 None => Ok(Value::Null),
             }
         }
-        _ => Ok(Value::Null),
+        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let (shell, cx) =
         app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));

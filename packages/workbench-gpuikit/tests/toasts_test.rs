@@ -2,6 +2,9 @@
 //! first with the title of their error line, the card form shows three toasts and counts the rest, the deck shows every toast, and the
 //! line form shows one toast whose count opens the list of the others through `core.toasts.list`.
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
@@ -31,7 +34,7 @@ fn open<'a>(
     let binder = Rc::new(Binder::default());
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
-        _ => Ok(Value::Null),
+        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let drawn = binder.clone();
     let (shell, cx) =

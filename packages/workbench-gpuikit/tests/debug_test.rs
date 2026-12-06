@@ -7,6 +7,9 @@
 //! timeline follows the event files on `debug-log-changed` and tells the host through `debugFollow` whether it follows. A failed step
 //! is the error of the view, which the error display shows, and the other steps still run.
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     collections::HashMap,
     rc::Rc,
@@ -113,7 +116,11 @@ impl Host {
                 return Ok(read);
             }
             let answers = host.answers.lock().expect("the answers");
-            Ok(answers.get(name).cloned().unwrap_or(Value::Null))
+            Ok(answers
+                .get(name)
+                .cloned()
+                .or_else(|| plugin_state::answer(name))
+                .unwrap_or(Value::Null))
         })
     }
 

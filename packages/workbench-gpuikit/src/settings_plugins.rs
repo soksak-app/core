@@ -318,42 +318,23 @@ pub fn declared(
 }
 
 /// PluginPage is what the plugin page of the settings tab shows of a loaded plugin from its manifest
-/// ([plugin page](../../../docs/spec/settings.md#plugin-page)): its id, its description and its declared settings pages.
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)): its id and its declared settings pages.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PluginPage {
     pub id: String,
-    pub description: Option<String>,
     pub pages: Vec<Value>,
 }
 
-/// plugin_pages returns the plugin page of each of plugins from its plugin.json manifest, in the order of the plugins. A description
-/// that is no text fails, naming the plugin; the settings pages are those that declared reads and checks.
-pub fn plugin_pages(
-    manifests: &[Value],
-    plugins: &[LoadedPlugin],
-) -> Result<Vec<PluginPage>, String> {
+/// plugin_pages returns the plugin page of each of plugins from its plugin.json manifest, in the order of the plugins; the settings
+/// pages are those that declared reads and checks.
+pub fn plugin_pages(manifests: &[Value], plugins: &[LoadedPlugin]) -> Vec<PluginPage> {
     manifests
         .iter()
         .zip(plugins)
-        .map(|(manifest, plugin)| {
-            let description = match manifest.get("description") {
-                // default: the page of a plugin without a description shows no description line
-                // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-                None => None,
-                Some(Value::String(description)) => Some(description.clone()),
-                Some(description) => {
-                    return Err(format!(
-                        "plugin {}: the description is {description}, not a text",
-                        plugin.id
-                    ));
-                }
-            };
-            Ok(PluginPage {
-                id: plugin.id.clone(),
-                description,
-                // default: declared refuses settings that are no list of pages, so a plugin without settings declares no page.
-                pages: manifest["settings"].as_array().cloned().unwrap_or_default(),
-            })
+        .map(|(manifest, plugin)| PluginPage {
+            id: plugin.id.clone(),
+            // default: declared refuses settings that are no list of pages, so a plugin without settings declares no page.
+            pages: manifest["settings"].as_array().cloned().unwrap_or_default(),
         })
         .collect()
 }

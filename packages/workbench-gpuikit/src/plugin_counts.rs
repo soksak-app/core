@@ -18,12 +18,9 @@ pub struct PluginCounts {
 }
 
 impl PluginCounts {
-    /// read reads the counts from the answer of `pluginsState`, whose `installed` holds the installed plugins by id, and refuses an
-    /// answer without the installed state.
-    pub fn read(answer: &Value) -> Result<Self, String> {
-        let installed: InstalledState = serde_json::from_value(answer["installed"].clone())
-            .map_err(|error| format!("pluginsState answered no installed state: {error}"))?;
-        Ok(Self {
+    /// of returns the counts of installed, the installed state that `pluginsState` answers.
+    pub fn of(installed: &InstalledState) -> Self {
+        Self {
             enabled: installed
                 .plugins
                 .values()
@@ -35,7 +32,7 @@ impl PluginCounts {
                 .iter()
                 .map(|(id, plugin)| (id.clone(), plugin.enabled))
                 .collect(),
-        })
+        }
     }
 
     /// line returns the text of the counts in the status line of the project home.
@@ -46,7 +43,7 @@ impl PluginCounts {
 
 /// plugins_status returns the member `plugins` of `core.home` for the read read: null before the first read, `{enabled, installed}`
 /// for a read state and `{error}` for a read that failed.
-pub fn plugins_status(read: Option<&Result<PluginCounts, String>>) -> Value {
+pub fn plugins_status(read: Option<Result<PluginCounts, String>>) -> Value {
     match read {
         None => Value::Null,
         Some(Ok(counts)) => json!({"enabled": counts.enabled, "installed": counts.installed}),

@@ -3,6 +3,9 @@
 //! along the text size steps, the frame factor is the common setting `textSize`, a card factor is `textSize` in the layout data of
 //! the card, and the status `core.text` reports the scope with the factors.
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -76,7 +79,7 @@ fn open(
             Ok(Value::Null)
         }
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
-        _ => Ok(Value::Null),
+        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let shown = binder.clone();
     let (shell, cx) =

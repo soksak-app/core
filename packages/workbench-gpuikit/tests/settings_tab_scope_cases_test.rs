@@ -9,6 +9,9 @@
 
 mod support;
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -73,6 +76,9 @@ fn main() {
 /// call, the write of a setting, in writes, answering true.
 fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
     Arc::new(move |name, argument| match name {
+        "pluginsState" | "sidecarsOutdated" => {
+            plugin_state::answer(name).ok_or_else(|| format!("no answer of {name}"))
+        }
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
         "appUpdateState" if argument.is_null() => {
             Ok(json!({"version": "1.0.0", "available": null}))

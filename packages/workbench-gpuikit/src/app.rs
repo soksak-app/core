@@ -14,6 +14,7 @@ use soksak_host::surface_elements::{element_of, open_layout};
 
 use crate::binder::Binder;
 use crate::host_calls::window_calls;
+use crate::plugin_state::releases;
 use crate::shell::{Model, Shell};
 use crate::surfaces::{FrameLayout, Slot};
 
@@ -44,7 +45,8 @@ impl FrameLayout for WindowLayout {
     }
 }
 
-/// The manifests of the installed plugins that the workbench of a window loads, which the application reads for the window.
+/// The entries `{id, package, version, manifest}` of the installed plugins that the workbench of a window loads, as the installed
+/// plugins document of the host lists them, which the application reads for the window.
 pub type Installed = Box<dyn Fn(&Window) -> Result<Vec<Value>, String>>;
 
 /// EVENTS_LEFT are the events of the host that a window of the workbench leaves, because nothing it draws reads them, as the mygo
@@ -72,7 +74,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "run-ended",
     "sidecar-failure",
     "sidecar-message",
-    "sidecars-changed",
     "surface-input",
     "surface-pressed",
     "theme",
@@ -110,8 +111,13 @@ impl App {
         gpui_window: &mut GpuiWindow,
         cx: &mut GpuiApp,
     ) -> Result<AnyView, String> {
-        let manifests = (self.installed)(window)?;
-        let model = Model::declared(window.label(), &self.environment, &manifests)?;
+        let entries = (self.installed)(window)?;
+        let manifests: Vec<Value> = entries
+            .iter()
+            .map(|entry| entry["manifest"].clone())
+            .collect();
+        let mut model = Model::declared(window.label(), &self.environment, &manifests)?;
+        model.releases = releases(&entries)?;
         let calls = window_calls(window.clone());
         let binder = Rc::new(Binder::default());
         let shell = cx.new(|cx| Shell::new(binder, model, calls, gpui_window, cx));
@@ -200,7 +206,7 @@ impl App {
                 shell.project_activity(payload, cx);
                 Ok(())
             }
-            "plugins-changed" => {
+            "plugins-changed" | "sidecars-changed" => {
                 shell.read_plugins(cx);
                 Ok(())
             }

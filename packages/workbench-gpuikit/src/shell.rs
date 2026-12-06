@@ -6,7 +6,7 @@
 
 use std::{
     cell::RefCell,
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     ffi::OsStr,
     path::Path,
     rc::Rc,
@@ -45,6 +45,7 @@ use crate::{
     layout_operations, layout_plan, modals,
     placement::{self, Held},
     plugin_counts::PluginCounts,
+    plugin_state::{self, Loaded, Release, StateRead},
     plugins::LoadedPlugin,
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
@@ -254,8 +255,11 @@ pub struct Model {
     pub cloning: Option<Option<String>>,
     /// folders holds the folder checks of the rows of the project home.
     pub folders: HomeFolders,
-    /// plugin_counts is the last read of the plugin counts through `pluginsState`, None before the first read answers.
-    pub plugin_counts: Option<Result<PluginCounts, String>>,
+    /// plugin_state is the last read of the plugin state through `pluginsState` and `sidecarsOutdated`, None before the first read
+    /// answers ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
+    pub plugin_state: Option<Result<StateRead, String>>,
+    /// releases holds the release of each plugin that the window loaded by its id, as the installed plugins document lists it.
+    pub releases: BTreeMap<String, Release>,
     pub settings: SettingsTab,
     pub notices: bool,
     pub debug: debug::DebugView,
@@ -381,7 +385,7 @@ impl Model {
             .collect::<Result<Vec<_>, _>>()?;
         let (sets, links) = settings_sets::defaults(environment, manifests, &plugins)?;
         let plugin_settings = settings_plugins::declared(environment, manifests, &plugins)?;
-        let plugin_pages = settings_plugins::plugin_pages(manifests, &plugins)?;
+        let plugin_pages = settings_plugins::plugin_pages(manifests, &plugins);
         let mut defaults =
             Map::from_iter([("sets".to_string(), sets), ("links".to_string(), links)]);
         let order = Value::from(settings_plugins::sides().to_vec());
@@ -422,7 +426,8 @@ impl Model {
             confirming: None,
             cloning: None,
             folders: HomeFolders::default(),
-            plugin_counts: None,
+            plugin_state: None,
+            releases: BTreeMap::new(),
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -684,12 +689,30 @@ impl Model {
         self.opened().filter(|_| !self.browsing)
     }
 
+    /// plugin_counts returns the counts of the installed plugins of the last read of the plugin state, None before the first read.
+    pub fn plugin_counts(&self) -> Option<Result<PluginCounts, String>> {
+        self.plugin_state
+            .as_ref()
+            .map(|read| read.as_ref().map(StateRead::counts).map_err(Clone::clone))
+    }
+
+    /// plugins_status returns the value of the status `core.plugins`.
+    pub fn plugins_status(&self) -> Result<Value, String> {
+        plugin_state::status(
+            self.plugin_state.as_ref(),
+            &Loaded {
+                plugins: &self.plugins,
+                releases: &self.releases,
+            },
+        )
+    }
+
     /// installed_plugins returns the installed plugins in id order, those that the last read of `pluginsState` lists and those that
     /// the window loaded, each with the name of its loaded manifest or else its id, and whether it is enabled: as the read states, and
     /// enabled for a loaded plugin that the read does not list ([menu](../../../docs/spec/settings.md#menu)).
     pub fn installed_plugins(&self) -> Vec<InstalledPlugin> {
-        let listed = match &self.plugin_counts {
-            Some(Ok(counts)) => counts.plugins.clone(),
+        let listed = match self.plugin_counts() {
+            Some(Ok(counts)) => counts.plugins,
             // default: before the plugin state is read, and when the read failed, the window knows only the plugins it loaded; the
             // failed read is shown through the error display path.
             _ => Default::default(),
@@ -1855,18 +1878,55 @@ impl Shell {
         );
     }
 
-    /// read_plugins reads the plugin counts of the status line of the project home through `pluginsState`; the reads answer in the
-    /// order of their calls, so the last read stands, and `core.home` reports a failed read as its error. A read that finds the
-    /// counts that the window holds draws nothing.
+    /// read_plugins reads the plugin state through `pluginsState` and the outdated sidecars through `sidecarsOutdated`; the reads
+    /// answer in the order of their calls, so the last read stands. A read that finds what the window holds draws nothing. A failed
+    /// read shows `플러그인 상태를 읽지 못했습니다: <message>` and an index that could not be read `레지스트리를 읽지 못했습니다:
+    /// <message>`, and each failure of the update at start shows at its place, through the error display path, once for each read
+    /// that brings another one ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands),
+    /// [update at start](../../../docs/spec/installation.md#update-at-start)).
     pub fn read_plugins(&mut self, cx: &mut Context<Self>) {
         self.read_in_order(
             "plugins",
-            "pluginsState",
-            |calls| calls("pluginsState", Value::Null).and_then(|state| PluginCounts::read(&state)),
+            "core.plugins",
+            |calls| {
+                let state = calls("pluginsState", Value::Null)?;
+                let outdated = calls("sidecarsOutdated", Value::Null)?;
+                StateRead::read(&state, &outdated)
+            },
             |model, read| {
                 let read = Some(read);
-                let changed = model.plugin_counts != read;
-                model.plugin_counts = read;
+                if model.plugin_state == read {
+                    return Ok(false);
+                }
+                let shown = |state: &Option<Result<StateRead, String>>| match state {
+                    Some(Ok(read)) => (
+                        None,
+                        read.index_error().map(str::to_string),
+                        read.start_update.clone(),
+                    ),
+                    Some(Err(error)) => (Some(error.clone()), None, Vec::new()),
+                    None => (None, None, Vec::new()),
+                };
+                let (held_error, held_index, held_failures) = shown(&model.plugin_state);
+                let (error, index, failures) = shown(&read);
+                model.plugin_state = read;
+                if let Some(error) = error.filter(|error| Some(error) != held_error.as_ref()) {
+                    model.fail(
+                        "core.plugins",
+                        format!("플러그인 상태를 읽지 못했습니다: {error}"),
+                    );
+                }
+                if let Some(error) = index.filter(|error| Some(error) != held_index.as_ref()) {
+                    model.fail(
+                        "core.plugins",
+                        format!("레지스트리를 읽지 못했습니다: {error}"),
+                    );
+                }
+                for (place, text) in failures {
+                    if !held_failures.contains(&(place.clone(), text.clone())) {
+                        model.fail(&place, text);
+                    }
+                }
                 // A plugin page of a plugin that is no longer installed returns to 설치됨, as the removal of the plugin from its page
                 // does ([plugin page](../../../docs/spec/settings.md#plugin-page)).
                 if let Some(plugin) = model.settings.plugin.clone()
@@ -1878,7 +1938,7 @@ impl Shell {
                     model.settings.page = "installed".to_string();
                     model.settings.plugin = None;
                 }
-                Ok(changed)
+                Ok(true)
             },
             cx,
         );
@@ -4158,6 +4218,7 @@ fn read_status(
         "core.text" => Some(model.text_status()),
         "core.accounts" => Some(model.accounts_status()),
         "core.settings.secret" => Some(Ok(model.secrets.status())),
+        "core.plugins" => Some(model.plugins_status()),
         "core.debug" => Some(Ok(model.debug_status())),
         "core.appearance" => Some(match &model.appearance {
             Some(mode) => Ok(json!({"mode": mode})),

@@ -28,7 +28,9 @@ svgtypes = "0.16"
 # The ids of a new project, its first space and its tabs are drawn from the random source of the system (src/projects.rs).
 getrandom = "0.4"
 # The params of a new tab are checked against the surface.params schema of its plugin with the schema matcher of the sok command
-# (src/plugins.rs), which the host library checks command parameters with.
+# (src/plugins.rs), which the host library checks command parameters with. The plugin state reads the installed state and the
+# registry index of the answer of pluginsState with the types of the installer, and selects the latest version of a plugin for the
+# running core with its version selection (src/plugin_state.rs).
 soksak-sok = { path = "../sok/rust" }
 # A path that core.layout.open opens is compared in Unicode NFC, the normal form of the path of a tab (src/plugins.rs).
 icu_normalizer = "2"

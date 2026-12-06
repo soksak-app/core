@@ -45,6 +45,7 @@ pub mod placement;
 #[path = "platform/platform.rs"]
 pub mod platform;
 pub mod plugin_counts;
+pub mod plugin_state;
 pub mod plugins;
 pub mod program_state;
 pub mod project_data;

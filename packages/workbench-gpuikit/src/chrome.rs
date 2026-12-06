@@ -196,7 +196,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                             .named(draw.binder, "core.home.status.open"),
                     );
             // The counts of the plugins show once the window has read them.
-            if let Some(Ok(counts)) = &model.plugin_counts {
+            if let Some(Ok(counts)) = model.plugin_counts() {
                 bar = bar.part(
                     StatusText::new(counts.line(), p.muted, look)
                         .named(draw.binder, "core.home.status.plugins"),

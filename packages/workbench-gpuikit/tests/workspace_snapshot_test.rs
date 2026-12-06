@@ -3,6 +3,9 @@
 //! the registry, the common settings and the plugin keys. The window keeps the spaces of the projects that it holds, because it writes
 //! their layout, and shows each error of the snapshot once.
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     cell::Cell,
     rc::Rc,
@@ -70,7 +73,7 @@ fn open(
         "workspace" if argument["kind"] == "snapshot" => {
             Ok(snapshot.lock().expect("the snapshot").clone())
         }
-        _ => Ok(Value::Null),
+        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let (shell, cx) =
         app.add_window_view(move |window, cx| Shell::new(binder, model(), calls, window, cx));

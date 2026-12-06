@@ -2,6 +2,8 @@
 //! id, the display name, whether the plugin has a surface, its mark and icon and the `surface.params` schema of its tabs, the ids of
 //! its sections, the plugin categories that it serves and its tab overlays ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
 
+use std::collections::BTreeMap;
+
 use serde_json::{Map, Value};
 
 /// TabOverlay is a tab overlay that a loaded plugin declares in `tabOverlays`: its id in the plugin, the label of its toggle, the
@@ -15,7 +17,7 @@ pub struct TabOverlay {
     pub apps: Option<Vec<String>>,
 }
 
-/// LoadedPlugin is a plugin that the window loaded: its id, its display name, whether it has a surface, the mark and the icon, SVG
+/// LoadedPlugin is a plugin that the window loaded: its id, its display name, its description and dependencies, whether it has a surface, the mark and the icon, SVG
 /// elements for a 16×16 view box, of a plugin with a surface, which the add menu shows, the status that carries the program state of
 /// its tabs, the `surface.params` schema of its tabs, None when it declares none, the ids of the sections that it declares, the plugin
 /// categories that it serves and the tab overlays that it declares.
@@ -23,6 +25,11 @@ pub struct TabOverlay {
 pub struct LoadedPlugin {
     pub id: String,
     pub name: String,
+    /// description is the description of plugin.json, None for a manifest without one.
+    pub description: Option<String>,
+    /// dependencies is the range of each package that `dependencies` of plugin.json names, the sidecars and the plugins that the
+    /// plugin needs ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub dependencies: BTreeMap<String, String>,
     pub surface: bool,
     pub mark: Option<String>,
     pub icon: Option<String>,
@@ -192,9 +199,23 @@ impl LoadedPlugin {
                 return Err(format!("plugin {id}: exposes is {exposes}, not an object"));
             }
         };
+        let description = match manifest.get("description") {
+            // default: a plugin without a description shows no description line
+            // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+            None => None,
+            Some(Value::String(description)) => Some(description.clone()),
+            Some(description) => {
+                return Err(format!(
+                    "plugin {id}: the description is {description}, not a text"
+                ));
+            }
+        };
         Ok(Self {
             id: id.to_string(),
             name: name.to_string(),
+            description,
+            dependencies: soksak_sok::install::manifest_dependencies(manifest)
+                .map_err(|error| format!("plugin {id}: {error}"))?,
             surface,
             composition: manifest["surface"].get("composition").cloned(),
             // default: programs is an optional member of plugin.json; a plugin without it declares no program.

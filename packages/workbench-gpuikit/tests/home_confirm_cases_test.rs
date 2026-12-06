@@ -5,6 +5,9 @@
 
 mod support;
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{TestAppContext, VisualTestContext, size};
@@ -79,6 +82,9 @@ fn projects(file: &CaseFile) -> Result<Vec<Project>, String> {
 /// folder; the answers ask and no call no other host call.
 fn host() -> Calls {
     Arc::new(|name, argument| match name {
+        "pluginsState" | "sidecarsOutdated" => {
+            plugin_state::answer(name).ok_or_else(|| format!("no answer of {name}"))
+        }
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
         "appUpdateState" if argument.is_null() => {
             Ok(json!({"version": "1.0.0", "available": null}))

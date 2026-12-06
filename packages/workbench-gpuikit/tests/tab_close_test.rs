@@ -2,6 +2,9 @@
 //! card shows the next tab, and a card that loses its last tab closes when the layout can close it
 //! ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
@@ -67,7 +70,7 @@ fn open(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTest
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
-        _ => Ok(Value::Null),
+        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let (shell, cx) = app.add_window_view({
         let binder = binder.clone();

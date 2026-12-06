@@ -8,6 +8,9 @@
 //! The page and the workbench of the mygo host run the same cases
 //! ([workbench cases](../../../docs/spec/host-contract.md#workbench-cases)).
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     rc::Rc,
     sync::{
@@ -138,7 +141,7 @@ fn open(
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
-        _ => Ok(Value::Null),
+        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let (shell, cx) = app.add_window_view({
         let binder = binder.clone();
@@ -1650,7 +1653,7 @@ fn open_written(
                 Ok(json!(true))
             }
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
-            _ => Ok(Value::Null),
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
     let (shell, cx) =

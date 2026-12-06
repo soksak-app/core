@@ -64,7 +64,8 @@ fn project(id: &str, pinned: bool) -> Project {
 /// plugins_state returns the answer of `pluginsState` whose installation holds the enabled plugin alpha and the disabled plugin beta.
 fn plugins_state() -> Value {
     let plugin = |enabled: bool| json!({"version": "1.0.0", "path": "/plugins/x/1.0.0", "enabled": enabled, "sidecars": {}});
-    json!({"installed": {"format": 3, "plugins": {"alpha": plugin(true), "beta": plugin(false)}, "sidecars": {}}})
+    json!({"core": "1.0.0", "registry": null, "index": null, "folders": 2, "firstRun": false, "starter": null, "held": [],
+           "installed": {"format": 3, "plugins": {"alpha": plugin(true), "beta": plugin(false)}, "sidecars": {}}})
 }
 
 /// PROJECTS is the folder that holds the folders of the projects of the workspace of the tests.
@@ -89,7 +90,11 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "projectShown" => decode::<windows::ProjectShown>("request", argument).map(drop),
         "projectRelease" | "projectRemoveAsk" => decode::<String>("id", argument).map(drop),
         "folderChoose" if argument.is_null() => Ok(()),
-        "appearance" | "appUpdateState" | "pluginsState" if argument.is_null() => Ok(()),
+        "appearance" | "appUpdateState" | "pluginsState" | "sidecarsOutdated"
+            if argument.is_null() =>
+        {
+            Ok(())
+        }
         "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
         "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
         "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
@@ -117,7 +122,8 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
 /// Host stands in for the host of a window: it records each host call of the shell with its argument, and answers a call that the
 /// table HOST_CALLS names with the answer that `answers` holds for its name or null, or with the error that `refused` holds for its
 /// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it,
-/// `appearance` answers the dark appearance of the system, and `appUpdateState` answers a core without a candidate. A
+/// `appearance` answers the dark appearance of the system, `appUpdateState` answers a core without a candidate, and
+/// `sidecarsOutdated` answers no outdated sidecar. A
 /// `workspace add` stores its project in `stored`, or answers the stored project of the same root, and the snapshot of `workspace`
 /// gives the stored projects.
 #[derive(Clone)]
@@ -145,6 +151,7 @@ impl Default for Host {
             json!({"version": "1.0.0", "available": null}),
         );
         host.answer("pluginsState", plugins_state());
+        host.answer("sidecarsOutdated", json!([]));
         host.answer(
             "syncSurfaces",
             json!({"ticket": 4, "placements": [], "chrome": {"controls": null, "row": 38}}),
@@ -230,6 +237,7 @@ impl Host {
                 name != "appearance"
                     && name != "appUpdateState"
                     && name != "pluginsState"
+                    && name != "sidecarsOutdated"
                     && !checks_folder(name, argument)
             })
             .collect()
@@ -2471,7 +2479,8 @@ fn a_change_of_the_text_size_scales_the_chrome_of_the_window() {
 /// The shell reads the appearance of the system through the host call `appearance` when the window opens, as the page reads it when
 /// its settings connect ([theme](../../../docs/spec/settings.md#theme)), and the candidate of the application update through
 /// `appUpdateState` ([application update](../../../docs/spec/installation.md#application-update)), and the plugin state through
-/// `pluginsState` for the status line of the project home.
+/// `pluginsState` and the outdated sidecars through `sidecarsOutdated` for the plugin state
+/// ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
 #[test]
 fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let mut app = TestAppContext::single();
@@ -2491,6 +2500,7 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
             ("appUpdateState".to_string(), Value::Null),
             ("appearance".to_string(), Value::Null),
             ("pluginsState".to_string(), Value::Null),
+            ("sidecarsOutdated".to_string(), Value::Null),
         ],
         "the host calls of the shell of an opened window"
     );

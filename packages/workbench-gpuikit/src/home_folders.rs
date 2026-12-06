@@ -149,7 +149,7 @@ impl Model {
             "folderErrors": folders,
             "projects": self.projects.len(),
             "open": self.open.len(),
-            "plugins": plugins_status(self.plugin_counts.as_ref()),
+            "plugins": plugins_status(self.plugin_counts()),
         })
     }
 }

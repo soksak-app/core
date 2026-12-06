@@ -4,6 +4,9 @@
 //! `core.activity` and draws the icon of each activity before the name of its tab, group header, space tab and project tab
 //! ([activity](../../../docs/spec/activity.md)).
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -98,7 +101,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                     Ok(Value::Null)
                 }
                 "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
-                _ => Ok(Value::Null),
+                _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
             });
             Shell::new(binder, model(), calls, window, cx)
         }

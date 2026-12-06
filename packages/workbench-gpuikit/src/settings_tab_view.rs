@@ -315,7 +315,11 @@ fn shown_page(model: &Model) -> ShownPage {
             .collect(),
         plugin: Some((
             installed,
-            loaded.and_then(|loaded| loaded.description.clone()),
+            model
+                .plugins
+                .iter()
+                .find(|plugin| plugin.id == *id)
+                .and_then(|plugin| plugin.description.clone()),
         )),
         prefix: format!("{id}."),
         global: false,
