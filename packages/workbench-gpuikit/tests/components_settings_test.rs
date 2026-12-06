@@ -2837,3 +2837,367 @@ fn a_row_draws_its_scope_marks_after_its_control() {
     run(&pressed);
     assert_eq!(*log.borrow(), ["reset", "applied"]);
 }
+
+// The colors that the settings components draw ([values](../../../docs/spec/settings.md#values)).
+
+use gpui_kit::{Div, Hsla, Modifiers, point};
+use soksak_workbench_gpuikit::{components::mix, components_binder::Bound};
+
+/// Painted is a quad of a frame in points: its bounds as (x, y, width, height), its fill, the color of its line and the widths of its
+/// line at the top, the right, the bottom and the left.
+#[derive(Debug)]
+struct Painted {
+    at: (f32, f32, f32, f32),
+    fill: Option<Hsla>,
+    line: Hsla,
+    widths: [f32; 4],
+}
+
+/// painted draws draw in a window of the sheet condition, with the pointer on the middle of the first element of the name hover when
+/// one is given, and returns the element tree and the quads of the frame.
+fn painted(
+    app: &mut TestAppContext,
+    draw: impl Fn(&Rc<Binder>) -> AnyElement + 'static,
+    hover: Option<&str>,
+) -> (Vec<Recorded>, Vec<Painted>) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(draw),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    if let Some(name) = hover {
+        // The pointer stands on whole points, as the pointer of the platform does.
+        let center = bounds(&binder.tree(), name).center();
+        let at = point(
+            px(f32::from(center.x).round()),
+            px(f32::from(center.y).round()),
+        );
+        cx.simulate_mouse_move(at, None, Modifiers::none());
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx);
+        });
+    }
+    let quads = cx.update(|window, _| {
+        let scale = window.scale_factor();
+        window
+            .painted_quads()
+            .into_iter()
+            .map(|quad| Painted {
+                at: (
+                    quad.bounds.origin.x.0 / scale,
+                    quad.bounds.origin.y.0 / scale,
+                    quad.bounds.size.width.0 / scale,
+                    quad.bounds.size.height.0 / scale,
+                ),
+                fill: quad.background.as_solid(),
+                line: quad.border_color,
+                widths: [
+                    quad.border_widths.top.0 / scale,
+                    quad.border_widths.right.0 / scale,
+                    quad.border_widths.bottom.0 / scale,
+                    quad.border_widths.left.0 / scale,
+                ],
+            })
+            .collect()
+    });
+    (binder.tree(), quads)
+}
+
+/// at is the quads that stand at the bounds of the first element of the name name.
+fn at<'a>(tree: &[Recorded], quads: &'a [Painted], name: &str) -> Vec<&'a Painted> {
+    let b = bounds(tree, name);
+    let place = (
+        f32::from(b.origin.x),
+        f32::from(b.origin.y),
+        f32::from(b.size.width),
+        f32::from(b.size.height),
+    );
+    quads.iter().filter(|quad| quad.at == place).collect()
+}
+
+/// Expected is one color that the design gives an object: the name of the object, whether the color is its fill or its line, the
+/// quads of the object and the color.
+struct Expected<'a> {
+    object: &'a str,
+    fill: bool,
+    quads: Vec<&'a Painted>,
+    color: Hsla,
+}
+
+/// differences is a line for each expected color that no quad of its object paints.
+fn differences(expected: Vec<Expected>) -> Vec<String> {
+    expected
+        .into_iter()
+        .filter(|expected| {
+            !expected.quads.iter().any(|quad| match expected.fill {
+                true => quad.fill == Some(expected.color),
+                false => quad.line == expected.color,
+            })
+        })
+        .map(|expected| {
+            let part = if expected.fill { "fill" } else { "line" };
+            let drawn: Vec<String> = expected
+                .quads
+                .iter()
+                .map(|quad| match expected.fill {
+                    true => format!("{:?}", quad.fill),
+                    false => format!("{:?}", quad.line),
+                })
+                .collect();
+            format!(
+                "{} {part}: {drawn:?}, want {:?}",
+                expected.object, expected.color
+            )
+        })
+        .collect()
+}
+
+/// tab_page draws the settings tab with a menu of a chosen and a plain item, a section of a row and a sub row in its pane, and the foot
+/// with the undo toast, each part named by an element of the test.
+fn tab_page(binder: &Rc<Binder>) -> AnyElement {
+    let pane = pane();
+    let none = || Rc::new(|_: &mut Window, _: &mut App| {}) as Press;
+    let item = |name: &str, id: &str, label: &str| {
+        MenuItem::new(
+            name.to_string(),
+            id.to_string(),
+            label.to_string(),
+            "icons/chevron.svg",
+            none(),
+        )
+    };
+    let row = || div().h(px(20.));
+    let menu = menu(
+        binder,
+        &pane,
+        div(),
+        vec![MenuGroup {
+            label: "일반".into(),
+            items: vec![
+                item("chosen item", "chosen", "보기").selected(true),
+                item("plain item", "plain", "단축키"),
+            ],
+        }],
+    );
+    let rows = section(
+        &pane,
+        "",
+        "",
+        [(false, row()), (true, row())],
+        Vec::<AnyElement>::new(),
+        true,
+    );
+    let foot = foot(
+        &pane,
+        "icons/chevron.svg",
+        "저장됨",
+        Some(toast(binder, &pane, "바꿈", div())),
+    );
+    // Each part stands in a box of its own size that names it, since a Bound takes an element that it styles.
+    let named = |name: &str, part: Div| Bound::new(binder.clone(), name.to_string(), part);
+    named(
+        "tab",
+        div().size_full().child(settings_tab(
+            &pane,
+            named("menu", div().h_full().flex_shrink_0().child(menu)),
+            main_column(
+                div(),
+                div()
+                    .flex_grow(1.)
+                    .child(named("section", div().w_full().child(rows))),
+                named("foot", div().w_full().flex_shrink_0().child(foot)),
+            ),
+        )),
+    )
+    .into_any_element()
+}
+
+/// The settings tab draws the surfaces and the lines of the design: the tab on bg1, the menu on the card color, the chosen menu item on
+/// acc-soft and an item under the pointer on bg4, the foot on bg1 with the undo toast on bg4 inside the edge line, and the box of a
+/// section and the line between its rows in the rule color with the branch line of a sub row in the edge color
+/// ([menu](../../../docs/spec/settings.md#menu), [controls](../../../docs/spec/settings.md#controls),
+/// [saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+#[gpui_kit::test]
+fn the_settings_tab_draws_the_surfaces_and_lines_of_the_design(app: &mut TestAppContext) {
+    let p = look().palette;
+    let bw = f32::from(p.bw);
+    let (tree, quads) = painted(app, tab_page, None);
+    let (hover_tree, hovered) = painted(app, tab_page, Some("plain item"));
+    let b = bounds(&tree, "section");
+    let (top, bottom) = (f32::from(b.origin.y), f32::from(b.origin.y + b.size.height));
+    let lined = |widths: [f32; 4]| -> Vec<&Painted> {
+        quads
+            .iter()
+            .filter(|quad| quad.at.1 >= top && quad.at.1 < bottom && quad.widths == widths)
+            .collect()
+    };
+    let expected = vec![
+        Expected {
+            object: "the tab",
+            fill: true,
+            quads: at(&tree, &quads, "tab"),
+            color: p.bg1.into(),
+        },
+        Expected {
+            object: "the menu",
+            fill: true,
+            quads: at(&tree, &quads, "menu"),
+            color: p.card.into(),
+        },
+        Expected {
+            object: "the chosen menu item",
+            fill: true,
+            quads: at(&tree, &quads, "chosen item"),
+            color: p.acc_soft.into(),
+        },
+        Expected {
+            object: "the menu item under the pointer",
+            fill: true,
+            quads: at(&hover_tree, &hovered, "plain item"),
+            color: p.bg4.into(),
+        },
+        Expected {
+            object: "the foot",
+            fill: true,
+            quads: at(&tree, &quads, "foot"),
+            color: p.bg1.into(),
+        },
+        Expected {
+            object: "the toast",
+            fill: true,
+            quads: at(&tree, &quads, "core.settings-tab.toast"),
+            color: p.bg4.into(),
+        },
+        Expected {
+            object: "the toast",
+            fill: false,
+            quads: at(&tree, &quads, "core.settings-tab.toast"),
+            color: p.edge.into(),
+        },
+        Expected {
+            object: "the section box",
+            fill: false,
+            quads: lined([bw; 4]),
+            color: p.rule.into(),
+        },
+        Expected {
+            object: "the line between two rows",
+            fill: false,
+            quads: lined([bw, 0., 0., 0.]),
+            color: p.rule.into(),
+        },
+        Expected {
+            object: "the branch of a sub row",
+            fill: false,
+            quads: lined([0., 0., bw, bw]),
+            color: p.edge.into(),
+        },
+    ];
+    let found = differences(expected);
+    assert!(
+        found.is_empty(),
+        "{} differences:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
+/// The editor of a set stands inside the rail line, as `.set-edit` of the design
+/// ([set editor](../../../docs/spec/settings.md#set-editor)).
+#[gpui_kit::test]
+fn the_set_editor_draws_its_line_in_the_rail_color(app: &mut TestAppContext) {
+    let p = look().palette;
+    let (tree, quads) = painted(
+        app,
+        |binder| {
+            let none = || Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {});
+            let editor = SetEditor::new(
+                "a",
+                div().w(px(200.)).h(px(28.)),
+                "list",
+                none(),
+                none(),
+                Rc::new(|_: &mut Window, _: &mut App| {}),
+            );
+            div()
+                .w(px(600.))
+                .child(Bound::new(
+                    binder.clone(),
+                    "editor",
+                    div().w_full().child(set_editor(binder, &look(), editor)),
+                ))
+                .into_any_element()
+        },
+        None,
+    );
+    let found = differences(vec![Expected {
+        object: "the set editor",
+        fill: false,
+        quads: at(&tree, &quads, "editor"),
+        color: p.rail.into(),
+    }]);
+    assert!(
+        found.is_empty(),
+        "{} differences:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
+/// A category chip under the pointer moves its line from the edge color toward the text color by set-hover-edge-mix, as
+/// `.bl-cat:hover` of the design ([browse](../../../docs/spec/settings.md#browse)).
+#[gpui_kit::test]
+fn a_category_chip_under_the_pointer_moves_its_line_toward_the_text_color(
+    app: &mut TestAppContext,
+) {
+    let p = look().palette;
+    let draw = |binder: &Rc<Binder>| {
+        let none = || Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {});
+        let category = |value: &str, text: &str, count: usize| BrowseCategory {
+            value: value.to_string().into(),
+            text: text.to_string().into(),
+            count,
+        };
+        let head = BrowseHead {
+            sort: "installs".into(),
+            on_sort: none(),
+            categories: vec![category("tool", "Tools", 4), category("all", "All", 7)],
+            category: "all".into(),
+            on_category: none(),
+            maker: "all".into(),
+            on_maker: none(),
+            hide: false,
+            on_hide: Rc::new(|_: bool, _: &mut Window, _: &mut App| {}),
+            total: 7,
+            matched: None,
+        };
+        div()
+            .w(px(800.))
+            .child(browse_head(
+                binder,
+                &look(),
+                div().w(px(10.)).h(px(28.)),
+                head,
+            ))
+            .into_any_element()
+    };
+    let (tree, quads) = painted(app, draw, Some("core.settings-tab.browse-category"));
+    let hover = mix(p.fg, declarations().share("set-hover-edge-mix"), p.edge);
+    let found = differences(vec![Expected {
+        object: "the category chip under the pointer",
+        fill: false,
+        quads: at(&tree, &quads, "core.settings-tab.browse-category"),
+        color: hover.into(),
+    }]);
+    assert!(
+        found.is_empty(),
+        "{} differences:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}

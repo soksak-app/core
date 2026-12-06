@@ -973,6 +973,73 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
     );
 }
 
+/// The thumb of a slider stands in a ring of set-range-thumb-ring in bg1, the surface of the tab, as the `.set-range` thumb of the page
+/// ([controls](../../../docs/spec/settings.md#controls)).
+#[gpui_kit::test]
+fn the_thumb_of_a_slider_stands_in_a_ring_of_bg1(app: &mut TestAppContext) {
+    let (_, _, cx) = draw_fields(app, 1, move |binder, inputs| {
+        vec![
+            Slider::new(
+                binder,
+                "core.settings-tab.set",
+                "core.settings-tab.number-value",
+                &inputs[0],
+                (120, 80, 400, 1),
+                "pt",
+                look(),
+            )
+            .into_any_element(),
+        ]
+    });
+    let d = declarations();
+    let (thumb, ring) = (
+        d.number("set-range-thumb"),
+        d.number("set-range-thumb-ring"),
+    );
+    let rings: Vec<_> = cx.update(|window, _| {
+        let scale = window.scale_factor();
+        window
+            .painted_quads()
+            .into_iter()
+            .filter(|quad| {
+                quad.bounds.size.width.0 == thumb * scale
+                    && quad.border_widths.top.0 == ring * scale
+            })
+            .map(|quad| quad.border_color)
+            .collect()
+    });
+    let bg1: gpui_kit::Hsla = look().palette.bg1.into();
+    assert_eq!(rings, [bg1], "the ring of the thumb");
+}
+
+/// A Badge takes the color of its tone as `.set-badge[data-tone]` of the page does: ok from ok, acc from rail, warn from warn, err
+/// from no and neutral from fg2 ([controls](../../../docs/spec/settings.md#controls)).
+#[test]
+fn a_badge_takes_the_color_of_its_tone() {
+    let look = look();
+    let p = look.palette;
+    let tones = [
+        (Tone::Ok, p.ok, "ok"),
+        (Tone::Acc, p.rail, "rail"),
+        (Tone::Warn, p.warn, "warn"),
+        (Tone::Err, p.no, "no"),
+        (Tone::Neutral, p.fg2, "fg2"),
+    ];
+    let found: Vec<String> = tones
+        .into_iter()
+        .filter(|(tone, color, _)| tone.color(&look) != *color)
+        .map(|(tone, _, token)| {
+            format!("{tone:?}: {:?}, want the token {token}", tone.color(&look))
+        })
+        .collect();
+    assert!(
+        found.is_empty(),
+        "{} differences:\n{}",
+        found.len(),
+        found.join("\n")
+    );
+}
+
 #[gpui_kit::test]
 fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     let (chosen, choose) = texts();
