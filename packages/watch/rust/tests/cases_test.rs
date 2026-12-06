@@ -1,9 +1,6 @@
 //! The Rust crate runs the contract cases of the file watch library against its real backend (docs/spec/file-watch.md#cases).
 
-#[path = "runner_test.rs"]
-mod runner;
-
-use runner::{Backend, Changed};
+use soksak_watch::cases::{self, Backend, Changed};
 use soksak_watch::{Watch, Watcher};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -36,7 +33,7 @@ impl Backend for Library {
 fn the_file_watch_library_passes_the_contract_cases() {
     let errors = Arc::new(Mutex::new(Vec::new()));
     let failed = errors.clone();
-    let results = runner::run_cases(&move |changed: Changed| {
+    let results = cases::run_cases(&move |changed: Changed| {
         let failed = failed.clone();
         let watcher = Watcher::new(
             move |watch: Watch| changed(&watch.0.to_string()),
@@ -44,7 +41,7 @@ fn the_file_watch_library_passes_the_contract_cases() {
         )?;
         Ok(Box::new(Library { watcher }) as Box<dyn Backend>)
     });
-    runner::assert_cases(&results);
+    cases::assert_cases(&results);
     let errors = errors.lock().unwrap();
     assert!(errors.is_empty(), "the watcher reported errors: {errors:?}");
 }

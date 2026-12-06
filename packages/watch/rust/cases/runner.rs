@@ -1,7 +1,7 @@
 //! Runs the contract cases of the file watch library (docs/spec/file-watch.md#cases, docs/spec/cases/file-watch/cases.json) against
-//! a backend: the crate of this folder, or a candidate backend that the same runner judges. The runner performs each operation of a
-//! case on the files itself and judges the events that the backend delivers. The runner of packages/watch/go/tests/runner_test.go
-//! has the same rules.
+//! a backend: the crate of this folder, or a candidate backend that the same runner judges (packages/watch/candidates). The runner
+//! performs each operation of a case on the files itself and judges the events that the backend delivers. The feature `cases`
+//! builds it. The runner of the Go package (packages/watch/go/cases/runner.go) has the same rules.
 
 #[path = "platform/platform.rs"]
 mod platform;
@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 /// The contract of the library that a case judges. `watch` answers after the system holds every path; the same paths and recursion
@@ -82,10 +82,14 @@ fn case_file_path() -> PathBuf {
 
 fn read_cases() -> CaseFile {
     let path = case_file_path();
-    let text = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    let file: CaseFile =
-        serde_json::from_str(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) => panic!("{}: {error}", path.display()),
+    };
+    let file: CaseFile = match serde_json::from_str(&text) {
+        Ok(file) => file,
+        Err(error) => panic!("{}: {error}", path.display()),
+    };
     assert!(
         file.event_bound_ms > 0 && file.settle_ms > 0 && !file.cases.is_empty(),
         "{}: eventBoundMs, settleMs and cases are required",
@@ -98,7 +102,11 @@ fn read_cases() -> CaseFile {
 /// id does not hold the text of SOKSAK_WATCH_CASE, when it is set, is not run.
 pub fn run_cases(new_backend: NewBackend) -> Vec<(String, Result<(), String>)> {
     let file = read_cases();
-    let only = std::env::var("SOKSAK_WATCH_CASE").ok();
+    let only = match std::env::var("SOKSAK_WATCH_CASE") {
+        Ok(text) => Some(text),
+        Err(std::env::VarError::NotPresent) => None,
+        Err(error) => panic!("SOKSAK_WATCH_CASE: {error}"),
+    };
     let mut results = Vec::new();
     for spec in &file.cases {
         if only.as_deref().is_some_and(|text| !spec.id.contains(text)) {
@@ -174,6 +182,32 @@ struct Shared {
     arrived: Condvar,
 }
 
+impl Shared {
+    /// The events of the case.
+    fn events(&self) -> MutexGuard<'_, Events> {
+        // default: the events are a list that each holder only appends to or reads, so a panic while it was held leaves a whole
+        // list behind.
+        self.events.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits at most `timeout` for an event to arrive and returns the events.
+    fn wait<'a>(
+        &self,
+        events: MutexGuard<'a, Events>,
+        timeout: Duration,
+    ) -> MutexGuard<'a, Events> {
+        let (events, _) = self
+            .arrived
+            // timer bound backend event: a backend that misses a change, or the end of the events of one change, gives no
+            // event, so each wait for an event is bounded by the times of the case file.
+            .wait_timeout(events, timeout)
+            // default: the events are a list that each holder only appends to or reads, so a panic while it was held leaves a
+            // whole list behind.
+            .unwrap_or_else(PoisonError::into_inner);
+        events
+    }
+}
+
 struct CaseRun<'a> {
     file: &'a CaseFile,
     shared: Arc<Shared>,
@@ -210,12 +244,7 @@ fn run_case(
         // The read of the case folder at the moment of the event: a reader that reads once after the event must see the change
         // that the event reports.
         let digest = tree_digest(&deliver.root);
-        deliver
-            .events
-            .lock()
-            .unwrap()
-            .list
-            .push((watch.to_string(), digest));
+        deliver.events().list.push((watch.to_string(), digest));
         deliver.arrived.notify_all();
     });
     let backend = new_backend(changed).map_err(|error| format!("make the backend: {error}"))?;
@@ -235,7 +264,7 @@ fn run_case(
     run.handles.clear();
     let closed = run.backend.take().unwrap().close();
     *longest = run.longest;
-    *count = run.shared.events.lock().unwrap().list.len();
+    *count = run.shared.events().list.len();
     result?;
     closed.map_err(|error| format!("close the backend: {error}"))
 }
@@ -270,7 +299,7 @@ impl CaseRun<'_> {
     }
 
     fn event_count(&self) -> usize {
-        self.shared.events.lock().unwrap().list.len()
+        self.shared.events().list.len()
     }
 
     fn steps(&mut self, steps: &[Step], round: Option<usize>) -> Result<(), String> {
@@ -399,7 +428,7 @@ impl CaseRun<'_> {
                 let answer = self.answer(&step.watch, round)?;
                 let want = tree_digest(&self.shared.root);
                 let began = Instant::now();
-                let mut events = self.shared.events.lock().unwrap();
+                let mut events = self.shared.events();
                 loop {
                     if events.list[mark..]
                         .iter()
@@ -416,7 +445,7 @@ impl CaseRun<'_> {
                             self.done.join(", ")
                         ));
                     }
-                    events = self.shared.arrived.wait_timeout(events, left).unwrap().0;
+                    events = self.shared.wait(events, left);
                 }
                 drop(events);
                 self.longest = self.longest.max(began.elapsed());
@@ -426,7 +455,7 @@ impl CaseRun<'_> {
                 let answer = self.answer(&step.watch, round)?;
                 // The bound of the wait for an event: an event that arrives within it is an event of the change.
                 let began = Instant::now();
-                let mut events = self.shared.events.lock().unwrap();
+                let mut events = self.shared.events();
                 loop {
                     if events.list[mark..]
                         .iter()
@@ -442,7 +471,7 @@ impl CaseRun<'_> {
                     if left.is_zero() {
                         break;
                     }
-                    events = self.shared.arrived.wait_timeout(events, left).unwrap().0;
+                    events = self.shared.wait(events, left);
                 }
             }
             "same" => {
@@ -478,14 +507,14 @@ impl CaseRun<'_> {
         let quiet = Duration::from_millis(self.file.settle_ms);
         let bound = Duration::from_millis(self.file.event_bound_ms);
         let began = Instant::now();
-        let mut events = self.shared.events.lock().unwrap();
+        let mut events = self.shared.events();
         loop {
             let seen = events.list.len();
             let wait = quiet.min(bound.saturating_sub(began.elapsed()));
             if wait.is_zero() {
                 return;
             }
-            events = self.shared.arrived.wait_timeout(events, wait).unwrap().0;
+            events = self.shared.wait(events, wait);
             if events.list.len() == seen {
                 return;
             }

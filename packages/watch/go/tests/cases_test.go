@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/soksak-app/core/packages/watch/go/cases"
 	watch "github.com/soksak-app/core/packages/watch/go/src"
 )
 
@@ -13,8 +14,8 @@ type libraryBackend struct {
 	watcher *watch.Watcher
 }
 
-func newLibrary(t *testing.T) NewBackend {
-	return func(changed func(string)) (Backend, error) {
+func newLibrary(t *testing.T) cases.NewBackend {
+	return func(changed func(string)) (cases.Backend, error) {
 		watcher, err := watch.New(func(_ string, fn func()) { go fn() }, func(id watch.Watch) { changed(strconv.FormatUint(uint64(id), 10)) }, func(err error) { t.Errorf("watcher error: %v", err) })
 		if err != nil {
 			return nil, err
@@ -40,5 +41,5 @@ func (b libraryBackend) Close() error { return b.watcher.Close() }
 
 // contract: file-watch.library.passes-the-cases
 func TestTheFileWatchLibraryPassesTheContractCases(t *testing.T) {
-	RunCases(t, newLibrary(t))
+	cases.RunCases(t, newLibrary(t))
 }

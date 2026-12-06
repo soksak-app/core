@@ -1,9 +1,8 @@
-package tests
-
-// Runs the contract cases of the file watch library (docs/spec/file-watch.md#cases, docs/spec/cases/file-watch/cases.json) against a
-// backend: the Go package of this folder, or a candidate backend that the same runner judges. The runner performs each operation of
-// a case on the files itself and judges the events that the backend delivers. The runner of packages/watch/rust/tests/runner_test.rs
-// has the same rules.
+// Package cases runs the contract cases of the file watch library (docs/spec/file-watch.md#cases,
+// docs/spec/cases/file-watch/cases.json) against a backend: the Go package of this module, or a candidate backend that the same
+// runner judges (packages/watch/candidates). The runner performs each operation of a case on the files itself and judges the
+// events that the backend delivers. The runner of the Rust crate (packages/watch/rust/cases/runner.rs) has the same rules.
+package cases
 
 import (
 	"bytes"
@@ -22,10 +21,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soksak-app/core/packages/watch/go/tests/platform"
-	_ "github.com/soksak-app/core/packages/watch/go/tests/platform/darwin"
-	_ "github.com/soksak-app/core/packages/watch/go/tests/platform/linux"
-	_ "github.com/soksak-app/core/packages/watch/go/tests/platform/windows"
+	"github.com/soksak-app/core/packages/watch/go/cases/platform"
+	_ "github.com/soksak-app/core/packages/watch/go/cases/platform/darwin"
+	_ "github.com/soksak-app/core/packages/watch/go/cases/platform/linux"
+	_ "github.com/soksak-app/core/packages/watch/go/cases/platform/windows"
 )
 
 // Backend is the contract of the library that a case judges. Watch answers after the system holds every path; the same paths and
@@ -127,8 +126,10 @@ func RunCases(t *testing.T, newBackend NewBackend) {
 			run.backend = backend
 			run.baseline = descriptorCount(t)
 			defer func() {
-				for _, handle := range run.handles {
-					_ = handle.Close()
+				for name, handle := range run.handles {
+					if err := handle.Close(); err != nil {
+						t.Errorf("close the open file %s: %v", name, err)
+					}
 				}
 				if err := backend.Close(); err != nil {
 					t.Errorf("close the backend: %v", err)
@@ -179,7 +180,7 @@ type caseRun struct {
 // deliver records an event with a read of the case folder at the moment of the event: a reader that reads once after the event
 // must see the change that the event reports.
 func (r *caseRun) deliver(watch string) {
-	digest := treeDigest(r.root)
+	digest := r.treeDigest()
 	r.mu.Lock()
 	r.events = append(r.events, event{watch: watch, digest: digest})
 	r.mu.Unlock()
@@ -333,9 +334,10 @@ func (r *caseRun) expectation(s step, round int) {
 		if !ok {
 			t.Fatalf("no watch %s", name)
 		}
-		want := treeDigest(r.root)
+		want := r.treeDigest()
 		began := time.Now()
 		bound := time.Duration(r.file.EventBoundMs) * time.Millisecond
+		// timer bound backend event: a backend that misses the change gives no event, so the case fails at the bound of the case file.
 		deadline := time.NewTimer(bound)
 		defer deadline.Stop()
 		for {
@@ -357,6 +359,7 @@ func (r *caseRun) expectation(s step, round int) {
 			t.Fatalf("no watch %s", name)
 		}
 		// The bound of the wait for an event: an event that arrives within it is an event of the change.
+		// timer bound backend event: no event is the result that the case expects, and its absence gives no event of its own.
 		bound := time.NewTimer(time.Duration(r.file.EventBoundMs) * time.Millisecond)
 		defer bound.Stop()
 		for {
@@ -428,9 +431,11 @@ func (r *caseRun) found(mark int, answer string, want [32]byte) bool {
 // one change over a window, and the next change is judged by its own events.
 func (r *caseRun) settle() {
 	quiet := time.Duration(r.file.SettleMs) * time.Millisecond
+	// timer bound backend event: a backend that keeps delivering events would hold the case without end.
 	bound := time.NewTimer(time.Duration(r.file.EventBoundMs) * time.Millisecond)
 	defer bound.Stop()
 	for {
+		// timer bound backend event: the end of the events of one change gives no event, so a gap of settleMs ends it.
 		gap := time.NewTimer(quiet)
 		select {
 		case <-r.signal:
@@ -444,11 +449,13 @@ func (r *caseRun) settle() {
 	}
 }
 
-// treeDigest reads the case folder: the path, the kind and the bytes of each entry, in the order of the paths.
-func treeDigest(root string) [32]byte {
+// treeDigest reads the case folder: the path, the kind and the bytes of each entry, in the order of the paths. A read that fails
+// fails the case.
+func (r *caseRun) treeDigest() [32]byte {
+	root := r.root
 	hash := sha256.New()
 	var entries []string
-	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	walked := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			// An entry that a change removed during the read is read as absent.
 			if errors.Is(err, fs.ErrNotExist) {
@@ -459,6 +466,9 @@ func treeDigest(root string) [32]byte {
 		entries = append(entries, path)
 		return nil
 	})
+	if walked != nil {
+		r.t.Errorf("read the case folder: %v", walked)
+	}
 	slices.Sort(entries)
 	for _, path := range entries {
 		info, err := os.Lstat(path)

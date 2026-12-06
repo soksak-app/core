@@ -49,7 +49,9 @@ macOS 에서 case 는 다음과 같이 골랐다.
 
 ## Cases
 
-case 는 `docs/spec/cases/file-watch/cases.json` 에 있다. Go package 는 `packages/watch/go/tests` 에서, Rust crate 는 `packages/watch/rust/tests` 에서, 같은 규칙을 가진 언어별 runner(`runner_test.go`, `runner_test.rs`)로 platform 의 실제 backend 에 대해 case 를 돌린다. 후보 backend 는 같은 backend interface 를 통해 같은 runner 로 판정한다. 그 interface 는 `watch(paths, recursive)`, `unwatch(watch)`, `close()`, 그리고 각 event 의 watch 를 받는 함수다.
+case 는 `docs/spec/cases/file-watch/cases.json` 에 있다. Go package 는 `packages/watch/go/tests` 에서, Rust crate 는 `packages/watch/rust/tests` 에서, 같은 규칙을 가진 언어별 runner(package `packages/watch/go/cases`, 그리고 feature `cases` 로 build 하는 crate 의 module `cases`)로 platform 의 실제 backend 에 대해 case 를 돌린다. 후보 backend 는 같은 backend interface 를 통해 같은 runner 로 판정한다. 그 interface 는 `watch(paths, recursive)`, `unwatch(watch)`, `close()`, 그리고 각 event 의 watch 를 받는 함수다.
+
+`make measure-watch-candidates` 는 그것이 도는 platform(macOS 또는 Linux)의 모든 후보와 두 library 에 대해 case 를 돌리고 `build/watch-candidates/<platform>/table-<platform>.md` 를 쓴다. 표는 후보별 각 case 의 결과, 통과한 case 의 수, 각 실패의 이유이며, 각 실행의 출력이 그 옆에 남는다. 후보는 `packages/watch/candidates` 의 project 다. fsnotify upstream(`go.mod`)과 fork(`go.fork.mod`)를 판정하는 Go module 하나, 그리고 `notify` 9.0.0 과 8.2.1 을 platform 의 각 backend 로, macOS 에서는 Rust host 의 file 하나 kqueue watcher 의 사본도 판정하는 독립 Rust workspace 하나다. `go.sum`, `go.fork.sum`, `Cargo.lock` 이 그 의존성을 고정한다. sidecar 의 watcher 는 같은 case file 로 그 sidecar 의 저장소에서 판정한다.
 
 - 각 case 는 실제 경로로 가리킨 자기만의 새 folder 에서 새 backend 로 돈다.
 - operation step 은 file 을 직접 바꾸거나(folder 만들기, file 쓰기, file 을 열고 닫지 않은 채 덧붙이기, rename, 삭제) watch 를 바꾼다(watch, unwatch). runner 가 직접 수행하며, 다른 process 는 쓰지 않는다.

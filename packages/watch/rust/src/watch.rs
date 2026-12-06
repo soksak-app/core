@@ -24,6 +24,10 @@ use std::thread::JoinHandle;
 #[path = "platform/platform.rs"]
 mod platform;
 
+#[cfg(feature = "cases")]
+#[path = "../cases/runner.rs"]
+pub mod cases;
+
 use platform::{Op, System, SystemError, SystemEvent};
 
 /// One watch of a watcher: the same paths and recursion give the same watch.

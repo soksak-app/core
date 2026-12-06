@@ -1,12 +1,12 @@
-//go:build darwin
+//go:build linux
 
-package darwin
+package linux
 
 import (
 	"os"
 	"syscall"
 
-	"github.com/soksak-app/core/packages/watch/go/tests/platform"
+	"github.com/soksak-app/core/packages/watch/go/cases/platform"
 )
 
 func init() { platform.Register(descriptors{}) }

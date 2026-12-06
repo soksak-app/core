@@ -5,7 +5,7 @@ package windows
 import (
 	"errors"
 
-	"github.com/soksak-app/core/packages/watch/go/tests/platform"
+	"github.com/soksak-app/core/packages/watch/go/cases/platform"
 )
 
 func init() { platform.Register(descriptors{}) }
