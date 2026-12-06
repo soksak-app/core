@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1943: 창 다시 읽기와 regular, diagnostic build session의 Rust 검사가 Go 파일에 맞는 파일에 있어서 `check-host-files`가 통과한다.
 - F1942: `sok process wait`가 Linux에서 동작한다. Go와 Rust `sok`은 `pidfd_open`과 시간 한도 없는 `poll`로 process 종료를 기다리므로, process 종료를 기다리는 창 검사가 Linux에서 돈다.
 - F1941: `stall_watch_test`의 복사 비율 검사는 run loop description의 각 복사를 그 뒤의 간격과 함께 재므로, 다른 것보다 느린 마지막 복사가 더는 검사를 실패시키지 않는다.
 - F1940: mygo workbench의 `TestEntriesAreWrittenToTheHostOnChange`는 F1912 이후 오류 알림이 쓰는 오류 기록을 선언하고 한 번 읽는다.
