@@ -71,8 +71,6 @@ type NativeFunctions struct {
 	SpHostTestViewFrame                  func(unsafe.Pointer, *float64) *byte
 	SpHostTestWindowContentViews         func(unsafe.Pointer, *uint64, *unsafe.Pointer) *byte
 	SpHostTestViewLayerBorder            func(unsafe.Pointer, *float64, *float64) *byte
-	SpHostTestViewCreate                 func(*unsafe.Pointer) *byte
-	SpHostTestViewRelease                func(unsafe.Pointer) *byte
 }
 
 func (functions NativeFunctions) Validate() error {
@@ -213,12 +211,6 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SpHostTestViewLayerBorder == nil {
 		return fmt.Errorf("native API function is missing: sp_host_test_view_layer_border")
-	}
-	if functions.SpHostTestViewCreate == nil {
-		return fmt.Errorf("native API function is missing: sp_host_test_view_create")
-	}
-	if functions.SpHostTestViewRelease == nil {
-		return fmt.Errorf("native API function is missing: sp_host_test_view_release")
 	}
 	return nil
 }

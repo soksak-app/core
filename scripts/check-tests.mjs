@@ -336,7 +336,6 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Darwin process exit", "objective-c", ["packages/native/src/platform/darwin/process_exit.m"], ["packages/native/tests/platform/darwin/process_exit_test.m"], { sharedTests: true }),
   lane("Darwin application log", "objective-c", ["packages/native/src/platform/darwin/application_log.m"], ["packages/native/tests/platform/darwin/application_log_test.m"], { sharedTests: true }),
   lane("Darwin function blocks", "objective-c", ["packages/native/src/platform/darwin/function_block.m"], ["packages/native/tests/platform/darwin/function_block_test.m"], { sharedTests: true }),
-  lane("Darwin framework adapter", "objective-c", ["packages/native/src/platform/darwin/framework_*.m"], ["packages/native/tests/platform/darwin/framework_*_test.m"], { sharedTests: true }),
   lane("Darwin event ring", "objective-c", ["packages/native/src/platform/darwin/event_ring.m"], ["packages/native/tests/platform/darwin/event_ring_test.m", "packages/native/tests/platform/darwin/event_gate_wait_test.m", "packages/native/tests/platform/darwin/event_wake_early_test.m"], { sharedTests: true }),
   lane("Darwin observe", "objective-c", ["packages/native/src/platform/darwin/observe.m"], ["packages/native/tests/platform/darwin/observe_test.m"], { sharedTests: true }),
   lane("Darwin mouse buttons", "objective-c", ["packages/native/src/platform/darwin/mouse_buttons.m"], ["packages/native/tests/platform/darwin/mouse_buttons_test.m"], { sharedTests: true }),

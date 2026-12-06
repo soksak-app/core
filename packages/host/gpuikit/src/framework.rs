@@ -261,6 +261,7 @@ fn open_window(
     }
     handle
         .update(cx, |_shell, window, cx| {
+            crate::platform::current().watch_window(record.window_handle(), window, cx);
             window.on_window_should_close(cx, {
                 let record = Arc::clone(&record);
                 let app = app.clone();

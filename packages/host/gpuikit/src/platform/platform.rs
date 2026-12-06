@@ -71,6 +71,14 @@ pub(crate) trait Platform: Send + Sync {
     fn is_minimized(&self, window: *mut c_void) -> Result<bool, String>;
     /// Reports the resize, move, focus and close of the window to listener for as long as the window lives.
     fn observe_window(&self, window: *mut c_void, listener: WindowListener) -> Result<(), String>;
+    /// Starts the observation of the GPUI window of the native window native when the window opens, on a system whose window
+    /// events of `observe_window` come from GPUI; a system that reads them from the native window observes nothing here.
+    fn watch_window(
+        &self,
+        native: *mut c_void,
+        window: &mut gpui::Window,
+        cx: &mut gpui::Context<crate::Shell>,
+    );
     /// Creates the main web view of the window in the GPUI window at the page address address and registers it as the main web
     /// view of the native window.
     fn main_webview(
@@ -101,11 +109,9 @@ pub(crate) trait Platform: Send + Sync {
     fn set_webview_auto_resize(&self, view: *mut WebView, auto_resize: bool) -> Result<(), String>;
     /// Installs the application menu of menus.
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String>;
-    /// Delivers the deep links that the system sends to the application to the host.
-    fn register_deep_links(&self, app: AppHandle) -> Result<(), String>;
     /// Installs the Dock menu of the system, whose new window item has the title new_window_title and runs new_window on the main
-    /// thread. On Linux the installation also passes the address of each deep link of the desktop to open_link; on macOS
-    /// `register_deep_links` receives them.
+    /// thread. On Linux the installation also passes the address of each deep link of the desktop to open_link; on macOS the
+    /// GPUI application of `application` receives them.
     fn install_dock(
         &self,
         new_window_title: &str,
@@ -144,15 +150,13 @@ pub mod linux;
 #[cfg(not(feature = "test-seam"))]
 mod linux;
 
-// `current` returns the implementation of the target system. `key_equivalent` with the modifier bits of the native menu and
-// `window_notifications` are the macOS facts that the macOS tests read.
+// `current` returns the implementation of the target system. `key_equivalent` and `bounds_events` are the macOS facts that the
+// macOS tests read.
 #[cfg(target_os = "macos")]
 pub(crate) use darwin::current;
 
 #[cfg(target_os = "macos")]
-pub use darwin::{
-    MENU_COMMAND, MENU_CONTROL, MENU_OPTION, MENU_SHIFT, key_equivalent, window_notifications,
-};
+pub use darwin::{bounds_events, key_equivalent};
 
 #[cfg(target_os = "linux")]
 pub(crate) use linux::current;

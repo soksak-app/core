@@ -797,18 +797,3 @@ const char *sp_host_test_view_layer_border(void *view, double *radius, double *w
     *width = layer.borderWidth;
     return NULL;
 }
-
-const char *sp_host_test_view_create(void **view) {
-    if (!view) return "host test view address is missing";
-    *view = NULL;
-    if (!pthread_main_np()) return "host test view creation requires the main thread";
-    *view = [[NSView alloc] initWithFrame:NSZeroRect];
-    return NULL;
-}
-
-const char *sp_host_test_view_release(void *view) {
-    if (!pthread_main_np()) return "host test view release requires the main thread";
-    if (!view) return "host test view is missing";
-    [(NSView *)view release];
-    return NULL;
-}

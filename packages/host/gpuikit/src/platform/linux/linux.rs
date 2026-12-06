@@ -634,6 +634,16 @@ impl Platform for Linux {
         foreign_top::observe(xid(window), Some(listener))
     }
 
+    /// The window events of Linux are the X events of the window, which `observe_window` reads through the foreign top-level
+    /// window functions, so GPUI is not observed.
+    fn watch_window(
+        &self,
+        _native: *mut c_void,
+        _window: &mut gpui::Window,
+        _cx: &mut gpui::Context<crate::Shell>,
+    ) {
+    }
+
     fn main_webview(
         &self,
         window: &gpui::Window,
@@ -735,12 +745,6 @@ impl Platform for Linux {
                 soksak_host::application_log::log_error("menu", error);
             }
         }))
-    }
-
-    /// The host library receives the deep links of Linux through the installation of the Dock menu, whose application on the
-    /// session bus answers the `Open` calls of the desktop (docs/spec/hosts.md#linux-deep-links), so this step registers nothing.
-    fn register_deep_links(&self, _app: AppHandle) -> Result<(), String> {
-        Ok(())
     }
 
     /// Installs the launcher actions of the application identifier of the build, the Dock menu of Linux, through the host

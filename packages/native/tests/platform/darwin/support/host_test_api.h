@@ -156,8 +156,3 @@ const char *sp_host_test_view_frame(void *view, double *frame);
 const char *sp_host_test_window_content_views(void *window, uint64_t *count, void **top);
 // The corner radius and the border width of the layer of the view; a view without a layer is refused.
 const char *sp_host_test_view_layer_border(void *view, double *radius, double *width);
-
-// A retained NSView that no window holds, for the tests of a view outside a window, and its release. Both run on the main thread
-// and refuse another thread and a missing view or address. Release each view exactly once.
-const char *sp_host_test_view_create(void **view);
-const char *sp_host_test_view_release(void *view);

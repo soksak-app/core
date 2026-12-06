@@ -101,9 +101,5 @@ func Functions() abi.NativeFunctions {
 		SpHostTestViewLayerBorder: func(a0 unsafe.Pointer, a1 *float64, a2 *float64) *byte {
 			return (*byte)(unsafe.Pointer(C.sp_host_test_view_layer_border(a0, (*C.double)(unsafe.Pointer(a1)), (*C.double)(unsafe.Pointer(a2)))))
 		},
-		SpHostTestViewCreate: func(a0 *unsafe.Pointer) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_host_test_view_create((*unsafe.Pointer)(unsafe.Pointer(a0)))))
-		},
-		SpHostTestViewRelease: func(a0 unsafe.Pointer) *byte { return (*byte)(unsafe.Pointer(C.sp_host_test_view_release(a0))) },
 	}
 }

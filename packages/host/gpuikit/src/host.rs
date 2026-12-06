@@ -318,12 +318,6 @@ pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
         });
         // A platform that cannot provide these steps ends with status 1 before it opens a window.
         report_setup(soksak_host::startup::exit_on_failure(
-            "deep links",
-            platform::current()
-                .register_deep_links(startup_app.clone())
-                .map_err(Box::<dyn std::error::Error>::from),
-        ));
-        report_setup(soksak_host::startup::exit_on_failure(
             "local endpoint",
             soksak_host::start_endpoint(&startup_app),
         ));
@@ -342,9 +336,9 @@ pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
                 Setup {
                     frontend,
                     installed_directory,
-                    // On macOS the Apple event handler of register_deep_links receives the link that launched the
-                    // application and every link that arrives while it runs; on Linux the installation of the Dock menu in
-                    // the setup receives them (docs/spec/hosts.md#linux-deep-links).
+                    // On macOS the URL handler that the platform gives the GPUI application receives the link that
+                    // launched the application and every link that arrives while it runs; on Linux the installation of the
+                    // Dock menu in the setup receives them (docs/spec/hosts.md#linux-deep-links).
                     deep_links: Box::new(|_host| {}),
                 },
             ),

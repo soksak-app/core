@@ -471,25 +471,5 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		}
 		purego.RegisterFunc(&functions.SpHostTestViewLayerBorder, address)
 	}
-	{
-		address, err := purego.Dlsym(library, "sp_host_test_view_create")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_view_create: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_view_create: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.SpHostTestViewCreate, address)
-	}
-	{
-		address, err := purego.Dlsym(library, "sp_host_test_view_release")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_view_release: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_view_release: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.SpHostTestViewRelease, address)
-	}
 	return functions, nil
 }

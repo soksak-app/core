@@ -136,7 +136,6 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Linux library가 raw press에서 pointer 아래 window나 composition window의 parent를 읽지 못한다 | `sp_log_error`의 `error native workbench press: <text>`. 그 press는 어느 workbench의 것으로도 세지 않는다 |
 | X server가 GPUI에게 keyboard의 target을 알리는 GPUI window의 property 변경을 거부하거나, composition window의 destroy에서 그 property의 제거를 거부한다 | `sp_log_error`의 `error native composition keyboard: <text>`. property는 이전 target을 유지하고, GPUI는 input focus를 그 target으로 옮긴다 |
 | X server가 web view의 container window를 GPUI에게 keyboard의 target으로 알리는 GPUI window의 property 변경이나 제거를 거부한다 | `sp_log_error`의 `error native container keyboard: <text>`. property는 이전 target을 유지하고, GPUI는 input focus를 그 target으로 옮긴다 |
-| system이 direct object에 URL이 없는 Apple Events의 URL event를 전달한다 | `sp_log_error`의 `error native deep link: the URL event has no URL`. event는 아무것도 열지 않는다 |
 | host가 함수나 context release 없이 library에 block을 요청한다 | `sp_log_error`의 `error native function block: <text>`. library는 block을 돌려주지 않고, 그 block이 필요한 native 동작은 실패를 보고한다 |
 | 진단 시험의 fault point `SOKSAK_FAULT_VIEW_PRESENTATION` 이 `hold` 가 아닌 값을 가리키거나, 그 release 알림을 등록하지 못한다 ([test 종류](../operations/examples.ko.md#test-종류)) | `error native view presentation fault: SOKSAK_FAULT_VIEW_PRESENTATION names no fault` 또는 `error native view presentation fault: the release notification could not be registered` |
 | 가상 key window의 native 끝 호출이 reason 없이 왔다 | `sp_log_error`의 `error native input virtual: main_sp_input_virtual_end requires a reason`; 그 호출은 어떤 가상 key window도 끝내지 않는다 |

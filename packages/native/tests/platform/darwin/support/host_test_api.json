@@ -45,9 +45,7 @@
     "sp_host_test_window_aligned_frame",
     "sp_host_test_view_frame",
     "sp_host_test_window_content_views",
-    "sp_host_test_view_layer_border",
-    "sp_host_test_view_create",
-    "sp_host_test_view_release"
+    "sp_host_test_view_layer_border"
   ],
   "diagnostics": [],
   "records": [],

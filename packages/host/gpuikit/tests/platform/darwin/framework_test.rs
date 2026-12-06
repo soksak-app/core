@@ -1,30 +1,29 @@
-//! Tests of the window notifications of AppKit that the GPUI framework adapter observes.
+//! Tests of the window events that the GPUI framework adapter reports for a change of the bounds of a GPUI window on macOS.
 #![cfg(target_os = "macos")]
 
+use gpui_kit::{Bounds, point, px, size};
 use soksak_host::framework::WindowEvent;
+use soksak_host_gpuikit::platform::bounds_events;
 
 // contract: application.framework.window-events-are-port-events
 #[test]
-fn each_window_notification_of_appkit_is_an_event_of_the_frontend() {
-    // The adapter observes these AppKit notifications of each window and reports each as the port event beside it.
-    let table: Vec<(String, WindowEvent)> = soksak_host_gpuikit::platform::window_notifications()
-        .into_iter()
-        .map(|(name, event)| (name.to_string(), event))
-        .collect();
-    let names: Vec<&str> = table.iter().map(|(name, _)| name.as_str()).collect();
-    assert_eq!(
-        names,
-        [
-            "NSWindowDidResizeNotification",
-            "NSWindowDidMoveNotification",
-            "NSWindowDidBecomeKeyNotification",
-            "NSWindowDidResignKeyNotification",
-            "NSWindowWillCloseNotification",
-        ]
-    );
-    assert!(matches!(table[0].1, WindowEvent::Resized));
-    assert!(matches!(table[1].1, WindowEvent::Moved));
-    assert!(matches!(table[2].1, WindowEvent::Focused(true)));
-    assert!(matches!(table[3].1, WindowEvent::Focused(false)));
-    assert!(matches!(table[4].1, WindowEvent::Destroyed));
+fn each_change_of_the_bounds_of_a_gpui_window_is_an_event_of_the_frontend() {
+    let before = Bounds::new(point(px(10.0), px(20.0)), size(px(800.0), px(600.0)));
+    let resized = Bounds::new(point(px(10.0), px(20.0)), size(px(900.0), px(600.0)));
+    let moved = Bounds::new(point(px(30.0), px(20.0)), size(px(800.0), px(600.0)));
+    let both = Bounds::new(point(px(30.0), px(40.0)), size(px(900.0), px(700.0)));
+    // GPUI also reports bounds that did not change, as on a change of the key window; they are no event.
+    assert!(bounds_events(before, before).is_empty());
+    assert!(matches!(
+        bounds_events(before, resized)[..],
+        [WindowEvent::Resized]
+    ));
+    assert!(matches!(
+        bounds_events(before, moved)[..],
+        [WindowEvent::Moved]
+    ));
+    assert!(matches!(
+        bounds_events(before, both)[..],
+        [WindowEvent::Resized, WindowEvent::Moved]
+    ));
 }
