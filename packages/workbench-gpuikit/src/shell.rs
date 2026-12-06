@@ -34,6 +34,7 @@ use crate::{
     components_settings::PaneScroll,
     components_work::settings_tab_host,
     declarations::declarations,
+    home_folders::HomeFolders,
     home_page,
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
@@ -225,6 +226,8 @@ pub struct Model {
     /// cloning is None while the project home runs no clone, and else the last output line of git that the host sent for the clone,
     /// None before the first line ([project folder](../../../docs/spec/projects.md#project-folder)).
     pub cloning: Option<Option<String>>,
+    /// folders holds the folder checks of the rows of the project home.
+    pub folders: HomeFolders,
     pub settings: SettingsTab,
     pub notices: bool,
     pub debug: bool,
@@ -356,6 +359,7 @@ impl Model {
             selected: None,
             confirming: None,
             cloning: None,
+            folders: HomeFolders::default(),
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -1030,6 +1034,10 @@ impl Model {
         let project = self
             .project(&id)
             .ok_or_else(|| format!("{command}: no project {id}"))?;
+        // A project whose folder the host cannot read does not open, and the open fails with the message of the host.
+        if let Some(message) = self.folder_error(&project.root) {
+            return Err(message.to_string());
+        }
         Opening::of(project, self.separate())
     }
 
@@ -1468,6 +1476,8 @@ pub struct Shell {
     /// search_focus is whether the search field of the project home takes the keyboard in the next frame, which
     /// `core.home.search.focus` and `core.home.import` ask for.
     search_focus: bool,
+    /// folder_checks are the host calls `projectFolder` of the latest round of the folder checks of the project home.
+    folder_checks: Vec<Task<()>>,
 }
 
 /// KeysBound marks an application whose keymap holds the key bindings of the workbench, which the first shell adds: a key binding
@@ -1509,6 +1519,7 @@ impl Shell {
             layer_held: None,
             rename_seeded: false,
             search_focus: false,
+            folder_checks: Vec::new(),
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
@@ -2331,6 +2342,32 @@ impl Shell {
     /// order before it has answered, and then runs answered with the answer of work on the model and draws the window again; an
     /// error of answered shows as a toast of command. A shell that ended before the answer runs no answer, as a workbench that ended
     /// runs no answer of a call that it made ([workbench](../../../docs/spec/hosts.md#workbench)).
+    /// check_folders asks the host through `projectFolder` for the folder of each check of round, the folder and the number of its
+    /// check, and settles each check with its answer; the calls of a new round replace those of the last.
+    fn check_folders(&mut self, round: Vec<(String, u64)>, cx: &mut Context<Self>) {
+        self.folder_checks = round
+            .into_iter()
+            .map(|(root, check)| {
+                let calls = self.calls.clone();
+                cx.spawn(async move |shell, cx| {
+                    let asked = root.clone();
+                    let answer = cx
+                        .background_executor()
+                        .spawn(async move { calls("projectFolder", json!(asked)) })
+                        .await;
+                    shell
+                        .update(cx, |shell, cx| {
+                            shell.model.settle_folder(&root, check, answer.err());
+                            cx.notify();
+                        })
+                        // default: an update fails only for a shell that ended, whose window closed before the answer, and the
+                        // answer of a call of an ended workbench states nothing.
+                        .unwrap_or_default();
+                })
+            })
+            .collect();
+    }
+
     fn call_in_order<T: Send + 'static>(
         &mut self,
         order: &'static str,
@@ -2387,6 +2424,7 @@ fn read_status(
             None => Err("the system appearance is read before the host reported it".to_string()),
         }),
         "core.toasts" => Some(Ok(model.toasts_status())),
+        "core.home" => Some(Ok(model.home_status())),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
         )),
@@ -2417,6 +2455,15 @@ impl Render for Shell {
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
         self.give_back_focus(window, cx);
+        // The home checks the folder of each project each time it is shown and each time the projects change.
+        match self.model.screen() {
+            Screen::Home => {
+                if let Some(round) = self.model.folder_round() {
+                    self.check_folders(round, cx);
+                }
+            }
+            _ => self.model.folders_hidden(),
+        }
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
         // nothing, as the page applies no theme before the appearance read.

@@ -77,7 +77,8 @@ fn projects(file: &CaseFile) -> Result<Vec<Project>, String> {
 }
 
 /// host returns the calls of a host that decodes each argument with the request types of the host library, answers the appearance
-/// of the system dark, opens each project in this window and stores its open time.
+/// of the system dark, answers the folder check of each project as a readable folder, opens each project in this window and stores
+/// its open time.
 fn host() -> Calls {
     Arc::new(|name, argument| {
         match name {
@@ -92,6 +93,8 @@ fn host() -> Calls {
                 Ok(json!({"version": "1.0.0", "available": null}))
             }
             ("projectOpen", _) => Ok(json!({"local": true, "staged": true})),
+            // The home checks the folder of each project, which is readable.
+            ("projectFolder", _) => Ok(json!({"root": argument, "identity": "1:1"})),
             ("projectShown", _) | ("workspace", Some("patch")) => Ok(Value::Null),
             _ => Err(format!(
                 "the selection calls no host call {name} {argument}"

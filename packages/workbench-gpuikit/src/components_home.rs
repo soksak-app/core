@@ -66,6 +66,8 @@ pub struct HomeLook {
     pub group_weight: f32,
     pub text_xs: f32,
     pub text_help: f32,
+    /// caption is the text size of the line of a row whose folder the host cannot read.
+    pub caption: f32,
     /// A row: its minimum height, its padding (`home-row-pad-y`, `space-2` at the end, `space-3` at the start), its gap, the size and
     /// gap of its name, the gap of its buttons, the size of a button and of its icon, the share of the error color of a confirm row
     /// and the text size of a control.
@@ -158,6 +160,7 @@ impl HomeLook {
             group_weight: declared.number("home-group-weight"),
             text_xs: text("set-text-xs"),
             text_help: text("set-text-help"),
+            caption: f32::from(look.text("text-caption-at-base")),
             row_min_h: length("home-row-min-h"),
             row_pad_y: length("home-row-pad-y"),
             row_pad_end: length("space-2"),
@@ -587,6 +590,8 @@ pub struct HomeProject {
     /// spaces is the count of its spaces and day the text of the day it was last opened, empty when it was never opened.
     pub spaces: usize,
     pub day: SharedString,
+    /// missing tells whether the host cannot read its folder, which the row marks under the path.
+    pub missing: bool,
 }
 
 /// HomeRowState tells whether a row is the selected row and whether it follows another row, which draws the rule on its top edge.
@@ -721,7 +726,8 @@ pub fn home_row(
                         .line_height(px(look.text_xs * look.line_height))
                         .text_color(look.fg3)
                         .child(project.root.clone()),
-                ),
+                )
+                .children(project.missing.then(|| home_missing(look))),
         )
         .child(meta)
         .child(
@@ -733,6 +739,15 @@ pub fn home_row(
                 .child(pin)
                 .child(remove),
         )
+}
+
+/// home_missing draws the line under the path of a row whose folder the host cannot read (`.home-row__missing`).
+fn home_missing(look: &HomeLook) -> impl IntoElement {
+    div()
+        .text_size(px(look.caption))
+        .line_height(px(look.caption * look.line_height))
+        .text_color(look.muted)
+        .child("폴더를 열 수 없음")
 }
 
 /// home_meta draws a line of the meta of a row, right-aligned on one line (`.ln-meta`).

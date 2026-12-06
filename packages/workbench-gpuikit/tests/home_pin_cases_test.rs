@@ -81,7 +81,7 @@ fn projects(file: &CaseFile) -> Result<Vec<Project>, String> {
 }
 
 /// host returns the calls of a host that answers the appearance of the system dark and stores each `workspace patch`, which it
-/// records in writes; the pin calls no other host call.
+/// records in writes, and answers the folder check of each project as a readable folder; the pin calls no other host call.
 fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
     Arc::new(
         move |name, argument| match (name, argument["kind"].as_str()) {
@@ -89,6 +89,8 @@ fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
             ("appUpdateState", _) if argument.is_null() => {
                 Ok(json!({"version": "1.0.0", "available": null}))
             }
+            // The home checks the folder of each project, which is readable.
+            ("projectFolder", _) => Ok(json!({"root": argument, "identity": "1:1"})),
             ("workspace", Some("patch")) => {
                 decode::<workspace::Request>("request", &argument)?;
                 writes.lock().expect("the writes").push(argument);

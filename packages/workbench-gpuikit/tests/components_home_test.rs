@@ -97,6 +97,7 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
             pinned: false,
             spaces: 2,
             day: "어제".into(),
+            missing: false,
         })
         .collect();
     let (binder, mut cx) = draw(move |binder| {
@@ -221,6 +222,7 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
         pinned: false,
         spaces: 2,
         day: "day".into(),
+        missing: false,
     };
     draw_in(app, move |binder| {
         div()
@@ -252,6 +254,54 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
     }
     for text in ["alpha", "open"] {
         assert_ne!(fonts.line(text), mono, "{text}");
+    }
+}
+
+/// A row whose folder the host cannot read marks it with the line 폴더를 열 수 없음 under the path, and a row of a readable folder
+/// shows no such line (`.home-row__missing`, [project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
+    for missing in [false, true] {
+        let look = look();
+        let (app, fonts) = fonts::app(&[]);
+        let press = HomeRowPress {
+            open: counted(&Rc::new(Cell::new(0)), 1),
+            pin: counted(&Rc::new(Cell::new(0)), 1),
+            remove: counted(&Rc::new(Cell::new(0)), 1),
+        };
+        let project = HomeProject {
+            id: "alpha".into(),
+            title: "alpha".into(),
+            root: "/work/alpha".into(),
+            pinned: false,
+            spaces: 2,
+            day: "day".into(),
+            missing,
+        };
+        draw_in(app, move |binder| {
+            home_list(
+                &look,
+                [home_row(
+                    binder,
+                    &project,
+                    HomeRowState {
+                        selected: false,
+                        separated: false,
+                    },
+                    &look,
+                    &press,
+                    None::<gpui_kit::Div>,
+                    (div(), div()),
+                )],
+            )
+            .into_any_element()
+        });
+        assert_eq!(
+            fonts.laid("폴더를 열 수 없음"),
+            missing,
+            "missing {missing}"
+        );
+        assert!(fonts.laid("/work/alpha"), "the path stays");
     }
 }
 

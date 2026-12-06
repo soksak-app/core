@@ -75,13 +75,16 @@ fn projects(file: &CaseFile) -> Result<Vec<Project>, String> {
         .collect()
 }
 
-/// host returns the calls of a host that answers the appearance of the system dark; the answers ask and no call no other host call.
+/// host returns the calls of a host that answers the appearance of the system dark and the folder check of each project as a readable
+/// folder; the answers ask and no call no other host call.
 fn host() -> Calls {
     Arc::new(|name, argument| match name {
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
         "appUpdateState" if argument.is_null() => {
             Ok(json!({"version": "1.0.0", "available": null}))
         }
+        // The home checks the folder of each project, which is readable.
+        "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
         _ => Err(format!(
             "the confirm state calls no host call {name} {argument}"
         )),

@@ -37,6 +37,11 @@ impl Fonts {
             .unwrap_or_else(|| panic!("no line {text:?} among {lines:?}"))
     }
 
+    /// laid returns whether the text system laid out the line text.
+    pub fn laid(&self, text: &str) -> bool {
+        self.lines.lock().unwrap().contains_key(text)
+    }
+
     /// chosen returns the family and the fallbacks that stack takes over the families of the text system.
     pub fn chosen(&self, stack: &FontStack) -> (String, Vec<String>) {
         let (family, fallbacks) = stack.choose(&self.held.iter().cloned().collect());

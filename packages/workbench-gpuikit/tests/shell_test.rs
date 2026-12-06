@@ -32,7 +32,7 @@ fn project(id: &str, pinned: bool) -> Project {
                 "activeId": tabs[0],
                 "tabs": tabs
                     .iter()
-                    .map(|tab| json!({"id": tab, "plugin": "notes", "title": format!("tab {tab}")}))
+                    .map(|tab| json!({"id": tab, "plugin": "notes", "title": format!("tab {tab}"), "role": null}))
                     .collect::<Vec<Value>>(),
             },
         })
@@ -55,6 +55,17 @@ fn project(id: &str, pinned: bool) -> Project {
             ],
         }),
     }
+}
+
+/// PROJECTS is the folder that holds the folders of the projects of the workspace of the tests.
+const PROJECTS: &str = "/projects/";
+
+/// checks_folder returns whether the host call name with argument checks the folder of a project of the workspace.
+fn checks_folder(name: &str, argument: &Value) -> bool {
+    name == "projectFolder"
+        && argument
+            .as_str()
+            .is_some_and(|root| root.starts_with(PROJECTS))
 }
 
 /// decoded decodes the argument of the host call name as the handler of the table HOST_CALLS decodes it, with the request types of
@@ -92,6 +103,7 @@ struct Host {
     refused: Arc<Mutex<HashMap<String, String>>>,
     answers: Arc<Mutex<HashMap<String, Value>>>,
     stored: Arc<Mutex<Vec<Value>>>,
+    missing: Arc<Mutex<HashMap<String, String>>>,
 }
 
 impl Default for Host {
@@ -101,6 +113,7 @@ impl Default for Host {
             refused: Arc::default(),
             answers: Arc::default(),
             stored: Arc::default(),
+            missing: Arc::default(),
         };
         host.answer("projectOpen", json!({"local": true, "staged": true}));
         host.answer("appearance", json!({"mode": "dark"}));
@@ -125,6 +138,15 @@ impl Host {
                 return Err(format!("unknown host call: {name}"));
             }
             decoded(name, &argument)?;
+            // The folder of a project of the workspace is readable unless the test made it missing.
+            if let Some(root) = argument.as_str().filter(|root| root.starts_with(PROJECTS))
+                && name == "projectFolder"
+            {
+                return match host.missing.lock().expect("the missing folders").get(root) {
+                    Some(error) => Err(error.clone()),
+                    None => Ok(json!({"root": root, "identity": "1:1"})),
+                };
+            }
             if let Some(error) = host.refused.lock().expect("the refusals").get(name) {
                 return Err(error.clone());
             }
@@ -166,12 +188,23 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system and of the application update that the shell makes when the window opens.
+    /// of the system and of the application update that the shell makes when the window opens, and the checks of the folders of the
+    /// projects of the workspace, which the project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
             .into_iter()
-            .filter(|(name, _)| name != "appearance" && name != "appUpdateState")
+            .filter(|(name, argument)| {
+                name != "appearance" && name != "appUpdateState" && !checks_folder(name, argument)
+            })
             .collect()
+    }
+
+    /// lose makes the host answer each later check of the folder root with the error message.
+    fn lose(&self, root: &str, message: &str) {
+        self.missing
+            .lock()
+            .expect("the missing folders")
+            .insert(root.to_string(), message.to_string());
     }
 
     /// all returns every host call that the shell made, in their order.
@@ -662,6 +695,100 @@ fn the_search_focus_and_the_import_give_the_keyboard_to_the_home_search() {
                 "the project home is not shown".to_string()
             ),
         ]
+    );
+}
+
+/// home reads the status `core.home` of the window.
+fn home(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let (changed, _) = receiver();
+    request(
+        shell,
+        cx,
+        "status.get",
+        json!({"name": "core.home"}),
+        &changed,
+    )
+    .expect("the status core.home")
+}
+
+/// The project home asks the host for the folder of each project each time it is shown: a folder that the host cannot read marks its
+/// row, shows the reason of the message of the host as the error of the place `home project <root>`, fails the open of its project
+/// with the message, and is reported under `folderErrors` of `core.home`; a project whose stored active layout fails is reported
+/// under `previewErrors` ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn the_home_checks_the_folder_and_the_layout_of_each_project() {
+    let mut app = TestAppContext::single();
+    let mut model = workspace();
+    model.projects[1].record["spaces"][0]["layout"]["edgeWidth"] = json!(200);
+    let host = Host::default();
+    let missing = "project directory does not exist: /projects";
+    host.lose("/projects/p", missing);
+    host.lose("/projects/q", missing);
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    redraw(cx);
+    let checked = |host: &Host| {
+        host.all()
+            .into_iter()
+            .filter(|(name, _)| name == "projectFolder")
+            .filter_map(|(_, root)| root.as_str().map(str::to_string))
+            .collect::<std::collections::BTreeSet<String>>()
+    };
+    assert_eq!(
+        checked(&host),
+        ["/projects/p".to_string(), "/projects/q".to_string()].into()
+    );
+    let count = |host: &Host| {
+        host.all()
+            .iter()
+            .filter(|(name, argument)| checks_folder(name, argument))
+            .count()
+    };
+    assert_eq!(
+        home(&shell, cx),
+        json!({
+            "query": "", "selected": "p", "rows": ["p", "q"],
+            "previewErrors": {"q": "obsolete window sidebar state"},
+            "folderErrors": {"p": missing, "q": missing},
+            "projects": 2, "open": 0,
+        })
+    );
+    let mut shown = failures(&shell, cx);
+    // The checks answer in any order, so the errors are compared in the order of their places.
+    shown.sort();
+    assert_eq!(
+        shown,
+        [
+            (
+                "home project /projects/p".to_string(),
+                "폴더가 없습니다.".to_string()
+            ),
+            (
+                "home project /projects/q".to_string(),
+                "폴더가 없습니다.".to_string()
+            ),
+        ]
+    );
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(
+        failures(&shell, cx).last(),
+        Some(&("core.home.open".to_string(), missing.to_string())),
+        "the open of a project whose folder is missing fails with the message"
+    );
+    assert_eq!(count(&host), 2, "the home asks once while it is shown");
+
+    host.missing.lock().expect("the missing folders").clear();
+    perform(&shell, cx, "core.settings.open", json!({}));
+    perform(&shell, cx, "core.settings.close", json!({}));
+    assert_eq!(
+        count(&host),
+        4,
+        "the home asks again when it is shown again"
+    );
+    assert_eq!(home(&shell, cx)["folderErrors"], json!({}));
+    assert_eq!(
+        failures(&shell, cx),
+        [("core.home.open".to_string(), missing.to_string())],
+        "a readable folder removes the error of its folder"
     );
 }
 
@@ -1370,7 +1497,10 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let (_, shell, cx) = open_on(&mut app, workspace(), &host);
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(
-        host.all(),
+        host.all()
+            .into_iter()
+            .filter(|(name, argument)| !checks_folder(name, argument))
+            .collect::<Vec<_>>(),
         [
             ("appearance".to_string(), Value::Null),
             ("appUpdateState".to_string(), Value::Null)
