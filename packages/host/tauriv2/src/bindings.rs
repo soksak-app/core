@@ -24,7 +24,6 @@ use soksak_host::menu;
 use soksak_host::modals::{self, OverlayRequest, PlaceRequest, RevisedContent, UpdateRequest};
 use soksak_host::motion;
 use soksak_host::projects::{self, CloneProject, CreateProject, Folder};
-use soksak_host::shapes::{self, ShapeRequest};
 use soksak_host::sidecars::WindowSidecars;
 use soksak_host::surfaces::{self, CancelRequest, FocusRequest, PresentRequest, Rect, SyncRequest};
 use soksak_host::theme::{self, Theme};
@@ -370,20 +369,6 @@ fn overlay_show(window: Window, request: Argument<OverlayRequest>) -> Result<Rec
 fn overlay_place(window: Window, request: Argument<PlaceRequest>) -> Result<Rect, String> {
     let Argument(request) = request;
     modals::place(&window, request)
-}
-
-/// Draws or updates a shape.
-#[tauri::command]
-fn set_shape(window: Window, request: Argument<ShapeRequest>) -> Result<(), String> {
-    let Argument(request) = request;
-    shapes::set(&window, request)
-}
-
-/// Removes a shape.
-#[tauri::command]
-fn clear_shape(window: Window, id: Argument<String>) -> Result<(), String> {
-    let Argument(id) = id;
-    shapes::clear(&window, id)
 }
 
 /// Returns the content that a modal document draws. It does not need the main thread.

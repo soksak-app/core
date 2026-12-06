@@ -1,6 +1,6 @@
 {
   "name": "placement-keyboard-order-kept",
-  "description": "The page places two surfaces, holds the keyboard calls to the first surface and to the workbench behind a held clearShape answer, and then places the first surface alone: the page sends that syncSurfaces before the held keyboard calls, which it sends after the clearShape answer, and the host answers each call with null and the placement with its frame.",
+  "description": "The page places two surfaces, holds the keyboard calls to the first surface and to the workbench behind a held setMenuLanguage answer, and then places the first surface alone: the page sends that syncSurfaces before the held keyboard calls, which it sends after the setMenuLanguage answer, and the host answers each call with null and the placement with its frame.",
   "replay": false,
   "reason": "syncSurfaces lays out the surfaces of a window and surfaceFocus gives the keyboard of the window to a surface, and only the native host with a window produces their answers (the native tier of docs/operations/examples.md#test-kinds).",
   "variables": {
@@ -8,6 +8,11 @@
       "type": "integer",
       "example": 1,
       "source": "host"
+    },
+    "language-1": {
+      "type": "string",
+      "example": "ko",
+      "source": "page"
     }
   },
   "steps": [
@@ -69,8 +74,8 @@
     },
     {
       "call": {
-        "name": "clearShape",
-        "payload": "shape"
+        "name": "setMenuLanguage",
+        "payload": "$language-1"
       }
     },
     {

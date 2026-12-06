@@ -391,6 +391,8 @@ type SyncRequest struct {
 	Settled  bool                   `json:"settled"`
 	Surfaces []Surface              `json:"surfaces"`
 	Overlays []WindowOverlayRequest `json:"overlays,omitempty"`
+	// Every shape of the window, which the preparation applies with the placements (docs/spec/hosts.md#platform-interface).
+	Shapes []ShapeRequest `json:"shapes,omitempty"`
 	// The height (pt) of the first row that the next draw will show. Inside a layout transaction, the window title bar is set to this height
 	// (docs/spec/native-surfaces.md#title-bar-height).
 	Titlebar float64 `json:"titlebar"`
@@ -428,6 +430,7 @@ type syncRequestWire struct {
 	Settled      bool                   `json:"settled"`
 	Surfaces     []syncSurfaceWire      `json:"surfaces"`
 	Overlays     []WindowOverlayRequest `json:"overlays,omitempty"`
+	Shapes       []ShapeRequest         `json:"shapes,omitempty"`
 	Titlebar     float64                `json:"titlebar"`
 	Viewport     LayoutViewport         `json:"viewport"`
 	Declarations []json.RawMessage      `json:"declarations"`
@@ -516,7 +519,8 @@ func decodeSyncRequest(raw json.RawMessage) (SyncRequest, error) {
 		}
 	}
 	return SyncRequest{
-		Settled: wire.Settled, Surfaces: surfaces, Overlays: wire.Overlays, Titlebar: wire.Titlebar, Viewport: wire.Viewport,
+		Settled: wire.Settled, Surfaces: surfaces, Overlays: wire.Overlays, Shapes: wire.Shapes, Titlebar: wire.Titlebar,
+		Viewport: wire.Viewport,
 	}, nil
 }
 
@@ -1304,6 +1308,9 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 				return err
 			}
 		}
+		if err := checkShapes(framework.MainPage(), req.Shapes); err != nil {
+			return err
+		}
 		began = func() error {
 			s.lastPreparation++
 			prepared.Ticket = s.lastPreparation
@@ -1321,7 +1328,10 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 					var gone []string
 					var placements []Placement
 					err := ApplyOrCancel(OverlaysThenTitlebar(func() error {
-						return setWindowOverlays(framework.MainPage(), win.NativeWindow(), windowOverlays)
+						if err := setWindowOverlays(framework.MainPage(), win.NativeWindow(), windowOverlays); err != nil {
+							return err
+						}
+						return s.applyShapes(win.NativeWindow(), req.Shapes)
 					}, func() (func() error, error) {
 						var err error
 						chrome, restore, err = titlebarChrome(win.NativeWindow(), req.Titlebar)

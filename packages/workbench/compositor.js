@@ -231,6 +231,26 @@ function syncNativePaintClip(rects) {
  */
 const planeFrame = (rect, host) => ({ x: rect.left - host.left, y: rect.top - host.top, w: rect.width, h: rect.height });
 
+/**
+ * The shapes of the frame: each shown element that marks itself with `data-shape` is an instance of a component that the host repeats
+ * over the surface hosts, and gives its id, its frame in the plane and the computed values of its look
+ * (docs/spec/hosts.md#platform-interface).
+ */
+function shapes() {
+  const host = plane.getBoundingClientRect();
+  return [...document.querySelectorAll("[data-shape]")].filter((el) => !el.hidden).map((el) => {
+    const css = getComputedStyle(el);
+    return {
+      id: el.dataset.shape,
+      rect: planeFrame(el.getBoundingClientRect(), host),
+      radius: parseFloat(css.borderTopLeftRadius),
+      lineWidth: parseFloat(css.borderTopWidth),
+      fill: css.backgroundColor,
+      line: css.borderTopColor,
+    };
+  });
+}
+
 export function publish() {
   const mine = ++seq;
   const host = plane.getBoundingClientRect();
@@ -601,7 +621,7 @@ function commit(mine, snapshot, final, titlebar, grabs) {
   // viewport is the size of the window that this layout was made at, which the host keeps with the layout transaction of the
   // preparation (docs/spec/native-surfaces.md#layout-transaction).
   const viewport = { width: window.innerWidth, height: window.innerHeight };
-  const record = { seq: mine, settled: final, drawn: mine !== aheadSeq, titlebar, viewport, grabs, surfaces: [], deferred: [] };
+  const record = { seq: mine, settled: final, drawn: mine !== aheadSeq, titlebar, viewport, grabs, shapes: shapes(), surfaces: [], deferred: [] };
   // A drawn commit runs in the draw of a layout, which follows the acknowledgement of the presentation before it.
   if (record.drawn) writeAcknowledgedHoles();
   const kinds = app.kinds;

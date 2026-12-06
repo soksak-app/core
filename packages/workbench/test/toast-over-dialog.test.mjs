@@ -27,7 +27,7 @@ test("an error toast is cut out of the surface hosts and takes the pointer while
   document.querySelector(".toast").getBoundingClientRect = () => ({ left: 300, top: 520, width: 420, height: 44 });
   const open = openDialog({ plugin: "probe", name: "edit", params: {}, opener: "tab-a", signal: new AbortController().signal, modal: null });
   assert.deepEqual([behindDialog(document.getElementById("dismiss")), behindDialog(document.getElementById("out"))], [false, true]);
-  await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false });
+  await surfaces.place({ surfaces: [], grabs: [], shapes: [], settled: true, drawn: false });
   await orderedCallsAnswered();
   await wire.finish();
   closeDialog("dialog/main/probe/edit", null);

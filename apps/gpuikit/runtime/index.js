@@ -37,8 +37,6 @@ const COMMAND = {
 
   overlayShow: "overlay_show",
   overlayPlace: "overlay_place",
-  setShape: "set_shape",
-  clearShape: "clear_shape",
   overlayUpdate: "overlay_update",
   overlayHide: "overlay_hide",
   windowControls: "window_controls",
@@ -140,8 +138,6 @@ const ARG = {
   secretDelete: (request) => ({ plugin: request.plugin, key: request.key }),
   overlayShow: (v) => ({ request: v }),
   overlayPlace: (v) => ({ request: v }),
-  setShape: (v) => ({ request: v }),
-  clearShape: (v) => ({ id: v }),
   overlayUpdate: (v) => ({ request: v }),
   overlayHide: (v) => ({ id: v }),
   windowControls: () => ({}),

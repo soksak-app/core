@@ -1390,7 +1390,7 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
                 // panic hook records the panic.
                 .unwrap_or_else(PoisonError::into_inner);
             for (_, shape) in shapes.drain() {
-                log_failure("shape", platform.destroy_shape(shape));
+                log_failure("shape", platform.destroy_shape(shape.view));
             }
             log_failure(
                 "sidecar retain",

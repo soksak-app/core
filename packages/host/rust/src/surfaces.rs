@@ -652,6 +652,10 @@ pub struct SyncRequest {
     declarations: Vec<Value>,
     #[serde(default)]
     overlays: Vec<WindowOverlayRequest>,
+    /// Every shape of the window, which the preparation applies with the placements
+    /// ([shapes](../../../../docs/spec/hosts.md#platform-interface)).
+    #[serde(default)]
+    shapes: Vec<crate::shapes::ShapeRequest>,
     surfaces: Vec<SurfaceRequest>,
     /// The height (pt) of the first row that the next draw will show. The window title bar is set to this height inside
     /// the placement transaction.
@@ -698,6 +702,7 @@ pub(crate) fn note_layout_viewport(ticket: u64, viewport: LayoutViewport) {
 struct ResolvedSyncRequest {
     settled: bool,
     overlays: Vec<WindowOverlayRequest>,
+    shapes: Vec<crate::shapes::ShapeRequest>,
     surfaces: Vec<Surface>,
     titlebar: f64,
     viewport: LayoutViewport,
@@ -774,6 +779,7 @@ impl SyncRequest {
         Ok(ResolvedSyncRequest {
             settled: self.settled,
             overlays: self.overlays,
+            shapes: self.shapes,
             surfaces,
             titlebar: self.titlebar,
             viewport: self.viewport,
@@ -1980,6 +1986,7 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
             // the panic hook records the panic.
             .unwrap_or_else(PoisonError::into_inner),
     )?;
+    crate::shapes::check(&request.shapes)?;
     for surface in &request.surfaces {
         view_start_of(context.documents.lifecycle(), surface)?;
     }
@@ -2059,10 +2066,13 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
                                 scale,
                                 ticket,
                             };
-                            // The overlays go to the window composition, also in a window without a main page, whose
-                            // workbench draws below the composition (docs/spec/native-surfaces.md#surface-host-container).
+                            // The overlays and the shapes go to the window composition, also in a window without a main
+                            // page, whose workbench draws below the composition
+                            // (docs/spec/native-surfaces.md#surface-host-container).
+                            let held = Arc::clone(&turn.context);
                             apply_layout(&turn, &request, allowed, || {
-                                platform.set_window_overlays(owner, &overlays)
+                                platform.set_window_overlays(owner, &overlays)?;
+                                crate::shapes::apply(&held.shapes, platform, owner, &request.shapes)
                             })
                         });
                         if applied_tx.send(outcome).is_err() {

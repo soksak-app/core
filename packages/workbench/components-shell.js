@@ -61,7 +61,8 @@ export function plane(doc = document) {
   const path = doc.createElementNS(SVG, "path");
   path.id = "railPath";
   rail.append(path);
-  const drop = part("div", "drop", "drop", { "data-expose": "core.drop" }, doc);
+  // The host repeats the drop preview over the surface hosts as the shape drop (docs/spec/hosts.md#platform-interface).
+  const drop = part("div", "drop", "drop", { "data-expose": "core.drop", "data-shape": "drop" }, doc);
   drop.hidden = true;
   const picker = part("div", "picker", "picker", { "data-native-modal": "menu" }, doc);
   picker.hidden = true;

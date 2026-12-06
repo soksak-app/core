@@ -907,6 +907,17 @@ export const surfaces = native ? {
 
         // place is called on every render, and on every frame while a divider is dragged.
         // A request identical to the previous one is not sent.
+        if (!Array.isArray(record.shapes)) throw new TypeError("a placement needs the shapes of its frame");
+        // The shapes of the frame, which the host applies with the placements (docs/spec/hosts.md#platform-interface); the member is
+        // absent while the window shows no shape.
+        const shapes = record.shapes.map((shape) => ({
+          id: shape.id,
+          rect: toPage(shape.rect, origin),
+          radius: shape.radius,
+          lineWidth: shape.lineWidth,
+          fill: rgba(shape.fill),
+          line: rgba(shape.line),
+        }));
         const fullRequest = {
           // Every placement waits for the matching app DOM and required rasters;
           // settled distinguishes the final update from a continuing gesture.
@@ -920,6 +931,7 @@ export const surfaces = native ? {
             ...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab, origin), cut: false })) : []),
             ...toastCuts(),
           ],
+          ...(shapes.length ? { shapes } : {}),
           surfaces: requestedSurfaces,
           // The height (pt) of the first row that the next drawing will show. The host sets the window title bar to this height in the transaction of this preparation.
           titlebar: record.titlebar,
@@ -1243,26 +1255,6 @@ if (native) {
   });
 }
 
-/* A shape drawn over a surface. It is one native view and not a web view: its fill and line have alpha and are
-   composited over what the surface shows. A web view cannot do this because WebKit paints its own
-   background. */
-export const shapes = native ? {
-    set(id, rect, style) {
-      tellInTurn("setShape", {
-        id,
-        rect: toPage(rect),
-        radius: style.radius,
-        lineWidth: style.lineWidth,
-        fill: rgba(style.fill),
-        line: rgba(style.line),
-      });
-    },
-
-    clear: (id) => tellInTurn("clearShape", id),
-} : {
-  set: () => {},
-  clear: () => {},
-};
 
 /**
  * A modal drawn over a surface. The application receives the whole element and draws it in its own window.

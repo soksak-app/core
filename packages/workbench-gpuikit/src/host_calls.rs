@@ -16,7 +16,6 @@ use soksak_host::framework::{Manager, Window};
 use soksak_host::plugins::Plugins;
 use soksak_host::projects::{CloneProject, CreateProject};
 use soksak_host::setup::Setups;
-use soksak_host::shapes::ShapeRequest;
 use soksak_host::sidecars::{RetainedSurface, SidecarSessionsRequest, WindowSidecars};
 use soksak_host::surfaces::{CancelRequest, FocusRequest, PresentRequest, SyncRequest};
 use soksak_host::theme::Theme;
@@ -25,7 +24,7 @@ use soksak_host::workspace::Workspace;
 use soksak_host::{
     account_run, app_update, appearance, clipboard, composition, debug, documents, event_record,
     event_relay, exposure, images, link, menu, motion, notifications, performance, plugins,
-    program_run, project_activity, projects, secret, setup, shapes, sidecar_routes, surfaces,
+    program_run, project_activity, projects, secret, setup, sidecar_routes, surfaces,
     theme, windows, workspace,
 };
 
@@ -144,13 +143,6 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     }),
     ("windowControls", |window, _| {
         windows::window_chrome(window).map(|chrome| json!(chrome))
-    }),
-    ("setShape", |window, argument| {
-        let request: ShapeRequest = take("request", &argument)?;
-        shapes::set(window, request).map(|()| Value::Null)
-    }),
-    ("clearShape", |window, argument| {
-        shapes::clear(window, take("id", &argument)?).map(|()| Value::Null)
     }),
     ("performance", |_, argument| {
         let request: serde_json::Map<String, Value> = take("request", &argument)?;

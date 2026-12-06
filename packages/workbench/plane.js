@@ -29,9 +29,9 @@ import { checkOpenPath, chooseOpener } from "./file-open.js";
 import { layoutTree, sameJson, stateCards } from "./layout-tree.js";
 import { buildTree, planArrangement, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
-import { clearSlotSurface, setSlotSurface, standIn } from "./compositor.js";
+import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
-import { native, onSurfaceInput, overlay, report, shapes, windowSidecar } from "./host.js";
+import { native, onSurfaceInput, overlay, report, windowSidecar } from "./host.js";
 import { declaredIcons } from "./icons.js";
 import { issueId } from "./ids.js";
 import { drawActivity } from "./activity.js";
@@ -1103,10 +1103,6 @@ function splitWith(cardId, side, plugin, params, state = null) {
   return { card: born, tab: t.id };
 }
 
-/* Whether the preview is in a view of the host. The view is kept during one drag and only its position is updated.
-   Recreating it every frame makes it flicker. */
-let dropShown = false;
-
 /**
  * The rectangle of the card that this drop produces. It returns undefined when the layout rejects the operation.
  *
@@ -1194,34 +1190,36 @@ function showDrop(fromId, hit) {
 function drawDrop(half) {
   if (!half) { hideDrop(); return null; }
   dropPreview = { x: half.x, y: half.y, w: half.w, h: half.h };
-  // The preview must be drawn over the surface. When there is a host, it is drawn as a native shape — the fill is
-  // translucent, so a web view cannot compose it over a surface. The CSS of this document decides the shape, and its computed
-  // values are sent as they are.
-  if (native) {
-    const css = getComputedStyle(dropEl);
-    shapes.set("drop", half, {
-      radius: parseFloat(css.borderTopLeftRadius),
-      lineWidth: parseFloat(css.borderTopWidth),
-      fill: css.backgroundColor,
-      line: css.borderTopColor,
-    });
-    dropShown = true;
-    return half;
-  }
+  // The preview stands below the surfaces, so the host repeats it over them as the shape of this element, which the placement of
+  // the next frame measures (docs/spec/hosts.md#platform-interface).
   dropEl.hidden = false;
   dropEl.style.left = `${half.x}px`; dropEl.style.top = `${half.y}px`;
   dropEl.style.width = `${half.w}px`; dropEl.style.height = `${half.h}px`;
+  publishShapes();
   return half;
 }
 
-/** Clears the preview. If the host is drawing it, that shape is removed too. */
+/** The animation frame that publishes the shapes of the plane, or 0 while none is requested. */
+let shapesFrame = 0;
+
+/**
+ * Publishes the plane once in the next animation frame of the window, so the placement carries the latest shapes of its frame and no
+ * more than one per frame (docs/spec/hosts.md#platform-interface). Without a host no shape is drawn.
+ */
+function publishShapes() {
+  if (!native || shapesFrame) return;
+  shapesFrame = requestAnimationFrame(() => {
+    shapesFrame = 0;
+    publish();
+  });
+}
+
+/** Clears the preview, and the shape that the host repeats over the surface hosts with the next placement. */
 function hideDrop() {
   dropPreview = null;
-  if (dropShown) {
-    shapes.clear("drop");
-    dropShown = false;
-  }
+  if (dropEl.hidden) return;
   dropEl.hidden = true;
+  publishShapes();
 }
 
 /**

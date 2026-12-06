@@ -42,30 +42,6 @@ func (h *Host) OverlayShow(ctx context.Context, reqJSON json.RawMessage) (Rect, 
 	return s.OverlayShow(req)
 }
 
-func (h *Host) SetShape(ctx context.Context, reqJSON json.RawMessage) error {
-	req, err := argument[ShapeRequest]("request", reqJSON)
-	if err != nil {
-		return err
-	}
-	s, err := h.surface(ctx)
-	if err != nil {
-		return err
-	}
-	return s.SetShape(req)
-}
-
-func (h *Host) ClearShape(ctx context.Context, idJSON json.RawMessage) error {
-	id, err := argument[string]("id", idJSON)
-	if err != nil {
-		return err
-	}
-	s, err := h.surface(ctx)
-	if err != nil {
-		return err
-	}
-	return s.ClearShape(id)
-}
-
 func (h *Host) OverlayPlace(ctx context.Context, reqJSON json.RawMessage) (Rect, error) {
 	req, err := argument[PlaceRequest]("request", reqJSON)
 	if err != nil {

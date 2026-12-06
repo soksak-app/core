@@ -67,8 +67,6 @@ const METHOD = {
   appearance: "Appearance",
   overlayShow: "OverlayShow",
   overlayPlace: "OverlayPlace",
-  setShape: "SetShape",
-  clearShape: "ClearShape",
   overlayUpdate: "OverlayUpdate",
   overlayHide: "OverlayHide",
   windowControls: "WindowControls",

@@ -22,7 +22,6 @@ use soksak_host::menu;
 use soksak_host::modals::{self, OverlayRequest, PlaceRequest, UpdateRequest};
 use soksak_host::motion;
 use soksak_host::projects::{self, CloneProject, CreateProject};
-use soksak_host::shapes::{self, ShapeRequest};
 use soksak_host::sidecars::WindowSidecars;
 use soksak_host::surfaces::{self, CancelRequest, FocusRequest, PresentRequest, SyncRequest};
 use soksak_host::theme::{self, Theme};
@@ -338,16 +337,6 @@ fn dispatch(
         "overlay_place" => {
             let request: PlaceRequest = argument(method, "request", body)?;
             json!(modals::place(window, request)?)
-        }
-        "set_shape" => {
-            let request: ShapeRequest = argument(method, "request", body)?;
-            shapes::set(window, request)?;
-            Value::Null
-        }
-        "clear_shape" => {
-            let id: String = argument(method, "id", body)?;
-            shapes::clear(window, id)?;
-            Value::Null
         }
         "overlay_content" => {
             let id: String = argument(method, "id", body)?;

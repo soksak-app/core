@@ -99,11 +99,12 @@ func TestArgumentRefusalMessages(t *testing.T) {
 			return err
 		}, "argument request.project must be an object, not a number"},
 		{"string argument", func() error {
-			return h.ClearShape(background, raw(`5`))
+			return h.OverlayHide(background, raw(`5`))
 		}, "argument id must be a string, not a number"},
 		{"array length", func() error {
-			return h.SetShape(background, raw(`{"id":"s","rect":{"x":0,"y":0,"w":1,"h":1},"radius":0,"lineWidth":0,"fill":[0,0,0],"line":[0,0,0,0]}`))
-		}, "argument request.fill must be an array of 4 items"},
+			_, err := h.SyncSurfaces(background, raw(`{"settled":true,"surfaces":[],"declarations":[],"titlebar":38,"viewport":{"width":1,"height":1},"shapes":[{"id":"s","rect":{"x":0,"y":0,"w":1,"h":1},"radius":0,"lineWidth":0,"fill":[0,0,0],"line":[0,0,0,0]}]}`))
+			return err
+		}, "argument request.shapes[0].fill must be an array of 4 items"},
 		// An optional field can be missing or null. After the decoding finishes, the call fails at the next step, which finds the window.
 		{"optional fields", func() error {
 			return h.DocumentAttach(background, raw(`{"surface":"s","document":"d","url":null}`))

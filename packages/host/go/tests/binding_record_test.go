@@ -206,9 +206,9 @@ func TestEveryMethodOfTheHostIsCallableThroughTheEntrance(t *testing.T) {
 	}
 	// A method of the host that the entrance reaches answers an argument it cannot decode with an error, not with a missing
 	// method.
-	_, err = bindings.Call(context.Background(), "SetShape", []json.RawMessage{json.RawMessage(`true`)}, nil)
+	_, err = bindings.Call(context.Background(), "OverlayHide", []json.RawMessage{json.RawMessage(`true`)}, nil)
 	if err == nil || strings.HasPrefix(err.Error(), "unknown host call") {
-		t.Fatalf("SetShape returned %v, want an argument error", err)
+		t.Fatalf("OverlayHide returned %v, want an argument error", err)
 	}
 }
 
