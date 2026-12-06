@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- gpuikit workbench: closing a modified tab asks the unsaved-changes question and answers `{closed: false}`; a modified tab shows `● ` and `core.grid` reports `modified` (F1798-1-5). Red: `layout.close.unsaved-tab-answers-at-once` failed because `core.grid` reported `modified` false. Green: `layout_operations_test` 19 and `card_commands_test` 36 pass.
 - F1798-430: The native library on Linux judges only composition windows, and its tests run on a stand-in GPUI window.
 - F1798-1-5: The gpuikit workbench reports the plugin state through `core.plugins`.
 - F1798-1-5: The gpuikit plugin page shows the accounts of its plugin.
