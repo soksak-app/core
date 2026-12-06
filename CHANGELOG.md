@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1942: `sok process wait` works on Linux: the Go and the Rust `sok` wait for the exit of the process through `pidfd_open` and `poll` without a timeout, so the window checks that wait for a process end run on Linux.
 - F1941: The copy share check of `stall_watch_test` measures the copies of the run loop description with the gap that follows each, so a last copy slower than the others no longer fails it.
 - F1940: `TestEntriesAreWrittenToTheHostOnChange` of the mygo workbench declares the error record that its error notice writes since F1912 and reads it once.
 - F1939: The test of the signal record that names the account `<user>` places the name outside the home folder, so it passes on a Linux runner whose home folder is `/home/runner`.

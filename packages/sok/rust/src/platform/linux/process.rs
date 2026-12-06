@@ -191,8 +191,44 @@ impl Platform for Linux {
         Err("service process inspection is not implemented on linux".into())
     }
 
-    fn wait_process_end(&self, _pid: i32) -> Result<(), String> {
-        Err("waiting for a process end is not implemented on linux".into())
+    // The wait reads the exit of the process through a pidfd, which becomes readable when the process ends; a poll without a timeout
+    // waits for that event. A process that is already absent has ended.
+    fn wait_process_end(&self, pid: i32) -> Result<(), String> {
+        if pid <= 0 {
+            return Ok(());
+        }
+        // SAFETY: pidfd_open takes a pid and flags and returns a descriptor that this function closes.
+        let descriptor = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+        if descriptor < 0 {
+            let error = std::io::Error::last_os_error();
+            return match error.raw_os_error() {
+                Some(libc::ESRCH) => Ok(()),
+                _ => Err(format!(
+                    "cannot wait for process {pid}: pidfd_open: {error}"
+                )),
+            };
+        }
+        let descriptor = descriptor as libc::c_int;
+        let mut ready = libc::pollfd {
+            fd: descriptor,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let result = loop {
+            // SAFETY: ready is a live pollfd and the count is 1; a negative timeout waits for the event.
+            let count = unsafe { libc::poll(&mut ready, 1, -1) };
+            if count < 0 {
+                let error = std::io::Error::last_os_error();
+                if error.raw_os_error() == Some(libc::EINTR) {
+                    continue;
+                }
+                break Err(format!("cannot wait for process {pid}: poll: {error}"));
+            }
+            break Ok(());
+        };
+        // SAFETY: the descriptor is open and owned by this function.
+        unsafe { libc::close(descriptor) };
+        result
     }
 
     fn copy_bundle(

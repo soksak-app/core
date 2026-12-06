@@ -309,6 +309,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1942",
+    implementation: [
+      { file: "packages/sok/go/src/platform/linux/process.go", symbol: "descriptor, err := unix.PidfdOpen(pid, 0)" },
+      { file: "packages/sok/rust/src/platform/linux/process.rs", symbol: "let descriptor = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/platform/linux/process_wait_test.go", id: "TestProcessWaitEndsByTheExitOfTheProcess" },
+      { file: "packages/sok/go/tests/platform/linux/process_wait_test.go", id: "TestProcessWaitReportsAnAlreadyEndedPID" },
+      { file: "packages/sok/rust/tests/platform/linux/process_wait_test.rs", id: "process_wait_ends_by_the_exit_of_the_process" },
+      { file: "packages/sok/rust/tests/platform/linux/process_wait_test.rs", id: "process_wait_reports_an_already_ended_pid" },
+    ],
+    expected: "On Linux sok process wait ends by the exit of the process through pidfd_open and a poll without a timeout, and reports an absent process as ended, in Go and in Rust.",
+    levels: ["unit"],
+  },
+  {
     id: "F1941",
     implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "if (describedEnd != 0 && start - describedEnd < kDescriptionShare * describedCost) return;" }],
     tests: [{ file: "native/darwin/tests/stall_watch_test.m", id: "the copies of the description take less than an eighth of" }],

@@ -48,9 +48,32 @@ func (linux) BundleVersion(string) (string, error) {
 	return "", errors.New("application bundles are not implemented on linux")
 }
 
-// WaitProcessEnd is an error: the application update replaces a macOS bundle.
-func (linux) WaitProcessEnd(int) error {
-	return errors.New("waiting for a process end is not implemented on linux")
+// WaitProcessEnd waits for the exit of the process through a pidfd, which becomes readable when the process ends; a poll without a
+// timeout waits for that event. A process that is already absent has ended.
+func (linux) WaitProcessEnd(pid int) error {
+	if pid <= 0 {
+		return nil
+	}
+	descriptor, err := unix.PidfdOpen(pid, 0)
+	if errors.Is(err, unix.ESRCH) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("cannot wait for process %d: pidfd_open: %w", pid, err)
+	}
+	defer unix.Close(descriptor)
+	ready := []unix.PollFd{{Fd: int32(descriptor), Events: unix.POLLIN}}
+	for {
+		// A negative timeout waits for the event.
+		_, err := unix.Poll(ready, -1)
+		if errors.Is(err, unix.EINTR) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("cannot wait for process %d: poll: %w", pid, err)
+		}
+		return nil
+	}
 }
 
 func (linux) ServiceProcessExists(int, time.Time) (bool, error) {
