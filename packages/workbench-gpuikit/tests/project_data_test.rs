@@ -67,6 +67,46 @@ fn model(value: Value) -> Model {
     model
 }
 
+/// snapshot returns a workspace snapshot whose project p stores value as the key note of the plugin notes.
+fn snapshot(value: Value) -> Value {
+    json!({
+        "projects": [{"id": "p", "title": "p", "root": "/projects/p", "settings": {},
+            "plugins": {"notes": {"note": {"format": 1, "value": value}}}}],
+        "common": {},
+        "pluginData": {},
+    })
+}
+
+/// A read of the store that a write of the window outran keeps the write in the record that the window holds until the store answers
+/// the write, and once the store answered it, a read takes the stored value
+/// ([project data](../../../docs/spec/plugins.md#project-data)).
+// contract: project-data.write.outran-read-keeps-the-write
+#[test]
+fn a_read_that_a_write_outran_keeps_the_write() {
+    let mut model = model(json!({"a": 0}));
+    let read = |model: &Model| model.data_value("runtime.data.get", "p", "notes", "note");
+    let write = model
+        .data_write("runtime.data.set", "p", "notes", "note", json!({"a": 1}))
+        .expect("the write");
+    model
+        .take_snapshot(&snapshot(json!({"a": 0})))
+        .expect("the snapshot");
+    assert_eq!(
+        read(&model),
+        Ok(json!({"a": 1})),
+        "a read that the write outran keeps the write"
+    );
+    model.data_answered(&write);
+    model
+        .take_snapshot(&snapshot(json!({"a": 2})))
+        .expect("the snapshot");
+    assert_eq!(
+        read(&model),
+        Ok(json!({"a": 2})),
+        "a read after the answer takes the stored value"
+    );
+}
+
 // contract: project-data.replace.read-value-is-its-base
 #[test]
 fn the_value_that_a_read_answers_is_its_own_base() {

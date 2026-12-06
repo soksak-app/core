@@ -7,6 +7,7 @@
 use serde_json::Value;
 
 use crate::{
+    project_data::Write,
     projects::read_project,
     shell::{Model, Project},
 };
@@ -21,7 +22,9 @@ impl Model {
     /// a project that the registry no longer holds leaves the project tabs, and the window shows the project home when it was the
     /// shown one. Each error of the snapshot shows once, until a snapshot without it. A snapshot of another form changes nothing. It
     /// returns whether the snapshot changed what the window holds, so that a snapshot that changes nothing draws nothing. From the
-    /// first snapshot on, the window tells the host the diagnostic settings that it holds.
+    /// first snapshot on, the window tells the host the diagnostic settings that it holds. A write of the project data that the store has
+    /// not answered stays in the record of its project, since the read can stand before it, and the host answers the write with
+    /// `workspace-changed` again ([project data](../../../docs/spec/plugins.md#project-data)).
     pub fn take_snapshot(&mut self, snapshot: &Value) -> Result<bool, String> {
         let form = || format!("the workspace snapshot has another form: {snapshot}");
         let records = snapshot["projects"].as_array().ok_or_else(form)?;
@@ -70,6 +73,14 @@ impl Model {
                 }
             }
         }
+        for write in &self.data_held {
+            if let Some(project) = projects
+                .iter_mut()
+                .find(|project| project.id == write.project)
+            {
+                hold_write(project, write)?;
+            }
+        }
         let stored = |id: &String| projects.iter().any(|project| &project.id == id);
         let held = self.open.len();
         self.open.retain(stored);
@@ -93,4 +104,25 @@ impl Model {
         self.settings_read();
         Ok(changed)
     }
+}
+
+/// hold_write puts the entry of write, which the store has not answered, as its key of the project data of its plugin into the stored
+/// record of project, and refuses a record whose `plugins` or plugin member is no object.
+fn hold_write(project: &mut Project, write: &Write) -> Result<(), String> {
+    let place = format!("the stored project {}", project.id);
+    let plugins = project
+        .record
+        .as_object_mut()
+        .ok_or_else(|| format!("{place} is no object"))?
+        .entry("plugins")
+        .or_insert_with(|| Value::Object(Default::default()));
+    let own = plugins
+        .as_object_mut()
+        .ok_or_else(|| format!("{place}: plugins is no object"))?
+        .entry(write.plugin.as_str())
+        .or_insert_with(|| Value::Object(Default::default()));
+    own.as_object_mut()
+        .ok_or_else(|| format!("{place}: plugins.{} is no object", write.plugin))?
+        .insert(write.key.clone(), write.entry.clone());
+    Ok(())
 }

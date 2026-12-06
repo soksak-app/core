@@ -360,6 +360,9 @@ pub struct Model {
     /// data_stored holds the project, the plugin and the key of each write of the project data that the store accepted, whose event
     /// `data` the shell sends to the views that follow the project data of that plugin for that project.
     pub data_stored: Vec<(String, String, String)>,
+    /// data_held holds each write of the project data that the store has not answered yet, in the order of the writes; a read of the
+    /// store that such a write outran keeps the write in the record of its project.
+    pub data_held: Vec<project_data::Write>,
     /// registrations holds the entries that the views of the window registered and the host took, in the order of their registration
     /// ([relay](../../../docs/spec/exposure.md#relay)).
     pub registrations: Vec<Registration>,
@@ -559,6 +562,7 @@ impl Model {
             request_places: HashMap::new(),
             view_replies: Vec::new(),
             data_stored: Vec::new(),
+            data_held: Vec::new(),
             registrations: Vec::new(),
             pressed: None,
             picker: None,
@@ -4059,6 +4063,7 @@ impl Shell {
             &call.command.clone(),
             move |calls| calls("workspace", request),
             move |model, stored| {
+                model.data_answered(&write);
                 let answer = match stored {
                     Ok(_) => {
                         model

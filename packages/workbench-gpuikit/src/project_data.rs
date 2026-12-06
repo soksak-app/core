@@ -149,7 +149,7 @@ pub fn request(command: &str, plugin: &str, params: &Value) -> Result<Request, S
 
 /// Write is a write of the project data of a project that the window holds before the store confirms it: the argument of the
 /// workspace operation `patch` that stores it, the entry that it wrote and the entry that it replaced, which a refused write puts back.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Write {
     pub request: Value,
     pub project: String,
@@ -220,9 +220,9 @@ impl Model {
         Ok(value.clone())
     }
 
-    /// data_write stores value as key of the project data of plugin for project in the record that the window holds, and returns the
-    /// write that stores the member `plugins` of the record, which carries the writes before it. A value that does not match the
-    /// schema of the key is refused and writes nothing.
+    /// data_write stores value as key of the project data of plugin for project in the record that the window holds, holds the write
+    /// until the store answers it, and returns the write that stores the member `plugins` of the record, which carries the writes
+    /// before it. A value that does not match the schema of the key is refused and writes nothing.
     pub fn data_write(
         &mut self,
         command: &str,
@@ -258,14 +258,24 @@ impl Model {
             .as_object_mut()
             .ok_or_else(|| format!("project {project}: plugins.{plugin} is no object"))?
             .insert(key.to_string(), entry.clone());
-        Ok(Write {
+        let write = Write {
             request: json!({"kind": "patch", "id": project, "patch": {"plugins": plugins.clone()}}),
             project: project.to_string(),
             plugin: plugin.to_string(),
             key: key.to_string(),
             entry,
             before,
-        })
+        };
+        self.data_held.push(write.clone());
+        Ok(write)
+    }
+
+    /// data_answered ends the hold of write, which the store answered. The store answers the writes in their order, so the first held
+    /// write that equals write is the one it answered.
+    pub fn data_answered(&mut self, write: &Write) {
+        if let Some(index) = self.data_held.iter().position(|held| held == write) {
+            self.data_held.remove(index);
+        }
     }
 
     /// data_refused takes back write, which the store refused, while the record still holds the entry that it wrote: a later write
