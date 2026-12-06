@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit agents page는 plugin의 account 목록과 새 account 행을 그린다.
 - F1798-1-5: gpuikit workbench는 account 행의 오류를 application log에 한 번 쓴다.
 - F1798-1-6: gpuikit workbench는 view surface를 `core.surfaces`로 보고하고 view element의 rectangle을 window point로 답한다.
 - F1798-1-5: gpuikit workbench는 그 시작과 보인 각 오류를 application log에 쓴다.
