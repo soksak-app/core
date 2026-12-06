@@ -18,7 +18,7 @@ use gpui_kit::{
         Align, Button as ButtonBase, ElementExt, NumberInput, Placement, Positioner, Radio,
         RadioGroup, Select as SelectBase, StepAction, Switch, TestTextExt,
         actions::{SelectDown, SelectUp},
-        input::{Input, InputEditorStyle, InputEvent, InputState},
+        input::{Escape as InputEscape, Input, InputEditorStyle, InputEvent, InputState},
         slider::{
             Slider as SliderBase, SliderEvent, SliderIndicator, SliderState, SliderThumb,
             SliderTrack,
@@ -1247,7 +1247,7 @@ impl FieldState {
 
 /// Search is the search field of the component set: the search icon at its start, the hint of its shortcut at its end and no clear
 /// control. Each change of its text runs its query handler with the text, and Escape empties a field with a text, which runs the
-/// handler with the empty text.
+/// handler with the empty text; a field with no text passes Escape on to the window, whose Escape rows then hold.
 #[derive(IntoElement)]
 pub struct Search {
     binder: Rc<Binder>,
@@ -1304,12 +1304,18 @@ impl RenderOnce for Search {
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).change.borrow_mut() = self.query.clone();
         let look = self.look;
-        self.state.update(cx, |state, _| {
-            state.set_editor_style(editor_style(&look));
-            state.set_clean_on_escape(true);
-        });
+        self.state.update(cx, |state, _| state.set_editor_style(editor_style(&look)));
         let focused = self.state.focus_handle(cx).is_focused(window);
+        let state = self.state.clone();
         let frame = field_frame(&self.look, focused, false, false)
+            // The input keeps Escape only to clean its text; the capture phase, which runs before the input, decides from the text at
+            // the key whether the input cleans it or passes the key on.
+            .capture_action(move |_: &InputEscape, _, cx| {
+                state.update(cx, |state, _| {
+                    let clean = !state.value().is_empty();
+                    state.set_clean_on_escape(clean);
+                });
+            })
             .relative()
             .pl(d.length("set-search-pad-start"))
             .pr(d.length("set-search-pad-end"))

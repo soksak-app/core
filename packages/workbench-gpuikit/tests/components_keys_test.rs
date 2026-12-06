@@ -125,6 +125,17 @@ impl Render for Page {
 
 /// reaches opens a window of control, gives the control the keyboard, presses key and returns whether the key reached the root.
 fn reaches(app: &mut TestAppContext, control: Control, key: &str) -> bool {
+    reaches_after(app, control, "", key).0
+}
+
+/// reaches_after opens a window of control, gives the control the keyboard, sets the text of a text control to typed, presses key and returns
+/// whether the key reached the root and the text of the input after the key.
+fn reaches_after(
+    app: &mut TestAppContext,
+    control: Control,
+    typed: &str,
+    key: &str,
+) -> (bool, String) {
     let binder = Rc::new(Binder::default());
     let reached = Rc::new(RefCell::new(Vec::new()));
     let (page, cx): (Entity<Page>, &mut VisualTestContext) = app.add_window_view({
@@ -158,6 +169,10 @@ fn reaches(app: &mut TestAppContext, control: Control, key: &str) -> bool {
         _ => {
             let input = cx.update(|_, cx| page.read(cx).input.clone());
             cx.update(|window, cx| input.update(cx, |input, cx| input.focus(window, cx)));
+            // The root of the page takes each key that reaches it, a typed key too, so the field gets its text directly.
+            cx.update(|window, cx| {
+                input.update(cx, |input, cx| input.set_value(typed.to_string(), window, cx))
+            });
         }
     }
     cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -165,8 +180,9 @@ fn reaches(app: &mut TestAppContext, control: Control, key: &str) -> bool {
     cx.simulate_keystrokes(key);
     cx.run_until_parked();
     let reached = !reached.borrow().is_empty();
+    let text = cx.update(|_, cx| page.read(cx).input.read(cx).value().to_string());
     cx.update(|window, _| window.remove_window());
-    reached
+    (reached, text)
 }
 
 /// EDITS are the edit roles of the menu, whose keys a text control runs as the same edit.
@@ -186,7 +202,7 @@ const HOME_ROWS: &str = "the row holds only on the project home or in the menu l
 /// KEPT holds each key of a row that a control takes, other than the same edit, with the commands of the rows of the key and the
 /// reason that the control keeps it: the row does not hold while the control has the keyboard, the control is the place of the
 /// row, the control takes the key first as the focused element, or the control is a modal layer over the window.
-const KEPT: [(Control, &str, &[&str], &str); 12] = [
+const KEPT: [(Control, &str, &[&str], &str); 11] = [
     (
         Control::Text,
         "cmd+Backspace",
@@ -240,19 +256,6 @@ const KEPT: [(Control, &str, &[&str], &str); 12] = [
         " ",
         &["core.settings.change"],
         "the select is the settings picker of the row, whose binding chooses the option",
-    ),
-    (
-        Control::Search,
-        "Escape",
-        &[
-            "core.home.search",
-            "core.rename.cancel",
-            "core.picker.close",
-            "core.toasts.list",
-            "core.notices.toggle",
-            "core.modal.dismiss",
-        ],
-        "the search field takes Escape to empty its query as the focused element, before the rows of the window",
     ),
     (
         Control::Dialog,
@@ -330,4 +333,24 @@ fn each_key_reaches_the_root_or_runs_the_same_edit_from_each_control() {
         list
     };
     assert_eq!(sorted(kept), sorted(stated));
+}
+
+/// A search field with a query keeps Escape and empties the query, as the field of the project home does; with an empty query it has no
+/// use for the key and passes it to the root of the window, where the Escape rows of the toast list and of the notice center hold
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[test]
+fn a_search_field_keeps_escape_only_while_it_holds_a_query() {
+    let mut app = TestAppContext::single();
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
+    assert_eq!(
+        reaches_after(&mut app, Control::Search, "abc", "escape"),
+        (false, String::new())
+    );
+    assert_eq!(
+        reaches_after(&mut app, Control::Search, "", "escape"),
+        (true, String::new())
+    );
 }
