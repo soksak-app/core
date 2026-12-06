@@ -28,10 +28,16 @@ func writeCrashReport(t *testing.T, directory, name, application string, pid int
 // writeCrashReportOf writes a report whose process was launched at launch and captured at capture.
 func writeCrashReportOf(t *testing.T, directory, name, application string, pid int, stamp string, launch, capture time.Time) string {
 	t.Helper()
-	path := filepath.Join(directory, name)
 	const form = "2006-01-02 15:04:05.0000 -0700"
+	return writeCrashReportText(t, directory, name, application, pid, stamp, launch.Format(form), capture.Format(form))
+}
+
+// writeCrashReportText writes a report whose procLaunch and captureTime are the texts launch and capture.
+func writeCrashReportText(t *testing.T, directory, name, application string, pid int, stamp, launch, capture string) string {
+	t.Helper()
+	path := filepath.Join(directory, name)
 	text := fmt.Sprintf("{\"app_name\":%q,\"timestamp\":%q,\"bug_type\":\"309\"}\n{\n  \"pid\" : %d,\n  \"procName\" : %q,\n  \"procLaunch\" : %q,\n  \"captureTime\" : %q\n}\n",
-		application, stamp, pid, application, launch.Format(form), capture.Format(form))
+		application, stamp, pid, application, launch, capture)
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -225,5 +231,23 @@ func TestTheRunLedgerKeepsTheNewestRuns(t *testing.T) {
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 	if len(lines) != host.CrashRunLimit || !strings.HasPrefix(lines[0], "4 ") {
 		t.Fatalf("the ledger holds %d runs from %q, want %d from the run 4", len(lines), lines[0], host.CrashRunLimit)
+	}
+}
+
+// contract: diagnostics.crash.report-times-are-read-exactly
+func TestATimeInWholeSecondsIsReadAndAMalformedTimeIsAnError(t *testing.T) {
+	log := support.UseEventLog(t)
+	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	whole := writeCrashReportText(t, reports, "soksak-2026-10-11-020100.ips", "soksak", 600, "2026-10-11 02:01:00.00 +0900", "2026-10-11 01:59:00 +0900", "2026-10-11 02:01:00 +0900")
+	if err := host.AnnounceCrashReports(reports, ledger, runsOf(t, 600), "soksak"); err != nil {
+		t.Fatal(err)
+	}
+	if found := foundEvents(t, log); len(found) != 1 || found[0]["fields"].(map[string]any)["path"] != whole {
+		t.Fatalf("a report with times in whole seconds was not announced once: %v", found)
+	}
+	malformed := writeCrashReportText(t, reports, "soksak-2026-10-11-020200.ips", "soksak", 601, "2026-10-11 02:02:00.00 +0900", "2026-10-11 01:59:00. +0900", "2026-10-11 02:02:00.0000 +0900")
+	err := host.AnnounceCrashReports(reports, ledger, runsOf(t, 601), "soksak")
+	if err == nil || !strings.Contains(err.Error(), malformed) {
+		t.Fatalf("a report of a run with a dot and no fraction gave %v, want an error that names %s", err, malformed)
 	}
 }

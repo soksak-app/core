@@ -93,13 +93,22 @@ fn report_time_us(text: &str) -> Option<i64> {
     let (clock, zone) = rest.split_once(' ')?;
     let mut day = date.split('-').map(|part| part.parse::<i64>().ok());
     let (year, month, day_of_month) = (day.next()??, day.next()??, day.next()??);
-    let (whole, fraction) = clock.split_once('.').unwrap_or((clock, ""));
+    // A time in whole seconds has no fraction, which the Go host accepts as well; a fraction holds 1 to 9 digits, and a dot
+    // without digits or a fraction of another form is not a time of a report.
+    let (whole, micros) = match clock.split_once('.') {
+        None => (clock, 0),
+        Some((whole, fraction)) => {
+            if fraction.is_empty()
+                || fraction.len() > 9
+                || !fraction.chars().all(|digit| digit.is_ascii_digit())
+            {
+                return None;
+            }
+            (whole, format!("{fraction:0<6}")[..6].parse::<i64>().ok()?)
+        }
+    };
     let mut time = whole.split(':').map(|part| part.parse::<i64>().ok());
     let (hour, minute, second) = (time.next()??, time.next()??, time.next()??);
-    if !fraction.chars().all(|digit| digit.is_ascii_digit()) || fraction.len() > 9 {
-        return None;
-    }
-    let micros = format!("{fraction:0<6}")[..6].parse::<i64>().ok()?;
     let sign = match zone.as_bytes().first()? {
         b'+' => 1,
         b'-' => -1,

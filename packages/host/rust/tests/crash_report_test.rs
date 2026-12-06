@@ -458,3 +458,35 @@ impl Drop for Removal {
 fn scopeguard_remove(path: PathBuf) -> Removal {
     Removal(path)
 }
+
+// contract: diagnostics.crash.report-times-are-read-exactly
+#[test]
+fn a_time_in_whole_seconds_is_read_and_a_malformed_time_is_an_error() {
+    with_log(|log, reports, ledger| {
+        let whole = write_report_of(
+            reports,
+            "soksak-2026-10-11-020100.ips",
+            "soksak",
+            600,
+            "2026-10-11 02:01:00.00 +0900",
+            "2026-10-11 01:59:00 +0900",
+            "2026-10-11 02:01:00 +0900",
+        );
+        announce_crash_reports(reports, ledger, &runs_of(ledger, &[600]), "soksak").unwrap();
+        let events = found(log);
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!(events[0]["fields"]["path"], whole.to_str().unwrap());
+        let malformed = write_report_of(
+            reports,
+            "soksak-2026-10-11-020200.ips",
+            "soksak",
+            601,
+            "2026-10-11 02:02:00.00 +0900",
+            "2026-10-11 01:59:00. +0900",
+            "2026-10-11 02:02:00.0000 +0900",
+        );
+        let error = announce_crash_reports(reports, ledger, &runs_of(ledger, &[601]), "soksak")
+            .unwrap_err();
+        assert!(error.contains(malformed.to_str().unwrap()), "{error}");
+    });
+}
