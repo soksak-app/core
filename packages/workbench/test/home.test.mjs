@@ -290,6 +290,20 @@ test("a folder that the project home cannot create shows its error in the shared
   assert.ok(document.querySelector('.toast [data-expose="core.notices.close"]'), "the error toast has no dismiss control");
 });
 
+// The save dialog of core.home.add suggests the name of the shared case docs/spec/cases/project-add.json.
+// contract: project.add.layout-and-color
+test("the save dialog of the project home suggests the name of the shared project add case", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/project-add.json", import.meta.url), "utf8"));
+  const { windows } = await import("@soksak/runtime");
+  const asked = [];
+  windows.saveFolder = async (request) => { asked.push(request); return null; };
+  const { home } = mount([]);
+  await settled();
+  home.render();
+  await home.actions.add();
+  assert.deepEqual(asked, [{ suggestedName: cases.suggestedName }]);
+});
+
 // The shared cases of the progress line of a clone (docs/spec/cases/project-clone-progress.json): while the clone runs, the home shows the
 // last output line of git, and after the clone answered it shows none.
 // contract: project.clone.progress-line

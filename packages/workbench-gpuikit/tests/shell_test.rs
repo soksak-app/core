@@ -100,7 +100,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
         "exposureReply" => decode::<String>("request", argument).map(drop),
         "debugRecord" => decode::<debug::RecordRequest>("request", argument).map(drop),
-        "debugFiles" if argument.is_null() => Ok(()),
+        "debugFiles" | "windowState" if argument.is_null() => Ok(()),
         "exposureChanged" => decode::<exposure::Changed>("request", argument).map(drop),
         "exposureRegister" => decode::<exposure::Register>("request", argument).map(drop),
         "exposureForward" => decode::<exposure::Forward>("request", argument).map(drop),
@@ -2223,6 +2223,106 @@ fn opening_a_project_runs_project_open_and_project_shown_and_stores_its_open_tim
     assert!(at.is_number(), "{stamp}");
     let stored = cx.update(|_, cx| shell.read(cx).model().projects[0].record["lastOpened"].clone());
     assert_eq!(stored, at, "the model holds the stored open time");
+}
+
+/// Before an open of another project the window stores its geometry as the geometry of the project that it shows, once for an
+/// unchanged geometry, and in the opening mode `tabs` it keeps the shown project ([project opening](../../../docs/spec/projects.md#project-opening)).
+#[test]
+fn an_open_stores_the_geometry_of_the_shown_project_and_tabs_keep_it() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let geometry = json!({"x": 10, "y": 20, "width": 900, "height": 700});
+    host.answer("windowState", geometry.clone());
+    let mut model = workspace();
+    model.common.insert("projectOpening".into(), json!("tabs"));
+    let (_, shell, cx) = open_on(&mut app, model, &host);
+    perform(&shell, cx, "core.project.activate", json!({"id": "p"}));
+    let before = host.made().len();
+    perform(&shell, cx, "core.project.activate", json!({"id": "q"}));
+    perform(&shell, cx, "core.project.activate", json!({"id": "p"}));
+    assert_eq!(failures(&shell, cx), []);
+    let made = host.made()[before..].to_vec();
+    let names: Vec<&str> = made.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "windowState",
+            "workspace",
+            "projectOpen",
+            "projectShown",
+            "workspace",
+            "windowState",
+            "workspace",
+            "projectOpen",
+            "projectShown",
+            "workspace",
+        ],
+        "{made:?}"
+    );
+    assert_eq!(
+        made[1].1,
+        json!({"kind": "patch", "id": "p", "patch": {"geometry": geometry}})
+    );
+    assert_eq!(
+        made[6].1,
+        json!({"kind": "patch", "id": "q", "patch": {"geometry": geometry}})
+    );
+    let held = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        (
+            model.open.clone(),
+            model.projects[0].record["geometry"].clone(),
+        )
+    });
+    assert_eq!(held, (vec!["p".to_string(), "q".to_string()], geometry));
+    perform(&shell, cx, "core.project.activate", json!({"id": "q"}));
+    let made = host.made();
+    assert_eq!(made[made.len() - 4].0, "windowState", "{made:?}");
+    assert_eq!(
+        made[made.len() - 3].0,
+        "projectOpen",
+        "an unchanged geometry is stored once: {made:?}"
+    );
+}
+
+/// An open in the opening mode `replace` releases the project that the window showed, which leaves the window and stays in the
+/// registry ([settings](../../../docs/spec/projects.md#settings)).
+#[test]
+fn an_open_in_the_replace_mode_releases_the_shown_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let mut model = workspace();
+    model
+        .common
+        .insert("projectOpening".into(), json!("replace"));
+    let (_, shell, cx) = open_on(&mut app, model, &host);
+    perform(&shell, cx, "core.project.activate", json!({"id": "p"}));
+    let before = host.made().len();
+    perform(&shell, cx, "core.project.activate", json!({"id": "q"}));
+    assert_eq!(failures(&shell, cx), []);
+    let made = host.made()[before..].to_vec();
+    let names: Vec<&str> = made.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "windowState",
+            "projectOpen",
+            "projectRelease",
+            "projectShown",
+            "workspace"
+        ],
+        "{made:?}"
+    );
+    assert_eq!(made[2].1, json!("p"));
+    let held = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        (
+            model.open.clone(),
+            model.shown.clone(),
+            model.projects.len(),
+        )
+    });
+    assert_eq!(held, (vec!["q".to_string()], Some("q".to_string()), 2));
 }
 
 /// An open in the opening mode `windows`, the declared default, asks for a separate window, and an open that another window takes

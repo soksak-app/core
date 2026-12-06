@@ -54,7 +54,7 @@ use crate::{
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
     projects::{
-        Added, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through, issue_id,
+        Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through, issue_id,
         open_through, project_color, remove_through, repository_name, system_random,
     },
     registry::{self, Changed, Refusal, Statuses},
@@ -275,6 +275,8 @@ pub struct Model {
     /// grid is the `workspace.grid` of the environment declaration, from which a new space takes its layout
     /// ([environment.json](../../../docs/spec/plugins.md#environmentjson)).
     pub grid: Value,
+    /// focus is the `workspace.focus` of the environment declaration, the card focused in a new space.
+    pub focus: Value,
     /// plugins are the plugins that the window loaded.
     pub plugins: Vec<LoadedPlugin>,
     /// plugin_settings are the settings that the loaded plugins declare
@@ -456,6 +458,7 @@ impl Model {
             debug: debug::DebugView::default(),
             failures: Vec::new(),
             grid,
+            focus: environment["workspace"]["focus"].clone(),
             plugins,
             plugin_settings,
             plugin_pages,
@@ -521,15 +524,20 @@ impl Model {
             &|id| spaces.iter().any(|known| known == id),
             self.random,
         )?;
-        let layout = new_space_layout(&self.grid, &mut || {
-            let tab = issue_id(
-                "tab-",
-                &|id| tabs.iter().any(|known| known == id) || self.closed_tabs.contains(id),
-                self.random,
-            )?;
-            tabs.push(tab.clone());
-            Ok(tab)
-        })?;
+        let layout = new_space_layout(
+            &self.grid,
+            &self.focus,
+            &self.applied("sidebarWidth").0,
+            &mut || {
+                let tab = issue_id(
+                    "tab-",
+                    &|id| tabs.iter().any(|known| known == id) || self.closed_tabs.contains(id),
+                    self.random,
+                )?;
+                tabs.push(tab.clone());
+                Ok(tab)
+            },
+        )?;
         let colors = self
             .projects
             .iter()
@@ -560,6 +568,23 @@ impl Model {
     /// ([settings](../../../docs/spec/projects.md#settings)).
     pub fn separate(&self) -> bool {
         self.applied("projectOpening").0 == "windows"
+    }
+
+    /// before returns what an open does with the project that the window shows: it stores the geometry of that project, and in
+    /// the opening mode `replace` it releases it ([project opening](../../../docs/spec/projects.md#project-opening),
+    /// [settings](../../../docs/spec/projects.md#settings)). The project home shows no project, so an open from it does neither.
+    pub fn before(&self) -> Before {
+        let Some(shown) = self.shown.as_ref().filter(|_| !self.browsing) else {
+            return Before::default();
+        };
+        let geometry = self
+            .project(shown)
+            .and_then(|project| project.record.get("geometry"))
+            .cloned();
+        Before {
+            kept: Some((shown.clone(), geometry)),
+            replaced: (self.applied("projectOpening").0 == "replace").then(|| shown.clone()),
+        }
     }
 
     /// project returns the project id.
@@ -1187,13 +1212,21 @@ impl Model {
         if let Some(message) = self.folder_error(&project.root) {
             return Err(message.to_string());
         }
-        Opening::of(project, self.separate())
+        Opening::of(project, self.separate()).map(|opening| opening.after(&self.before()))
     }
 
     /// take_opened puts the open opened of the project id into the model: a project that this window owns becomes its shown project
     /// in front of the project home and the settings tab, and the stored open time becomes its last-opened time. A failed write of
     /// that time fails after the project is shown.
     pub fn take_opened(&mut self, id: &str, opened: Opened) -> Result<(), String> {
+        if let Some((kept, geometry)) = &opened.kept
+            && let Some(project) = self.projects.iter_mut().find(|project| project.id == *kept)
+        {
+            project.record["geometry"] = geometry.clone();
+        }
+        if let Some(released) = &opened.released {
+            self.open.retain(|open| open != released);
+        }
         let project = self
             .projects
             .iter_mut()
@@ -4513,12 +4546,13 @@ impl Shell {
     ) -> Result<(), String> {
         let new = self.model.new_project()?;
         let separate = self.model.separate();
+        let before = self.model.before();
         self.call_in_order(
             "projects",
             command,
             move |calls| {
                 choose(calls)?
-                    .map(|folder| add_through(calls, &folder, &new, separate))
+                    .map(|folder| add_through(calls, &folder, &new, separate, &before))
                     .transpose()
             },
             answered,

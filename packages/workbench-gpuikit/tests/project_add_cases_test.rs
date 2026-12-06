@@ -1,7 +1,7 @@
 //! The shared cases of a folder that the project home adds as a project (`docs/spec/cases/project-add.json`,
 //! [project folder](../../../docs/spec/projects.md#project-folder)) run against the gpuikit shell: each case is one named test that
-//! runs `core.home.open-path` in a window whose projects use the colors of the case, and reads the project that the shell stores
-//! through `workspace add`: its color and the layout of its first space.
+//! runs `core.home.add` in a window whose projects use the colors of the case, and reads the name that the save dialog suggests and
+//! the project that the shell stores through `workspace add`: its color and the layout of its first space.
 
 mod support;
 
@@ -16,7 +16,9 @@ use std::{
 use gpui_kit::{TestAppContext, size};
 use libtest_mimic::{Arguments, Failed, Trial};
 use serde_json::{Map, Value, json};
-use soksak_host::{arguments::decode, windows, workspace};
+use soksak_host::{
+    arguments::decode, file_place::FolderSaveRequest, projects::CreateProject, windows, workspace,
+};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
@@ -31,7 +33,7 @@ fn main() {
         name: "colors",
         fields: &["used", "color"],
     }];
-    let trials = match load(path, &lists, &["environment", "layout"]) {
+    let trials = match load(path, &lists, &["environment", "layout", "suggestedName"]) {
         Ok(file) => {
             let file = Arc::new(file);
             (0..file.cases.len())
@@ -55,14 +57,17 @@ fn main() {
 }
 
 /// host returns the calls of a host that decodes each argument with the request types of the host library, answers the appearance
-/// of the system dark, answers a folder with its root and an identity, stores the project of a workspace add in
-/// added and answers it, gives it in the snapshot with the settings of its folder, and opens it in this window.
-fn host(added: Arc<Mutex<Vec<Value>>>) -> Calls {
+/// of the system dark, answers a folder with its root and an identity, notes the argument of each save dialog in saves and answers it with /work/added, creates a folder with its
+/// root and an identity, stores the project of a workspace add in added and answers it, gives it in the snapshot with the settings
+/// of its folder, and opens it in this window.
+fn host(added: Arc<Mutex<Vec<Value>>>, saves: Arc<Mutex<Vec<Value>>>) -> Calls {
     Arc::new(move |name, argument| {
         let mut stored = added.lock().map_err(|error| error.to_string())?;
         match name {
             "workspace" => decode::<workspace::Request>("request", &argument).map(drop)?,
             "projectFolder" => decode::<String>("root", &argument).map(drop)?,
+            "folderSave" => decode::<FolderSaveRequest>("request", &argument).map(drop)?,
+            "projectCreate" => decode::<CreateProject>("request", &argument).map(drop)?,
             "projectOpen" => decode::<windows::OpenProject>("request", &argument).map(drop)?,
             "projectShown" => decode::<windows::ProjectShown>("request", &argument).map(drop)?,
             _ => {}
@@ -70,6 +75,21 @@ fn host(added: Arc<Mutex<Vec<Value>>>) -> Calls {
         match (name, argument["kind"].as_str()) {
             ("projectFolder", _) => {
                 Ok(json!({"root": argument, "identity": format!("identity of {argument}")}))
+            }
+            ("folderSave", _) => {
+                saves
+                    .lock()
+                    .map_err(|error| error.to_string())?
+                    .push(argument);
+                Ok(json!("/work/added"))
+            }
+            ("projectCreate", _) => {
+                let root = format!(
+                    "{}/{}",
+                    argument["parent"].as_str().unwrap_or_default(),
+                    argument["name"].as_str().unwrap_or_default()
+                );
+                Ok(json!({"root": root, "identity": format!("identity of {root}")}))
             }
             ("workspace", Some("add")) => {
                 stored.push(argument["project"].clone());
@@ -92,8 +112,7 @@ fn host(added: Arc<Mutex<Vec<Value>>>) -> Calls {
     })
 }
 
-/// numbered returns the members state, leader, lastCard and named of layout with each issued tab id replaced by tab-<n>, n counting
-/// the tabs in the order of the tree from 1.
+/// numbered returns layout with each issued tab id replaced by tab-<n>, n counting the tabs in the order of the tree from 1.
 fn numbered(layout: &Value) -> Result<Value, String> {
     fn walk(node: &Value, ids: &mut Vec<String>) {
         for kid in node["kids"].as_array().into_iter().flatten() {
@@ -105,13 +124,7 @@ fn numbered(layout: &Value) -> Result<Value, String> {
     }
     let mut ids = Vec::new();
     walk(&layout["state"]["root"], &mut ids);
-    let members = json!({
-        "state": layout["state"],
-        "leader": layout["leader"],
-        "lastCard": layout["lastCard"],
-        "named": layout["named"],
-    });
-    let mut text = members.to_string();
+    let mut text = layout.to_string();
     for (index, id) in ids.iter().enumerate() {
         let body = id.strip_prefix("tab-").unwrap_or_default();
         let issued = body.len() == 6
@@ -129,8 +142,8 @@ fn numbered(layout: &Value) -> Result<Value, String> {
     serde_json::from_str(&text).map_err(|error| error.to_string())
 }
 
-/// layout_and_color adds the folder /work/added in a window whose projects use the colors of case, and compares the color and the
-/// layout of the first space of the stored project with the case and the file.
+/// layout_and_color adds the folder /work/added in a window whose projects use the colors of case, and compares the suggested name
+/// of the save dialog, the color and the layout of the first space of the stored project with the case and the file.
 // contract: project.add.layout-and-color
 fn layout_and_color(file: &CaseFile, case: &Case) -> Result<(), String> {
     let mut model = Model::declared("main", &file.shared["environment"], &[])?;
@@ -149,7 +162,8 @@ fn layout_and_color(file: &CaseFile, case: &Case) -> Result<(), String> {
         });
     }
     let added = Arc::new(Mutex::new(Vec::new()));
-    let calls = host(added.clone());
+    let saves = Arc::new(Mutex::new(Vec::new()));
+    let calls = host(added.clone(), saves.clone());
     let mut app = TestAppContext::single();
     app.update(gpui_kit::init);
     let (shell, cx) = app.add_window_view({
@@ -159,7 +173,7 @@ fn layout_and_color(file: &CaseFile, case: &Case) -> Result<(), String> {
     cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
     cx.update(|_, cx| {
         shell.update(cx, |shell, cx| {
-            shell.perform("core.home.open-path", &json!({"path": "/work/added"}), cx)
+            shell.perform("core.home.add", &json!({}), cx)
         })
     });
     cx.run_until_parked();
@@ -173,6 +187,13 @@ fn layout_and_color(file: &CaseFile, case: &Case) -> Result<(), String> {
     });
     if !failures.is_empty() {
         return Err(format!("the add failed: {failures:?}"));
+    }
+    let saves = saves.lock().map_err(|error| error.to_string())?.clone();
+    let suggested = json!({"suggestedName": file.shared["suggestedName"]});
+    if saves != [suggested.clone()] {
+        return Err(format!(
+            "the add showed the save dialogs {saves:?}, not one with {suggested}"
+        ));
     }
     let added = added.lock().map_err(|error| error.to_string())?.clone();
     let [project] = added.as_slice() else {

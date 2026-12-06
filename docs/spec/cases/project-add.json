@@ -1,5 +1,5 @@
 {
-  "description": "The layout of the first space and the color of a folder that the project home adds as a project (docs/spec/projects.md#project-folder). layout is the layout that the workspace.grid of environment gives a new space: the tree of the grid with each content card holding the tabs that it declares, each tab with an issued id, the origin {directory: null} and the role null, the first tab active and a card that declares no tab empty with the active id null, the leader of the root level, lastCard and named. A test replaces each issued tab id, which has the form tab- and six characters of a to z and 2 to 7, by tab-<n>, n counting the tabs in the order of the tree from 1. colors gives, for the colors that the projects of the workspace use, the color of the new project: the first color of the list #ffb36b, #7fe3b0, #7db4ff, #e08bd8, #f2d16b that no project uses, and the first color when every color is used.",
+  "description": "The layout of the first space and the color of a folder that the project home adds as a project (docs/spec/projects.md#project-folder). layout is the layout that the workspace.grid of environment gives a new space: the tree of the grid with each content card holding the tabs that it declares, each tab with an issued id, the origin {directory: null} and the role null, the first tab active and a card that declares no tab empty with the active id null, the leader of the root level, lastCard, focusedId, which is the workspace.focus of environment, windowSidebars, the size record of each fixed window sidebar, its declared width or else the default 190 of the setting sidebarWidth, the empty sidebars and named. A test replaces each issued tab id, which has the form tab- and six characters of a to z and 2 to 7, by tab-<n>, n counting the tabs in the order of the tree from 1. colors gives, for the colors that the projects of the workspace use, the color of the new project: the first color of the list #ffb36b, #7fe3b0, #7db4ff, #e08bd8, #f2d16b that no project uses, and the first color when every color is used. suggestedName is the name that the save dialog of core.home.add suggests for the new folder.",
   "environment": {
     "workspace": {
       "focus": "card-1",
@@ -7,9 +7,9 @@
         "root": {
           "cut": "x",
           "kids": [
-            { "share": 0.25, "node": { "card": "left", "fixed": true, "width": 190 } },
+            { "share": 0.2, "node": { "card": "left", "fixed": true, "width": 220 } },
             {
-              "share": 0.5,
+              "share": 0.4,
               "node": {
                 "cut": "y",
                 "kids": [
@@ -18,7 +18,8 @@
                 ]
               }
             },
-            { "share": 0.25, "node": { "card": "main", "tabs": [{ "plugin": "textprobe", "title": "메모" }] } }
+            { "share": 0.2, "node": { "card": "main", "tabs": [{ "plugin": "textprobe", "title": "메모" }] } },
+            { "share": 0.2, "node": { "card": "right", "fixed": true } }
           ]
         }
       }
@@ -29,9 +30,9 @@
       "root": {
         "cut": "x",
         "kids": [
-          { "share": 0.25, "node": { "card": "left", "fixed": true, "width": 190 } },
+          { "share": 0.2, "node": { "card": "left", "fixed": true, "width": 220 } },
           {
-            "share": 0.5,
+            "share": 0.4,
             "node": {
               "cut": "y",
               "kids": [
@@ -53,7 +54,7 @@
             }
           },
           {
-            "share": 0.25,
+            "share": 0.2,
             "node": {
               "card": "main",
               "data": {
@@ -61,14 +62,19 @@
                 "activeId": "tab-3"
               }
             }
-          }
+          },
+          { "share": 0.2, "node": { "card": "right", "fixed": true } }
         ]
       }
     },
     "leader": "card-1",
     "lastCard": 3,
+    "focusedId": "card-1",
+    "windowSidebars": { "left": { "width": 220 }, "right": { "width": 190 } },
+    "sidebars": {},
     "named": 0
   },
+  "suggestedName": "my-project",
   "colors": [
     { "name": "a workspace without projects gives the first color", "used": [], "color": "#ffb36b" },
     { "name": "the first color that no project uses", "used": ["#ffb36b", "#7db4ff"], "color": "#7fe3b0" },

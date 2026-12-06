@@ -29,10 +29,12 @@ type storedLayout struct {
 }
 
 // newLayout returns the layout of a new space, from the grid of the environment declaration: its tree, each card node with the tabs that
-// it declares as its data.
+// it declares as its data, the card focus of the environment as its focused card, the size record of each fixed window sidebar, its
+// declared size or else the setting sidebarWidth, and no section choice (docs/spec/projects.md#project-folder).
 func (s *Shell) newLayout() (json.RawMessage, error) {
 	var leader *string
 	last := 1
+	windowSidebars := map[string]any{}
 	var node func(raw json.RawMessage) (map[string]any, error)
 	node = func(raw json.RawMessage) (map[string]any, error) {
 		var fields map[string]json.RawMessage
@@ -74,6 +76,19 @@ func (s *Shell) newLayout() (json.RawMessage, error) {
 			if n, ok := layout.CardNumber(id); ok {
 				last = max(last, n)
 			}
+			if layout.IsWindowSide(id) {
+				key := layout.SizeKey(id)
+				size := fields[key]
+				// default: a fixed sidebar whose size the environment declaration omits starts with the setting sidebarWidth on its
+				// axis (docs/spec/external-sidebars.md).
+				if size == nil {
+					var err error
+					if size, err = json.Marshal(s.settings.Value("sidebarWidth")); err != nil {
+						return nil, err
+					}
+				}
+				windowSidebars[id] = map[string]json.RawMessage{key: size}
+			}
 			delete(out, "tabs")
 			if fields["tabs"] != nil {
 				var tabs []struct {
@@ -107,7 +122,7 @@ func (s *Shell) newLayout() (json.RawMessage, error) {
 		return nil, err
 	}
 	return json.Marshal(map[string]any{"state": map[string]any{"root": root}, "leader": leader,
-		"lastCard": last, "named": 0})
+		"lastCard": last, "focusedId": s.focus, "windowSidebars": windowSidebars, "sidebars": map[string]any{}, "named": 0})
 }
 
 // issueTab returns a new tab id that also differs from the tabs of the card that is being made.

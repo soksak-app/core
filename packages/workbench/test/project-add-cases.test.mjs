@@ -45,7 +45,6 @@ function numbered(layout) {
 test("each shared project add case gives the layout of the first space and the color", () => {
   assert.deepEqual(installEnvironment({ runtime: "runtime", ...cases.environment, sidebars: { sets: [], links: [] } }, { plugins: [] }), []);
   begin({ common: {}, open: [], projects: [] });
-  const { state, leader, lastCard, named } = numbered(fresh());
-  assert.deepEqual({ state, leader, lastCard, named }, cases.layout);
+  assert.deepEqual(numbered(fresh()), cases.layout);
   for (const item of cases.colors) assert.equal(projectColor(item.used), item.color, item.name);
 });

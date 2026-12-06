@@ -2,7 +2,7 @@
 //! ([persistence](../../../../docs/spec/projects.md#persistence)). The record keeps every member that these
 //! functions do not read.
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::{
     grid::Grid,
@@ -124,9 +124,14 @@ pub fn space_tabs(project: &Value) -> Result<Vec<Value>, String> {
 /// agent role, so its role is null ([tab origin](../../../../docs/spec/projects.md#tab-origin)); a content card that
 /// declares no tab is an empty card with the active id null. The leader is the first card of the root level in reading
 /// order that is not a window sidebar, and `lastCard` the largest card number of the cards, at least 1
-/// ([leader](../../../../docs/spec/groups.md#leader)).
+/// ([leader](../../../../docs/spec/groups.md#leader)). `focus`, the `workspace.focus` of the environment declaration, is the
+/// focused card of the new space, `windowSidebars` holds the size record of each fixed window sidebar, its declared size or
+/// else `sidebar_width`, the setting `sidebarWidth`, and `sidebars` is empty, since a new space has no stored section choice
+/// ([project folder](../../../../docs/spec/projects.md#project-folder)).
 pub fn new_space_layout(
     grid: &Value,
+    focus: &Value,
+    sidebar_width: &Value,
     issue_tab: &mut dyn FnMut() -> Result<String, String>,
 ) -> Result<Value, String> {
     let root = grid
@@ -143,7 +148,35 @@ pub fn new_space_layout(
         .collect();
     cards.sort_by_key(|card| (card.r0, card.c0));
     let leader = cards.first().map_or(Value::Null, |card| json!(card.id));
-    Ok(json!({"state": state, "leader": leader, "lastCard": last, "named": 0}))
+    let mut window_sidebars = Map::new();
+    sidebar_sizes(&state["root"], sidebar_width, &mut window_sidebars);
+    Ok(json!({
+        "state": state,
+        "leader": leader,
+        "lastCard": last,
+        "focusedId": focus,
+        "windowSidebars": window_sidebars,
+        "sidebars": {},
+        "named": 0,
+    }))
+}
+
+/// sidebar_sizes notes in `sizes` the size record of each window sidebar of `node`: its member `width` for the left and the right
+/// sidebar and `height` for the top and the bottom one, the declared size or else `default`
+/// ([external window sidebars](../../../../docs/spec/external-sidebars.md)).
+fn sidebar_sizes(node: &Value, default: &Value, sizes: &mut Map<String, Value>) {
+    for kid in node["kids"].as_array().into_iter().flatten() {
+        sidebar_sizes(&kid["node"], default, sizes);
+    }
+    if let Some(id) = node["card"].as_str().filter(|id| is_place(id)) {
+        let key = if matches!(id, "left" | "right") {
+            "width"
+        } else {
+            "height"
+        };
+        let size = node.get(key).unwrap_or(default);
+        sizes.insert(id.to_string(), json!({ key: size }));
+    }
 }
 
 /// The stored node of the declared node `node` of the grid, which notes the largest card number in `last`.

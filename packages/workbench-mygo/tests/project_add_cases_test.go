@@ -13,14 +13,15 @@ import (
 
 // projectAddCases is the file of the shared cases of a folder that the project home adds as a project
 // (docs/spec/cases/project-add.json, docs/spec/projects.md#project-folder): the layout of its first space from the workspace grid
-// of the environment, and its color for the colors that the projects of the workspace use.
+// of the environment, its color for the colors that the projects of the workspace use, and the name that the save dialog suggests.
 type projectAddCases struct {
 	Description string `json:"description"`
 	Environment struct {
 		Workspace json.RawMessage `json:"workspace"`
 	} `json:"environment"`
-	Layout json.RawMessage `json:"layout"`
-	Colors []struct {
+	Layout        json.RawMessage `json:"layout"`
+	SuggestedName string          `json:"suggestedName"`
+	Colors        []struct {
 		Name  string   `json:"name"`
 		Used  []string `json:"used"`
 		Color string   `json:"color"`
@@ -30,8 +31,7 @@ type projectAddCases struct {
 // issuedTab is the form of an issued tab id.
 var issuedTab = regexp.MustCompile(`^tab-[a-z2-7]{6}$`)
 
-// numberedLayout returns the members state, leader, lastCard and named of layout with each issued tab id replaced by tab-<n>, n
-// counting the tabs in the order of the tree from 1.
+// numberedLayout returns layout with each issued tab id replaced by tab-<n>, n counting the tabs in the order of the tree from 1.
 func numberedLayout(t *testing.T, layout any) any {
 	t.Helper()
 	text, err := json.Marshal(layout)
@@ -39,20 +39,14 @@ func numberedLayout(t *testing.T, layout any) any {
 		t.Fatal(err)
 	}
 	var members struct {
-		State    json.RawMessage `json:"state"`
-		Leader   json.RawMessage `json:"leader"`
-		LastCard json.RawMessage `json:"lastCard"`
-		Named    json.RawMessage `json:"named"`
+		State struct {
+			Root json.RawMessage `json:"root"`
+		} `json:"state"`
 	}
 	if err := json.Unmarshal(text, &members); err != nil {
 		t.Fatal(err)
 	}
-	var state struct {
-		Root json.RawMessage `json:"root"`
-	}
-	if err := json.Unmarshal(members.State, &state); err != nil {
-		t.Fatal(err)
-	}
+	state := members.State
 	var ids []string
 	var walk func(raw json.RawMessage)
 	walk = func(raw json.RawMessage) {
@@ -89,15 +83,8 @@ func numberedLayout(t *testing.T, layout any) any {
 		seen[id] = true
 		numbered = strings.ReplaceAll(numbered, `"`+id+`"`, fmt.Sprintf(`"tab-%d"`, index+1))
 	}
-	if err := json.Unmarshal([]byte(numbered), &members); err != nil {
-		t.Fatal(err)
-	}
 	var out any
-	kept, err := json.Marshal(members)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(kept, &out); err != nil {
+	if err := json.Unmarshal([]byte(numbered), &out); err != nil {
 		t.Fatal(err)
 	}
 	return out
@@ -134,7 +121,7 @@ func TestEachSharedProjectAddCaseGivesTheLayoutOfTheFirstSpaceAndTheColor(t *tes
 	}
 	for _, item := range file.Colors {
 		t.Run(item.Name, func(t *testing.T) {
-			stored := &storedHost{environment: declared}
+			stored := &storedHost{environment: declared, savePath: "/work/added"}
 			for index, color := range item.Used {
 				letters := strings.Repeat(string(rune('b'+index)), 6)
 				record := storedProject(tab("tab-"+letters, "notes"))
@@ -145,7 +132,10 @@ func TestEachSharedProjectAddCaseGivesTheLayoutOfTheFirstSpaceAndTheColor(t *tes
 				stored.projects = append(stored.projects, record)
 			}
 			f := newShell(t, stored)
-			f.run("core.home.open-path", map[string]string{"path": "/work/added"})
+			f.run("core.home.add", nil)
+			if !reflect.DeepEqual(stored.saves, []string{file.SuggestedName}) {
+				t.Fatalf("the add showed the save dialogs %q, want one that suggests %q", stored.saves, file.SuggestedName)
+			}
 			if len(stored.added) != 1 {
 				t.Fatalf("the shell added %d projects, want 1", len(stored.added))
 			}

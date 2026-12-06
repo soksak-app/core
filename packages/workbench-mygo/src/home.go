@@ -443,7 +443,7 @@ type pathParam struct {
 }
 
 // newFolderName is the name that the save panel of core.home.add offers for a new project folder.
-const newFolderName = "새 프로젝트"
+const newFolderName = "my-project"
 
 // projectByID returns the saved project with id.
 func (s *Shell) projectByID(id string) (projectRecord, bool) {

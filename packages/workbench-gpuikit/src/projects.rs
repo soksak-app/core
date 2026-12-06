@@ -186,6 +186,7 @@ pub fn add_through(
     folder: &Value,
     new: &NewProject,
     separate: bool,
+    before: &Before,
 ) -> Result<Added, String> {
     let record = new.record(folder)?;
     let stored = calls("workspace", json!({"kind": "add", "project": record}))?;
@@ -198,16 +199,28 @@ pub fn add_through(
         .and_then(|projects| projects.iter().find(|project| project["id"] == id))
         .ok_or_else(|| format!("Unknown project: {id}"))?;
     let project = read_project(record)?;
-    let opened = Opening::of(&project, separate).and_then(|opening| open_through(calls, &opening));
+    let opened = Opening::of(&project, separate)
+        .and_then(|opening| open_through(calls, &opening.after(before)));
     Ok(Added { project, opened })
 }
 
-/// Opening is the open of one stored project: its id and the arguments of the host calls `projectOpen` and `projectShown`.
+/// Before is what an open does with the project that the window shows: `kept` names that project and its stored geometry, `None`
+/// on the project home, and `replaced` names it in the opening mode `replace`
+/// ([project opening](../../../docs/spec/projects.md#project-opening), [settings](../../../docs/spec/projects.md#settings)).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Before {
+    pub kept: Option<(String, Option<Value>)>,
+    pub replaced: Option<String>,
+}
+
+/// Opening is the open of one stored project: its id, the arguments of the host calls `projectOpen` and `projectShown`, and what
+/// the open does with the project that the window shows.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opening {
     pub id: String,
     pub open: Value,
     pub shown: Value,
+    pub before: Before,
 }
 
 impl Opening {
@@ -233,23 +246,61 @@ impl Opening {
             open: json!({"id": id, "root": root, "separate": separate, "geometry": geometry}),
             shown: json!({"project": {"id": id, "root": root, "title": title}}),
             id: id.clone(),
+            before: Before::default(),
         })
+    }
+
+    /// after returns the open that does before with the project that the window shows; the open of the shown project itself
+    /// replaces nothing.
+    pub fn after(mut self, before: &Before) -> Self {
+        self.before = Before {
+            kept: before.kept.clone(),
+            replaced: before
+                .replaced
+                .clone()
+                .filter(|replaced| *replaced != self.id),
+        };
+        self
     }
 }
 
-/// Opened is the answer of an open: whether this window shows the project, the time of the open, and the outcome of the
+/// Opened is the answer of an open: the geometry that it stored for the project that the window showed, whether this window
+/// shows the project, the project that it released in the opening mode `replace`, the time of the open, and the outcome of the
 /// write of that time as the last-opened time of the project.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Opened {
+    pub kept: Option<(String, Value)>,
     pub local: bool,
+    pub released: Option<String>,
     pub at: f64,
     pub stamped: Result<(), String>,
 }
 
-/// open_through opens opening through calls: `projectOpen` records the ownership of the project, and for a project that this
-/// window owns `projectShown` commits it as the shown project. A failed commit releases the owner that the open staged. The
-/// open then stores its time as the last-opened time of the project, also when another window shows it.
+/// keep_geometry stores the size and position of the window, `windowState`, as the geometry of the project that kept names, unless
+/// the window state is null or the stored geometry of that project, and returns the geometry that it stored
+/// ([project opening](../../../docs/spec/projects.md#project-opening)).
+fn keep_geometry(
+    calls: &Calls,
+    kept: &Option<(String, Option<Value>)>,
+) -> Result<Option<(String, Value)>, String> {
+    let Some((id, last)) = kept else {
+        return Ok(None);
+    };
+    let geometry = calls("windowState", Value::Null)?;
+    if geometry.is_null() || last.as_ref() == Some(&geometry) {
+        return Ok(None);
+    }
+    let patch = json!({"kind": "patch", "id": id, "patch": {"geometry": geometry}});
+    calls("workspace", patch)?;
+    Ok(Some((id.clone(), geometry)))
+}
+
+/// open_through opens opening through calls: it first stores the geometry of the project that the window shows, then
+/// `projectOpen` records the ownership of the project, and for a project that this window owns `projectRelease` releases the
+/// project that the open replaces and `projectShown` commits the project as the shown project. A failed commit releases the owner
+/// that the open staged. The open then stores its time as the last-opened time of the project, also when another window shows it.
 pub fn open_through(calls: &Calls, opening: &Opening) -> Result<Opened, String> {
+    let kept = keep_geometry(calls, &opening.before.kept)?;
     let answer = calls("projectOpen", opening.open.clone())?;
     let flag = |key: &str| {
         answer[key]
@@ -257,6 +308,12 @@ pub fn open_through(calls: &Calls, opening: &Opening) -> Result<Opened, String> 
             .ok_or_else(|| format!("projectOpen answered {answer}, which has no boolean {key}"))
     };
     let (local, staged) = (flag("local")?, flag("staged")?);
+    // The replaced project leaves this window and stays in the registry with its saved state
+    // (docs/spec/projects.md#settings).
+    let released = opening.before.replaced.clone().filter(|_| local);
+    if let Some(replaced) = &released {
+        calls("projectRelease", json!(replaced))?;
+    }
     if local && let Err(error) = calls("projectShown", opening.shown.clone()) {
         if staged {
             calls("projectRelease", json!(opening.id))
@@ -270,7 +327,13 @@ pub fn open_through(calls: &Calls, opening: &Opening) -> Result<Opened, String> 
         .as_millis() as f64;
     let patch = json!({"kind": "patch", "id": opening.id, "patch": {"lastOpened": at}});
     let stamped = calls("workspace", patch).map(|_| ());
-    Ok(Opened { local, at, stamped })
+    Ok(Opened {
+        kept,
+        local,
+        released,
+        at,
+        stamped,
+    })
 }
 
 /// remove_through removes the project id from the registry through calls, as the project home and the close of a project tab
