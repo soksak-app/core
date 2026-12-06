@@ -21474,6 +21474,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1919",
+    implementation: [{ file: "packages/workbench-mygo/src/shell_debug.go", symbol: "func (d *debugViewState) fail(" }],
+    tests: [{ file: "packages/workbench-mygo/tests/shell_debug_test.go", id: "TestARefusedSaveShowsItsErrorWhenTheViewClosesBeforeTheNextFrame" }],
+    expected: "A failure of the mygo debug view is shown and recorded when it fails, also when the view closes before its next frame.",
+    levels: ["unit"],
+  },
+  {
     id: "F1910",
     implementation: [
       { file: "packages/window-check/run-gate.mjs", symbol: "export function judgeRecords" },
