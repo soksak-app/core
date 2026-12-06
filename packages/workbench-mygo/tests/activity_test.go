@@ -158,7 +158,7 @@ func TestTheActivityOfATabFollowsTheWatchOfItsSurface(t *testing.T) {
 		func(plugin string) string { return "" },
 		func() ([]workbench.ActivityProject, error) { return projects, nil }, func() { changes++ },
 		func(tab, text string) { shown = append(shown, [2]string{tab, text}) }, func(tab, text string) {},
-		func(err error) { t.Error(err) }, publish)
+		func(err error) { t.Error(err) }, publish, func(tab, status string) { t.Errorf("a value of %s on %s arrived after its follow ended", status, tab) })
 	follow.Sync()
 	if len(f.forwards) != 1 || f.forwards[0]["method"] != "status.watch" || f.forwards[0]["surface"] != "tab-a" {
 		t.Fatalf("the sync forwarded %v", f.forwards)
@@ -484,7 +484,7 @@ func TestTheActivityOfABackgroundSessionIsTheActivityOfItsHiddenTab(t *testing.T
 				t.Fatal(err)
 			}
 			published = append(published, id+" "+string(text))
-		})
+		}, func(tab, status string) { t.Errorf("a value of %s on %s arrived after its follow ended", status, tab) })
 	follow.UseBackground(func() map[string]string { return background })
 	follow.Sync()
 	state := func() string {

@@ -4026,6 +4026,28 @@
       },
       "description": "The workbench dropped the reply of a modal that the host relayed: `id` names the modal of the reply, `key` its control, and `shown` the id of the modal that the page shows or the empty text when it shows none or has no receiver for it."
     },
+    "workbench.status.late": {
+      "layer": "workbench",
+      "class": "input",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tab": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tab",
+          "status"
+        ]
+      },
+      "description": "The workbench dropped a value that the watch of the status `status` of the surface of the tab `tab` delivered after the workbench ended its follow of that status on that tab: the tab left the layouts of the window, or its plugin no longer declares the status as an activity status or as the program status (docs/spec/activity.md#activity-of-a-tab). A late value is no error and changes no state."
+    },
     "workbench.settings.change": {
       "layer": "workbench",
       "class": "call",

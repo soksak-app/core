@@ -78,17 +78,19 @@ fn model() -> Model {
 struct Window<'a> {
     shell: Entity<Shell>,
     writes: Arc<Mutex<Vec<Value>>>,
+    logged: Arc<Mutex<Vec<Value>>>,
     cx: &'a mut VisualTestContext,
 }
 
 /// open opens a window of 1200 by 800 whose shell shows the model of the tests and whose host answers the appearance dark, stores
-/// each `workspace` patch and answers true, and draws a frame.
+/// each `workspace` patch and answers true, keeps each event of the batches of `log`, and draws a frame.
 fn open(app: &mut TestAppContext) -> Window<'_> {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let writes = Arc::new(Mutex::new(Vec::new()));
+    let logged = Arc::new(Mutex::new(Vec::new()));
     let (shell, cx) = app.add_window_view({
-        let writes = writes.clone();
+        let (writes, logged) = (writes.clone(), logged.clone());
         move |window, cx| {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
                 _ if roles::is_read(name, &argument) => Ok(roles::status()),
@@ -104,7 +106,14 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                 "compositionDeclare" | "presentSurfaces" => Ok(Value::Null),
                 "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
                 // The event writer of the workbench delivers its batches through log, which the host answers with null.
-                "log" => Ok(Value::Null),
+                "log" => {
+                    let events = argument["request"]["events"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default();
+                    logged.lock().expect("the logged events").extend(events);
+                    Ok(Value::Null)
+                }
                 _ => Err(format!("the tests call no host call {name} {argument}")),
             });
             Shell::new(binder, model(), calls, window, cx)
@@ -112,7 +121,12 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
     });
     cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
     redraw(cx);
-    Window { shell, writes, cx }
+    Window {
+        shell,
+        writes,
+        logged,
+        cx,
+    }
 }
 
 /// redraw runs the pending work of the window and draws the next frame.
@@ -125,12 +139,26 @@ fn redraw(cx: &mut VisualTestContext) {
 }
 
 impl Window<'_> {
-    /// status delivers value, the value of the program status of the surface of tab.
+    /// status delivers value, the value of the program status `termprobe.program` of the surface of tab.
     fn status(&mut self, tab: &str, value: Value) {
         let shell = self.shell.clone();
-        self.cx
-            .update(|_, cx| shell.update(cx, |shell, cx| shell.program_status(tab, &value, cx)));
+        self.cx.update(|_, cx| {
+            shell.update(cx, |shell, cx| {
+                shell.program_status(tab, "termprobe.program", &value, cx)
+            })
+        });
         redraw(self.cx);
+    }
+
+    /// late returns the fields of each event `workbench.status.late` that the host received through `log`.
+    fn late(&mut self) -> Vec<Value> {
+        self.logged
+            .lock()
+            .expect("the logged events")
+            .iter()
+            .filter(|event| event["event"] == "workbench.status.late")
+            .map(|event| event["fields"].clone())
+            .collect()
     }
 
     /// event delivers value, the program of the event `program.state` that the sidecar sends for the background session of tab.
@@ -329,19 +357,23 @@ fn a_tab_that_leaves_the_window_withdraws_its_program_error() {
     assert_eq!(window.failures(), [], "the tab t2 left the window");
 }
 
-/// A value for a tab whose plugin declares no program status has no source in the window, so the window shows it as an error with
-/// the source `program <tab>` and the tab keeps no program state.
+/// A value for a tab whose plugin declares no program status, or for a tab that left the window, crossed the end of the follow of its
+/// status: the window drops it, shows no error, keeps no program state and records `workbench.status.late`
+/// ([following](../../../docs/spec/program-state.md#following)).
 #[test]
-fn a_value_for_a_tab_without_a_program_status_is_refused() {
+fn a_value_after_the_end_of_its_follow_is_late() {
     let mut app = TestAppContext::single();
     let mut window = open(&mut app);
     window.status("e1", json!({"state": "idle", "pid": 3, "app": null}));
+    window.perform("core.tab.close", json!({"tab": "t2"}));
+    window.status("t2", json!({"state": "working", "pid": 4, "app": null}));
     assert_eq!(window.program("e1"), Value::Null);
+    assert_eq!(window.failures(), [], "a late value shows no error");
     assert_eq!(
-        window.failures(),
-        [(
-            "program e1".to_string(),
-            "the window follows no program status on tab e1".to_string()
-        )]
+        window.late(),
+        [
+            json!({"tab": "e1", "status": "termprobe.program"}),
+            json!({"tab": "t2", "status": "termprobe.program"}),
+        ]
     );
 }

@@ -5338,9 +5338,15 @@ impl Shell {
     /// ([following](../../../docs/spec/program-state.md#following)), checks it and shows a refused value as an error with the source
     /// `program <tab>` (`Model::program_status`), writes the overlays that the change stored on the tabs through the host, as the page
     /// writes the layout after it stores them, and draws the window again.
-    pub fn program_status(&mut self, tab: &str, value: &Value, cx: &mut Context<Self>) {
+    pub fn program_status(
+        &mut self,
+        tab: &str,
+        status: &str,
+        value: &Value,
+        cx: &mut Context<Self>,
+    ) {
         let before = self.model.layout_write();
-        self.model.program_status(tab, value);
+        self.model.program_status(tab, status, value);
         self.write_layout(before, "workspace", cx);
         cx.notify();
     }

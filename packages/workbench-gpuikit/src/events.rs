@@ -102,6 +102,17 @@ impl Model {
         ));
     }
 
+    /// status_late queues `workbench.status.late` of a value of the status status of the tab that a watch delivered after the follow
+    /// of that status ended, which changes no state and shows no error
+    /// ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
+    pub fn status_late(&mut self, tab: &str, status: &str) {
+        self.events.push(Event::now(
+            "info",
+            "workbench.status.late",
+            json!({"tab": tab, "status": status}),
+        ));
+    }
+
     /// take_batch takes the first [BATCH_EVENTS] queued events, None while none is queued.
     pub fn take_batch(&mut self) -> Option<Vec<Event>> {
         if self.events.is_empty() {

@@ -46,7 +46,7 @@ The form is the form that JavaScript writes, so the page writes it with `JSON.st
 
 ## Following
 
-The workbench follows the status on the surface of each tab of the projects of its window by a watch of that surface, as it follows the activity statuses ([activity of a tab](activity.md#activity-of-a-tab)). A surface that has not registered the status has the value `null`. The workbench sends no request on a timer and derives the program state again at each value that a watch delivers. A tab whose plugin declares no `surface.program` has the value `null`, and the watch of a tab starts and ends with the tab.
+The workbench follows the status on the surface of each tab of the projects of its window by a watch of that surface, as it follows the activity statuses ([activity of a tab](activity.md#activity-of-a-tab)). A surface that has not registered the status has the value `null`. The workbench sends no request on a timer and derives the program state again at each value that a watch delivers. A tab whose plugin declares no `surface.program` has the value `null`, and the watch of a tab starts and ends with the tab. A value that the watch delivers after the follow of the status ended, because the tab left the window or its plugin declares another program status or none, is late, and the workbench drops it with the event `workbench.status.late` and shows no error, as for the activity statuses ([activity of a tab](activity.md#activity-of-a-tab)).
 
 ## Status
 

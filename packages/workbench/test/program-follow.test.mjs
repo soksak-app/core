@@ -71,6 +71,7 @@ test("the program state of a tab follows the watch of its surface, which starts 
     failed: () => {},
     programFailed: (tab, text) => errors.push([tab, text]),
     publish: () => {},
+    late: (tab, status) => assert.fail(`a value of ${status} on ${tab} arrived after its follow ended`),
   });
   activity.sync();
   await made.idle();

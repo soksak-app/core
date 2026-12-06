@@ -163,15 +163,15 @@ impl Model {
     /// program_status takes value, the value that the watch of the program status of the surface of the tab delivered: a valid value
     /// becomes the program state of the tab from its surface and withdraws the error of the tab, and a refused value gives the tab no
     /// program state from its surface and shows `<plugin> exposes <status> on tab <tab>: <problem>` with the source
-    /// `program <tab>`. A tab that no space of the projects of the window holds, or whose loaded plugin declares no program status,
-    /// has no watch, so a value for it shows that the window follows no program status on the tab
-    /// ([following](../../../docs/spec/program-state.md#following)).
-    pub fn program_status(&mut self, tab: &str, value: &Value) {
-        let Some((plugin, status)) = self.program_source(tab) else {
-            self.show_program_error(
-                tab,
-                Some(format!("the window follows no program status on tab {tab}")),
-            );
+    /// `program <tab>`. A tab that no space of the projects of the window holds, or whose loaded plugin declares another program
+    /// status or none, has no follow of the status `status`, so a value for it crossed the end of its follow: the window drops it and
+    /// records `workbench.status.late` ([following](../../../docs/spec/program-state.md#following)).
+    pub fn program_status(&mut self, tab: &str, status: &str, value: &Value) {
+        let Some((plugin, status)) = self
+            .program_source(tab)
+            .filter(|(_, followed)| followed == status)
+        else {
+            self.status_late(tab, status);
             return;
         };
         let program = match program_value(value) {

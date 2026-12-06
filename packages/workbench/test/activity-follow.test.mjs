@@ -40,6 +40,7 @@ test("the activity of a tab follows the watch of its surface, which starts when 
     changed: () => { changes += 1; },
     failed: (tab, text) => errors.push([tab, text]),
     publish: (id, spaces) => published.push([id, spaces]),
+    late: (tab, status) => assert.fail(`a value of ${status} on ${tab} arrived after its follow ended`),
   });
   activity.sync();
   await made.idle();

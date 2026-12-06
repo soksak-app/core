@@ -134,6 +134,7 @@ const activity = createActivity({
   failed: (tab, text) => activityFailed(`activity ${tab}`, text),
   programFailed: (tab, text) => programFailed(tab, text),
   changed: activityChanged,
+  late: (tab, status) => emitEvent("info", "workbench.status.late", { tab, status }),
   publish: (id, spaces) => {
     publishing = publishing.then(() => windows.projectActivity({ id, spaces })).catch((error) => {
       dispatchEvent(new ErrorEvent("error", { message: `projectActivity ${id}: ${error.message}` }));

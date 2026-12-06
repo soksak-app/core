@@ -186,6 +186,7 @@ var eventClasses = map[string]Class{
 	"workbench.session.program":              ClassLifecycle,
 	"workbench.settings.change":              ClassCall,
 	"workbench.start":                        ClassLifecycle,
+	"workbench.status.late":                  ClassInput,
 	"workbench.status.read":                  ClassCall,
 	"workbench.surface.mount.failed":         ClassLifecycle,
 	"workbench.surface.press":                ClassInput,

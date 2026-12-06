@@ -188,6 +188,8 @@ export function createProjectActivities() {
  *   changed()                   called after the value of core.activity changed
  *   failed(tab, text)           shows the error text of the activity values of the tab, or withdraws it with null
  *   publish(id, spaces)         publishes the activities of the spaces of the project id, {} when none has an activity
+ *   late(tab, status)           records a value of the status of the tab that a watch delivered after its follow ended, which
+ *                               changes no state and shows no error (docs/spec/activity.md#activity-of-a-tab)
  *
  *   background()                the activity of each tab that holds a background session, by tab id, which a tab takes while no
  *                               status of its surface gives one (docs/spec/activity.md#activity-of-a-tab)
@@ -197,7 +199,7 @@ export function createProjectActivities() {
  * A project that leaves the window is not published again: the host removes its entry with its release.
  */
 export function createActivity({ observe, statuses, programStatus = () => null, background = () => new Map(), projects, changed, failed, programFailed,
-  publish }) {
+  publish, late }) {
   // The followed tabs by id: the plugin, each followed status by name with its value and the functions that end its watch, and the
   // program status with its watch (null when the plugin declares none).
   const followed = new Map();
@@ -303,7 +305,8 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
           const watch = { value: null, end: null };
           follow.watches.set(name, watch);
           watch.end = observe(name, tab, (value) => {
-            if (followed.get(tab) !== follow) return;
+            // A value that crossed the end of its follow is late: the tab left, or its plugin changed what it declares.
+            if (followed.get(tab) !== follow) return late(tab, name);
             // A surface that has not registered the status gives null, which gives no activity.
             watch.value = value;
             derive();
@@ -314,7 +317,7 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
           const watch = { value: null, end: null };
           follow.programWatch = watch;
           watch.end = observe(program, tab, (value) => {
-            if (followed.get(tab) !== follow) return;
+            if (followed.get(tab) !== follow) return late(tab, program);
             watch.value = value;
             derive();
           });

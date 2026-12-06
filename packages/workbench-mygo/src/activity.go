@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // The activities of a window (docs/spec/activity.md): the activity of each tab from the statuses of its plugin that declare activity,
@@ -337,6 +338,9 @@ type ActivityFollow struct {
 	// value of a tab, "" when it is withdrawn (docs/spec/program-state.md#value).
 	programStatus func(plugin string) string
 	programShown  func(tab, text string)
+	// late records a value of the status of a tab that a watch delivered after the follow of that status ended, which changes no
+	// state and shows no error (docs/spec/activity.md#activity-of-a-tab).
+	late func(tab, status string)
 
 	followed map[string]*activityTab
 	errors   map[string]string
@@ -363,9 +367,10 @@ func (a *ActivityFollow) Refresh() { a.derive() }
 // NewActivityFollow makes the follow of the activities of a window, which reports nothing until its first Sync.
 func NewActivityFollow(observe func(name, surface string, fn func(value any)) (func(), func()), statuses func(plugin string) []string,
 	programStatus func(plugin string) string, projects func() ([]ActivityProject, error), changed func(), shown func(tab, text string),
-	programShown func(tab, text string), failed func(error), publish func(id string, spaces map[string]ActivitySpaceState)) *ActivityFollow {
+	programShown func(tab, text string), failed func(error), publish func(id string, spaces map[string]ActivitySpaceState),
+	late func(tab, status string)) *ActivityFollow {
 	return &ActivityFollow{observe: observe, statuses: statuses, programStatus: programStatus, projects: projects, changed: changed,
-		shown: shown, programShown: programShown, failed: failed, publish: publish, followed: map[string]*activityTab{},
+		shown: shown, programShown: programShown, failed: failed, publish: publish, late: late, followed: map[string]*activityTab{},
 		errors: map[string]string{}, published: map[string]string{}, programs: map[string]*ProgramState{},
 		programErrors: map[string]string{},
 		state:         WindowActivities{Spaces: map[string]map[string]ActivitySpaceState{}, Tabs: map[string]string{}}}
@@ -562,10 +567,12 @@ func (a *ActivityFollow) Sync() {
 }
 
 // receive is the function that receives each value of the status name of the tab, while the follow of the tab is current. A surface
-// delivers the JSON text of its value; a read of the status gives the decoded value.
+// delivers the JSON text of its value; a read of the status gives the decoded value. A value that crossed the end of its follow is
+// late: the tab left, or its plugin changed what it declares.
 func (a *ActivityFollow) receive(tab string, follow *activityTab, name string, watch *activityWatch) func(value any) {
 	return func(value any) {
 		if a.followed[tab] != follow {
+			a.late(tab, name)
 			return
 		}
 		if raw, isText := value.(json.RawMessage); isText {
@@ -672,6 +679,12 @@ func (s *Shell) programError(tab, text string) {
 		s.errors.ShowFrom(workbenchErrorPlace, "program "+tab, text, "")
 	}
 	s.options.Invalidate()
+}
+
+// statusLate records the event workbench.status.late of a value of the status of the tab that a watch delivered after the follow
+// of that status ended (docs/spec/activity.md#activity-of-a-tab).
+func (s *Shell) statusLate(tab, status string) {
+	s.events.Emit(sok.LevelInfo, "workbench.status.late", func() map[string]any { return map[string]any{"tab": tab, "status": status} }, nil)
 }
 
 // activityError shows the error text of the activity values of the tab in the error banner of the window with the source

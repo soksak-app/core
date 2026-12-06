@@ -85,7 +85,7 @@ func TestTheProgramStateOfATabFollowsTheWatchOfItsSurface(t *testing.T) {
 		func(tab, text string) {},
 		func(tab, text string) { shown = append(shown, [2]string{tab, text}) },
 		func(err error) { t.Error(err) },
-		func(id string, spaces map[string]workbench.ActivitySpaceState) {})
+		func(id string, spaces map[string]workbench.ActivitySpaceState) {}, func(tab, status string) { t.Errorf("a value of %s on %s arrived after its follow ended", status, tab) })
 	follow.Sync()
 	if got := follow.Programs(); len(got) != 0 {
 		t.Fatalf("a program state before a value is %v", got)

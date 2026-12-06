@@ -46,7 +46,7 @@ terminal plugin과 terminal sidecar는 mount된 tab, background session, 소유 
 
 ## 따라가기
 
-워크벤치는 자기 창 project들의 각 탭 표면에서 그 status를 표면의 watch로 따라간다. activity status를 따라가는 방식과 같다([탭의 activity](activity.ko.md#tab의-activity)). 표면이 status를 등록하지 않았으면 값은 `null`이다. 워크벤치는 timer로 요청하지 않으며, watch가 값을 전할 때마다 프로그램 상태를 다시 구한다. `surface.program`을 선언하지 않은 plugin의 탭은 값이 `null`이고, 탭의 watch는 탭과 함께 시작하고 끝난다.
+워크벤치는 자기 창 project들의 각 탭 표면에서 그 status를 표면의 watch로 따라간다. activity status를 따라가는 방식과 같다([탭의 activity](activity.ko.md#tab의-activity)). 표면이 status를 등록하지 않았으면 값은 `null`이다. 워크벤치는 timer로 요청하지 않으며, watch가 값을 전할 때마다 프로그램 상태를 다시 구한다. `surface.program`을 선언하지 않은 plugin의 탭은 값이 `null`이고, 탭의 watch는 탭과 함께 시작하고 끝난다. 탭이 창을 떠났거나 plugin이 다른 program status를 선언하거나 선언하지 않아서 status의 follow가 끝난 뒤에 watch가 전한 값은 late이다. 워크벤치는 activity status와 같이 그 값을 event `workbench.status.late`와 함께 버리고 error를 보이지 않는다([탭의 activity](activity.ko.md#tab의-activity)).
 
 ## 보고
 

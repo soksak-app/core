@@ -83,17 +83,19 @@ struct Window<'a> {
     binder: Rc<Binder>,
     shell: Entity<Shell>,
     published: Arc<Mutex<Vec<Value>>>,
+    logged: Arc<Mutex<Vec<Value>>>,
     cx: &'a mut VisualTestContext,
 }
 
 /// open opens a window of 1200 by 800 whose shell shows the model of the tests and whose host answers the appearance dark, keeps
-/// each `projectActivity` call and answers null to every other call, and draws a frame.
+/// each `projectActivity` call and each event of the batches of `log`, answers null to every other call, and draws a frame.
 fn open(app: &mut TestAppContext) -> Window<'_> {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let published = Arc::new(Mutex::new(Vec::new()));
+    let logged = Arc::new(Mutex::new(Vec::new()));
     let (shell, cx) = app.add_window_view({
-        let (binder, published) = (binder.clone(), published.clone());
+        let (binder, published, logged) = (binder.clone(), published.clone(), logged.clone());
         move |window, cx| {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
                 _ if roles::is_read(name, &argument) => Ok(roles::status()),
@@ -101,6 +103,14 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "projectActivity" => {
                     published.lock().expect("the publications").push(argument);
+                    Ok(Value::Null)
+                }
+                "log" => {
+                    let events = argument["request"]["events"]
+                        .as_array()
+                        .cloned()
+                        .unwrap_or_default();
+                    logged.lock().expect("the logged events").extend(events);
                     Ok(Value::Null)
                 }
                 "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
@@ -115,6 +125,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
         binder,
         shell,
         published,
+        logged,
         cx,
     }
 }
@@ -140,6 +151,17 @@ impl Window<'_> {
     /// status delivers value, the value of the status status of the surface of tab.
     fn status(&mut self, tab: &str, status: &str, value: Value) {
         self.update(|shell, cx| shell.activity_status(tab, status, &value, cx));
+    }
+
+    /// late returns the fields of each event `workbench.status.late` that the host received through `log`.
+    fn late(&mut self) -> Vec<Value> {
+        self.logged
+            .lock()
+            .expect("the logged events")
+            .iter()
+            .filter(|event| event["event"] == "workbench.status.late")
+            .map(|event| event["fields"].clone())
+            .collect()
     }
 
     /// record delivers record, the event `project-activity` of the host.
@@ -305,19 +327,17 @@ fn a_value_that_is_no_activity_shows_its_error_until_a_valid_value(app: &mut Tes
     window.status("t1", "termprobe.prompt", Value::Null);
     assert_eq!(window.failures(), Vec::<(String, String)>::new());
     assert_eq!(window.activity()["tabs"], json!({"t1": "running"}));
+    // A value of a status that the window does not follow on the tab crossed the end of its follow: the window drops it, shows no
+    // error and records workbench.status.late.
     window.status("t1", "termprobe.title", json!("running"));
     window.status("e1", "termprobe.activity", json!("running"));
+    assert_eq!(window.failures(), Vec::<(String, String)>::new());
+    assert_eq!(window.activity()["tabs"], json!({"t1": "running"}));
     assert_eq!(
-        window.failures(),
+        window.late(),
         [
-            (
-                "activity t1".to_string(),
-                "the window follows no activity status termprobe.title on tab t1".to_string()
-            ),
-            (
-                "activity e1".to_string(),
-                "the window follows no activity status termprobe.activity on tab e1".to_string()
-            ),
+            json!({"tab": "t1", "status": "termprobe.title"}),
+            json!({"tab": "e1", "status": "termprobe.activity"}),
         ]
     );
 }

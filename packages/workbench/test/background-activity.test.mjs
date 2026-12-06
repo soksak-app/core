@@ -38,6 +38,7 @@ test("the activity of a background session is the activity of its hidden tab, it
     changed: () => { changes += 1; },
     failed: () => assert.fail("a background activity shows no error of a status"),
     publish: (id, spaces) => published.push([id, spaces]),
+    late: (tab, status) => assert.fail(`a value of ${status} on ${tab} arrived after its follow ended`),
   });
   activity.sync();
   assert.deepEqual(activity.state(), { spaces: {}, tabs: {} });

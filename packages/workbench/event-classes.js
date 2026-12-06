@@ -172,6 +172,7 @@ const EXACT = new Map([
   ["workbench.session.program", "lifecycle"],
   ["workbench.settings.change", "call"],
   ["workbench.start", "lifecycle"],
+  ["workbench.status.late", "input"],
   ["workbench.status.read", "call"],
   ["workbench.surface.mount.failed", "lifecycle"],
   ["workbench.surface.press", "input"],

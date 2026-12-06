@@ -35,6 +35,7 @@ test("two tabs of one card that show owned sessions each report their own progra
     failed: () => {},
     programFailed: () => {},
     publish: () => {},
+    late: (tab, status) => assert.fail(`a value of ${status} on ${tab} arrived after its follow ended`),
   });
   activity.sync();
   await made.idle();

@@ -216,19 +216,14 @@ impl Model {
     /// activity_status takes value, the value that the watch of the status status of the surface of the tab delivered, null while
     /// the surface has not registered it, and shows the error of the activity values of the tab with the source `activity <tab>`, or
     /// withdraws it ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)). A tab that no space of the projects of
-    /// the window holds, or whose plugin does not declare the status with `activity`, has no watch of it, so a value for it shows
-    /// that the window follows no such status on the tab.
+    /// the window holds, or whose plugin does not declare the status with `activity`, has no follow of it, so a value for it crossed
+    /// the end of its follow: the window drops it and records `workbench.status.late`.
     pub fn activity_status(&mut self, tab: &str, status: &str, value: &Value) {
         let followed = self
             .activity_source(tab)
             .is_some_and(|(_, names)| names.iter().any(|name| name == status));
         if !followed {
-            self.show_activity_error(
-                tab,
-                Some(format!(
-                    "the window follows no activity status {status} on tab {tab}"
-                )),
-            );
+            self.status_late(tab, status);
             return;
         }
         self.activities

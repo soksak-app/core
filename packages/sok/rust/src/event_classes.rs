@@ -229,6 +229,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "workbench.session.program" => Some(Class::Lifecycle),
         "workbench.settings.change" => Some(Class::Call),
         "workbench.start" => Some(Class::Lifecycle),
+        "workbench.status.late" => Some(Class::Input),
         "workbench.status.read" => Some(Class::Call),
         "workbench.surface.mount.failed" => Some(Class::Lifecycle),
         "workbench.surface.press" => Some(Class::Input),

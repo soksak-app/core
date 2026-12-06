@@ -883,7 +883,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		return s.registry.ObserveSurface(name, surface, fn)
 	},
 		s.activityStatuses, s.programStatus, s.activityProjects, s.activityChanged, s.activityError, s.programError, s.fail,
-		s.publishActivity)
+		s.publishActivity, s.statusLate)
 	s.activity.UseBackground(func() map[string]string { return s.background.activities })
 	s.projectRecord = ActivityRecord{Revision: -1, Projects: map[string]ActivityProjectState{}}
 	s.contributions = NewContributions()
