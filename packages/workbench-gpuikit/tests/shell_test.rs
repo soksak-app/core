@@ -2606,6 +2606,55 @@ fn an_open_in_the_replace_mode_releases_the_shown_project() {
     assert_eq!(held, (vec!["q".to_string()], Some("q".to_string()), 2));
 }
 
+/// `core.space.add` adds a space with the layout of a new space to the shown project, named by the next number of its space
+/// counter, shows it, writes the layout through the host and answers its id and title; a window that shows no project refuses it
+/// ([persistence](../../../docs/spec/projects.md#persistence)).
+#[test]
+fn a_space_add_shows_a_new_space_and_answers_its_id_and_title() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let add = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            shell.update(cx, |shell, cx| {
+                shell.answer("core.space.add", &json!({}), cx)
+            })
+        })
+    };
+    assert_eq!(
+        add(&shell, cx),
+        Err("core.space.add: the window shows no project".to_string())
+    );
+    perform(&shell, cx, "core.project.activate", json!({"id": "p"}));
+    let before = host.made().len();
+    let answer = add(&shell, cx).expect("the answer of core.space.add");
+    redraw(cx);
+    assert_eq!(failures(&shell, cx), []);
+    let id = answer["id"]
+        .as_str()
+        .expect("the id of the space")
+        .to_string();
+    assert!(id.starts_with("spc-"), "{answer}");
+    assert_eq!(answer["title"], "SPACE1");
+    let record = cx.update(|_, cx| shell.read(cx).model().opened().expect("p").record.clone());
+    assert_eq!(record["activeSpaceId"], json!(id));
+    assert_eq!(record["named"], 1);
+    let spaces = record["spaces"].as_array().expect("the spaces");
+    assert_eq!(spaces.len(), 3);
+    let layout = &spaces[2]["layout"];
+    assert_eq!(layout["focusedId"], "main");
+    assert_eq!(layout["state"]["root"]["card"], "main");
+    assert_eq!(
+        layout["state"]["root"]["data"]["tabs"][0]["plugin"],
+        "notes"
+    );
+    let made = host.made()[before..].to_vec();
+    assert_eq!(made.len(), 1, "{made:?}");
+    assert_eq!(made[0].0, "workspace");
+    assert_eq!(made[0].1["patch"]["activeSpaceId"], json!(id));
+    assert_eq!(made[0].1["patch"]["named"], 1);
+}
+
 /// An open asks the host for the folder of the stored root first, and a folder whose identity differs from the stored identity
 /// fails the open with `Project directory has changed: <root>` before `projectOpen` ([project
 /// opening](../../../docs/spec/projects.md#project-opening)).

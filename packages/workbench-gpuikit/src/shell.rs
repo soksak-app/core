@@ -567,6 +567,24 @@ impl Model {
     /// of the environment, whose tab ids no project holds and no tab that the window closed held
     /// ([project folder](../../../docs/spec/projects.md#project-folder)).
     pub fn new_project(&self) -> Result<NewProject, String> {
+        let id = issue_id("prj-", &|id| self.project(id).is_some(), self.random)?;
+        let (space, layout) = self.new_space()?;
+        let colors = self
+            .projects
+            .iter()
+            .filter_map(|project| project.record["color"].as_str());
+        Ok(NewProject {
+            id,
+            space,
+            color: project_color(colors).to_string(),
+            layout,
+        })
+    }
+
+    /// new_space returns the id and the layout of a new space: a space id that no project holds, and the layout of a new space from
+    /// the grid of the environment, whose tab ids no project holds and no tab that the window closed held
+    /// ([project folder](../../../docs/spec/projects.md#project-folder)).
+    fn new_space(&self) -> Result<(String, Value), String> {
         let mut tabs = Vec::new();
         let mut spaces = Vec::new();
         for project in &self.projects {
@@ -583,7 +601,6 @@ impl Model {
                     .filter_map(|space| space["id"].as_str().map(str::to_string)),
             );
         }
-        let id = issue_id("prj-", &|id| self.project(id).is_some(), self.random)?;
         let space = issue_id(
             "spc-",
             &|id| spaces.iter().any(|known| known == id),
@@ -603,16 +620,7 @@ impl Model {
                 Ok(tab)
             },
         )?;
-        let colors = self
-            .projects
-            .iter()
-            .filter_map(|project| project.record["color"].as_str());
-        Ok(NewProject {
-            id,
-            space,
-            color: project_color(colors).to_string(),
-            layout,
-        })
+        Ok((space, layout))
     }
 
     /// take_added puts the answer of an add into the model: nothing for an add that the person cancelled, and else the stored
@@ -1529,6 +1537,7 @@ impl Model {
             ModelCommand::ProjectsBrowse
                 | ModelCommand::HomeShow
                 | ModelCommand::SpaceActivate
+                | ModelCommand::SpaceAdd
                 | ModelCommand::SettingsOpen
         ) {
             self.picker = None;
@@ -1587,6 +1596,23 @@ impl Model {
                 crate::layout::spaces::space_in(&project.record, &id)?;
                 project.record["activeSpaceId"] = json!(id);
                 self.fullscreen = None;
+            }
+            // A new space takes the layout of a new space and the next number of the space counter of the project, and shows
+            // ([persistence](../../../docs/spec/projects.md#persistence)).
+            ModelCommand::SpaceAdd => {
+                let shown = self
+                    .opened()
+                    .map(|project| project.id.clone())
+                    .ok_or_else(|| format!("{name}: the window shows no project"))?;
+                let (id, layout) = self.new_space()?;
+                let project = self
+                    .projects
+                    .iter_mut()
+                    .find(|project| project.id == shown)
+                    .ok_or_else(|| format!("{name}: no project {shown}"))?;
+                let space = crate::layout::spaces::append_space(&mut project.record, &id, layout);
+                self.fullscreen = None;
+                return Ok(json!({"id": space["id"], "title": space["title"]}));
             }
             ModelCommand::TabSelect => {
                 let id = text("tab")?;

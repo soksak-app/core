@@ -131,6 +131,7 @@ named! {
         HomeSelect = "core.home.select",
         HomeBack = "core.home.back",
         SpaceActivate = "core.space.activate",
+        SpaceAdd = "core.space.add",
         TabSelect = "core.tab.select",
         SettingsOpen = "core.settings.open",
         SettingsClose = "core.settings.close",
