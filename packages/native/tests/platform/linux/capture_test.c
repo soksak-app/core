@@ -1,5 +1,6 @@
 // A still of a window that another window covers holds the pixels of the window, not those of the screen: the still reads the
-// Composite pixmaps of the window and its transient windows (docs/spec/hosts.md#linux-state).
+// Composite pixmaps of the window and its transient windows (docs/spec/hosts.md#linux-state). The end of the token of a still
+// (sp_capture_end_wait) ends its wait for the frame of a window that it redirected for the first time.
 #define _GNU_SOURCE
 #include "capture.h"
 #include "host_api_capture.h"
@@ -338,6 +339,21 @@ int main(int argc, char **argv) {
     check(!written && onMain != NULL && strcmp(onMain, "a still is taken off the main thread") == 0,
         "a still on the main thread fails instead of waiting for itself", onMain);
     free(onMain);
+
+    // A still of a window that it redirects for the first time waits for the frame that draws the window again; the end of its
+    // token ends that wait, also an end that came before the still waited, and a later still of the window takes its drawing.
+    GtkWindow *fresh = drawnWindow(0, 300, 120, 90, G_CALLBACK(drawPatternArea));
+    cairo_surface_t *freshPattern = newImage(120, 90);
+    cr = cairo_create(freshPattern);
+    drawPattern(cr);
+    cairo_destroy(cr);
+    windowShows freshShown = { fresh, freshPattern };
+    waitFrames("the window that no still took shows its drawing", GTK_WIDGET(fresh), windowEquals, &freshShown);
+    sp_capture_end_wait(stillTokens + 1, "the end of the check");
+    checkStillFails(numberOf(fresh), path, "still capture did not answer before the end of the check",
+        "the end of its token ends the wait of a still for the frame of a window that it redirected");
+    checkStill(numberOf(fresh), path, freshPattern, "a still after an ended still of the window equals its drawing");
+    cairo_surface_destroy(freshPattern);
 
     cairo_surface_destroy(composed);
     cairo_surface_destroy(transientPattern);

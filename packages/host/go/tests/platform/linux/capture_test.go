@@ -50,7 +50,8 @@ func inStep(t *testing.T, system platform.Platform, step func()) {
 
 // A still that a thread other than the main thread asks for writes the PNG image of the window while the main thread runs the main
 // context. A still in a step of the main thread, on the worker, would wait for steps of the main thread that wait for the worker,
-// so it is refused.
+// so it is refused. The end of the token of a still ends its wait for the frame of a window that it redirects for the first time,
+// also an end that came before the still.
 // contract: recording.linux.still-off-the-main-thread
 func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 	system, capture, _ := capturer(t)
@@ -71,6 +72,12 @@ func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 	inStep(t, system, func() { onMain = capture.CaptureStill(number, filepath.Join(folder, "main.png"), 2) })
 	if onMain == nil || !strings.Contains(onMain.Error(), "a still is taken off the worker") {
 		t.Fatalf("a still on the main thread answered %v", onMain)
+	}
+	fresh := shownTestWindow(t, 120, 40).number()
+	capture.CaptureEndWait(3, "the end of the check")
+	const ended = "still capture failed: still capture did not answer before the end of the check"
+	if err := capture.CaptureStill(fresh, filepath.Join(folder, "ended.png"), 3); err == nil || err.Error() != ended {
+		t.Fatalf("a still whose token ended answered %v, want %q", err, ended)
 	}
 }
 

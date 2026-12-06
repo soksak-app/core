@@ -6,9 +6,9 @@
 // an offscreen pixmap with CompositeRedirectAutomatic, which keeps the window on the screen as before and gives every later drawing
 // of the window its own storage, and the redirection stays for the life of the connection of the library (sp_window_server). A
 // window that a still redirects for the first time held no pixels of its covered part, so the still makes GTK draw the whole window
-// once more and waits for the end of that frame before it reads the pixmap. The end of the token of the start of a recording
-// (sp_capture_end_wait) ends that wait and the wait of the start for the map of a held window, because a window may draw no frame
-// and the X server may report no map.
+// once more and waits for the end of that frame before it reads the pixmap. The end of the token of a still or of the start of a
+// recording (sp_capture_end_wait) ends that wait, and the wait of the start for the map of a held window, because a window may draw
+// no frame and the X server may report no map.
 //
 // A recording is a series of such stills, each one requested at its planned time (the second part of this file), and the recording
 // of a new window starts on a window that the hold of its show kept off the screen.
@@ -86,9 +86,9 @@ typedef struct {
     GtkWidget *shown;
     gulong mapHandler;
     gulong destroyHandler;
-    // A request of the start of a recording: the token whose end (sp_capture_end_wait) ends the wait for the frame of a window that
-    // it redirected and for the map of the held window, the text of an ended wait, the reason of that end and the error of the
-    // ended wait. A still of a recording has no token.
+    // A request of a still (sp_capture_still) or of the start of a recording: the token whose end (sp_capture_end_wait) ends the
+    // wait for the frame of a window that it redirected and for the map of the held window, the text of an ended wait, the reason
+    // of that end and the error of the ended wait. A still of a recording has no token.
     bool endable;
     uint64_t token;
     const char *missing;
@@ -100,6 +100,7 @@ typedef struct {
 static GMutex recordingLock;
 static GCond recordingChanged;
 static const char *endOf(uint64_t token);
+static void forgetEnds(uint64_t token);
 static char *endedWait(const char *missing, const char *end);
 // The requests that wait for a step that the end of their token ends, which sp_capture_end_wait ends by their token. Guarded by
 // recordingLock.
@@ -166,9 +167,9 @@ static void endStillWait(stillRequest *request, const char *reason) {
     g_mutex_unlock(&request->lock);
 }
 
-// Runs step on the main thread and waits until it ends or, for a request of the start of a recording, until the end of its token,
-// also an end that came before this wait. An ended wait sets the error of the request, `<missing> before <end>`. When the step
-// ended first, the request stays open to its next step, whose wait reads the end of the token again.
+// Runs step on the main thread and waits until it ends or, for a request of a still or of the start of a recording, until the end
+// of its token, also an end that came before this wait. An ended wait sets the error of the request, `<missing> before <end>`. When
+// the step ended first, the request stays open to its next step, whose wait reads the end of the token again.
 static void runEndableStep(stillRequest *request, mainStep step) {
     if (!request->endable) {
         runOnMain(request, step);
@@ -669,18 +670,28 @@ static xcb_connection_t *prepareWindows(stillRequest *request, bool only, char *
     return connection;
 }
 
+// Forgets the ends of token when its still returns, and returns taken.
+static bool stillReturned(uint64_t token, bool taken) {
+    g_mutex_lock(&recordingLock);
+    forgetEnds(token);
+    g_mutex_unlock(&recordingLock);
+    return taken;
+}
+
 bool sp_capture_still(long windowNumber, const char *path, uint64_t token, char **error) {
-    // The wait of the still for the frame of a window that it redirected does not end by token yet (F1798-266).
-    (void)token;
     if (error == NULL) {
         fprintf(stderr, "error: still capture: an error output is required\n");
-        return false;
+        return stillReturned(token, false);
     }
     *error = NULL;
-    if (path == NULL) return captureFailure(error, "still capture needs a path");
+    if (path == NULL) return stillReturned(token, captureFailure(error, "still capture needs a path"));
     // The still waits for steps on the main thread, so a call on the main thread would wait for itself.
-    if (gettid() == getpid()) return captureFailure(error, "a still is taken off the main thread");
+    if (gettid() == getpid()) return stillReturned(token, captureFailure(error, "a still is taken off the main thread"));
     stillRequest *request = newRequest(windowNumber, false);
+    // The end of token ends the wait for the frame of a window that the still redirected for the first time.
+    request->endable = true;
+    request->token = token;
+    request->missing = "still capture did not answer";
     char *failure = NULL;
     xcb_connection_t *connection = prepareWindows(request, false, &failure);
     composedImage image;
@@ -695,7 +706,7 @@ bool sp_capture_still(long windowNumber, const char *path, uint64_t token, char 
     }
     endRequest(request);
     *error = failure;
-    return taken;
+    return stillReturned(token, taken);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
