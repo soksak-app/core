@@ -32,7 +32,7 @@ pub struct Event {
 
 impl Event {
     /// now returns the event name at the level level with fields, read at the wall clock and the monotonic clock of now.
-    fn now(level: &'static str, event: &'static str, fields: Value) -> Self {
+    pub(crate) fn now(level: &'static str, event: &'static str, fields: Value) -> Self {
         // default: a wall clock before the epoch gives 0, which the writer of the host refuses with its error.
         let ts_us = SystemTime::now()
             .duration_since(UNIX_EPOCH)

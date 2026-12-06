@@ -43,6 +43,7 @@ pub mod layout;
 pub mod layout_operations;
 pub mod layout_plan;
 pub mod modals;
+pub mod owned_sessions;
 pub mod placement;
 #[path = "platform/platform.rs"]
 pub mod platform;

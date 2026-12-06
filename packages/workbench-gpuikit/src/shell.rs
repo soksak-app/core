@@ -46,6 +46,7 @@ use crate::{
     home_page,
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
+    owned_sessions,
     placement::{self, Held},
     plugin_counts::PluginCounts,
     plugin_state::{self, Loaded, Release, StateRead},
@@ -315,6 +316,9 @@ pub struct Model {
     /// accounts holds the shown state of the accounts of the plugins and the running logins
     /// ([accounts](../../../docs/spec/plugins.md#accounts)).
     pub accounts: accounts::Accounts,
+    /// sessions holds the owned sessions of the window and the sidecars of the plugins that declare them
+    /// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
+    pub sessions: owned_sessions::Sessions,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
@@ -465,6 +469,7 @@ impl Model {
             plugin_data: Ok(Map::new()),
             snapshot_errors: Vec::new(),
             accounts: Default::default(),
+            sessions: Default::default(),
             answers: HashMap::new(),
             request_places: HashMap::new(),
             view_replies: Vec::new(),
@@ -2763,11 +2768,18 @@ impl Shell {
             match registry::command_run(&request.params) {
                 Ok((command, params)) => {
                     // A forwarded request of a process of a surface names that surface in its caller, whose plugin made it.
-                    let caller = match &request.params["caller"] {
-                        caller if caller["kind"] == "surface" => caller["surface"]
-                            .as_str()
-                            .and_then(|surface| self.surface_plugin(surface)),
+                    let surface = match &request.params["caller"] {
+                        caller if caller["kind"] == "surface" => {
+                            caller["surface"].as_str().map(str::to_string)
+                        }
                         _ => None,
+                    };
+                    let caller = surface
+                        .as_deref()
+                        .and_then(|surface| self.surface_plugin(surface));
+                    let caller = Caller {
+                        plugin: caller,
+                        surface,
                     };
                     self.run_request(Asker::Request(request.id), caller, command, params, cx)
                 }
@@ -2814,13 +2826,13 @@ impl Shell {
     /// draws, which the statuses of that frame precede, so a request after the answer reads the elements and the statuses of what the
     /// command changed ([registration](../../../docs/spec/exposure.md#registration)). A command that calls the host answers once
     /// every host call that the window started before it ended, with the first failure that the window showed for the command since
-    /// it started. caller is the plugin that made the request, through a view call or a process of its surface, or none for any other
-    /// caller ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)); only `core.settings.secret.read`
-    /// reads it.
+    /// it started. caller is the surface and the plugin that made the request, through a view call or a process of its surface, or none
+    /// for any other caller ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)); only
+    /// `core.settings.secret.read` reads the plugin, and only the commands of the owned sessions read the surface.
     fn run_request(
         &mut self,
         asker: Asker,
-        caller: Option<String>,
+        caller: Caller,
         command: String,
         params: Value,
         cx: &mut Context<Self>,
@@ -2852,7 +2864,18 @@ impl Shell {
                 return;
             }
             Some(Runner::Shell(ShellCommand::SecretRead)) => self
-                .read_secret(caller.as_deref(), &params, cx)
+                .read_secret(caller.plugin.as_deref(), &params, cx)
+                .map(|()| None),
+            Some(Runner::Shell(
+                command @ (ShellCommand::SessionOpen
+                | ShellCommand::SessionStart
+                | ShellCommand::SessionResize
+                | ShellCommand::SessionEnd
+                | ShellCommand::SessionInput
+                | ShellCommand::SessionSubmit
+                | ShellCommand::SessionRead),
+            )) => self
+                .run_session(command.name(), &params, caller.surface.as_deref(), cx)
                 .map(|()| None),
             Some(_) => self.start(&command, &params, cx),
         };
@@ -2975,7 +2998,10 @@ impl Shell {
                     Err(view_calls::failed(refusal))
                 } else {
                     let (command, params) = (call.command.clone(), call.params.clone());
-                    let caller = Some(call.plugin.clone());
+                    let caller = Caller {
+                        plugin: Some(call.plugin.clone()),
+                        surface: Some(call.surface.clone()),
+                    };
                     self.run_request(Asker::View(call), caller, command, params, cx);
                     return;
                 }
@@ -3377,6 +3403,47 @@ impl Shell {
         self.tell_following(cx);
     }
 
+    /// run_session runs the command command of an owned session with params for the calling surface caller: the model checks it and
+    /// returns its messages, which the window sends to the sidecar of the session in the order of the session requests, and the model
+    /// takes the reply ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
+    fn run_session(
+        &mut self,
+        command: &str,
+        params: &Value,
+        caller: Option<&str>,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let send = self.model.session_request(command, params, caller)?;
+        let work = send.clone();
+        let taken = command.to_string();
+        self.call_in_order(
+            "sessions",
+            command,
+            move |calls| work.send(calls),
+            move |model, sent| model.take_session_reply(&taken, send, sent),
+            cx,
+        );
+        Ok(())
+    }
+
+    /// sidecar_message takes payload, the value of the event `sidecar-message` `{sidecar, surface, body}` that the host sent for a pair
+    /// of a sidecar and a surface that the window listens to: the events `session.program` and `session.ended` of an owner change its
+    /// owned sessions ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)). An event without a
+    /// surface shows its error.
+    pub fn sidecar_message(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let Some(surface) = payload["surface"].as_str() else {
+            self.model.fail(
+                "sidecar message",
+                format!("the event sidecar-message {payload} names no surface"),
+            );
+            cx.notify();
+            return;
+        };
+        if self.model.session_message(surface, &payload["body"]) {
+            cx.notify();
+        }
+    }
+
     /// read_secrets reads the stored state of each declared secret key with the host call `secretGet`, in the order of the secret
     /// calls; a read that fails leaves its key without a state and shows its error at the place of the key.
     fn read_secrets(&mut self, cx: &mut Context<Self>) {
@@ -3628,6 +3695,14 @@ impl Shell {
             }
             // A command that the workbench runs itself, a press or a key, has no plugin as its caller.
             ShellCommand::SecretRead => self.read_secret(None, params, cx),
+            // A command that the workbench runs itself has no surface as its caller, which an owned session refuses.
+            ShellCommand::SessionOpen
+            | ShellCommand::SessionStart
+            | ShellCommand::SessionResize
+            | ShellCommand::SessionEnd
+            | ShellCommand::SessionInput
+            | ShellCommand::SessionSubmit
+            | ShellCommand::SessionRead => self.run_session(command, params, None, cx),
             ShellCommand::ProjectActivate | ShellCommand::HomeOpen => {
                 self.model.opening(params, command).map(|opening| {
                     self.call_in_order(
@@ -4347,6 +4422,13 @@ impl Shell {
     }
 }
 
+/// Caller is who made a request: the surface that made it and the plugin of that surface, both None for a caller that is no surface
+/// ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)).
+struct Caller {
+    plugin: Option<String>,
+    surface: Option<String>,
+}
+
 /// Asker is what an answer that the shell sends after a frame answers: the request `command.run` of its id, or a call of a view.
 enum Asker {
     Request(u64),
@@ -4412,6 +4494,7 @@ fn read_status(
         "core.layout" => Some(Ok(model.layout_status(plane))),
         "core.text" => Some(model.text_status()),
         "core.accounts" => Some(model.accounts_status()),
+        "core.sessions" => Some(Ok(model.sessions_status())),
         "core.settings.secret" => Some(Ok(model.secrets.status())),
         "core.plugins" => Some(model.plugins_status()),
         "core.debug" => Some(Ok(model.debug_status())),

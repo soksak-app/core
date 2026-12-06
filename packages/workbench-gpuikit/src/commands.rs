@@ -90,6 +90,13 @@ named! {
         PluginsUpdateAll = "core.plugins.update-all",
         PluginsReplace = "core.plugins.replace",
         PluginsRegistry = "core.plugins.registry",
+        SessionOpen = "core.session.open",
+        SessionStart = "core.session.start",
+        SessionResize = "core.session.resize",
+        SessionEnd = "core.session.end",
+        SessionInput = "core.session.input",
+        SessionSubmit = "core.session.submit",
+        SessionRead = "core.session.read",
     }
 }
 

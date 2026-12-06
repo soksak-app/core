@@ -14,6 +14,7 @@ use soksak_host::surface_elements::{element_of, open_layout};
 
 use crate::binder::Binder;
 use crate::host_calls::window_calls;
+use crate::owned_sessions::session_plugins;
 use crate::plugin_state::releases;
 use crate::shell::{Model, Shell};
 use crate::surfaces::{FrameLayout, Slot};
@@ -73,7 +74,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "run-began",
     "run-ended",
     "sidecar-failure",
-    "sidecar-message",
     "surface-input",
     "surface-pressed",
     "theme",
@@ -118,6 +118,7 @@ impl App {
             .collect();
         let mut model = Model::declared(window.label(), &self.environment, &manifests)?;
         model.releases = releases(&entries)?;
+        model.sessions.plugins = session_plugins(&entries);
         let calls = window_calls(window.clone());
         let binder = Rc::new(Binder::default());
         let shell = cx.new(|cx| Shell::new(binder, model, calls, gpui_window, cx));
@@ -204,6 +205,10 @@ impl App {
             }
             "project-activity" => {
                 shell.project_activity(payload, cx);
+                Ok(())
+            }
+            "sidecar-message" => {
+                shell.sidecar_message(payload, cx);
                 Ok(())
             }
             "plugins-changed" | "sidecars-changed" => {

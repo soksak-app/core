@@ -3075,10 +3075,10 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         Err((UNKNOWN_NAME, "unknown status core.nothing".into()))
     );
     assert_eq!(
-        refused("status.watch", json!({"name": "core.sessions"})),
+        refused("status.watch", json!({"name": "core.workbench.audit"})),
         Err((
             UNREGISTERED,
-            "status core.sessions is not registered".into()
+            "status core.workbench.audit is not registered".into()
         ))
     );
     assert_eq!(
