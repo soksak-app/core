@@ -2307,6 +2307,11 @@ fn the_diagnostic_switch_runs_its_command_and_writes_the_two_diagnostic_settings
 fn the_diagnostic_settings_take_effect_through_the_host_and_core_diagnostics_reports_them() {
     let mut app = TestAppContext::single();
     let host = Host::default();
+    // The window loads no plugin, so its installation enables none: an enabled plugin that the window did not load is a change
+    // of the installed plugins, which the window applies once it has read its projects.
+    let mut state = plugins_state();
+    state["installed"]["plugins"]["alpha"]["enabled"] = json!(false);
+    host.answer("pluginsState", state);
     let (_, shell, cx) = open_on(&mut app, workspace(), &host);
     let changed: Changed = Rc::new(|_, _| {});
     let diagnostics = |cx: &mut VisualTestContext| {
