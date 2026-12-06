@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::{
     layout::{card_data::active_tab, state::read_state},
-    placement::{Held, declarations_of},
+    placement::{Held, SurfaceKind, declarations_of, service_id},
     registry::{FAILED, Refusal, UNREGISTERED},
     shell::Model,
     view_calls::{KINDS, declares},
@@ -22,6 +22,15 @@ pub fn kind_of(method: &str) -> Option<&'static str> {
         "element.rect" | "element.act" => Some("element"),
         _ => None,
     }
+}
+
+/// member_of returns the member of the declarations of a view that holds the entries of kind, the kind itself for a kind that
+/// [KINDS] does not name.
+fn member_of(kind: &str) -> &str {
+    KINDS
+        .iter()
+        .find(|(known, _)| *known == kind)
+        .map_or(kind, |(_, member)| member)
 }
 
 /// forward returns the argument of the host call `exposureForward` that forwards the request id with method and params to the view
@@ -67,7 +76,7 @@ pub fn forwarded(answer: Result<Value, String>) -> Result<Value, Refusal> {
 
 /// surfaces_status returns the status `core.surfaces` of the window whose placement held holds and whose views registered the
 /// entries of model ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)): each surface of the placement in its
-/// order as a tab surface of a view composition, with its plugin, whether it is visible and dimmed, its declared frame, the bounds
+/// order as a surface of a view composition, with its kind, `tab` or `service`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
 /// of its slot, and its applied frame, the frame of the request, both in window points, the entries that it registered as
 /// `<kind> <name>` in sorted order, and the phase `ready`, because the host holds the composition of each surface of the
 /// placement. A surface of another space keeps the frames of its last slot while it stays in the placement as invisible.
@@ -87,7 +96,7 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
             json!({
                 "surface": id,
                 "plugin": placed["plugin"],
-                "kind": "tab",
+                "kind": SurfaceKind::of(id).name(),
                 "sidebar": null,
                 "dialog": null,
                 "composition": placed["composition"]["kind"],
@@ -146,8 +155,9 @@ impl Model {
     /// ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)). A request names an entry of the views when a view
     /// registered its name of its kind or the declarations of the start values of a view of a loaded plugin hold it. A request with
     /// the text `surface` goes to that surface and is refused with 1002 when that surface did not register the name; a request
-    /// without `surface` goes to the active tab of the focused card, then to the first surface of visible that registered the
-    /// name, then to the latest registration, and is refused with 1002 when no view registered it. A `surface` of another type is
+    /// without `surface` goes to the service of the plugin that declares the name, then to the active tab of the focused card, then
+    /// to the first surface of visible that registered the name, then to the latest registration of a surface that is no service,
+    /// and is refused with 1002 when none of them registered it. A `surface` of another type is
     /// left to the window, which refuses it. visible holds the surfaces that the window shows, in the order of the placement.
     pub fn forward_target(
         &self,
@@ -185,27 +195,54 @@ impl Model {
             },
             Some(_) => return Ok(None),
             None => self
-                .focused_tab()?
-                .filter(|focused| owners.contains(&focused.as_str()))
+                .serving(kind, name)
+                .filter(|service| owners.contains(&service.as_str()))
+                .or(self
+                    .focused_tab()?
+                    .filter(|focused| owners.contains(&focused.as_str())))
                 .or_else(|| {
                     visible
                         .iter()
                         .find(|surface| owners.contains(&surface.as_str()))
                         .cloned()
                 })
-                .or_else(|| owners.last().map(|surface| surface.to_string()))
+                .or_else(|| {
+                    owners
+                        .iter()
+                        .rfind(|owner| SurfaceKind::of(owner) != SurfaceKind::Service)
+                        .map(|surface| surface.to_string())
+                })
                 .ok_or_else(|| unregistered(format!("{kind} {name} is not registered")))?,
         };
         Ok(Some(chosen))
     }
 
+    /// serving returns the id of the service of the loaded plugin whose `exposes` declare name of kind, None when no plugin with a
+    /// service declares it: that service answers a request without `surface` for the name first
+    /// ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)).
+    fn serving(&self, kind: &str, name: &str) -> Option<String> {
+        let member = member_of(kind);
+        self.plugins
+            .iter()
+            .filter(|plugin| plugin.service.is_some())
+            .find(|plugin| {
+                plugin
+                    .exposes
+                    .get(member)
+                    .and_then(Value::as_array)
+                    .is_some_and(|entries| entries.iter().any(|entry| entry["name"] == name))
+            })
+            .map(|plugin| service_id(&self.window, &plugin.id))
+    }
+
     /// views_declare returns whether the declarations of the start values of a view of a loaded plugin hold name of kind.
     fn views_declare(&self, kind: &str, name: &str) -> Result<bool, Refusal> {
-        let member = KINDS
+        let member = member_of(kind);
+        for plugin in self
+            .plugins
             .iter()
-            .find(|(known, _)| *known == kind)
-            .map_or(kind, |(_, member)| member);
-        for plugin in self.plugins.iter().filter(|plugin| plugin.surface) {
+            .filter(|plugin| plugin.surface || plugin.service.is_some())
+        {
             let declarations = declarations_of(plugin).map_err(|message| Refusal {
                 code: FAILED,
                 message,

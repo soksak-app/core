@@ -6,7 +6,7 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, Native, Registration, Route, modified, native, native_on, read,
+        Call, Incoming, Native, Registration, Route, modified, native, native_on, not_served, read,
         registration, reply, route,
     },
 };
@@ -202,6 +202,60 @@ fn a_registration_names_a_declared_entry_of_its_view_and_other_native_calls_are_
             native(&call("runtime.native.call", params.clone())),
             Err(error.to_string()),
             "{params}"
+        );
+    }
+}
+
+/// A service presents nothing: the view calls that present and the registration of an element are refused to it, and its
+/// registrations of commands and statuses stand ([services](../../../docs/spec/plugins.md#services)).
+// contract: service.refuses-presentation
+#[test]
+fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_statuses() {
+    for command in [
+        "tab.title",
+        "tab.params",
+        "tab.state.read",
+        "surface.menu",
+        "runtime.dialog.open",
+    ] {
+        assert_eq!(
+            not_served("service/main/notes", command),
+            Some(format!("view call {command} is not served to a service")),
+            "{command}"
+        );
+        assert_eq!(not_served("a1", command), None, "{command} of a tab");
+    }
+    for command in [
+        "core.layout.open",
+        "runtime.data.get",
+        "runtime.native.call",
+    ] {
+        assert_eq!(not_served("service/main/notes", command), None, "{command}");
+    }
+    let declarations = json!({
+        "status": [{"name": "notes.state"}],
+        "commands": [{"name": "core.surface.hit"}],
+        "element": [{"name": "notes.editor"}],
+    });
+    let mut service = call(
+        "runtime.native.call",
+        json!({"name": "registered", "payload": {"kind": "element", "name": "notes.editor"}}),
+    );
+    service.surface = "service/main/notes".to_string();
+    assert_eq!(
+        registration(&service, &declarations),
+        Err("view call registered element notes.editor is not served to a service".to_string())
+    );
+    for (kind, name) in [("status", "notes.state"), ("command", "core.surface.hit")] {
+        service.params = json!({"name": "registered", "payload": {"kind": kind, "name": name}});
+        assert_eq!(
+            registration(&service, &declarations),
+            Ok(Registration {
+                surface: "service/main/notes".to_string(),
+                generation: 3,
+                kind: kind.to_string(),
+                name: name.to_string(),
+            })
         );
     }
 }

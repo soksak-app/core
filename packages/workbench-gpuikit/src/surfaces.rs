@@ -166,6 +166,21 @@ impl SurfaceSlots {
         placement
     }
 
+    /// take_lines returns the lines of the last placement with the first row and the size of the window of the last frame and no
+    /// ticket, for a placement that the window needs while no frame drew other lines, such as the placement of a service
+    /// ([services](../../../docs/spec/plugins.md#services)), and counts it as preparing as [take_placement](Self::take_placement)
+    /// does.
+    pub fn take_lines(&self) -> Placement {
+        self.preparing.set(true);
+        let (row, viewport) = self.drawn.get();
+        Placement {
+            slots: self.last.borrow().clone(),
+            row,
+            viewport,
+            opened: None,
+        }
+    }
+
     /// placement_ended tells that the placement that took the lines ended, so the transaction of the window is closed.
     pub fn placement_ended(&self) {
         self.preparing.set(false);

@@ -6,7 +6,7 @@ use gpui_kit::{point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     declarations::declarations,
-    placement::{Built, Held, build},
+    placement::{Built, Held, build, services_pending},
     shell::{Model, Project},
     surfaces::{Placement, Slot},
 };
@@ -219,4 +219,162 @@ fn a_refusal_shows_once_while_its_tab_stays_refused() {
         "the refusal of b1 shows again: {:?}",
         moved.refusals
     );
+}
+
+/// relay returns the manifest of the plugin relay, which declares a service and no surface, with one status and one command.
+fn relay() -> Value {
+    json!({
+        "id": "relay", "name": "Relay", "service": {"page": "service.html"},
+        "exposes": {"status": [{"name": "relay.state"}], "commands": [{"name": "relay.send", "params": {}}]},
+    })
+}
+
+/// service_model returns the window of model, main, whose plugins are notes and relay.
+fn service_model() -> Model {
+    let mut model = model();
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    model.plugins = Model::declared("main", &environment, &[notes(), relay()])
+        .expect("the declared model")
+        .plugins;
+    model
+}
+
+/// service_entries returns the entries of the requests of the placement of the service of relay.
+fn service_entries(placed: &Built) -> Vec<Value> {
+    placed.request["surfaces"]
+        .as_array()
+        .expect("the surfaces of the request")
+        .iter()
+        .filter(|surface| surface["id"] == "service/main/relay")
+        .cloned()
+        .collect()
+}
+
+/// relay_declare returns the declaration of the composition of the service of relay.
+fn relay_declare() -> Value {
+    json!({"surface": "service/main/relay", "plugin": "relay", "composition": {"kind": "view", "page": "service.html"}})
+}
+
+// contract: service.one-per-window
+#[test]
+fn a_window_places_one_service_of_each_plugin_with_service_in_a_seat_that_is_never_visible() {
+    let model = service_model();
+    let placed = built(&model, &lines(&[("a1", 0.)]), &Held::default());
+    assert_eq!(
+        placed.declares[1],
+        relay_declare(),
+        "the composition of the service follows the compositions of the tabs"
+    );
+    let ids: Vec<Value> = placed.request["surfaces"]
+        .as_array()
+        .expect("the surfaces of the request")
+        .iter()
+        .map(|surface| surface["id"].clone())
+        .collect();
+    assert_eq!(ids, [json!("a1"), json!("service/main/relay")]);
+    assert_eq!(
+        service_entries(&placed),
+        [json!({
+            "id": "service/main/relay", "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "plugin": "relay", "composition": {"kind": "view", "page": "service.html"}, "programs": {},
+            "start": {
+                "params": null, "origin": {"directory": null}, "project": {"id": "p", "root": "/projects/p"},
+                "declarations": 1, "diagnostics": null, "section": null, "dialog": null, "process": "plugin",
+            },
+        })]
+    );
+    let document = declarations();
+    let kind = |kind: &str, own: Vec<Value>| {
+        let mut entries = document.surface_document(kind).to_vec();
+        entries.extend(own);
+        Value::Array(entries)
+    };
+    assert_eq!(
+        placed.request["declarations"][1],
+        json!({
+            "status": kind("status", vec![json!({"name": "relay.state"})]),
+            "commands": kind("commands", vec![json!({"name": "relay.send", "params": {}})]),
+            "element": kind("element", vec![]),
+        }),
+        "the service declares the entries of its plugin"
+    );
+    let mut home = service_model();
+    home.shown = None;
+    home.open.clear();
+    let unshown = built(&home, &lines(&[]), &Held::default());
+    assert_eq!(
+        unshown.request["surfaces"][0]["start"]["project"],
+        Value::Null,
+        "a window without a project gives its service the project null"
+    );
+    assert_eq!(
+        services_pending(&model, &Held::default()),
+        Ok(true),
+        "a service that the host does not hold needs a placement without other lines"
+    );
+    assert_eq!(
+        services_pending(&model, &placed.held),
+        Ok(false),
+        "the placed service needs no other placement"
+    );
+}
+
+// contract: service.follows-the-project
+#[test]
+fn a_service_takes_the_start_values_of_the_shown_project_and_reloads_with_the_same_surface() {
+    let mut model = service_model();
+    let first = built(&model, &lines(&[("a1", 0.)]), &Held::default());
+    assert!(first.reloads.is_empty(), "{:?}", first.reloads);
+    model.browsing = true;
+    assert_eq!(
+        services_pending(&model, &first.held),
+        Ok(false),
+        "browsing the project home keeps the project of the window"
+    );
+    let mut other = model.projects[0].clone();
+    other.id = "q".to_string();
+    other.root = "/projects/q".to_string();
+    model.projects.push(other);
+    model.open.push("q".to_string());
+    model.shown = Some("q".to_string());
+    model.browsing = false;
+    assert_eq!(services_pending(&model, &first.held), Ok(true));
+    let moved = built(&model, &lines(&[("a1", 0.)]), &first.held);
+    assert_eq!(moved.reloads, ["service/main/relay"]);
+    let service = service_entries(&moved);
+    assert_eq!(
+        service[0]["start"]["project"],
+        json!({"id": "q", "root": "/projects/q"}),
+        "the service keeps its surface id and takes the start values of q"
+    );
+    assert!(
+        moved.declares.is_empty(),
+        "the host holds the composition of the service: {:?}",
+        moved.declares
+    );
+}
+
+// contract: service.ends-with-the-plugin
+#[test]
+fn a_plugin_that_leaves_the_window_takes_its_service_out_of_the_placement_and_back_with_it() {
+    let mut model = service_model();
+    let first = built(&model, &lines(&[("a1", 0.)]), &Held::default());
+    let relay = model.plugins.pop().expect("the plugin relay");
+    assert_eq!(services_pending(&model, &first.held), Ok(true));
+    let ended = built(&model, &lines(&[("a1", 0.)]), &first.held);
+    assert!(
+        service_entries(&ended).is_empty(),
+        "the service left the placement: {}",
+        ended.request
+    );
+    assert_eq!(services_pending(&model, &ended.held), Ok(false));
+    model.plugins.push(relay);
+    let again = built(&model, &lines(&[("a1", 0.)]), &ended.held);
+    assert_eq!(
+        again.declares,
+        [relay_declare()],
+        "enabling the plugin places its service again"
+    );
+    assert!(again.reloads.is_empty(), "{:?}", again.reloads);
 }

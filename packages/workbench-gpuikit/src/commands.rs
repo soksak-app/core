@@ -55,6 +55,7 @@ named! {
         SettingsDebug = "core.settings.debug",
         SettingsReset = "core.settings.reset",
         SettingsChooseFolder = "core.settings.choose-folder",
+        ServiceReload = "core.service.reload",
         SecretSet = "core.settings.secret.set",
         SecretClear = "core.settings.secret.clear",
         SecretRead = "core.settings.secret.read",

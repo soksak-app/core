@@ -1747,6 +1747,9 @@ pub struct Shell {
     held: Held,
     /// placing is whether a placement runs; the lines that frames leave meanwhile wait for its answer.
     placing: bool,
+    /// services_failed is whether the last placement of the services alone failed, after which the services wait for the next frame
+    /// that draws other lines.
+    services_failed: bool,
     model: Model,
     fields: Fields,
     calls: Calls,
@@ -1832,6 +1835,7 @@ impl Shell {
             surfaces: Rc::default(),
             held: Held::default(),
             placing: false,
+            services_failed: false,
             model,
             calls,
             orders: HashMap::new(),
@@ -2517,21 +2521,38 @@ impl Shell {
     /// preparation waits for the main thread ([layout replies](../../../docs/spec/native-surfaces.md#layout-replies)). A placement
     /// that sends no preparation cancels the transaction that a frame opened for it (`cancelSurfaces`), and a preparation that fails
     /// cancels it in the host ([native views](../../../docs/spec/hosts.md#native-views)). When the placement ends, the lines of the
-    /// frames drawn meanwhile are placed at once. Each refusal and failure shows as an error of the window.
+    /// frames drawn meanwhile are placed at once. The services of the window are placed also when no frame drew other lines, with the
+    /// lines of the last placement, and a service that the placement gave other start values restarts with `viewReload` after it
+    /// ([services](../../../docs/spec/plugins.md#services)). Each refusal and failure shows as an error of the window; after a failed
+    /// placement of the services alone, the services wait for the next frame that draws other lines, so the failure shows once.
     fn place(&mut self, cx: &mut Context<Self>) {
         if self.placing {
             return;
         }
-        let Some(lines) = self.surfaces.take_placement() else {
-            return;
+        let (lines, unframed) = match self.surfaces.take_placement() {
+            Some(lines) => (lines, false),
+            None if self.services_failed => return,
+            None => match placement::services_pending(&self.model, &self.held) {
+                Ok(true) => (self.surfaces.take_lines(), true),
+                Ok(false) => return,
+                Err(error) => {
+                    self.services_failed = true;
+                    self.model.fail("surface placement", error);
+                    cx.notify();
+                    return;
+                }
+            },
         };
+        self.services_failed = false;
         let built = match placement::build(&self.model, &lines, &self.held) {
             Ok(built) => built,
             Err(error) => {
+                self.services_failed = unframed;
                 self.model.fail("surface placement", error);
                 None
             }
         };
+        let mut reloads = Vec::new();
         let (work, held): (PlacementWork, Option<Held>) = match built {
             Some(built) => {
                 for refusal in &built.refusals {
@@ -2539,6 +2560,7 @@ impl Shell {
                 }
                 let (declares, request) = (built.declares, built.request);
                 let opened = lines.opened;
+                reloads = built.reloads;
                 (
                     Box::new(move |calls| send_placement(calls, &declares, request, opened)),
                     Some(built.held),
@@ -2575,10 +2597,14 @@ impl Shell {
                                 shell.held = held;
                                 shell.forget_left_surfaces();
                             }
+                            for surface in reloads {
+                                shell.reload_view(surface, "surface placement", cx);
+                            }
                         }
                         Err(error) => {
                             // The host holds no start values after a refused request, so the next request sends them again.
                             shell.held = Held::default();
+                            shell.services_failed = unframed;
                             shell.model.fail("surface placement", error);
                         }
                     }
@@ -2980,7 +3006,8 @@ impl Shell {
     /// view_call answers payload, the value of the event `view-call` that the host sent to the window
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): a core command runs as the request `command.run`
     /// runs it and is answered after the next frame, `tab.params` changes the params of the tab of the view and writes the layout,
-    /// and every other call is refused. A cancel ends nothing, because the window answers each call before it reads the next event.
+    /// and every other call is refused, as is a call that the kind of the surface of the view does not serve
+    /// ([not_served](view_calls::not_served)). A cancel ends nothing, because the window answers each call before it reads the next event.
     /// An event of another form shows its error.
     pub fn view_call(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let call = match view_calls::read(payload) {
@@ -2992,6 +3019,10 @@ impl Shell {
                 return;
             }
         };
+        if let Some(refusal) = view_calls::not_served(&call.surface, &call.command) {
+            self.send_view_reply(&call, &Err(view_calls::failed(refusal)), cx);
+            return;
+        }
         let answer = match view_calls::route(&call.command) {
             Route::Command => {
                 if let Some(refusal) = declarations().params_refusal(&call.command, &call.params) {
@@ -3365,6 +3396,18 @@ impl Shell {
             .map(str::to_string)
     }
 
+    /// reload_view restarts the view of surface through the host call `viewReload {surface}`, in the order of the calls of the views,
+    /// and shows a failure with place.
+    fn reload_view(&mut self, surface: String, place: &str, cx: &mut Context<Self>) {
+        self.call_in_order(
+            view_calls::ORDER,
+            place,
+            move |calls| calls("viewReload", json!({ "surface": surface })),
+            |_, reloaded| reloaded.map(drop),
+            cx,
+        );
+    }
+
     /// send_view_reply sends answer, the answer of the view call call, as the host call `viewReply`, in the order of the replies.
     fn send_view_reply(
         &mut self,
@@ -3689,6 +3732,26 @@ impl Shell {
             ShellCommand::SettingsChooseFolder => {
                 self.choose_folder(params, cx);
                 Ok(())
+            }
+            // The service restarts through the host and answers its surface when the host took the reload
+            // ([services](../../../docs/spec/plugins.md#services)).
+            ShellCommand::ServiceReload => {
+                placement::held_service(&self.held, &self.model.window, &params["plugin"]).map(
+                    |surface| {
+                        let answer = json!({ "surface": surface });
+                        self.call_in_order(
+                            view_calls::ORDER,
+                            command,
+                            move |calls| calls("viewReload", json!({ "surface": surface })),
+                            move |model, reloaded| {
+                                reloaded.map(|_| {
+                                    model.answers.insert("core.service.reload".into(), answer);
+                                })
+                            },
+                            cx,
+                        )
+                    },
+                )
             }
             ShellCommand::SecretSet | ShellCommand::SecretClear => {
                 self.write_secret(command, params, cx)

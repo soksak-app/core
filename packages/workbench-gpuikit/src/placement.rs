@@ -35,14 +35,135 @@ pub struct Held {
 }
 
 /// Built is the placement of the lines of a frame: the arguments of `compositionDeclare` that precede the request, in the order of
-/// the surfaces, the argument of `syncSurfaces`, the refusal of each tab whose view does not start, and what the host holds after
-/// it takes the request.
+/// the surfaces, the argument of `syncSurfaces`, the refusal of each tab whose view does not start, what the host holds after it
+/// takes the request, and the services that the host holds with other start values, which the window restarts with `viewReload`
+/// after the placement ([services](../../../docs/spec/plugins.md#services)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Built {
     pub declares: Vec<Value>,
     pub request: Value,
     pub refusals: Vec<String>,
     pub held: Held,
+    pub reloads: Vec<String>,
+}
+
+/// SERVICE is the start of the id of a service surface, `service/<window>/<plugin>`
+/// ([services](../../../docs/spec/plugins.md#services)).
+pub const SERVICE: &str = "service/";
+
+/// SurfaceKind is the kind of a view surface of a window, which its id tells: a tab, or the service of a plugin.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SurfaceKind {
+    Tab,
+    Service,
+}
+
+impl SurfaceKind {
+    /// of returns the kind of the surface id: a service for an id that starts with `service/`, which no tab id has, and a tab
+    /// otherwise.
+    pub fn of(id: &str) -> Self {
+        match id.starts_with(SERVICE) {
+            true => Self::Service,
+            false => Self::Tab,
+        }
+    }
+
+    /// name returns the kind as `core.surfaces` reports it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Tab => "tab",
+            Self::Service => "service",
+        }
+    }
+}
+
+/// service_id returns the id of the service surface of plugin in the window named window.
+pub fn service_id(window: &str, plugin: &str) -> String {
+    format!("{SERVICE}{window}/{plugin}")
+}
+
+/// held_service returns the id of the service of the plugin plugin that held states that the host holds in the window named window,
+/// and refuses a plugin without a service in that placement with `plugin <plugin> has no service in this window`
+/// ([services](../../../docs/spec/plugins.md#services)).
+pub fn held_service(held: &Held, window: &str, plugin: &Value) -> Result<String, String> {
+    let named = plugin.as_str().ok_or_else(|| {
+        format!("core.service.reload: the parameter plugin is {plugin}, not a text")
+    })?;
+    let id = service_id(window, named);
+    match held.declared.contains(&id) {
+        true => Ok(id),
+        false => Err(format!("plugin {named} has no service in this window")),
+    }
+}
+
+/// Service is the service surface of a loaded plugin with `service`: its id, its plugin, its composition `{kind: "view", page}`, the
+/// programs of the plugin and its start values.
+struct Service {
+    id: String,
+    plugin: String,
+    composition: Value,
+    programs: Value,
+    start: Value,
+}
+
+/// view_process returns the value of the setting `viewProcess`, `plugin` or `view`, and refuses another value.
+fn view_process(model: &Model) -> Result<String, String> {
+    match model.applied("viewProcess").0 {
+        Value::String(process) if process == "plugin" || process == "view" => Ok(process),
+        other => Err(format!(
+            "the setting viewProcess is {other}, not plugin or view"
+        )),
+    }
+}
+
+/// services returns the service surface of each loaded plugin with `service` in the window that model shows, in the order of the
+/// plugins: its start values carry `params` null, the origin `{directory: null}`, the project of the window or null, and `section`
+/// and `dialog` null ([services](../../../docs/spec/plugins.md#services)).
+fn services(model: &Model, process: &str) -> Result<Vec<Service>, String> {
+    let project = model.opened().map_or(
+        Value::Null,
+        |project| json!({"id": project.id, "root": project.root}),
+    );
+    let mut services = Vec::new();
+    for plugin in &model.plugins {
+        let Some(page) = &plugin.service else {
+            continue;
+        };
+        services.push(Service {
+            id: service_id(&model.window, &plugin.id),
+            plugin: plugin.id.clone(),
+            composition: json!({"kind": "view", "page": page}),
+            programs: plugin.programs.clone(),
+            start: json!({
+                "params": null,
+                "origin": {"directory": null},
+                "project": project,
+                "declarations": declarations_of(plugin)?,
+                "diagnostics": null,
+                "section": null,
+                "dialog": null,
+                "process": process,
+            }),
+        });
+    }
+    Ok(services)
+}
+
+/// services_pending returns whether the services of the window that model shows differ from the services that held states that the
+/// host holds: a service that the host does not hold, one whose start values changed and a held service of a plugin that is no
+/// longer loaded each need a placement, also when no frame drew other lines.
+pub fn services_pending(model: &Model, held: &Held) -> Result<bool, String> {
+    let services = services(model, &view_process(model)?)?;
+    let changed = services
+        .iter()
+        .any(|service| held.starts.get(&service.id) != Some(&service.start));
+    let left = held.surfaces.iter().any(|placed| {
+        placed["id"].as_str().is_some_and(|id| {
+            SurfaceKind::of(id) == SurfaceKind::Service
+                && !services.iter().any(|service| service.id == id)
+        })
+    });
+    Ok(changed || left)
 }
 
 /// declarations_of returns the declarations of the start values of a view of plugin: for each kind, the entries of that kind that a
@@ -127,7 +248,9 @@ fn origin_of(tab: &Value, id: &str, plugin: &str) -> Result<Value, String> {
 /// or None when the request would repeat the last request with the same start values, which is not sent. Each slot is the surface of
 /// a tab of the shown space: a view tab whose origin is refused stays out of the request, with its refusal when held holds no
 /// refusal of the same text for it; each other surface that
-/// the host holds and whose tab a space of the window still holds stays in the request as invisible, so the host keeps its view. A
+/// the host holds and whose tab a space of the window still holds stays in the request as invisible, so the host keeps its view.
+/// The service of each loaded plugin with `service` follows them with a seat of no area that is never visible, and a service that
+/// the host holds with other start values, such as the start values of another project, is a reload of the placement. A
 /// slot of no tab of the shown space, a plugin without a view composition and a `viewProcess` that is not `plugin` or `view` fail
 /// the placement.
 pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option<Built>, String> {
@@ -137,14 +260,8 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
     let mut refusals = Vec::new();
     let mut next = Held::default();
     let mut sent = false;
-    let process = match model.applied("viewProcess").0 {
-        Value::String(process) if process == "plugin" || process == "view" => process,
-        other => {
-            return Err(format!(
-                "the setting viewProcess is {other}, not plugin or view"
-            ));
-        }
-    };
+    let mut reloads = Vec::new();
+    let process = view_process(model)?;
     let dim = model.applied("dim").0 == Value::Bool(true);
     for slot in &placement.slots {
         let id = slot.surface.to_string();
@@ -221,19 +338,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             "process": process,
         });
         if held.starts.get(&id) != Some(&start) {
-            let mut wire = start.clone();
-            let index = match table
-                .iter()
-                .position(|entry| *entry == start["declarations"])
-            {
-                Some(index) => index,
-                None => {
-                    table.push(start["declarations"].clone());
-                    table.len() - 1
-                }
-            };
-            wire["declarations"] = json!(index);
-            entry["start"] = wire;
+            entry["start"] = wire_start(&mut table, &start);
             sent = true;
         }
         next.starts.insert(id.clone(), start);
@@ -260,6 +365,30 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         next.declared.insert(id.to_string());
         surfaces.push(entry);
     }
+    for service in services(model, &process)? {
+        let id = service.id;
+        let mut entry = json!({
+            "id": id, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "plugin": service.plugin, "composition": service.composition, "programs": service.programs,
+        });
+        next.surfaces.push(entry.clone());
+        match held.starts.get(&id) {
+            Some(start) if *start == service.start => {}
+            stood => {
+                if stood.is_some() {
+                    reloads.push(id.clone());
+                }
+                entry["start"] = wire_start(&mut table, &service.start);
+                sent = true;
+            }
+        }
+        next.starts.insert(id.clone(), service.start);
+        if !held.declared.contains(&id) {
+            declares.push(json!({"surface": id, "plugin": service.plugin, "composition": service.composition}));
+        }
+        next.declared.insert(id);
+        surfaces.push(entry);
+    }
     let layout = json!({
         "settled": true,
         "overlays": [],
@@ -282,5 +411,24 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         request,
         refusals,
         held: next,
+        reloads,
     }))
+}
+
+/// wire_start returns the start values start as the request carries them: their declarations as the index of the equal entry of
+/// table, which gains them when it holds none.
+fn wire_start(table: &mut Vec<Value>, start: &Value) -> Value {
+    let mut wire = start.clone();
+    let index = match table
+        .iter()
+        .position(|entry| *entry == start["declarations"])
+    {
+        Some(index) => index,
+        None => {
+            table.push(start["declarations"].clone());
+            table.len() - 1
+        }
+    };
+    wire["declarations"] = json!(index);
+    wire
 }

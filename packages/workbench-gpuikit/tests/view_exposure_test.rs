@@ -107,6 +107,65 @@ fn a_request_without_surface_goes_to_the_focused_tab_then_a_visible_surface_then
     );
 }
 
+/// service_model returns the window of model whose plugin notes also declares a service, `service/main/notes`.
+fn service_model(entries: &[(&str, &str, &str)]) -> Model {
+    let notes = json!({
+        "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}},
+        "service": {"page": "service.html"},
+        "exposes": {"status": [{"name": "notes.state"}], "element": [{"name": "notes.editor"}]},
+    });
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut window = model(Some("a"), entries);
+    window.plugins = Model::declared("main", &environment, &[notes])
+        .expect("the declared model")
+        .plugins;
+    window
+}
+
+/// A request without surface for a name of a plugin goes to the service of the plugin when the service registered it, also while
+/// the focused tab registered it; a request that names the tab goes to the tab, and the service answers no name that its plugin
+/// does not declare ([services](../../../docs/spec/plugins.md#services)).
+// contract: service.answers-without-surface
+#[test]
+fn a_request_without_surface_goes_to_the_service_of_the_plugin_first() {
+    let service = "service/main/notes";
+    let get = json!({"name": "notes.state"});
+    let visible = ["a1".to_string()];
+    let both = [
+        ("a1", "status", "notes.state"),
+        (service, "status", "notes.state"),
+    ];
+    assert_eq!(
+        service_model(&both).forward_target("status.get", &get, &visible),
+        Ok(Some(service.to_string()))
+    );
+    assert_eq!(
+        service_model(&both).forward_target(
+            "status.get",
+            &json!({"name": "notes.state", "surface": "a1"}),
+            &visible
+        ),
+        Ok(Some("a1".to_string())),
+        "a request that names the tab takes the tab"
+    );
+    assert_eq!(
+        service_model(&both[..1]).forward_target("status.get", &get, &visible),
+        Ok(Some("a1".to_string())),
+        "a service that did not register the name leaves it to the tab"
+    );
+    assert_eq!(
+        service_model(&[(service, "command", "core.surface.hit")]).forward_target(
+            "command.run",
+            &json!({"name": "core.surface.hit"}),
+            &visible
+        ),
+        unregistered("command core.surface.hit is not registered"),
+        "the service answers only the names of its plugin without surface"
+    );
+}
+
 /// A request with surface goes to that surface when it registered the name, and is refused with 1002 otherwise; a name of the views
 /// that no view registered is refused with 1002, and a name that no view declares is left to the window.
 #[test]
@@ -264,6 +323,29 @@ fn the_surfaces_status_lists_the_placement_with_its_frames_and_registered_entrie
                 json!(["status notes.state"])
             ),
         ])
+    );
+}
+
+/// `core.surfaces` lists the service of a plugin with the kind `service`, `visible` false, no sidebar, no dialog and no declared
+/// frame, because no slot holds it ([services](../../../docs/spec/plugins.md#services)).
+// contract: service.one-per-window
+#[test]
+fn the_surfaces_status_lists_a_service_as_a_surface_that_is_not_visible() {
+    let service = "service/main/notes";
+    let window = service_model(&[(service, "status", "notes.state")]);
+    let held = Held {
+        surfaces: vec![
+            json!({"id": service, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false, "plugin": "notes",
+                "composition": {"kind": "view", "page": "service.html"}, "programs": {}}),
+        ],
+        ..Held::default()
+    };
+    assert_eq!(
+        surfaces_status(&window, &held),
+        json!([{"surface": service, "plugin": "notes", "kind": "service", "sidebar": null, "dialog": null,
+            "composition": "view", "state": "loaded", "visible": false, "dim": false, "declared": null,
+            "applied": {"x": 0., "y": 0., "w": 0., "h": 0.}, "placeholder": null, "exposes": ["status notes.state"],
+            "status": {"phase": "ready", "error": null}}])
     );
 }
 

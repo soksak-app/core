@@ -64,12 +64,15 @@ pub struct LoadedPlugin {
     /// view of the plugin carry after the entries of a surface document
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     pub exposes: Map<String, Value>,
+    /// service is the page of `service` of plugin.json, None for a plugin without a service; each window that loads the plugin runs
+    /// one service of it ([services](../../../docs/spec/plugins.md#services)).
+    pub service: Option<String>,
 }
 
 impl LoadedPlugin {
     /// read returns the loaded plugin of the plugin.json manifest, and fails for a manifest without an id, without a name, with a
     /// surface without a mark or an icon, with `surface.params` that is no object, with a section without an id, with categories that
-    /// are no list of texts or with tab overlays that are no list of overlays, naming the plugin.
+    /// are no list of texts, with tab overlays that are no list of overlays or with a service that is not `{page}`, naming the plugin.
     pub fn read(manifest: &Value) -> Result<Self, String> {
         let id = manifest["id"].as_str().ok_or_else(|| {
             format!(
@@ -210,6 +213,16 @@ impl LoadedPlugin {
                 ));
             }
         };
+        let service = match manifest.get("service") {
+            // default: service is an optional member of plugin.json; a plugin without it runs no service.
+            None => None,
+            Some(Value::Object(service))
+                if service.len() == 1 && service.get("page").is_some_and(Value::is_string) =>
+            {
+                service["page"].as_str().map(str::to_string)
+            }
+            Some(_) => return Err(format!("plugin {id}: service must be {{page}}")),
+        };
         Ok(Self {
             id: id.to_string(),
             name: name.to_string(),
@@ -217,6 +230,7 @@ impl LoadedPlugin {
             dependencies: soksak_sok::install::manifest_dependencies(manifest)
                 .map_err(|error| format!("plugin {id}: {error}"))?,
             surface,
+            service,
             composition: manifest["surface"].get("composition").cloned(),
             // default: programs is an optional member of plugin.json; a plugin without it declares no program.
             programs: manifest

@@ -106,6 +106,11 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "exposureForward" => decode::<exposure::Forward>("request", argument).map(drop),
         "viewReply" => decode::<documents::ViewReply>("request", argument).map(drop),
         "viewEvent" => decode::<documents::ViewEventRequest>("request", argument).map(drop),
+        // The host library decodes the argument of viewReload as a request of the one member surface, a text.
+        "viewReload" => match argument.as_object() {
+            Some(members) if members.len() == 1 && members["surface"].is_string() => Ok(()),
+            _ => Err(format!("viewReload takes {{surface}}, not {argument}")),
+        },
         "compositionDeclare" => {
             decode::<surfaces::CompositionDeclareRequest>("request", argument).map(drop)
         }
@@ -3683,5 +3688,88 @@ fn the_shell_runs_the_command_requests_of_the_host_and_answers_after_the_next_fr
             "settings.json: no store".to_string()
         )],
         "only the failure of the host shows"
+    );
+}
+
+/// services returns the start values of the service of relay in each preparation `syncSurfaces` that the shell sent and the
+/// surfaces of each host call `viewReload`, in their order, as `("sync", <project of the start values>)` and `("reload", <surface>)`.
+fn services(host: &Host) -> Vec<(String, Value)> {
+    host.made()
+        .into_iter()
+        .filter_map(|(name, argument)| match name.as_str() {
+            "syncSurfaces" => argument["surfaces"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|surface| surface["id"] == "service/main/relay")
+                .and_then(|surface| surface.get("start"))
+                .map(|start| ("sync".to_string(), start["project"].clone())),
+            "viewReload" => Some(("reload".to_string(), argument["surface"].clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A window places the service of a plugin with `service` without a tab of it, with the project of the window, places it again
+/// with the start values of the project that the window shows and then restarts it with `viewReload`; `core.service.reload`
+/// restarts it and answers its surface, and a plugin without a service in the window is refused
+/// ([services](../../../docs/spec/plugins.md#services)).
+// contract: service.reload, service.follows-the-project
+#[test]
+fn a_service_is_placed_without_a_tab_follows_the_shown_project_and_reloads_on_its_command() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let relay = json!({"id": "relay", "name": "Relay", "service": {"page": "service.html"}});
+    let mut model = Model::declared("main", &environment, &[relay]).expect("the declared model");
+    model.projects = vec![project("p", true)];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    cx.run_until_parked();
+    assert_eq!(
+        services(&host),
+        [("sync".to_string(), Value::Null)],
+        "the window without a project places the service with the project null"
+    );
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    redraw(cx);
+    cx.run_until_parked();
+    let service = json!("service/main/relay");
+    assert_eq!(
+        services(&host),
+        [
+            ("sync".to_string(), Value::Null),
+            (
+                "sync".to_string(),
+                json!({"id": "p", "root": "/projects/p"})
+            ),
+            ("reload".to_string(), service.clone()),
+        ],
+        "the shown project places the service again and restarts it"
+    );
+    let core = json!({"kind": "core"});
+    let run = |id: u64, plugin: &str| json!({"id": id, "method": "command.run", "params": {"name": "core.service.reload", "params": {"plugin": plugin}, "caller": core}});
+    for (id, plugin) in [(1, "relay"), (2, "notes")] {
+        deliver(&shell, cx, run(id, plugin));
+        redraw(cx);
+        cx.run_until_parked();
+    }
+    assert_eq!(
+        services(&host)[3..],
+        [("reload".to_string(), service.clone())]
+    );
+    assert_eq!(
+        sent(&host),
+        [
+            (
+                "exposureReply".to_string(),
+                json!({"id": 1, "result": {"surface": service}})
+            ),
+            (
+                "exposureReply".to_string(),
+                json!({"id": 2, "error": {"code": FAILED, "message": "plugin notes has no service in this window"}})
+            ),
+        ]
     );
 }
