@@ -2511,7 +2511,7 @@ const FEATURE_LINKS = [
   {
     id: "F1250-3-16",
     implementation: [
-      { file: "packages/workbench/components-pages.js", symbol: "export function lookPreviewBox()" },
+      { file: "packages/workbench/components-pages.js", symbol: "export function lookPreviewBox(label)" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "[]span{plain(\"localhost:5173\")}" },
     ],
     tests: [
