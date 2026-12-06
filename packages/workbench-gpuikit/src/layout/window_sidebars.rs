@@ -120,7 +120,7 @@ pub fn arrange_window_sidebars(
     let mut trial = grid.clone();
     withdraw_all(&mut trial)?;
     let mut kept = records.clone();
-    let skipped = insert_all(&mut trial, &wanted, &mut kept, initial, least);
+    let skipped = insert_all(&mut trial, &wanted, &mut kept, initial, least)?;
     if skipped.is_empty() && spans(&trial) == spans(grid) {
         return Ok(false);
     }
@@ -180,12 +180,12 @@ fn insert_all(
     records: &mut Map<String, Value>,
     initial: f64,
     least: f64,
-) -> Vec<String> {
+) -> Result<Vec<String>, String> {
     let mut skipped = Vec::new();
     for side in wanted.iter().rev() {
         // default: a window sidebar without a recorded size takes the initial size.
         let size = recorded(records, side).unwrap_or(initial);
-        match insert_side(grid, side, size, least) {
+        match insert_side(grid, side, size, least)? {
             Some(drawn) => {
                 records.insert(side.to_string(), json!({ member_of(side): drawn }));
             }
@@ -193,48 +193,69 @@ fn insert_all(
         }
     }
     skipped.reverse();
-    skipped
+    Ok(skipped)
 }
 
 /// Inserts the sidebar of `side` at its border line, at `size` or else at the largest whole px size from `least` that
 /// the insertion holds, and returns the size it stands at.
-fn insert_side(grid: &mut Grid, side: &str, size: f64, least: f64) -> Option<f64> {
+fn insert_side(grid: &mut Grid, side: &str, size: f64, least: f64) -> Result<Option<f64>, String> {
     let axis = axis_of(side);
     let line = if side == "left" || side == "top" {
         0.0
     } else {
         (grid.lines(axis).len() - 1) as f64
     };
-    let place = |grid: &mut Grid, px: f64| {
-        let placed = grid
-            .insert_at(axis, line, &json!({"id": side, "size": px}))
-            .is_some();
+    let place = |grid: &mut Grid, px: f64| -> Result<bool, String> {
+        let placed = inserts_at(grid, axis, line, side, px)?;
         if placed {
             grid.set_fixed(side, true);
         }
-        placed
+        Ok(placed)
     };
-    if place(grid, size) {
-        return Some(size);
+    if place(grid, size)? {
+        return Ok(Some(size));
     }
     let (mut low, mut high) = (least.ceil(), size.ceil() - 1.0);
-    if low > high || !holds(grid, axis, line, side, low) {
-        return None;
+    if low > high || !inserts_at(&mut grid.clone(), axis, line, side, low)? {
+        return Ok(None);
     }
     while low < high {
         let middle = ((low + high + 1.0) / 2.0).floor();
-        if holds(grid, axis, line, side, middle) {
+        if inserts_at(&mut grid.clone(), axis, line, side, middle)? {
             low = middle;
         } else {
             high = middle - 1.0;
         }
     }
-    place(grid, low).then_some(low)
+    Ok(place(grid, low)?.then_some(low))
 }
 
-/// Whether an insertion of the sidebar of `side` at `px` holds, judged on a copy of the grid.
-fn holds(grid: &Grid, axis: Axis, line: f64, side: &str, px: f64) -> bool {
-    let mut copy = grid.clone();
-    copy.insert_at(axis, line, &json!({"id": side, "size": px}))
-        .is_some()
+/// The px below which a drawn size counts as smaller than the size it was given: the shares of the layout are floating
+/// point.
+const DRAWN_SIZE_TOLERANCE: f64 = 1e-6;
+
+/// Inserts the sidebar of `side` at `px` at the border line `line` of `axis` and keeps it only when the plane draws it
+/// at `px` on `axis`. [Grid::insert_at] keeps every other card at the layout's minimum by drawing the inserted card
+/// smaller than its size, so an insertion that it accepts does not by itself hold the size; one that draws the sidebar
+/// smaller leaves `grid` as it was. Returns whether the sidebar stands at `px`.
+fn inserts_at(grid: &mut Grid, axis: Axis, line: f64, side: &str, px: f64) -> Result<bool, String> {
+    let mut trial = grid.clone();
+    if trial
+        .insert_at(axis, line, &json!({"id": side, "size": px}))
+        .is_none()
+    {
+        return Ok(false);
+    }
+    let drawn = trial
+        .rect(side)
+        .ok_or_else(|| format!("the inserted window sidebar {side} has no rectangle"))?;
+    let extent = match axis {
+        Axis::X => drawn.w,
+        Axis::Y => drawn.h,
+    };
+    if extent < px - DRAWN_SIZE_TOLERANCE {
+        return Ok(false);
+    }
+    *grid = trial;
+    Ok(true)
 }

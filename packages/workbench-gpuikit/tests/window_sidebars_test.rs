@@ -210,3 +210,97 @@ fn a_side_with_a_choice_and_its_switch_on_holds_a_fixed_sidebar_at_the_border_of
     assert_eq!(drawn(&binder, "core.sidebar.head"), 0);
     assert_eq!(failures(&shell, cx), []);
 }
+
+/// show_left opens a window of width by 800 whose left switch is off and whose active space records the left sidebar at 400 px, then
+/// turns the switch on, so the left sidebar is inserted on the plane of that window, and returns the binder, the shell and the window.
+fn show_left(
+    app: &mut TestAppContext,
+    width: f32,
+) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext) {
+    let mut model = model();
+    model.common.insert("left".into(), json!(false));
+    model.projects[0].record["spaces"][0]["layout"]["windowSidebars"] =
+        json!({"left": {"width": 400}});
+    let (binder, shell, cx, _) = open(app, model, width);
+    assert_eq!(
+        node(&layout(&shell, cx)["state"]["root"], "left"),
+        Value::Null,
+        "the switch of the left side is off"
+    );
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.perform("core.sidebar.toggle", &json!({"side": "left"}), cx);
+            cx.notify();
+        })
+    });
+    redraw(cx);
+    (binder, shell, cx)
+}
+
+/// card_widths returns the width of each card that the last frame drew, from the left.
+fn card_widths(binder: &Binder) -> Vec<f32> {
+    let mut cards: Vec<(f32, f32)> = binder
+        .tree()
+        .iter()
+        .filter(|element| element.name == "core.card")
+        .filter_map(|element| element.bounds)
+        .map(|bounds| (f32::from(bounds.origin.x), f32::from(bounds.size.width)))
+        .collect();
+    cards.sort_by(|a, b| a.0.total_cmp(&b.0));
+    cards.into_iter().map(|(_, width)| width).collect()
+}
+
+#[test]
+fn a_stored_size_that_the_plane_draws_smaller_stands_at_the_largest_size_that_the_plane_draws() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = show_left(&mut app, 560.);
+    let stored = layout(&shell, cx);
+    let widths = card_widths(&binder);
+    let kept = stored["windowSidebars"]["left"]["width"]
+        .as_f64()
+        .expect("the record of the left sidebar");
+    assert!(
+        (120. ..400.).contains(&kept) && kept.fract() == 0.,
+        "the left sidebar stands at a whole px size from sidebarMinWidth below its stored size: {stored}, drawn {widths:?}"
+    );
+    assert_eq!(
+        node(&stored["state"]["root"], "left")["width"].as_f64(),
+        Some(kept),
+        "{stored}"
+    );
+    assert_eq!(
+        widths.len(),
+        2,
+        "the left sidebar and the card a: {widths:?}"
+    );
+    assert!(
+        (f64::from(widths[0]) - kept).abs() < 1.,
+        "the plane draws the left sidebar at its record {kept}: {widths:?}"
+    );
+    assert_eq!(failures(&shell, cx), []);
+}
+
+#[test]
+fn a_plane_that_draws_no_sidebar_from_the_minimum_skips_the_side_and_shows_the_refusal() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = show_left(&mut app, 320.);
+    let stored = layout(&shell, cx);
+    assert_eq!(
+        node(&stored["state"]["root"], "left"),
+        Value::Null,
+        "{stored}"
+    );
+    assert_eq!(
+        stored["windowSidebars"]["left"]["width"].as_f64(),
+        Some(400.),
+        "the skipped side keeps its record: {stored}"
+    );
+    assert_eq!(card_widths(&binder).len(), 1, "only the card a");
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "window sidebars".to_string(),
+            "the plane holds no window sidebar of left at 120 px or more".to_string()
+        )]
+    );
+}
