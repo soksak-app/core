@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit settings tab은 설정의 Text 행을 그리고 http나 https가 아닌 address를 거부한다.
+- F1798-1-16: gpuikit host는 Linux에서 gtk-rs를 쓰지 않고, native library가 GDK round trip과 함께 composition window를 닫는다.
 - F1798-1-6: gpuikit workbench는 view의 project data를 `runtime.data.*`로 처리한다.
 - F1798-1-5: gpuikit debug timeline은 event file을 따라간다.
 - F1798-1-16: gpuikit host는 wry main page를 macOS에만 두고, Linux에서는 각 GPUI 창이 native library의 composition window를 가진다.
