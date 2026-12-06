@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-430: Linux의 native library는 composition window만 판단하고, 그 test는 GPUI 대역 창에서 돈다.
+- F1798-1-5: gpuikit workbench는 plugin 상태를 `core.plugins`로 보고한다.
 - F1798-1-5: gpuikit plugin page는 그 plugin의 account를 보인다.
 - F1798-1-5: gpuikit agents page는 plugin의 account 목록과 새 account 행을 그린다.
 - F1798-1-5: gpuikit workbench는 account 행의 오류를 application log에 한 번 쓴다.

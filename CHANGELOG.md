@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-430: The native library on Linux judges only composition windows, and its tests run on a stand-in GPUI window.
+- F1798-1-5: The gpuikit workbench reports the plugin state through `core.plugins`.
 - F1798-1-5: The gpuikit plugin page shows the accounts of its plugin.
 - F1798-1-5: The gpuikit agents page draws the account lists of the plugins and the row of a new account.
 - F1798-1-5: The gpuikit workbench writes the error of an account row once to the application log.
