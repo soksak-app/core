@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
+import { currentSystem } from '../platform/platform.js';
 import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, groupResults, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
 
 const SPEC = `# Hosts
@@ -218,7 +219,7 @@ test('a host mygo runs the Go language host library, its framework adapter and t
 test('a host wailsv3 runs each tag set with the tag gtk3 on Linux and without it on another system', { timeout: 1000 }, () => {
   const gtk3 = GO_RUNS.wailsv3({ ldflags: '-flags' }).map((run) => (run.tags ?? '').split(' ').includes('gtk3'));
   assert.ok(gtk3.length > 0);
-  assert.ok(gtk3.every((tagged) => tagged === (process.platform === 'linux')), `the runs of wailsv3 carry gtk3: ${gtk3}`);
+  assert.ok(gtk3.every((tagged) => tagged === (currentSystem() === 'linux')), `the runs of wailsv3 carry gtk3: ${gtk3}`);
 });
 
 test('Go host run profiles preserve shared coverage with CGO0 for every mygo run and separate generic from cgo link flags', () => {
