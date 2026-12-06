@@ -17,16 +17,11 @@ import (
 // so the platform code records the events of the activity observers of the other systems in the host event log, with their names,
 // classes and fields. The observers run on the UI thread, whose message loop delivers the events of the system to them.
 
-var (
-	procSetWinEventHook  = user32.NewProc("SetWinEventHook")
-	procCoCreateInstance = ole32.NewProc("CoCreateInstance")
-)
+var procCoCreateInstance = ole32.NewProc("CoCreateInstance")
 
 const (
-	eventSystemForeground    = 0x0003
 	eventSystemMinimizeStart = 0x0016
 	eventSystemMinimizeEnd   = 0x0017
-	winEventOutOfContext     = 0x0000
 	objectWindow             = 0 // OBJID_WINDOW
 	childSelf                = 0 // CHILDID_SELF
 	wmDisplayChange          = 0x007E
