@@ -73,34 +73,32 @@ pub mod host_start;
 #[path = "linux/host_start.rs"]
 pub mod host_start;
 
-/// The scenarios of the stall watch test on macOS (tests/stall_watch_test.rs).
+/// The scenarios of the stall watch test (tests/stall_watch_test.rs).
 #[cfg(target_os = "macos")]
 #[path = "darwin/stall_watch.rs"]
 pub mod stall_watch;
 
-/// The tests of the binary store of a view on macOS (tests/view_binary_test.rs).
+#[cfg(target_os = "linux")]
+#[path = "linux/stall_watch.rs"]
+pub mod stall_watch;
+
+/// The tests of the binary store of a view (tests/view_binary_test.rs).
 #[cfg(target_os = "macos")]
 #[path = "darwin/view_binary.rs"]
 pub mod view_binary;
 
-/// The tests of the close of a window on macOS (tests/window_close_layout_test.rs).
+#[cfg(target_os = "linux")]
+#[path = "linux/view_binary.rs"]
+pub mod view_binary;
+
+/// The tests of the close of a window (tests/window_close_layout_test.rs).
 #[cfg(target_os = "macos")]
 #[path = "darwin/window_close_layout.rs"]
 pub mod window_close_layout;
 
-/// The same main-thread targets on Linux, which hold no test.
 #[cfg(target_os = "linux")]
-#[path = "linux/main_thread_targets.rs"]
-pub mod main_thread_targets;
-
-#[cfg(target_os = "linux")]
-pub use main_thread_targets as stall_watch;
-
-#[cfg(target_os = "linux")]
-pub use main_thread_targets as view_binary;
-
-#[cfg(target_os = "linux")]
-pub use main_thread_targets as window_close_layout;
+#[path = "linux/window_close_layout.rs"]
+pub mod window_close_layout;
 
 /// The child whose crash the test handles, so the system records no crash of it (tests/fatal_exception_test.rs,
 /// tests/fatal_signal_test.rs): on macOS the host test library services its crash exception port, and on Linux it starts with no
