@@ -7,6 +7,7 @@ package linux
 // answers.
 
 import (
+	"errors"
 	"reflect"
 	"strconv"
 	"strings"
@@ -380,5 +381,90 @@ func TestTheOcclusionOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testi
 	mainSpWindowObserveOcclusion = func(uintptr, uintptr, uintptr, uintptr) bool { return false }
 	if err := ObserveWindowOcclusion(7, func(bool) {}, func() { ended++ }); err == nil || ended != 1 {
 		t.Fatalf("a refused observation answered %v and %d ends, want an error and one end", err, ended)
+	}
+}
+
+// A window without a main web view presents through a function: the settled wait of the window calls the function through
+// native_settled_present, the answer of the function completes the presentation in the library once, with the text of its failure
+// when it fails or returns an error, and native_settled_present_ended releases the function. The replaced functions answer as the
+// library answers: the settled wait answers with the failure that completed the presentation. A Go function holds no value whose
+// drop the module could observe, so the answer that the Rust test drops has no Go form.
+// contract: platform.linux.function-presentation-answers-the-settled-wait
+func TestASettledWaitPresentsAWindowThroughItsFunction(t *testing.T) {
+	savedPresentation, savedSettled, savedComplete := nativeFunctionPresentation, nativeWindowAfterSettled, mainSpHostPresentationComplete
+	savedCopy, savedFree := strdup, free
+	t.Cleanup(func() {
+		nativeFunctionPresentation, nativeWindowAfterSettled, mainSpHostPresentationComplete = savedPresentation, savedSettled, savedComplete
+		strdup, free = savedCopy, savedFree
+	})
+	strdup = text
+	free = func(unsafe.Pointer) {}
+	present := arrival(t, "native_settled_present").(func(uintptr, unsafe.Pointer))
+	ended := arrival(t, "native_settled_present_ended").(func(uintptr))
+	settled := arrival(t, "native_settled_done").(func(uintptr, float64, *byte))
+	var function uintptr
+	nativeFunctionPresentation = func(present uintptr) unsafe.Pointer {
+		function = present
+		return unsafe.Pointer(&function)
+	}
+	nativeWindowAfterSettled = func(window uintptr, presentation unsafe.Pointer, callback uintptr) {
+		if window != 0x10 || presentation != unsafe.Pointer(&function) {
+			t.Errorf("the library received the window %#x and the presentation %p, want 0x10 and the function presentation", window, presentation)
+		}
+		completions := 0
+		var failure *byte
+		mainSpHostPresentationComplete = func(_ unsafe.Pointer, message *byte) {
+			completions++
+			if message != nil {
+				failure = text(goString(message))
+			}
+		}
+		present(function, unsafe.Pointer(&completions))
+		ended(function)
+		if completions != 1 {
+			t.Errorf("the function completed the presentation %d times, want once", completions)
+		}
+		settled(callback, 12.5, failure)
+	}
+	type result struct {
+		failure  string
+		released bool
+	}
+	settle := func(answer func(presented func(error)) error) result {
+		t.Helper()
+		block, err := (implementation{}).FunctionPresentation(answer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var outcome error
+		answered := false
+		if err := (implementation{}).AfterSettled(0x10, block, func(_ float64, err error) { outcome, answered = err, true }); err != nil {
+			t.Fatal(err)
+		}
+		if !answered {
+			t.Fatal("the settled wait was not answered")
+		}
+		if outcome == nil {
+			return result{"", !live(function)}
+		}
+		return result{outcome.Error(), !live(function)}
+	}
+	presented := settle(func(presented func(error)) error {
+		presented(nil)
+		return nil
+	})
+	failed := settle(func(presented func(error)) error {
+		presented(errors.New("the frame did not present"))
+		return nil
+	})
+	refused := settle(func(func(error)) error { return errors.New("the window draws no frame") })
+	twice := settle(func(presented func(error)) error {
+		presented(nil)
+		presented(errors.New("a second answer"))
+		return errors.New("an error after the answer")
+	})
+	want := []result{{"", true}, {"the frame did not present", true}, {"the window draws no frame", true}, {"", true}}
+	if got := []result{presented, failed, refused, twice}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("the settled waits answered %v, want %v", got, want)
 	}
 }
