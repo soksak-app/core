@@ -45,7 +45,8 @@ commands:
                             prints one page of the events of the event files that pass the filter
   debug replay SESSION [--until SEQUENCE]
                             replays the session with the replay executable of its sidecar and compares every stored screen hash
-  capture [window]          (diagnostic builds) writes a still image of the window without focusing it
+  capture [window] [--covered]
+                            (diagnostic builds) writes a still image of the window without focusing it; --covered first makes its image regions draw while it is covered and waits until each visible region presented a frame
   context                   prints the configuration directory, the surface of this process and its window
   open URL                  opens the http or https address URL in a web plugin of the window of this process, as a modal or a tab that BROWSER_TARGET chooses
   skill print|install       writes the agent skill to standard output or into the skill folder of each agent folder
@@ -85,7 +86,7 @@ func (e UsageError) Error() string { return e.message }
 func usage(format string, args ...any) error { return UsageError{fmt.Sprintf(format, args...)} }
 
 // booleans are the flags that take no value.
-var booleans = map[string]bool{"watch": true, "activate": true, "help": true, "full": true}
+var booleans = map[string]bool{"watch": true, "activate": true, "help": true, "full": true, "covered": true}
 
 // options are the flags that take a value.
 var options = map[string]bool{
@@ -214,6 +215,10 @@ func optional(a arguments, name string) any {
 // build.
 var captureRequest func(window string) (request, error)
 
+// captureCovered is the covered capture that diagnostics.go defines in a diagnostic build (`capture --covered`). It is nil in a
+// regular build. reconnect opens another connection to the endpoint, which ends the covered drawing when an interrupt closes the first.
+var captureCovered func(client *Client, window string, reconnect func() (*Client, error), stdout io.Writer) error
+
 type request struct {
 	method string
 	params map[string]any
@@ -222,6 +227,8 @@ type request struct {
 	steps []request
 	// field is the field of the result object to print. When it is empty, the whole result is printed.
 	field string
+	// covered is the window of `capture --covered`, which runs captureCovered instead of one request.
+	covered string
 }
 
 func plan(a arguments, window func() (string, error)) (request, error) {
@@ -252,6 +259,9 @@ func plan(a arguments, window func() (string, error)) (request, error) {
 		// methods.
 		if captureRequest == nil {
 			return request{}, usage("capture needs a diagnostic build of sok")
+		}
+		if a.flags["covered"] {
+			return withWindow(func(w string) (request, error) { return request{covered: w}, nil })
 		}
 		return withWindow(captureRequest)
 	case "status":
@@ -790,6 +800,9 @@ func run(args []string, stdout, stderr io.Writer, options Options) (err error) {
 	}
 	if req.watch {
 		return watch(c, req.params, stdout)
+	}
+	if req.covered != "" {
+		return captureCovered(c, req.covered, func() (*Client, error) { return connectTo(a.values, options) }, stdout)
 	}
 	for n, step := range req.steps {
 		if _, err := c.Request(step.method, step.params); err != nil {

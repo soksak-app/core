@@ -310,6 +310,25 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1922",
+    implementation: [
+      { file: "packages/sok/go/src/diagnostics.go", symbol: "func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout io.Writer) (err error) {" },
+      { file: "packages/sok/rust/src/diagnostics.rs", symbol: "pub(crate) fn capture_covered(" },
+      { file: "packages/host/go/src/images.go", symbol: "func (i *Images) SetOnScreen(onScreen bool) {" },
+      { file: "packages/host/rust/src/images.rs", symbol: "pub fn set_on_screen(&self, on_screen: bool) {" },
+    ],
+    tests: [
+      { file: "e2e/covered-redraw.test.mjs", id: "the image region of a covered window draws its current screen again when it draws again" },
+      { file: "packages/sok/go/tests/capture_covered_test.go", id: "TestCaptureCoveredWaitsForTheRegionsAndEndsTheCoveredDrawing" },
+      { file: "packages/sok/go/tests/capture_covered_test.go", id: "TestCaptureCoveredEndsTheCoveredDrawingAfterAFailure" },
+      { file: "packages/sok/rust/tests/capture_covered_test.rs", id: "capture_covered_waits_for_the_regions_and_ends_the_covered_drawing" },
+      { file: "packages/sok/rust/tests/capture_covered_test.rs", id: "capture_covered_ends_the_covered_drawing_after_a_failure" },
+      { file: "scripts/test/skill-captures.test.mjs", id: "the agent skill states how to observe a window that is covered, and that the methods exist only in diagnostic builds" },
+    ],
+    expected: "sok capture --covered turns on the covered drawing of the window, waits through a watch of host.window until each visible image region presented a frame of that drawing, writes the still and turns the drawing off, also after a failure; the image region of a covered window draws its current screen at its full size once it draws again (e2e/covered-redraw.test.mjs), and the agent skill says that a covered terminal keeps its session and names sok capture --covered.",
+    levels: ["unit", "application"],
+  },
+  {
     id: "F1896",
     implementation: [{ file: "apps/tauriv2/runtime/listener-lifecycle.js", symbol: "export function createSharedListener(register) {" }],
     tests: [

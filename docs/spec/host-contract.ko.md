@@ -1242,6 +1242,7 @@ fn invalid_json_closes_connection() {
 | `cli.input.gesture-step-failure-ends-the-command` | 실패한 `sok input gesture` step은 command를 exit 1과 `sok: gesture step <n>: <message> (<code>)`로 끝내고, 뒤의 step은 보내지 않는다. | all |
 | `cli.error.reports-endpoint-code` | Endpoint 오류는 종료 상태 1로 끝나며 `sok: <message> (<code>)`를 출력한다. | all |
 | `cli.error.unwritable-stderr-exits-3` | sok이 오류를 표준 오류에 쓰지 못하면 1이나 2 대신 종료 상태 3으로 끝난다. | all |
+| `cli.diagnostics.capture-covered-draws-until-the-still` | 진단 build의 sok은 `capture --covered`를 `status.get host.window`, `draw`가 true인 `diagnostics.window.draw-covered`, 보이는 각 image region이 그리기 상태가 되어 전에 가졌던 것과 다른 frame을 present하면 끝나는 `host.window` watch, `status.unwatch`, `diagnostics.capture.still`, `draw`가 false인 `diagnostics.window.draw-covered`로 실행하고, 첫 draw-covered 뒤의 단계가 실패해도 마지막 것을 보낸다. | all |
 | `cli.diagnostics.capture-only-in-diagnostic-builds` | 진단 build의 sok은 `capture`를 고른 창과 함께 `diagnostics.capture.still`로 보내고, 다른 build는 `capture`를 사용법 오류 `capture needs a diagnostic build of sok`로 거부하며 진단 method를 담지 않는다. | all |
 | `cli.status.watch-prints-value-and-changes` | `status --watch`는 현재 값과 그 뒤 같은 status의 각 변경을 compact JSON 한 줄씩 출력하고, 다른 status의 변경은 무시한다. | all |
 | `cli.status.signal-ends-a-watch-that-waits-in-a-write` | `sok`이 받은 SIGINT나 SIGTERM은 아무도 읽지 않는 표준 출력의 write에서 command가 기다리는 동안에도 `sok status --watch`를 끝내고, command는 exit 0으로 끝난다([command](cli.ko.md)). | all |

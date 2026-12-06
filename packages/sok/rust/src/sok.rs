@@ -85,7 +85,8 @@ commands:
                             prints one page of the events of the event files that pass the filter
   debug replay SESSION [--until SEQUENCE]
                             replays the session with the replay executable of its sidecar and compares every stored screen hash
-  capture [window]          (diagnostic builds) writes a still image of the window without focusing it
+  capture [window] [--covered]
+                            (diagnostic builds) writes a still image of the window without focusing it; --covered first makes its image regions draw while it is covered and waits until each visible region presented a frame
   context                   prints the configuration directory, the surface of this process and its window
   open URL                  opens the http or https address URL in a web plugin of the window of this process, as a modal or a tab that BROWSER_TARGET chooses
   skill print|install       writes the agent skill to standard output or into the skill folder of each agent folder
@@ -138,7 +139,7 @@ macro_rules! usage {
     ($($arg:tt)*) => { Error::Usage(format!($($arg)*)) };
 }
 
-const BOOLEANS: &[&str] = &["watch", "activate", "help", "full"];
+const BOOLEANS: &[&str] = &["watch", "activate", "help", "full", "covered"];
 const OPTIONS: &[&str] = &[
     "wait",
     "bundle",
@@ -330,6 +331,9 @@ pub(crate) enum Mode {
     Once,
     Watch,
     Gesture(Vec<Map<String, Value>>),
+    /// `capture --covered` of the window (diagnostics.rs), which runs its own requests on the connection.
+    #[cfg(feature = "diagnostics")]
+    Covered(String),
 }
 
 pub(crate) struct Request {
@@ -367,7 +371,16 @@ fn plan(
         }),
         // Only the diagnostic build has the capture request (diagnostics.rs). The sok of a regular build has no diagnostic methods.
         #[cfg(feature = "diagnostics")]
-        "capture" => Ok(diagnostics::capture(window()?)),
+        "capture" => Ok(if a.flag("covered") {
+            Request {
+                method: "diagnostics.capture.still",
+                params: None,
+                mode: Mode::Covered(window()?),
+                field: None,
+            }
+        } else {
+            diagnostics::capture(window()?)
+        }),
         #[cfg(not(feature = "diagnostics"))]
         "capture" => Err(Error::Usage(
             "capture needs a diagnostic build of sok".into(),
@@ -1063,6 +1076,14 @@ fn execute(
     };
     connect(&mut client)?;
     let mut client = client.expect("connected above");
+    #[cfg(feature = "diagnostics")]
+    if let Mode::Covered(window) = &request.mode {
+        let config_dir = config_dir_of(&a.values, options)?;
+        let outcome = diagnostics::capture_covered(&mut client, window, config_dir, stdout);
+        let closed = client.close();
+        outcome?;
+        return closed.map_err(Error::Failed);
+    }
     let outcome = send(&mut client, request, stdout);
     // When the command succeeded, the code also reports the result of closing the connection. When it failed, that failure is the result.
     let closed = client.close();
@@ -1103,6 +1124,12 @@ fn send(client: &mut Client, request: Request, stdout: &mut dyn Write) -> Result
         Mode::Once => {}
         Mode::Watch => {
             return watch(client, request.params.expect("status has params"), stdout);
+        }
+        #[cfg(feature = "diagnostics")]
+        Mode::Covered(_) => {
+            return Err(Error::Failed(
+                "capture --covered runs its own requests".into(),
+            ));
         }
         Mode::Gesture(steps) => {
             // The steps share the connection, so a step that fails leaves its press to the close of the connection, which
