@@ -509,30 +509,52 @@ impl Model {
         Ok(())
     }
 
-    /// confirm_set runs `core.settings-tab.confirm {kind: "set", id, answer}` and returns the set that the removal deletes: ask shows
-    /// the confirmation under the row of a set of the list that the settings tab shows, no ends it, and yes ends it and returns its
-    /// set. An answer to a confirmation that is not open fails, and so does the kind plugin, which the gpuikit workbench does not ask
-    /// yet ([set editor](../../../docs/spec/settings.md#set-editor)).
-    pub fn confirm_set(&mut self, params: &Value) -> Result<Option<String>, String> {
+    /// confirm_removal runs `core.settings-tab.confirm {kind, id, answer}` and returns the removal that a yes answer confirms: ask
+    /// shows the confirmation of the removal of a set of the list that the settings tab shows, or of an installed plugin, no ends it,
+    /// and yes ends it and returns it. The settings tab holds one confirmation, so an ask replaces the open one. An answer to a
+    /// confirmation that is not open fails ([set editor](../../../docs/spec/settings.md#set-editor),
+    /// [plugin page](../../../docs/spec/settings.md#plugin-page)).
+    pub fn confirm_removal(&mut self, params: &Value) -> Result<Option<Confirm>, String> {
         const COMMAND: &str = "core.settings-tab.confirm";
-        if params["kind"] != "set" {
-            return Err(format!(
-                "{COMMAND}: the gpuikit workbench asks no confirmation of kind {}",
-                params["kind"]
-            ));
-        }
         let id = params["id"]
             .as_str()
             .ok_or_else(|| format!("{COMMAND}: the parameter id is no text"))?;
+        let removal = match params["kind"].as_str() {
+            Some("set") => Confirm::Set(id.to_string()),
+            Some("plugin") => Confirm::Plugin(id.to_string()),
+            _ => {
+                return Err(format!(
+                    "{COMMAND}: the kind {} is not set or plugin",
+                    params["kind"]
+                ));
+            }
+        };
         let answer = params["answer"].as_str();
         if answer == Some("ask") {
-            self.shown_set(id)
-                .ok_or_else(|| format!("{COMMAND}: no set {id}"))?;
-            self.settings.confirm = Some(Confirm::Set(id.to_string()));
+            match &removal {
+                Confirm::Set(_) => {
+                    self.shown_set(id)
+                        .ok_or_else(|| format!("{COMMAND}: no set {id}"))?;
+                }
+                Confirm::Plugin(_) => {
+                    if !self
+                        .installed_plugins()
+                        .iter()
+                        .any(|installed| installed.id == id)
+                    {
+                        return Err(format!("{COMMAND}: no installed plugin {id}"));
+                    }
+                }
+            }
+            self.settings.confirm = Some(removal);
             return Ok(None);
         }
-        if self.settings.confirm != Some(Confirm::Set(id.to_string())) {
-            return Err(format!("{COMMAND}: set {id} has no open confirmation"));
+        if self.settings.confirm.as_ref() != Some(&removal) {
+            let kind = match removal {
+                Confirm::Set(_) => "set",
+                Confirm::Plugin(_) => "plugin",
+            };
+            return Err(format!("{COMMAND}: {kind} {id} has no open confirmation"));
         }
         match answer {
             Some("no") => {
@@ -541,7 +563,7 @@ impl Model {
             }
             Some("yes") => {
                 self.settings.confirm = None;
-                Ok(Some(id.to_string()))
+                Ok(Some(removal))
             }
             _ => Err(format!(
                 "{COMMAND}: the answer {} is not ask, no or yes",

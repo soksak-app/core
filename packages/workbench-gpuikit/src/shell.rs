@@ -5063,9 +5063,10 @@ impl Shell {
             | ShellCommand::SetsUpdate
             | ShellCommand::SetsRow
             | ShellCommand::SetsDelete => self.store_sets(command, command, params, cx),
-            // A yes answer to the confirmation of a removal of a set deletes the set in the scope that the settings tab shows.
-            ShellCommand::SettingsTabConfirm => match self.model.confirm_set(params)? {
-                Some(id) => {
+            // A yes answer to the confirmation of a removal deletes the set in the scope that the settings tab shows, or removes the
+            // plugin with core.plugins.remove and returns to Installed ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+            ShellCommand::SettingsTabConfirm => match self.model.confirm_removal(params)? {
+                Some(Confirm::Set(id)) => {
                     let scope = self.model.settings_scope();
                     self.store_sets(
                         command,
@@ -5073,6 +5074,12 @@ impl Shell {
                         &json!({"id": id, "scope": scope}),
                         cx,
                     )
+                }
+                Some(Confirm::Plugin(plugin)) => {
+                    self.run_plugin("core.plugins.remove", &json!({"plugin": plugin}), cx)?;
+                    self.model
+                        .run(ModelCommand::SettingsTabPlugin, &json!({"plugin": null}))
+                        .map(drop)
                 }
                 None => Ok(()),
             },

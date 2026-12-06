@@ -1,6 +1,6 @@
 //! The plugin commands of a window ([plugin commands](../../../docs/spec/settings.md#plugin-commands)): the operations of
 //! `pluginsRun` with their record in `core.plugins`, `core.plugins.update-all`, `core.plugins.replace`, `core.plugins.registry`,
-//! `core.plugins.browse` and `core.plugins.show-updates`.
+//! `core.plugins.browse`, `core.plugins.show-updates` and the confirmation of the removal of a plugin.
 
 #[path = "support/roles.rs"]
 mod roles;
@@ -17,7 +17,7 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
     registry::Changed,
-    shell::{Model, Shell},
+    shell::{Confirm, Model, Shell},
 };
 
 /// Host is the host of a test window: its calls in order with their arguments, the errors with which it refuses a call by the name
@@ -64,13 +64,13 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         return Err(error.clone());
     }
     match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "pluginsState" => Ok(state()),
         "sidecarsOutdated" => Ok(json!([])),
         "pluginsRun" => Ok(json!({"plugin": argument["plugin"]})),
         "pluginsUseRegistry" => Ok(json!({"index": argument["index"]})),
-        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         _ => Ok(Value::Null),
     }
 }
@@ -378,4 +378,94 @@ fn browse_and_show_updates_open_the_installed_page() {
     );
     assert!(run(&shell, cx, "core.plugins.show-updates", json!({})).is_empty());
     assert_eq!(tab(cx).filter, "updates");
+}
+
+/// The removal of a plugin is confirmed on its page: ask opens the confirmation of an installed plugin only, no closes it, and yes
+/// closes it, runs `core.plugins.remove` and returns to Installed; an answer without an open confirmation fails.
+#[test]
+fn a_confirmed_removal_removes_the_plugin_and_returns_to_installed() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    let (shell, cx) = open(&mut app, host.clone());
+    run(&shell, cx, "core.settings.open", json!({}));
+    assert!(
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.plugin",
+            json!({"plugin": "alpha"})
+        )
+        .is_empty()
+    );
+    made(&host, "pluginsRun");
+    let confirm = |id: &str, answer: &str| json!({"kind": "plugin", "id": id, "answer": answer});
+    let tab =
+        |cx: &mut VisualTestContext| cx.update(|_, cx| shell.read(cx).model().settings.clone());
+    let failed = |errors: Vec<String>, text: &str| errors.iter().any(|error| error.ends_with(text));
+    assert!(failed(
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.confirm",
+            confirm("alpha", "yes")
+        ),
+        "core.settings-tab.confirm: plugin alpha has no open confirmation"
+    ));
+    assert!(failed(
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.confirm",
+            confirm("zeta", "ask")
+        ),
+        "core.settings-tab.confirm: no installed plugin zeta"
+    ));
+    assert!(
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.confirm",
+            confirm("alpha", "ask")
+        )
+        .is_empty()
+    );
+    assert_eq!(tab(cx).confirm, Some(Confirm::Plugin("alpha".to_string())));
+    assert!(
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.confirm",
+            confirm("alpha", "no")
+        )
+        .is_empty()
+    );
+    assert_eq!(tab(cx).confirm, None);
+    assert_eq!(made(&host, "pluginsRun"), Vec::<Value>::new());
+    assert!(
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.confirm",
+            confirm("alpha", "ask")
+        )
+        .is_empty()
+    );
+    assert!(
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.confirm",
+            confirm("alpha", "yes")
+        )
+        .is_empty()
+    );
+    assert_eq!(
+        made(&host, "pluginsRun"),
+        vec![json!({"action": "remove", "plugin": "alpha"})]
+    );
+    let shown = tab(cx);
+    assert_eq!(
+        (shown.confirm, shown.page.as_str(), shown.plugin),
+        (None, "installed", None)
+    );
 }

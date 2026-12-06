@@ -219,7 +219,7 @@ fn the_usage_names_the_links_and_the_cards() {
 }
 
 /// edit opens the editor of a shown set and null closes it; a confirmation is asked, declined and accepted only for a shown set, and
-/// the kind plugin is refused.
+/// a kind other than set or plugin is refused.
 #[test]
 fn the_editor_and_the_confirmation_follow_their_commands() {
     let mut model = model();
@@ -240,25 +240,24 @@ fn the_editor_and_the_confirmation_follow_their_commands() {
     assert_eq!(model.settings.editing, None);
     let confirm = |answer: &str| json!({"kind": "set", "id": "set-1", "answer": answer});
     assert_eq!(
-        model.confirm_set(&confirm("yes")),
+        model.confirm_removal(&confirm("yes")),
         Err("core.settings-tab.confirm: set set-1 has no open confirmation".to_string())
     );
-    assert_eq!(model.confirm_set(&confirm("ask")), Ok(None));
+    assert_eq!(model.confirm_removal(&confirm("ask")), Ok(None));
     assert_eq!(
         model.settings.confirm,
         Some(Confirm::Set("set-1".to_string()))
     );
-    assert_eq!(model.confirm_set(&confirm("no")), Ok(None));
+    assert_eq!(model.confirm_removal(&confirm("no")), Ok(None));
     assert_eq!(model.settings.confirm, None);
-    assert_eq!(model.confirm_set(&confirm("ask")), Ok(None));
+    assert_eq!(model.confirm_removal(&confirm("ask")), Ok(None));
     assert_eq!(
-        model.confirm_set(&confirm("yes")),
-        Ok(Some("set-1".to_string()))
+        model.confirm_removal(&confirm("yes")),
+        Ok(Some(Confirm::Set("set-1".to_string())))
     );
-    assert!(
-        model
-            .confirm_set(&json!({"kind": "plugin", "id": "acme", "answer": "ask"}))
-            .is_err()
+    assert_eq!(
+        model.confirm_removal(&json!({"kind": "card", "id": "set-1", "answer": "ask"})),
+        Err("core.settings-tab.confirm: the kind \"card\" is not set or plugin".to_string())
     );
 }
 
