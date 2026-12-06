@@ -139,6 +139,21 @@ fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
         cx.update(|window, cx| press(window, cx));
     }
     assert_eq!(*log.borrow(), ["read", "entry"]);
+    let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
+    assert_eq!(
+        facts("core.notices.read-all"),
+        (Some(String::new()), Some(false))
+    );
+    assert_eq!(
+        facts("core.notices.clear"),
+        (Some(String::new()), Some(true)),
+        "a disabled head button does not act"
+    );
+    assert_eq!(facts("core.notices.entry").1, Some(false));
+    assert_eq!(
+        facts("core.card.notice").0.as_deref(),
+        Some("The disk is almost full.")
+    );
 }
 
 /// A notice icon is the declared icon of `workbench.json` on the box 24 with the stroke width icon-stroke, as the page workbench draws

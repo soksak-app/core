@@ -234,7 +234,10 @@ pub fn notice_head_button(
             declared.length("notice-glyph"),
             look.palette.muted,
         ));
-    let bound = Bound::new(binder.clone(), head.name, button).role("button");
+    let bound = Bound::new(binder.clone(), head.name, button)
+        .role("button")
+        .text("")
+        .disabled(head.disabled);
     match press {
         Some(press) => bound.on_press(press),
         None => bound,
@@ -305,6 +308,7 @@ pub fn notice_entry(
     .child(content);
     Bound::new(binder.clone(), "core.notices.entry", entry)
         .role("button")
+        .disabled(false)
         .on_press(press)
 }
 
@@ -346,6 +350,7 @@ pub fn notice_card_line(
     let declared = declarations();
     let gap = declared.length("notice-line-gap");
     let share = declared.share("notice-tone-mix");
+    let title: SharedString = title.into();
     let line = div()
         .w_full()
         .h(declared.length("notice-line-h"))
@@ -364,7 +369,9 @@ pub fn notice_card_line(
                 .truncate()
                 .text_size(look.text("text-caption-at-base"))
                 .text_color(look.palette.fg)
-                .child(title.into()),
+                .child(title.clone()),
         );
-    Bound::new(binder.clone(), "core.card.notice", line).role("status")
+    Bound::new(binder.clone(), "core.card.notice", line)
+        .role("status")
+        .text(title)
 }

@@ -135,6 +135,12 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
         cx.update(|window, cx| press(window, cx));
     }
     assert_eq!(*log.borrow(), ["close", "more"]);
+    let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
+    assert_eq!(
+        facts("core.notices.close"),
+        (Some(String::new()), Some(false))
+    );
+    assert_eq!(facts("core.toasts.more"), (Some("+2".into()), Some(false)));
 }
 
 /// The stack stands at the bottom of its popup, as the toasts of the design rise from the bottom of the window: the box of the last

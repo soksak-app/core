@@ -114,6 +114,8 @@ pub fn toast_close(
             )),
     )
     .role("button")
+    .text("")
+    .disabled(false)
     .on_press(press)
 }
 
@@ -181,6 +183,7 @@ pub fn toast_more(
 ) -> impl IntoElement {
     let declared = declarations();
     let click = press.clone();
+    let text: SharedString = text.into();
     Bound::new(
         binder.clone(),
         "core.toasts.more",
@@ -194,9 +197,11 @@ pub fn toast_more(
             .whitespace_nowrap()
             .cursor_pointer()
             .on_click(move |_, window, cx| click(window, cx))
-            .child(text.into()),
+            .child(text.clone()),
     )
     .role("button")
+    .text(text)
+    .disabled(false)
     .on_press(press)
 }
 
