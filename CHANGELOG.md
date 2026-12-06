@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit debug timeline follows the event files.
+- F1798-1-16: The gpuikit host keeps its wry main page on macOS only; on Linux each GPUI window holds the composition window of the native library.
 - F1798-1-5: The gpuikit settings tab lists the installed plugins and opens the page of a plugin with its settings.
 - F1798-1-6: The gpuikit workbench answers the calls of its views through `viewReply`, runs core commands and replaces the params of a tab, and refuses the calls it does not implement.
 - F1798-1-5: The gpuikit settings tab chooses the folder of a setting and names the value text of a Select, and the debug view shows the timeline of the log.
