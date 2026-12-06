@@ -29,6 +29,8 @@ getrandom = "0.4"
 # The params of a new tab are checked against the surface.params schema of its plugin with the schema matcher of the sok command
 # (src/plugins.rs), which the host library checks command parameters with.
 soksak-sok = { path = "../sok/rust" }
+# A path that core.layout.open opens is compared in Unicode NFC, the normal form of the path of a tab (src/plugins.rs).
+icu_normalizer = "2"
 # The asset path of the icon of a plugin carries its SVG elements in hexadecimal (src/components.rs).
 hex = "0.4"
 

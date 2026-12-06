@@ -200,7 +200,13 @@ impl Model {
                 );
             }
             "core.card.split" => {
-                return self.split_card(&text("card")?, &text("side")?, &text("plugin")?, plane);
+                return self.split_card(
+                    &text("card")?,
+                    &text("side")?,
+                    &text("plugin")?,
+                    None,
+                    plane,
+                );
             }
             "core.group.create" => return self.create_group(params, plane),
             "core.card.focus" if params["card"].is_null() => return self.focus_card(None),
@@ -1011,7 +1017,7 @@ impl Model {
     }
 
     /// split_card runs `core.card.split {card, side, plugin}` on the shown space of the plane of the size plane: it puts a new content
-    /// card with a new tab of plugin toward side of the card id, or beside the rectangle of the group card id in the level that holds
+    /// card with a new tab of plugin with params toward side of the card id, or beside the rectangle of the group card id in the level that holds
     /// it, focuses the new card and answers `{card, tab}`. A card that is no card of the plane, a fullscreen layout, an unknown plugin,
     /// an unknown side and a split that the layout refuses are refused in the order of the page
     /// ([splitting](../../../docs/spec/groups.md#splitting)).
@@ -1020,6 +1026,7 @@ impl Model {
         id: &str,
         side: &str,
         plugin: &str,
+        params: Option<&Value>,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
         let mut tree = self.plane_tree(plane)?;
@@ -1032,7 +1039,7 @@ impl Model {
             return Err(unknown_side(side));
         }
         let born = tree.split(id, side)?;
-        let tab = self.new_tab(plugin, None)?;
+        let tab = self.new_tab(plugin, params)?;
         let held = tab["id"].clone();
         self.store_layout(&tree, &[])?;
         self.fill_card(&born, tab)?;
@@ -1411,7 +1418,7 @@ fn item_depth(picker: &Picker, item: &LayerItem) -> usize {
 
 /// same_json returns whether two JSON values are equal as `sameJson` of `@soksak/plugin-api` compares them: objects with the same
 /// members in any order, lists with equal items in order, and numbers of the same value.
-fn same_json(a: &Value, b: &Value) -> bool {
+pub(crate) fn same_json(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Array(x), Value::Array(y)) => {
             x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same_json(p, q))

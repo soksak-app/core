@@ -1,6 +1,7 @@
 //! The layout operations of a window on its shown space ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)):
-//! `core.layout.select` makes a tab active and focuses its card, and `core.layout.close` closes a tab as the close control of the tab
-//! does. `current` names the focused card, or the active tab of the focused card, at each application, and a card or a tab outside
+//! `core.layout.open` selects the first equal tab of a plugin in a card or its neighbour, or adds one to the card, or splits the card
+//! with it, `core.layout.select` makes a tab active and focuses its card, and `core.layout.close` closes a tab as the close control of
+//! the tab does. `current` names the focused card, or the active tab of the focused card, at each application, and a card or a tab outside
 //! the shown space fails with the space that holds it. Each operation decides and changes the layout in one update of the window,
 //! so the window applies them one at a time.
 
@@ -8,13 +9,21 @@ use gpui_kit::{Pixels, Size};
 use serde_json::{Value, json};
 
 use crate::{
-    card_commands::{card_data_of, card_node_mut},
-    layout::{card_data, groups::GroupTree, tree::is_place},
+    card_commands::{card_data_of, card_node_mut, same_json},
+    layout::{card_data, cuts::unknown_side, groups::GroupTree, tree::is_place},
+    plugins::{choose_opener, open_path},
     shell::Model,
 };
 
 /// LAYOUT_COMMANDS are the commands that [Model::layout_command] runs.
-pub const LAYOUT_COMMANDS: [&str; 2] = ["core.layout.select", "core.layout.close"];
+pub const LAYOUT_COMMANDS: [&str; 3] = [
+    "core.layout.open",
+    "core.layout.select",
+    "core.layout.close",
+];
+
+/// SIDES are the sides toward which `core.layout.open` splits a card.
+const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
 
 /// CURRENT names the focused card, or the active tab of the focused card, in a layout operation.
 const CURRENT: &str = "current";
@@ -28,24 +37,142 @@ impl Model {
         params: &Value,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
-        let tab = params["tab"]
-            .as_str()
-            .ok_or_else(|| format!("{command}: the parameter tab is no text"))?;
-        let tree = self.plane_tree(plane)?;
+        // The open names a card and the other operations a tab.
+        let tab = || {
+            params["tab"]
+                .as_str()
+                .ok_or_else(|| format!("{command}: the parameter tab is no text"))
+        };
         match command {
+            "core.layout.open" => self.open_layout_tab(params, plane),
             "core.layout.select" => {
-                let (card, tab) = self.layout_tab(&tree, tab)?;
+                let tree = self.plane_tree(plane)?;
+                let (card, tab) = self.layout_tab(&tree, tab()?)?;
                 self.show_layout_tab(&tree, &card, &tab)?;
                 Ok(json!({"card": card, "tab": tab}))
             }
-            // No tab of the window takes the id of a tab that the window closed, so a closed tab is in no layout.
-            "core.layout.close" if self.closed_tabs.contains(tab) => Ok(json!({"closed": true})),
             "core.layout.close" => {
+                let tree = self.plane_tree(plane)?;
+                let tab = tab()?;
+                // No tab of the window takes the id of a tab that the window closed, so a closed tab is in no layout.
+                if self.closed_tabs.contains(tab) {
+                    return Ok(json!({"closed": true}));
+                }
                 let (_, tab) = self.layout_tab(&tree, tab)?;
                 self.close_tab(&tab, plane)
             }
             _ => Err(format!("{command} is no layout operation")),
         }
+    }
+
+    /// open_layout_tab runs `core.layout.open {card, plugin, params, side, neighbour}` or `{card, path, side, neighbour}` on the shown
+    /// space of the plane of the size plane: it selects the first tab of the plugin whose params equal params as JSON values in the
+    /// target card, the card or with side its neighbour toward side, and answers `{card, tab}`; otherwise it adds such a tab to the
+    /// card, or with side to the neighbour when neighbour is true and the card has one, or splits the card toward side with it by the
+    /// rule of sizes. A path stands for the plugin that opens its extension with the params `{path}` in its normal form. A list of
+    /// cards and the presentation `modal` are refused, since the gpuikit workbench draws no modal and runs no list.
+    fn open_layout_tab(
+        &mut self,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let plugin = params.get("plugin").and_then(Value::as_str);
+        let path = params.get("path").and_then(Value::as_str);
+        let side = params.get("side").and_then(Value::as_str);
+        let neighbour = params["neighbour"].as_bool().unwrap_or(false);
+        match () {
+            _ if plugin.is_some() && path.is_some() => {
+                return Err("core.layout.open takes plugin or path, not both".to_string());
+            }
+            _ if plugin.is_none() && path.is_none() => {
+                return Err("core.layout.open needs plugin or path".to_string());
+            }
+            _ if path.is_some() && params.get("params").is_some() => {
+                return Err("core.layout.open takes params only with plugin".to_string());
+            }
+            _ if side.is_some_and(|side| !SIDES.contains(&side)) => {
+                return Err(unknown_side(side.unwrap_or_default()));
+            }
+            _ if neighbour && side.is_none() => return Err("neighbour needs a side".to_string()),
+            _ if params["presentation"] == "modal" => {
+                return Err("core.layout.open: the gpuikit workbench draws no modal, so the presentation modal is refused".to_string());
+            }
+            _ => {}
+        }
+        let card = params["card"].as_str().ok_or_else(|| {
+            format!("core.layout.open: the card {} is no card id; the gpuikit workbench runs no list of cards", params["card"])
+        })?;
+        let tree = self.plane_tree(plane)?;
+        let card = self.layout_card(&tree, card)?;
+        self.changeable(&tree, &card)?;
+        let (plugin, tab_params) = match path {
+            Some(path) => {
+                let file = open_path(path)?;
+                (
+                    choose_opener(&self.plugins, &file)?,
+                    Some(json!({"path": file})),
+                )
+            }
+            None => (
+                plugin.unwrap_or_default().to_string(),
+                params.get("params").cloned(),
+            ),
+        };
+        // default: a tab stored without params has the params null.
+        let wanted = self
+            .surface_plugin(&plugin)?
+            .tab_params(tab_params.as_ref())?
+            .unwrap_or(Value::Null);
+        let beside = side.and_then(|side| {
+            tree.neighbour(&card, side)
+                .filter(|other| !tree.is_group(other))
+        });
+        let targets = match side {
+            Some(_) => beside.iter().cloned().collect(),
+            // A group card selects the first equal tab among the content cards inside it in workbench order
+            // (docs/spec/groups.md#card-commands-on-a-group-card).
+            None if tree.is_group(&card) => tree.content_inside(&card),
+            None => vec![card.clone()],
+        };
+        for target in targets {
+            let found = card_data::tabs_of(&card_data_of(&tree, &target))
+                .into_iter()
+                .find(|tab| {
+                    tab["plugin"] == plugin.as_str()
+                        && same_json(tab.get("params").unwrap_or(&Value::Null), &wanted)
+                });
+            if let Some(tab) = found.and_then(|tab| tab["id"].as_str().map(str::to_string)) {
+                self.show_layout_tab(&tree, &target, &tab)?;
+                return Ok(json!({"card": target, "tab": tab}));
+            }
+        }
+        let wanted = (!wanted.is_null()).then_some(wanted);
+        match (side, beside) {
+            // With neighbour a new tab joins the neighbour toward the side, and the card splits only when it has none.
+            (Some(_), Some(target)) if neighbour => {
+                self.added_tab(&target, &plugin, wanted.as_ref(), plane)
+            }
+            (Some(side), _) => self.split_card(&card, side, &plugin, wanted.as_ref(), plane),
+            (None, _) => self.added_tab(&card, &plugin, wanted.as_ref(), plane),
+        }
+    }
+
+    /// added_tab adds a tab of plugin with params to the card id, as `core.card.add-tab` does, and answers the card that holds it,
+    /// which the add focused, and the tab.
+    fn added_tab(
+        &mut self,
+        id: &str,
+        plugin: &str,
+        params: Option<&Value>,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let added = self.add_tab(id, plugin, params, plane)?;
+        let card = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .map(|space| space["layout"]["focusedId"].clone())
+            .unwrap_or(Value::Null);
+        Ok(json!({"card": card, "tab": added["tab"]}))
     }
 
     /// layout_card resolves the card of a layout operation on tree: `current` is the focused card, and a card that is no card of the

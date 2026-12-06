@@ -23,11 +23,13 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Project, Shell},
 };
 
-/// manifests are the plugins of the window: notes takes the tab params path and line, and plain takes none.
+/// manifests are the plugins of the window: notes takes the tab params path and line and opens the files of the extension md, and
+/// plain takes no params.
 fn manifests() -> Vec<Value> {
     vec![
         json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {
             "params": {"type": "object", "properties": {"path": {"type": "string"}, "line": {"type": "number"}}},
+            "opens": {"extensions": ["md"]},
         }}),
         json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {}}),
     ]
@@ -478,6 +480,598 @@ fn closing_the_focused_card_clears_the_ring_and_closing_another_card_or_tab_keep
         assert_eq!(
             answer(&shell, cx, "core.layout.select", json!({"tab": "current"})),
             refusal
+        );
+    }
+}
+
+/// tab_with returns a stored tab id of plugin with params, which are absent for null.
+fn tab_with(id: &str, plugin: &str, params: Value) -> Value {
+    let mut tab = json!({"id": id, "plugin": plugin, "title": format!("tab {id}")});
+    if !params.is_null() {
+        tab["params"] = params;
+    }
+    tab
+}
+
+/// card_of returns the stored card node id with the stored tabs tabs, the first active.
+fn card_of(id: &str, tabs: Vec<Value>) -> Value {
+    json!({"card": id, "data": {"activeId": tabs[0]["id"], "tabs": tabs}})
+}
+
+/// params_of returns the params of the tab id of the stored card card.
+fn params_of(layout: &Value, card: &str, id: &str) -> Value {
+    fn find<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+        if node["card"] == id {
+            return Some(node);
+        }
+        node["kids"]
+            .as_array()?
+            .iter()
+            .find_map(|kid| find(&kid["node"], id))
+    }
+    find(&layout["state"]["root"], card)
+        .and_then(|node| node["data"]["tabs"].as_array())
+        .and_then(|tabs| tabs.iter().find(|tab| tab["id"] == id))
+        .map(|tab| tab.get("params").cloned().unwrap_or(Value::Null))
+        .unwrap_or_else(|| panic!("card {card} holds no tab {id}"))
+}
+
+/// text returns the text member key of value.
+fn text(value: &Value, key: &str) -> String {
+    value[key]
+        .as_str()
+        .unwrap_or_else(|| panic!("{value} has no text {key}"))
+        .to_string()
+}
+
+// contract: layout.open.adds-a-tab-once
+#[test]
+fn a_layout_open_adds_a_tab_once() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            cut(
+                "x",
+                vec![
+                    kid(0.5, card("main", &["tab-aaaaaa"])),
+                    kid(0.5, card("other", &["tab-bbbbbb"])),
+                ],
+            ),
+            "main",
+            Some("other"),
+        )),
+    );
+    let opened = twice(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "main", "plugin": "notes", "params": {"path": "a.md"}}),
+    );
+    let added = text(&opened, "tab");
+    assert_eq!(opened["card"], "main");
+    let after = layout(&shell, cx);
+    assert_eq!(
+        tabs(&after, "main"),
+        ["tab-aaaaaa".to_string(), format!("{added}*")]
+    );
+    assert_eq!(params_of(&after, "main", &added), json!({"path": "a.md"}));
+    assert_eq!(after["focusedId"], "main");
+    assert_eq!(shape(&after), "row[main 0.5, other 0.5]");
+}
+
+// contract: layout.open.selects-the-first-equal-tab
+#[test]
+fn a_layout_open_selects_the_first_equal_tab() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            card_of(
+                "main",
+                vec![
+                    tab_with("tab-dddddd", "plain", Value::Null),
+                    tab_with("tab-aaaaaa", "notes", Value::Null),
+                    tab_with("tab-bbbbbb", "notes", json!({"line": 1, "path": "a.md"})),
+                    tab_with("tab-cccccc", "notes", json!({"path": "a.md", "line": 1})),
+                ],
+            ),
+            "main",
+            Some("main"),
+        )),
+    );
+    // Another order of the members and another form of the number name the same params.
+    let params: Value = serde_json::from_str(
+        r#"{"card":"main","plugin":"notes","params":{"path":"a.md","line":1.0e0}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        twice(&shell, cx, "core.layout.open", params),
+        json!({"card": "main", "tab": "tab-bbbbbb"})
+    );
+    assert_eq!(
+        tabs(&layout(&shell, cx), "main"),
+        ["tab-dddddd", "tab-aaaaaa", "tab-bbbbbb*", "tab-cccccc"]
+    );
+    // An omitted params equals null.
+    assert_eq!(
+        twice(
+            &shell,
+            cx,
+            "core.layout.open",
+            json!({"card": "main", "plugin": "notes"})
+        ),
+        json!({"card": "main", "tab": "tab-aaaaaa"})
+    );
+    // Params that differ in a value add a tab.
+    let opened = twice(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "main", "plugin": "notes", "params": {"path": "a.md", "line": 2}}),
+    );
+    assert_eq!(
+        tabs(&layout(&shell, cx), "main"),
+        [
+            "tab-dddddd".to_string(),
+            "tab-aaaaaa".into(),
+            "tab-bbbbbb".into(),
+            "tab-cccccc".into(),
+            format!("{}*", text(&opened, "tab"))
+        ]
+    );
+}
+
+// contract: layout.open.splits-once
+#[test]
+fn a_layout_open_with_a_side_splits_the_card_once() {
+    for (side, want) in [
+        ("right", "row[main 0.5, {} 0.5]"),
+        ("left", "row[{} 0.5, main 0.5]"),
+        ("bottom", "column[main 0.5, {} 0.5]"),
+        ("top", "column[{} 0.5, main 0.5]"),
+    ] {
+        let mut app = TestAppContext::single();
+        let (shell, cx) = open(
+            &mut app,
+            model(layout_of(
+                card("main", &["tab-aaaaaa"]),
+                "main",
+                Some("main"),
+            )),
+        );
+        let opened = twice(
+            &shell,
+            cx,
+            "core.layout.open",
+            json!({"card": "main", "side": side, "plugin": "notes", "params": {"path": "s.md"}}),
+        );
+        let born = text(&opened, "card");
+        let after = layout(&shell, cx);
+        assert_eq!(shape(&after), want.replace("{}", &born), "{side}");
+        assert_eq!(
+            tabs(&after, &born),
+            [format!("{}*", text(&opened, "tab"))],
+            "{side}"
+        );
+        assert_eq!(after["focusedId"], born.as_str(), "{side}");
+    }
+    // A card whose parent split has the other direction is wrapped with the new card.
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            cut(
+                "y",
+                vec![
+                    kid(0.5, card("a", &["tab-aaaaaa"])),
+                    kid(0.5, card("b", &["tab-bbbbbb"])),
+                ],
+            ),
+            "a",
+            Some("a"),
+        )),
+    );
+    let opened = twice(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "a", "side": "right", "plugin": "notes"}),
+    );
+    assert_eq!(
+        shape(&layout(&shell, cx)),
+        format!(
+            "column[row[a 0.5, {} 0.5] 0.5, b 0.5]",
+            text(&opened, "card")
+        )
+    );
+    // A split onto the line of another row keeps the rows of the tree.
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            cut(
+                "y",
+                vec![
+                    kid(
+                        0.5,
+                        cut(
+                            "x",
+                            vec![
+                                kid(0.5, card("a", &["tab-aaaaaa"])),
+                                kid(0.5, card("b", &["tab-bbbbbb"])),
+                            ],
+                        ),
+                    ),
+                    kid(0.5, card("c", &["tab-cccccc"])),
+                ],
+            ),
+            "a",
+            Some("a"),
+        )),
+    );
+    let opened = twice(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "c", "side": "right", "plugin": "notes"}),
+    );
+    assert_eq!(
+        shape(&layout(&shell, cx)),
+        format!(
+            "column[row[a 0.5, b 0.5] 0.5, row[c 0.5, {} 0.5] 0.5]",
+            text(&opened, "card")
+        )
+    );
+}
+
+// contract: layout.open.rule-of-sizes
+#[test]
+fn a_layout_open_adds_the_card_by_the_rule_of_sizes() {
+    for (left, right, want) in [
+        (0.5, 0.5, "row[a 0.3333, {} 0.3333, b 0.3333]"),
+        (0.7, 0.3, "row[a 0.35, {} 0.35, b 0.3]"),
+    ] {
+        let mut app = TestAppContext::single();
+        let (shell, cx) = open(
+            &mut app,
+            model(layout_of(
+                cut(
+                    "x",
+                    vec![
+                        kid(left, card("a", &["tab-aaaaaa"])),
+                        kid(right, card("b", &["tab-bbbbbb"])),
+                    ],
+                ),
+                "a",
+                Some("a"),
+            )),
+        );
+        let opened = twice(
+            &shell,
+            cx,
+            "core.layout.open",
+            json!({"card": "a", "side": "right", "plugin": "notes", "params": {"path": "x.md"}}),
+        );
+        assert_eq!(
+            shape(&layout(&shell, cx)),
+            want.replace("{}", &text(&opened, "card")),
+            "{left} {right}"
+        );
+    }
+}
+
+// contract: layout.open.split-beside-another-neighbour
+#[test]
+fn a_layout_open_splits_beside_a_neighbour_without_the_tab() {
+    let pair = || {
+        model(layout_of(
+            cut(
+                "x",
+                vec![
+                    kid(0.5, card("a", &["tab-aaaaaa"])),
+                    kid(
+                        0.5,
+                        card_of(
+                            "b",
+                            vec![tab_with("tab-bbbbbb", "notes", json!({"path": "b.md"}))],
+                        ),
+                    ),
+                ],
+            ),
+            "a",
+            Some("a"),
+        ))
+    };
+    let params = |path: &str| json!({"card": "a", "side": "right", "plugin": "notes", "params": {"path": path}});
+    // The neighbour that holds the tab answers it.
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, pair());
+    assert_eq!(
+        twice(&shell, cx, "core.layout.open", params("b.md")),
+        json!({"card": "b", "tab": "tab-bbbbbb"})
+    );
+    assert_eq!(shape(&layout(&shell, cx)), "row[a 0.5, b 0.5]");
+    // A neighbour without the tab gets a new card between it and the card.
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, pair());
+    let opened = twice(&shell, cx, "core.layout.open", params("x.md"));
+    let after = layout(&shell, cx);
+    assert_eq!(
+        shape(&after),
+        format!("row[a 0.3333, {} 0.3333, b 0.3333]", text(&opened, "card"))
+    );
+    assert_eq!(tabs(&after, "b"), ["tab-bbbbbb*"]);
+    // A card on the side that does not span the two lines of the card is no neighbour.
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            cut(
+                "x",
+                vec![
+                    kid(0.5, card("a", &["tab-aaaaaa"])),
+                    kid(
+                        0.5,
+                        cut(
+                            "y",
+                            vec![
+                                kid(
+                                    0.5,
+                                    card_of(
+                                        "b",
+                                        vec![tab_with(
+                                            "tab-bbbbbb",
+                                            "notes",
+                                            json!({"path": "b.md"}),
+                                        )],
+                                    ),
+                                ),
+                                kid(0.5, card("c", &["tab-cccccc"])),
+                            ],
+                        ),
+                    ),
+                ],
+            ),
+            "a",
+            Some("a"),
+        )),
+    );
+    let opened = twice(&shell, cx, "core.layout.open", params("b.md"));
+    assert_ne!(opened["tab"], "tab-bbbbbb");
+    assert_eq!(
+        shape(&layout(&shell, cx)),
+        format!(
+            "row[a 0.3333, {} 0.3333, column[b 0.5, c 0.5] 0.3333]",
+            text(&opened, "card")
+        )
+    );
+}
+
+// contract: layout.open.concurrent-applications-add-one-tab
+#[test]
+fn two_layout_opens_sent_before_either_answers_add_one_tab() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            card("main", &["tab-aaaaaa"]),
+            "main",
+            Some("main"),
+        )),
+    );
+    let params = json!({"card": "main", "plugin": "notes", "params": {"path": "c.md"}});
+    // Both requests arrive in one update of the window, before either answer is sent.
+    let (first, second) = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            (
+                shell.answer("core.layout.open", &params, cx),
+                shell.answer("core.layout.open", &params, cx),
+            )
+        })
+    });
+    redraw(cx);
+    assert_eq!(first, second);
+    let added = text(&first.expect("the first open"), "tab");
+    assert_eq!(
+        tabs(&layout(&shell, cx), "main"),
+        ["tab-aaaaaa".to_string(), format!("{added}*")]
+    );
+}
+
+// contract: layout.open.refusal-changes-nothing
+#[test]
+fn a_refused_layout_open_changes_nothing() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            cut(
+                "x",
+                vec![
+                    kid(0.44, card("main", &["tab-bbbbbb"])),
+                    kid(0.12, card("thin", &["tab-aaaaaa"])),
+                    kid(0.44, card("rest", &["tab-cccccc"])),
+                ],
+            ),
+            "main",
+            Some("main"),
+        )),
+    );
+    let before = layout(&shell, cx);
+    let refused = |shell: &Entity<Shell>, cx: &mut VisualTestContext, params: Value| {
+        let refusal = answer(shell, cx, "core.layout.open", params.clone())
+            .expect_err(&format!("the open {params} is refused"));
+        assert_eq!(
+            layout(shell, cx),
+            before,
+            "the refused open {params} changed the layout"
+        );
+        refusal
+    };
+    for (params, want) in [
+        (
+            json!({"card": "nowhere", "plugin": "notes"}),
+            "card nowhere is not in the layout of window main",
+        ),
+        (
+            json!({"card": "far", "plugin": "notes"}),
+            "card far is in space s2, which is not active",
+        ),
+        (
+            json!({"card": "main", "plugin": "missing"}),
+            "unknown plugin missing",
+        ),
+        (
+            json!({"card": "main", "plugin": "notes", "params": {"path": 7}}),
+            "params do not match notes surface.params",
+        ),
+        (
+            json!({"card": "main", "plugin": "plain", "params": {"path": "a"}}),
+            "plugin plain declares no tab params",
+        ),
+        (
+            json!({"card": "main", "plugin": "notes", "path": "a.md"}),
+            "core.layout.open takes plugin or path, not both",
+        ),
+        (
+            json!({"card": "main"}),
+            "core.layout.open needs plugin or path",
+        ),
+        (
+            json!({"card": "main", "path": "a.md", "params": {"path": "a.md"}}),
+            "core.layout.open takes params only with plugin",
+        ),
+        (
+            json!({"card": "main", "side": "middle", "plugin": "notes"}),
+            "invalid params for core.layout.open",
+        ),
+        (
+            json!({"card": "main", "neighbour": true, "plugin": "notes"}),
+            "neighbour needs a side",
+        ),
+    ] {
+        assert_eq!(refused(&shell, cx, params), want);
+    }
+    // The neighbour rest holds no tab with these params, so the open splits thin, whose half is below the minimum.
+    let refusal = refused(
+        &shell,
+        cx,
+        json!({"card": "thin", "side": "right", "plugin": "notes", "params": {"path": "x.md"}}),
+    );
+    assert!(
+        refusal.starts_with("card thin cannot split toward right: ")
+            && refusal.contains("below its minimum"),
+        "the split of thin is refused with {refusal}"
+    );
+    // A card of a fullscreen arrangement does not change.
+    answer(&shell, cx, "core.card.fullscreen", json!({"card": "main"}))
+        .expect("the fullscreen of main");
+    assert_eq!(
+        refused(
+            &shell,
+            cx,
+            json!({"card": "main", "plugin": "notes", "params": {"path": "f.md"}})
+        ),
+        "card main: the layout does not change while card main is fullscreen; restore the arrangement first"
+    );
+}
+
+// contract: layout.current.resolves-at-each-application
+#[test]
+fn current_resolves_at_each_application() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            card("main", &["tab-aaaaaa"]),
+            "main",
+            Some("main"),
+        )),
+    );
+    let params = json!({"card": "current", "side": "right", "plugin": "notes"});
+    let first = answer(&shell, cx, "core.layout.open", params.clone()).expect("the first open");
+    let second = answer(&shell, cx, "core.layout.open", params).expect("the second open");
+    assert_ne!(first["card"], second["card"]);
+    assert_eq!(
+        shape(&layout(&shell, cx)),
+        format!(
+            "row[main 0.3333, {} 0.3333, {} 0.3333]",
+            text(&first, "card"),
+            text(&second, "card")
+        )
+    );
+    assert_eq!(
+        twice(&shell, cx, "core.layout.select", json!({"tab": "current"})),
+        second
+    );
+}
+
+// contract: layout.open.path-chooses-the-plugin
+#[test]
+fn a_layout_open_of_a_path_chooses_the_plugin_that_opens_its_extension() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            card_of("main", vec![tab_with("tab-aaaaaa", "plain", Value::Null)]),
+            "main",
+            Some("main"),
+        )),
+    );
+    let first = twice(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "main", "path": "docs/caf\u{e9}.md"}),
+    );
+    let added = text(&first, "tab");
+    let after = layout(&shell, cx);
+    assert_eq!(first["card"], "main");
+    assert_eq!(
+        params_of(&after, "main", &added),
+        json!({"path": "docs/caf\u{e9}.md"})
+    );
+    // A path in another form names the same file: a ./ before it, a . segment, an empty segment, and the decomposed letter.
+    for path in [
+        "./docs/caf\u{e9}.md",
+        "docs/./caf\u{e9}.md",
+        "docs//caf\u{e9}.md",
+        "docs/cafe\u{301}.md",
+    ] {
+        assert_eq!(
+            twice(
+                &shell,
+                cx,
+                "core.layout.open",
+                json!({"card": "main", "path": path})
+            ),
+            first,
+            "{path}"
+        );
+        assert_eq!(layout(&shell, cx), after, "{path}");
+    }
+    for (path, refusal) in [
+        ("x.zzz", "no plugin opens x.zzz"),
+        (
+            "../x.md",
+            "path must be relative to the project root: ../x.md",
+        ),
+        ("/x.md", "path must be relative to the project root: /x.md"),
+    ] {
+        assert_eq!(
+            answer(
+                &shell,
+                cx,
+                "core.layout.open",
+                json!({"card": "main", "path": path})
+            ),
+            Err(refusal.to_string())
+        );
+        assert_eq!(
+            layout(&shell, cx),
+            after,
+            "the refused open of {path} changed the layout"
         );
     }
 }

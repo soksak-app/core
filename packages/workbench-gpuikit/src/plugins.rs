@@ -34,6 +34,8 @@ pub struct LoadedPlugin {
     pub activities: Vec<String>,
     /// params is the `surface.params` schema of the tabs of the plugin, or None when the plugin declares none.
     pub params: Option<Map<String, Value>>,
+    /// opens holds the file name extensions of `surface.opens`, empty when the plugin declares none.
+    pub opens: Vec<String>,
     pub sections: Vec<String>,
     pub categories: Vec<String>,
     pub overlays: Vec<TabOverlay>,
@@ -83,6 +85,24 @@ impl LoadedPlugin {
                     "plugin {id}: surface.params is {params}, not an object"
                 ));
             }
+        };
+        let opens = match manifest["surface"].get("opens") {
+            // default: surface.opens is an optional member of plugin.json; a plugin without it opens no file.
+            None => Vec::new(),
+            Some(opens) => opens["extensions"]
+                .as_array()
+                .ok_or_else(|| {
+                    format!("plugin {id}: surface.opens is {opens}, not {{extensions}}")
+                })?
+                .iter()
+                .map(|extension| {
+                    extension.as_str().map(str::to_string).ok_or_else(|| {
+                        format!(
+                            "plugin {id}: the extension {extension} of surface.opens is not a text"
+                        )
+                    })
+                })
+                .collect::<Result<_, _>>()?,
         };
         let sections = match manifest.get("sections") {
             // default: sections is an optional member of plugin.json; a plugin without it has no sections.
@@ -138,6 +158,7 @@ impl LoadedPlugin {
             program,
             activities,
             params,
+            opens,
             sections,
             categories,
             overlays,
@@ -252,4 +273,49 @@ fn activity_statuses(id: &str, manifest: &Value) -> Result<Vec<String>, String> 
         }
     }
     Ok(names)
+}
+
+/// open_path returns file in the normal form of the path of a tab: without `.` segments, empty segments or a final `/`, and in Unicode
+/// NFC, so `./a.md` and `a.md` name one file ([plugin.json](../../../docs/spec/plugins.md#pluginjson)). An absolute path, a path with a
+/// `..` segment and a path that names no file below the root are refused.
+pub fn open_path(file: &str) -> Result<String, String> {
+    let refused = || format!("path must be relative to the project root: {file}");
+    if file.starts_with('/') || file.split('/').any(|part| part == "..") {
+        return Err(refused());
+    }
+    let parts: Vec<&str> = file
+        .split('/')
+        .filter(|part| !part.is_empty() && *part != ".")
+        .collect();
+    if parts.is_empty() {
+        return Err(refused());
+    }
+    Ok(icu_normalizer::ComposingNormalizerBorrowed::new_nfc()
+        .normalize(&parts.join("/"))
+        .into_owned())
+}
+
+/// choose_opener returns the id of the one plugin of plugins whose `surface.opens` declares the extension of file, in lowercase
+/// letters, and fails with `no plugin opens <file>` when none or the file has no extension, and with `<file> is opened by <a> and
+/// <b>` when several declare it ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+pub fn choose_opener(plugins: &[LoadedPlugin], file: &str) -> Result<String, String> {
+    let name = file.rsplit('/').next().unwrap_or(file);
+    let extension = name
+        .rfind('.')
+        .filter(|dot| *dot > 0)
+        .map(|dot| name[dot + 1..].to_lowercase());
+    let openers: Vec<&str> = plugins
+        .iter()
+        .filter(|plugin| {
+            extension
+                .as_ref()
+                .is_some_and(|extension| plugin.opens.contains(extension))
+        })
+        .map(|plugin| plugin.id.as_str())
+        .collect();
+    match openers[..] {
+        [] => Err(format!("no plugin opens {file}")),
+        [opener] => Ok(opener.to_string()),
+        _ => Err(format!("{file} is opened by {}", openers.join(" and "))),
+    }
 }
