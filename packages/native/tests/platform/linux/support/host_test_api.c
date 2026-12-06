@@ -7,6 +7,7 @@
 #include "document_view.h"
 #include "image_region_linux.h"
 #include "main_thread_linux.h"
+#include "stall_sample.h"
 #include "view_presentation_fault.h"
 #include "window_keyboard.h"
 
@@ -18,6 +19,8 @@
 #include <glib-unix.h>
 #include <gtk/gtk.h>
 #include <math.h>
+#include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -721,3 +724,143 @@ const char *sp_host_test_object_watch(void *object, void **slot) {
     g_object_add_weak_pointer(object, slot);
     return NULL;
 }
+
+// The sampler of the stack pointer of the main thread (host_test_api.h).
+#define SAMPLER_PHASES SP_HOST_TEST_SAMPLER_PHASES
+
+static pid_t samplerMain;
+static uintptr_t samplerLow, samplerHigh;
+static int samplerSyscallFile = -1;
+static pthread_t samplerThread;
+static atomic_bool samplerRunning;
+static _Atomic int samplerPhase = -1;
+static _Atomic uint64_t samplerSamples[SAMPLER_PHASES];
+static _Atomic uint64_t samplerWaiting[SAMPLER_PHASES];
+static _Atomic uint64_t samplerOutside[SAMPLER_PHASES];
+static _Atomic uintptr_t samplerFirstOutside[SAMPLER_PHASES];
+static _Atomic uint64_t samplerFailures;
+static _Atomic int samplerLastFailure;
+// The count of samples that sp_host_test_sampler_await_samples waits for in each phase, 0 for none, and the condition that the
+// sample which reaches it signals.
+static _Atomic uint64_t samplerAwaited[SAMPLER_PHASES];
+static GMutex samplerLock;
+static GCond samplerSampled;
+
+// Reads the stack pointer of the main thread. The kernel writes the user registers of a thread that waits in it into the file
+// syscall of the thread: the system call number, its six arguments, the stack pointer and the program counter, or -1, the stack
+// pointer and the program counter for a thread that waits outside a system call, and "running" for a thread that runs
+// (proc_pid_syscall of fs/proc/base.c). A thread that runs answers the sample signal. Returns 0 or the negative error number.
+static int samplerRead(uintptr_t *sp, bool *waiting) {
+    char text[256];
+    ssize_t length = pread(samplerSyscallFile, text, sizeof text - 1, 0);
+    if (length < 0) return -errno;
+    text[length] = '\0';
+    if (strncmp(text, "running", 7) == 0) {
+        *waiting = false;
+        return sp_stall_sample_stack_pointer_for_test(samplerMain, (uintptr_t *)sp);
+    }
+    // The stack pointer is the second of the last two fields.
+    char *fields[9];
+    int count = 0;
+    char *rest = text, *field;
+    while (count < 9 && (field = strtok_r(rest, " \n", &rest)) != NULL) fields[count++] = field;
+    if (count != 3 && count != 9) return -EPROTO;
+    char *end;
+    errno = 0;
+    unsigned long long value = strtoull(fields[count - 2], &end, 16);
+    if (errno != 0 || *end != '\0') return -EPROTO;
+    *sp = (uintptr_t)value;
+    *waiting = true;
+    return 0;
+}
+
+// The loop paces its reads by the clock, every 20 microseconds as the sampler of macOS, because the main thread reports no event
+// when it changes stacks.
+static void *samplerLoop(void *unused) {
+    (void)unused;
+    while (atomic_load(&samplerRunning)) {
+        int phase = atomic_load(&samplerPhase);
+        if (phase >= 0 && phase < SAMPLER_PHASES) {
+            uintptr_t sp = 0;
+            bool waiting = false;
+            int failure = samplerRead(&sp, &waiting);
+            if (failure != 0) {
+                atomic_fetch_add(&samplerFailures, 1);
+                atomic_store(&samplerLastFailure, failure);
+            } else {
+                if (waiting) atomic_fetch_add(&samplerWaiting[phase], 1);
+                if (sp < samplerLow || sp >= samplerHigh) {
+                    if (atomic_fetch_add(&samplerOutside[phase], 1) == 0) atomic_store(&samplerFirstOutside[phase], sp);
+                }
+                uint64_t taken = atomic_fetch_add(&samplerSamples[phase], 1) + 1;
+                if (taken == atomic_load(&samplerAwaited[phase])) {
+                    g_mutex_lock(&samplerLock);
+                    g_cond_broadcast(&samplerSampled);
+                    g_mutex_unlock(&samplerLock);
+                }
+            }
+        }
+        usleep(20);
+    }
+    return NULL;
+}
+
+int sp_host_test_sampler_capture_main(void) {
+    if (!onMainThread()) return 0;
+    pthread_attr_t attributes;
+    if (pthread_getattr_np(pthread_self(), &attributes) != 0) return 0;
+    void *address = NULL;
+    size_t size = 0;
+    int read = pthread_attr_getstack(&attributes, &address, &size);
+    pthread_attr_destroy(&attributes);
+    if (read != 0) return 0;
+    samplerLow = (uintptr_t)address;
+    samplerHigh = (uintptr_t)address + size;
+    samplerMain = gettid();
+    return 1;
+}
+
+int sp_host_test_sampler_start(void) {
+    if (samplerMain == 0) return -1;
+    char path[64];
+    snprintf(path, sizeof path, "/proc/self/task/%d/syscall", (int)samplerMain);
+    samplerSyscallFile = open(path, O_RDONLY | O_CLOEXEC);
+    if (samplerSyscallFile < 0) return errno;
+    atomic_store(&samplerRunning, true);
+    int result = pthread_create(&samplerThread, NULL, samplerLoop, NULL);
+    if (result != 0) {
+        atomic_store(&samplerRunning, false);
+        close(samplerSyscallFile);
+        samplerSyscallFile = -1;
+    }
+    return result;
+}
+
+int sp_host_test_sampler_stop(void) {
+    atomic_store(&samplerPhase, -1);
+    atomic_store(&samplerRunning, false);
+    int result = pthread_join(samplerThread, NULL);
+    close(samplerSyscallFile);
+    samplerSyscallFile = -1;
+    return result;
+}
+
+void sp_host_test_sampler_set_phase(int phase) { atomic_store(&samplerPhase, phase); }
+uint64_t sp_host_test_sampler_phase_samples(int phase) { return atomic_load(&samplerSamples[phase]); }
+
+void sp_host_test_sampler_await_samples(int phase, uint64_t count) {
+    g_mutex_lock(&samplerLock);
+    atomic_store(&samplerAwaited[phase], count);
+    // A sample that reached the count before the store above is seen here; one after it signals under the lock.
+    while (atomic_load(&samplerSamples[phase]) < count) g_cond_wait(&samplerSampled, &samplerLock);
+    atomic_store(&samplerAwaited[phase], 0);
+    g_mutex_unlock(&samplerLock);
+}
+
+uint64_t sp_host_test_sampler_phase_waiting(int phase) { return atomic_load(&samplerWaiting[phase]); }
+uint64_t sp_host_test_sampler_phase_outside(int phase) { return atomic_load(&samplerOutside[phase]); }
+uintptr_t sp_host_test_sampler_phase_first_outside(int phase) { return atomic_load(&samplerFirstOutside[phase]); }
+uint64_t sp_host_test_sampler_failure_count(void) { return atomic_load(&samplerFailures); }
+int sp_host_test_sampler_failure_last(void) { return atomic_load(&samplerLastFailure); }
+uintptr_t sp_host_test_sampler_stack_low(void) { return samplerLow; }
+uintptr_t sp_host_test_sampler_stack_high(void) { return samplerHigh; }

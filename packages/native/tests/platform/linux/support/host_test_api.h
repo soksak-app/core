@@ -124,3 +124,37 @@ const char *sp_host_test_composition_menu_item_activate(void *window);
 const char *sp_host_test_window_accelerator(void *window, const char *accelerator, bool *pressed);
 // Sets *slot to object and to NULL when GLib finalizes object (g_object_add_weak_pointer); slot lives as long as object.
 const char *sp_host_test_object_watch(void *object, void **slot);
+
+// The sampler of the stack pointer of the main thread, which the tests of the Go framework adapters run while the host runs its
+// main-thread steps (docs/spec/hosts.md#main-thread-of-the-wails-host), with the functions of the same names of the macOS
+// host_test_api.h. The sampler thread reads the stack pointer of the main thread in a loop while a phase is set and counts, for
+// each phase, the samples and the samples whose stack pointer lies outside the stack of the main thread, with the first of those.
+// A thread that waits in the kernel has its user stack pointer in /proc/self/task/<tid>/syscall, which the kernel writes only
+// while the thread does not run; a thread that runs answers the sample signal of the library (sp_stall_sample_stack_pointer_for_test
+// of stall_sample.h), whose handler stores the interrupted registers. The signal interrupts a wait of the thread in the kernel, such
+// as the poll of the default main context, which then returns EINTR and wakes the main loop, so a waiting thread is read without it.
+//
+// sp_host_test_sampler_capture_main records the calling thread and the bounds of its stack and returns 1 on the main thread and 0
+// on any other. sp_host_test_sampler_start starts the sampler thread and returns 0, -1 before a capture, or the error number of
+// pthread_create; each start requires one stop, which joins the thread and returns the error number of pthread_join. Phase -1 pauses
+// the sampling, and a phase is below SP_HOST_TEST_SAMPLER_PHASES. A read that fails counts as a failure with its negative error
+// number as the last failure: a sample signal that the thread did not answer in time is -ETIMEDOUT, and a read while a sample of
+// the threads runs (sp_stall_sample) is -EBUSY.
+enum {
+    SP_HOST_TEST_SAMPLER_PHASES = 8,
+};
+int sp_host_test_sampler_capture_main(void);
+int sp_host_test_sampler_start(void);
+int sp_host_test_sampler_stop(void);
+void sp_host_test_sampler_set_phase(int phase);
+uint64_t sp_host_test_sampler_phase_samples(int phase);
+// Blocks until the running sampler took count samples of phase; the sample that reaches the count wakes it.
+void sp_host_test_sampler_await_samples(int phase, uint64_t count);
+// The samples of phase that the sampler read from /proc while the thread waited in the kernel, without a signal.
+uint64_t sp_host_test_sampler_phase_waiting(int phase);
+uint64_t sp_host_test_sampler_phase_outside(int phase);
+uintptr_t sp_host_test_sampler_phase_first_outside(int phase);
+uint64_t sp_host_test_sampler_failure_count(void);
+int sp_host_test_sampler_failure_last(void);
+uintptr_t sp_host_test_sampler_stack_low(void);
+uintptr_t sp_host_test_sampler_stack_high(void);
