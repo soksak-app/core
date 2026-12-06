@@ -88,8 +88,17 @@ fn draw(
             let head = debug_head(&style, "debug", div());
             let scroll = ScrollHandle::new();
             let pane = debug_pane(&style, &scroll, false, None::<Div>, div());
-            debug_view(window, cx, binder, &style, "debug", Rc::new(|_, _| {}), head, pane)
-                .into_any_element()
+            debug_view(
+                window,
+                cx,
+                binder,
+                &style,
+                "debug",
+                Rc::new(|_, _| {}),
+                head,
+                pane,
+            )
+            .into_any_element()
         }
     }
 }
@@ -171,7 +180,9 @@ fn reaches_after(
             cx.update(|window, cx| input.update(cx, |input, cx| input.focus(window, cx)));
             // The root of the page takes each key that reaches it, a typed key too, so the field gets its text directly.
             cx.update(|window, cx| {
-                input.update(cx, |input, cx| input.set_value(typed.to_string(), window, cx))
+                input.update(cx, |input, cx| {
+                    input.set_value(typed.to_string(), window, cx)
+                })
             });
         }
     }
