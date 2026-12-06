@@ -507,8 +507,17 @@ pub struct Served {
 
 /// Starts the endpoint for the application with the window main and publishes it. The page follows exchanges.
 pub fn serve_page(application: &str, exchanges: Vec<Exchange>) -> Served {
+    serve_page_answering(application, exchanges, None)
+}
+
+/// serve_page whose window owner answers process_surface for the process of a connection (docs/spec/sidecars.md#process-identity).
+pub fn serve_page_answering(
+    application: &str,
+    exchanges: Vec<Exchange>,
+    process_surface: Option<CaseProcessSurface>,
+) -> Served {
     let config = Folder::new();
-    let page = CasePage::new(&["main"], exchanges);
+    let page = CasePage::with_input(&["main"], &[], exchanges, false, process_surface);
     let endpoint = Endpoint::start(
         &config.path().join("sockets"),
         config.path(),

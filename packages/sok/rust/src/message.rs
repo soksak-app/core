@@ -77,6 +77,7 @@ pub(crate) fn run(
         text,
         parsed.flags.contains_key("reply"),
         answers,
+        crate::agent_window::surface_process(options.config_dir_variable),
     );
     let closed = client.close();
     let (name, receiver) = written?;
@@ -116,10 +117,14 @@ fn write_message(
     text: &str,
     report: bool,
     answers: Option<&str>,
+    surface_process: bool,
 ) -> Result<(String, Value), Error> {
-    let own = crate::agent_window::own_surface(&mut |method: &str, params: Option<Value>| {
-        client.request(method, params, &mut |_: &str, _: &RawValue| Ok(()))
-    })
+    let own = crate::agent_window::own_surface(
+        &mut |method: &str, params: Option<Value>| {
+            client.request(method, params, &mut |_: &str, _: &RawValue| Ok(()))
+        },
+        surface_process,
+    )
     .map_err(|failure| Error::Failed(failure.to_string()))?;
     let surface = match own {
         crate::agent_window::OwnSurface::Surface(surface) => surface,

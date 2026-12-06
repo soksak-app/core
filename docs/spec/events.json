@@ -3131,6 +3131,7 @@
       "class": "call",
       "level": [
         "debug",
+        "info",
         "warn"
       ],
       "result": true,
@@ -3155,6 +3156,9 @@
           },
           "error": {
             "type": "string"
+          },
+          "reason": {
+            "type": "string"
           }
         },
         "required": [
@@ -3165,7 +3169,7 @@
           "truncated"
         ]
       },
-      "description": "A method that a client of the endpoint called; `args` is the params as received (`null` when absent) cut to 1024 bytes, `error` is the code and the message that the client received."
+      "description": "A method that a client of the endpoint called; `args` is the params as received (`null` when absent) cut to 1024 bytes, `error` is the code and the message that the client received. A failed request is at warn, except a refusal that the method gives by design, which is at info with `reason`: process-of-no-surface for the refusal 1014 of agent.surface, which tells a process that it belongs to no surface (docs/spec/sidecars.md#process-identity)."
     },
     "host.endpoint.end": {
       "layer": "host",

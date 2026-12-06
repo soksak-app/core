@@ -31,6 +31,10 @@ fn run_open(target: Option<&str>, args: &[&str]) -> (i32, String, String) {
     if let Some(target) = target {
         command.env("BROWSER_TARGET", target);
     }
+    // An address is opened by a process of a surface, whose environment names the configuration directory.
+    if let Some(at) = args.iter().position(|arg| *arg == "--config-dir") {
+        command.env("SOKSAK_CONFIG_DIR", args[at + 1]);
+    }
     let output = command.output().expect("sok runs");
     (
         output.status.code().expect("exit status"),

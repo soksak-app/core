@@ -36,6 +36,8 @@ fn run_send(
         .args(args)
         .env_clear()
         .env("HOME", home)
+        // A message is sent by a process of a surface, whose environment names the configuration directory.
+        .env("SOKSAK_CONFIG_DIR", config)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

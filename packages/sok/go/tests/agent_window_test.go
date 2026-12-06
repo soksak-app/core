@@ -91,6 +91,8 @@ func TestTheConfigurationDirectoryComesFromTheEnvironment(t *testing.T) {
 // contract: cli.window.own-surface-selects-its-window
 func TestTheOwnSurfaceSelectsItsWindow(t *testing.T) {
 	player := playCase(t, "sok-surface-window")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	for _, args := range [][]string{{"status", "core.screen"}, {"status", "core.screen"}, {"status", "core.screen", "--window", "project-a"}, {"status", "core.screen"}} {
 		if code, stdout, stderr := run(append(args, "--config-dir", player.configDir)...); code != 0 || stdout != "\"ok\"\n" {
 			t.Fatalf("%v: code %d stdout %q stderr %q", args, code, stdout, stderr)
@@ -141,6 +143,8 @@ func TestWatchRecordsItsStatusRead(t *testing.T) {
 // contract: cli.window.surface-in-no-window-fails
 func TestASurfaceInNoWindowFails(t *testing.T) {
 	player := playCase(t, "sok-surface-in-no-window")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	code, stdout, stderr := run("status", "core.screen", "--config-dir", player.configDir)
 	if code != 1 || stdout != "" || stderr != "sok: surface terminal-9 of this process is in no window of the application\n" {
 		t.Fatalf("code %d stdout %q stderr %q", code, stdout, stderr)
@@ -165,6 +169,23 @@ func TestContextPrintsTheAgentContext(t *testing.T) {
 	want = fmt.Sprintf("{\n  \"configDirectory\": %q,\n  \"surface\": null,\n  \"window\": null\n}\n", player.configDir)
 	if code != 0 || stdout != want {
 		t.Fatalf("a process of no surface: code %d stdout %q stderr %q", code, stdout, stderr)
+	}
+}
+
+// contract: cli.agent.outside-a-surface-asks-no-surface
+func TestAProcessOutsideEverySurfaceAsksNoSurface(t *testing.T) {
+	// The test process has no SOKSAK_CONFIG_DIR, as a shell that the person opened outside the application, so no command asks
+	// agent.surface, which would only refuse it: the case is a client that sends no request.
+	player := playCase(t, "no-request")
+	code, stdout, stderr := run("context", "--config-dir", player.configDir)
+	want := fmt.Sprintf("{\n  \"configDirectory\": %q,\n  \"surface\": null,\n  \"window\": null\n}\n", player.configDir)
+	if code != 0 || stdout != want {
+		t.Fatalf("context: code %d stdout %q stderr %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = run("message", "send", "--config-dir", player.configDir, filepath.Join(t.TempDir(), "messages"), "text")
+	wantRefusal := fmt.Sprintf("sok: message send: process %d is not a process of a surface: its environment has no SOKSAK_CONFIG_DIR, which the application gives every process of a surface\n", os.Getpid())
+	if code != 1 || stdout != "" || stderr != wantRefusal {
+		t.Fatalf("message send: code %d stdout %q stderr %q", code, stdout, stderr)
 	}
 }
 
@@ -269,6 +290,8 @@ func describeFlags(t *testing.T, arguments map[string]any) []string {
 // contract: cli.describe.lists-every-entry, cli.describe.compact-form-and-pages
 func TestDescribePrintsThePagesOfWindowDescribe(t *testing.T) {
 	player := playCase(t, "sok-describe")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	for n, step := range windowDescribeSteps(t) {
 		args := append([]string{"describe", "--config-dir", player.configDir}, describeFlags(t, step.Arguments)...)
 		code, stdout, stderr := run(args...)

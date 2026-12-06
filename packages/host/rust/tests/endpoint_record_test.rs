@@ -8,7 +8,9 @@ use endpoint_client::Connection;
 
 use soksak_host_test_support::endpoint_case;
 
-use endpoint_case::{Exchange, exchange, refused_exchange, serve_page};
+use endpoint_case::{
+    CaseProcessSurface, Exchange, exchange, refused_exchange, serve_page, serve_page_answering,
+};
 
 use soksak_host_test_support::records;
 
@@ -26,12 +28,21 @@ static SERIAL: Mutex<()> = Mutex::new(());
 /// off; it returns the events `host.endpoint.call` that the writer stored. The test fails when the endpoint deviates from the
 /// exchanges.
 fn calls_of(exchanges: Vec<Exchange>, body: impl FnOnce(&mut Connection)) -> Vec<Value> {
+    calls_answering(exchanges, None, body)
+}
+
+/// calls_of whose window owner answers process_surface for the process of the connection.
+fn calls_answering(
+    exchanges: Vec<Exchange>,
+    process_surface: Option<CaseProcessSurface>,
+    body: impl FnOnce(&mut Connection),
+) -> Vec<Value> {
     let _serial = SERIAL.lock().unwrap_or_else(|poison| poison.into_inner());
     assert!(
         !soksak_host::performance::enabled(),
         "the performance trace is on"
     );
-    let served = serve_page("test-record", exchanges);
+    let served = serve_page_answering("test-record", exchanges, process_surface);
     let mut connection = served.open();
     body(&mut connection);
     served.finish();
@@ -132,6 +143,37 @@ fn a_failed_endpoint_request_is_a_warning_with_its_error_text() {
     assert_eq!(calls[0]["fields"]["name"], "status.get");
     assert_eq!(calls[0]["fields"]["ok"], false);
     assert_eq!(calls[0]["fields"]["error"], text);
+}
+
+// contract: endpoint.record.designed-refusal-is-info
+#[test]
+fn the_refusal_of_a_process_of_no_surface_is_info_with_its_reason() {
+    let refused = "process 1 is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface";
+    let (mut refusal, mut failure) = (Value::Null, Value::Null);
+    let calls = calls_answering(
+        Vec::new(),
+        Some(CaseProcessSurface::Refused(refused.to_string())),
+        |connection| {
+            refusal = request(connection, 1, "agent.surface", Value::Null);
+            failure = request(
+                connection,
+                2,
+                "status.get",
+                json!({"window": "absent", "name": "core.layout"}),
+            );
+        },
+    );
+    assert_eq!(refusal["error"]["code"], 1014, "{refusal}");
+    assert!(failure["error"].is_object(), "{failure}");
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert_eq!(calls[0]["level"], "info", "{}", calls[0]);
+    assert_eq!(calls[0]["fields"]["name"], "agent.surface");
+    assert_eq!(calls[0]["fields"]["ok"], false);
+    assert_eq!(calls[0]["fields"]["reason"], "process-of-no-surface");
+    assert_eq!(calls[0]["fields"]["error"], format!("1014: {refused}"));
+    // Another failure keeps the level warn and has no reason.
+    assert_eq!(calls[1]["level"], "warn", "{}", calls[1]);
+    assert!(calls[1]["fields"].get("reason").is_none(), "{}", calls[1]);
 }
 
 // contract: endpoint.record.arguments-are-cut-before-copying

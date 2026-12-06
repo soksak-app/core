@@ -613,8 +613,12 @@ fn no_notify(_: &str, _: &RawValue) -> Result<(), String> {
 
 /// Chooses the window to request from --window, --project, the window of the surface that `agent.surface` answers for the process of
 /// this sok, or the only window (docs/spec/cli.md#windows).
-fn select_window(a: &Arguments, client: &mut Client) -> Result<String, Error> {
-    Ok(select_window_home(a, client)?.0)
+fn select_window(
+    a: &Arguments,
+    client: &mut Client,
+    surface_process: bool,
+) -> Result<String, Error> {
+    Ok(select_window_home(a, client, surface_process)?.0)
 }
 
 /// select_window with the home of the surface of this process, None for a process of no surface, and whether it asked
@@ -622,6 +626,7 @@ fn select_window(a: &Arguments, client: &mut Client) -> Result<String, Error> {
 fn select_window_home(
     a: &Arguments,
     client: &mut Client,
+    surface_process: bool,
 ) -> Result<(String, Option<agent_window::SurfaceHome>, bool), Error> {
     let by_name = a.values.get("window");
     let by_project = a.values.get("project");
@@ -636,7 +641,7 @@ fn select_window_home(
     let mut request =
         |method: &str, params: Option<Value>| client.request(method, params, &mut no_notify);
     if by_project.is_none()
-        && let Some(home) = agent_window::agent_home(&mut request)?
+        && let Some(home) = agent_window::agent_home(&mut request, surface_process)?
     {
         return Ok((home.window.clone(), Some(home), true));
     }
@@ -1030,9 +1035,12 @@ fn execute(
         (Some("mcp"), _) => return mcp_server::run(&a, stderr, options),
         _ => {}
     }
-    if let Some(viewed) =
-        agent_window::run_agent_view(&a, stdout, &mut || connect_to(&a.values, options))
-    {
+    if let Some(viewed) = agent_window::run_agent_view(
+        &a,
+        stdout,
+        &mut || connect_to(&a.values, options),
+        agent_window::surface_process(options.config_dir_variable),
+    ) {
         return viewed;
     }
     let mut client: Option<Client> = None;
@@ -1045,7 +1053,11 @@ fn execute(
     let request = {
         let mut choose = || -> Result<String, Error> {
             connect(&mut client)?;
-            select_window(&a, client.as_mut().expect("connected above"))
+            select_window(
+                &a,
+                client.as_mut().expect("connected above"),
+                agent_window::surface_process(options.config_dir_variable),
+            )
         };
         plan(&a, &mut choose)?
     };
@@ -1073,6 +1085,7 @@ fn context(a: &Arguments, stdout: &mut dyn Write, options: &Options) -> Result<(
     let outcome = agent_window::agent_context(
         &mut |method: &str, params: Option<Value>| client.request(method, params, &mut no_notify),
         &config_dir.display().to_string(),
+        agent_window::surface_process(options.config_dir_variable),
     );
     let closed = client.close();
     let context = outcome?;

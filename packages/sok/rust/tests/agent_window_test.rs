@@ -84,13 +84,10 @@ fn config_dir_variable_names_the_directory() {
     let player = play_case_with_text("sok-several-windows", "project", project.text());
     let dir = player.dir();
     policy::store_every_level(Path::new(&dir));
-    // The first connection of the case: two windows and no selection end the command before its method.
-    let (code, _, stderr) = run_with(true, &["status", "core.screen"], Some(&dir));
-    assert_eq!(code, 2, "{stderr}");
-    assert!(
-        stderr.starts_with("sok: the application has 2 windows (main, project-a); select one with --window or --project\n"),
-        "{stderr}"
-    );
+    // The first connection of the case: the windows of the application of the directory that the variable names.
+    let (code, stdout, stderr) = run_with(true, &["windows"], Some(&dir));
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(stdout.contains("\"project-a\""), "{stdout}");
     let recorded = events(Path::new(&dir));
     assert_eq!(named(&recorded, "sok.command").len(), 1, "{recorded:?}");
     // --config-dir takes precedence over the variable: the second connection of the case goes to the named directory.
@@ -111,13 +108,50 @@ fn config_dir_variable_names_the_directory() {
     drop(player);
 }
 
+// contract: cli.agent.outside-a-surface-asks-no-surface
+#[test]
+fn a_process_outside_every_surface_asks_no_surface() {
+    // The run has no SOKSAK_CONFIG_DIR, as a shell that the person opened outside the application, so no command asks agent.surface,
+    // which would only refuse it: the case is a client that sends no request.
+    let player = play_case("no-request");
+    let dir = player.dir();
+    let (code, stdout, stderr) = run(&["context", "--config-dir", &dir], None);
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert_eq!(
+        stdout,
+        format!(
+            "{{\n  \"configDirectory\": \"{dir}\",\n  \"surface\": null,\n  \"window\": null\n}}\n"
+        )
+    );
+    let folder = Folder::new("outside-messages");
+    let messages = folder.path().join("messages").display().to_string();
+    let (code, stdout, stderr) = run(
+        &["message", "send", "--config-dir", &dir, &messages, "text"],
+        None,
+    );
+    assert_eq!(
+        (code, stdout.as_str(), stderr),
+        (
+            1,
+            "",
+            format!(
+                "sok: message send: process {} is not a process of a surface: its environment has no SOKSAK_CONFIG_DIR, which the application gives every process of a surface\n",
+                std::process::id()
+            )
+        )
+    );
+    drop(player);
+}
+
 // contract: cli.window.own-surface-selects-its-window
 #[test]
 fn own_surface_selects_its_window() {
     let player = play_case("sok-surface-window");
     let dir = player.dir();
+    // The test process runs as a process of a surface, whose environment names the configuration directory.
+    let surface = Some(dir.as_str());
     for window in ["project-a", "main"] {
-        let (code, stdout, stderr) = run(&["status", "core.screen", "--config-dir", &dir], None);
+        let (code, stdout, stderr) = run(&["status", "core.screen", "--config-dir", &dir], surface);
         assert_eq!((code, stderr.as_str()), (0, ""), "{window}: {stdout}");
     }
     let (code, _, stderr) = run(
@@ -129,10 +163,10 @@ fn own_surface_selects_its_window() {
             "--config-dir",
             &dir,
         ],
-        None,
+        surface,
     );
     assert_eq!((code, stderr.as_str()), (0, ""));
-    let (code, _, stderr) = run(&["status", "core.screen", "--config-dir", &dir], None);
+    let (code, _, stderr) = run(&["status", "core.screen", "--config-dir", &dir], surface);
     assert_eq!((code, stderr.as_str()), (0, ""));
     assert_eq!(
         player.methods(),
@@ -157,7 +191,8 @@ fn own_surface_selects_its_window() {
 fn surface_in_no_window_fails() {
     let player = play_case("sok-surface-in-no-window");
     let dir = player.dir();
-    let (code, stdout, stderr) = run(&["status", "core.screen", "--config-dir", &dir], None);
+    // The test process runs as a process of a surface, whose environment names the configuration directory.
+    let (code, stdout, stderr) = run(&["status", "core.screen", "--config-dir", &dir], Some(&dir));
     assert_eq!(
         (code, stdout.as_str(), stderr.as_str()),
         (
@@ -373,7 +408,8 @@ fn describe_prints_the_pages_of_window_describe() {
         ];
         args.extend(describe_flags(&step["arguments"]));
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        let (code, stdout, stderr) = run(&args, None);
+        // The test process runs as a process of a surface, whose environment names the configuration directory.
+        let (code, stdout, stderr) = run(&args, Some(&config));
         match step["error"].as_str() {
             Some("limit must be an integer from 1 to 500") => assert!(
                 code == 2
@@ -408,7 +444,7 @@ fn describe_prints_the_pages_of_window_describe() {
         if !after.is_empty() {
             args.extend(["--after", &after]);
         }
-        let (code, stdout, stderr) = run(&args, None);
+        let (code, stdout, stderr) = run(&args, Some(&config));
         let printed: Value = serde_json::from_str(&stdout).unwrap_or_else(|error| {
             panic!("page {page}: code {code} stdout {stdout:?} stderr {stderr:?}: {error}")
         });

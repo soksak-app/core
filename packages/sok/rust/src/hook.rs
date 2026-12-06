@@ -634,9 +634,12 @@ fn run_role_identity(
         )));
     }
     let mut client = crate::connect_to(values, options)?;
-    let answer = crate::agent_window::own_surface(&mut |method: &str, params: Option<Value>| {
-        client.request(method, params, &mut crate::no_notify)
-    });
+    let answer = crate::agent_window::own_surface(
+        &mut |method: &str, params: Option<Value>| {
+            client.request(method, params, &mut crate::no_notify)
+        },
+        crate::agent_window::surface_process(options.config_dir_variable),
+    );
     let closed = client.close();
     let answer = answer.map_err(Error::from)?;
     closed.map_err(Error::Failed)?;

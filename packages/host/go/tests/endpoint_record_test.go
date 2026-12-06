@@ -85,6 +85,37 @@ func TestAFailedEndpointRequestIsAWarningWithItsErrorText(t *testing.T) {
 	}
 }
 
+// contract: endpoint.record.designed-refusal-is-info
+func TestTheRefusalOfAProcessOfNoSurfaceIsInfoWithItsReason(t *testing.T) {
+	log := support.UseEventLog(t)
+	_, address, _, page := servePage(t)
+	refused := "process 1 is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface"
+	page.processSurface = &caseProcessSurface{Refused: &refused}
+	conn := dial(t, address)
+	refusal := call(t, conn, 1, "agent.surface", nil)
+	if refusal.Error == nil || refusal.Error.Code != 1014 {
+		t.Fatalf("agent.surface of a process of no surface answered %+v", refusal)
+	}
+	failure := call(t, conn, 2, "status.get", map[string]any{"window": "absent", "name": "core.layout"})
+	if failure.Error == nil {
+		t.Fatalf("status.get of an absent window succeeded: %+v", failure)
+	}
+	calls := endpointCalls(t, log)
+	if len(calls) != 2 {
+		t.Fatalf("%d events host.endpoint.call, want 2: %v", len(calls), calls)
+	}
+	fields := calls[0]["fields"].(map[string]any)
+	if calls[0]["level"] != "info" || fields["name"] != "agent.surface" || fields["ok"] != false || fields["reason"] != "process-of-no-surface" ||
+		fields["error"] != "1014: "+refused {
+		t.Fatalf("the refusal of agent.surface is %v, want info with the reason process-of-no-surface", calls[0])
+	}
+	// Another failure keeps the level warn and has no reason.
+	fields = calls[1]["fields"].(map[string]any)
+	if _, has := fields["reason"]; calls[1]["level"] != "warn" || has {
+		t.Fatalf("the failure of status.get is %v, want warn without a reason", calls[1])
+	}
+}
+
 // contract: endpoint.record.arguments-are-cut-before-copying
 func TestTheArgumentsOfAnEndpointEventAreCutAtTheBound(t *testing.T) {
 	log := support.UseEventLog(t)

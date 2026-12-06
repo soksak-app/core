@@ -14,6 +14,14 @@ use crate::event_log::Level;
 use crate::event_record::emit_host;
 use crate::log_policy::Class;
 
+/// The reason of a failed request whose error is an answer that the method gives by design, or None: `agent.surface` refuses a
+/// process that belongs to no surface with 1014, which is how a caller learns that it runs outside every surface
+/// (docs/spec/sidecars.md#process-identity), so the refusal is no failure of the application.
+fn refusal_reason(method: &str, failure: &Failure) -> Option<&'static str> {
+    (method == "agent.surface" && failure.code == crate::endpoint::NO_SURFACE_OF)
+        .then_some("process-of-no-surface")
+}
+
 /// The params of a request, as received.
 #[derive(Deserialize)]
 struct Envelope<'a> {
@@ -67,13 +75,18 @@ impl Call {
     }
 
     /// Stores the event with the result and the microseconds since the request began. A failed request is at the level
-    /// `warn`, and its error text is the code and the message that the client receives.
+    /// `warn`, and its error text is the code and the message that the client receives; a refusal that the method gives by design
+    /// (refusal_reason) is at the level `info` with its reason.
     pub(crate) fn record<T>(self, outcome: &Result<T, Failure>) {
+        let reason = match outcome {
+            Ok(_) => None,
+            Err(failure) => refusal_reason(&self.method, failure),
+        };
         // The gate is asked before the fields are built: a request that the policy does not store costs one branch.
-        let level = if outcome.is_ok() {
-            Level::Debug
-        } else {
-            Level::Warn
+        let level = match (outcome.is_ok(), reason) {
+            (true, _) => Level::Debug,
+            (false, Some(_)) => Level::Info,
+            (false, None) => Level::Warn,
         };
         if !crate::log_policy::gate_event(Class::Call, level) {
             return;
@@ -90,11 +103,11 @@ impl Call {
                     &format!("{}: {}", failure.code, failure.message),
                     CALL_TEXT_BYTES,
                 );
-                emit_host(
-                    Level::Warn,
-                    "host.endpoint.call",
-                    json!({"name": self.method, "args": self.args, "micros": micros, "ok": false, "truncated": self.truncated || cut, "error": error}),
-                );
+                let mut fields = json!({"name": self.method, "args": self.args, "micros": micros, "ok": false, "truncated": self.truncated || cut, "error": error});
+                if let Some(reason) = reason {
+                    fields["reason"] = json!(reason);
+                }
+                emit_host(level, "host.endpoint.call", fields);
             }
         }
     }

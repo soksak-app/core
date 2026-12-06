@@ -4713,7 +4713,7 @@ const FEATURE_LINKS = [
     id: "F1031-5",
     implementation: [
       { file: "docs/spec/host-contract.md", symbol: "cli.command.schema-subset-matcher" },
-      { file: "docs/spec/cases/endpoint/sok-capture-still.json", symbol: '"method": "agent.surface"' },
+      { file: "docs/spec/cases/endpoint/role-identity.json", symbol: '"method": "agent.surface"' },
     ],
     tests: [
       { file: "packages/host/rust/tests/endpoint_test.rs", id: "scripted_role_identity" },
@@ -21319,6 +21319,46 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/platform/windows/foreground_wait_test.rs", id: "a_refused_watch_fails_the_wait_without_a_bound" },
     ],
     expected: "An activation on Windows watches EVENT_SYSTEM_FOREGROUND before it reads the foreground, ends once at the change that gives its window the foreground, and ends at its bound only when no change did, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1899",
+    implementation: [{ file: "packages/plugin-api/view.js", symbol: "const coreRequests = () => {};" }],
+    tests: [
+      { file: "packages/plugin-api/test/view-document.test.mjs", id: "a view whose plugin registered no entry answers the snapshot with an empty part" },
+      { file: "packages/plugin-api/test/view-document.test.mjs", id: "the bridge leaves the snapshot to the exposure listener of the plugin" },
+    ],
+    expected: "A view whose plugin registered no exposure entry answers the forwarded exposure.snapshot with an empty part, so the window snapshot ends; a plugin that registered entries answers it itself.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1898",
+    implementation: [
+      { file: "packages/host/go/src/app_update.go", symbol: "func ReadAppUpdateState(configDir, running, key string) (*sok.AppUpdateState, error) {" },
+      { file: "packages/host/rust/src/app_update.rs", symbol: "pub fn read_state(config_dir: &Path, running: &str, key: &str) -> Result<AppUpdateState, String> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/app_update_test.go", id: "TestADirectoryWithoutARegistryOffersNoCandidateAndAnInfoRecord" },
+      { file: "packages/host/rust/tests/app_update_test.rs", id: "a_directory_without_a_registry_offers_no_candidate_and_an_info_record" },
+    ],
+    expected: "With no registry configured, the application update state is {version, available: null} with the info record application update: no registry is configured, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1897",
+    implementation: [
+      { file: "packages/sok/go/src/agent_window.go", symbol: "func surfaceProcess() bool {" },
+      { file: "packages/sok/rust/src/agent_window.rs", symbol: "pub fn surface_process(config_dir_variable: Option<&str>) -> bool {" },
+      { file: "packages/host/go/src/endpoint_record.go", symbol: "func refusalReason(method string, err error) string {" },
+      { file: "packages/host/rust/src/endpoint_record.rs", symbol: "fn refusal_reason(method: &str, failure: &Failure) -> Option<&'static str> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/agent_window_test.go", id: "TestAProcessOutsideEverySurfaceAsksNoSurface" },
+      { file: "packages/sok/rust/tests/agent_window_test.rs", id: "a_process_outside_every_surface_asks_no_surface" },
+      { file: "packages/host/go/tests/endpoint_record_test.go", id: "TestTheRefusalOfAProcessOfNoSurfaceIsInfoWithItsReason" },
+      { file: "packages/host/rust/tests/endpoint_record_test.rs", id: "the_refusal_of_a_process_of_no_surface_is_info_with_its_reason" },
+    ],
+    expected: "A sok whose environment has no SOKSAK_CONFIG_DIR asks no agent.surface, and the hosts record the refusal 1014 of agent.surface at info with the reason process-of-no-surface.",
     levels: ["unit"],
   },
   {

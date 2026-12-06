@@ -655,14 +655,14 @@ fn a_gesture_sends_one_press_on_one_connection() {
             r#"{"button":"right","phase":"up","pointer":"second","window":"main","x":5,"y":6}"#,
         ]
     );
-    // agent.surface and windows.list chose the window on the same connection, so every step has the id that follows the one before.
+    // windows.list chose the window on the same connection, so every step has the id that follows the one before.
     let ids: Vec<u64> = requests
         .iter()
         .map(|request| request["id"].as_u64().expect("id"))
         .collect();
     assert_eq!(
         ids,
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5],
         "the gesture used more than one connection"
     );
 
@@ -721,12 +721,7 @@ fn a_failed_gesture_step_ends_the_command() {
     );
     assert_eq!(
         player.methods(),
-        [
-            "agent.surface",
-            "windows.list",
-            "input.pointer",
-            "input.pointer"
-        ]
+        ["windows.list", "input.pointer", "input.pointer"]
     );
 }
 
