@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-401: gpuikit이 stage의 border를 `rule`로 그리고, seam에서 stage가 space bar의 아래 선에서 시작한다.
+- F1798-402: mygo가 소유 session의 program state를 text 또는 null로 알린다.
+- F1798-403: mygo status bar가 element `core.statusbar`와 `core.home.status`이다.
 - F1798-405, F1798-406: gpuikit이 focus된 card의 active tab의 focus border와 mode `corner`의 focus mark를 그린다.
 - F1798-404: gpuikit component set이 빈 card와 debug view가 쓰는 page 버튼 `WorkbenchButton`을 가진다.
 - F1798-385: gpuikit이 focus된 content card의 focus ring을 그린다.

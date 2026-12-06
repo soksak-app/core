@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-401: gpuikit draws the border of the stage in `rule`, and at the seam the stage starts on the bottom line of the space bar.
+- F1798-402: mygo publishes the program state of an owned session as a text or null.
+- F1798-403: The mygo status bars are the elements `core.statusbar` and `core.home.status`.
 - F1798-405, F1798-406: gpuikit draws the focus border of the active tab of the focused card and the focus mark of the mode `corner`.
 - F1798-404: The gpuikit component set holds the page button `WorkbenchButton`, which the empty card and the debug view use.
 - F1798-385: gpuikit draws the focus ring of the focused content card.
