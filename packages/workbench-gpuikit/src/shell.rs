@@ -1450,6 +1450,9 @@ pub struct Shell {
     /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
     /// and the shell has not sent yet: the statuses give a value while the shell runs, so the shell sends it after.
     changes: Rc<RefCell<Vec<Value>>>,
+    /// replies holds the answers of the requests `command.run` that the shell sends after the next frame that the window draws, each
+    /// with the id of its request.
+    replies: Vec<(u64, Result<Value, Refusal>)>,
     /// plane is the size of the plane that the last frame that drew the work area gave it, which the plane keeps while the settings
     /// tab or the project home stands in front of it; None before the window drew the work area.
     plane: Option<Size<Pixels>>,
@@ -1500,6 +1503,7 @@ impl Shell {
             orders: HashMap::new(),
             statuses: Statuses::default(),
             changes: Rc::default(),
+            replies: Vec::new(),
             plane: None,
             drawn: None,
             layer_held: None,
@@ -1669,6 +1673,9 @@ impl Shell {
             .statuses
             .publish(&|name| read_status(model, binder, plane, name));
         self.send_changes(cx);
+        for (id, answer) in std::mem::take(&mut self.replies) {
+            self.send_reply(id, &answer, cx);
+        }
         if failures.is_empty() {
             return;
         }
@@ -1770,7 +1777,8 @@ impl Shell {
     /// exposure_request answers request, the value of the event `exposure-request` that the host sent to the window, and returns the
     /// answer through the host call `exposureReply` ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)). An element request is
     /// answered from the element tree of the last frame after the update of the shell ends, because the action of an element updates
-    /// the shell; every other request goes to the statuses of the window, which answer the status methods, send the values of a watch
+    /// the shell; a request `command.run` runs its command after the checks of the page and answers after the next frame
+    /// (run_request); every other request goes to the statuses of the window, which answer the status methods, send the values of a watch
     /// through the host call `exposureChanged` before the reply, and refuse another method. A value that is no request names no
     /// request to answer, so it shows as an error of the window.
     pub fn exposure_request(
@@ -1801,12 +1809,92 @@ impl Shell {
             });
             return;
         }
+        if request.method == "command.run" {
+            match registry::command_run(&request.params) {
+                Ok((command, params)) => self.run_request(request.id, command, params, cx),
+                Err(refusal) => self.send_reply(request.id, &Err(refusal), cx),
+            }
+            return;
+        }
         let changes = self.changes.clone();
         let changed: Changed =
             Rc::new(move |name, value| changes.borrow_mut().push(requests::change(name, value)));
         let answer = self.status(&request.method, &request.params, &changed);
         self.send_changes(cx);
         self.send_reply(request.id, &answer, cx);
+    }
+
+    /// run_request runs command with params for the request `command.run` id and answers it after the next frame that the window
+    /// draws, which the statuses of that frame precede, so a request after the answer reads the elements and the statuses of what the
+    /// command changed ([registration](../../../docs/spec/exposure.md#registration)). A command that calls the host answers once
+    /// every host call that the window started before it ended, with the first failure that the window showed for the command since
+    /// it started.
+    fn run_request(&mut self, id: u64, command: String, params: Value, cx: &mut Context<Self>) {
+        let shown = self.model.next_failure;
+        let started = self.start(&command, &params, cx);
+        let Ok(None) = started else {
+            let answer = started
+                .map(Option::unwrap_or_default)
+                .map_err(|error| Refusal {
+                    code: registry::FAILED,
+                    message: error,
+                });
+            self.replies.push((id, answer));
+            cx.notify();
+            return;
+        };
+        let ended = self.orders_ended(cx);
+        cx.spawn(async move |shell, cx| {
+            for order in ended {
+                // default: an order whose task the shell dropped ended with the shell, whose update below then fails.
+                let _ = order.await;
+            }
+            shell
+                .update(cx, |shell, cx| {
+                    let failed = shell
+                        .model
+                        .failures
+                        .iter()
+                        .find(|failure| failure.id > shown && failure.place == command);
+                    let answer = match failed {
+                        Some(failure) => Err(Refusal {
+                            code: registry::FAILED,
+                            message: failure.text.clone(),
+                        }),
+                        None => Ok(Value::Null),
+                    };
+                    shell.replies.push((id, answer));
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends
+                // the request on the host.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// orders_ended returns what ends when each host call that the window started so far has answered: each order takes a task that
+    /// waits for its last call and then sends the end.
+    fn orders_ended(
+        &mut self,
+        cx: &mut Context<Self>,
+    ) -> Vec<futures::channel::oneshot::Receiver<()>> {
+        let orders: Vec<&'static str> = self.orders.keys().copied().collect();
+        let mut ended = Vec::new();
+        for order in orders {
+            let Some(previous) = self.orders.remove(order) else {
+                continue;
+            };
+            let (end, waits) = futures::channel::oneshot::channel();
+            let task = cx.spawn(async move |_, _| {
+                previous.await;
+                // default: the request whose answer waits for the end ended with its shell and reads it no more.
+                let _ = end.send(());
+            });
+            self.orders.insert(order, task);
+            ended.push(waits);
+        }
+        ended
     }
 
     /// send_changes sends each value of a watch of the host that the statuses gave through the host call `exposureChanged`, in the
@@ -1845,7 +1933,20 @@ impl Shell {
             self.model.fail(command, refusal);
             return;
         }
-        let ran = match command {
+        if let Err(error) = self.start(command, params, cx) {
+            self.model.fail(command, error);
+        }
+    }
+
+    /// start runs the declared command command with params, which its declared schema takes, and returns its answer, or None for a
+    /// command that calls the host and answers when the host answers, whose failure the window shows with the place of the command.
+    fn start(
+        &mut self,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<Option<Value>, String> {
+        match command {
             // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them, the
             // diagnostic switch stores its two settings in one write, and a reset removes the project values of its keys in one write.
             "core.settings.change"
@@ -2001,12 +2102,9 @@ impl Shell {
                     }
                     cloning
                 }),
-            // A press or a text of an element runs its command for its change, and the element takes no answer.
-            _ => self.run_checked(command, params, cx).map(drop),
-        };
-        if let Err(error) = ran {
-            self.model.fail(command, error);
+            _ => return self.run_checked(command, params, cx).map(Some),
         }
+        .map(|()| None)
     }
 
     /// answer runs the declared command command with params on the model of the window and returns its answer, null for a command

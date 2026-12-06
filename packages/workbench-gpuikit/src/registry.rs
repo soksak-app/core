@@ -193,6 +193,71 @@ fn act(
     Ok(())
 }
 
+/// command_run reads the request `command.run` with params, `{name, params, caller, surface?, cids?}`, and returns the name and the
+/// parameters of the command to run, or the refusal of the page, with its checks in the order of the page: a caller that is no caller
+/// of a command ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)), a missing name, a name that the
+/// declaration does not hold, a surface that is no text, params that the declared schema of the command refuses
+/// ([command parameters](../../../docs/spec/exposure.md#command-parameters)) and a cause list that is no list of identifiers
+/// ([correlation identifier](../../../docs/spec/logging.md#correlation-identifier)).
+pub fn command_run(params: &Value) -> Result<(String, Value), Refusal> {
+    let fields = params.as_object();
+    let name = fields.and_then(|fields| fields.get("name")?.as_str());
+    if let (Some(fields), Some(name)) = (fields, name)
+        && !fields
+            .get("caller")
+            .is_some_and(soksak_host::documents::valid_command_caller)
+    {
+        return Err(refuse(
+            INVALID_PARAMS,
+            format!("command.run for {name} requires a caller"),
+        ));
+    }
+    let (Some(fields), Some(name)) = (fields, name) else {
+        return Err(refuse(INVALID_PARAMS, "command.run requires name".into()));
+    };
+    if !declarations().is_command(name) {
+        return Err(refuse(UNKNOWN_NAME, format!("unknown command {name}")));
+    }
+    if let Some(surface) = fields.get("surface")
+        && !surface.is_string()
+    {
+        return Err(refuse(
+            INVALID_PARAMS,
+            format!("surface must be a string: got {surface}"),
+        ));
+    }
+    let input = fields.get("params").cloned().unwrap_or(Value::Null);
+    if let Some(refusal) = declarations().params_refusal(name, &input) {
+        return Err(refuse(INVALID_PARAMS, refusal));
+    }
+    if let Some(cids) = fields.get("cids")
+        && !valid_causes(cids)
+    {
+        return Err(refuse(
+            INVALID_PARAMS,
+            format!(
+                "command.run for {name}: command cids must be an array of non-empty strings without a quote, a backslash or a control character"
+            ),
+        ));
+    }
+    Ok((name.to_string(), input))
+}
+
+/// valid_causes returns whether cids is a list of correlation identifiers: non-empty texts without a quote, a backslash or a control
+/// character ([correlation identifier](../../../docs/spec/logging.md#correlation-identifier)).
+fn valid_causes(cids: &Value) -> bool {
+    cids.as_array().is_some_and(|cids| {
+        cids.iter().all(|cid| {
+            cid.as_str().is_some_and(|cid| {
+                !cid.is_empty()
+                    && !cid
+                        .chars()
+                        .any(|c| matches!(c, '"' | '\\' | '\u{0}'..='\u{1f}' | '\u{7f}'))
+            })
+        })
+    })
+}
+
 /// Changed receives the value of a watched status: its name and its value. The registry calls it while the shell runs, so it does
 /// not update the shell.
 pub type Changed = Rc<dyn Fn(&str, &Value)>;

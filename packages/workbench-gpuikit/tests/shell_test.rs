@@ -17,7 +17,8 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
     host_calls::{Calls, HOST_CALLS},
     registry::{
-        Changed, INVALID_PARAMS, Refusal, UNKNOWN_METHOD, UNKNOWN_NAME, UNREGISTERED, answer,
+        Changed, FAILED, INVALID_PARAMS, Refusal, UNKNOWN_METHOD, UNKNOWN_NAME, UNREGISTERED,
+        answer,
     },
     shell::{Applied, Model, Project, Screen, Shell},
 };
@@ -2279,5 +2280,150 @@ fn the_radius_and_the_size_set_the_look_that_the_text_size_scales_once() {
         ),
         (4., 4., control, 32.),
         "the radius of the frame and the content, the control text of the frame and the base text size of the content"
+    );
+}
+
+/// The shell runs a request `command.run` of the host after the checks of the page, which refuse it at once, and answers it through
+/// the host call `exposureReply` after the next frame that the window draws: with the answer of the command, with the failure of its
+/// handler, which the window does not show, and for a command that calls the host, after the host answered, with the failure of
+/// the host ([registration](../../../docs/spec/exposure.md#registration), [gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+#[test]
+fn the_shell_runs_the_command_requests_of_the_host_and_answers_after_the_next_frame() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let core = json!({"kind": "core"});
+    let run = |id: u64, params: Value| json!({"id": id, "method": "command.run", "params": params});
+    let refused = |id: u64, code: i32, message: &str| {
+        (
+            "exposureReply".to_string(),
+            json!({"id": id, "error": {"code": code, "message": message}}),
+        )
+    };
+    deliver(
+        &shell,
+        cx,
+        run(1, json!({"name": "core.debug.open", "params": {}})),
+    );
+    deliver(&shell, cx, run(2, json!({"params": {}, "caller": core})));
+    deliver(
+        &shell,
+        cx,
+        run(
+            3,
+            json!({"name": "core.nothing", "params": {}, "caller": core}),
+        ),
+    );
+    deliver(
+        &shell,
+        cx,
+        run(
+            4,
+            json!({"name": "core.debug.open", "params": [], "caller": core}),
+        ),
+    );
+    deliver(
+        &shell,
+        cx,
+        run(
+            5,
+            json!({"name": "core.debug.open", "params": {}, "caller": core, "cids": [""]}),
+        ),
+    );
+    assert_eq!(
+        sent(&host),
+        [
+            refused(
+                1,
+                INVALID_PARAMS,
+                "command.run for core.debug.open requires a caller"
+            ),
+            refused(2, INVALID_PARAMS, "command.run requires name"),
+            refused(3, UNKNOWN_NAME, "unknown command core.nothing"),
+            refused(
+                4,
+                INVALID_PARAMS,
+                "command.run for core.debug.open requires params"
+            ),
+            refused(
+                5,
+                INVALID_PARAMS,
+                "command.run for core.debug.open: command cids must be an array of non-empty strings without a quote, a backslash or a control character"
+            ),
+        ]
+    );
+    deliver(
+        &shell,
+        cx,
+        run(
+            6,
+            json!({"name": "core.debug.open", "params": {}, "caller": core, "cids": ["c1"]}),
+        ),
+    );
+    redraw(cx);
+    assert_eq!(
+        sent(&host)[5..],
+        [(
+            "exposureReply".to_string(),
+            json!({"id": 6, "result": null})
+        )]
+    );
+    assert!(
+        cx.update(|_, cx| shell.read(cx).model().debug),
+        "the open debug view"
+    );
+    deliver(
+        &shell,
+        cx,
+        run(
+            7,
+            json!({"name": "core.home.import", "params": {}, "caller": core}),
+        ),
+    );
+    redraw(cx);
+    assert_eq!(
+        sent(&host)[6..],
+        [refused(
+            7,
+            FAILED,
+            "core.home.import: the gpuikit workbench runs no handler of this command"
+        )]
+    );
+    let change = json!({"name": "core.settings.change", "params": {"key": "left", "value": true}, "caller": core});
+    deliver(&shell, cx, run(8, change.clone()));
+    redraw(cx);
+    host.refuse("workspace", "settings.json: no store");
+    deliver(&shell, cx, run(9, change));
+    redraw(cx);
+    assert_eq!(
+        sent(&host)[7..],
+        [
+            (
+                "exposureReply".to_string(),
+                json!({"id": 8, "result": null})
+            ),
+            refused(9, FAILED, "settings.json: no store"),
+        ]
+    );
+    assert_eq!(
+        host.settings(),
+        [
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "patch": {"left": true}})
+            ),
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "patch": {"left": true}})
+            ),
+        ]
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.settings.change".to_string(),
+            "settings.json: no store".to_string()
+        )],
+        "only the failure of the host shows"
     );
 }
