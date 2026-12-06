@@ -20,7 +20,7 @@ async function withSet(value, run) {
 }
 
 test("requiredApps covers every application when SOKSAK_APP is unset", () => {
-  assert.deepEqual(harness.requiredApps({}), ["wailsv3", "tauriv2", "mygo"]);
+  assert.deepEqual(harness.requiredApps({}), ["wailsv3", "tauriv2", "mygo", "gpuikit"]);
 });
 
 test("requiredApps covers only the application that SOKSAK_APP names", () => {
@@ -29,6 +29,10 @@ test("requiredApps covers only the application that SOKSAK_APP names", () => {
 
 test("requiredApps accepts mygo as SOKSAK_APP", () => {
   assert.deepEqual(harness.requiredApps({ SOKSAK_APP: "mygo" }), ["mygo"]);
+});
+
+test("requiredApps accepts gpuikit as SOKSAK_APP", () => {
+  assert.deepEqual(harness.requiredApps({ SOKSAK_APP: "gpuikit" }), ["gpuikit"]);
 });
 
 test("requiredApps rejects a SOKSAK_APP that names no application", () => {
@@ -74,6 +78,7 @@ test("requiresAll is true only when the required set holds every application", (
   assert.equal(harness.requiresAll({ SOKSAK_APP: "wailsv3" }), false);
   assert.equal(harness.requiresAll({ SOKSAK_APP: "tauriv2" }), false);
   assert.equal(harness.requiresAll({ SOKSAK_APP: "mygo" }), false);
+  assert.equal(harness.requiresAll({ SOKSAK_APP: "gpuikit" }), false);
 });
 
 test("requiresAll holds only for a set that covers the mygo application", () => {
@@ -81,8 +86,13 @@ test("requiresAll holds only for a set that covers the mygo application", () => 
   assert.equal(harness.requiresAll({}), true);
 });
 
-test("APP_NAMES names the three applications that SOKSAK_APP may name", () => {
-  assert.deepEqual(harness.APP_NAMES, ["wailsv3", "tauriv2", "mygo"]);
+test("requiresAll holds only for a set that covers the gpuikit application", () => {
+  assert.ok(harness.requiredApps({}).includes("gpuikit"), "the session without SOKSAK_APP does not cover gpuikit");
+  assert.equal(harness.requiresAll({}), true);
+});
+
+test("APP_NAMES names the four applications that SOKSAK_APP may name", () => {
+  assert.deepEqual(harness.APP_NAMES, ["wailsv3", "tauriv2", "mygo", "gpuikit"]);
 });
 
 let fresh = 0;

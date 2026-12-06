@@ -94,7 +94,8 @@ test("the checks get the configuration root, the run folder and the executable o
   const all = new Map(APP_NAMES.map((host) => [host, executables(`/c/${host}/soksak.app`, host)]));
   assert.deepEqual(checkEnv("/root", all), { SOKSAK_CONFIG_ROOT: "/root", SOKSAK_RUN_FOLDER: "/root/run",
     SOKSAK_BINARY_WAILSV3: "/c/wailsv3/soksak.app/Contents/MacOS/sok-wailsv3", SOKSAK_BINARY_TAURIV2: "/c/tauriv2/soksak.app/Contents/MacOS/sok-tauriv2",
-    SOKSAK_BINARY_MYGO: "/c/mygo/soksak.app/Contents/MacOS/sok-mygo" });
+    SOKSAK_BINARY_MYGO: "/c/mygo/soksak.app/Contents/MacOS/sok-mygo",
+    SOKSAK_BINARY_GPUIKIT: "/c/gpuikit/soksak.app/Contents/MacOS/sok-gpuikit" });
   const one = new Map([["mygo", executables("/c/soksak.app", "mygo")]]);
   assert.equal(checkEnv("/root", one).SOKSAK_APP, "mygo");
   assert.equal(checkEnv("/root", one, "file:///root/registry/index.json").SOKSAK_REGISTRY_INDEX, "file:///root/registry/index.json");

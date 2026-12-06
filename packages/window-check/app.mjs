@@ -22,10 +22,10 @@ import { policyFile, policyOfSetting, readPolicy, requireStored, untilPolicy } f
 import { policyAllows } from "@soksak/log-contract";
 import { readPasteboard, restorableItems, restoreFailure, writePasteboard } from "./pasteboard.mjs";
 
-// The launch declares the application executables that are checked. SOKSAK_BINARY_WAILSV3, SOKSAK_BINARY_TAURIV2 and SOKSAK_BINARY_MYGO
-// hold the executable path inside the bundle of each application (docs/operations/examples.md#window-checks). The
-// checks of core find these paths in the build output folder and pass them on; the checks of other repositories declare
-// the build to check themselves.
+// The launch declares the application executables that are checked. SOKSAK_BINARY_WAILSV3, SOKSAK_BINARY_TAURIV2, SOKSAK_BINARY_MYGO
+// and SOKSAK_BINARY_GPUIKIT hold the executable path inside the bundle of each application
+// (docs/operations/examples.md#window-checks). The checks of core find these paths in the build output folder and pass them on; the
+// checks of other repositories declare the build to check themselves.
 const declared = (name) => {
   const variable = `SOKSAK_BINARY_${name.toUpperCase()}`;
   const path = process.env[variable];
@@ -34,7 +34,7 @@ const declared = (name) => {
 };
 
 // The applications that SOKSAK_APP may name, and the set that a session covers when SOKSAK_APP is unset.
-export const APP_NAMES = ["wailsv3", "tauriv2", "mygo"];
+export const APP_NAMES = ["wailsv3", "tauriv2", "mygo", "gpuikit"];
 
 /**
  * The applications that a window session covers. SOKSAK_APP names one application of APP_NAMES; when it is unset, the
