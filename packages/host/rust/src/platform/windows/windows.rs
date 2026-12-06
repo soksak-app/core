@@ -886,6 +886,9 @@ impl Platform for Windows {
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         unsupported::create_private_directories(path)
     }
+    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String> {
+        unsupported::replace_symlink(path, target)
+    }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         unsupported::append_private_file(path)
     }

@@ -698,6 +698,10 @@ func (implementation) CreatePrivateDirectories(string) error {
 	return unsupported("private directory creation")
 }
 
+func (implementation) ReplaceSymlink(string, string) error {
+	return unsupported("symbolic link replacement")
+}
+
 func (implementation) AppendPrivateFile(string) (*os.File, error) {
 	return nil, unsupported("private file creation")
 }

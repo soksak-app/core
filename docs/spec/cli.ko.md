@@ -325,6 +325,8 @@ MCP 등록은 `claude` 명령의 user scope에 있는 항목 `soksak`이고, `cl
 
 `<sok>`은 실행보다 오래 남아야 한다. 읽기 전용 disk image나, 사람이 옮기지 않은 내려받은 애플리케이션을 시스템이 실행하는 읽기 전용 mount(App Translocation)처럼 읽기 전용으로 mount된 volume의 `sok`은 `<sok>`에 대해 `sok mcp install`이 `<sok> is on a read-only volume; move the application to a folder such as /Applications and start it again`로 거부한다. `<sok>`의 file system의 읽기 전용 flag가 정한다. Go는 두 platform에서 `golang.org/x/sys/unix.Statfs`를 읽고 `Flags`를 macOS에서는 `unix.MNT_RDONLY`로, Linux에서는 그 package가 정의하지 않는 kernel의 `ST_RDONLY`와 값이 같은 `unix.MS_RDONLY`로 검사한다. Rust는 `rustix::fs::statvfs`를 읽고 `StatVfsMountFlags::RDONLY`를 검사한다.
 
+등록은 `<sok>`의 경로를 유지한다. Tab의 설정 폴더가 링크하는 `sok`을 실행하는 [세션 재시작 hook](agent-roles.ko.md#세션-재시작-hook)과 다르다. Agent는 server를 shell을 거치지 않고 인자를 가진 프로그램으로 시작하므로, 등록이 shell 줄이 되지 않고서는 `SOKSAK_CONFIG_DIR`로 링크를 가리킬 수 없다. 또 server는 설정 폴더가 없어 경로만이 `sok`을 가리키는 tab 밖의 session에도 쓰인다. Tab 안에서는 등록된 `sok`이 `sok mcp`를 `SOKSAK_CONFIG_DIR` 애플리케이션의 `sok`에 넘기므로([에이전트의 창](#에이전트의-창)), 경로는 그 파일이 있는 동안만 의미가 있다. 한계: 등록된 `sok`의 번들이 옮겨지거나 지워지면, 애플리케이션이 `sok mcp install`을 다시 실행할 때까지 tab 안이든 밖이든 모든 agent session이 server를 시작하지 못한다. 설치된 애플리케이션은 시작할 때 이것을 실행한다([애플리케이션 안의 에이전트](#애플리케이션-안의-에이전트)).
+
 ### Setup part
 
 | Part | 해당 | 파일 | 최신인 때 | 설치 단계 |

@@ -447,7 +447,7 @@ pub fn new_installed_sidecars<O: Owner>(config_dir: PathBuf) -> Result<Sidecars<
         log_error("installed plugins", &error);
         Vec::new()
     });
-    let sidecars = Sidecars::new(&declarations, config_dir)?;
+    let sidecars = Sidecars::new(&declarations, config_dir.clone())?;
     // The start records the folder that the environment of every sidecar puts first on PATH (docs/spec/sidecars.md#processes-of-a-surface).
     let folder = crate::sidecars::sok_folder()?;
     crate::event_record::emit_host(
@@ -458,6 +458,16 @@ pub fn new_installed_sidecars<O: Owner>(config_dir: PathBuf) -> Result<Sidecars<
             "sok": folder.join("sok").display().to_string(),
         }),
     );
+    // The hook of a session in a tab runs <config_dir>/sok, so it runs the sok of this application wherever its bundle lies
+    // (docs/spec/sidecars.md#processes-of-a-surface). A link that cannot be written is recorded, and the application starts.
+    if !config_dir.as_os_str().is_empty() {
+        let linked = crate::platform::current().and_then(|platform| {
+            platform.replace_symlink(&config_dir.join("sok"), &folder.join("sok"))
+        });
+        if let Err(error) = linked {
+            log_error("sok link", error);
+        }
+    }
     Ok(sidecars)
 }
 

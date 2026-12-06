@@ -942,6 +942,9 @@ type Platform interface {
 	// CreatePrivateDirectories creates the missing directories of path with permissions exclusive to the current user. It does not change the permissions of a directory
 	// that already exists.
 	CreatePrivateDirectories(path string) error
+	// ReplaceSymlink makes path a symbolic link to target, replacing what path held. The link is made under a temporary name in the
+	// folder of path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
+	ReplaceSymlink(path, target string) error
 	// AppendPrivateFile opens the file at path for appending. When it does not exist, it creates a file that only the current user reads and writes. It does not change the permissions of an existing
 	// file.
 	AppendPrivateFile(path string) (*os.File, error)

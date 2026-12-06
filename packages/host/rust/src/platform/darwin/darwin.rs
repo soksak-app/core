@@ -1075,6 +1075,9 @@ impl Platform for Darwin {
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)
     }
+    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String> {
+        private_files::replace_symlink(path, target)
+    }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)
     }

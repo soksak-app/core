@@ -1395,7 +1395,9 @@ fn invalid_json_closes_connection() {
 | `cli.role.identity-names-the-folder-of-a-surface-id` | 식별자에 `/`가 있는 section surface의 process에서 `sok role identity`는 식별자를 percent-encoding한 folder의 role 파일을 읽는다. 그 파일이 없으면 0으로 끝나며 아무것도 출력하지 않고, 있으면 그 파일을 이름으로 적은 identity를 출력한다. | all |
 | `cli.role.identity-outside-a-window-prints-nothing` | `agent.surface`가 1014로 거부하면 `sok role identity`는 0으로 끝나며 아무것도 출력하지 않는다. | all |
 | `cli.setup.hook-files-match-the-shared-cases` | `setup install hook`과 `setup remove hook`은 `docs/spec/cases/setup/hook-files.json`의 각 case에 대해 정해진 바이트를 쓴다. | all |
-| `cli.setup.hook-escapes-the-command-as-encoding-json-does` | `sok` 경로가 `<`, `>`, `&`를 담으면 install이 쓰는 명령은 이들을 `\u003c`, `\u003e`, `\u0026`로 escape하며, 읽으면 명령 문자열과 같다. | all |
+| `cli.setup.hook-command-names-no-sok` | `sok setup install hook`이 쓰는 명령은 설치하는 `sok`이 무엇이든, 경로에 공백, `<`, `>`, `&`가 있는 `sok`이어도 `docs/spec/cases/setup/hook-files.json`의 `command`이며, hook 파일은 그 `sok`의 폴더를 가리키지 않는다. | all |
+| `cli.role.hook-runs-the-sok-of-the-configuration-directory` | `SOKSAK_CONFIG_DIR`을 설정하고 `/bin/sh`로 실행한 hook 명령은 `<설정 폴더>/sok`이 실행 가능하면 `<설정 폴더>/sok role identity --soksak-hook`을 실행하고, 없으면 같은 인자로 `PATH`의 `sok`을 실행한다. | all |
+| `cli.setup.hook-check-reports-an-entry-with-a-path-as-differing` | `sok setup check`는 실행 중인 `sok`이든 없는 `sok`이든 `sok`의 경로를 가리키는 이전 release의 항목에 대해 part `hook`을 사유 `differs`의 `missing`으로 보고한다. `sok setup install hook`은 그것을 현재 명령으로 바꾸며, 그 뒤 check는 `ok`를 보고한다. | all |
 | `setup.host.start-brings-the-skill-current` | 환경을 읽은 뒤 host는 있는 agent folder의 다른 skill 파일을 쓰고, 쓸 수 없는 skill 파일마다 파일과 이유와 함께 오류 `host.setup.skill` 하나로 기록하고, `setup-changed`를 보낸다. | all |
 | `setup.host.start-brings-the-agent-parts-current` | Skill을 최신으로 만든 뒤 host는 `sok setup install mcp hook`처럼 현재가 아닌 MCP registration과 hook을 install하고, `sudo`를 실행하지 않으며, install할 수 없는 part는 현재가 아닌 part를 모두 밝히는 이유와 함께 오류 `host.setup.install` 하나로 기록한다. Registration이 실패해도 hook은 install한다. | all |
 | `setup.host.start-changes-no-file-of-another-run` | Debug build, configuration directory를 받은 실행, App Translocation 폴더의 executable의 시작은 install을 실행하지 않고 skill, hook, 사용자 PATH link를 쓰지 않으며, `host.setup.kept`(info, build나 directory와 함께)나 `host.setup.translocated`(error, 폴더와 함께)를 기록하고, setup state는 여전히 part를 읽는다. | all |
@@ -1804,6 +1806,7 @@ fn invalid_json_closes_connection() {
 | `files.watch.window-close-closes-the-watchers` | 창의 끝은 그 view의 모든 watcher를 닫고, 어떤 event도 뒤따르지 않으며, 뒤의 감시는 거부된다. | all |
 | `files.watch.each-view-document-has-its-own-watches` | 같은 경로를 감시하는 두 view 문서는 각자의 감시를 갖는다. 한쪽의 unwatch는 그 event를 멈추고 다른 쪽은 계속 event를 보낸다. | all |
 | `sidecars.environment.start-records-the-sok-folder` | 설치된 sidecar의 sidecar channel의 시작은 level `info`의 event `host.sidecar.path` 하나를 기록하고, 그 `folder`는 host 실행 파일의 폴더이며 `sok`은 그 폴더의 `sok`이다. | all |
+| `sidecars.environment.start-links-the-sok` | 설치된 sidecar의 sidecar channel의 시작은 `<설정 디렉터리>/sok`을 host 실행 파일 폴더의 `sok`을 가리키는 symbolic link로 만들며, 없는 `sok`을 가리키는 이전 링크를 대신하고, 디렉터리에 임시 파일을 남기지 않는다. | all |
 | `diagnostics.motion.sets-the-override-and-publishes-it` | `reduce`가 true인 `diagnostics.motion`은 창의 동작 줄이기 재정의를 true로 정하고, 마지막 이벤트로 `reduce`가 true인 `motion` 이벤트를 창에 게시하며, `reduce`가 null이면 재정의를 플랫폼 값으로 되돌린다. | all |
 | `diagnostics.motion.refuses-other-values` | `diagnostics.motion`은 불리언도 null도 아닌 `reduce`와 `reduce`가 없는 요청을 `reduce must be a boolean or null` 오류로 거부하고, 재정의를 바꾸지 않는다. | all |
 | `cli.positional-window.refused-with-option-form` | `describe`, `commands`, `exposures`, `mcp`에 위치 인자를 주면 상태 2로 끝나고 표준 오류에 `sok: <command> takes no argument besides --window <name> or --project <directory>`를 출력하며, 표준 출력에는 아무것도 쓰지 않는다. | all |

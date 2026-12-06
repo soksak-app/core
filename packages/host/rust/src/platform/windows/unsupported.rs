@@ -837,6 +837,10 @@ pub fn create_private_directories(_path: &std::path::Path) -> Result<(), String>
     missing("private directory creation")
 }
 
+pub fn replace_symlink(_path: &std::path::Path, _target: &std::path::Path) -> Result<(), String> {
+    missing("symbolic link replacement")
+}
+
 pub fn append_private_file(_path: &std::path::Path) -> Result<std::fs::File, String> {
     missing("private file creation")
 }
