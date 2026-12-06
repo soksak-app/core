@@ -715,6 +715,7 @@ pub struct Badge {
     icon: Option<SharedString>,
     in_chip: bool,
     press: Option<Press>,
+    tip: Option<SharedString>,
 }
 
 impl Badge {
@@ -728,7 +729,14 @@ impl Badge {
             icon: None,
             in_chip: false,
             press: None,
+            tip: None,
         }
+    }
+
+    /// tip shows text in a tooltip while the pointer is over a badge without a press, as the title of the badge.
+    pub fn tip(mut self, text: impl Into<SharedString>) -> Self {
+        self.tip = Some(text.into());
+        self
     }
 
     /// named makes the badge the element of the name name.
@@ -796,6 +804,22 @@ impl RenderOnce for Badge {
         }
         let measures = (height, pad, text);
         let label = self.text.clone();
+        // A badge with a tip is a box with an id, which its tooltip needs.
+        if let (None, Some(tip)) = (&self.press, self.tip) {
+            let name = self.binder.as_ref().map(|(_, name)| name.clone());
+            let pill = pill(
+                div().id(element_id(&name.unwrap_or_default(), &label)),
+                measures,
+                color,
+                self.icon,
+                label,
+            )
+            .tipped(tip, self.look);
+            return match self.binder {
+                Some((binder, name)) => Bound::new(binder, name, pill).into_any_element(),
+                None => pill.into_any_element(),
+            };
+        }
         match (self.binder, self.press) {
             (Some((binder, name)), Some(press)) => {
                 let clicked = press.clone();

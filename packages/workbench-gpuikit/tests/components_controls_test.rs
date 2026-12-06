@@ -474,6 +474,46 @@ fn a_badge_and_a_chip_have_the_heights_of_the_sheet(app: &mut TestAppContext) {
     assert_eq!(d.number("set-chip-gap"), sheet("Chip", "gap"));
 }
 
+/// A badge with a tip shows the tip as its tooltip at the pointer after the delay, as the page workbench gives a badge its `title`,
+/// such as the badge 개발 빌드 (docs/spec/settings.md#installed).
+#[gpui_kit::test]
+fn a_badge_shows_its_tip_as_its_tooltip(app: &mut TestAppContext) {
+    let (_, cx) = draw(app, |_| {
+        vec![
+            Badge::new("개발 빌드", Tone::Warn, look())
+                .tip("설치 1.2.0 > 배포 1.1.0")
+                .into_any_element(),
+        ]
+    });
+    let frame = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            test_support::begin_frame(window);
+            window.refresh();
+            window.draw(cx).clear(cx);
+            test_support::texts(window)
+        })
+    };
+    let badge = frame(cx)
+        .into_iter()
+        .find(|snapshot| snapshot.text() == "개발 빌드")
+        .expect("the badge draws its text");
+    // The pointer stands on whole points, which the device pixels of the tooltip place keep.
+    let center = badge.bounds().center();
+    let at = gpui_kit::point(
+        px(f32::from(center.x).round()),
+        px(f32::from(center.y).round()),
+    );
+    cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(500));
+    let tips = frame(cx)
+        .into_iter()
+        .filter(|snapshot| snapshot.text() == "설치 1.2.0 > 배포 1.1.0" && snapshot.visible())
+        .count();
+    assert_eq!(tips, 1, "the badge shows its tip once under the pointer");
+}
+
 /// A Caption, each choice of a Segmented and the text of a Chip record the text that they draw, so a test finds each of them by its
 /// text, as it finds the text of the other components.
 #[gpui_kit::test]
