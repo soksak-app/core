@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     declarations::declarations,
-    layout::state::read_state,
+    layout::{spaces::space_tabs, state::read_state},
     plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project},
     surfaces::Placement,
@@ -23,7 +23,8 @@ const KINDS: [&str; 3] = ["status", "commands", "element"];
 /// start values, which a request with the same layout and the same start values repeats, and the refusal of each tab whose view
 /// did not start, which a later placement of the same refusal does not show again. frames holds the declared frame `{x, y, w, h}`
 /// of each surface of the placement in window points, the bounds of its slot, which `core.surfaces` states beside the applied frame
-/// of the request.
+/// of the request. resend is whether the host refused the last request: it then holds no start values, and the next request carries
+/// the start values of each view ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Held {
     pub declared: HashSet<String>,
@@ -32,6 +33,7 @@ pub struct Held {
     pub last: Option<Value>,
     pub refused: HashMap<String, String>,
     pub frames: HashMap<String, Value>,
+    pub resend: bool,
 }
 
 /// Built is the placement of the lines of a frame: the arguments of `compositionDeclare` that precede the request, in the order of
@@ -354,11 +356,51 @@ fn kept(model: &Model, id: &str) -> bool {
     }
 }
 
+/// hidden_mounts returns each view tab that the window mounts while it is hidden, with the project whose space holds it: while the
+/// setting `memorySaver` is off, each tab of a loaded plugin with a surface in a space of a project that the window opened mounts at
+/// startup ([memory saver](../../../docs/spec/plugins.md#memory-saver)). An unloaded tab stays out, so its show restores it.
+fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
+    if model.applied("memorySaver").0 == Value::Bool(true) {
+        return Vec::new();
+    }
+    let mut mounts = Vec::new();
+    for project in model.open.iter().filter_map(|id| model.project(id)) {
+        // silent: the reader of the project refused a space whose state does not read and showed that error.
+        let Ok(tabs) = space_tabs(&project.record) else {
+            continue;
+        };
+        for tab in tabs {
+            let viewed = tab["plugin"].as_str().is_some_and(|plugin| {
+                model
+                    .plugins
+                    .iter()
+                    .any(|loaded| loaded.surface && loaded.id == plugin)
+            });
+            let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
+            if viewed && !unloaded {
+                mounts.push((project, tab));
+            }
+        }
+    }
+    mounts
+}
+
+/// mounts_pending returns whether a hidden tab that the window mounts (hidden_mounts) is no surface that held states that the host
+/// holds and has no refused origin, so the window places it also when no frame drew other lines.
+pub fn mounts_pending(model: &Model, held: &Held) -> bool {
+    hidden_mounts(model).iter().any(|(_, tab)| {
+        tab["id"]
+            .as_str()
+            .is_some_and(|id| !held.declared.contains(id) && !held.refused.contains_key(id))
+    })
+}
+
 /// build returns the placement of the lines of placement in the window that model shows, with what held states that the host holds,
 /// or None when the request would repeat the last request with the same start values, which is not sent. Each slot is the surface of
 /// a tab of the shown space or of the tab overlay that such a tab shows in its seat: a view tab whose origin is refused stays out of
 /// the request, with its refusal when held holds no refusal of the same text for it, and so does its overlay; each other surface
-/// that the host holds and that `kept` keeps stays in the request as invisible, so the host keeps its view.
+/// that the host holds and that `kept` keeps stays in the request as invisible, so the host keeps its view, and each hidden tab that
+/// the window mounts (hidden_mounts) and that the request does not hold yet follows as invisible with a seat of no area.
 /// The service of each loaded plugin with `service` follows them with a seat of no area that is never visible, and a service that
 /// the host holds with other start values, such as the start values of another project, is a reload of the placement. A
 /// slot of no tab of the shown space, a plugin without a view composition and a `viewProcess` that is not `plugin` or `view` fail
@@ -436,7 +478,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             "dialog": null,
             "process": process,
         });
-        if held.starts.get(&id) != Some(&start) {
+        if held.resend || held.starts.get(&id) != Some(&start) {
             entry["start"] = wire_start(&mut table, &start);
             sent = true;
         }
@@ -457,12 +499,61 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         entry["visible"] = json!(false);
         next.surfaces.push(entry.clone());
         if let Some(start) = held.starts.get(id) {
+            if held.resend {
+                entry["start"] = wire_start(&mut table, start);
+                sent = true;
+            }
             next.starts.insert(id.to_string(), start.clone());
         }
         if let Some(frame) = held.frames.get(id) {
             next.frames.insert(id.to_string(), frame.clone());
         }
         next.declared.insert(id.to_string());
+        surfaces.push(entry);
+    }
+    for (project, tab) in hidden_mounts(model) {
+        // default: hidden_mounts takes only a tab with a text id.
+        let id = tab["id"].as_str().unwrap_or_default().to_string();
+        if next.declared.contains(&id) {
+            continue;
+        }
+        let view = match view_of(model, &id, &tab) {
+            Ok(view) => view,
+            Err(Refused::Placement(error)) => return Err(error),
+            Err(Refused::Origin(refusal)) => {
+                if held.refused.get(&id) != Some(&refusal) {
+                    refusals.push(refusal.clone());
+                }
+                next.refused.insert(id, refusal);
+                continue;
+            }
+        };
+        let mut entry = json!({
+            "id": id, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
+        });
+        next.surfaces.push(entry.clone());
+        let start = json!({
+            "params": view.params,
+            "origin": view.origin,
+            "project": {"id": project.id, "root": project.root},
+            "declarations": declarations_of(view.plugin)?,
+            "diagnostics": null,
+            "section": null,
+            "dialog": null,
+            "process": process,
+        });
+        if held.resend || held.starts.get(&id) != Some(&start) {
+            entry["start"] = wire_start(&mut table, &start);
+            sent = true;
+        }
+        next.starts.insert(id.clone(), start);
+        if !held.declared.contains(&id) {
+            declares.push(
+                json!({"surface": id, "plugin": view.plugin.id, "composition": view.composition}),
+            );
+        }
+        next.declared.insert(id);
         surfaces.push(entry);
     }
     for service in services(model, &process)? {
@@ -473,7 +564,11 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         });
         next.surfaces.push(entry.clone());
         match held.starts.get(&id) {
-            Some(start) if *start == service.start => {}
+            Some(start) if *start == service.start && !held.resend => {}
+            Some(start) if *start == service.start => {
+                entry["start"] = wire_start(&mut table, &service.start);
+                sent = true;
+            }
             stood => {
                 if stood.is_some() {
                     reloads.push(id.clone());

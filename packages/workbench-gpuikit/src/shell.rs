@@ -3367,26 +3367,38 @@ impl Shell {
         }
         let (lines, unframed) = match self.surfaces.take_placement() {
             Some(lines) => (lines, false),
-            None if self.services_failed => return,
-            // An unload changes no line, so the unloaded tab leaves with the lines of the last placement.
-            None => match placement::services_pending(&self.model, &self.held) {
-                Ok(pending) if pending || self.model.unload_waits(&self.held) => {
-                    (self.surfaces.take_lines(), true)
-                }
-                Ok(_) => return,
-                Err(error) => {
-                    self.services_failed = true;
-                    self.model.fail("surface placement", error);
-                    cx.notify();
+            // An unload and the mount of a hidden tab change no line, so they place the lines of the last placement; an unload is a
+            // request of its own, so it is placed also after a failed placement of the services alone.
+            None => {
+                let waits = self.model.unload_waits(&self.held);
+                if self.services_failed && !waits {
                     return;
                 }
-            },
+                match placement::services_pending(&self.model, &self.held) {
+                    Ok(pending)
+                        if pending
+                            || waits
+                            || placement::mounts_pending(&self.model, &self.held) =>
+                    {
+                        (self.surfaces.take_lines(), true)
+                    }
+                    Ok(_) => return,
+                    Err(error) => {
+                        self.services_failed = true;
+                        self.model.memory_place_failed(&error);
+                        self.model.fail("surface placement", error);
+                        cx.notify();
+                        return;
+                    }
+                }
+            }
         };
         self.services_failed = false;
         let built = match placement::build(&self.model, &lines, &self.held) {
             Ok(built) => built,
             Err(error) => {
                 self.services_failed = unframed;
+                self.model.memory_place_failed(&error);
                 self.model.fail("surface placement", error);
                 None
             }
@@ -3444,8 +3456,10 @@ impl Shell {
                             }
                         }
                         Err(error) => {
-                            // The host holds no start values after a refused request, so the next request sends them again.
-                            shell.held = Held::default();
+                            // The host holds no start values after a refused request, so the next request sends them again; the
+                            // refused request released no surface, so the host keeps the surfaces and the compositions it held.
+                            shell.held.resend = true;
+                            shell.held.last = None;
                             shell.services_failed = unframed;
                             shell.model.memory_place_failed(&error);
                             shell.model.fail("surface placement", error);

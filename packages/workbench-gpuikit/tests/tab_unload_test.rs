@@ -86,6 +86,11 @@ struct Window<'a> {
 
 /// open opens a window of 1200 by 800 whose shell shows the model of the tests, and draws a frame.
 fn open(app: &mut TestAppContext) -> Window<'_> {
+    open_model(app, model())
+}
+
+/// open_model opens a window of 1200 by 800 whose shell shows model, and draws a frame.
+fn open_model(app: &mut TestAppContext, model: Model) -> Window<'_> {
     app.update(gpui_kit::init);
     let host = Arc::new(Host::default());
     let (shell, cx) = app.add_window_view({
@@ -119,7 +124,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                 }
                 _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
             });
-            Shell::new(Rc::new(Binder::default()), model(), calls, window, cx)
+            Shell::new(Rc::new(Binder::default()), model, calls, window, cx)
         }
     });
     cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(800.)));
@@ -307,5 +312,73 @@ fn a_refused_placement_returns_the_tab_to_loaded(app: &mut TestAppContext) {
             "workbench.tab.unload.failed".to_string(),
             json!({"tab": "a1", "plugin": "keeper", "trigger": "command", "reason": "the host refused the placement"})
         )]
+    );
+}
+
+/// A placement that the host refuses releases no surface, so the next placement keeps the hidden tabs that the host held, with their
+/// start values sent again.
+#[gpui_kit::test]
+fn a_refused_placement_keeps_the_hidden_surfaces(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.placed();
+    window.host.refuse.store(true, Ordering::SeqCst);
+    assert_eq!(window.unload("a1"), Ok(()));
+    window.host.refuse.store(false, Ordering::SeqCst);
+    window.select("a3");
+    assert_eq!(
+        window.placed(),
+        Some(vec![
+            json!({"id": "a3", "visible": true, "start": true}),
+            json!({"id": "a2", "visible": false, "start": true}),
+            json!({"id": "a1", "visible": false, "start": true}),
+        ]),
+        "the hidden tabs a2 and a1 keep their views"
+    );
+}
+
+/// An unload after a placement that the host refused places the window without its tab, although no frame drew other lines.
+#[gpui_kit::test]
+fn an_unload_after_a_refused_placement_is_placed(app: &mut TestAppContext) {
+    let mut window = open(app);
+    window.select("a2");
+    window.placed();
+    window.host.refuse.store(true, Ordering::SeqCst);
+    assert_eq!(window.unload("a1"), Ok(()));
+    window.host.refuse.store(false, Ordering::SeqCst);
+    window.events();
+    assert_eq!(window.unload("a1"), Ok(()));
+    assert_eq!(
+        window.placed(),
+        Some(vec![json!({"id": "a2", "visible": true, "start": true})]),
+        "the unload leaves the surface of a1 out"
+    );
+    assert_eq!(window.state("a1"), "unloaded");
+    assert_eq!(
+        window.events(),
+        [(
+            "workbench.tab.unloaded".to_string(),
+            json!({"tab": "a1", "plugin": "keeper", "trigger": "command"})
+        )]
+    );
+}
+
+/// While the setting memorySaver is off, the hidden tabs of the window mount at startup.
+#[gpui_kit::test]
+fn hidden_tabs_mount_at_startup_while_the_memory_saver_is_off(app: &mut TestAppContext) {
+    let mut model = model();
+    model
+        .common
+        .insert("memorySaver".into(), Value::Bool(false));
+    let window = open_model(app, model);
+    let placements = std::mem::take(&mut *window.host.placements.lock().expect("the placements"));
+    assert_eq!(
+        placements.first().cloned(),
+        Some(vec![
+            json!({"id": "a1", "visible": true, "start": true}),
+            json!({"id": "a2", "visible": false, "start": true}),
+            json!({"id": "a3", "visible": false, "start": true}),
+        ]),
+        "the hidden tabs a2 and a3 mount with their start values"
     );
 }
