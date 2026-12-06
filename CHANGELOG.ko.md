@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Host contract test: mygo workbench host-call test가 project shown, plugins starter, null reply case를 선언하고, Wails entrance의 test는 Wails adapter로 옮긴다(F1798-435). Red: static check가 세 case가 없다고 보고했다. Green: 아무것도 보고하지 않는다.
 - Test 삭제: child의 출력이나 app 응답에서 읽은 경로의 재귀 삭제는 test나 run이 만든 폴더 안의 절대 경로만 받는다(F1798-436). Red: `.`의 삭제가 작업 폴더의 file을 지웠다. Green: 62개 test가 통과한다.
 - Linux display run test: session 폴더 삭제는 `soksak-display-*` 폴더 안의 file 경로만 받으므로, 실패한 중첩 display run이 더는 현재 폴더를 비우지 않는다(F1798-434). Red: unit test가 작업 폴더의 file을 지웠다. Green: `display-run.test.mjs` 8개와 `display-session.test.mjs` 5개가 통과한다.
 - Host contract check: `scripts/test-hosts.mjs`는 gpuikit과 mygo의 workbench host-call test를 읽고, gpuikit은 Linux에서 자기 범위의 모든 contract case를 선언한다(F1798-432). Red: `test-hosts.test.mjs`의 test 6개가 실패했다. Green: 그 test가 통과한다.
