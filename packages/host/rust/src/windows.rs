@@ -6,6 +6,7 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError, mpsc};
 
 use crate::framework::Channel;
 use crate::framework::Color;
+use crate::framework::InvokeResponseBody;
 use crate::framework::{
     AppHandle, LogicalPosition, LogicalSize, Manager, Webview, Window, WindowEvent, WindowOptions,
 };
@@ -401,6 +402,29 @@ pub fn register_view_source_event_stream(
         "view source event stream",
     )?;
     window_data(&window)?.view_source_events.install(channel);
+    Ok(())
+}
+
+/// Installs the view source event stream of window, whose workbench draws in native UI without a main page: each view source
+/// event goes to that workbench as the event of the Frontend of the window, in the order of the sends, as `exposure-request`
+/// does. Each start of the workbench calls it after `page_started`, which retires the stream of the previous workbench. A window
+/// that shows its workbench in a main page is refused, because the stream of that page carries its events.
+pub(crate) fn register_workbench_view_source_events(window: &Window) -> Result<(), String> {
+    if window.app_handle().framework().main_page() {
+        return Err(format!(
+            "window {} shows its workbench in a main page, whose stream carries its view source events",
+            window.label()
+        ));
+    }
+    let target = window.clone();
+    let channel = Channel::new(move |body| match body {
+        InvokeResponseBody::Json(text) => {
+            let event: ViewSourceEvent = serde_json::from_str(&text)?;
+            target.emit(&event.name, event.value)
+        }
+        InvokeResponseBody::Raw(_) => Err("a view source event is JSON, not raw bytes".into()),
+    });
+    window_data(window)?.view_source_events.install(channel);
     Ok(())
 }
 

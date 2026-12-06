@@ -200,6 +200,9 @@ pub fn start_workbench(window: &crate::framework::Window, shown: bool) -> Result
     let started = (|| {
         let target = window.clone();
         crate::exposure::on_main(window, move || crate::windows::page_started(&target))?;
+        // The start retired the view source events of the previous workbench, and the new workbench receives them as a main page
+        // receives them through the stream that it registers at its start.
+        crate::windows::register_workbench_view_source_events(window)?;
         // The workbench draws its first row at the height of the common settings (docs/spec/native-surfaces.md#title-bar-height).
         let snapshot = crate::windows::start_snapshot(window.app_handle(), window.label());
         start_parts(

@@ -79,6 +79,9 @@ pub const EVENTS_LEFT: &[&str] = &[
     "view-call",
     "view-process-ended",
     "view-reply",
+    "view-responsiveness",
+    "view-source-ended",
+    "view-source-registered",
     "view-stopped",
 ];
 

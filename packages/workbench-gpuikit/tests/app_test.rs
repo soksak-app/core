@@ -58,6 +58,18 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
     };
     assert_eq!(emit(cx, "appearance", json!({"mode": "dark"})), Ok(()));
     assert_eq!(emit(cx, EVENTS_LEFT[0], Value::Null), Ok(()));
+    // The start of the workbench installs the view source event stream of its window, whose events the window receives.
+    for name in [
+        "view-source-registered",
+        "view-source-ended",
+        "view-call",
+        "view-reply",
+        "view-process-ended",
+        "view-stopped",
+        "view-responsiveness",
+    ] {
+        assert_eq!(emit(cx, name, Value::Null), Ok(()), "{name}");
+    }
     assert_eq!(emit(cx, "notification-shown", Value::Null), Ok(()));
     // The window reads the workspace snapshot again at each change of the store.
     assert_eq!(emit(cx, "workspace-changed", Value::Null), Ok(()));
