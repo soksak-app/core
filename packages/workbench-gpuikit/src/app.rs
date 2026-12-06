@@ -206,6 +206,10 @@ impl App {
                 shell.remove_request(payload, cx);
                 Ok(())
             }
+            "project-close-request" => {
+                shell.close_request(cx);
+                Ok(())
+            }
             "window-responder" => {
                 shell.window_responder(payload, cx);
                 Ok(())

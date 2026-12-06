@@ -370,6 +370,9 @@ pub struct Model {
     /// responder is the first responder of the window that the last event `window-responder` gave, `{owner, surface, document}`,
     /// or None before the first one ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     pub responder: Option<Value>,
+    /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
+    /// pending ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
+    pub closing: Option<&'static str>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -509,6 +512,7 @@ impl Model {
             modified: HashSet::new(),
             settled: None,
             responder: None,
+            closing: None,
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -4805,6 +4809,76 @@ impl Shell {
         );
     }
 
+    /// close_request answers the event `project-close-request`, in which the host asks the window to close for a close or a quit
+    /// ([window close](crate::window_close)): the close waits for the registry reads that the window started before it (`registry`),
+    /// asks about each modified tab of the window (`tabs`), saves the geometry and waits for every host call of the window (`save`),
+    /// and answers `windowClose`, or `windowCloseKept` when a tab was kept (`close`). A request while a close is pending is that
+    /// close.
+    pub fn close_request(&mut self, cx: &mut Context<Self>) {
+        if self.model.closing.is_some() {
+            return;
+        }
+        self.close_step(Some("registry"), cx);
+        self.then_in_order(
+            "workspace-read",
+            |_| (),
+            |shell, (), cx| {
+                shell.close_step(Some("tabs"), cx);
+                shell.settle_modified(
+                    Settle::Window,
+                    |shell, settled, cx| match settled {
+                        true => shell.close_save(cx),
+                        false => shell.close_end("windowCloseKept", cx),
+                    },
+                    cx,
+                );
+            },
+            cx,
+        );
+    }
+
+    /// close_step keeps step as the step of the close of the window that `core.window.close` reports.
+    fn close_step(&mut self, step: Option<&'static str>, cx: &mut Context<Self>) {
+        self.model.closing = step;
+        cx.notify();
+    }
+
+    /// close_save stores the geometry of the shown project as `core.projects.flush` does and ends the close with `windowClose` once
+    /// every host call that the window started has answered, the writes of the layout and the settings among them.
+    fn close_save(&mut self, cx: &mut Context<Self>) {
+        self.close_step(Some("save"), cx);
+        self.store_geometry("window close", cx);
+        let ended = self.orders_ended(cx);
+        cx.spawn(async move |shell, cx| {
+            for order in ended {
+                // default: an order whose task the shell dropped ended with the shell, whose update below then fails.
+                let _ = order.await;
+            }
+            shell
+                .update(cx, |shell, cx| shell.close_end("windowClose", cx))
+                // default: an update fails only for a shell that ended, whose window closed, which ends the close.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// close_end answers the close with the host call call, `windowClose` or `windowCloseKept`, and ends the step when the host
+    /// answers; a failed call shows its error at the place `window close`.
+    fn close_end(&mut self, call: &'static str, cx: &mut Context<Self>) {
+        self.close_step(Some("close"), cx);
+        self.then_in_order(
+            "window",
+            move |calls| calls(call, Value::Null),
+            |shell, answer, cx| {
+                if let Err(error) = answer {
+                    shell.model.fail("window close", error);
+                }
+                shell.close_step(None, cx);
+            },
+            cx,
+        );
+    }
+
     /// window_responder keeps the first responder of the window that the event `window-responder` gave, and shows the error of a value
     /// of another form at the place `window responder` ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     pub fn window_responder(&mut self, payload: &Value, cx: &mut Context<Self>) {
@@ -5254,6 +5328,7 @@ fn read_status(
         "core.rail" => Some(cards::rail(model, binder, plane)),
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),
+        "core.window.close" => Some(Ok(model.window_close_status())),
         "core.activity" => Some(model.activity_state()),
         "core.modals" => Some(Ok(model.modals_status())),
         "core.modal" => Some(Ok(model.modal_status())),
