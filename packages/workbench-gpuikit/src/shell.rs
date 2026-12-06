@@ -3932,10 +3932,6 @@ impl Shell {
         Ok(())
     }
 
-    /// call_in_order runs work, the host calls of command, with the calls of the window on the background executor after the work of
-    /// order before it has answered, and then runs answered with the answer of work on the model and draws the window again; an
-    /// error of answered shows as a toast of command. A shell that ended before the answer runs no answer, as a workbench that ended
-    /// runs no answer of a call that it made ([workbench](../../../docs/spec/hosts.md#workbench)).
     /// check_folders asks the host through `projectFolder` for the folder of each check of round, the folder and the number of its
     /// check, and settles each check with its answer; the calls of a new round replace those of the last.
     fn check_folders(&mut self, round: Vec<(String, u64)>, cx: &mut Context<Self>) {
@@ -3962,6 +3958,10 @@ impl Shell {
             .collect();
     }
 
+    /// call_in_order runs work, the host calls of command, with the calls of the window on the background executor after the work of
+    /// order before it has answered, and then runs answered with the answer of work on the model and draws the window again; an
+    /// error of answered shows as a toast of command. A shell that ended before the answer runs no answer, as a workbench that ended
+    /// runs no answer of a call that it made ([workbench](../../../docs/spec/hosts.md#workbench)).
     fn call_in_order<T: Send + 'static>(
         &mut self,
         order: &'static str,
