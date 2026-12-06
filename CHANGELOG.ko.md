@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-420-2: Rust language host library는 native block을 block2로 만들고, native library는 더 이상 block 생성자를 갖지 않는다.
+- F1798-1-22: gpuikit home은 활성 plugin과 설치 plugin 수를 센다.
+- F1798-1-23: gpuikit 창은 시작할 때와 각 workspace 변경에서 workspace snapshot을 읽는다.
 - F1798-1-5: gpuikit workbench가 press의 범위에 따라 창과 card의 text size를 바꾼다.
 - F1798-1-3: Rust host가 main page 없는 창의 surface를 준비한다.
 - F1798-1-16: native library가 Linux에서 gpuikit host의 folder와 save panel을 보인다.

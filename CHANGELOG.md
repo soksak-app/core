@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-420-2: The Rust language host library makes the native blocks with block2, and the native library no longer holds block constructors.
+- F1798-1-22: The gpuikit home counts the enabled and the installed plugins.
+- F1798-1-23: The gpuikit window reads the workspace snapshot at its start and on each workspace change.
 - F1798-1-5: The gpuikit workbench changes the text size of the window and of a card by the scope of the press.
 - F1798-1-3: The Rust host prepares the surfaces of a window without a main page.
 - F1798-1-16: The native library shows the folder and save panels of the gpuikit host on Linux.
