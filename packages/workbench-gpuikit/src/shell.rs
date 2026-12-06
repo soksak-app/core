@@ -322,6 +322,9 @@ pub struct Model {
     /// tab_states is the tab state store of the window, which every writer of tab state, overlay state, marks and labels changes
     /// and the shell writes ([tab state](crate::tab_state)).
     pub tab_states: crate::tab_state::TabStates,
+    /// stopped_views holds by surface id the reason of each view surface in the failed state, whose view stopped
+    /// ([view stopped](crate::view_stopped)).
+    pub(crate) stopped_views: BTreeMap<String, String>,
     /// programs holds the program state of each tab that has one, by tab id
     /// ([program state](../../../docs/spec/program-state.md)).
     pub(crate) programs: HashMap<String, ProgramState>,
@@ -549,6 +552,7 @@ impl Model {
             defaults,
             overlays_open: HashMap::new(),
             tab_states: crate::tab_state::TabStates::default(),
+            stopped_views: BTreeMap::new(),
             programs: HashMap::new(),
             background_programs: HashMap::new(),
             activities: Activities::default(),
@@ -4154,6 +4158,14 @@ impl Shell {
             .retain(|(surface, _)| placed.contains(surface.as_str()));
         self.model
             .keep_view_focus(|surface| placed.contains(surface));
+        self.model.forget_left_stopped(&placed);
+    }
+
+    /// view_stopped applies the event `view-stopped` of the host to the surface that it names (`Model::view_stopped`) and draws the
+    /// window again.
+    pub fn view_stopped(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        self.model.view_stopped(payload);
+        cx.notify();
     }
 
     /// surface_plugin returns the plugin of the view surface that the last placement placed.
@@ -4673,12 +4685,15 @@ impl Shell {
                     return Err(format!("tab {tab} has no view"));
                 }
                 let (surface, answer) = (tab.to_string(), json!({ "tab": tab }));
+                let restarted = tab.to_string();
                 self.call_in_order(
                     view_calls::ORDER,
                     command,
                     move |calls| calls("viewReload", json!({ "surface": surface })),
                     move |model, reloaded| {
                         reloaded.map(|_| {
+                            // The restarted view ends the failed state of its surface.
+                            model.view_reloaded(&restarted);
                             model.answers.insert("core.tab.reload".into(), answer);
                         })
                     },

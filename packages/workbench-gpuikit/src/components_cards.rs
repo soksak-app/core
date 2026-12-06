@@ -19,6 +19,7 @@ use crate::{
     components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
+    components_controls::WorkbenchButton,
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -790,6 +791,41 @@ pub fn status_note(look: &Look, text: impl Into<SharedString>, color: Rgba) -> i
         .text_size(look.text("text-caption-at-base"))
         .text_color(color)
         .child(text.into())
+}
+
+/// card_status draws the content of the status line of a card: the status text in color and, before it, the failed state of the
+/// surface of the shown tab when failed holds that tab and the press of its control: the state label 표면 오류 in color, whose reason
+/// the error display shows, and the 다시 불러오기 button of the element `core.tab.reload` with the key of the tab
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+pub fn card_status(
+    binder: &Rc<Binder>,
+    look: &Look,
+    status: String,
+    color: Rgba,
+    failed: Option<(&str, Press)>,
+) -> impl IntoElement {
+    let failure = failed.map(|(tab, press)| {
+        div()
+            .flex_shrink_0()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(declarations().length("space-2"))
+            .child(status_note(look, "표면 오류", color))
+            .child(
+                WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
+                    .key(tab.to_string())
+                    .on_press(press),
+            )
+    });
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .min_w_0()
+        .gap(declarations().length("space-2"))
+        .children(failure)
+        .child(status_note(look, status, color))
 }
 
 /// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge and the

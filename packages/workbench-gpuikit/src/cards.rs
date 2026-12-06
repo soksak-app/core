@@ -10,8 +10,8 @@ use crate::{
     binder::Binder,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status_row, dragged,
-        group_card, group_focus_color, stage, status_note,
+        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status, card_status_row,
+        dragged, group_card, group_focus_color, stage, status_note,
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
@@ -1022,6 +1022,15 @@ fn card(
         // default: a card without a shown tab of a loaded plugin draws no toggle.
         .unwrap_or_default();
     let status = status_text(data);
+    // The surface of the shown tab whose view stopped shows its failed state before the status text
+    // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    let failed =
+        (!active_id.is_empty() && draw.model.stopped_view(active_id).is_some()).then(|| {
+            (
+                active_id,
+                draw.press("core.tab.reload", json!({ "tab": active_id })),
+            )
+        });
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
     let content = draw.look.scaled(card_data::card_text_size(data) as f32);
     // A place of a window sidebar is no content card, so it shows no empty state. The active tab of a plugin with a surface shows its
@@ -1089,7 +1098,7 @@ fn card(
                         &draw.look,
                         p.line,
                         d.length("foot-h"),
-                        status_note(&draw.look, status, p.muted),
+                        card_status(draw.binder, &draw.look, status, p.muted, failed),
                     )
                     .into_any_element(),
                 ],

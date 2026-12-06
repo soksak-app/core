@@ -80,7 +80,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "view-responsiveness",
     "view-source-ended",
     "view-source-registered",
-    "view-stopped",
 ];
 
 /// App is the workbench of the application.
@@ -173,6 +172,10 @@ impl App {
             }
             "view-call" => {
                 shell.view_call(payload, cx);
+                Ok(())
+            }
+            "view-stopped" => {
+                shell.view_stopped(payload, cx);
                 Ok(())
             }
             "exposure-request" => {
