@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { allowedEndpointMethods, allowedPortMethods, auditGlobalKeys, auditHostParity, nativeWorkbenchHostCalls, auditMenuTables, auditPlatformCallers, auditPortMethods, globalKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
+import { allowedEndpointMethods, allowedPortMethods, auditGlobalKeys, auditWindowCheckApplications, auditHostParity, nativeWorkbenchHostCalls, auditMenuTables, auditPlatformCallers, auditPortMethods, globalKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
 
 // The base sources of the injection checks. Changing only one name in the real sources proves that each failure is produced mechanically.
 const sources = () => ({
@@ -144,6 +144,25 @@ Items:
 const rustMenuFixture = 'pub const MENUS: &[(&str, &str, &str, &str)] = &[\n    ("app", "", "", ""),\n    ("file", "파일", "File", "ファイル"),\n];\npub const ITEMS: &[(&str, &str, &str, &str, &str, &str, &str)] = &[\n    ("file", "close-window", "title", "윈도우 닫기", "Close Window", "ウインドウを閉じる", "cmd+w"),\n];';
 
 const goMenuFixture = 'var menuTable = []struct{ id, ko, en, ja string }{\n\t{"app", "", "", ""},\n\t{"file", "파일", "File", "ファイル"},\n}\nvar itemTable = []struct{ menu, id, source, ko, en, ja, key string }{\n\t{"file", "close-window", "title", "윈도우 닫기", "Close Window", "ウインドウを閉じる", "cmd+w"},\n}';
+
+test("the applications of the window checks are the applications of the workbench implementations table", async () => {
+  const workbenches = [
+    { name: "page", packages: ["packages/workbench"], language: "JavaScript", applications: ["wailsv3", "tauriv2"] },
+    { name: "gobench", packages: ["packages/gobench"], language: "Go", applications: ["gobench"] },
+  ];
+  assert.deepEqual(auditWindowCheckApplications(["wailsv3", "gobench", "tauriv2"], workbenches), []);
+  assert.deepEqual(auditWindowCheckApplications(["wailsv3", "tauriv2", "other"], workbenches), [
+    "APP_NAMES of packages/window-check/app.mjs lacks the application gobench of the workbench gobench (docs/spec/hosts.md#workbench-implementations)",
+    "APP_NAMES of packages/window-check/app.mjs names other, which no workbench of docs/spec/hosts.md#workbench-implementations shows",
+  ]);
+  assert.deepEqual(auditWindowCheckApplications(["wailsv3", "tauriv2", "gobench", "gobench"], workbenches), [
+    "APP_NAMES of packages/window-check/app.mjs names gobench twice",
+  ]);
+  // The window checks of the repository cover every application of its table.
+  const { APP_NAMES } = await import("../../packages/window-check/app.mjs");
+  const { repositoryWorkbenches } = await import("../workbench-implementations.mjs");
+  assert.deepEqual(auditWindowCheckApplications(APP_NAMES, repositoryWorkbenches(join(import.meta.dirname, "..", ".."))), []);
+});
 
 test("equal surfaces pass with no failure", () => {
   assert.deepEqual(auditHostParity(sources()), []);

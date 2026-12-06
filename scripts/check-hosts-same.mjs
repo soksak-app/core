@@ -715,6 +715,25 @@ export function nativeWorkbenchHostCalls(read, workbenches = repositoryWorkbench
   });
 }
 
+/**
+ * The failures of the applications of the window checks: APP_NAMES of packages/window-check/app.mjs names each application of the
+ * workbench implementations table once and no other, so a window session without SOKSAK_APP covers every application that shows a
+ * workbench (docs/spec/hosts.md#workbench-implementations).
+ */
+export function auditWindowCheckApplications(appNames, workbenches) {
+  const failures = [];
+  const source = 'APP_NAMES of packages/window-check/app.mjs';
+  const shown = new Map(workbenches.flatMap(({ name, applications }) => applications.map((application) => [application, name])));
+  for (const [application, workbench] of shown) {
+    if (!appNames.includes(application)) failures.push(`${source} lacks the application ${application} of the workbench ${workbench} (docs/spec/hosts.md#workbench-implementations)`);
+  }
+  for (const [index, name] of appNames.entries()) {
+    if (appNames.indexOf(name) !== index) failures.push(`${source} names ${name} twice`);
+    else if (!shown.has(name)) failures.push(`${source} names ${name}, which no workbench of docs/spec/hosts.md#workbench-implementations shows`);
+  }
+  return failures;
+}
+
 if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
   const read = (path) => readFileSync(join(ROOT, path), 'utf8');
   // The sources of an application that links a host, by their path in the repository.
@@ -768,10 +787,13 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     gpuikitAdapterCrate: ((crate) => ({ ...crate, root: `packages/host/gpuikit/src/${crate.root}` }))(
       libraryCrate(read('packages/host/gpuikit/Cargo.toml'), 'packages/host/gpuikit/Cargo.toml')),
   });
+  // The window checks run only locally, so this check reads their applications from the module that declares them.
+  const { APP_NAMES } = await import('../packages/window-check/app.mjs');
+  failures.push(...auditWindowCheckApplications(APP_NAMES, repositoryWorkbenches(ROOT)));
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   if (failures.length > 0) {
     console.error(`host parity: ${failures.length} difference(s)`);
     process.exit(1);
   }
-  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global keys and the methods of the framework ports are equal, and every platform method has a caller');
+  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global keys and the methods of the framework ports are equal, every platform method has a caller, and the window checks cover every application of the workbench implementations table');
 }
