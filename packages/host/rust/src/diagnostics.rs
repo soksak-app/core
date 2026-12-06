@@ -179,6 +179,22 @@ pub(crate) fn clock() -> Result<Value, Failure> {
     Ok(json!({"mono_ns": mono_ns.to_string()}))
 }
 
+/// Names what method acts on that a window of a framework without a main page does not have: the main page, or the modal web
+/// views. A method that the workbench of such a window answers, or a window with a main page, names nothing.
+fn without_main_page(window: &Window, method: &str) -> Option<&'static str> {
+    if window.app_handle().framework().main_page() {
+        return None;
+    }
+    match method {
+        "diagnostics.page.request"
+        | "diagnostics.page.calls"
+        | "diagnostics.host.events"
+        | "diagnostics.page.collect" => Some("main page"),
+        "diagnostics.modal.hold" | "diagnostics.modal.held" => Some("modal web views"),
+        _ => None,
+    }
+}
+
 /// Runs a diagnostic method.
 pub(crate) fn call(
     host: &Host,
@@ -193,6 +209,15 @@ pub(crate) fn call(
         .map(crate::endpoint::ReplyScope::connection_end)
         // default: a hold that an internal request opens has no connection to end it; it ends with its own end or its window.
         .unwrap_or_else(crate::endpoint::ConnectionEnd::open);
+    if let Some(subject) = without_main_page(window, method) {
+        return Err(Failure::new(
+            crate::endpoint::HANDLER_FAILED,
+            format!(
+                "the {} host has no {subject}",
+                crate::framework::application_name()
+            ),
+        ));
+    }
     match method {
         "diagnostics.fixture" => fixture(host, window, params),
         "diagnostics.drag" => drag(host, window, params, &connection),
@@ -2708,3 +2733,7 @@ mod capture_stop_test;
 #[cfg(test)]
 #[path = "diagnostics_new_window_test.rs"]
 mod new_window_test;
+
+#[cfg(test)]
+#[path = "diagnostics_no_main_page_test.rs"]
+mod no_main_page_test;
