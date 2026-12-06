@@ -49,3 +49,4 @@ pub mod settings_values;
 pub mod shell;
 pub mod shortcuts;
 pub mod tab_overlays;
+pub mod toasts;

@@ -11,57 +11,131 @@ use crate::{
         DebugButton, DebugStyle, debug_actions, debug_caption, debug_head, debug_pane, debug_view,
     },
     components_errors::{
-        Align, toast_body, toast_box, toast_close, toast_popup, toast_stack, toast_text,
-        toast_title,
+        Align, toast_body, toast_box, toast_close, toast_deck_behind, toast_line, toast_more,
+        toast_popup, toast_stack, toast_text, toast_title,
     },
     components_notice::{
         HeadButton, Section, notice_bar, notice_column, notice_empty, notice_head_button,
         notice_heading, notice_panel, notice_scroll, notice_spacer,
     },
     declarations::declarations,
-    shell::Draw,
+    shell::{Draw, Failure},
+    toasts::{CARD_SHOWN, notice_line},
 };
 
-/// error_toasts draws the errors of the window as toasts of the card form in a stack toast-right from the right edge of the window,
-/// width wide, in the room from top to toast-bottom above the status bar at bottom. Each toast holds the place and the text of its
-/// error and its close control.
+/// error_toasts draws the errors of the window as toasts in the form of the setting `toastStyle`
+/// ([toasts](../../../docs/spec/notifications.md#toasts)), in the room from top to above the status bar at bottom of a window width
+/// wide, the newest lowest. The card form shows the three newest toasts toast-right from the right edge and toast-bottom above the
+/// status bar, under the line `+<n>개 더` that counts the rest; the deck form shows every toast there, each behind the toast below it;
+/// and the line form shows the newest toast as a line at the centre, toast-line-bottom above the status bar, with the count of the
+/// others in the error color, which shows them as the card column above the line while `core.toasts.list` holds the list open. Each
+/// count runs `core.toasts.list` with the opposite of the list state. A toast holds the title and the text of its error notice and its
+/// close control.
 pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
+    let model = draw.model;
     let toast_width = d.length("toast-width");
-    let toasts = draw.model.failures.iter().map(move |failure| {
+    let toasts = model.toasts();
+    let close = |failure: &Failure| {
+        toast_close(
+            draw.binder,
+            &draw.look,
+            failure.id.to_string(),
+            "닫기",
+            draw.press("core.notices.close", json!({"id": failure.id.to_string()})),
+        )
+        .into_any_element()
+    };
+    let card = |failure: &&Failure| {
+        let (title, text) = notice_line(&failure.text);
         toast_box(
             &draw.look,
             p.r,
             toast_width,
             vec![
                 toast_body(notice_column([
-                    toast_title(&draw.look, failure.place.clone()).into_any_element(),
-                    toast_text(&draw.look, failure.text.clone()).into_any_element(),
+                    toast_title(&draw.look, title).into_any_element(),
+                    toast_text(&draw.look, text).into_any_element(),
                 ]))
                 .into_any_element(),
-                toast_close(
-                    draw.binder,
-                    &draw.look,
-                    failure.id.to_string(),
-                    "닫기",
-                    draw.press("core.notices.close", json!({"id": failure.id.to_string()})),
-                )
-                .into_any_element(),
+                close(failure),
             ],
         )
-    });
+        .into_any_element()
+    };
+    let style = model.applied("toastStyle").0;
+    let shown = match style.as_str() {
+        Some("card") => toasts.len().min(CARD_SHOWN),
+        Some("line") => toasts.len().min(1),
+        _ => toasts.len(),
+    };
+    let rest = toasts.len() - shown;
+    let more = |text: String, tone| {
+        toast_more(
+            draw.binder,
+            &draw.look,
+            text,
+            tone,
+            draw.press("core.toasts.list", json!({"open": !model.toast_list})),
+        )
+        .into_any_element()
+    };
+    // The stack lists the oldest shown toast first, so the newest is the lowest.
+    let mut column = Vec::new();
+    let line = style.as_str() == Some("line");
+    if line {
+        if model.toast_list {
+            column.extend(toasts.iter().skip(1).rev().map(card));
+        }
+        let mut parts = toasts
+            .first()
+            .map(|failure| {
+                let (title, text) = notice_line(&failure.text);
+                vec![
+                    toast_title(&draw.look, title).into_any_element(),
+                    toast_text(&draw.look, text).into_any_element(),
+                ]
+            })
+            .unwrap_or_default();
+        if rest > 0 {
+            parts.push(more(rest.to_string(), p.no));
+        }
+        parts.extend(toasts.first().map(|failure| close(failure)));
+        column.push(toast_line(&draw.look, parts).into_any_element());
+    } else {
+        if rest > 0 && style.as_str() == Some("card") {
+            column.push(more(format!("+{rest}개 더"), p.muted));
+        }
+        let front = toasts[..shown].iter().rev().map(card);
+        match style.as_str() {
+            Some("card") => column.extend(front),
+            _ => {
+                let count = shown;
+                column.extend(front.enumerate().map(|(at, toast)| match at + 1 == count {
+                    true => toast,
+                    false => toast_deck_behind(toast).into_any_element(),
+                }));
+            }
+        }
+    }
+    let (left, wide, gap, align) = match line {
+        true => (px(0.), width, d.length("toast-line-bottom"), Align::Center),
+        false => (
+            (width - d.length("toast-right") - toast_width).max(px(0.)),
+            toast_width,
+            d.length("toast-bottom"),
+            Align::End,
+        ),
+    };
     let rect = Bounds {
-        origin: Point {
-            x: (width - d.length("toast-right") - toast_width).max(px(0.)),
-            y: top,
-        },
+        origin: Point { x: left, y: top },
         size: Size {
-            width: toast_width,
-            height: (bottom - d.length("toast-bottom") - top).max(px(0.)),
+            width: wide,
+            height: (bottom - gap - top).max(px(0.)),
         },
     };
-    toast_popup(rect, toast_stack(Align::End, notice_column(toasts)))
+    toast_popup(rect, toast_stack(align, column))
 }
 
 /// notice_center draws the notice center as the popover below the title bar of height top, in the body of height body: its head with

@@ -275,6 +275,9 @@ pub struct Model {
     /// renaming is the rename of a project tab, a space tab or a group name in progress, or None
     /// ([headers](../../../docs/spec/groups.md#headers)).
     pub renaming: Option<crate::rename::Renaming>,
+    /// toast_list is whether the line form of the toasts shows the list of its other toasts
+    /// ([toasts](../../../docs/spec/notifications.md#toasts)).
+    pub toast_list: bool,
     /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
     pub random: Random,
     next_failure: u64,
@@ -373,6 +376,7 @@ impl Model {
             modal_count: 0,
             ended_modals: HashSet::new(),
             renaming: None,
+            toast_list: false,
             random: Random(system_random),
             next_failure: 0,
         };
@@ -1272,6 +1276,7 @@ impl Model {
             }
             "core.debug.close" => self.debug = false,
             "core.tab.overlay" => return self.tab_overlay(params),
+            "core.toasts.list" => return self.toasts_list(params),
             _ => {
                 return Err(format!(
                     "{command}: the gpuikit workbench runs no handler of this command"
@@ -2150,6 +2155,7 @@ fn read_status(
             Some(mode) => Ok(json!({"mode": mode})),
             None => Err("the system appearance is read before the host reported it".to_string()),
         }),
+        "core.toasts" => Some(Ok(model.toasts_status())),
         _ => None,
     }
 }

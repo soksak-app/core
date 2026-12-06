@@ -45,11 +45,13 @@ impl Render for Toasts {
         let binder = &self.binder;
         let look = look();
         let width = declarations().length("toast-width");
-        Root::new(binder.clone())
-            .child(toast_popup(
-                Bounds::new(point(px(20.), px(100.)), size(width, px(300.))),
-                toast_stack(
-                    Align::End,
+        Root::new(binder.clone()).child(toast_popup(
+            Bounds::new(point(px(20.), px(100.)), size(width, px(300.))),
+            toast_stack(
+                Align::End,
+                [
+                    toast_more(binder, &look, "+2", look.palette.muted, self.press("more"))
+                        .into_any_element(),
                     toast_box(
                         &look,
                         px(10.),
@@ -66,17 +68,11 @@ impl Render for Toasts {
                             toast_close(binder, &look, "e1", "Close", self.press("close"))
                                 .into_any_element(),
                         ],
-                    ),
-                ),
-            ))
-            .child(toast_more(
-                binder,
-                &look,
-                px(30.),
-                px(60.),
-                "+2",
-                self.press("more"),
-            ))
+                    )
+                    .into_any_element(),
+                ],
+            ),
+        ))
     }
 }
 
@@ -128,9 +124,11 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
 
     let more = find("core.toasts.more");
     assert_eq!(more.role, Some("button"));
+    let more_bounds = more.bounds.expect("the count has no bounds");
     assert_eq!(
-        more.bounds.map(|bounds| bounds.origin),
-        Some(point(px(30.), px(60.)))
+        more_bounds.origin.x + more_bounds.size.width,
+        px(20. + width),
+        "the count stands at the right edge of the stack of the card form"
     );
     for name in ["core.notices.close", "core.toasts.more"] {
         let press = find(name).press.clone().expect("a control has no press");
