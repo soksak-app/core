@@ -25,20 +25,14 @@ macro_rules! without_toolkit_warnings {
 fn main() {
     #[cfg(target_os = "linux")]
     main_thread::run(&without_toolkit_warnings![
+        the_gpui_window_renders_with_the_declared_lavapipe_driver,
         a_step_of_the_main_thread_opens_a_window_at_once,
         a_task_of_gpui_runs_while_a_panel_shows,
-        a_child_web_view_of_the_gpui_window_loads_its_page_and_answers,
         the_window_operations_act_on_the_gpui_window_through_the_native_library,
         each_change_of_the_gpui_window_is_an_event_of_the_frontend,
-        a_web_view_outside_a_window_has_no_native_window,
         a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_error,
-        the_main_web_view_registers_the_gtk_window_that_holds_it,
-        the_gtk_window_of_the_container_takes_the_focus_of_its_x_window,
-        the_field_of_the_main_web_view_receives_the_keys_that_a_person_types,
-        a_child_web_view_shows_without_a_gdk_critical_message,
-        a_closed_child_web_view_frees_its_gtk_window,
         the_keys_of_the_menu_run_the_items_of_the_host_in_gpui,
-        the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing,
+        the_close_of_a_gpui_window_closes_its_composition_window_first_and_warns_nothing,
         the_framework_receives_the_launcher_actions_and_the_deep_links_through_the_session_bus,
         the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel,
         the_save_panel_answers_the_chosen_path_and_none_for_a_cancel,

@@ -4,18 +4,7 @@
 use gpui_kit as gpui;
 use gpui_kit::AppContext as _;
 
-/// What the window of the test reported: the GPU of GPUI and the message of the page of the web view.
-#[derive(Default)]
-struct Report {
-    gpu: Option<gpui::GpuSpecs>,
-    message: Option<String>,
-    error: Option<String>,
-}
-
-/// The size of the web view in the window, in logical pixels.
-const VIEW: (f64, f64) = (320.0, 200.0);
-
-/// The time limit of the test, after which it fails; the page answers within a second under Xvfb.
+/// The time limit of a test, after which it fails.
 const LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// The empty root view of the GPUI window.
@@ -31,124 +20,30 @@ impl gpui::Render for Empty {
     }
 }
 
-// The display of this test has the default resolution of Xvfb, whose screen size in millimetres gives no 96 dots per inch, so
-// a web view that takes the scale factor of the screen size has a size other than its logical size.
-// contract: gpuikit.platform.linux-child-web-view-runs-in-the-gpui-window
-pub fn a_child_web_view_of_the_gpui_window_loads_its_page_and_answers() -> Result<(), String> {
-    use soksak_host_gpuikit::platform::linux;
-    use std::cell::RefCell;
-    use std::rc::Rc;
-
-    let report = Rc::new(RefCell::new(Report::default()));
-    let application = linux::application()?;
-    let shared = Rc::clone(&report);
-    application.run(move |cx: &mut gpui::App| {
-        let report = shared;
-        let fail = |report: &Rc<RefCell<Report>>, cx: &mut gpui::App, error: String| {
-            report.borrow_mut().error = Some(error);
-            cx.quit();
-        };
-        if let Err(error) = linux::start_main_context(cx) {
-            return fail(&report, cx, error);
-        }
-        let bounds = gpui::Bounds {
-            origin: gpui::Point::new(gpui::px(0.), gpui::px(0.)),
-            size: gpui::Size::new(gpui::px(640.), gpui::px(480.)),
-        };
-        let window = cx.open_window(
-            gpui::WindowOptions {
-                window_bounds: Some(gpui::WindowBounds::Windowed(bounds)),
-                ..Default::default()
-            },
-            |_, cx| cx.new(|_| Empty),
-        );
-        let window = match window {
-            Ok(window) => window,
-            Err(error) => return fail(&report, cx, format!("open window: {error}")),
-        };
-        let (sender, mut answers) = futures::channel::mpsc::unbounded::<String>();
-        let built = window.update(cx, |_, window, _| {
-            report.borrow_mut().gpu = window.gpu_specs();
-            let parent = linux::parent_window(window)?;
-            let builder = wry::WebViewBuilder::new()
-                .with_ipc_handler(move |request| {
-                    // default: a receiver that ended keeps no answer, because the test already ended.
-                    let _ = sender.unbounded_send(request.body().clone());
-                })
-                .with_html(
-                    "<!doctype html><script>const report = () => \
-                     window.ipc.postMessage(`${innerWidth}x${innerHeight}`); \
-                     addEventListener('load', report); addEventListener('resize', report);</script>",
-                );
-            let bounds = wry::Rect {
-                position: wry::dpi::LogicalPosition::new(10.0, 10.0).into(),
-                size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
-            };
-            linux::build_child(builder, &parent, bounds)
-                .map(|view| (parent.id(), view))
-                .map_err(|error| format!("child web view: {error}"))
-        });
-        let (id, view) = match built {
-            Ok(Ok(built)) => built,
-            Ok(Err(error)) => return fail(&report, cx, error),
-            Err(error) => return fail(&report, cx, format!("window update: {error}")),
-        };
-        let limit = cx.background_executor().timer(LIMIT);
-        let expected = format!("{}x{}", VIEW.0, VIEW.1);
-        cx.spawn(async move |cx| {
-            use futures::FutureExt as _;
-            // The web process can lay out the page before the size of the placement reaches it, so the page reports its
-            // size at its load and at each resize, and the test ends at the size of the placement or at the time limit.
-            let settled = async {
-                while let Some(answer) = futures::StreamExt::next(&mut answers).await {
-                    let done = answer == expected;
-                    report.borrow_mut().message = Some(answer);
-                    if done {
-                        return;
-                    }
-                }
-            };
-            futures::select! {
-                _ = Box::pin(settled.fuse()) => {}
-                _ = limit.fuse() => {
-                    report.borrow_mut().error = Some(format!(
-                        "the page did not report {expected} within {LIMIT:?}; its last report: {:?}",
-                        report.borrow().message
-                    ));
-                }
-            }
-            if let Err(error) = end_window(id, vec![view]).await {
-                report.borrow_mut().error.get_or_insert(error);
-            }
-            cx.update(|cx| cx.quit());
-        })
-        .detach();
-    });
-    let report = report.borrow();
-    if let Some(error) = &report.error {
-        return Err(error.clone());
-    }
-    let gpu = report
-        .gpu
-        .as_ref()
+// The checks declare the Mesa Vulkan software driver (lavapipe), whose driver name is llvmpipe; the GL adapter of wgpu reports no
+// driver name (docs/spec/hosts.md#linux-state).
+// contract: gpuikit.platform.linux-gpui-renders-with-lavapipe
+pub fn the_gpui_window_renders_with_the_declared_lavapipe_driver() -> Result<(), String> {
+    with_window_task(|_, _| async { Ok(()) })?;
+    let specs = GPU
+        .with(|gpu| gpu.borrow_mut().take())
         .ok_or("GPUI gave no GPU of the window")?;
     println!(
         "gpu: {} / {} / {} (software: {})",
-        gpu.device_name, gpu.driver_name, gpu.driver_info, gpu.is_software_emulated
+        specs.device_name, specs.driver_name, specs.driver_info, specs.is_software_emulated
     );
-    // The checks declare the Mesa Vulkan software driver (lavapipe), whose driver name is llvmpipe; the GL adapter of wgpu
-    // reports no driver name (docs/spec/hosts.md#linux-state).
-    if gpu.driver_name != "llvmpipe" {
+    if specs.driver_name != "llvmpipe" {
         return Err(format!(
             "GPUI renders with the driver {:?} ({}), not with the declared lavapipe",
-            gpu.driver_name, gpu.driver_info
+            specs.driver_name, specs.driver_info
         ));
     }
-    let expected = format!("{}x{}", VIEW.0, VIEW.1);
-    match &report.message {
-        Some(message) if *message == expected => Ok(()),
-        other => Err(format!("the page answered {other:?}, expected {expected}")),
-    }
+    Ok(())
+}
+
+thread_local! {
+    /// The GPU of the last window that `with_window_task` opened.
+    static GPU: std::cell::RefCell<Option<gpui::GpuSpecs>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Ends the process with the failure of the test name when the test has not ended within LIMIT: a main thread that waits for
@@ -220,29 +115,12 @@ pub fn a_step_of_the_main_thread_opens_a_window_at_once() -> Result<(), String> 
         .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
 }
 
-/// Ends the GPUI window whose X window is window, with the web views views that it holds, as the close of a window ends it
-/// (`end_window` of the adapter), and answers when the adapter removes the window; the quit of the application that follows
-/// then destroys the X window. GPUI destroys its X window on a connection of its own, and the X server destroys the containers
-/// of the web views with it, so an end that leaves the requests of GTK for those containers in the buffer of Xlib, such as the
-/// unmap of a dropped web view, makes the next flush of GDK name a destroyed window and end the process with `BadWindow`; the
-/// end of the adapter closes the web views through GTK and ends with a round trip of GDK before the removal.
-fn end_window(
-    window: u32,
-    views: Vec<wry::WebView>,
-) -> impl std::future::Future<Output = Result<(), String>> {
-    let views: Vec<usize> = views
-        .into_iter()
-        .map(|view| Box::into_raw(Box::new(view)) as usize)
-        .collect();
+/// Ends the GPUI window whose X window is window as the close of a window ends it (`end_window` of the adapter), and answers
+/// when the adapter removes the window; the quit of the application that follows then destroys the X window.
+fn end_window(window: u32) -> impl std::future::Future<Output = Result<(), String>> {
     let (removed, removal) = futures::channel::oneshot::channel::<()>();
     let gpui_closes = soksak_host_gpuikit::platform::linux::end_window(
         window,
-        Box::new(move || {
-            views
-                .into_iter()
-                .map(|view| view as *mut wry::WebView)
-                .collect()
-        }),
         Box::new(move || {
             // default: a receiver that ended keeps no removal, because the test already ended.
             let _ = removed.send(());
@@ -311,91 +189,11 @@ pub fn without_toolkit_warnings(test: fn() -> Result<(), String>) -> Result<(), 
     }
 }
 
-/// Runs work with the parent window of a GPUI window on the main thread of a GPUI application whose GLib main context runs, and
-/// returns its answer. work puts the web views that it leaves open into its list, and the window ends with them
-/// (`end_window`).
-fn with_window(
-    work: impl FnOnce(
-        &soksak_host_gpuikit::platform::linux::ParentWindow,
-        &mut Vec<wry::WebView>,
-    ) -> Result<(), String>
-    + 'static,
-) -> Result<(), String> {
-    use soksak_host_gpuikit::platform::linux;
-    use std::cell::RefCell;
-    use std::rc::Rc;
-
-    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
-    let application = linux::application()?;
-    let shared = Rc::clone(&answer);
-    application.run(move |cx: &mut gpui::App| {
-        let mut views = Vec::new();
-        let opened = (|| {
-            linux::start_main_context(cx)?;
-            let window = cx
-                .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
-                .map_err(|error| format!("open window: {error}"))?;
-            window
-                .update(cx, |_, window, _| {
-                    let parent = linux::parent_window(window)?;
-                    Ok((parent.id(), work(&parent, &mut views)))
-                })
-                .map_err(|error| format!("window update: {error}"))?
-        })();
-        let ended = match opened {
-            Ok((id, answered)) => {
-                *shared.borrow_mut() = Some(answered);
-                Some(end_window(id, views))
-            }
-            Err(error) => {
-                *shared.borrow_mut() = Some(Err(error));
-                None
-            }
-        };
-        // The event loop of GPUI starts after this callback, so the end of the window and the quit run in a task of that loop.
-        cx.spawn(async move |cx| {
-            if let Some(ended) = ended
-                && let Err(error) = ended.await
-            {
-                let mut answer = shared.borrow_mut();
-                if !matches!(*answer, Some(Err(_))) {
-                    *answer = Some(Err(error));
-                }
-            }
-            cx.update(|cx| cx.quit());
-        })
-        .detach();
-    });
-    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
-    answer
-        .borrow_mut()
-        .take()
-        .unwrap_or_else(|| Err("the application ended before it started".to_string()))
-}
-
 /// Runs the task that work makes for the parent window of a GPUI window in the event loop of a GPUI application whose GLib main
-/// context runs, and returns its answer. The window ends when the task ends (`end_window`), and the application ends after it.
+/// context runs, and returns its answer. work also receives the background executor of the application, whose timers bound its
+/// waits. The window ends when the task ends (`end_window`), and the application ends after it.
 fn with_window_task<F>(
-    work: impl FnOnce(soksak_host_gpuikit::platform::linux::ParentWindow) -> F + 'static,
-) -> Result<(), String>
-where
-    F: std::future::Future<Output = Result<(), String>> + 'static,
-{
-    with_window_views_task(move |parent, _, _| work(parent))
-}
-
-/// The web views that a task of `with_window_views_task` leaves open, which end with its window.
-type Views = std::rc::Rc<std::cell::RefCell<Vec<wry::WebView>>>;
-
-/// Runs the task that work makes for the parent window of a GPUI window, as `with_window_task` does; work puts the web views
-/// that it leaves open into its list, and the window ends with them (`end_window`). work also receives the background executor
-/// of the application, whose timers bound its waits.
-fn with_window_views_task<F>(
-    work: impl FnOnce(
-        soksak_host_gpuikit::platform::linux::ParentWindow,
-        Views,
-        gpui::BackgroundExecutor,
-    ) -> F
+    work: impl FnOnce(soksak_host_gpuikit::platform::linux::ParentWindow, gpui::BackgroundExecutor) -> F
     + 'static,
 ) -> Result<(), String>
 where
@@ -415,7 +213,10 @@ where
                 .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
                 .map_err(|error| format!("open window: {error}"))?;
             window
-                .update(cx, |_, window, _| linux::parent_window(window))
+                .update(cx, |_, window, _| {
+                    GPU.with(|gpu| *gpu.borrow_mut() = window.gpu_specs());
+                    linux::parent_window(window)
+                })
                 .map_err(|error| format!("window update: {error}"))?
         })();
         let executor = cx.background_executor().clone();
@@ -425,9 +226,8 @@ where
             let answered = match parent {
                 Ok(parent) => {
                     let id = parent.id();
-                    let views = Views::default();
-                    let answered = work(parent, Rc::clone(&views), executor).await;
-                    let ended = end_window(id, views.take()).await;
+                    let answered = work(parent, executor).await;
+                    let ended = end_window(id).await;
                     answered.and(ended)
                 }
                 Err(error) => Err(error),
@@ -442,23 +242,6 @@ where
         .borrow_mut()
         .take()
         .unwrap_or_else(|| Err("the application ended before it started".to_string()))
-}
-
-/// Runs work with a child web view of a GPUI window on the main thread of a GPUI application and returns its answer.
-fn with_child_web_view(
-    work: impl FnOnce(&wry::WebView) -> Result<(), String> + 'static,
-) -> Result<(), String> {
-    with_window(|parent, views| {
-        let bounds = wry::Rect {
-            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
-            size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
-        };
-        let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
-        let view = soksak_host_gpuikit::platform::linux::build_child(builder, parent, bounds)
-            .map_err(|error| format!("child web view: {error}"))?;
-        views.push(view);
-        work(&views[0])
-    })
 }
 
 /// What the answer of a panel found: the title of the dialog, the window that its X window names as WM_TRANSIENT_FOR, and the
@@ -644,7 +427,7 @@ async fn check_panel(
 pub fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
 
-    with_window_task(|parent| async move {
+    with_window_task(|parent, _| async move {
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
         let folder = held
             .path()
@@ -661,7 +444,7 @@ pub fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Res
 pub fn the_save_panel_answers_the_chosen_path_and_none_for_a_cancel() -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
 
-    with_window_task(|parent| async move {
+    with_window_task(|parent, _| async move {
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
         let folder = held
             .path()
@@ -689,7 +472,7 @@ pub fn a_task_of_gpui_runs_while_a_panel_shows() -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
 
     let _watch = end_after_limit("a_task_of_gpui_runs_while_a_panel_shows");
-    with_window_task(|parent| async move {
+    with_window_task(|parent, _| async move {
         let (give, answered) = panel_answer();
         linux::choose_folder(&parent, "Open Project", give);
         let (request, requests) = futures::channel::oneshot::channel::<()>();
@@ -737,7 +520,7 @@ pub fn the_window_operations_act_on_the_gpui_window_through_the_native_library()
 
     let _watch =
         end_after_limit("the_window_operations_act_on_the_gpui_window_through_the_native_library");
-    with_window_task(|parent| async move {
+    with_window_task(|parent, _| async move {
         let id = parent.id();
         let (connection, _) = x11rb::connect(None)
             .map_err(|error| format!("the X display does not answer: {error}"))?;
@@ -752,10 +535,10 @@ pub fn the_window_operations_act_on_the_gpui_window_through_the_native_library()
         let (sender, mut events) = futures::channel::mpsc::unbounded();
         foreign_top::observe(
             id,
-            Some(Box::new(move |event: &WindowEvent| {
+            Box::new(move |event: &WindowEvent| {
                 // default: the task of the test reads the events until it ends.
                 let _ = sender.unbounded_send(*event);
-            })),
+            }),
         )?;
 
         let title = "Fen\u{ea}tre 1";
@@ -911,16 +694,16 @@ pub fn each_change_of_the_gpui_window_is_an_event_of_the_frontend() -> Result<()
 
     let _watch = end_after_limit("each_change_of_the_gpui_window_is_an_event_of_the_frontend");
     let (all_sender, mut all) = futures::channel::mpsc::unbounded();
-    with_window_task(move |parent| async move {
+    with_window_task(move |parent, _| async move {
         let id = parent.id();
         let (sender, mut events) = futures::channel::mpsc::unbounded();
         foreign_top::observe(
             id,
-            Some(Box::new(move |event: &WindowEvent| {
+            Box::new(move |event: &WindowEvent| {
                 // default: the receivers read the events until the test ends.
                 let _ = sender.unbounded_send(*event);
                 let _ = all_sender.unbounded_send(*event);
-            })),
+            }),
         )?;
         foreign_top::set_size(id, LogicalSize::new(400.0, 300.0))?;
         next_event(&mut events, WindowEvent::Resized).await?;
@@ -971,40 +754,8 @@ pub fn each_change_of_the_gpui_window_is_an_event_of_the_frontend() -> Result<()
     Ok(())
 }
 
-// The window that the host library reads for a web view is the GtkWindow that holds it, so a web view that no window holds has no
-// window, which is an error that its callers propagate.
-// contract: gpuikit.platform.view-outside-a-window-has-no-window
-pub fn a_web_view_outside_a_window_has_no_native_window() -> Result<(), String> {
-    use gtk::prelude::{ContainerExt as _, GtkWindowExt as _, WidgetExtManual as _};
-    use soksak_host_gpuikit::platform::linux;
-
-    let _watch = end_after_limit("a_web_view_outside_a_window_has_no_native_window");
-    with_window_task(|_| async move {
-        let view = webkit2gtk::WebView::new();
-        if let Ok(window) = linux::gtk_window_for_test(&view) {
-            return Err(format!(
-                "a web view outside a window has the window {:?}",
-                window.title()
-            ));
-        }
-        let window = gtk::Window::new(gtk::WindowType::Toplevel);
-        window.add(&view);
-        let held = linux::gtk_window_for_test(&view);
-        let answer = match held {
-            Ok(holder) if holder == window => Ok(()),
-            other => Err(format!(
-                "a web view in a window has the window {:?}, want the window that holds it",
-                other.map(|holder| holder.title())
-            )),
-        };
-        // SAFETY: the window is a top level that this test made and no other code holds.
-        unsafe { window.destroy() };
-        answer
-    })
-}
-
 // A task of GPUI ends a window outside a dispatch of the GLib main context, and the end of the window queues the close of its
-// web views on the main-thread queue of the shared native library, which attaches a source to that context. The task here
+// composition window on the main-thread queue of the shared native library, which attaches a source to that context. The task here
 // fails right after the window took the focus, so no event of the X server follows the end, and the test answers the error
 // of the task only when the end itself makes the main context run the queued close.
 // contract: gpuikit.platform.linux-window-end-runs-without-another-event
@@ -1017,15 +768,15 @@ pub fn a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_
     let _watch = end_after_limit(
         "a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_error",
     );
-    let answered = with_window_task(|parent| async move {
+    let answered = with_window_task(|parent, _| async move {
         let id = parent.id();
         let (sender, mut events) = futures::channel::mpsc::unbounded();
         foreign_top::observe(
             id,
-            Some(Box::new(move |event: &WindowEvent| {
+            Box::new(move |event: &WindowEvent| {
                 // default: the task of the test reads the events until it ends.
                 let _ = sender.unbounded_send(*event);
-            })),
+            }),
         )?;
         foreign_top::focus(id)?;
         next_event(&mut events, WindowEvent::Focused(true)).await?;
@@ -1037,433 +788,6 @@ pub fn a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_
             "the window task answered {other:?}, expected the error {FAILURE:?}"
         )),
     }
-}
-
-// The shared native library finds the main web view in the widget tree of the window that it receives, so the window that the
-// adapter gives the host library is the GtkWindow that wry made for the container of the web view, not the X window of GPUI.
-// contract: gpuikit.platform.linux-main-web-view-registers-its-gtk-window
-pub fn the_main_web_view_registers_the_gtk_window_that_holds_it() -> Result<(), String> {
-    with_child_web_view(|view| {
-        // The library answers the registration only after it found the web view in the tree of the window and registered it
-        // as the main web view of that window.
-        soksak_host_gpuikit::platform::linux::register_main(view).map(drop)
-    })
-}
-
-// GTK gives an event of a GdkWindow to the widget that is registered on it, so the GtkWindow that wry made around the X window
-// of the container must be that widget: the focus change that the shared native library sends for the virtual key window,
-// and the keys of the window, arrive only then.
-// contract: gpuikit.platform.linux-container-window-takes-focus
-pub fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Result<(), String> {
-    use gtk::glib::translate::ToGlibPtr as _;
-    use gtk::prelude::*;
-    use soksak_host_gpuikit::platform::linux;
-
-    with_child_web_view(|view| {
-        let host_window = linux::register_main(view)?;
-        // SAFETY: register_main returned the address of the GtkWindow that the web view holds while it lives.
-        let window: gtk::Window = unsafe {
-            gtk::glib::translate::from_glib_none(host_window as *mut gtk::ffi::GtkWindow)
-        };
-        let gdk_window = window
-            .window()
-            .ok_or("the GtkWindow of the container has no GdkWindow")?;
-        let gdk_pointer: *mut gtk::gdk::ffi::GdkWindow = gdk_window.to_glib_none().0;
-        let mut owner: gtk::glib::ffi::gpointer = std::ptr::null_mut();
-        // SAFETY: gdk_window_get_user_data writes one pointer into owner for a live GdkWindow.
-        unsafe { gtk::gdk::ffi::gdk_window_get_user_data(gdk_pointer, &mut owner) };
-        if owner != host_window {
-            return Err(format!(
-                "the GdkWindow of the X window gives its events to {owner:?}, not to its GtkWindow {host_window:?}"
-            ));
-        }
-        // GDK gives the focus change of an X window the keyboard of its seat, so the event of the test carries it too.
-        let keyboard = gdk_window
-            .display()
-            .default_seat()
-            .and_then(|seat| seat.keyboard())
-            .ok_or("the display of GDK has no keyboard")?;
-        // SAFETY: the event is a new focus-change event that holds its own reference of the window and is freed after GTK
-        // handled it; gdk_event_set_device keeps the device of the seat, which outlives the event. gtk_main_do_event runs on
-        // the main thread of GTK, which runs this callback.
-        unsafe {
-            let event = gtk::gdk::ffi::gdk_event_new(gtk::gdk::ffi::GDK_FOCUS_CHANGE);
-            let focus = event as *mut gtk::gdk::ffi::GdkEventFocus;
-            (*focus).window = gtk::glib::gobject_ffi::g_object_ref(gdk_pointer as *mut _) as *mut _;
-            (*focus).send_event = 1;
-            (*focus).in_ = 1;
-            gtk::gdk::ffi::gdk_event_set_device(event, keyboard.to_glib_none().0);
-            gtk::ffi::gtk_main_do_event(event);
-            gtk::gdk::ffi::gdk_event_free(event);
-        }
-        if !window.is_active() {
-            return Err(
-                "the focus change of the X window did not make its GtkWindow active".to_string(),
-            );
-        }
-        Ok(())
-    })
-}
-
-/// The page of the main web view of `the_field_of_the_main_web_view_receives_the_keys_that_a_person_types`: a text field at
-/// FIELD, which reports its focus and each value, and the load of the page.
-const KEYS_PAGE: &str = "<!doctype html><input id=\"field\" style=\"position:fixed;left:20px;top:20px;width:200px;height:30px\">\
-     <script>const field = document.getElementById('field'); const say = (message) => window.ipc.postMessage(message); \
-     field.addEventListener('focus', () => say('focus')); \
-     field.addEventListener('input', () => say('value:' + field.value)); \
-     addEventListener('load', () => say('loaded'));</script>";
-
-/// A point inside the field of KEYS_PAGE, in logical pixels of the web view.
-const FIELD: (f64, f64) = (120.0, 35.0);
-
-/// The text that the test types into the field.
-const TYPED: &str = "abc";
-
-/// The time for which the test waits for the X input focus and for the text of the field after a click or a key. No event
-/// reports that the X server gave a key to a window other than the container of the web view, so the wait ends at this bound.
-const KEYS_BOUND: std::time::Duration = std::time::Duration::from_secs(10);
-
-/// A focus change of the X server that the test reads on a connection of its own: the focus entered or left the container of the
-/// main web view, or moved from the GPUI window into one of its child windows.
-#[derive(Debug, PartialEq)]
-enum FocusChange {
-    ContainerIn,
-    ContainerOut,
-    IntoChild,
-}
-
-/// Reads the reports of the page until one equals expected, and answers false when the reports end first.
-async fn report_of(
-    reports: &mut futures::channel::mpsc::UnboundedReceiver<String>,
-    expected: &str,
-    last: &mut Option<String>,
-) -> bool {
-    while let Some(report) = futures::StreamExt::next(reports).await {
-        let found = report == expected;
-        *last = Some(report);
-        if found {
-            return true;
-        }
-    }
-    false
-}
-
-/// Reads the focus changes until one equals expected, keeps in container whether the focus lies on the container, and answers
-/// the failure of the reading thread or the end of the changes.
-async fn focus_change(
-    changes: &mut futures::channel::mpsc::UnboundedReceiver<Result<FocusChange, String>>,
-    expected: &FocusChange,
-    container: &mut bool,
-) -> Result<(), String> {
-    while let Some(change) = futures::StreamExt::next(changes).await {
-        let change = change?;
-        match change {
-            FocusChange::ContainerIn => *container = true,
-            FocusChange::ContainerOut => *container = false,
-            FocusChange::IntoChild => {}
-        }
-        if change == *expected {
-            return Ok(());
-        }
-    }
-    Err(format!("the focus changes ended before {expected:?}"))
-}
-
-// The page workbench of the gpuikit application on Linux runs in the main web view, whose container X window is a child window
-// of the GPUI window. GPUI moves the X input focus of its window to the target of the keyboard that _GPUI_FOCUS_TARGET names,
-// and the X server gives a key to the focus window alone when the window under the pointer lies outside it, so the field of the
-// page receives the keys of a person only while that target is the container of the web view (docs/spec/hosts.md#gpuikit-host,
-// K2). XTEST stands for the person: the test clicks the field and types into it as a mouse and a keyboard do.
-// contract: gpuikit.platform.linux-main-web-view-receives-the-keys
-pub fn the_field_of_the_main_web_view_receives_the_keys_that_a_person_types() -> Result<(), String>
-{
-    use futures::FutureExt as _;
-    use gtk::prelude::*;
-    use soksak_host_gpuikit::platform::linux::{self, foreign_top};
-    use wry::WebViewExtUnix as _;
-    use x11rb::connection::Connection as _;
-    use x11rb::protocol::Event;
-    use x11rb::protocol::xproto::{self, ConnectionExt as _};
-    use x11rb::protocol::xtest::ConnectionExt as _;
-    use x11rb::wrapper::ConnectionExt as _;
-
-    let _watch =
-        end_after_limit("the_field_of_the_main_web_view_receives_the_keys_that_a_person_types");
-    with_window_views_task(|parent, views, executor| async move {
-        let id = parent.id();
-        let (pages, mut reports) = futures::channel::mpsc::unbounded::<String>();
-        let builder = wry::WebViewBuilder::new()
-            .with_ipc_handler(move |request| {
-                // default: a receiver that ended keeps no report, because the test already ended.
-                let _ = pages.unbounded_send(request.body().clone());
-            })
-            .with_html(KEYS_PAGE);
-        let size = foreign_top::size(id)?;
-        let bounds = wry::Rect {
-            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
-            size: wry::dpi::LogicalSize::new(size.width, size.height).into(),
-        };
-        let view = linux::build_child(builder, &parent, bounds)
-            .map_err(|error| format!("child web view: {error}"))?;
-        linux::register_main(&view)?;
-        let container = view
-            .webview()
-            .toplevel()
-            .ok_or("the web view is in no window")?
-            .window()
-            .ok_or("the GtkWindow of the container has no GdkWindow")?
-            .downcast::<gdkx11::X11Window>()
-            .map_err(|_| "the GdkWindow of the container is no X11 window".to_string())?
-            .xid() as u32;
-        views.borrow_mut().push(view);
-
-        let (connection, screen) = x11rb::connect(None)
-            .map_err(|error| format!("the X display does not answer: {error}"))?;
-        let connection = std::sync::Arc::new(connection);
-        let root = connection.setup().roots[screen].root;
-        let failed = |error: &dyn std::fmt::Display| error.to_string();
-        let focus_events =
-            xproto::ChangeWindowAttributesAux::new().event_mask(xproto::EventMask::FOCUS_CHANGE);
-        for window in [id, container] {
-            connection
-                .change_window_attributes(window, &focus_events)
-                .map_err(|error| failed(&error))?
-                .check()
-                .map_err(|error| failed(&error))?;
-        }
-        // The reading thread ends at a client message to a window of its own connection, which the X server gives the client
-        // that created the window when the event mask of the send is empty.
-        let own = connection.generate_id().map_err(|error| failed(&error))?;
-        connection
-            .create_window(
-                0,
-                own,
-                root,
-                -1,
-                -1,
-                1,
-                1,
-                0,
-                xproto::WindowClass::INPUT_ONLY,
-                x11rb::COPY_FROM_PARENT,
-                &xproto::CreateWindowAux::new(),
-            )
-            .map_err(|error| failed(&error))?
-            .check()
-            .map_err(|error| failed(&error))?;
-        let (sender, mut changes) =
-            futures::channel::mpsc::unbounded::<Result<FocusChange, String>>();
-        let reader = std::sync::Arc::clone(&connection);
-        let reading = std::thread::spawn(move || {
-            loop {
-                let change = match reader.wait_for_event() {
-                    Ok(Event::FocusIn(event))
-                        if event.event == container && event.mode == xproto::NotifyMode::NORMAL =>
-                    {
-                        Ok(FocusChange::ContainerIn)
-                    }
-                    Ok(Event::FocusOut(event))
-                        if event.event == container && event.mode == xproto::NotifyMode::NORMAL =>
-                    {
-                        Ok(FocusChange::ContainerOut)
-                    }
-                    Ok(Event::FocusOut(event))
-                        if event.event == id && event.detail == xproto::NotifyDetail::INFERIOR =>
-                    {
-                        Ok(FocusChange::IntoChild)
-                    }
-                    Ok(Event::ClientMessage(event)) if event.window == own => return,
-                    Ok(_) => continue,
-                    Err(error) => Err(format!("the X connection of the test failed: {error}")),
-                };
-                let end = change.is_err();
-                if sender.unbounded_send(change).is_err() || end {
-                    return;
-                }
-            }
-        });
-
-        let typed = async {
-            let mut last = None;
-            if !report_of(&mut reports, "loaded", &mut last).await {
-                return Err("the page ended before its load".to_string());
-            }
-            let mut on_container = false;
-            foreign_top::focus(id)?;
-            focus_change(&mut changes, &FocusChange::IntoChild, &mut on_container).await?;
-
-            let scale = foreign_top::scale(id)?;
-            let point = connection
-                .translate_coordinates(
-                    container,
-                    root,
-                    (FIELD.0 * scale) as i16,
-                    (FIELD.1 * scale) as i16,
-                )
-                .map_err(|error| failed(&error))?
-                .reply()
-                .map_err(|error| failed(&error))?;
-            for (kind, detail) in [
-                (xproto::MOTION_NOTIFY_EVENT, 0),
-                (xproto::BUTTON_PRESS_EVENT, 1),
-                (xproto::BUTTON_RELEASE_EVENT, 1),
-            ] {
-                connection
-                    .xtest_fake_input(kind, detail, 0, root, point.dst_x, point.dst_y, 0)
-                    .map_err(|error| failed(&error))?;
-            }
-            connection.sync().map_err(|error| failed(&error))?;
-            if !report_of(&mut reports, "focus", &mut last).await {
-                return Err("the page ended before the field took the focus".to_string());
-            }
-            // The keys go to the field only after the focus entered the container; a key typed before it would test the order of
-            // two clients of the X server.
-            if !on_container {
-                let entered =
-                    focus_change(&mut changes, &FocusChange::ContainerIn, &mut on_container);
-                futures::select! {
-                    entered = Box::pin(entered.fuse()) => entered?,
-                    _ = executor.timer(KEYS_BOUND).fuse() => {}
-                }
-            }
-
-            let setup = connection.setup();
-            let first = setup.min_keycode;
-            let mapping = connection
-                .get_keyboard_mapping(first, setup.max_keycode - first + 1)
-                .map_err(|error| failed(&error))?
-                .reply()
-                .map_err(|error| failed(&error))?;
-            let per_keycode = usize::from(mapping.keysyms_per_keycode);
-            for character in TYPED.chars() {
-                let keycode = mapping
-                    .keysyms
-                    .chunks(per_keycode)
-                    .position(|keysyms| keysyms.first() == Some(&u32::from(character)))
-                    .ok_or_else(|| {
-                        format!("the keyboard of the display has no key for {character:?}")
-                    })?;
-                let keycode = first + keycode as u8;
-                for kind in [xproto::KEY_PRESS_EVENT, xproto::KEY_RELEASE_EVENT] {
-                    connection
-                        .xtest_fake_input(kind, keycode, 0, root, 0, 0, 0)
-                        .map_err(|error| failed(&error))?;
-                }
-            }
-            connection.sync().map_err(|error| failed(&error))?;
-            let expected = format!("value:{TYPED}");
-            let received = report_of(&mut reports, &expected, &mut last);
-            let received = futures::select! {
-                received = Box::pin(received.fuse()) => received,
-                _ = executor.timer(KEYS_BOUND).fuse() => false,
-            };
-            if received {
-                return Ok(());
-            }
-            let focus = connection
-                .get_input_focus()
-                .map_err(|error| failed(&error))?
-                .reply()
-                .map_err(|error| failed(&error))?
-                .focus;
-            Err(format!(
-                "the field received no {TYPED:?} within {KEYS_BOUND:?} after the keys; the last report of the page is {last:?}, \
-                 the input focus is 0x{focus:x}, the GPUI window 0x{id:x} and the container of the web view 0x{container:x}"
-            ))
-        };
-        let answered = typed.await;
-        let ended = connection
-            .send_event(
-                false,
-                own,
-                xproto::EventMask::NO_EVENT,
-                xproto::ClientMessageEvent::new(32, own, xproto::AtomEnum::NONE, [0u32; 5]),
-            )
-            .map_err(|error| failed(&error))
-            .and_then(|_| connection.sync().map_err(|error| failed(&error)))
-            .and_then(|()| {
-                reading
-                    .join()
-                    .map_err(|_| "the thread that reads the focus changes panicked".to_string())
-            });
-        answered.and(ended)
-    })
-}
-
-// A GtkWindow freezes the frame clock of its GdkWindow when it asks for a size that its GdkWindow does not have, at its show and
-// at each later layout of its widgets, and GDK gives no frame clock to a foreign GdkWindow, the wrapper of an X window that GDK
-// did not create. So the container of a child web view is a GdkWindow with a frame clock, and GDK logs no critical message when
-// the web view is created and its widgets ask for a size larger than its container.
-// contract: gpuikit.platform.linux-child-web-view-shows-without-gdk-critical
-pub fn a_child_web_view_shows_without_a_gdk_critical_message() -> Result<(), String> {
-    use gtk::prelude::*;
-    use wry::WebViewExtUnix as _;
-
-    with_child_web_view(|view| {
-        let window = view
-            .webview()
-            .toplevel()
-            .ok_or("the web view is in no window")?;
-        let gdk_window = window
-            .window()
-            .ok_or("the GtkWindow of the container has no GdkWindow")?;
-        // The web view asks for a size larger than its container, so the GtkWindow asks its GdkWindow for a new size.
-        view.webview()
-            .set_size_request(VIEW.0 as i32 * 2, VIEW.1 as i32 * 2);
-        window
-            .downcast_ref::<gtk::Window>()
-            .ok_or("the top level widget of the web view is not a window")?
-            .check_resize();
-        if gdk_window.frame_clock().is_none() {
-            return Err(
-                "the GdkWindow of the container of the child web view has no frame clock"
-                    .to_string(),
-            );
-        }
-        Ok(())
-    })
-}
-
-// The GtkWindow that wry made for the container of a child web view owns the X window of the container, so the drop of the web
-// view destroys the GtkWindow through GTK, which destroys that X window, and no GtkWindow stays for a closed web view.
-// contract: gpuikit.platform.linux-closed-child-web-view-frees-its-gtk-window
-pub fn a_closed_child_web_view_frees_its_gtk_window() -> Result<(), String> {
-    use gtk::glib;
-    use gtk::prelude::*;
-    use wry::WebViewExtUnix as _;
-
-    with_window(|parent, _| {
-        let toplevels = gtk::Window::list_toplevels().len();
-        let bounds = wry::Rect {
-            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
-            size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
-        };
-        let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
-        let view = soksak_host_gpuikit::platform::linux::build_child(builder, parent, bounds)
-            .map_err(|error| format!("child web view: {error}"))?;
-        let window = view
-            .webview()
-            .toplevel()
-            .ok_or("the web view is in no window")?
-            .downcast::<gtk::Window>()
-            .map_err(|_| "the top level widget of the web view is not a window".to_string())?
-            .downgrade();
-        drop(view);
-        let context = glib::MainContext::default();
-        while context.pending() {
-            context.iteration(false);
-        }
-        if window.upgrade().is_some() {
-            return Err("the GtkWindow of the closed child web view still exists".to_string());
-        }
-        let remaining = gtk::Window::list_toplevels().len();
-        if remaining != toplevels {
-            return Err(format!(
-                "{remaining} GtkWindows exist after the close of the child web view, {toplevels} before its creation"
-            ));
-        }
-        Ok(())
-    })
 }
 
 /// The keystrokes that the test dispatches to its window and whether GPUI handled each, in the order of the dispatch.
@@ -1615,11 +939,11 @@ pub fn the_keys_of_the_menu_run_the_items_of_the_host_in_gpui() -> Result<(), St
         .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
 }
 
-// GPUI destroys its X window when it removes a window, and the X server destroys the containers of the web views with it,
-// behind GDK. The adapter closes the web views first, through GTK, so GDK destroys the windows of their widgets itself, and the
-// close of the GPUI window that follows ends no process with an X error and makes GDK and GTK warn nothing.
-// contract: gpuikit.platform.linux-window-close-ends-the-web-views-first
-pub fn the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing()
+// GPUI destroys its X window when it removes a window, and the X server destroys the X window of the composition window with it,
+// behind GDK. The adapter closes the composition window first, through GTK, so GDK destroys the windows of its widgets itself,
+// and the close of the GPUI window that follows ends no process with an X error and makes GDK and GTK warn nothing.
+// contract: gpuikit.platform.linux-window-close-ends-the-composition-window-first
+pub fn the_close_of_a_gpui_window_closes_its_composition_window_first_and_warns_nothing()
 -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
     use std::cell::RefCell;
@@ -1650,30 +974,16 @@ pub fn the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing()
         };
         let built = closing.update(cx, |_, window, _| {
             let parent = linux::parent_window(window)?;
-            let bounds = wry::Rect {
-                position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
-                size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
-            };
-            let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
-            let view = linux::build_child(builder, &parent, bounds)
-                .map_err(|error| format!("child web view: {error}"))?;
-            linux::register_main(&view)?;
-            let id = match raw_window_handle::HasWindowHandle::window_handle(window)
-                .map_err(|error| error.to_string())?
-                .as_raw()
-            {
-                raw_window_handle::RawWindowHandle::Xcb(handle) => handle.window.get(),
-                _ => return Err("the GPUI window is not an X11 window".to_string()),
-            };
-            Ok::<_, String>((id, Box::into_raw(Box::new(view)) as usize))
+            linux::composition_window(&parent, Box::new(|_| {}))?;
+            Ok::<_, String>(parent.id())
         });
-        let (id, view) = match built {
+        let id = match built {
             Ok(Ok(built)) => built,
             Ok(Err(error)) => return fail(&answer, cx, error),
             Err(error) => return fail(&answer, cx, format!("window update: {error}")),
         };
-        // A connection of the test hears the DestroyNotify of the X window of GPUI, after which the X server has destroyed the
-        // containers too.
+        // A connection of the test hears the DestroyNotify of the X window of GPUI, after which the X server has destroyed its
+        // child windows too.
         let watched = (|| {
             let (connection, _) = x11rb::connect(None).map_err(|error| error.to_string())?;
             connection
@@ -1696,7 +1006,7 @@ pub fn the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing()
             // default: a receiver that ended keeps no removal, because the test already ended.
             let _ = removed.unbounded_send(());
         });
-        let gpui_closes = linux::end_window(id, Box::new(move || vec![view as *mut wry::WebView]), remove);
+        let gpui_closes = linux::end_window(id, remove);
         cx.spawn(async move |cx| {
             let ended = async {
                 if !gpui_closes {
@@ -1856,7 +1166,7 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
         None::<gtk::glib::WeakRef<gtk::Window>>,
     ));
     let ended = Rc::clone(&weak);
-    with_window_views_task(move |parent, _, executor| async move {
+    with_window_task(move |parent, executor| async move {
         linux::menu::set_menu(
             vec![Menu {
                 id: "file",
@@ -1892,11 +1202,7 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
             .first()
             .and_then(|child| child.clone().downcast::<gtk::MenuBar>().ok())
             .ok_or("the first child of the box of the composition window is not a menu bar")?;
-        if children.len() != 2
-            || children
-                .iter()
-                .any(|child| child.is::<webkit2gtk::WebView>())
-        {
+        if children.len() != 2 {
             return Err(format!(
                 "the box holds {} children, not the bar and the composition",
                 children.len()
@@ -1936,11 +1242,15 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
             gtk::gdk::ModifierType::CONTROL_MASK,
         );
         if !pressed {
-            return Err("the composition window has no accelerator for control and comma".to_string());
+            return Err(
+                "the composition window has no accelerator for control and comma".to_string(),
+            );
         }
         let ids = chosen.borrow().clone();
         if ids != ["core.settings.open", "core.settings.open"] {
-            return Err(format!("the menu ran {ids:?}, expected the settings item twice"));
+            return Err(format!(
+                "the menu ran {ids:?}, expected the settings item twice"
+            ));
         }
         Ok(())
     })?;

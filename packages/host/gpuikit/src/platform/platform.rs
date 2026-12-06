@@ -1,7 +1,8 @@
 //! The platform interface of the GPUI framework adapter: the operations that need the native window or the native web view of
-//! one operating system. GPUI and wry give no interface of every system for them, so each `<os>/` implements `Platform`, and
+//! one operating system. GPUI gives no interface of every system for them, so each `<os>/` implements `Platform`, and
 //! `current` returns the implementation of the target system. The other files of the adapter call these operations only
-//! through `current`.
+//! through `current`. A system whose windows show the page workbench in a main web view gives its `MainPage`, which only that
+//! system builds, with the wry web views, the page runtime bindings and the page files of the host.
 
 use std::ffi::c_void;
 use std::path::PathBuf;
@@ -11,7 +12,6 @@ use soksak_host::framework::{
     AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
 };
 use soksak_host::menu::Menu;
-use wry::WebView;
 
 /// A listener of the window events of one window.
 pub(crate) type WindowListener = Box<dyn Fn(&WindowEvent) + Send + Sync>;
@@ -20,20 +20,24 @@ pub(crate) type WindowListener = Box<dyn Fn(&WindowEvent) + Send + Sync>;
 /// once on the main thread.
 pub type PanelAnswer = Box<dyn FnOnce(Result<Option<PathBuf>, String>)>;
 
-/// The operations of one operating system. A window is the native window that `native_window` read from a GPUI window, and a
-/// web view is a wry web view that `main_webview` or `add_child` created; each operation runs on the main thread.
+/// A web view of a main page: the handle that `MainPage::main_webview` or `MainPage::add_child` gave, which only the main page
+/// of its system reads.
+pub(crate) type View = *mut c_void;
+
+/// The operations of one operating system. A window is the native window that `native_window` read from a GPUI window; each
+/// operation runs on the main thread.
 pub(crate) trait Platform: Send + Sync {
-    /// The GPUI application of the system, with the toolkit of the web views prepared for its windows.
+    /// The GPUI application of the system, with the toolkit of the native library prepared for its windows.
     fn application(&self) -> Result<gpui::Application, String>;
-    /// Runs the main loop of the toolkit of the web views inside the event loop of GPUI, where the toolkit has its own loop.
+    /// Runs the main loop of the toolkit of the native library inside the event loop of GPUI, where the toolkit has its own loop.
     fn start_main_context(&self, cx: &mut gpui::App) -> Result<(), String>;
     /// Tells the main loop of the toolkit that the main thread ran host work outside it, which may have added sources to it.
     fn wake_main_context(&self);
-    /// The native window of a GPUI window, whose content view holds the web views of the host.
+    /// The native window of a GPUI window, which holds the natives of the host.
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String>;
-    /// Whether a window of the system shows the page workbench in a main web view (`main_webview`); a window without one holds the
-    /// window composition of the native library (`composition_window`) and draws the workbench in GPUI.
-    fn main_page(&self) -> bool;
+    /// The main page of the system, whose main web view shows the page workbench in each window, or `None` where a window holds
+    /// the window composition of the native library (`composition_window`) and draws the workbench in GPUI.
+    fn main_page(&self) -> Option<&'static dyn MainPage>;
     /// Creates the window composition of the native library for a GPUI window without a main web view and returns the window that
     /// the host library reads as the window of the GPUI window. inset receives the height below the menu bar of the window at which
     /// the composition starts, each time it changes, which the root of the workbench takes as its top inset.
@@ -49,14 +53,9 @@ pub(crate) trait Platform: Send + Sync {
     fn is_focused(&self, window: *mut c_void) -> Result<bool, String>;
     fn close_window(&self, window: *mut c_void) -> Result<(), String>;
     /// Ends a GPUI window whose closing hook allowed its close, while GPUI still holds the window. Returns true when GPUI
-    /// closes the window now; on false the platform reports the close to the listeners of the window, closes the web views
-    /// that `views` takes from the window and then runs `remove`, which removes the GPUI window.
-    fn end_window(
-        &self,
-        window: *mut c_void,
-        views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
-        remove: Box<dyn FnOnce() + Send>,
-    ) -> bool;
+    /// closes the window now; on false the platform reports the close to the listeners of the window, ends the natives that it
+    /// holds for the window and then runs `remove`, which removes the GPUI window.
+    fn end_window(&self, window: *mut c_void, remove: Box<dyn FnOnce() + Send>) -> bool;
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String>;
     /// The size of the content of the window in logical pixels.
     fn size(&self, window: *mut c_void) -> Result<LogicalSize, String>;
@@ -79,34 +78,6 @@ pub(crate) trait Platform: Send + Sync {
         window: &mut gpui::Window,
         cx: &mut gpui::Context<crate::Shell>,
     );
-    /// Creates the main web view of the window in the GPUI window at the page address address and registers it as the main web
-    /// view of the native window.
-    fn main_webview(
-        &self,
-        window: &gpui::Window,
-        app: AppHandle,
-        label: &str,
-        address: String,
-        background: Option<Color>,
-    ) -> Result<*mut WebView, String>;
-    /// Adds a child web view to the window of the main web view main, in the configuration of the main web view.
-    #[allow(clippy::too_many_arguments)]
-    fn add_child(
-        &self,
-        main: *mut WebView,
-        label: String,
-        url: url::Url,
-        background: Option<Color>,
-        focused: bool,
-        position: LogicalPosition,
-        size: LogicalSize,
-    ) -> Result<*mut WebView, String>;
-    /// Drops the web view, which removes it from its window.
-    fn close_webview(&self, view: *mut WebView);
-    /// The native handles of a web view.
-    fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String>;
-    /// Whether the web view follows the size of its window.
-    fn set_webview_auto_resize(&self, view: *mut WebView, auto_resize: bool) -> Result<(), String>;
     /// Installs the application menu of menus.
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String>;
     /// Installs the Dock menu of the system, whose new window item has the title new_window_title and runs new_window on the main
@@ -128,6 +99,50 @@ pub(crate) trait Platform: Send + Sync {
         directory: Option<PathBuf>,
         answer: PanelAnswer,
     );
+}
+
+/// The main page of a system: the wry web views of a window, whose main web view shows the page workbench at the address of the
+/// window relative to the page files that the app scheme serves. Each operation runs on the main thread.
+pub(crate) trait MainPage: Send + Sync {
+    /// Holds the page files that the app scheme of the web views serves.
+    fn hold_assets(&self, assets: soksak_host::assets::ReportingAssets);
+    /// Creates the main web view of the window in the GPUI window at the address url of the window and registers it as the main
+    /// web view of the native window.
+    fn main_webview(
+        &self,
+        window: &gpui::Window,
+        app: AppHandle,
+        label: &str,
+        url: &str,
+        background: Option<Color>,
+    ) -> Result<View, String>;
+    /// Adds a child web view to the window of the main web view main, in the configuration of the main web view.
+    #[allow(clippy::too_many_arguments)]
+    fn add_child(
+        &self,
+        main: View,
+        label: String,
+        url: url::Url,
+        background: Option<Color>,
+        focused: bool,
+        position: LogicalPosition,
+        size: LogicalSize,
+    ) -> Result<View, String>;
+    /// Drops the web view, which removes it from its window.
+    fn close_webview(&self, view: View);
+    /// The native handles of a web view.
+    fn platform_webview(&self, view: View) -> Result<PlatformWebview, String>;
+    /// Whether the web view follows the size of its window.
+    fn set_webview_auto_resize(&self, view: View, auto_resize: bool) -> Result<(), String>;
+    /// Runs script in the web view.
+    fn evaluate(&self, view: View, script: &str) -> Result<(), String>;
+    /// Sets the background colour of a web view that is already open, the colour that a new web view takes at its creation.
+    fn set_background(&self, view: View, background: Color) -> Result<(), String>;
+    fn navigate(&self, view: View, url: &str) -> Result<(), String>;
+    fn url(&self, view: View) -> Result<url::Url, String>;
+    fn reload(&self, view: View) -> Result<(), String>;
+    fn set_visible(&self, view: View, visible: bool) -> Result<(), String>;
+    fn focus(&self, view: View) -> Result<(), String>;
 }
 
 #[cfg(target_os = "macos")]

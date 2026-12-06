@@ -1,4 +1,4 @@
-//! The calls that the page makes, routed by name to the functions of the library.
+//! The calls that the main page of macOS makes, routed by name to the functions of the library.
 //!
 //! The bootstrap script of the adapter sends each call as `{epoch, id, method, args}` over the ipc entry of wry,
 //! and [`route`] answers it with `__soksak.receive({epoch, id, result | error})` in the calling web view. The
@@ -29,7 +29,7 @@ use soksak_host::theme::{self, Theme};
 use soksak_host::windows::{self, OpenProject, ProjectShown};
 use soksak_host::workspace;
 
-use crate::frontend;
+use super::page;
 
 /// One call of the page as the bootstrap script sends it.
 #[derive(serde::Deserialize)]
@@ -66,7 +66,7 @@ pub(crate) fn route(app: &AppHandle, label: &str, body: String) {
         if let Err(error) = answer(&app, &label, &body) {
             // A message that is no call of the page reports its failure to the page and to the log.
             soksak_host::application_log::log_error("page call", error.clone());
-            frontend::deliver(
+            page::deliver(
                 &label,
                 format!(
                     "window.__soksak && window.__soksak.receive({})",
@@ -84,7 +84,7 @@ fn answer(app: &AppHandle, label: &str, body: &str) -> Result<(), String> {
         epoch: wire.epoch.clone(),
         id: wire.id,
     };
-    let Some((window, webview)) = frontend::context(app, label) else {
+    let Some((window, webview)) = page::context(app, label) else {
         return Err(format!("webview {label} is not open"));
     };
     let body = InvokeBody::Json(&wire.args);
@@ -187,7 +187,7 @@ fn run_account(
 
 /// Delivers the reply of a call to its page.
 fn deliver_reply(reply: &Reply, label: &str, result: &Result<Value, String>) {
-    frontend::deliver(
+    page::deliver(
         label,
         format!(
             "window.__soksak && window.__soksak.receive({})",
@@ -664,7 +664,7 @@ fn dispatch(
                         return Err(port::Error::from("a raw stream body reaches no page"));
                     }
                 };
-                frontend::deliver(&label, stream_script(&text)?);
+                page::deliver(&label, stream_script(&text)?);
                 Ok(())
             });
             windows::register_view_source_event_stream(webview, channel)?;
@@ -894,5 +894,5 @@ fn dispatch(
 }
 
 #[cfg(test)]
-#[path = "../tests/bindings/bindings_test.rs"]
+#[path = "../../../tests/platform/darwin/bindings_test.rs"]
 mod bindings_test;

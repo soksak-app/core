@@ -1,7 +1,6 @@
 //! The GPUI framework adapter of the Rust language host library: `run`, and the Framework and Frontend of the
 //! library port on GPUI (docs/spec/hosts.md).
 
-mod bindings;
 mod framework;
 // The main-thread window test counts the frames of a GPUI window of its own; only the test-seam feature exposes them.
 #[cfg(feature = "test-seam")]
@@ -37,21 +36,6 @@ pub(crate) fn app() -> AppHandle {
     framework::application()
 }
 
-/// The origin that serves the page files of the host, as tauriv2 serves its pages from tauri://localhost. The
-/// start documents of the soksak scheme answer their CORS header with it.
-pub(crate) const PAGE_APP_ORIGIN: &str = "app://localhost";
-
-/// The page assets of the host, which run holds and the app scheme serves.
-static PAGE_ASSETS: std::sync::OnceLock<soksak_host::assets::ReportingAssets> =
-    std::sync::OnceLock::new();
-
-/// The page assets of the app scheme.
-pub(crate) fn page_assets() -> &'static soksak_host::assets::ReportingAssets {
-    PAGE_ASSETS
-        .get()
-        .expect("run holds the page assets before a page loads")
-}
-
 /// The staged page files of the application in a folder. A key names a file by its path from the folder, with the leading
 /// separator of a page address (`/index.html`) or without it, as the library reads the core files of the bundled frontend
 /// (`core-root.json`) and as the asset key of Tauri accepts both.
@@ -83,91 +67,12 @@ impl Assets for StagedFrontend {
     }
 }
 
-/// The reply of a request of the app scheme for path from the page files assets: the bytes of the file with the content
-/// type of its extension, or 404. The address of the start file of a directory is the directory with a trailing
-/// separator.
-pub(crate) fn page_file(assets: &dyn Assets, path: &str) -> http::Response<Vec<u8>> {
-    let path = if path == "/" { "/index.html" } else { path };
-    let found = assets.get(path);
-    // default: a path without a known extension is application/octet-stream, as packages/host/rust/src/installed.rs:423-434 does.
-    let content_type = match path.rsplit('.').next().unwrap_or_default() {
-        "html" => "text/html; charset=utf-8",
-        "js" | "mjs" => "text/javascript; charset=utf-8",
-        "css" => "text/css; charset=utf-8",
-        "json" | "jsonl" => "application/json; charset=utf-8",
-        "svg" => "image/svg+xml",
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "woff2" => "font/woff2",
-        _ => "application/octet-stream",
-    };
-    match found {
-        Some(bytes) => logged_response(
-            path,
-            http::Response::builder()
-                .status(http::StatusCode::OK)
-                .header("Content-Type", content_type)
-                .header("Cache-Control", "no-store")
-                .body(bytes.into_owned()),
-        ),
-        None => logged_response(
-            path,
-            http::Response::builder()
-                .status(http::StatusCode::NOT_FOUND)
-                .header("Content-Type", "text/plain; charset=utf-8")
-                .body(format!("{path} not found\n").into_bytes()),
-        ),
-    }
-}
-
-/// The response that a builder produced. A builder error is logged with the path of the request and answered with 500,
-/// as packages/host/tauriv2/src/host.rs:276 logs a failed URL with its error.
-fn logged_response(
-    path: &str,
-    built: Result<http::Response<Vec<u8>>, http::Error>,
-) -> http::Response<Vec<u8>> {
-    match built {
-        Ok(response) => response,
-        Err(error) => {
-            soksak_host::application_log::log_error(
-                "page asset",
-                format!("{path}: response: {error}"),
-            );
-            let mut response = http::Response::new(Vec::new());
-            *response.status_mut() = http::StatusCode::INTERNAL_SERVER_ERROR;
-            response
-        }
-    }
-}
-
-/// Answers a request of the soksak scheme for address from the web view webview on a thread of its own: start builds the
-/// start document of the web view, and respond receives the response.
-pub(crate) fn answer_start(
-    address: &http::Uri,
-    webview: String,
-    start: impl FnOnce(&str) -> Result<Vec<u8>, String> + Send + 'static,
-    respond: impl FnOnce(http::Response<Vec<u8>>) + Send + 'static,
-) {
-    soksak_host::start::serve_async(
-        PAGE_APP_ORIGIN,
-        // default: a request without a host names no owner, so serve answers it not found.
-        address.host().unwrap_or_default().to_string(),
-        address.path().to_string(),
-        webview,
-        start,
-        respond,
-    );
-}
-
 /// The asynchronous runtime of the library, which run starts once and the blocking tasks of the port use.
 static RUNTIME: std::sync::OnceLock<tokio::runtime::Runtime> = std::sync::OnceLock::new();
 
 /// Runs a blocking task of the library on the asynchronous runtime of the library.
 pub(crate) fn blocking(task: BlockingBody) -> BlockingTask {
-    let running = RUNTIME
-        .get()
-        .expect("run starts the asynchronous runtime before the framework blocks work")
-        .spawn_blocking(task);
+    let running = runtime().spawn_blocking(task);
     Box::pin(async move {
         running
             .await
@@ -182,60 +87,7 @@ pub(crate) fn runtime() -> &'static tokio::runtime::Runtime {
         .expect("run starts the asynchronous runtime before the framework blocks work")
 }
 
-/// The script that runs when each document starts: the call channel of the page runtime over the ipc entry of wry.
-pub(crate) const BOOTSTRAP: &str = r#"
-(() => {
-  const epoch = `${Date.now()}-${Math.random()}`;
-  const pending = new Map();
-  const listeners = new Map();
-  let stream = null;
-  let serial = 0;
-  window.__soksak = {
-    call(method, args) {
-      return new Promise((resolve, reject) => {
-        const id = ++serial;
-        pending.set(id, { resolve, reject });
-        try {
-          window.ipc.postMessage(JSON.stringify({ epoch, id, method, args }));
-        } catch (error) {
-          pending.delete(id);
-          reject(error);
-        }
-      });
-    },
-    on(name, fn) {
-      if (!listeners.has(name)) listeners.set(name, new Set());
-      listeners.get(name).add(fn);
-      return Promise.resolve(() => listeners.get(name)?.delete(fn));
-    },
-    event(name, data) {
-      // default: no listener is registered for that event, so there is nobody to notify.
-      for (const fn of listeners.get(name) ?? []) fn(data);
-    },
-    onStream(fn) {
-      stream = fn;
-    },
-    stream(text) {
-      stream?.(JSON.parse(text));
-    },
-    receive(message) {
-      if (message.event) {
-        // default: no listener is registered for that event, so there is nobody to notify.
-        for (const fn of listeners.get(message.event) ?? []) fn(message.data);
-        return;
-      }
-      if (message.epoch !== epoch) return;
-      const reply = pending.get(message.id);
-      if (!reply) return;
-      pending.delete(message.id);
-      if (message.error) reply.reject(new Error(message.error));
-      else reply.resolve(message.result);
-    },
-  };
-})();
-"#;
-
-/// The root view of a GPUI window of the host. A window with a main page holds no content: the wry web view of the record covers
+/// The root view of a GPUI window of the host. A window with a main page holds no content: the main web view of the record covers
 /// the window, and GPUI draws the background of the window behind it. A window without a main page holds the view of its workbench
 /// below the menu bar of the window, at the top inset at which the composition of the window starts (K2).
 #[derive(Default)]
@@ -266,9 +118,9 @@ impl gpui::Render for Shell {
 
 /// Creates the application and runs it until it exits.
 ///
-/// frontend is the staged workbench page, which the app scheme serves. The wry web views of the host carry the
-/// soksak scheme of the start documents and the app scheme of the page files. workbench draws the workbench of each window
-/// without a main page.
+/// frontend is the staged workbench page, which the app scheme of the main page of the system serves; the web views of the main
+/// page carry the soksak scheme of the start documents and the app scheme of the page files. workbench draws the workbench of
+/// each window without a main page.
 pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
     soksak_host::start_process();
     soksak_host::prepare_platform();
@@ -281,8 +133,12 @@ pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
     framework::bind(&app);
     soksak_host::manage_start_state(&app);
     let installed_directory = Arc::new(std::sync::OnceLock::new());
-    let page = soksak_host::page_assets(Arc::clone(&frontend), installed_directory.clone());
-    PAGE_ASSETS.get_or_init(|| page);
+    if let Some(page) = platform::current().main_page() {
+        page.hold_assets(soksak_host::page_assets(
+            Arc::clone(&frontend),
+            installed_directory.clone(),
+        ));
+    }
     let startup_app = app.clone();
     let application = match platform::current().application() {
         Ok(application) => application,

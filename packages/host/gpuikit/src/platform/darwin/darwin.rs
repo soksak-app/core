@@ -1,6 +1,6 @@
 //! The macOS implementation of the platform interface of the GPUI framework adapter: the NSWindow operations of the port, the
-//! wry web views with the soksak and app schemes in the content view of an NSWindow, the window events, the application menu,
-//! the panels and the deep links. The window events and the deep links come from GPUI; the other operations call AppKit through
+//! main page (`page.rs`), whose wry web views with the soksak and app schemes lie in the content view of an NSWindow and whose
+//! page runtime calls `bindings.rs` routes, the window events, the application menu, the panels and the deep links. The window events and the deep links come from GPUI; the other operations call AppKit through
 //! objc2, which GPUI brings on macOS, where GPUI gives no interface that meets the port (docs/spec/hosts.md#host-function-sources):
 //! GPUI gives no NSWindow content view for the child web views of wry, the window of GPUI has no position setter, no minimized
 //! state and no close through the closing hook (`remove_window` skips it), and the port calls these operations with the native
@@ -20,10 +20,14 @@ use soksak_host::framework::{
 use soksak_host::menu::Menu;
 use wry::{Rect, WebView, WebViewBuilderExtMacos, WebViewExtMacOS};
 
-use super::{Platform, WindowListener};
+use super::{MainPage, Platform, WindowListener};
 
+#[path = "bindings.rs"]
+mod bindings;
 #[path = "menu.rs"]
 mod menu;
+#[path = "page.rs"]
+mod page;
 pub use menu::key_equivalent;
 
 /// The macOS implementation of the platform interface.
@@ -220,9 +224,9 @@ fn build_webview(
     focused: bool,
     main: Option<*mut WebView>,
 ) -> Result<*mut WebView, String> {
-    let base = crate::frontend::with_schemes(wry::WebViewBuilder::new(), app.clone());
-    let mut builder = crate::frontend::webview_builder(base, app, label, url, background)
-        .with_accept_first_mouse(true);
+    let base = page::with_schemes(wry::WebViewBuilder::new(), app.clone());
+    let mut builder =
+        page::webview_builder(base, app, label, url, background).with_accept_first_mouse(true);
     if let Some(main) = main {
         builder = builder.with_webview_configuration(unsafe { (*main).webview().configuration() });
     }
@@ -407,8 +411,8 @@ impl Platform for Darwin {
 
     /// A window on macOS still shows the page workbench in its main web view, until the composition of K2 above the content view of
     /// GPUI replaces it (docs/spec/hosts.md#gpuikit-decisions).
-    fn main_page(&self) -> bool {
-        true
+    fn main_page(&self) -> Option<&'static dyn MainPage> {
+        Some(&page::Page)
     }
 
     fn composition_window(
@@ -454,12 +458,7 @@ impl Platform for Darwin {
     /// Every close of a window of the adapter asks the closing hook of GPUI, whose allowed close calls this function before
     /// AppKit closes the window, so the close is reported to the listeners of the window here; the web views close with their
     /// window, so GPUI closes the window now.
-    fn end_window(
-        &self,
-        window: *mut c_void,
-        _views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
-        _remove: Box<dyn FnOnce() + Send>,
-    ) -> bool {
+    fn end_window(&self, window: *mut c_void, _remove: Box<dyn FnOnce() + Send>) -> bool {
         fire(window as usize, &WindowEvent::Destroyed);
         crate::frontend::locked(LISTENERS.get_or_init(Default::default), "window listeners")
             .remove(&(window as usize));
@@ -543,43 +542,6 @@ impl Platform for Darwin {
         cx: &mut gpui::Context<crate::Shell>,
     ) {
         watch_window(native, window, cx);
-    }
-
-    fn main_webview(
-        &self,
-        window: &gpui::Window,
-        app: port::AppHandle,
-        label: &str,
-        address: String,
-        background: Option<port::Color>,
-    ) -> Result<*mut WebView, String> {
-        main_webview(window, app, label, address, background)
-    }
-
-    fn add_child(
-        &self,
-        main: *mut WebView,
-        label: String,
-        url: url::Url,
-        background: Option<port::Color>,
-        focused: bool,
-        position: LogicalPosition,
-        size: LogicalSize,
-    ) -> Result<*mut WebView, String> {
-        add_child(main, label, url, background, focused, position, size)
-    }
-
-    fn close_webview(&self, view: *mut WebView) {
-        drop(unsafe { Box::from_raw(view) });
-    }
-
-    fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String> {
-        Ok(platform_webview(view))
-    }
-
-    fn set_webview_auto_resize(&self, view: *mut WebView, auto_resize: bool) -> Result<(), String> {
-        set_webview_auto_resize(view, auto_resize);
-        Ok(())
     }
 
     fn set_menu(&self, app: &port::AppHandle, menus: Vec<Menu>) -> Result<(), String> {

@@ -156,7 +156,7 @@ pub fn focus(window: u32) -> Result<(), String> {
     answered("focus", done, failure)
 }
 
-/// Whether the input focus of the display is the window or a window inside it, such as the container of a web view.
+/// Whether the input focus of the display is the window or a window inside it, such as its composition window.
 pub fn is_focused(window: u32) -> Result<bool, String> {
     Ok(state(window)?.focused)
 }
@@ -237,14 +237,13 @@ fn observed() -> std::sync::MutexGuard<'static, HashMap<u32, Vec<WindowListener>
     crate::frontend::locked(OBSERVED.get_or_init(Default::default), "observed windows")
 }
 
-/// Reports the resize, move, focus and destruction of the window to the web view placement of the adapter and to listener,
-/// when one is given. The first observation of a window starts the observation of the native library, which reports each
-/// change on the main thread.
-pub fn observe(window: u32, listener: Option<WindowListener>) -> Result<(), String> {
+/// Reports the resize, move, focus and destruction of the window to listener. The first observation of a window starts the
+/// observation of the native library, which reports each change on the main thread.
+pub fn observe(window: u32, listener: WindowListener) -> Result<(), String> {
     let first = {
         let mut observed = observed();
         let first = !observed.contains_key(&window);
-        observed.entry(window).or_default().extend(listener);
+        observed.entry(window).or_default().push(listener);
         first
     };
     if first {
@@ -288,7 +287,6 @@ extern "C" fn top_changed(_context: *mut c_void, window: u32, change: c_int) {
             return;
         }
     };
-    super::window_changed(window, &event);
     if event == WindowEvent::Destroyed {
         let listeners = observed().remove(&window);
         for listener in listeners.iter().flatten() {

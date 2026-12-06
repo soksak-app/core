@@ -51,7 +51,7 @@ test('a Go framework adapter writes its error records in the layer of the host',
 test('a Rust framework adapter writes its error records in the layer of the host (F1136-5)', () => {
   const sources = new Map([
     ['packages/host/tauriv2/src/frontend.rs', 'log_error("window show", error);'],
-    ['packages/host/gpuikit/src/bindings.rs', 'soksak_host::application_log::log_error("page call", error.clone());'],
+    ['packages/host/gpuikit/src/platform/darwin/bindings.rs', 'soksak_host::application_log::log_error("page call", error.clone());'],
   ]);
   assert.deepEqual(failureSites(sources).map(({ layer, place, filled }) => [layer, place, filled]), [
     ['host', 'window show', false],

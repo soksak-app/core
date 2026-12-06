@@ -1,11 +1,11 @@
-//! Tests of the poisoned-lock helpers of the frontend and of the logged response and file helpers of the page assets.
+//! Tests of the poisoned-lock helpers of the frontend and of the file helper of the staged page files.
 
 use std::sync::{Arc, Mutex, RwLock};
 
 use soksak_host::assets::Assets;
 
+use super::StagedFrontend;
 use super::frontend::{locked, read_locked, write_locked};
-use super::{StagedFrontend, logged_response};
 
 // contract: host.locks.poisoned-state-is-recovered
 #[test]
@@ -49,20 +49,6 @@ fn a_poisoned_table_yields_its_value_to_read_locked_and_write_locked() {
     assert_eq!(*read_locked(&table, "test"), "kept");
     write_locked(&table, "test").push('!');
     assert_eq!(*read_locked(&table, "test"), "kept!");
-}
-
-// contract: gpuikit.page-files.failed-response-is-500
-#[test]
-fn a_response_builder_error_is_answered_with_500() {
-    let built = http::Response::builder()
-        .header("bad\nname", "value")
-        .body(Vec::new());
-    assert!(
-        built.is_err(),
-        "a header name with a line break must fail the builder"
-    );
-    let response = logged_response("/index.html", built);
-    assert_eq!(response.status(), http::StatusCode::INTERNAL_SERVER_ERROR);
 }
 
 // contract: gpuikit.page-files.reads-the-staged-frontend

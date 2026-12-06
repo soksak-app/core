@@ -52,10 +52,10 @@ impl port::Framework for Framework {
         "GPUI"
     }
 
-    /// A window of the adapter shows the workbench in a main wry web view only where the platform has no window composition without
+    /// A window of the adapter shows the workbench in a main web view only where the platform has no window composition without
     /// one yet; elsewhere GPUI draws the workbench of the application (docs/spec/hosts.md#gpui-framework).
     fn main_page(&self) -> bool {
-        crate::platform::current().main_page()
+        crate::platform::current().main_page().is_some()
     }
 
     /// On the main thread the task runs before post returns, because the library waits there for the result of the
@@ -210,8 +210,8 @@ fn main_window_options() -> WindowOptions {
     }
 }
 
-/// Opens one window of the host: the GPUI window, its main wry web view or its window composition with the workbench of the
-/// application, and the record of the port.
+/// Opens one window of the host: the GPUI window, the main web view of the main page of the system or its window composition with
+/// the workbench of the application, and the record of the port.
 fn open_window(
     app: &AppHandle,
     options: WindowOptions,
@@ -250,13 +250,13 @@ fn open_window(
         .map_err(|error| port::Error::from(format!("open window: {error}")))?;
     let record = Arc::new(Record::new(options.label.clone()));
     record.set_root(handle);
-    if crate::platform::current().main_page() {
-        open_main_page(app, &options, handle, &record, cx)?;
-    } else {
-        open_composition(handle, &record, cx)?;
+    let main_page = crate::platform::current().main_page();
+    match main_page {
+        Some(page) => open_main_page(page, app, &options, handle, &record, cx)?,
+        None => open_composition(handle, &record, cx)?,
     }
     frontend::register(options.label.clone(), Arc::clone(&record));
-    if !crate::platform::current().main_page() {
+    if main_page.is_none() {
         build_workbench(app, &record, cx)?;
     }
     handle
@@ -269,7 +269,7 @@ fn open_window(
                     if record.closing_kept() {
                         return false;
                     }
-                    if !crate::platform::current().main_page() {
+                    if main_page.is_none() {
                         let port_window =
                             app.window_of(Arc::new(Frontend::new(Arc::clone(&record))));
                         match crate::workbench::current() {
@@ -279,10 +279,6 @@ fn open_window(
                             }
                         }
                     }
-                    let views = {
-                        let record = Arc::clone(&record);
-                        Box::new(move || record.take_webviews())
-                    };
                     let remove = Box::new(move || {
                         let removed = service::post(Box::new(move |cx: &mut App| {
                             // default: a window that already ended needs no removal.
@@ -292,7 +288,7 @@ fn open_window(
                             soksak_host::application_log::log_error("window close", error);
                         }
                     });
-                    crate::platform::current().end_window(record.window_handle(), views, remove)
+                    crate::platform::current().end_window(record.window_handle(), remove)
                 }
             });
         })
@@ -300,9 +296,10 @@ fn open_window(
     Ok(Arc::new(Frontend::new(record)))
 }
 
-/// Creates the main wry web view of the GPUI window handle at the address of options and fills record with it, its native window
-/// and the window of the main web view.
+/// Creates the main web view of page in the GPUI window handle at the address of options and fills record with it, its native
+/// window and the window of the main web view.
 fn open_main_page(
+    page: &'static dyn crate::platform::MainPage,
     app: &AppHandle,
     options: &WindowOptions,
     handle: gpui::WindowHandle<crate::Shell>,
@@ -312,18 +309,18 @@ fn open_main_page(
     let created = handle
         .update(cx, |_shell, window, _cx| {
             let platform = crate::platform::current();
-            let view = platform.main_webview(
+            let view = page.main_webview(
                 window,
                 app.clone(),
                 &options.label,
-                page_address(&options.url),
+                &options.url,
                 options.background,
             );
             let window = platform.native_window(window);
             let host_window = view
                 .as_ref()
                 .map_err(Clone::clone)
-                .and_then(|view| platform.platform_webview(*view))
+                .and_then(|view| page.platform_webview(*view))
                 .map(|view| view.window);
             (view, window, host_window)
         })
@@ -413,11 +410,6 @@ pub(crate) fn build_workbench(
         .map_err(|error: String| port::Error::from(format!("workbench build: {error}")))
 }
 
-/// The page address at which the main web view of a window loads url, the address of the window relative to the page files.
-fn page_address(url: &str) -> String {
-    format!("{}/{url}", crate::PAGE_APP_ORIGIN)
-}
-
 #[cfg(test)]
 mod main_window_tests {
     use super::*;
@@ -426,18 +418,5 @@ mod main_window_tests {
     #[test]
     fn the_main_window_is_created_without_a_colour() {
         assert!(main_window_options().background.is_none());
-    }
-
-    // The library opens a project in a separate window at the address index.html?project=<id>, and the page of that window reads
-    // the project from its address (docs/spec/projects.md#project-opening).
-    // contract: gpuikit.framework.main-web-view-loads-the-window-address
-    #[test]
-    fn the_main_web_view_loads_the_address_of_the_window() {
-        assert_eq!(page_address(""), "app://localhost/");
-        assert_eq!(page_address("index.html"), "app://localhost/index.html");
-        assert_eq!(
-            page_address("index.html?project=p"),
-            "app://localhost/index.html?project=p"
-        );
     }
 }

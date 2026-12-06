@@ -731,7 +731,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     tauriv2Runtime: read('apps/tauriv2/runtime/index.js'),
     tauriv2Bindings: read('packages/host/tauriv2/src/bindings.rs'),
     gpuikitRuntime: read('apps/gpuikit/runtime/index.js'),
-    gpuikitBindings: read('packages/host/gpuikit/src/bindings.rs'),
+    gpuikitBindings: read('packages/host/gpuikit/src/platform/darwin/bindings.rs'),
     wailsv3Runtime: read('apps/wailsv3/runtime/index.js'),
     wailsv3HostSources: wailsv3Sources,
     workbenchHostCalls,
