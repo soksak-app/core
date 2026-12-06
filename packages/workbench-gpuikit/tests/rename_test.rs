@@ -256,9 +256,11 @@ fn a_space_rename_commits_the_trimmed_name_and_an_empty_name_keeps_the_old_one(
     );
 }
 
-#[gpui_kit::test]
-fn escape_cancels_a_rename_and_a_group_name_renames_its_group(app: &mut TestAppContext) {
-    let mut window = open(app);
+// contract: group.rename.renames-the-group-in-place
+#[test]
+fn escape_cancels_a_rename_and_a_group_name_renames_its_group() {
+    let mut app = TestAppContext::single();
+    let mut window = open(&mut app);
     let name = window.named("core.group.name").remove(0);
     window.double_press(&name);
     assert_eq!(
@@ -286,6 +288,25 @@ fn escape_cancels_a_rename_and_a_group_name_renames_its_group(app: &mut TestAppC
         .expect("the commit");
     let root = &window.record()["spaces"][0]["layout"]["state"]["root"];
     assert_eq!(root["kids"][0]["node"]["data"]["name"], "tools");
+    assert_eq!(
+        window.named("core.group.name").len(),
+        1,
+        "the name shows again after the commit"
+    );
+    window
+        .answer("core.rename.begin", json!({"kind": "group", "id": "g"}))
+        .expect("the begin");
+    window
+        .answer("core.rename.set", json!({"value": "   "}))
+        .expect("the set");
+    window
+        .answer("core.rename.commit", json!({}))
+        .expect("the commit");
+    let root = &window.record()["spaces"][0]["layout"]["state"]["root"];
+    assert_eq!(
+        root["kids"][0]["node"]["data"]["name"], "tools",
+        "an empty name keeps the name"
+    );
     assert_eq!(
         window.answer(
             "core.group.rename",

@@ -102,6 +102,7 @@ function pointer(element, type, x, y) {
   element.dispatchEvent(event);
 }
 
+// contract: group.rename.renames-the-group-in-place
 test("a double-click on the name of a group card begins its rename, and the commit renames the group", { timeout: 5000 }, async () => {
   arrange();
   await settled();

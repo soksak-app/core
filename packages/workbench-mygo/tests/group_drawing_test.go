@@ -152,15 +152,33 @@ func TestTheCloseMenuOfAGroupDissolvesIt(t *testing.T) {
 	}
 }
 
-// A rename of a group in place commits the new name.
+// A double click on the name of a group begins its rename with the rename field in the place of the name, the commit stores the name
+// without the white space at both ends, and an empty name keeps the name (docs/spec/groups.md#headers).
+// contract: group.rename.renames-the-group-in-place
 func TestAGroupIsRenamedInPlace(t *testing.T) {
 	f := groupedShell(t)
 	f.settle()
-	f.shellFixture.run("core.rename.begin", map[string]string{"kind": "group", "id": "card-2"})
-	f.shellFixture.run("core.rename.set", map[string]string{"value": "작업"})
+	doubleClick(f.shellFixture, f.box("core.group.name", "card-2"))
+	if got := status[*renameRead](t, f.shellFixture, "core.rename"); got == nil || got.Kind != "group" || got.ID != "card-2" || got.Value != "그룹 1" {
+		t.Fatalf("a double click on the name of card-2 began the rename %+v", got)
+	}
+	if !f.has("core.rename.input", "") || f.has("core.group.name", "card-2") {
+		t.Fatal("the rename field is not in the place of the name")
+	}
+	f.shellFixture.run("core.rename.set", map[string]string{"value": "  작업  "})
 	f.shellFixture.run("core.rename.commit", nil)
+	f.settle()
 	if group := f.gridCards()["card-2"]["group"].(map[string]any); group["name"] != "작업" {
 		t.Fatalf("after the rename the group is %v", group)
+	}
+	if !f.has("core.group.name", "card-2") {
+		t.Fatal("the name does not show again after the commit")
+	}
+	f.shellFixture.run("core.rename.begin", map[string]string{"kind": "group", "id": "card-2"})
+	f.shellFixture.run("core.rename.set", map[string]string{"value": "   "})
+	f.shellFixture.run("core.rename.commit", nil)
+	if group := f.gridCards()["card-2"]["group"].(map[string]any); group["name"] != "작업" {
+		t.Fatalf("an empty name changed the group to %v", group)
 	}
 }
 
