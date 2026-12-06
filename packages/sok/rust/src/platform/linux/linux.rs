@@ -17,6 +17,10 @@ mod process;
 mod application_test;
 
 #[cfg(test)]
+#[path = "linux_test.rs"]
+mod linux_test;
+
+#[cfg(test)]
 #[path = "process_wait_signal_test.rs"]
 mod process_wait_signal_test;
 
