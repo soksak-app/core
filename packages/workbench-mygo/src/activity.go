@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -53,7 +54,7 @@ func TabActivity(plugin, tab string, statuses []ActivityStatus) (string, error) 
 			continue
 		}
 		if failure == nil {
-			text, err := json.Marshal(status.Value)
+			text, err := statusValueText(status.Value)
 			if err != nil {
 				return "", fmt.Errorf("%s exposes %s on tab %s: activity value: %w", plugin, status.Name, tab, err)
 			}
@@ -73,7 +74,7 @@ func BackgroundActivity(sidecar, tab string, value any) (string, error) {
 	if level, ok := value.(string); ok && slices.Contains(Activities, level) {
 		return level, nil
 	}
-	text, err := json.Marshal(value)
+	text, err := statusValueText(value)
 	if err != nil {
 		return "", fmt.Errorf("%s reports activity on tab %s: activity value: %w", sidecar, tab, err)
 	}
@@ -305,7 +306,7 @@ func ProgramValue(value any) (*ProgramState, string) {
 			}
 		}
 	}
-	text, err := json.Marshal(value)
+	text, err := statusValueText(value)
 	if err != nil {
 		return nil, fmt.Sprintf("program value: %s", err)
 	}
@@ -713,4 +714,67 @@ func programApp(object map[string]any) (*string, bool) {
 		return nil, false
 	}
 	return &text, true
+}
+
+// statusValueText is the JSON text of the value of a status in an error, in the form of the value text
+// (docs/spec/program-state.md#form-of-the-value-text): the members of each object in code point order of their names, each number as
+// JavaScript writes the double that it denotes, and in a text the escapes of the quotation mark, the reverse solidus and the control
+// characters only. encoding/json writes the keys of a map in byte order, which is code point order, and a float64 as JavaScript writes
+// it, but it writes negative zero as -0, escapes <, > and & unless an Encoder turns that off, and escapes U+2028 and U+2029 always;
+// encoding/json/v2, whose option EscapeForJS leaves them, is an experiment of the Go toolchain (GOEXPERIMENT=jsonv2). So
+// statusValueText writes negative zero as 0 and U+2028 and U+2029 as themselves.
+func statusValueText(value any) (string, error) {
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(withoutNegativeZero(value)); err != nil {
+		return "", err
+	}
+	text := strings.TrimSuffix(out.String(), "\n")
+	var plain strings.Builder
+	for i := 0; i < len(text); i++ {
+		if text[i] != '\\' {
+			plain.WriteByte(text[i])
+			continue
+		}
+		// Every escape of encoding/json starts with a reverse solidus and one character, so a step over both keeps the reading at the
+		// start of the next character of the text.
+		switch text[i:min(i+6, len(text))] {
+		case `\u2028`:
+			plain.WriteRune('\u2028')
+			i += 5
+			continue
+		case `\u2029`:
+			plain.WriteRune('\u2029')
+			i += 5
+			continue
+		}
+		plain.WriteString(text[i : i+2])
+		i++
+	}
+	return plain.String(), nil
+}
+
+// withoutNegativeZero is a copy of the decoded JSON value with each negative zero replaced by zero, as JavaScript writes it.
+func withoutNegativeZero(value any) any {
+	switch value := value.(type) {
+	case float64:
+		if value == 0 {
+			return 0.0
+		}
+		return value
+	case []any:
+		out := make([]any, len(value))
+		for i, item := range value {
+			out[i] = withoutNegativeZero(item)
+		}
+		return out
+	case map[string]any:
+		out := make(map[string]any, len(value))
+		for name, item := range value {
+			out[name] = withoutNegativeZero(item)
+		}
+		return out
+	}
+	return value
 }

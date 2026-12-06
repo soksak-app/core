@@ -11,6 +11,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     layout::state::{Node, read_state},
+    program_state::value_text,
     shell::Model,
 };
 
@@ -27,15 +28,6 @@ pub fn highest(one: Option<&'static str>, other: Option<&'static str>) -> Option
         (one, None) => one,
         (None, other) => other,
     }
-}
-
-/// json_text returns the JSON text of value with the members of each object in code point order of their names at every level: the
-/// order of `str` that `sort_all_objects` follows is the byte order of UTF-8, which is code point order
-/// ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
-fn json_text(value: &Value) -> String {
-    let mut ordered = value.clone();
-    ordered.sort_all_objects();
-    ordered.to_string()
 }
 
 /// activity returns the declared activity that value names, or None for a value that names none.
@@ -63,11 +55,14 @@ pub fn tab_activity(
             Some(activity) => found = highest(found, Some(activity)),
             None => {
                 error.get_or_insert_with(|| {
-                    format!(
-                        "{plugin} exposes {name} on tab {tab}: activity value {} is not one of {}",
-                        json_text(value),
-                        ACTIVITIES.join(", ")
-                    )
+                    value_text(value)
+                        .map(|text| {
+                            format!(
+                                "{plugin} exposes {name} on tab {tab}: activity value {text} is not one of {}",
+                                ACTIVITIES.join(", ")
+                            )
+                        })
+                        .unwrap_or_else(|error| error)
                 });
             }
         }
@@ -90,11 +85,16 @@ pub fn background_activity(
         Some(activity) => (Some(activity), None),
         None => (
             None,
-            Some(format!(
-                "{sidecar} reports activity on tab {tab}: activity value {} is not one of {}",
-                json_text(value),
-                ACTIVITIES.join(", ")
-            )),
+            Some(
+                value_text(value)
+                    .map(|text| {
+                        format!(
+                            "{sidecar} reports activity on tab {tab}: activity value {text} is not one of {}",
+                            ACTIVITIES.join(", ")
+                        )
+                    })
+                    .unwrap_or_else(|error| error),
+            ),
         ),
     }
 }

@@ -32,11 +32,17 @@ status의 값은 탭에 프로그램 상태가 없을 때 `null`이고, 그렇�
 
 `app`은 plugin이 탭에서 알아본 프로그램의 이름으로, `claude-code`나 `codex`처럼 1자에서 64자의 글이거나, plugin이 이름을 정하지 않으면 `null`이다. view는 사람이 shell에서 시작한 프로그램처럼 선언된 program 없이 탭이 실행하는 프로그램의 이름으로 그것을 보인다.
 
-`null`도 아니고 member가 `state`(세 값 중 하나), `pid`(양의 정수 또는 `null`), `app`(1자에서 64자의 글 또는 `null`)뿐인 객체가 아닌 값은 plugin의 오류다. 그 탭은 프로그램 상태가 없고, 워크벤치는 창의 오류 banner에 오류 표시 경로로 `<plugin> exposes <status> on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null` 글을 원인 `program <tab>`과 함께 보인다. `<value>`는 각 객체의 member를 모든 단계에서 이름의 code point 순서로 둔 값의 JSON 글이다. status가 다시 올바른 값을 보고하거나 탭이 창을 떠나면 오류가 사라진다. `docs/spec/cases/program-values.json`의 공유 case가 각 워크벤치가 값에서 얻는 프로그램 상태와 각 거부의 글을 정한다.
+`null`도 아니고 member가 `state`(세 값 중 하나), `pid`(양의 정수 또는 `null`), `app`(1자에서 64자의 글 또는 `null`)뿐인 객체가 아닌 값은 plugin의 오류다. 그 탭은 프로그램 상태가 없고, 워크벤치는 창의 오류 banner에 오류 표시 경로로 `<plugin> exposes <status> on tab <tab>: program value <value> is not null or an object with only the members state, pid and app, where state is one of idle, working, blocked, pid is a positive integer or null and app is a text of 1 to 64 characters or null` 글을 원인 `program <tab>`과 함께 보인다. `<value>`는 각 객체의 member를 모든 단계에서 이름의 code point 순서로 두고 각 숫자와 각 글을 [값 글의 형식](#값-글의-형식)대로 쓴 값의 JSON 글이다. status가 다시 올바른 값을 보고하거나 탭이 창을 떠나면 오류가 사라진다. `docs/spec/cases/program-values.json`의 공유 case가 각 워크벤치가 값에서 얻는 프로그램 상태와 각 거부의 글을 정한다.
 
 글이 member를 받은 순서가 아니라 이름으로 두는 것은 JSON이 member의 순서에 뜻을 주지 않기 때문이다: RFC 8259 section 1은 object를 순서 없는 name/value pair의 모음으로 정의하고, section 4는 parser마다 member의 순서를 보이는지가 다르며 그 순서에 동작이 기대지 않는 구현만 상호 운용된다고 밝히고, ECMA-404 section 6은 name/value pair의 순서에 의미를 두지 않는다. 받은 순서를 따르는 글은 각 워크벤치의 parser에 기댄다. 예를 들어 mygo의 Go decoder는 member의 순서를 남기지 않는다. code point 순서는 native 워크벤치들의 JSON library가 쓰는 순서다: Go `encoding/json`은 map의 key를 byte 순서로 정렬해 쓰고, serde_json `Value::sort_all_objects`는 member를 `str`의 순서로 두며, UTF-8 글의 byte 순서는 그 code point 순서다. 이름을 UTF-16 code unit으로 비교하는 RFC 8785의 순서는 택하지 않는다: 두 library 모두 그것을 쓰지 않고, 그것은 U+FFFF보다 큰 문자를 가진 이름에서만 code point 순서와 다르다.
 
 terminal plugin과 terminal sidecar는 mount된 tab, background session, 소유 세션 모두에 같은 한 규칙인 [프로그램 상태 값](terminal-state.ko.md#프로그램-상태-값)으로 program의 record에서 값을 얻는다.
+
+### 값 글의 형식
+
+값 글은 각 숫자를 ECMAScript `JSON.stringify`가 쓰는 대로 쓴다: 숫자가 나타내는 double을 ECMA-262 Number::toString의 형식, 곧 그 double을 되돌려 주는 가장 짧은 십진수로 쓰고, 정수는 소수 부분 없이, 10^21부터는 `1e+21`, 10^-6 미만은 `1.5e-7` 같은 지수 형식으로, 음의 0은 `0`으로 쓴다. 그래서 `2.0`은 `2`로 쓰고, 2^53보다 큰 정수는 가장 가까운 double로 쓴다. 글 안에서는 따옴표, reverse solidus, control 문자 U+0000부터 U+001F만 escape하고, 짧은 형식이 있는 것은 `\b`, `\t`, `\n`, `\f`, `\r`로, 나머지는 `\u`와 소문자 16진수 네 자리로 쓰며, `<`, `>`, `&`, U+2028, U+2029를 포함한 다른 모든 문자는 그대로 쓴다.
+
+이 형식은 JavaScript가 쓰는 형식이므로 page는 자기 writer 없이 `JSON.stringify`로 쓰고, RFC 8785 section 3.2.2.2와 3.2.2.3이 한 값에 한 글인 canonical JSON 글의 string과 number에 정하는 형식이다. `<`, `>`, `&`와 U+2028, U+2029의 escape는 HTML이나 JavaScript source에 넣는 JSON 글을 위한 것이고, 오류의 글은 그런 글이 아니다. serde_json은 정수를 담은 f64를 `.0`과 함께, 음의 0을 `-0.0`으로, 2^53보다 큰 정수를 정확히 쓰므로, gpuikit는 각 숫자를 `ryu-js`의 Number::toString으로 쓴다. Go `encoding/json`은 float64를 이 형식으로 쓰지만 음의 0을 `-0`으로 쓰고, Encoder가 끄지 않으면 `<`, `>`, `&`를 escape하며, U+2028과 U+2029는 늘 escape한다. 그것을 남기는 option이 있는 `encoding/json/v2`는 Go toolchain의 실험이므로, mygo는 음의 0을 `0`으로, U+2028과 U+2029를 그대로 쓴다. `docs/spec/cases/program-values.json`의 공유 case가 이 숫자들을 가진 값과 이 문자들을 가진 글을 담는다.
 
 ## 따라가기
 

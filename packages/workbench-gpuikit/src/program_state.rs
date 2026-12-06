@@ -4,7 +4,8 @@
 
 use std::collections::HashSet;
 
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::{Value, json, ser::Formatter};
 
 use crate::{layout::spaces::space_tabs, shell::Model};
 
@@ -52,12 +53,66 @@ impl ProgramState {
     }
 }
 
+/// value_text returns the JSON text of value in the form of the value text
+/// ([form of the value text](../../../docs/spec/program-state.md#form-of-the-value-text)): the members of each object in code point
+/// order of their names at every level, since the order of `str` that `sort_all_objects` follows is the byte order of UTF-8, which is
+/// code point order; each number as JavaScript writes the double that it denotes, which `JsNumbers` writes; and each text with only
+/// the quotation mark, the reverse solidus and the control characters escaped, as serde_json escapes a text.
+pub fn value_text(value: &Value) -> Result<String, String> {
+    let mut ordered = value.clone();
+    ordered.sort_all_objects();
+    let mut text = Vec::new();
+    ordered
+        .serialize(&mut serde_json::Serializer::with_formatter(
+            &mut text, JsNumbers,
+        ))
+        .map_err(|error| format!("the value text of {ordered} cannot be written: {error}"))?;
+    String::from_utf8(text)
+        .map_err(|error| format!("the value text of {ordered} is not UTF-8: {error}"))
+}
+
+/// JsNumbers is the formatter of serde_json that writes each number as the shortest decimal of the double that it denotes in the
+/// form of JavaScript, which ryu-js writes; serde_json writes 2.0 as `2.0`, -0 as `-0.0` and a whole number of 64 bits
+/// exactly.
+struct JsNumbers;
+
+impl JsNumbers {
+    fn number<W: ?Sized + std::io::Write>(writer: &mut W, number: f64) -> std::io::Result<()> {
+        writer.write_all(ryu_js::Buffer::new().format(number).as_bytes())
+    }
+}
+
+impl Formatter for JsNumbers {
+    fn write_i64<W: ?Sized + std::io::Write>(
+        &mut self,
+        writer: &mut W,
+        value: i64,
+    ) -> std::io::Result<()> {
+        Self::number(writer, value as f64)
+    }
+
+    fn write_u64<W: ?Sized + std::io::Write>(
+        &mut self,
+        writer: &mut W,
+        value: u64,
+    ) -> std::io::Result<()> {
+        Self::number(writer, value as f64)
+    }
+
+    fn write_f64<W: ?Sized + std::io::Write>(
+        &mut self,
+        writer: &mut W,
+        value: f64,
+    ) -> std::io::Result<()> {
+        Self::number(writer, value)
+    }
+}
+
 /// program_value checks value, a program state value that a status of a surface or the event `program.state` of a background
 /// session reports ([value](../../../docs/spec/program-state.md#value)): an object whose only members are `state`, one of the
 /// program states, `pid`, a positive whole number or null, and `app`, a text of 1 to 64 characters or null, gives its program state,
 /// and null gives None. Any other value fails with the text of the problem that follows the source of the error, which holds the
-/// JSON text of the value with the members of each object in code point order of their names at every level: the order of `str`
-/// that `sort_all_objects` follows is the byte order of UTF-8, which is code point order.
+/// value text of the value.
 pub fn program_value(value: &Value) -> Result<Option<ProgramState>, String> {
     if value.is_null() {
         return Ok(None);
@@ -84,15 +139,15 @@ pub fn program_value(value: &Value) -> Result<Option<ProgramState>, String> {
         };
         Some(ProgramState { state, pid, app })
     };
-    read().map(Some).ok_or_else(|| {
-        let states: Vec<&str> = STATES.iter().map(|state| state.name()).collect();
-        let mut ordered = value.clone();
-        ordered.sort_all_objects();
-        format!(
-            "program value {ordered} is not null or an object with only the members state, pid and app, where state is one of {}, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
-            states.join(", ")
-        )
-    })
+    if let Some(state) = read() {
+        return Ok(Some(state));
+    }
+    let states: Vec<&str> = STATES.iter().map(|state| state.name()).collect();
+    let text = value_text(value)?;
+    Err(format!(
+        "program value {text} is not null or an object with only the members state, pid and app, where state is one of {}, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
+        states.join(", ")
+    ))
 }
 
 impl Model {

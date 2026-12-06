@@ -18,6 +18,10 @@ gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pr
 # The layout model keeps the member order of the stored card data, as a stored layout holds it.
 # A sidecarSend argument carries its body as the JSON text that the host relays unchanged (src/host_calls.rs).
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+# The value text of a refused program value or activity writes each number as JavaScript writes the double that it denotes
+# (docs/spec/program-state.md#form-of-the-value-text); serde_json writes 2.0 as 2.0, -0 as -0.0 and a whole number of 64 bits exactly, and
+# ryu-js writes the ECMAScript form.
+ryu-js = "1"
 # The host calls decode the argument of a call into the request type of its handler.
 serde = { version = "1", features = ["derive"] }
 # The host calls of the workbench run the handlers of the Rust language host library (src/host_calls.rs), and the workbench checks the
