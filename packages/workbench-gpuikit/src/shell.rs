@@ -3602,28 +3602,33 @@ impl Shell {
         self.tab_state_delay = Some(cx.spawn(async move |shell, cx| {
             cx.background_executor().timer(tab_state::DELAY).await;
             shell
-                .update(cx, |shell, cx| {
-                    shell.tab_state_delay = None;
-                    for (tab, entry) in shell.model.tab_states.take_pending() {
-                        let request = json!({"kind": "tabStatePut", "tab": tab, "entry": entry});
-                        shell.call_in_order(
-                            tab_state::ORDER,
-                            "tab state",
-                            move |calls| calls("workspace", request),
-                            move |model, put| {
-                                let bytes = put?.as_u64().ok_or_else(|| {
-                                    format!("tabStatePut of {tab} answered no size")
-                                })?;
-                                model.record_tab_state_stored(&tab, bytes);
-                                Ok(())
-                            },
-                            cx,
-                        );
-                    }
-                })
+                .update(cx, |shell, cx| shell.flush_tab_states(cx))
                 // default: an update fails only for a shell that ended, whose window closed before the delay ended.
                 .unwrap_or_default();
         }));
+    }
+
+    /// flush_tab_states writes each entry of the tab state store that changed at once, in the order of the writes of the store,
+    /// and ends the delay of the next write. The close of the window and `core.projects.flush`, which a reload of the page runs,
+    /// flush the store, so no change waits for a delay that the close or the reload ends.
+    fn flush_tab_states(&mut self, cx: &mut Context<Self>) {
+        self.tab_state_delay = None;
+        for (tab, entry) in self.model.tab_states.take_pending() {
+            let request = json!({"kind": "tabStatePut", "tab": tab, "entry": entry});
+            self.call_in_order(
+                tab_state::ORDER,
+                "tab state",
+                move |calls| calls("workspace", request),
+                move |model, put| {
+                    let bytes = put?
+                        .as_u64()
+                        .ok_or_else(|| format!("tabStatePut of {tab} answered no size"))?;
+                    model.record_tab_state_stored(&tab, bytes);
+                    Ok(())
+                },
+                cx,
+            );
+        }
     }
 
     /// native_call answers the view call `runtime.native.call` of call ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
@@ -4664,6 +4669,7 @@ impl Shell {
             }
             ShellCommand::ProjectsFlush => {
                 self.store_geometry(command, cx);
+                self.flush_tab_states(cx);
                 Ok(())
             }
             ShellCommand::AppRelease => self.model.app.release().map(|page| {
@@ -5117,11 +5123,13 @@ impl Shell {
         cx.notify();
     }
 
-    /// close_save stores the geometry of the shown project as `core.projects.flush` does and ends the close with `windowClose` once
-    /// every host call that the window started has answered, the writes of the layout and the settings among them.
+    /// close_save stores the geometry of the shown project and the changed entries of the tab state store as `core.projects.flush`
+    /// does and ends the close with `windowClose` once every host call that the window started has answered, the writes of the
+    /// layout and the settings among them.
     fn close_save(&mut self, cx: &mut Context<Self>) {
         self.close_step(Some("save"), cx);
         self.store_geometry("window close", cx);
+        self.flush_tab_states(cx);
         let ended = self.orders_ended(cx);
         cx.spawn(async move |shell, cx| {
             for order in ended {

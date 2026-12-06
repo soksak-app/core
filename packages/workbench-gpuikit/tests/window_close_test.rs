@@ -73,7 +73,8 @@ fn model(modified: &[&str]) -> Model {
 }
 
 /// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record, and draws a frame.
-/// The host answers `windowState` with [geometry], a preparation with an empty placement, and every other call with null.
+/// The host answers `windowState` with [geometry], a preparation with an empty placement, a `workspace tabStatePut` with the size
+/// 120, and every other call with null.
 fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
@@ -88,6 +89,7 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "windowState" => Ok(geometry()),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            "workspace" if argument["kind"] == "tabStatePut" => Ok(json!(120)),
             _ => Ok(Value::Null),
         }
     });
@@ -213,5 +215,41 @@ fn a_kept_tab_keeps_the_window_and_answers_window_close_kept() {
     assert_eq!(
         names(&record, &CLOSE_CALLS),
         ["windowState", "workspace", "windowClose"]
+    );
+}
+
+/// The close writes the entries of the tab state store that changed before it answers `windowClose`, without the delay that
+/// spaces the writes of an entry ([tab state](../../../docs/spec/plugins.md#memory-saver)).
+#[test]
+fn a_close_writes_the_pending_tab_state_before_the_window_closes() {
+    let mut app = TestAppContext::single();
+    let mut pending = model(&[]);
+    pending
+        .tab_states
+        .open(&Value::Null)
+        .expect("an empty tab state store");
+    pending
+        .tab_states
+        .set_state("tab-aaaaaa", 1, json!("draft"))
+        .expect("the state of tab-aaaaaa");
+    let (shell, cx, record) = open(&mut app, pending);
+    assert!(called(&record, "workspace").is_empty());
+    close(&shell, cx);
+    let put = json!({"kind": "tabStatePut", "tab": "tab-aaaaaa", "entry": {"state": {"format": 1, "value": "draft"}}});
+    let calls: Vec<(String, Value)> = record
+        .lock()
+        .expect("the record of the calls")
+        .iter()
+        .filter(|(name, _)| CLOSE_CALLS.contains(&name.as_str()))
+        .cloned()
+        .collect();
+    let at = |wanted: &(String, Value)| calls.iter().position(|call| call == wanted);
+    let (put_at, close_at) = (
+        at(&("workspace".to_string(), put)),
+        at(&("windowClose".to_string(), Value::Null)),
+    );
+    assert!(
+        put_at.is_some() && close_at.is_some() && put_at < close_at,
+        "the put precedes windowClose: {calls:?}"
     );
 }

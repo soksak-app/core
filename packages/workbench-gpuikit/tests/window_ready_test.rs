@@ -72,7 +72,8 @@ fn model(modified: &[&str]) -> Model {
 }
 
 /// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record, and draws a frame.
-/// The host answers `windowState` with [geometry], a preparation with an empty placement, and every other call with null.
+/// The host answers `windowState` with [geometry], a preparation with an empty placement, a `workspace tabStatePut` with the size
+/// 120, and every other call with null.
 fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
@@ -87,6 +88,7 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "windowState" => Ok(geometry()),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            "workspace" if argument["kind"] == "tabStatePut" => Ok(json!(120)),
             _ => Ok(Value::Null),
         }
     });
@@ -143,6 +145,31 @@ fn a_flush_saves_the_geometry_once_until_it_changes() {
     run(&shell, cx, "core.projects.flush", json!({}));
     assert_eq!(called(&record, "workspace").len(), 1);
     assert_eq!(called(&record, "windowState").len(), 2);
+}
+
+/// A flush, which a reload of the page runs, writes the entries of the tab state store that changed at once, without the delay
+/// that spaces the writes of an entry ([tab state](../../../docs/spec/plugins.md#memory-saver)).
+#[test]
+fn a_flush_writes_the_pending_tab_state() {
+    let mut app = TestAppContext::single();
+    let mut pending = model(&[]);
+    pending
+        .tab_states
+        .open(&Value::Null)
+        .expect("an empty tab state store");
+    pending
+        .tab_states
+        .set_state("tab-aaaaaa", 1, json!("draft"))
+        .expect("the state of tab-aaaaaa");
+    let (shell, cx, record) = open(&mut app, pending);
+    assert!(called(&record, "workspace").is_empty());
+    run(&shell, cx, "core.projects.flush", json!({}));
+    let put = json!({"kind": "tabStatePut", "tab": "tab-aaaaaa", "entry": {"state": {"format": 1, "value": "draft"}}});
+    assert!(
+        called(&record, "workspace").contains(&put),
+        "{:?}",
+        called(&record, "workspace")
+    );
 }
 
 #[test]
