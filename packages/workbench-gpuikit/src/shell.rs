@@ -53,7 +53,9 @@ use crate::{
     },
     registry::{self, Changed, Refusal, Statuses},
     rename::{self, Committed},
-    requests, screens, settings_plugins,
+    requests, screens,
+    secrets::{self, Secrets},
+    settings_plugins,
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_view, settings_values,
     shortcuts::window_rows,
@@ -267,6 +269,9 @@ pub struct Model {
     /// plugin_pages are the plugin pages of the settings tab of the loaded plugins
     /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     pub plugin_pages: Vec<PluginPage>,
+    /// secrets holds the stored state of the secret settings that the window found
+    /// ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+    pub secrets: Secrets,
     /// defaults holds the defaults of the settings that the window declares beside `workbench.json`: `sets` and `links` from the
     /// sidebars of the environment declaration or of the loaded plugins, each plugin setting, and the orders of the sidebars of each
     /// loaded plugin, `<plugin id>.win.order` and, for a plugin with a surface, `<plugin id>.card.order`, which start as the declared
@@ -422,6 +427,7 @@ impl Model {
             plugins,
             plugin_settings,
             plugin_pages,
+            secrets: Secrets::default(),
             defaults,
             overlays_open: HashMap::new(),
             programs: HashMap::new(),
@@ -2829,10 +2835,79 @@ impl Shell {
             self.model.fail(command, refusal);
             return;
         }
+        let was_open = self.model.settings.open;
         if let Err(error) = self.start(command, params, cx) {
             self.model.fail(command, error);
         }
+        // When the settings page opens, the window reads the stored state of every declared secret key
+        // ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+        if !was_open && self.model.settings.open {
+            self.read_secrets(cx);
+        }
         self.tell_following(cx);
+    }
+
+    /// read_secrets reads the stored state of each declared secret key with the host call `secretGet`, in the order of the secret
+    /// calls; a read that fails leaves its key without a state and shows its error at the place of the key.
+    fn read_secrets(&mut self, cx: &mut Context<Self>) {
+        for key in secrets::declared_keys(&self.model.plugin_settings) {
+            let argument = json!({"plugin": key.plugin, "key": key.key});
+            let name = key.name();
+            self.call_in_order(
+                "secrets",
+                &key.place(),
+                move |calls| calls("secretGet", argument),
+                move |model, read| {
+                    let read = read.inspect_err(|_| {
+                        model.secrets.states.remove(&name);
+                    })?;
+                    model.secrets.states.insert(name, !read.is_null());
+                    Ok(())
+                },
+                cx,
+            );
+        }
+    }
+
+    /// write_secret runs `core.settings.secret.set {plugin, key, value}` with the host call `secretSet`, or
+    /// `core.settings.secret.clear {plugin, key}` with `secretDelete`, in the order of the secret calls, and records the stored state
+    /// of the key; a key that is not a declared secret and a value that is not a text are refused before the keychain is called, and a
+    /// failed call keeps the stored state and shows its error at the place of the key. The value is not kept.
+    fn write_secret(
+        &mut self,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let key = secrets::secret_key(&self.model.plugin_settings, params)?;
+        let (call, argument, set) = match command {
+            "core.settings.secret.set" => {
+                let value = secrets::secret_value(&key, params)?;
+                (
+                    "secretSet",
+                    json!({"plugin": key.plugin, "key": key.key, "value": value}),
+                    true,
+                )
+            }
+            _ => (
+                "secretDelete",
+                json!({"plugin": key.plugin, "key": key.key}),
+                false,
+            ),
+        };
+        let name = key.name();
+        self.call_in_order(
+            "secrets",
+            &key.place(),
+            move |calls| calls(call, argument),
+            move |model, answer| {
+                answer?;
+                model.secrets.states.insert(name, set);
+                Ok(())
+            },
+            cx,
+        );
+        Ok(())
     }
 
     /// tell_following tells the host through `debugFollow` each change of whether the debug view follows the event files, so the host
@@ -2930,6 +3005,9 @@ impl Shell {
             "core.settings.choose-folder" => {
                 self.choose_folder(params, cx);
                 Ok(())
+            }
+            "core.settings.secret.set" | "core.settings.secret.clear" => {
+                self.write_secret(command, params, cx)
             }
             "core.project.activate" | "core.home.open" => {
                 self.model.opening(params, command).map(|opening| {
@@ -3705,6 +3783,7 @@ fn read_status(
         "core.layout" => Some(Ok(model.layout_status(plane))),
         "core.text" => Some(model.text_status()),
         "core.accounts" => Some(model.accounts_status()),
+        "core.settings.secret" => Some(Ok(model.secrets.status())),
         "core.debug" => Some(Ok(model.debug_status())),
         "core.appearance" => Some(match &model.appearance {
             Some(mode) => Ok(json!({"mode": mode})),

@@ -52,6 +52,7 @@ pub mod registry;
 pub mod rename;
 pub mod requests;
 pub mod screens;
+pub mod secrets;
 pub mod settings_plugins;
 pub mod settings_sets;
 pub mod settings_tab_view;
