@@ -99,6 +99,7 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
             spaces: 2,
             day: "어제".into(),
             missing: false,
+            broken: false,
         })
         .collect();
     let (binder, mut cx) = draw(move |binder| {
@@ -224,6 +225,7 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
         spaces: 2,
         day: "day".into(),
         missing: false,
+        broken: false,
     };
     draw_in(app, move |binder| {
         div()
@@ -258,11 +260,12 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
     }
 }
 
-/// A row whose folder the host cannot read marks it with the line 폴더를 열 수 없음 under the path, and a row of a readable folder
-/// shows no such line (`.home-row__missing`, [project home](../../../docs/spec/projects.md#project-home)).
+/// A row whose folder the host cannot read marks it with the line 폴더를 열 수 없음 under the path, a row whose stored layout fails
+/// with the line 레이아웃을 열 수 없음, and a row of a readable folder and layout shows no such line (`.home-row__missing`,
+/// [persistence](../../../docs/spec/projects.md#persistence)).
 #[test]
 fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
-    for missing in [false, true] {
+    for (missing, broken) in [(false, false), (true, false), (false, true)] {
         let look = look();
         let (app, fonts) = fonts::app(&[]);
         let press = HomeRowPress {
@@ -278,6 +281,7 @@ fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
             spaces: 2,
             day: "day".into(),
             missing,
+            broken,
         };
         draw_in(app, move |binder| {
             home_list(
@@ -301,6 +305,11 @@ fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
             fonts.laid("폴더를 열 수 없음"),
             missing,
             "missing {missing}"
+        );
+        assert_eq!(
+            fonts.laid("레이아웃을 열 수 없음"),
+            broken,
+            "broken {broken}"
         );
         assert!(fonts.laid("/work/alpha"), "the path stays");
     }

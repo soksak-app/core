@@ -93,6 +93,8 @@ export function createHome(root) {
   const checks = new Map();
   let checkCount = 0;
   let foldersFor = null;
+  // The error of the stored layout that the home shows for each project root (docs/spec/projects.md#persistence).
+  const layouts = new Map();
 
   // default: an error value without a message is shown as the value itself.
   const fail = (reason) => errors.show(String(reason.message ?? reason), '', 'home', 'home');
@@ -131,6 +133,22 @@ export function createHome(root) {
     render();
   }
 
+  /**
+   * Shows the error of the stored layout of each project once at the place home layout <root>, in place of an earlier error of that
+   * project, and hides the error of a project whose layout passes or that left the registry (docs/spec/projects.md#persistence).
+   */
+  function checkLayouts(all) {
+    const errors = new Map();
+    for (const project of all) {
+      const error = projects.previewError(project);
+      if (error !== null) errors.set(project.root, error);
+    }
+    for (const [root, error] of layouts) if (errors.get(root) !== error) hideError(document, `home layout ${root}`);
+    for (const [root, error] of errors) if (layouts.get(root) !== error) showError(document, `home layout ${root}`, error);
+    layouts.clear();
+    for (const [root, error] of errors) layouts.set(root, error);
+  }
+
   /** One row. The row presses open the project; its buttons run their own commands. */
   function rowNode(project, group) {
     const open = projects.isOpen(project.id);
@@ -155,6 +173,8 @@ export function createHome(root) {
     } else if (folders.has(project.root)) {
       hideError(document, `home project ${project.root}`);
     }
+    // A stored layout that fails marks the row; checkLayouts shows its error.
+    if (layouts.has(project.root)) main.append(parts.homeRowMissing("레이아웃을 열 수 없음"));
     // default: a project that was never opened has no last-opened time, so its row shows no day.
     const day = project.lastOpened === undefined || project.lastOpened === null ? '' : dayLabel(project.lastOpened, Date.now());
     const pinTitle = project.pinned ? '고정 풀기' : '위에 고정';
@@ -180,7 +200,7 @@ export function createHome(root) {
     const nodes = (items, group) => items.map((project) => {
       seen.add(project.id);
       // default: a row whose state did not change is kept.
-      const key = JSON.stringify([project, selected === project.id, confirming === project.id, projects.isOpen(project.id), folders.get(project.root) ?? null, group]);
+      const key = JSON.stringify([project, selected === project.id, confirming === project.id, projects.isOpen(project.id), folders.get(project.root) ?? null, layouts.get(project.root) ?? null, group]);
       const kept = rows.get(project.id);
       if (kept?.key === key) return kept.node;
       const node = rowNode(project, group);
@@ -240,6 +260,7 @@ export function createHome(root) {
     if (!projects.inHome()) return;
     const all = projects.all();
     checkFolders(all);
+    checkLayouts(all);
     const shown = matching();
     // default: when the selected row left the list, the first row is selected.
     if (!shown.some((p) => p.id === selected)) selected = shown[0]?.id ?? null;
@@ -256,7 +277,10 @@ export function createHome(root) {
       selected,
       rows: matching().map((p) => p.id),
       confirming,
-      previewErrors: {},
+      previewErrors: Object.fromEntries(projects.all().flatMap((project) => {
+        const error = projects.previewError(project);
+        return error === null ? [] : [[project.id, error]];
+      })),
       folderErrors,
       pending,
     };

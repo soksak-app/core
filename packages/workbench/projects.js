@@ -689,6 +689,19 @@ function checkProject(project) {
   checkSpace(project, project.activeSpaceId);
 }
 
+/**
+ * Returns the error of the stored layout of the active space of project, which the project home shows as its preview error, or null
+ * when the plane can open that layout (docs/spec/projects.md#persistence).
+ */
+export function previewError(project) {
+  try {
+    checkSpace(project, project.activeSpaceId);
+    return null;
+  } catch (error) {
+    return error.message;
+  }
+}
+
 /** Checks that the plane can open the stored layout of a space; the error names projects.json and the space. */
 function checkSpace(project, id) {
   try {

@@ -27,10 +27,35 @@ type homeState struct {
 	checks       map[string]int
 	checkCount   int
 	foldersFor   string
+	// layoutErrors holds the error of the stored layout that the home shows for each project root.
+	layoutErrors map[string]string
 }
 
 func newHomeState() homeState {
-	return homeState{folderErrors: map[string]string{}, checks: map[string]int{}}
+	return homeState{folderErrors: map[string]string{}, checks: map[string]int{}, layoutErrors: map[string]string{}}
+}
+
+// showLayoutErrors shows the error of the stored layout of each project once, at the place home layout <root>, in place of an earlier
+// error of that project, and hides the error of a project whose layout passes or that left the registry
+// (docs/spec/projects.md#persistence).
+func (s *Shell) showLayoutErrors() {
+	errors := map[string]string{}
+	for i := range s.projects {
+		if failure := s.storedLayoutFailure(&s.projects[i]); failure != "" {
+			errors[s.projects[i].Root] = failure
+		}
+	}
+	for root, failure := range s.home.layoutErrors {
+		if errors[root] != failure {
+			s.errors.Hide("home layout " + root)
+		}
+	}
+	for root, failure := range errors {
+		if s.home.layoutErrors[root] != failure {
+			s.errors.Show("home layout "+root, failure, "")
+		}
+	}
+	s.home.layoutErrors = errors
 }
 
 // inHome tells whether the project home is shown.

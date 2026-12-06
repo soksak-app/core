@@ -6,7 +6,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "bcba31e7-53e4-4637-9858-ee4e9cf88791",
+      "example": "a6858fdb-c1ff-4960-882c-9adbb41e50fd",
       "source": "page"
     }
   },
@@ -332,6 +332,60 @@
     {
       "call": {
         "name": "projectFolder",
+        "payload": "/work/broken"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/broken",
+          "identity": "5:5"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/valid"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/valid",
+          "identity": "6:6"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "home layout /work/broken",
+                "text": "projects.json: project /work/broken space broken-s: obsolete window sidebar state"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
         "payload": "/chosen/widget"
       }
     },
@@ -339,7 +393,7 @@
       "reply": {
         "result": {
           "root": "/chosen/widget",
-          "identity": "5:5"
+          "identity": "7:7"
         }
       }
     },
@@ -379,7 +433,7 @@
       "reply": {
         "result": {
           "root": "/chosen/widget",
-          "identity": "5:5"
+          "identity": "7:7"
         }
       }
     },
@@ -419,7 +473,7 @@
       "reply": {
         "result": {
           "root": "/chosen/widget",
-          "identity": "5:5"
+          "identity": "7:7"
         }
       }
     },
@@ -543,7 +597,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -557,7 +611,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -571,7 +625,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -585,7 +639,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -599,7 +653,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -613,7 +667,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -627,7 +681,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -641,7 +695,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -655,7 +709,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -669,7 +723,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -683,7 +737,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -697,7 +751,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -711,7 +765,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -725,7 +779,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -739,7 +793,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -753,7 +807,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -767,7 +821,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -781,7 +835,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -795,7 +849,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -809,7 +863,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -823,7 +877,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -837,7 +891,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -851,7 +905,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -865,7 +919,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -879,7 +933,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -893,7 +947,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -907,7 +961,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -921,7 +975,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -935,7 +989,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -949,7 +1003,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -963,7 +1017,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -977,7 +1031,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -991,7 +1045,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1005,7 +1059,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1019,7 +1073,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1033,7 +1087,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -1047,7 +1101,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1061,7 +1115,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1075,7 +1129,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1089,7 +1143,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -1103,7 +1157,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1117,7 +1171,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1131,7 +1185,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1145,7 +1199,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -1159,7 +1213,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1173,7 +1227,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1187,7 +1241,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1201,7 +1255,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -1215,7 +1269,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1229,7 +1283,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1243,7 +1297,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1257,7 +1311,7 @@
       "reply": {
         "result": {
           "root": "/work/delta",
-          "identity": "9:9"
+          "identity": "11:11"
         }
       }
     },
@@ -1271,7 +1325,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1285,7 +1339,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1299,7 +1353,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1313,6 +1367,34 @@
       "reply": {
         "result": {
           "root": "/work/delta",
+          "identity": "11:11"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/alpha"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/alpha",
+          "identity": "8:8"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/bravo"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/bravo",
           "identity": "9:9"
         }
       }
@@ -1320,34 +1402,6 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/alpha"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "root": "/work/alpha",
-          "identity": "6:6"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "projectFolder",
-        "payload": "/work/bravo"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "root": "/work/bravo",
-          "identity": "7:7"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "projectFolder",
         "payload": "/code/charlie"
       }
     },
@@ -1355,7 +1409,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1369,7 +1423,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1383,7 +1437,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1397,7 +1451,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1411,7 +1465,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1425,7 +1479,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1439,7 +1493,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1453,7 +1507,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1467,7 +1521,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1481,7 +1535,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1495,7 +1549,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1509,7 +1563,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1523,7 +1577,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1537,7 +1591,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1551,7 +1605,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1565,7 +1619,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1579,7 +1633,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1593,7 +1647,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1607,7 +1661,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1621,7 +1675,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1635,7 +1689,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1649,7 +1703,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },
@@ -1663,7 +1717,7 @@
       "reply": {
         "result": {
           "root": "/work/alpha",
-          "identity": "6:6"
+          "identity": "8:8"
         }
       }
     },
@@ -1677,7 +1731,7 @@
       "reply": {
         "result": {
           "root": "/work/bravo",
-          "identity": "7:7"
+          "identity": "9:9"
         }
       }
     },
@@ -1691,7 +1745,7 @@
       "reply": {
         "result": {
           "root": "/code/charlie",
-          "identity": "8:8"
+          "identity": "10:10"
         }
       }
     },

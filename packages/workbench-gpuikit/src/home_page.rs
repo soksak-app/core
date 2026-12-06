@@ -201,6 +201,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
         spaces,
         day: "".into(),
         missing: draw.model.folder_error(&project.root).is_some(),
+        broken: draw.model.preview_error(project).is_some(),
     };
     let press = HomeRowPress {
         open: draw.press("core.home.open", json!({"project": project.id})),

@@ -2022,8 +2022,9 @@ fn home(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
 
 /// The project home asks the host for the folder of each project each time it is shown: a folder that the host cannot read marks its
 /// row, shows the reason of the message of the host as the error of the place `home project <root>`, fails the open of its project
-/// with the message, and is reported under `folderErrors` of `core.home`; a project whose stored active layout fails is reported
-/// under `previewErrors` ([project home](../../../docs/spec/projects.md#project-home)).
+/// with the message, and is reported under `folderErrors` of `core.home`; a project whose stored active layout fails shows its error
+/// once as the error of the place `home layout <root>` and is reported under `previewErrors`
+/// ([persistence](../../../docs/spec/projects.md#persistence)).
 #[test]
 fn the_home_checks_the_folder_and_the_layout_of_each_project() {
     let mut app = TestAppContext::single();
@@ -2068,6 +2069,10 @@ fn the_home_checks_the_folder_and_the_layout_of_each_project() {
         shown,
         [
             (
+                "home layout /projects/q".to_string(),
+                "obsolete window sidebar state".to_string()
+            ),
+            (
                 "home project /projects/p".to_string(),
                 "폴더가 없습니다.".to_string()
             ),
@@ -2096,8 +2101,21 @@ fn the_home_checks_the_folder_and_the_layout_of_each_project() {
     assert_eq!(home(&shell, cx)["folderErrors"], json!({}));
     assert_eq!(
         failures(&shell, cx),
+        [
+            (
+                "home layout /projects/q".to_string(),
+                "obsolete window sidebar state".to_string()
+            ),
+            ("core.home.open".to_string(), missing.to_string())
+        ],
+        "a readable folder removes the error of its folder, and the layout error shows once"
+    );
+    host.answer("projectRemoveAsk", json!(true));
+    perform(&shell, cx, "core.home.remove", json!({"project": "q"}));
+    assert_eq!(
+        failures(&shell, cx),
         [("core.home.open".to_string(), missing.to_string())],
-        "a readable folder removes the error of its folder"
+        "a project that leaves the registry removes the error of its layout"
     );
 }
 

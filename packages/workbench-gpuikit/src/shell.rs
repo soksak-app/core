@@ -4776,6 +4776,7 @@ impl Render for Shell {
                 if let Some(round) = self.model.folder_round() {
                     self.check_folders(round, cx);
                 }
+                self.model.show_previews();
             }
             _ => self.model.folders_hidden(),
         }

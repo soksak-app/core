@@ -2,7 +2,8 @@
 //! project, which the host checks through `projectFolder` each time the home is shown and each time the projects change, and the
 //! stored layout of the active space of each project, which the home validates as opening that space does. A folder that the host
 //! cannot read marks its row, shows the reason of its message as an error of the place `home project <root>`, and refuses the open
-//! of its project with the message; `core.home` reports both checks.
+//! of its project with the message. A stored layout that fails marks its row and shows its error once as an error of the place
+//! `home layout <root>` ([persistence](../../../docs/spec/projects.md#persistence)); `core.home` reports both checks.
 
 use std::collections::HashMap;
 
@@ -11,7 +12,7 @@ use serde_json::{Map, Value, json};
 use crate::{
     layout::stored::{LoadedPlugin, check_stored_layout},
     plugin_counts::plugins_status,
-    shell::Model,
+    shell::{Model, Project},
 };
 
 /// FOLDER_REASONS are the prefixes of the folder messages of the host (`workspace.folder.messages` of
@@ -43,6 +44,11 @@ fn folder_place(root: &str) -> String {
     format!("home project {root}")
 }
 
+/// layout_place returns the place of the error of the stored layout of the project of root.
+fn layout_place(root: &str) -> String {
+    format!("home layout {root}")
+}
+
 /// HomeFolders holds the folder checks of the project home: the answer of the latest settled check of each folder, None for a
 /// readable folder and the message of the host otherwise, the number of the latest check of each folder, whose answer alone settles
 /// it, the count of the checks, and the folders of the round of checks that the home asked last, None until the home is shown again.
@@ -52,6 +58,8 @@ pub struct HomeFolders {
     latest: HashMap<String, u64>,
     count: u64,
     asked: Option<Vec<String>>,
+    /// shown holds the error of the stored layout that the window shows for each project root.
+    shown: HashMap<String, String>,
 }
 
 impl Model {
@@ -111,6 +119,48 @@ impl Model {
         self.folders.settled.insert(root.to_string(), error);
     }
 
+    /// preview_error returns the error of the stored layout of the active space of project, None while it passes the check that
+    /// opening that space makes.
+    pub fn preview_error(&self, project: &Project) -> Option<String> {
+        let plugins: Vec<LoadedPlugin> = self
+            .plugins
+            .iter()
+            .map(|plugin| LoadedPlugin {
+                id: plugin.id.clone(),
+                surface: plugin.surface,
+            })
+            .collect();
+        project
+            .active_space()
+            .and_then(|space| check_stored_layout(&space["layout"], &plugins).err())
+    }
+
+    /// show_previews shows the error of the stored layout of each project once, as the error of the place `home layout <root>`, in
+    /// place of an earlier error of that project, and removes the error of a project whose layout passes or that left the registry.
+    pub fn show_previews(&mut self) {
+        let errors: HashMap<String, String> = self
+            .projects
+            .iter()
+            .filter_map(|project| Some((project.root.clone(), self.preview_error(project)?)))
+            .collect();
+        if errors == self.folders.shown {
+            return;
+        }
+        let shown = std::mem::take(&mut self.folders.shown);
+        for (root, error) in &shown {
+            if errors.get(root) != Some(error) {
+                let place = layout_place(root);
+                self.failures.retain(|failure| failure.place != place);
+            }
+        }
+        for (root, error) in &errors {
+            if shown.get(root) != Some(error) {
+                self.fail(&layout_place(root), error.clone());
+            }
+        }
+        self.folders.shown = errors;
+    }
+
     /// folder_error returns the message of the host for the folder root, None while its folder is readable or not checked yet.
     pub fn folder_error(&self, root: &str) -> Option<&str> {
         self.folders.settled.get(root).and_then(Option::as_deref)
@@ -120,21 +170,10 @@ impl Model {
     /// the rows in the order shown, the error of the stored layout of the active space and the folder message of each project by id,
     /// the numbers of the projects and of the projects that a window has open, and the plugin counts.
     pub fn home_status(&self) -> Value {
-        let plugins: Vec<LoadedPlugin> = self
-            .plugins
-            .iter()
-            .map(|plugin| LoadedPlugin {
-                id: plugin.id.clone(),
-                surface: plugin.surface,
-            })
-            .collect();
         let mut preview = Map::new();
         let mut folders = Map::new();
         for project in &self.projects {
-            if let Some(Err(error)) = project
-                .active_space()
-                .map(|space| check_stored_layout(&space["layout"], &plugins))
-            {
+            if let Some(error) = self.preview_error(project) {
                 preview.insert(project.id.clone(), json!(error));
             }
             if let Some(message) = self.folder_error(&project.root) {

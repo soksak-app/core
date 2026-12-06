@@ -17,6 +17,7 @@ import (
 func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 	s.surfaces.drawnHome = true
 	s.checkFolders()
+	s.showLayoutErrors()
 	s.drawHomeFrame(c, width, height, func() {
 		s.drawHomeStart(c)
 		s.drawHomeSearch(c)

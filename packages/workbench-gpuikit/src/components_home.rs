@@ -603,6 +603,8 @@ pub struct HomeProject {
     pub day: SharedString,
     /// missing tells whether the host cannot read its folder, which the row marks under the path.
     pub missing: bool,
+    /// broken tells whether its stored layout fails the check of the home, which the row marks under the path.
+    pub broken: bool,
 }
 
 /// HomeRowState tells whether a row is the selected row and whether it follows another row, which draws the rule on its top edge.
@@ -738,7 +740,16 @@ pub fn home_row(
                         .text_color(look.fg3)
                         .child(project.root.clone()),
                 )
-                .children(project.missing.then(|| home_missing(look))),
+                .children(
+                    project
+                        .missing
+                        .then(|| home_missing("폴더를 열 수 없음", look)),
+                )
+                .children(
+                    project
+                        .broken
+                        .then(|| home_missing("레이아웃을 열 수 없음", look)),
+                ),
         )
         .child(meta)
         .child(
@@ -752,13 +763,14 @@ pub fn home_row(
         )
 }
 
-/// home_missing draws the line under the path of a row whose folder the host cannot read (`.home-row__missing`).
-fn home_missing(look: &HomeLook) -> impl IntoElement {
+/// home_missing draws the line text under the path of a row whose folder the host cannot read or whose stored layout fails
+/// (`.home-row__missing`).
+fn home_missing(text: &'static str, look: &HomeLook) -> impl IntoElement {
     div()
         .text_size(px(look.caption))
         .line_height(px(look.caption * look.line_height))
         .text_color(look.muted)
-        .child("폴더를 열 수 없음")
+        .child(text)
 }
 
 /// home_meta draws a line of the meta of a row, right-aligned on one line (`.ln-meta`).

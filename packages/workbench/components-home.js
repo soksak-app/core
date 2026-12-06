@@ -193,8 +193,8 @@ export function homeRowPath(root) {
 }
 
 /** The note of a row whose folder cannot be opened. */
-export function homeRowMissing() {
-  return element("p", "home-row__missing", "폴더를 열 수 없음");
+export function homeRowMissing(text = "폴더를 열 수 없음") {
+  return element("p", "home-row__missing", text);
 }
 
 /** The meta line of a row: the space count and the day of the last opening. */

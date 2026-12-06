@@ -52,12 +52,15 @@ assert.deepEqual(installEnvironment({
   sidebars: { sets: [], links: [] },
 }, { plugins: [] }), []);
 
+// The project home checks the stored layout of each project with the check of the plane, as the page connects it (index.html).
+projectStore.onSwitch({ check: checkStoredLayout });
+
 // The replies of the host settle after the turn of the page that sent their calls.
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 const DAY = 86400000;
 const now = Date.now();
 const project = (id, title, extra = {}) => ({
-  id, title, root: `/work/${id}`, spaces: [{ id: `${id}-s`, title: "main" }], activeSpaceId: `${id}-s`, pinned: false, lastOpened: now, ...extra,
+  id, title, root: `/work/${id}`, spaces: [{ id: `${id}-s`, title: "main", layout: fresh() }], activeSpaceId: `${id}-s`, pinned: false, lastOpened: now, ...extra,
 });
 
 function mount(projects) {
@@ -211,6 +214,8 @@ test("the declared cmd+o command focuses the project home search field, cmd+Back
   begin({ common: {}, projects: [{ id: "a", title: "alpha", root: "/work/a", color: "#fff", named: 1, activeSpaceId: "a-s", spaces: [{ id: "a-s", title: "SPACE1", layout: fresh() }], settings: {} }], open: [] });
   await settled();
   await assert.rejects(registry.run(shortcut.command, {}), /the project home is not shown/);
+  // The later tests start without a project in the address, so the window shows the project home.
+  dom.reconfigure({ url: "http://localhost/" });
 });
 
 // A project without a stored pin is reported unpinned with the member pinned false, the form of an unpinned project, as the mygo shell
@@ -302,6 +307,24 @@ test("the save dialog of the project home suggests the name of the shared projec
   home.render();
   await home.actions.add();
   assert.deepEqual(asked, [{ suggestedName: cases.suggestedName }]);
+});
+
+// A project whose stored layout fails is marked 레이아웃을 열 수 없음 under its path, shows its error once through the error display at
+// the place home layout <root>, and core.home reports it under previewErrors; a valid layout marks nothing (docs/spec/projects.md#persistence).
+test("a row whose stored layout fails is marked and shows its error once", async () => {
+  const broken = project("broken", "broken", { spaces: [{ id: "broken-s", title: "main", layout: { ...fresh(), edgeWidth: 200 } }] });
+  const valid = project("valid", "valid", { spaces: [{ id: "valid-s", title: "main", layout: fresh() }] });
+  const { root, home } = mount([broken, valid]);
+  await settled();
+  home.render();
+  home.render();
+  const expected = "projects.json: project /work/broken space broken-s: obsolete window sidebar state";
+  assert.deepEqual(home.state().previewErrors, { broken: expected });
+  const marks = (id) => [...root.querySelectorAll(`[data-project-id="${id}"] .home-row__missing`)].map((node) => node.textContent);
+  assert.deepEqual(marks("broken"), ["레이아웃을 열 수 없음"]);
+  assert.deepEqual(marks("valid"), []);
+  const shown = [...document.querySelectorAll(".toast")].filter((node) => node.textContent.includes("project /work/broken space broken-s"));
+  assert.equal(shown.length, 1, "the error of the layout shows once");
 });
 
 // The shared cases of the progress line of a clone (docs/spec/cases/project-clone-progress.json): while the clone runs, the home shows the

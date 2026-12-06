@@ -191,6 +191,14 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 			// The path is its own element beside the open button, as the design's .ln-path is beside .ln-name: 11 points in fg3
 			// (.ln-path, set-text-xs). The element tree holds the text of a button as one text, so the path is outside it.
 			ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Fg3)
+			// A folder that the host cannot read and a stored layout that fails mark the row under its path; their reasons go through
+			// the error display (.home-row__missing, docs/spec/projects.md#persistence).
+			if _, failed := s.home.folderErrors[project.Root]; failed {
+				ui.Text(c, "폴더를 열 수 없음").SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Muted)
+			}
+			if _, failed := s.home.layoutErrors[project.Root]; failed {
+				ui.Text(c, "레이아웃을 열 수 없음").SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Muted)
+			}
 		})
 		// The meta is two right-aligned lines that do not wrap (.ln-meta, white-space:nowrap).
 		ui.Column(c).AlignItems(ui.End).Shrink(0).Children(func() {
