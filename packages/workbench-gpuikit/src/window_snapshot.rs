@@ -17,13 +17,10 @@ use crate::{
         state::{Axis, Node},
         tree::is_place,
     },
-    registry::{INVALID_PARAMS, Refusal},
+    registry::{ENDED, INVALID_PARAMS, Refusal},
     shell::Model,
     view_calls::KINDS,
 };
-
-/// ENDED is the code of a request whose owner document ended before it answered ([errors](../../../docs/spec/exposure.md#errors)).
-pub const ENDED: i32 = 1003;
 
 /// surface_param reads the params of `exposure.snapshot`: no member, or `surface`, the text that names the surface whose group the
 /// answer holds. Other params are refused with -32602.

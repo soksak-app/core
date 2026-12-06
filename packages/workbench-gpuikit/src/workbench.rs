@@ -82,6 +82,7 @@ pub mod tab_state;
 pub mod text_size;
 pub mod toasts;
 pub mod view_calls;
+pub mod view_commands;
 pub mod view_exposure;
 pub mod view_stopped;
 pub mod window_close;

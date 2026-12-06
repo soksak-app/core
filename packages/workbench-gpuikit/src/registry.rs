@@ -7,6 +7,7 @@ use std::{collections::BTreeMap, rc::Rc};
 
 use gpui_kit::{App, Window};
 use serde_json::{Map, Value, json};
+use soksak_host::command_params::command_params_refusal;
 
 use crate::{
     binder::{Binder, Element},
@@ -28,6 +29,9 @@ pub const UNKNOWN_NAME: i32 = 1001;
 /// UNREGISTERED is the code of a request for a name that is declared and has no registration, such as an element name without an
 /// element in the last frame.
 pub const UNREGISTERED: i32 = 1002;
+
+/// ENDED is the code of a request whose owner document ended before it answered ([errors](../../../docs/spec/exposure.md#errors)).
+pub const ENDED: i32 = 1003;
 
 /// INERT is the code of an action on an element that an open dialog makes inert, so the action was not delivered.
 pub const INERT: i32 = 1010;
@@ -196,10 +200,14 @@ fn act(
 /// command_run reads the request `command.run` with params, `{name, params, caller, surface?, cids?}`, and returns the name and the
 /// parameters of the command to run, or the refusal of the page, with its checks in the order of the page: a caller that is no caller
 /// of a command ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)), a missing name, a name that the
-/// declaration does not hold, a surface that is no text, params that the declared schema of the command refuses
+/// declaration of core does not hold and for which plugin returns no params schema, the schema that a loaded plugin declares for
+/// its command, a surface that is no text, params that the declared schema of the command refuses
 /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)) and a cause list that is no list of identifiers
 /// ([correlation identifier](../../../docs/spec/logging.md#correlation-identifier)).
-pub fn command_run(params: &Value) -> Result<(String, Value), Refusal> {
+pub fn command_run(
+    params: &Value,
+    plugin: impl Fn(&str) -> Option<Map<String, Value>>,
+) -> Result<(String, Value), Refusal> {
     let fields = params.as_object();
     let name = fields.and_then(|fields| fields.get("name")?.as_str());
     if let (Some(fields), Some(name)) = (fields, name)
@@ -215,9 +223,13 @@ pub fn command_run(params: &Value) -> Result<(String, Value), Refusal> {
     let (Some(fields), Some(name)) = (fields, name) else {
         return Err(refuse(INVALID_PARAMS, "command.run requires name".into()));
     };
-    if !declarations().is_command(name) {
-        return Err(refuse(UNKNOWN_NAME, format!("unknown command {name}")));
-    }
+    let core = declarations().is_command(name);
+    let schema = match core {
+        true => None,
+        false => Some(
+            plugin(name).ok_or_else(|| refuse(UNKNOWN_NAME, format!("unknown command {name}")))?,
+        ),
+    };
     if let Some(surface) = fields.get("surface")
         && !surface.is_string()
     {
@@ -227,7 +239,12 @@ pub fn command_run(params: &Value) -> Result<(String, Value), Refusal> {
         ));
     }
     let input = fields.get("params").cloned().unwrap_or(Value::Null);
-    if let Some(refusal) = declarations().params_refusal(name, &input) {
+    let refusal = match (&schema, &input) {
+        (None, _) => declarations().params_refusal(name, &input),
+        (Some(schema), Value::Object(members)) => command_params_refusal(name, schema, members),
+        (Some(_), _) => Some(format!("command.run for {name} requires params")),
+    };
+    if let Some(refusal) = refusal {
         return Err(refuse(INVALID_PARAMS, refusal));
     }
     if let Some(cids) = fields.get("cids")

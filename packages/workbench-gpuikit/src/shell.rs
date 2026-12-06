@@ -72,7 +72,7 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_exposure, window_ready, window_snapshot,
+    view_commands, view_exposure, window_ready, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -2115,6 +2115,9 @@ type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 /// modified tabs ([Shell::hold]).
 const HELD: &str = "held";
 
+/// ViewDone is what takes the answer of a request of a command of a view ([view commands](crate::view_commands)).
+type ViewDone = Box<dyn FnOnce(&mut Shell, Result<Value, Refusal>, &mut Context<Shell>)>;
+
 /// SettleStep is what a settle waits for: the open of the project of its next tab, the frame that draws the space of the tab, or
 /// the answer to the question of the tab.
 #[derive(Clone)]
@@ -2179,6 +2182,12 @@ pub struct Shell {
     /// status_follows holds, by surface, the last forward of `status.watch` or `status.unwatch` that the window sent to the view of
     /// the surface for the status watches of the views, so the forwards to one view arrive in the order that the window sent them.
     status_follows: HashMap<String, Task<()>>,
+    /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
+    /// the request, with the generation of the view document and the function that takes the answer ([view
+    /// commands](crate::view_commands)).
+    view_requests: HashMap<(String, u64), (u64, ViewDone)>,
+    /// view_request_id is the id of the last request of a command of a view that the window delivered.
+    view_request_id: u64,
     /// start is the identity of this start of the workbench of the window, a UUID that the shell draws once, which the replies to
     /// the views carry as the page identity of a main page ([event](../../../docs/spec/logging.md#event)).
     start: String,
@@ -2257,6 +2266,8 @@ impl Shell {
             request_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
+            view_requests: HashMap::new(),
+            view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
             plane: None,
             drawn: None,
@@ -3229,7 +3240,7 @@ impl Shell {
                         Ok(()) => {
                             if let Some(held) = held {
                                 shell.held = held;
-                                shell.forget_left_surfaces();
+                                shell.forget_left_surfaces(cx);
                                 shell.model.memory_placed(&shell.held);
                             }
                             for surface in reloads {
@@ -3386,7 +3397,8 @@ impl Shell {
             return;
         }
         if request.method == "command.run"
-            && let Err(refusal) = registry::command_run(&request.params)
+            && let Err(refusal) =
+                registry::command_run(&request.params, |name| self.model.command_schema(name))
         {
             self.send_reply(request.id, &Err(refusal), cx);
             return;
@@ -3407,7 +3419,13 @@ impl Shell {
                 if self.client_status(&request, &surface, cx) {
                     return;
                 }
-                self.forward_request(request, &surface, cx);
+                let name = request.params["name"].as_str().unwrap_or_default();
+                match request.method.as_str() {
+                    "command.run" if view_commands::delivered(name) => {
+                        self.run_view_request(request, &surface, cx)
+                    }
+                    _ => self.forward_request(request, &surface, cx),
+                }
                 return;
             }
             Err(refusal) => {
@@ -3443,7 +3461,7 @@ impl Shell {
             return;
         }
         if request.method == "command.run" {
-            match registry::command_run(&request.params) {
+            match registry::command_run(&request.params, |name| self.model.command_schema(name)) {
                 Ok((command, params)) => {
                     // A forwarded request of a process of a surface names that surface in its caller, whose plugin made it.
                     let surface = match &request.params["caller"] {
@@ -3867,6 +3885,10 @@ impl Shell {
                 .tab_keep(&call.surface, &call.params)
                 .map(|()| Value::Null)
                 .map_err(view_calls::failed),
+            Route::CommandRegister => self
+                .register_command(&call)
+                .map(|()| Value::Null)
+                .map_err(view_calls::failed),
             Route::TabFocus => focus::reported(&call.params)
                 .map(|focus| {
                     self.model
@@ -4200,6 +4222,140 @@ impl Shell {
 
     /// view_ended takes payload, the value of the event `view-process-ended` `{surface, generation}`: the entries and the follows of
     /// the documents of that view up to that generation end, and the restarted view registers them again.
+    /// run_view_request runs request, an exposure request `command.run` of a command that the view of surface registered, as a request of
+    /// that view, and answers the exposure request with the reply of the view.
+    fn run_view_request(
+        &mut self,
+        request: requests::Request,
+        surface: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let params = &request.params;
+        let run = view_commands::Request {
+            // default: command_run checked the name, and a command.run without params runs its command with null.
+            command: params["name"].as_str().unwrap_or_default().to_string(),
+            params: params.get("params").cloned().unwrap_or(Value::Null),
+            caller: params["caller"].clone(),
+            cids: params.get("cids").cloned(),
+        };
+        let id = request.id;
+        self.request_view(
+            surface,
+            run,
+            move |shell, answer, cx| shell.send_reply(id, &answer, cx),
+            cx,
+        );
+    }
+
+    /// request_view delivers request to the view of surface that registered its command, through the host call `viewRequest`, and
+    /// gives the answer to done: the reply of the view, which the event `view-reply` carries, the refusal of a view without a ready
+    /// document, the failure of the host call, or the end of the view before it replied ([view
+    /// commands](../../../docs/spec/native-surfaces.md#view-surfaces)). A surface that registered no such command refuses the request
+    /// with 1002. The window numbers the requests that it delivers, because a request comes from the exposure and from the steps of
+    /// the workbench alike.
+    pub fn request_view(
+        &mut self,
+        surface: &str,
+        request: view_commands::Request,
+        done: impl FnOnce(&mut Shell, Result<Value, Refusal>, &mut Context<Shell>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let generation = self
+            .model
+            .registrations
+            .iter()
+            .filter(|entry| {
+                entry.surface == surface && entry.kind == "command" && entry.name == request.command
+            })
+            .map(|entry| entry.generation)
+            .max();
+        let Some(generation) = generation else {
+            let refusal = Refusal {
+                code: registry::UNREGISTERED,
+                message: format!(
+                    "surface {surface} has not registered command {}",
+                    request.command
+                ),
+            };
+            done(self, Err(refusal), cx);
+            return;
+        };
+        self.view_request_id += 1;
+        let id = self.view_request_id;
+        let surface = surface.to_string();
+        self.view_requests
+            .insert((surface.clone(), id), (generation, Box::new(done)));
+        let argument = view_commands::argument(&surface, generation, id, request);
+        self.then_in_order(
+            view_calls::ORDER,
+            move |calls| calls("viewRequest", argument),
+            move |shell, taken, cx| {
+                let refusal = match taken {
+                    Ok(answer) => view_commands::taken(&surface, &answer),
+                    Err(message) => Some(Refusal {
+                        code: registry::FAILED,
+                        message,
+                    }),
+                };
+                if let Some(refusal) = refusal
+                    && let Some((_, done)) = shell.view_requests.remove(&(surface, id))
+                {
+                    done(shell, Err(refusal), cx);
+                }
+            },
+            cx,
+        );
+    }
+
+    /// view_reply takes payload, the event `view-reply` of a view, and gives the answer of the view to the request that it answers;
+    /// a reply of another form or to no waiting request shows its error at the place `view reply`.
+    pub fn view_reply(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let reply = view_commands::reply(payload).and_then(|reply| {
+            self.view_requests
+                .remove(&(reply.surface.clone(), reply.id))
+                .map(|(_, done)| (reply.answer, done))
+                .ok_or_else(|| format!("view-reply {payload} answers no waiting request"))
+        });
+        match reply {
+            Ok((answer, done)) => done(self, answer, cx),
+            Err(error) => {
+                self.model.fail("view reply", error);
+                cx.notify();
+            }
+        }
+    }
+
+    /// end_view_requests ends each request of a view that waits for a reply and for which ended returns true, with the refusal of a
+    /// view that ended.
+    fn end_view_requests(&mut self, ended: impl Fn(&str, u64) -> bool, cx: &mut Context<Self>) {
+        let keys: Vec<(String, u64)> = self
+            .view_requests
+            .iter()
+            .filter(|((surface, _), (generation, _))| ended(surface, *generation))
+            .map(|(key, _)| key.clone())
+            .collect();
+        for (surface, id) in keys {
+            if let Some((_, done)) = self.view_requests.remove(&(surface.clone(), id)) {
+                done(self, Err(view_commands::ended(&surface, id)), cx);
+            }
+        }
+    }
+
+    /// register_command answers the view call `runtime.command.register` of call: the window keeps the command as an entry of the
+    /// view, which the requests of the command reach ([view commands](crate::view_commands)).
+    fn register_command(&mut self, call: &Call) -> Result<(), String> {
+        let plugin = self
+            .model
+            .plugins
+            .iter()
+            .find(|plugin| plugin.id == call.plugin)
+            .ok_or_else(|| format!("unknown plugin {}", call.plugin))?;
+        let registration =
+            view_commands::registration(call, &plugin.exposes, &self.model.registrations)?;
+        self.model.registrations.push(registration);
+        Ok(())
+    }
+
     pub fn view_ended(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let (Some(surface), Some(generation)) =
             (payload["surface"].as_str(), payload["generation"].as_u64())
@@ -4222,6 +4378,7 @@ impl Shell {
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
+        self.end_view_requests(|held, at| held == surface && at <= generation, cx);
         cx.notify();
     }
 
@@ -4359,7 +4516,7 @@ impl Shell {
 
     /// forget_left_surfaces ends the entries and the follows of the views that the last placement left out, whose surfaces the host
     /// closed.
-    fn forget_left_surfaces(&mut self) {
+    fn forget_left_surfaces(&mut self, cx: &mut Context<Self>) {
         let placed: HashSet<&str> = self
             .held
             .surfaces
@@ -4379,6 +4536,8 @@ impl Shell {
         self.model.forget_left_stopped(&placed);
         // The protection keep:busy ends when the surface is disposed.
         self.model.forget_busy(|surface| placed.contains(surface));
+        let placed: HashSet<String> = placed.into_iter().map(str::to_string).collect();
+        self.end_view_requests(|surface, _| !placed.contains(surface), cx);
     }
 
     /// view_stopped applies the event `view-stopped` of the host to the surface that it names (`Model::view_stopped`) and draws the
