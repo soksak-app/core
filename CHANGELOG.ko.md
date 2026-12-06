@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench가 card를 옮기고 바꾸고 합치며, boundary를 옮기고 가운데로 둔다.
 - F1798-1-5: gpuikit workbench가 application update와 그 release page를 보고한다.
 - F1798-1-5: gpuikit workbench가 command로 home search에 focus하고 project를 가져오며, home status bar를 status bar component로 그린다.
 - F1798-422: native binding 검사가 Rust binding crate를 그 package의 framework가 가져오는 operating system에서만 허용하고, Go host의 cgo를 거부한다.
@@ -105,6 +106,7 @@
 - F1798-327: gpuikit이 project의 각 layout 변경을 host로 쓰고, 세 workbench에서 공유 case `layout-writes`로 검사한다.
 - F1798-302-7, F1798-324: gpuikit의 `core.tab.overlay` 거부가 창을 이름하고, gpuikit이 `core.home.confirm`으로 project row를 제거하며, 세 workbench에서 공유 case `home-confirm`으로 검사한다.
 - F1798-323: Linux native library가 main thread에서 JavaScriptCore suspend signal을 막지 않아, collection이 끝없이 기다리지 않는다.
+- F1798-302-11: gpuikit workbench shell이 창의 status와 element 요청에 host call `exposureReply`와 `exposureChanged`로 답한다.
 - F1798-259-3: main thread에서 Go code가 도는 동안 JavaScriptCore의 suspend signal이 frame을 goroutine stack에 쓴다는 것을 review가 보였으므로, main thread case가 다시 Linux에 적용된다.
 - F1798-302-3, F1798-302-7: gpuikit 선언이 page 선언의 copy이고, gpuikit이 보이는 project의 tab에서 `core.tab.overlay`를 실행한다.
 - F1798-303: gpuikit이 `core.home.select`로 home의 row를 선택해 열고, 세 workbench가 도는 clone의 마지막 줄을 home에 보인다.
