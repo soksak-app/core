@@ -1847,7 +1847,8 @@ function compareBinding(binding, probe, resolved) {
 
 /**
  * Returns the errors of every audit of the host structure for tracked, the repository paths that Git tracks or would track, whose
- * text read(path) returns: errors holds the findings of the prefix, pair, library and command argument audits, then those of the
+ * text read(path) returns: errors holds the findings of the prefix, pair, untested module, library, build condition and command
+ * argument audits, then those of the
  * main-thread audit and, on Linux, those of the binding audit of the Linux layer, and markerErrors those of the unimplemented-marker
  * check. The audits other than the main-thread audit and the binding audit read only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
  * platform does not implement it, its PlatformOperationNotImplemented is the last error, so the run fails with the operation that
@@ -1860,6 +1861,7 @@ export async function hostStructureErrors(tracked, read, {
 } = {}) {
   const errors = auditPrefixes(tracked);
   errors.push(...auditHostPairs(tracked, pairs, hostsMarkdown));
+  errors.push(...untestedModules(tracked, pairs, read));
   errors.push(...auditLibraryImports(tracked, read));
   errors.push(...auditLibraryNames(tracked, read));
   errors.push(...moduleBuildConditionErrors(tracked, pairs, read));

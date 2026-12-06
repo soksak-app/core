@@ -93,6 +93,20 @@ test('the release workflow runs no stored data migration step and no release ste
   assert.equal(existsSync(join(ROOT, 'scripts', 'release-step.sh')), false, 'the release step script is removed');
 });
 
+test('a failed structure check of ci.yml hides no other structure check and no later step of its job', () => {
+  const list = steps(ciJob('equivalence'));
+  const structure = list.findIndex((step) => step.name === 'Structure checks');
+  assert.ok(structure >= 0, 'equivalence has no structure checks');
+  // make stops at the first failed target of its line unless it keeps going, so each structure check reports its findings.
+  assert.match(list[structure].text, /run: make -C core --keep-going /, 'the structure step stops at its first failed check');
+  assert.match(list[structure].text, /^ {8}id: structure$/m, 'the structure step has no id that later steps read');
+  // A later step runs after a failed structure step, as after a passed one, and after no other failed step.
+  for (const step of list.slice(structure + 1)) {
+    assert.match(step.text, /^ {8}if: (?:always\(\)|success\(\) \|\| steps\.structure\.outcome == 'failure')$/m,
+      `the step ${step.name} does not run after a failed structure step`);
+  }
+});
+
 test('the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks', () => {
   const ci = read('.github/workflows/ci.yml');
   const targets = (name) => {

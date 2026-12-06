@@ -281,7 +281,7 @@ test("host structure audit rejects a language host library whose code or contrac
   ]);
 });
 
-test("host structure audit reports the pair findings and the main-thread audit that the platform does not implement", { timeout: 5000 }, async () => {
+test("host structure audit reports the pair findings, the untested modules and the main-thread audit that the platform does not implement", { timeout: 5000 }, async () => {
   const { hostStructureErrors } = await import("../check-host-files.mjs");
   const tracked = [
     "packages/host/go/go.mod", "packages/host/go/src/host.go", "packages/host/go/src/extra.go",
@@ -295,8 +295,11 @@ test("host structure audit reports the pair findings and the main-thread audit t
     "packages/host/gpuikit/src/host.rs", "packages/host/gpuikit/src/frontend.rs", "apps/gpuikit/src/main.rs", "apps/gpuikit/runtime/index.js",
     "packages/native/src/platform/darwin/host_api_window.m",
   ];
-  const { errors, markerErrors } = await hostStructureErrors(tracked, () => "", { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "win32" });
+  const read = (path) => (path === "packages/host/go/src/extra.go" ? "package host\n\nfunc Extra() {}\n" : "");
+  const { errors, markerErrors } = await hostStructureErrors(tracked, read, { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "win32" });
   assert.ok(errors.includes("packages/host/go/src/extra: no counterpart in packages/host/rust"), errors.join("\n"));
+  // A module without its test file fails the check (docs/spec/verification.md#language-parity, rule 2).
+  assert.ok(errors.includes("packages/host/go/src/extra.go: no test file extra_test.go in src/, tests/ or tests/extra/"), errors.join("\n"));
   assert.ok(errors.includes("the main-thread audit selects no file with the prefix packages/host/go/src/platform/darwin/"), errors.join("\n"));
   // The audit that the platform does not implement fails with the error of its operation after the findings of the other audits.
   assert.equal(errors.at(-1), "the main-thread audit: nativeSyntaxTree is not implemented on win32");

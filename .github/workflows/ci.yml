@@ -333,6 +333,7 @@ jobs:
         if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
         run: make -C core check-checklist-history RANGE=${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
       - name: Structure checks
+        id: structure
         env:
           npm_config_offline: 'true'
           GOPROXY: 'off'
@@ -340,13 +341,16 @@ jobs:
           GOFLAGS: -mod=readonly
           CARGO_NET_OFFLINE: 'true'
           CARGO_INCREMENTAL: '0'
-        run: make -C core check-docs check-commands check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-host-files check-exposure check-tests check-hosts-same check-generated-copies check-events
+        run: make -C core --keep-going check-docs check-commands check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-host-files check-exposure check-tests check-hosts-same check-generated-copies check-events
       # The owner tests of scripts/test run the sok executable of the declared build, which the tests name when it is missing.
+      # A failed structure check stops neither the build nor the script tests, so the run reports their failures as well.
       - name: Build the sok executable
+        if: success() || steps.structure.outcome == 'failure'
         env:
           CARGO_INCREMENTAL: '0'
         run: make -C core build-sok
       - name: Cross-toolchain script tests
+        if: success() || steps.structure.outcome == 'failure'
         env:
           npm_config_offline: 'true'
           GOPROXY: 'off'
