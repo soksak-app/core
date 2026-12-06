@@ -79,6 +79,16 @@ impl Model {
             .push(Event::now("error", "workbench.record.error", fields));
     }
 
+    /// record_tab_state_stored queues `workbench.tab.state.stored` with the key tab of the entry that the tab state store wrote and
+    /// bytes, the size of the written file ([memory saver events](../../../docs/spec/logging.md#memory-saver-events)).
+    pub fn record_tab_state_stored(&mut self, tab: &str, bytes: u64) {
+        self.events.push(Event::now(
+            "debug",
+            "workbench.tab.state.stored",
+            json!({"tab": tab, "bytes": bytes}),
+        ));
+    }
+
     /// take_batch takes the first [BATCH_EVENTS] queued events, None while none is queued.
     pub fn take_batch(&mut self) -> Option<Vec<Event>> {
         if self.events.is_empty() {

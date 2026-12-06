@@ -130,7 +130,8 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
 /// `appearance` answers the dark appearance of the system, `appUpdateState` answers a core without a candidate, and
 /// `sidecarsOutdated` answers no outdated sidecar. A
 /// `workspace add` stores its project in `stored`, or answers the stored project of the same root, and the snapshot of `workspace`
-/// gives the stored projects.
+/// gives the stored projects. `workspace tabState` answers the answer of the name `tabState` or null, and each `workspace
+/// tabStatePut` answers the size 120.
 #[derive(Clone)]
 struct Host {
     calls: Arc<Mutex<Vec<(String, Value)>>>,
@@ -208,6 +209,11 @@ impl Host {
                 }
                 ("workspace", Some("snapshot")) => {
                     return Ok(json!({"projects": *stored, "common": {}}));
+                }
+                ("workspace", Some("tabStatePut")) => return Ok(json!(120)),
+                ("workspace", Some("tabState")) => {
+                    let answers = host.answers.lock().expect("the answers");
+                    return Ok(answers.get("tabState").cloned().unwrap_or(Value::Null));
                 }
                 _ => {}
             }
@@ -705,6 +711,141 @@ fn view_call(
         Some(error) => Err(error["message"].as_str().expect("a message").to_string()),
         None => Ok(reply["result"].clone()),
     }
+}
+
+/// overlay_call sends the view call command with params from the view of the tab overlay lens.gui over the tab a1, runs the window
+/// until it rests and returns the result or the error message of its reply.
+fn overlay_call(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    host: &Host,
+    id: u64,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let call = json!({"surface": "overlay/a1/lens.gui", "plugin": "lens", "generation": 1, "id": id, "command": command, "params": params});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+    redraw(cx);
+    cx.run_until_parked();
+    redraw(cx);
+    let reply = host
+        .made()
+        .into_iter()
+        .rev()
+        .find(|(name, argument)| name == "viewReply" && argument["id"] == json!(id))
+        .map(|(_, argument)| argument)
+        .unwrap_or_else(|| panic!("no reply to the view call {id} {command}"));
+    match reply.get("error") {
+        Some(error) => Err(error["message"].as_str().expect("a message").to_string()),
+        None => Ok(reply["result"].clone()),
+    }
+}
+
+/// puts returns the tab state writes `{tab, entry}` that the window sent, in their order.
+fn puts(host: &Host) -> Vec<Value> {
+    host.made()
+        .into_iter()
+        .filter(|(name, argument)| name == "workspace" && argument["kind"] == "tabStatePut")
+        .map(|(_, argument)| json!({"tab": argument["tab"], "entry": argument["entry"]}))
+        .collect()
+}
+
+/// A tab overlay that declares `state` reads the stored state of its surface, which the window reads once from the tab state store
+/// before it answers; its writes answer null at once and the store writes the entry of the overlay surface one second after the
+/// first write that it did not take, with the last value and the other fields of the entry
+/// ([overlay state](../../../docs/spec/plugins.md#overlay-state)).
+// contract: tab-overlay.keeps-its-state
+#[test]
+fn a_tab_overlay_keeps_its_state_in_the_tab_state_store() {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}}, "categories": ["terminal"]});
+    let lens = json!({"id": "lens", "name": "Lens", "tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal"},
+        "state": {"format": 2, "maxBytes": 16}, "composition": {"kind": "view", "page": "gui.html"}}]});
+    let mut model =
+        Model::declared("main", &environment, &[notes, lens]).expect("the declared model");
+    model.projects = vec![project("p", true)];
+    let host = Host::default();
+    host.answer(
+        "tabState",
+        json!({"format": 1, "tabs": {
+            "a1": {"kept": true},
+            "overlay/a1/lens.gui": {"state": {"format": 2, "value": {"zoom": 1}}, "label": "GUI"},
+        }}),
+    );
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    assert_eq!(
+        overlay_call(&shell, cx, &host, 1, "overlay.state.read", Value::Null),
+        Ok(json!({"zoom": 1})),
+        "the first read answers the stored state"
+    );
+    let reads = host
+        .made()
+        .iter()
+        .filter(|(name, argument)| name == "workspace" && argument["kind"] == "tabState")
+        .count();
+    assert_eq!(reads, 1, "the window reads the store once");
+    for (id, value) in [(2, json!({"zoom": 2})), (3, json!({"zoom": 3}))] {
+        assert_eq!(
+            overlay_call(&shell, cx, &host, id, "overlay.state.write", value),
+            Ok(Value::Null)
+        );
+    }
+    assert_eq!(
+        overlay_call(
+            &shell,
+            cx,
+            &host,
+            4,
+            "overlay.state.write",
+            json!({"zoom": "a long text"})
+        ),
+        Err("tab overlay overlay/a1/lens.gui state of 22 bytes exceeds 16".to_string())
+    );
+    assert_eq!(
+        overlay_call(&shell, cx, &host, 5, "overlay.state.read", Value::Null),
+        Ok(json!({"zoom": 3})),
+        "a refused write keeps the stored state"
+    );
+    assert_eq!(
+        overlay_call(&shell, cx, &host, 6, "tab.state.read", Value::Null),
+        Err("view call tab.state.read is not served to a tab overlay".to_string())
+    );
+    assert_eq!(
+        puts(&host),
+        Vec::<Value>::new(),
+        "no write before the delay"
+    );
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert_eq!(
+        puts(&host),
+        [
+            json!({"tab": "overlay/a1/lens.gui", "entry": {"state": {"format": 2, "value": {"zoom": 3}}, "label": "GUI"}})
+        ],
+        "one write of the entry of the overlay, beside the entry of its tab"
+    );
+    let call = json!({"surface": "a1", "plugin": "notes", "generation": 2, "id": 7, "command": "overlay.state.read", "params": null});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+    redraw(cx);
+    cx.run_until_parked();
+    let refused = host
+        .made()
+        .into_iter()
+        .find(|(name, argument)| name == "viewReply" && argument["id"] == json!(7))
+        .map(|(_, argument)| argument["error"]["message"].clone());
+    assert_eq!(
+        refused,
+        Some(json!(
+            "view call overlay.state.read is served to a tab overlay only"
+        ))
+    );
 }
 
 /// patches returns the members `plugins` of the workspace patches of the project p that the window sent, in their order.

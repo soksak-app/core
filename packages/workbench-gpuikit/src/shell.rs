@@ -66,7 +66,7 @@ use crate::{
     settings_sets, settings_tab_view, settings_values,
     shortcuts::window_rows,
     surfaces::SurfaceSlots,
-    text_size,
+    tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
     view_exposure, window_snapshot,
 };
@@ -305,6 +305,9 @@ pub struct Model {
     /// overlays_open holds by tab id the names of the tab overlays that a show opened on the tab, in the order of their first show;
     /// a hide keeps an overlay open ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
     pub(crate) overlays_open: HashMap<String, Vec<String>>,
+    /// tab_states is the tab state store of the window, which every writer of tab state, overlay state, marks and labels changes
+    /// and the shell writes ([tab state](crate::tab_state)).
+    pub tab_states: crate::tab_state::TabStates,
     /// programs holds the program state of each tab that has one, by tab id
     /// ([program state](../../../docs/spec/program-state.md)).
     pub(crate) programs: HashMap<String, ProgramState>,
@@ -477,6 +480,7 @@ impl Model {
             secrets: Secrets::default(),
             defaults,
             overlays_open: HashMap::new(),
+            tab_states: crate::tab_state::TabStates::default(),
             programs: HashMap::new(),
             background_programs: HashMap::new(),
             activities: Activities::default(),
@@ -1857,6 +1861,9 @@ pub struct Shell {
     /// orders holds the last host call of each order whose calls run one after another, such as the writes of the settings, which
     /// store in the order of their changes.
     orders: HashMap<&'static str, Task<()>>,
+    /// tab_state_delay holds the delay before the next write of the tab state store while a changed entry waits for it
+    /// ([store_tab_states](Shell::store_tab_states)).
+    tab_state_delay: Option<Task<()>>,
     /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
     /// exits or a cancel ends it.
     logins: HashMap<u64, Task<()>>,
@@ -1940,6 +1947,7 @@ impl Shell {
             model,
             calls,
             orders: HashMap::new(),
+            tab_state_delay: None,
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
             statuses: Statuses::default(),
@@ -2576,6 +2584,7 @@ impl Shell {
         for (call, answer) in std::mem::take(&mut self.model.view_replies) {
             self.send_view_reply(&call, &answer, cx);
         }
+        self.store_tab_states(cx);
         for (project, plugin, key) in std::mem::take(&mut self.model.data_stored) {
             self.send_data_event(&project, &plugin, &key, cx);
         }
@@ -3302,9 +3311,84 @@ impl Shell {
                 .data_on(&call)
                 .map(|()| Value::Null)
                 .map_err(view_calls::failed),
+            Route::OverlayState => {
+                self.overlay_state_call(call, cx);
+                return;
+            }
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// overlay_state_call answers the view call `overlay.state.read` or `overlay.state.write` of call from the tab state store of the
+    /// window: a call before the store is open waits for its read, `workspace {kind: "tabState"}`, in the order of the store, so a
+    /// read at the start of a view answers the stored value ([overlay state](../../../docs/spec/plugins.md#overlay-state)). A store
+    /// that fails to open answers the call with its error and shows it.
+    fn overlay_state_call(&mut self, call: Call, cx: &mut Context<Self>) {
+        let answer = |model: &mut Model, call: &Call| {
+            model
+                .overlay_state(&call.surface, &call.command, &call.params)
+                .map_err(view_calls::failed)
+        };
+        if self.model.tab_states.is_open() {
+            let answered = answer(&mut self.model, &call);
+            self.send_view_reply(&call, &answered, cx);
+            cx.notify();
+            return;
+        }
+        self.call_in_order(
+            tab_state::ORDER,
+            "tab state",
+            |calls| calls("workspace", json!({"kind": "tabState"})),
+            move |model, read| {
+                let opened = match model.tab_states.is_open() {
+                    true => Ok(()),
+                    false => read.and_then(|document| model.tab_states.open(&document)),
+                };
+                let answered = match &opened {
+                    Ok(()) => answer(model, &call),
+                    Err(error) => Err(view_calls::failed(error.clone())),
+                };
+                model.view_replies.push((call, answered));
+                opened
+            },
+            cx,
+        );
+    }
+
+    /// store_tab_states writes the entries of the tab state store that changed, one second after the first change that no write
+    /// took yet, so the writes of one entry come at most once per second and each change is stored within one second; each put is
+    /// the event `workbench.tab.state.stored` ([memory saver](../../../docs/spec/plugins.md#memory-saver)). The delay is a timer,
+    /// because the passing of time has no event source.
+    fn store_tab_states(&mut self, cx: &mut Context<Self>) {
+        if self.tab_state_delay.is_some() || !self.model.tab_states.has_pending() {
+            return;
+        }
+        self.tab_state_delay = Some(cx.spawn(async move |shell, cx| {
+            cx.background_executor().timer(tab_state::DELAY).await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.tab_state_delay = None;
+                    for (tab, entry) in shell.model.tab_states.take_pending() {
+                        let request = json!({"kind": "tabStatePut", "tab": tab, "entry": entry});
+                        shell.call_in_order(
+                            tab_state::ORDER,
+                            "tab state",
+                            move |calls| calls("workspace", request),
+                            move |model, put| {
+                                let bytes = put?.as_u64().ok_or_else(|| {
+                                    format!("tabStatePut of {tab} answered no size")
+                                })?;
+                                model.record_tab_state_stored(&tab, bytes);
+                                Ok(())
+                            },
+                            cx,
+                        );
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the delay ended.
+                .unwrap_or_default();
+        }));
     }
 
     /// native_call answers the view call `runtime.native.call` of call ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),

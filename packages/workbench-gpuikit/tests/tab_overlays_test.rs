@@ -102,6 +102,53 @@ fn tab(model: &Model, id: &str) -> Value {
         .unwrap_or_else(|| panic!("no tab {id}"))
 }
 
+/// The overlay state calls of an overlay without `state` are refused, and a stored state of another format than the declared one is
+/// refused at a read ([overlay state](../../../docs/spec/plugins.md#overlay-state)).
+#[test]
+fn the_overlay_state_is_refused_without_its_declaration_and_in_another_format() {
+    let mut manifests = manifests();
+    manifests[2]["tabOverlays"][0]["state"] = json!({"format": 3, "maxBytes": 64});
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "termprobe", "title": "Terminal"}]},
+    }}});
+    let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
+    model
+        .tab_states
+        .open(&json!({"format": 1, "tabs": {"overlay/t1/guiprobe.gui": {"state": {"format": 2, "value": 1}}}}))
+        .expect("the opened store");
+    for command in ["overlay.state.read", "overlay.state.write"] {
+        assert_eq!(
+            model.overlay_state("overlay/t1/guiprobe.log", command, &json!(1)),
+            Err(format!(
+                "view call {command}: the overlay state is not declared"
+            ))
+        );
+        assert_eq!(
+            model.overlay_state("t1", command, &json!(1)),
+            Err(format!(
+                "view call {command} is served to a tab overlay only"
+            ))
+        );
+    }
+    assert_eq!(
+        model.overlay_state(
+            "overlay/t1/guiprobe.gui",
+            "overlay.state.read",
+            &Value::Null
+        ),
+        Err("tab overlay overlay/t1/guiprobe.gui state format 2 is not 3".to_string())
+    );
+    assert_eq!(
+        model.overlay_state(
+            "overlay/t2/guiprobe.gui",
+            "overlay.state.read",
+            &Value::Null
+        ),
+        Ok(Value::Null),
+        "an overlay without a stored state reads null"
+    );
+}
+
 #[test]
 fn a_show_stores_the_overlay_on_its_tab_and_answers_the_same_when_applied_again() {
     let mut model = model();

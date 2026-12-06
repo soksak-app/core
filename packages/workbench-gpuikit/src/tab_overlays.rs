@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     layout::{card_data, tree::is_place},
-    placement::{declared_overlay, overlay_id},
+    placement::{declared_overlay, overlay_id, overlay_of},
     plugins::LoadedPlugin,
     shell::Model,
 };
@@ -108,6 +108,49 @@ impl Model {
         match tab["overlay"].as_str() {
             Some(name) if declared_overlay(self, name).is_some() => overlay_id(id, name),
             _ => id.to_string(),
+        }
+    }
+
+    /// overlay_state answers the view call command, `overlay.state.read` or `overlay.state.write`, of the view of surface with
+    /// params from the open tab state store, in the entry of the surface id ([overlay state](../../../docs/spec/plugins.md#overlay-state)).
+    /// A read answers the stored value, null without one, and refuses a stored state of another format; a write stores params as
+    /// `{format, value}` with the declared format and answers null, and refuses a value whose JSON text is larger than `maxBytes`,
+    /// which keeps the stored state. Both are refused to a surface that is not a tab overlay and to an overlay without `state`.
+    pub fn overlay_state(
+        &mut self,
+        surface: &str,
+        command: &str,
+        params: &Value,
+    ) -> Result<Value, String> {
+        let Some((_, name)) = overlay_of(surface) else {
+            return Err(format!(
+                "view call {command} is served to a tab overlay only"
+            ));
+        };
+        let declared = declared_overlay(self, name)
+            .and_then(|(_, overlay)| overlay.state)
+            .ok_or_else(|| format!("view call {command}: the overlay state is not declared"))?;
+        if command == "overlay.state.write" {
+            let bytes = params.to_string().len() as u64;
+            if bytes > declared.max_bytes {
+                return Err(format!(
+                    "tab overlay {surface} state of {bytes} bytes exceeds {}",
+                    declared.max_bytes
+                ));
+            }
+            self.tab_states
+                .set_state(surface, declared.format, params.clone())?;
+            return Ok(Value::Null);
+        }
+        let Some(state) = self.tab_states.state(surface)? else {
+            return Ok(Value::Null);
+        };
+        match state["format"].as_u64() {
+            Some(format) if format == declared.format => Ok(state["value"].clone()),
+            _ => Err(format!(
+                "tab overlay {surface} state format {} is not {}",
+                state["format"], declared.format
+            )),
         }
     }
 

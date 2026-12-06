@@ -87,6 +87,7 @@ pub enum Route {
     DataOn,
     Native,
     NativeOn,
+    OverlayState,
     Refused(String),
 }
 
@@ -94,7 +95,8 @@ pub enum Route {
 /// `tab.params` changes the params of the tab of the view, `tab.modified` reports whether the tab of the view holds changes that are
 /// not saved, `runtime.data.get`, `set` and `replace` read and write the project data
 /// of the plugin of the view, `runtime.data.on` follows its changes, `runtime.native.call` passes the exposure of the view to the
-/// host and `runtime.native.on` subscribes the view to a host event. `runtime.theme` and `runtime.log.levels` are refused as not
+/// host, `runtime.native.on` subscribes the view to a host event and `overlay.state.read` and `overlay.state.write` read and write the
+/// overlay state of a tab overlay. `runtime.theme` and `runtime.log.levels` are refused as not
 /// served, as every host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no
 /// other call yet.
 pub fn route(command: &str) -> Route {
@@ -106,6 +108,7 @@ pub fn route(command: &str) -> Route {
         "runtime.data.on" => Route::DataOn,
         "runtime.native.call" => Route::Native,
         "runtime.native.on" => Route::NativeOn,
+        "overlay.state.read" | "overlay.state.write" => Route::OverlayState,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
