@@ -5030,7 +5030,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1259",
-    implementation: [{ file: "packages/workbench-mygo/go.mod", symbol: "github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.32" }],
+    implementation: [{ file: "packages/workbench-mygo/go.mod", symbol: "github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak." }],
     tests: [{ file: "e2e/component-sheet-hosts.test.mjs", id: "every host draws each element of the component sheet with the same width and height within 0.5, in light and dark" }],
     expected: "Every host draws each element of the component sheet with the size of the design, and the mygo window shows each frame at once.",
     levels: ["application"],

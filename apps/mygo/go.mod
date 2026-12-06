@@ -40,8 +40,30 @@ require (
 // a frame that an open transaction of the application keeps from a drawable
 // to draw it after the commit, declares the cursor of its content as a
 // cursor rect so that a cursor that a page sets later yields to it, and
-// gives each element of its element tree its text content.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.32
+// gives each element of its element tree its text content. On Linux it
+// binds each GTK, GDK, WebKitGTK and JavaScriptCore call with
+// RegisterFuncHandoff of the purego replacement and runs its loop through the
+// run loop that the application installs (linux-main-thread-handoff), holds a
+// GtkWidget of the application as the native view of a window in the overlay
+// under the drawing area (linux-native-view), and draws the frames that a
+// hidden or minimized window asks for with DrawWhileOccluded from a GLib
+// timeout of one refresh interval (linux-occluded-frames); upstream mygo
+// returns errors.ErrUnsupported for a native view on Linux and draws no frame
+// of a window out of sight there. Each patch branch is removed when a mygo
+// release carries its change.
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.33.0.20261206042015-105eba4af63f
+
+// The replacement adds two hooks to purego: a callback that C enters
+// calls an installed function in place of crosscall2, and a call of a
+// function registered with RegisterFuncHandoff calls an installed
+// function in place of syscallX. The mygo fork binds its Linux toolkit
+// calls with RegisterFuncHandoff, and the host installs the main-thread
+// protocol of the native library as the hooks, so that on Linux no Go
+// code runs on a thread that JavaScriptCore suspends for a collection.
+// Upstream purego offers no hook at these entries, so the replacement
+// is permanent; it is revisited when purego offers such hooks or
+// WebKitGTK installs its suspend handler with SA_ONSTACK.
+replace github.com/ebitengine/purego => github.com/min-0-max/purego v0.11.1-soksak.2
 
 replace github.com/soksak-app/core/packages/host/go => ../../packages/host/go
 
