@@ -141,6 +141,11 @@ impl Client {
 
     fn write(&mut self, message: &impl Serialize) -> Result<(), String> {
         let body = serde_json::to_vec(message).map_err(|error| error.to_string())?;
+        self.write_frame(&body)
+    }
+
+    /// Writes body, one JSON message, as one frame.
+    pub fn write_frame(&mut self, body: &[u8]) -> Result<(), String> {
         if body.len() > MAX_FRAME_LENGTH {
             return Err(format!(
                 "frame length {} exceeds limit {MAX_FRAME_LENGTH}",
@@ -148,7 +153,7 @@ impl Client {
             ));
         }
         let mut frame = (body.len() as u32).to_be_bytes().to_vec();
-        frame.extend_from_slice(&body);
+        frame.extend_from_slice(body);
         self.stream
             .write_all(&frame)
             .map_err(|error| format!("endpoint connection failed: {error}"))
@@ -262,6 +267,11 @@ impl Reader {
         read_message(&mut self.stream)
     }
 
+    /// Reads the body of the next frame. When the connection is closed, it returns the error "endpoint connection closed".
+    pub fn next_frame(&mut self) -> Result<Vec<u8>, String> {
+        read_frame(&mut self.stream)
+    }
+
     /// Closes this handle of the connection and returns the result.
     pub fn close(self) -> Result<(), String> {
         self.stream.close()
@@ -270,6 +280,11 @@ impl Reader {
 
 /// Reads one frame of the stream and parses it into a message.
 fn read_message(stream: &mut dyn Read) -> Result<Message, String> {
+    parse_frame(&read_frame(stream)?)
+}
+
+/// Reads the body of one frame of the stream.
+fn read_frame(stream: &mut dyn Read) -> Result<Vec<u8>, String> {
     let mut header = [0u8; 4];
     if let Err(error) = stream.read_exact(&mut header) {
         return Err(if error.kind() == ErrorKind::UnexpectedEof {
@@ -288,7 +303,7 @@ fn read_message(stream: &mut dyn Read) -> Result<Message, String> {
     stream
         .read_exact(&mut body)
         .map_err(|_| "endpoint connection closed".to_string())?;
-    parse_frame(&body)
+    Ok(body)
 }
 
 /// Parses the body of one frame of the endpoint into a message.

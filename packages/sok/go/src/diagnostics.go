@@ -19,6 +19,7 @@ import (
 // Commands of the diagnostic build (docs/spec/cli.md). The sok of a regular build has no diagnostic methods.
 
 func init() {
+	diagnosticMethods = true
 	captureRequest = func(window string) (request, error) {
 		return request{method: "diagnostics.capture.still", params: compact("window", window)}, nil
 	}

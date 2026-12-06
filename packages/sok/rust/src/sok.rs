@@ -48,6 +48,7 @@ pub mod replay;
 pub mod replay_inputs;
 pub mod routine;
 pub mod service_hold;
+mod session;
 pub mod setup;
 pub mod skill;
 pub mod version;
@@ -88,6 +89,10 @@ commands:
                             replays the session with the replay executable of its sidecar and compares every stored screen hash
   capture [window] [--covered]
                             (diagnostic builds) writes a still image of the window without focusing it; --covered first makes its image regions draw while it is covered and waits until each visible region presented a frame
+  session                   relays JSON-RPC requests, one JSON object per line of standard input, to one endpoint connection, and writes
+                            every answer and notification of the connection as one line of standard output
+  diagnostics METHOD [--params JSON]
+                            (diagnostic builds) sends the diagnostic method METHOD and prints its result
   context                   prints the configuration directory, the surface of this process and its window
   open URL                  opens the http or https address URL in a web plugin of the window of this process, as a modal or a tab that BROWSER_TARGET chooses
   skill print|install       writes the agent skill to standard output or into the skill folder of each agent folder
@@ -1080,6 +1085,13 @@ fn execute(
     }
     if args.first().map(String::as_str) == Some("process") {
         return process::run(&args[1..], stdout, wait_process_end);
+    }
+    // `sok session` relays the lines of its standard input to one connection (docs/spec/cli.md#session).
+    if args.first().map(String::as_str) == Some("session") {
+        return session::run(&args[1..], stdout, options);
+    }
+    if args.first().map(String::as_str) == Some("diagnostics") {
+        return session::run_diagnostics(&args[1..], stdout, options);
     }
     // The arguments after the word are parsed by the command, which takes its own options (docs/spec/agent-conversation.md).
     if args.first().map(String::as_str) == Some("conversation") {

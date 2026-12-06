@@ -1,0 +1,20 @@
+{
+  "name": "sok-session-relay",
+  "description": "sok session writes each request line of its standard input as one frame of its connection, unchanged, and writes each reply and notification of the connection as one line of its standard output in the order they arrive, so a status.changed notification of a watch arrives as a line between the replies; the end of its standard input closes the connection.",
+  "replay": false,
+  "reason": "The notification follows a change of the status value, which the replay cannot change on demand; the session tests check that sok relays the frames of the case unchanged in both directions.",
+  "variables": {
+    "screen": { "type": "any", "example": "home" },
+    "next": { "type": "any", "example": "project" }
+  },
+  "steps": [
+    { "send": { "jsonrpc": "2.0", "id": 1, "method": "status.watch", "params": { "window": "main", "name": "core.screen" } } },
+    { "reply": { "jsonrpc": "2.0", "id": 1, "result": null } },
+    { "send": { "jsonrpc": "2.0", "id": 2, "method": "status.get", "params": { "window": "main", "name": "core.screen" } } },
+    { "notify": { "jsonrpc": "2.0", "method": "status.changed", "params": { "window": "main", "name": "core.screen", "value": "$next" } } },
+    { "reply": { "jsonrpc": "2.0", "id": 2, "result": "$screen" } },
+    { "send": { "jsonrpc": "2.0", "id": "c3", "method": "command.run", "params": { "window": "main", "name": "core.unknown" } } },
+    { "reply": { "jsonrpc": "2.0", "id": "c3", "error": { "code": 1001, "message": "command core.unknown is not declared" } } },
+    { "close": "client" }
+  ]
+}

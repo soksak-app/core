@@ -33,6 +33,8 @@
 | `sok debug query [--channel <channel>] [--level <level>] [--class <class>] [--layer <layer>] [--event <name>] [--event-prefix <prefix>] [--surface <id>] [--session <id>] [--cid <id>] [--run <id>] [--text <text>] [--from <time>] [--to <time>] [--order asc\|desc] [--limit <n>] [--after <cursor>] [--around <cursor> [--earlier <n>] [--later <n>]]` | 설정 폴더의 event 파일에서 filter를 통과한 event의 page 하나를 파일의 색인으로 찾아 한 행에 한 줄의 글로 출력하고, 빠뜨린 schema 번호가 다른 파일을 표준 오류에 밝힌다([logging](logging.ko.md#질의), [debug](debug.ko.md#타임라인)). 실행 중인 애플리케이션이 필요 없다 |
 | `sok debug replay <session> [--until <sequence>]` | 저장된 입력에서 해당 sidecar의 재생 실행 파일로 session의 화면을 다시 만들고, 저장된 sidecar와 page의 모든 hash를 재생한 hash와 비교해 첫 불일치를 session, 순번, 층을 이름으로 가진 `error` event로 보고하며 종료 상태 1로 끝난다([replay](replay.ko.md#명령)). 실행 중인 애플리케이션이 필요 없다 |
 | `sok capture [window] [--covered]` | 진단 build: 창에 focus를 주지 않고 정지 이미지를 쓴다. `--covered`이면 먼저 창의 `diagnostics.window.draw-covered`를 켜고, 보이는 각 image region이 그리기 상태가 되어 전에 가졌던 것과 다른 frame을 present할 때까지 `host.window`를 watch하며, watch를 끝내고 still을 써서 그 경로를 출력하고, 끝날 때 실패한 경우에도 가려진 채 그리기를 끈다. interrupt는 다른 연결로 그것을 끈다. 기다림에는 시간 제한이 없고 `host.window`의 변화, 실패, interrupt로 끝난다 |
+| `sok session` | 표준 입력의 한 줄에 JSON object 하나씩 담긴 JSON-RPC 요청을 endpoint 연결 하나로 보내고, 그 연결의 응답과 notification을 하나씩 표준 출력의 한 줄로 쓴다([세션](#세션)) |
+| `sok diagnostics <method> [--params <json>]` | 진단 build: 진단 method `<method>`를 object `<json>`을 params로 하여 보내고 결과를 출력한다([세션](#세션)) |
 | `sok app update --wait <pid> --bundle <path> --target <path> [-- <argument>...]` | 프로세스 `<pid>`가 끝난 뒤 애플리케이션 번들 `<target>`을 `<bundle>`로 바꾸고 시작한다([애플리케이션 업데이트](installation.ko.md#애플리케이션-업데이트)) |
 | `sok app relaunch --wait <pid> --target <path> [-- <argument>...]` | 프로세스 `<pid>`가 끝난 뒤 애플리케이션 번들 `<target>`을 인자와 함께 활성화하지 않고 다시 시작한다([진단 빌드](endpoint.ko.md#진단-빌드)) |
 | `sok process wait <pid>` | 애플리케이션이나 service에 연결하지 않고 운영체제가 process ID의 종료를 보고할 때까지 기다린다 |
@@ -73,6 +75,14 @@ sok은 애플리케이션에 연결하기 전에 명령의 인자를 검사하�
 `process wait`는 1부터 2147483647까지의 process ID를 반드시 받는다. 기다림에는 시간 제한이 없다. 운영체제가 PID가 없거나 종료 event가 발생했다고 보고하면 `{"pid": <pid>, "ended": true}`를 출력하고, `sok`이 받은 SIGINT나 SIGTERM은 exit 1, 표준 출력 없음, `process <pid> wait was interrupted by <SIGINT or SIGTERM>`으로 기다림을 끝낸다. 그래서 호출자는 `sok watch`를 끝내듯 signal로 기다림을 끝낸다. 지원하지 않는 process wait를 포함한 platform 오류는 명령 실패로 보고한다. 이 명령은 process ID를 기다리며, 임의의 PID 재사용을 넘어 process identity를 보장하지 않는다.
 
 `process wait`는 `--help`와 `--config-dir` 밖의 option을 받지 않으며, `--timeout-ms` 같은 알 수 없는 option은 모든 명령에서처럼 exit 2로 끝난다. 이 명령은 다른 CLI 명령과 같은 option parser를 사용한다. 다른 boolean flag와 같이 반복한 `--help`는 같은 flag를 한 번 설정한 것처럼 처리하고, value option을 반복하면 거부한다.
+
+## 세션
+
+`sok session`은 애플리케이션의 endpoint에 한 번 연결하고, 그 연결의 message를 표준 입력과 표준 출력으로 한 줄에 JSON object 하나씩 전달한다. 많은 요청을 보내고 구독을 유지하는 창 검사 같은 프로그램을 위한 명령이다. 연결이 열리면 sok은 표준 출력의 첫 줄로 notification `{"jsonrpc": "2.0", "method": "session.connected", "params": {"pid": <pid>, "address": <address>}}`를 쓴다. 이 줄은 연결한 `endpoint.json`의 process와 주소를 담으므로, 프로그램은 그 뒤에 첫 요청을 보내고 답하는 process를 안다. 표준 입력의 각 줄은 `null`이 아닌 `id`와 `method`를 가진 JSON-RPC 요청 하나다. sok은 문자열 밖의 공백을 없앤 그 줄의 문자 그대로를 frame 하나로 연결에 쓰므로, id는 프로그램이 정하고 params의 숫자는 그 문자를 유지한다. sok은 연결의 각 frame, 곧 응답이나 watch의 `status.changed` 같은 notification을 도착한 순서대로 표준 출력의 한 줄로 쓴다. 그래서 `status.watch` 같은 구독은 줄로 프로그램에 도착하며 polling으로 읽지 않는다. 빈 줄은 건너뛰되 줄 수에는 센다.
+
+표준 입력이 끝나거나 SIGINT나 SIGTERM이 오면 연결을 닫고 상태 0으로, 닫기가 실패하면 그 오류와 함께 상태 1로 끝난다. 연결이 끝나면 `endpoint connection closed` 같은 그 오류와 함께 상태 1로 끝난다. JSON이 아니거나, JSON object가 아니거나, `id`나 `method`가 없는 줄은 명령을 상태 1과 `session line <n> is not JSON: <reason>`, `session line <n> is not a JSON object: <reason>`, `session line <n> has no id`, `session line <n> has no method`로 끝낸다. `<n>`은 1부터 센 줄 번호다.
+
+`diagnostics.` 접두사의 method는 진단 build의 sok만 보낸다([진단 build](endpoint.ko.md#진단-빌드)). 일반 build의 sok은 그런 줄에 표준 출력으로 `{"jsonrpc": "2.0", "id": <id>, "error": {"code": -32601, "message": "<method> needs a diagnostic build of sok"}}`를 직접 답하고, frame을 보내지 않으며 세션을 유지한다. `sok diagnostics <method> [--params <json>]`은 자기 연결로 진단 method 하나를 보내고 선언된 명령처럼 결과를 출력한다. `<method>`는 `diagnostics.` 접두사를 가져야 하고 `--params`는 JSON object여야 하며, 일반 build는 이 명령을 사용법 오류 `<method> needs a diagnostic build of sok`으로 거부한다.
 
 ## Event log
 

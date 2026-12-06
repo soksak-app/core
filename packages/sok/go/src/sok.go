@@ -49,6 +49,10 @@ commands:
                             replays the session with the replay executable of its sidecar and compares every stored screen hash
   capture [window] [--covered]
                             (diagnostic builds) writes a still image of the window without focusing it; --covered first makes its image regions draw while it is covered and waits until each visible region presented a frame
+  session                   relays JSON-RPC requests, one JSON object per line of standard input, to one endpoint connection, and writes
+                            every answer and notification of the connection as one line of standard output
+  diagnostics METHOD [--params JSON]
+                            (diagnostic builds) sends the diagnostic method METHOD and prints its result
   context                   prints the configuration directory, the surface of this process and its window
   open URL                  opens the http or https address URL in a web plugin of the window of this process, as a modal or a tab that BROWSER_TARGET chooses
   skill print|install       writes the agent skill to standard output or into the skill folder of each agent folder
@@ -796,6 +800,14 @@ func run(args []string, stdout, stderr io.Writer, options Options) (err error) {
 	}
 	if len(args) > 0 && args[0] == "process" {
 		return runProcess(args[1:], stdout)
+	}
+	// `sok session` relays requests from its standard input, and `sok diagnostics` takes a method name with a dot that is no
+	// declared command (docs/spec/cli.md#session).
+	if len(args) > 0 && args[0] == "session" {
+		return runSession(args[1:], stdout, options)
+	}
+	if len(args) > 0 && args[0] == "diagnostics" {
+		return runDiagnostics(args[1:], stdout, options)
 	}
 	// The arguments after the word are parsed by the command, which takes its own options (docs/spec/agent-conversation.md).
 	if len(args) > 0 && args[0] == "conversation" {

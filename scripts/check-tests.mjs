@@ -21571,6 +21571,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1927",
+    implementation: [
+      { file: "packages/sok/go/src/session.go", symbol: "func runSession(args []string, stdout io.Writer, options Options) (err error) {" },
+      { file: "packages/sok/rust/src/session.rs", symbol: "pub(crate) fn run(args: &[String], stdout: &mut dyn Write, options: &Options) -> Result<(), Error> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/session_test.go", id: "TestTheSessionRelaysTheRequestsAndTheAnswersOfOneConnection" },
+      { file: "packages/sok/go/tests/session_regular_test.go", id: "TestTheSessionOfARegularBuildRefusesADiagnosticMethod" },
+      { file: "packages/sok/go/tests/session_diagnostics_test.go", id: "TestTheSessionOfADiagnosticBuildSendsADiagnosticMethod" },
+      { file: "packages/sok/rust/tests/session_test.rs", id: "the_session_relays_the_requests_and_the_answers_of_one_connection" },
+      { file: "packages/sok/rust/tests/session_test.rs", id: "the_session_of_a_regular_build_refuses_a_diagnostic_method" },
+    ],
+    expected: "sok session relays the request lines of its standard input to one endpoint connection and each answer and notification of that connection to one line of its standard output after session.connected, and only a diagnostic build sends a method of the prefix diagnostics., in the Go and the Rust sok.",
+    levels: ["unit"],
+  },
+  {
     id: "F1911",
     implementation: [
       { file: "packages/host/go/src/view_lifecycle.go", symbol: "func viewEndLevel(caller string) Level {" },

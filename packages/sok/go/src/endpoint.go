@@ -155,13 +155,18 @@ func (c *Client) write(message any) error {
 	if err != nil {
 		return err
 	}
+	return c.writeFrame(body)
+}
+
+// writeFrame writes body, one JSON message, as one frame.
+func (c *Client) writeFrame(body []byte) error {
 	if len(body) > MaxFrameLength {
 		return fmt.Errorf("frame length %d exceeds limit %d", len(body), MaxFrameLength)
 	}
 	frame := make([]byte, 4+len(body))
 	binary.BigEndian.PutUint32(frame, uint32(len(body)))
 	copy(frame[4:], body)
-	_, err = c.conn.Write(frame)
+	_, err := c.conn.Write(frame)
 	return err
 }
 
@@ -175,26 +180,35 @@ type message struct {
 
 // Read reads the next message. When the connection is closed, it returns the error "endpoint connection closed".
 func (c *Client) read() (message, error) {
-	var header [4]byte
-	if _, err := io.ReadFull(c.conn, header[:]); err != nil {
-		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-			return message{}, errors.New("endpoint connection closed")
-		}
-		return message{}, fmt.Errorf("endpoint connection failed: %w", err)
-	}
-	length := binary.BigEndian.Uint32(header[:])
-	if length > MaxFrameLength {
-		return message{}, fmt.Errorf("invalid frame from endpoint: frame length %d exceeds limit %d", length, MaxFrameLength)
-	}
-	body := make([]byte, length)
-	if _, err := io.ReadFull(c.conn, body); err != nil {
-		return message{}, errors.New("endpoint connection closed")
+	body, err := c.readFrame()
+	if err != nil {
+		return message{}, err
 	}
 	var m message
 	if err := json.Unmarshal(body, &m); err != nil {
 		return message{}, fmt.Errorf("invalid frame from endpoint: %w", err)
 	}
 	return m, nil
+}
+
+// readFrame reads the body of the next frame. When the connection is closed, it returns the error "endpoint connection closed".
+func (c *Client) readFrame() ([]byte, error) {
+	var header [4]byte
+	if _, err := io.ReadFull(c.conn, header[:]); err != nil {
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			return nil, errors.New("endpoint connection closed")
+		}
+		return nil, fmt.Errorf("endpoint connection failed: %w", err)
+	}
+	length := binary.BigEndian.Uint32(header[:])
+	if length > MaxFrameLength {
+		return nil, fmt.Errorf("invalid frame from endpoint: frame length %d exceeds limit %d", length, MaxFrameLength)
+	}
+	body := make([]byte, length)
+	if _, err := io.ReadFull(c.conn, body); err != nil {
+		return nil, errors.New("endpoint connection closed")
+	}
+	return body, nil
 }
 
 // Request sends the method and returns its result as the original JSON. Without a result, it returns null.
