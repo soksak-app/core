@@ -18,7 +18,7 @@ import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from
 import { HOST_API, hostApiFunctions } from "./host-api-declaration.mjs";
 import { readRust } from "./check-components.mjs";
 import { tableCells } from "./markdown-table.mjs";
-import { hostsOfPackage, parseContractCases } from "./test-hosts.mjs";
+import { hostsOfPackage, parseContractCases, WORKBENCH_HOST_CALL_TESTS } from "./test-hosts.mjs";
 import { urlPath } from "./url-path.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
@@ -363,37 +363,59 @@ export function testBuildConditionErrors(tracked, pairs, read) {
   return errors;
 }
 
+// The language packages, whose tests count for each host of their language (docs/spec/host-contract.md#check).
+const LANGUAGE_PACKAGES = ["packages/host/go", "packages/sok/go", "packages/host/rust", "packages/sok/rust"];
+
 /**
- * Returns an error for each contract case that a file of one package of a pair declares (`// contract: <id>[, <id>]`) and no file of
- * the other package declares (docs/spec/verification.md#language-parity, rule 4), except a case whose scope in the contract cases of
- * docs/spec/host-contract.md names no host of the other package, which the contract assigns to the hosts of one side. A case that the
- * contract does not define has no such scope. tracked are repository-relative paths, read(path) is their text, and cases is the
- * result of parseContractCases.
+ * Returns whether a tracked file holds tests that the host run of the package root counts. A language package counts its own files.
+ * A framework adapter or an application counts the files of its host (docs/spec/host-contract.md#check): those of the adapter and
+ * the application of the host, those of the language host library and the sok of its language, whose tests count for each host that
+ * links them, and the host-call tests of its workbench, which are the entrance of the host calls of a host without a main page.
+ */
+function countsFor(root) {
+  const within = (path, folder) => path.startsWith(`${folder}/`);
+  const hosts = hostsOfPackage(root);
+  if (hosts.length !== 1) return (path) => within(path, root);
+  const [host] = hosts;
+  const folders = [`packages/host/${host}`, `apps/${host}`, ...LANGUAGE_PACKAGES.filter((folder) => hostsOfPackage(folder).includes(host))];
+  const workbench = WORKBENCH_HOST_CALL_TESTS[host]?.file;
+  return (path) => folders.some((folder) => within(path, folder)) || (workbench?.test(path) ?? false);
+}
+
+/**
+ * Returns an error for each contract case that a file of one package of a pair declares (`// contract: <id>[, <id>]`) and the host
+ * run of the other package does not run (docs/spec/verification.md#language-parity, rule 4): no file that counts for the other
+ * package (countsFor) declares it. A case whose scope in the contract cases of docs/spec/host-contract.md names no host of the other
+ * package, which the contract assigns to the hosts of one side, is no error. A case that the contract does not define has no such
+ * scope. tracked are repository-relative paths, read(path) is their text, and cases is the result of parseContractCases.
  */
 export function contractCaseErrors(tracked, pairs, read, cases) {
-  const declared = new Map();
-  const declarationsOf = (root) => {
-    if (!declared.has(root)) {
-      const ids = new Map();
-      for (const path of tracked.filter((entry) => entry.startsWith(`${root}/`) && /\.(go|rs)$/.test(entry))) {
-        for (const line of read(path).split("\n")) {
-          const declaration = /^\s*\/\/\s*contract:\s*(.*)$/.exec(line);
-          if (!declaration) continue;
-          for (const id of declaration[1].split(",").map((item) => item.trim()).filter((item) => item !== "")) {
-            if (!ids.has(id)) ids.set(id, path);
-          }
-        }
+  const declarations = new Map();
+  const declarationsIn = (path) => {
+    if (!declarations.has(path)) {
+      const ids = [];
+      for (const line of read(path).split("\n")) {
+        const declaration = /^\s*\/\/\s*contract:\s*(.*)$/.exec(line);
+        if (declaration) ids.push(...declaration[1].split(",").map((item) => item.trim()).filter((item) => item !== ""));
       }
-      declared.set(root, ids);
+      declarations.set(path, ids);
     }
-    return declared.get(root);
+    return declarations.get(path);
+  };
+  const sources = tracked.filter((entry) => /\.(go|rs)$/.test(entry));
+  const declaredIn = (counts) => {
+    const ids = new Map();
+    for (const path of sources.filter(counts)) {
+      for (const id of declarationsIn(path)) if (!ids.has(id)) ids.set(id, path);
+    }
+    return ids;
   };
   const errors = [];
   for (const pair of pairs) {
     for (const [side, other] of [[pair.left, pair.right], [pair.right, pair.left]]) {
       const hosts = hostsOfPackage(other);
-      const runs = declarationsOf(other);
-      for (const [id, path] of declarationsOf(side)) {
+      const runs = declaredIn(countsFor(other));
+      for (const [id, path] of declaredIn((entry) => entry.startsWith(`${side}/`))) {
         if (runs.has(id)) continue;
         const contract = cases.get(id);
         if (contract && !contract.hosts.some((host) => hosts.includes(host))) continue;

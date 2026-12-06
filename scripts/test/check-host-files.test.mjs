@@ -308,6 +308,7 @@ test("host structure audit lists each contract case that one side of a pair runs
     "| `menu.go-only` | The Go hosts run it. | wailsv3, mygo only: only the Go library has it |",
     "| `menu.mygo-only` | The mygo host runs it. | mygo only: only the mygo adapter has it |",
     "| `menu.linux` | Both languages run it on Linux. | all on linux: it controls the Linux module |",
+    "| `menu.adapter` | Every host runs it. | all |",
     "",
   ].join("\n"));
   const files = {
@@ -319,13 +320,20 @@ test("host structure audit lists each contract case that one side of a pair runs
     "packages/host/go/src/menu.go": "package host\n\n// The menu runs menu.linux.\nfunc Menu() {}\n",
     "packages/host/wailsv3/tests/menu_test.go": "package adapter_test\n\n// contract: menu.shared\nfunc TestMenu(t *testing.T) {}\n",
     "packages/host/mygo/tests/menu_test.go": "package adapter_test\n\n// contract: menu.mygo-only, menu.unknown\nfunc TestMenu(t *testing.T) {}\n",
+    // A framework adapter and an application run the cases of their host: those of the adapter and the application of the host, of
+    // the language host library and the sok of its language, and of the host-call tests of its workbench. So the Tauri, mygo and
+    // gpuikit hosts run menu.shared through their libraries, the Tauri host runs menu.adapter through its application, the mygo
+    // host through its workbench, and the Wails application through its adapter. A test of a workbench outside its host-call tests
+    // counts for no host, so the gpuikit host does not run menu.adapter.
+    "packages/host/wailsv3/src/menu_test.go": "package adapter\n\n// contract: menu.adapter\nfunc TestAdapterMenu(t *testing.T) {}\n",
+    "packages/workbench-mygo/src/host_calls_menu_test.go": "package workbench\n\n// contract: menu.adapter\nfunc TestHostCallMenu(t *testing.T) {}\n",
+    "packages/workbench-gpuikit/tests/menu_test.rs": "// contract: menu.adapter\n#[test]\nfn menu() {}\n",
+    "apps/tauriv2/tests/menu_test.rs": "// contract: menu.adapter\n#[test]\nfn menu() {}\n",
   };
   assert.deepEqual(contractCaseErrors(Object.keys(files), languagePairs(PARITY), (path) => files[path], cases), [
     "packages/host/rust/tests/menu_test.rs: runs the contract case menu.linux, which packages/host/go runs in no file",
-    "packages/host/wailsv3/tests/menu_test.go: runs the contract case menu.shared, which packages/host/tauriv2 runs in no file",
-    "packages/host/wailsv3/tests/menu_test.go: runs the contract case menu.shared, which packages/host/mygo runs in no file",
     "packages/host/mygo/tests/menu_test.go: runs the contract case menu.unknown, which packages/host/wailsv3 runs in no file",
-    "packages/host/wailsv3/tests/menu_test.go: runs the contract case menu.shared, which packages/host/gpuikit runs in no file",
+    "packages/host/wailsv3/src/menu_test.go: runs the contract case menu.adapter, which packages/host/gpuikit runs in no file",
   ]);
 });
 
