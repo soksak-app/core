@@ -64,7 +64,7 @@ use crate::{
     rename::Committed,
     requests, screens,
     secrets::{self, Secrets},
-    settings_plugins,
+    session_recovery, settings_plugins,
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_view, settings_values,
     shortcuts::window_rows,
@@ -1529,7 +1529,7 @@ impl Model {
     /// drop_project takes the project id, which the host removed from the registry, out of the window: its row, its project tab,
     /// the overlays that a show opened on its tabs, the program states of its tabs with the errors of their values, and the confirm
     /// state and the selection of its row. A window that showed the project shows the project home until it shows another project
-    /// ([settings](../../../docs/spec/projects.md#settings)).
+    /// ([settings](../../../docs/spec/projects.md#settings)). The tabs of its layouts left every layout, so a retain is due.
     pub fn drop_project(&mut self, id: &str) {
         if let Some(project) = self.project(id) {
             // silent: a project whose stored layout the window cannot read was never shown, so no show opened an overlay on its
@@ -1542,7 +1542,13 @@ impl Model {
                 }
             }
         }
+        let held: Vec<String> = self
+            .projects
+            .iter()
+            .map(|project| project.id.clone())
+            .collect();
         self.projects.retain(|project| project.id != id);
+        self.leave_projects(&held);
         self.open.retain(|open| open != id);
         for held in [&mut self.confirming, &mut self.selected] {
             if held.as_deref() == Some(id) {
@@ -2383,6 +2389,31 @@ impl Shell {
         );
     }
 
+    /// send_retain sends the retain snapshot of every layout with `sidecarsRetain` when a tab, a space or a project left the layouts,
+    /// in the order of the layout writes, after the write that dropped them. It waits while a placement runs, because the views of
+    /// the tabs that left send to their sidecars until the placement without them ends and a message after the retain opens a new
+    /// session ([closing and recovery](../../../docs/spec/persistent-services.md#closing-and-recovery)); a frame that drew other
+    /// lines started its placement before this, in publish. A layout that the window cannot read sends no retain and shows its
+    /// error, and a failed retain shows its error.
+    fn send_retain(&mut self, cx: &mut Context<Self>) {
+        if !self.model.sessions.retain || self.placing {
+            return;
+        }
+        self.model.sessions.retain = false;
+        let surfaces = self.model.retained_surfaces();
+        self.call_in_order(
+            "layout",
+            "sidecarsRetain",
+            move |calls| {
+                surfaces.and_then(|surfaces| {
+                    calls("sidecarsRetain", json!({"surfaces": surfaces})).map(drop)
+                })
+            },
+            |_, retained| retained,
+            cx,
+        );
+    }
+
     /// read_plugins reads the plugin state through `pluginsState` and the outdated sidecars through `sidecarsOutdated`; the reads
     /// answer in the order of their calls, so the last read stands. A read that finds what the window holds draws nothing. A failed
     /// read shows the line that the plugin state could not be read, with `<message>` and an index that could not be read the line that the registry could not be read, with `
@@ -2967,6 +2998,7 @@ impl Shell {
             }
         }
         self.place(cx);
+        self.send_retain(cx);
         if !failures.is_empty() {
             for (name, error) in failures {
                 self.model.fail(&name, error);
@@ -5331,13 +5363,17 @@ impl Shell {
     }
 
     /// write_layout stores the layout of the shown project through the host when it differs from before, the layout write of the
-    /// model before a change, and shows a refused write as an error of place.
+    /// model before a change, and shows a refused write as an error of place. A write that drops a tab or a space of the same
+    /// project makes a retain due, which follows the write in its order ([send_retain](Shell::send_retain)).
     fn write_layout(&mut self, before: Option<Value>, place: &str, cx: &mut Context<Self>) {
         if let Some(write) = self
             .model
             .layout_write()
             .filter(|after| before.as_ref() != Some(after))
         {
+            if let Some(before) = before.filter(|before| before["id"] == write["id"]) {
+                self.model.sessions.retain |= session_recovery::left_layouts(&before, &write);
+            }
             self.call_in_order(
                 "layout",
                 place,

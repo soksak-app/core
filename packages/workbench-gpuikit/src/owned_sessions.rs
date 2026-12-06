@@ -36,6 +36,9 @@ pub struct Sessions {
     /// recovery is what the recovery of the sessions at the start of the window sends next
     /// ([session recovery](crate::session_recovery)).
     pub recovery: crate::session_recovery::Recovery,
+    /// retain is whether a tab, a space or a project left the layouts, after which the window sends the retain snapshot
+    /// ([session recovery](crate::session_recovery)).
+    pub retain: bool,
 }
 
 /// session_plugins returns the sidecars of each plugin of the installed plugins entries, the entries of `/installed-plugins.json`

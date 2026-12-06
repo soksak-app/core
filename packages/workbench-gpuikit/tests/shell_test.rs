@@ -15,8 +15,8 @@ use std::{
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
 use soksak_host::{
-    arguments::decode, debug, documents, exposure, file_place, projects, surfaces, windows,
-    workspace,
+    arguments::decode, debug, documents, exposure, file_place, projects, sidecars, surfaces,
+    windows, workspace,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Facts},
@@ -126,6 +126,12 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "log" | "performance" => {
             decode::<serde_json::Map<String, Value>>("request", argument).map(drop)
         }
+        "sidecarsRetain" => match argument.as_object() {
+            Some(members) if members.len() == 1 => {
+                decode::<Vec<sidecars::RetainedSurface>>("surfaces", &members["surfaces"]).map(drop)
+            }
+            _ => Err(format!("sidecarsRetain takes {{surfaces}}, not {argument}")),
+        },
         _ => Err(format!(
             "the test host decodes no argument {argument} of {name}"
         )),
@@ -4263,7 +4269,8 @@ fn the_remove_button_of_a_row_asks_and_its_cancel_restores_the_row() {
 
 /// The remove button of a row in its confirm state runs `core.home.confirm {project, answer: yes}`, which removes the project through the host
 /// as `core.home.remove` does: `projectRemoveAsk`, `projectRelease` and `workspace remove`, which deletes the record and leaves the
-/// folder; a kept tab keeps the project ([settings](../../../docs/spec/projects.md#settings)).
+/// folder, and then the retain snapshot `sidecarsRetain` of the remaining layouts; a kept tab keeps the project
+/// ([settings](../../../docs/spec/projects.md#settings)).
 #[test]
 fn the_remove_of_the_confirm_state_removes_the_project_through_the_host() {
     let mut app = TestAppContext::single();
@@ -4281,6 +4288,8 @@ fn the_remove_of_the_confirm_state_removes_the_project_through_the_host() {
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(ids(&shell, cx), ["p"]);
     assert_eq!(confirming(&shell, cx), None);
+    let retained = ["a1", "a2", "b1", "c1"]
+        .map(|tab| json!({"surface": tab, "root": "/projects/p", "plugin": "notes"}));
     assert_eq!(
         host.made()[1..],
         [
@@ -4290,7 +4299,12 @@ fn the_remove_of_the_confirm_state_removes_the_project_through_the_host() {
                 "workspace".to_string(),
                 json!({"kind": "remove", "id": "q"})
             ),
-        ]
+            (
+                "sidecarsRetain".to_string(),
+                json!({ "surfaces": retained })
+            ),
+        ],
+        "the retain of the layouts of p follows the removal of q"
     );
     assert_eq!(
         count(&binder, "core.home.open"),
@@ -4330,8 +4344,10 @@ fn removing_the_shown_project_shows_the_next_held_project_or_the_project_home() 
             "workspace",
             "projectOpen",
             "projectShown",
-            "workspace"
-        ]
+            "workspace",
+            "sidecarsRetain"
+        ],
+        "the retain follows the removal"
     );
     assert_eq!(
         host.made()[3].1["separate"],

@@ -20,11 +20,11 @@ impl Model {
     /// take_snapshot takes the workspace snapshot snapshot: the projects of the registry in its order, the common settings and the
     /// plugin keys. A project that the window holds keeps the spaces, the active space and the named counter that the window holds;
     /// a project that the registry no longer holds leaves the project tabs, and the window shows the project home when it was the
-    /// shown one. Each error of the snapshot shows once, until a snapshot without it. A snapshot of another form changes nothing. It
-    /// returns whether the snapshot changed what the window holds, so that a snapshot that changes nothing draws nothing. From the
-    /// first snapshot on, the window tells the host the diagnostic settings that it holds. A write of the project data that the store has
-    /// not answered stays in the record of its project, since the read can stand before it, and the host answers the write with
-    /// `workspace-changed` again ([project data](../../../docs/spec/plugins.md#project-data)).
+    /// shown one, and a retain is due. Each error of the snapshot shows once, until a snapshot without it. A snapshot of another
+    /// form changes nothing. It returns whether the snapshot changed what the window holds, so that a snapshot that changes nothing
+    /// draws nothing. From the first snapshot on, the window tells the host the diagnostic settings that it holds. A write of the
+    /// project data that the store has not answered stays in the record of its project, since the read can stand before it, and the
+    /// host answers the write with `workspace-changed` again ([project data](../../../docs/spec/plugins.md#project-data)).
     pub fn take_snapshot(&mut self, snapshot: &Value) -> Result<bool, String> {
         let form = || format!("the workspace snapshot has another form: {snapshot}");
         let records = snapshot["projects"].as_array().ok_or_else(form)?;
@@ -91,7 +91,13 @@ impl Model {
         }
         changed |=
             self.projects != projects || self.common != common || self.plugin_data != plugin_data;
+        let held: Vec<String> = self
+            .projects
+            .iter()
+            .map(|project| project.id.clone())
+            .collect();
         self.projects = projects;
+        self.leave_projects(&held);
         self.common = common;
         self.plugin_data = plugin_data;
         for error in &errors {

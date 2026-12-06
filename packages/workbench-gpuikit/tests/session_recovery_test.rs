@@ -4,6 +4,8 @@
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     rc::Rc,
@@ -16,6 +18,7 @@ use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
     registry::Changed,
+    session_recovery::left_layouts,
     shell::{Model, Project, Shell},
 };
 
@@ -166,12 +169,202 @@ fn a_listing_adopts_the_sessions_of_the_surfaces_of_the_window_and_ends_the_othe
     );
 }
 
+/// A layout write that drops a tab or a space makes a retain due, and one that drops neither does not; a project that leaves the
+/// registry, by the removal of the window or in a workspace snapshot, makes a retain due.
+#[test]
+fn a_tab_space_or_project_that_leaves_every_layout_makes_a_retain_due() {
+    let before = json!({"kind": "patch", "id": "p", "patch": model().projects[0].record.clone()});
+    let mut renamed = before.clone();
+    renamed["patch"]["spaces"][1]["title"] = json!("renamed");
+    let mut closed = before.clone();
+    closed["patch"]["spaces"][0]["layout"]["state"]["root"]["data"]["tabs"] = json!([]);
+    let mut moved = closed.clone();
+    moved["patch"]["spaces"][1]["layout"]["state"]["root"]["data"]["tabs"] = json!([{"id": "c1", "plugin": "term", "title": "c1"}, {"id": "a1", "plugin": "term", "title": "a1"}]);
+    let mut dropped = before.clone();
+    dropped["patch"]["spaces"]
+        .as_array_mut()
+        .expect("the spaces")
+        .pop();
+    let mut empty = before.clone();
+    empty["patch"]["spaces"][1]["layout"]["state"]["root"]["data"]["tabs"] = json!([]);
+    let mut emptied = empty.clone();
+    emptied["patch"]["spaces"]
+        .as_array_mut()
+        .expect("the spaces")
+        .pop();
+    let unread = json!({"kind": "patch", "id": "p", "patch": {"spaces": [{"id": "s1", "layout": {"state": 1}}]}});
+    let left: Vec<bool> = [
+        (&before, &renamed),
+        (&before, &closed),
+        (&before, &moved),
+        (&before, &dropped),
+        (&empty, &emptied),
+        (&before, &unread),
+    ]
+    .into_iter()
+    .map(|(before, after)| left_layouts(before, after))
+    .collect();
+    assert_eq!(
+        left,
+        [false, true, false, true, true, true],
+        "a rename keeps every tab, a close drops a1, a move keeps a1, a closed space drops c1 and an empty space drops itself, \
+         and a layout that cannot be read is taken as dropping"
+    );
+    let mut model = model();
+    assert!(!model.sessions.retain);
+    model.drop_project("p");
+    assert!(model.sessions.retain, "the removal of p makes a retain due");
+    let mut model = self::model();
+    let mut kept = model.projects[0].record.clone();
+    for (key, value) in [
+        ("id", json!("p")),
+        ("title", json!("p")),
+        ("root", json!("/projects/p")),
+        ("settings", json!({})),
+    ] {
+        kept[key] = value;
+    }
+    let snapshot = |projects: Value| json!({"projects": projects, "common": {}, "pluginData": {}});
+    assert_eq!(
+        model.take_snapshot(&snapshot(json!([kept]))).map(drop),
+        Ok(())
+    );
+    assert!(
+        !model.sessions.retain,
+        "a snapshot that keeps p makes no retain due"
+    );
+    assert_eq!(model.take_snapshot(&snapshot(json!([]))), Ok(true));
+    assert!(
+        model.sessions.retain,
+        "a snapshot without p makes a retain due"
+    );
+}
+
 /// Host is the host of a test: each call of the window but `log` in order and the events that the window wrote through `log`. Its
 /// workspace snapshot holds the project p of model.
 #[derive(Default)]
 struct Host {
     calls: Vec<(String, Value)>,
     events: Vec<Value>,
+}
+
+/// The window that shows p sends the retain snapshot of every layout after the write of a layout that a tab close dropped a tab
+/// from, and after a workspace snapshot without p; a layout change that drops nothing sends none.
+#[test]
+fn the_window_retains_after_a_tab_close_and_a_project_removal() {
+    let host: Arc<Mutex<Host>> = Arc::default();
+    let registry: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let mut stored = model().projects[0].record.clone();
+    for (key, value) in [
+        ("id", json!("p")),
+        ("title", json!("p")),
+        ("root", json!("/projects/p")),
+        ("settings", json!({})),
+    ] {
+        stored[key] = value;
+    }
+    registry.lock().expect("the registry").push(stored);
+    let (shared, listed) = (host.clone(), registry.clone());
+    let calls: Calls = Arc::new(move |name, argument| {
+        if name == "log" {
+            return Ok(Value::Null);
+        }
+        shared
+            .lock()
+            .expect("the host")
+            .calls
+            .push((name.to_string(), argument.clone()));
+        if let Some(answer) = plugin_state::answer(name) {
+            return Ok(answer);
+        }
+        match name {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "workspace" if argument["kind"] == "snapshot" => {
+                let projects = listed.lock().expect("the registry").clone();
+                Ok(json!({"projects": projects, "common": {}, "pluginData": {}}))
+            }
+            "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+            "viewSourceOrigins" => Ok(json!({"floor": 0, "views": {}})),
+            "sidecarsRetain" => Ok(json!({"closed": 0})),
+            _ => Ok(Value::Null),
+        }
+    });
+    let mut app = TestAppContext::single();
+    app.update(gpui_kit::init);
+    let mut model = model();
+    model.open = vec!["p".to_string()];
+    model.shown = Some("p".to_string());
+    let binder = Rc::new(Binder::default());
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    let settle = |cx: &mut gpui_kit::VisualTestContext| {
+        for _ in 0..3 {
+            cx.run_until_parked();
+            cx.update(|window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx)
+            });
+        }
+        cx.run_until_parked();
+    };
+    settle(cx);
+    let taken = |host: &Arc<Mutex<Host>>| -> Vec<(String, Value)> {
+        std::mem::take(&mut host.lock().expect("the host").calls)
+            .into_iter()
+            .filter(|(name, argument)| {
+                name == "sidecarsRetain" || (name == "workspace" && argument["kind"] == "patch")
+            })
+            .map(|(name, argument)| match name.as_str() {
+                "workspace" => (name, json!("patch")),
+                _ => (name, argument),
+            })
+            .collect()
+    };
+    taken(&host);
+    let mut perform = |command: &str, params: Value| {
+        cx.update(|_, cx| {
+            shell.update(cx, |shell, cx| {
+                shell.perform(command, &params, cx);
+                cx.notify();
+            })
+        });
+        settle(cx);
+        let failures: Vec<String> = cx.update(|_, cx| {
+            shell
+                .read(cx)
+                .model()
+                .failures
+                .iter()
+                .map(|failure| format!("{}: {}", failure.place, failure.text))
+                .collect()
+        });
+        assert_eq!(failures, Vec::<String>::new(), "{command}");
+        taken(&host)
+    };
+    let patch = ("workspace".to_string(), json!("patch"));
+    let retain = |surfaces: Value| ("sidecarsRetain".to_string(), json!({"surfaces": surfaces}));
+    let c1 = json!({"surface": "c1", "root": "/projects/p", "plugin": "term"});
+    assert_eq!(
+        perform("core.space.rename", json!({"id": "s2", "title": "renamed"})),
+        std::slice::from_ref(&patch),
+        "a rename drops no tab and sends no retain"
+    );
+    assert_eq!(
+        perform("core.tab.close", json!({"tab": "a1"})),
+        [patch, retain(json!([c1]))],
+        "the close of a1 writes the layout and then retains c1"
+    );
+    registry.lock().expect("the registry").clear();
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));
+    settle(cx);
+    assert_eq!(
+        taken(&host),
+        [retain(json!([]))],
+        "a snapshot without p retains the layouts of the remaining projects"
+    );
 }
 
 /// The window reads the sessions of each sidecar after the workspace snapshot, starts to receive the messages of the owners of the
@@ -194,6 +387,7 @@ fn the_window_adopts_the_sessions_at_its_start_and_then_retains() {
             return Ok(answer);
         }
         match name {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "workspace" if argument["kind"] == "snapshot" => {

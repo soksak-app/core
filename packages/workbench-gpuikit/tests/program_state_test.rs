@@ -105,6 +105,8 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                 }
                 "compositionDeclare" | "presentSurfaces" => Ok(Value::Null),
                 "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+                // A tab that leaves its last layout sends the retain snapshot of the layouts.
+                "sidecarsRetain" => Ok(json!({"closed": 0})),
                 // The event writer of the workbench delivers its batches through log, which the host answers with null.
                 "log" => {
                     let events = argument["request"]["events"]

@@ -2,7 +2,9 @@
 //! the window reads the sessions that each persistent sidecar of a plugin with `sessions` holds with `sidecarSessions`, adopts each
 //! session whose owner surface is a surface of the window, ends each other session with the reason `plugin-absent` or
 //! `owner-absent`, leaves the sessions of the services of other windows to those windows, and then sends the retain snapshot
-//! `sidecarsRetain` of the surfaces of every layout.
+//! `sidecarsRetain` of the surfaces of every layout. The window sends the snapshot again after a tab leaves its last layout, after
+//! it closes a space and after a project leaves the registry
+//! ([closing and recovery](../../../docs/spec/persistent-services.md#closing-and-recovery)).
 
 use std::collections::{BTreeSet, HashSet};
 
@@ -10,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::{
     events::Event,
-    layout::spaces::space_tabs,
+    layout::spaces::{space_tab_ids, space_tabs},
     owned_sessions::{OwnedSession, SessionSend, Taken},
     placement::{SERVICE, SurfaceKind},
     shell::Model,
@@ -155,6 +157,17 @@ impl Model {
         Ok(surfaces)
     }
 
+    /// leave_projects makes a retain due when one of the projects that the window held, by their ids held, is not among the projects
+    /// of the workspace: the tabs of its layouts left every layout.
+    pub fn leave_projects(&mut self, held: &[String]) {
+        if held
+            .iter()
+            .any(|id| !self.projects.iter().any(|project| &project.id == id))
+        {
+            self.sessions.retain = true;
+        }
+    }
+
     /// layout_tabs returns the ids of the tabs of every space of every project of the workspace.
     fn layout_tabs(&self) -> Result<HashSet<String>, String> {
         Ok(self
@@ -163,4 +176,24 @@ impl Model {
             .filter_map(|surface| surface["surface"].as_str().map(str::to_string))
             .collect())
     }
+}
+
+/// left_layouts returns whether the layout write after drops a tab or a space that the layout write before of the same project
+/// holds ([Model::layout_write](crate::shell::Model::layout_write)): a tab that left its last layout or a closed space. A layout
+/// that cannot be read counts as dropping, because the retain that follows reads every layout and shows its error.
+pub fn left_layouts(before: &Value, after: &Value) -> bool {
+    let spaces = |write: &Value| -> Option<Vec<Value>> {
+        let spaces = write["patch"]["spaces"].as_array()?;
+        Some(spaces.iter().map(|space| space["id"].clone()).collect())
+    };
+    let (Ok(held), Ok(kept), Some(held_spaces), Some(kept_spaces)) = (
+        space_tab_ids(&before["patch"]),
+        space_tab_ids(&after["patch"]),
+        spaces(before),
+        spaces(after),
+    ) else {
+        return true;
+    };
+    held.iter().any(|tab| !kept.contains(tab))
+        || held_spaces.iter().any(|space| !kept_spaces.contains(space))
 }
