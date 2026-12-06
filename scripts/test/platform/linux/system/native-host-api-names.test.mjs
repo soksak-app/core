@@ -4,7 +4,7 @@
 // Linux layer.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 
 const REPOSITORY = fileURLToPath(new URL("../../../../../", import.meta.url));
 
-// A checkout with the Makefile of the package, the declaration of the test and the scripts of the repository.
+// A checkout with the Makefile of the package and its make files of each system, the make file that selects them, the declaration
+// of the test and the scripts of the repository.
 function writeNames(t, declaration) {
   const checkout = realpathSync(mkdtempSync(join(tmpdir(), "soksak-host-api-names-")));
   t.after(() => rmSync(checkout, { recursive: true, force: true }));
@@ -20,6 +21,8 @@ function writeNames(t, declaration) {
   mkdirSync(folder, { recursive: true });
   copyFileSync(join(REPOSITORY, "Makefile"), join(checkout, "Makefile"));
   copyFileSync(join(REPOSITORY, "packages/native/Makefile"), join(folder, "Makefile"));
+  cpSync(join(REPOSITORY, "packages/native/make"), join(folder, "make"), { recursive: true });
+  cpSync(join(REPOSITORY, "make/platform/platform.mk"), join(checkout, "make/platform/platform.mk"));
   symlinkSync(join(REPOSITORY, "scripts"), join(checkout, "scripts"));
   writeFileSync(join(folder, "host_api.json"), JSON.stringify(declaration));
   const names = join(folder, "build/linux/host_api_names.txt");

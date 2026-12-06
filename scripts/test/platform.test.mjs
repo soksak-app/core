@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { applicationArtifact, applicationExecutables, crashReports, currentSystem, listProcesses, openApplication, openDisplaySession, PlatformOperationNotImplemented,
   processExecutable, processFolderRoot, processServices, processStacks, quitApplication, releaseKey, releasePlatform, removeEndedDisplaySession, runNativeTests,
-  waitForLockRelease } from '../platform/platform.js';
+  systemCommand, waitForLockRelease } from '../platform/platform.js';
 import { processExecutable as linuxProcessExecutable } from '../platform/linux/process-executable.mjs';
 
 const notImplemented = (operation, platform) => ({ name: 'PlatformOperationNotImplemented', message: `${operation} is not implemented on ${platform}` });
@@ -180,6 +180,16 @@ process.stdout.write(JSON.stringify(results));`;
       [operation, `named ${operation} is not implemented on ${platform}`])));
   });
 }
+
+// The command table of a system returns the command of a tool and runs nothing (docs/spec/hosts.md#structure-checks).
+test('a tool command is the program and the arguments of the selected system, and a system without it fails with its name', { timeout: 10000 }, () => {
+  assert.deepEqual(systemCommand('applicationVersionRead', ['/a/soksak.app'], { platform: 'darwin' }),
+    ['plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '/a/soksak.app/Contents/Info.plist']]);
+  for (const platform of ['linux', 'win32', 'unknown', '__proto__']) {
+    assert.throws(() => systemCommand('applicationVersionRead', ['/a/soksak.app'], { platform }), notImplemented('applicationVersionRead', platform));
+  }
+  assert.throws(() => systemCommand('noSuchCommand', [], { platform: 'darwin' }), PlatformOperationNotImplemented);
+});
 
 test('an unimplemented platform operation rejects with its named error when it is called', { timeout: 10000 }, async () => {
   for (const platform of ['linux', 'win32', 'unknown', '__proto__']) {

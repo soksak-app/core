@@ -21,6 +21,45 @@ function realCargo() {
   return execFileSync("rustup", ["which", "cargo"], { encoding: "utf8", env: { ...process.env, PATH: `${cargoBin}:${process.env.PATH}` } }).trim();
 }
 
+// The make files of each system beside `makefile` (make/platform/<os>/<os>.mk), which make/platform/platform.mk includes, as
+// `{ file, system, text }` with the value of SYSTEM that selects the file, and the Makefile itself, which no system selects.
+function makeSources(makefile) {
+  const sources = [{ file: makefile, system: undefined, text: readFileSync(join(root, makefile), "utf8") }];
+  for (const [os, system] of [["darwin", "Darwin"], ["linux", "Linux"], ["windows", "Windows_NT"]]) {
+    const file = join(dirname(makefile), "make", "platform", os, `${os}.mk`);
+    if (existsSync(join(root, file))) sources.push({ file, system, text: readFileSync(join(root, file), "utf8") });
+  }
+  return sources;
+}
+
+// The variables of a make file text with their values: each assignment, and each canned recipe of `define`, whose value is its
+// lines. A continued line is one line.
+function definitions(text) {
+  const joined = text.replace(/\\\n/g, " ");
+  return [
+    ...[...joined.matchAll(/^([A-Za-z0-9_.-]+) *[:?+]?= ?(.*)$/gm)].map((match) => ({ name: match[1], value: match[2] })),
+    ...[...joined.matchAll(/^define ([A-Za-z0-9_.-]+)\n([\s\S]*?)^endef$/gm)].map((match) => ({ name: match[1], value: match[2] })),
+  ];
+}
+
+// The lines of shell of a make file text: each recipe line, the value of each assignment and each line of a canned recipe. A
+// continued line is one line, and a comment is no line of shell.
+function shellLines(text) {
+  const lines = [];
+  let canned = false;
+  for (const line of text.replace(/\\\n/g, " ").split("\n")) {
+    if (/^define /.test(line)) canned = true;
+    else if (line === "endef") canned = false;
+    else if (/^\s*#/.test(line)) continue;
+    else if (canned || line.startsWith("\t")) lines.push(line);
+    else {
+      const value = line.match(/^(?:export\s+)?[A-Za-z0-9_.-]+ *[:?+]?= *(.*)$/)?.[1];
+      if (value !== undefined) lines.push(value);
+    }
+  }
+  return lines;
+}
+
 test("managed mygo verification prepares declared native fixtures and selects CGO0", () => {
   const text = readFileSync(join(root, "Makefile"), "utf8");
   const rule = (name) => {
@@ -34,7 +73,8 @@ test("managed mygo verification prepares declared native fixtures and selects CG
   assert.match(mygo.recipe, /CGO_ENABLED=0[^\n]*scripts\/go-tests\.mjs/);
   // F694: a cgo-free link still needs Go's public internal-linker macOS
   // minimum. Generic linker flags are mandatory; cgo external flags stay out.
-  assert.ok(/^GO_INTERNAL_LINK\s*=\s*-macos=\$\(MACOS_MINIMUM\)\s*$/m.test(text), "GO_INTERNAL_LINK must declare -macos=$(MACOS_MINIMUM)");
+  const darwin = readFileSync(join(root, "make/platform/darwin/darwin.mk"), "utf8");
+  assert.ok(/^GO_INTERNAL_LINK\s*=\s*-macos=\$\(MACOS_MINIMUM\)\s*$/m.test(darwin), "GO_INTERNAL_LINK of macOS must declare -macos=$(MACOS_MINIMUM)");
   const workbench = mygo.recipe.split("\n").find((line) => line.includes("scripts/go-tests.mjs"));
   const contract = mygo.recipe.split("\n").find((line) => line.includes("scripts/test-hosts.mjs"));
   assert.match(workbench, /--ldflags=['"]\$\(GO_INTERNAL_LINK\)['"]/);
@@ -149,31 +189,29 @@ test("a recipe line runs the cargo of CARGO_HOME when CARGO_HOME is not the carg
 });
 
 test("no recipe or variable of the Makefile runs cargo other than through CARGO", () => {
-  const lines = readFileSync(join(root, "Makefile"), "utf8").replace(/\\\n/g, " ").split("\n");
   const found = [];
-  for (const line of lines) {
-    if (/^\s*#/.test(line) || /^CARGO :?= /.test(line)) continue;
-    const command = line.startsWith("\t") ? line : line.match(/^[A-Za-z0-9_.-]+ *[:?+]?= *(.*)$/)?.[1];
-    if (command === undefined) continue;
-    if (programs(command).includes("cargo")) found.push(line.trim());
+  for (const { file, text } of makeSources("Makefile")) {
+    for (const line of shellLines(text.replace(/^CARGO :?= .*$/gm, ""))) {
+      if (programs(line).includes("cargo")) found.push(`${file}: ${line.trim()}`);
+    }
   }
   assert.deepEqual(found, [], `recipes that run cargo by name:\n${found.join("\n")}`);
 });
 
 test("each target whose recipe runs CARGO requires check-cargo", () => {
-  const text = readFileSync(join(root, "Makefile"), "utf8").replace(/\\\n/g, " ");
-  const definitions = [...text.matchAll(/^([A-Za-z0-9_.-]+) *[:?+]?= (.*)$/gm)].map((match) => ({ name: match[1], value: match[2] }));
+  const sources = makeSources("Makefile");
+  const variables = sources.flatMap(({ text }) => definitions(text));
   const cargoVariables = [];
   const runsCargo = (line) => line.includes("$(CARGO)") || cargoVariables.some((name) => line.includes(`$(call ${name},`) || line.includes(`$(${name})`));
   // A variable runs cargo when its value runs CARGO or a variable that runs cargo, such as cargo-copy through cargo-target.
   for (let found = true; found;) {
-    const added = definitions.filter(({ name, value }) => !cargoVariables.includes(name) && runsCargo(value)).map(({ name }) => name);
+    const added = variables.filter(({ name, value }) => !cargoVariables.includes(name) && runsCargo(value)).map(({ name }) => name);
     cargoVariables.push(...added);
     found = added.length > 0;
   }
   const missing = [];
   let rule = null;
-  for (const line of text.split("\n")) {
+  for (const line of sources[0].text.replace(/\\\n/g, " ").split("\n")) {
     const header = line.match(/^([A-Za-z0-9_. -]+):(?!=)(.*)$/);
     // check-cargo reads CARGO and runs no cargo.
     if (header) rule = header[1].trim() === "check-cargo" ? null : { targets: header[1].trim().split(/\s+/), prerequisites: header[2].trim().split(/\s+/) };
@@ -205,13 +243,13 @@ test("a recipe copies an executable that cargo built from the target folder that
   assert.equal(readFileSync(join(folder, "copied"), "utf8"), "built by cargo\n");
   // Every copy of an executable that cargo built goes through cargo-copy; a copy from a path under target/ of the checkout does not
   // follow the target folder of cargo.
-  const copies = readFileSync(join(root, "Makefile"), "utf8").replace(/\\\n/g, " ").split("\n")
-    .filter((line) => !/^\s*#/.test(line) && /\bcp\s+"?target\//.test(line)).map((line) => line.trim());
+  const lines = makeSources("Makefile").flatMap(({ text }) => text.replace(/\\\n/g, " ").split("\n")).filter((line) => !/^\s*#/.test(line));
+  const copies = lines.filter((line) => /\bcp\s+"?target\//.test(line)).map((line) => line.trim());
   assert.deepEqual(copies, [], `recipes that copy from target/ of the checkout:\n${copies.join("\n")}`);
   // Every recipe and variable that runs or passes an executable that cargo built takes it from the same folder; a path of a cargo
   // executable under target/ of the checkout names an executable that a CARGO_TARGET_DIR elsewhere does not write.
-  const reads = readFileSync(join(root, "Makefile"), "utf8").replace(/\\\n/g, " ").split("\n")
-    .filter((line) => !/^\s*#/.test(line) && /(?<![\w/$.-])target\/(debug|release)\/sok(-[a-z0-9]+)?(?![\w.$-])/.test(line))
+  const reads = lines
+    .filter((line) => /(?<![\w/$.-])target\/(debug|release)\/sok(-[a-z0-9]+)?(?![\w.$-])/.test(line))
     .map((line) => line.trim());
   assert.deepEqual(reads, [], `recipes and variables that read a cargo executable from target/ of the checkout:\n${reads.join("\n")}`);
 });
@@ -231,9 +269,10 @@ function trackedMakefiles() {
 
 // The targets that make knows in `folder`: the explicit targets and the pattern rules of its database, each pattern rule with
 // its prerequisites. make prints the database for a goal that has no rule and runs no recipe of the Makefile.
-function knownTargets(folder) {
+function knownTargets(folder, system) {
   const goal = "no-such-goal-of-the-recipe-test";
-  const result = spawnSync("make", ["-pRrq", "-C", folder, "--no-print-directory", goal], { cwd: root, encoding: "utf8", timeout: 60000 });
+  const selected = system === undefined ? [] : [`SYSTEM=${system}`];
+  const result = spawnSync("make", ["-pRrq", "-C", folder, "--no-print-directory", ...selected, goal], { cwd: root, encoding: "utf8", timeout: 60000 });
   // GNU Make 3.81 quotes the target as `goal', GNU Make 4 as 'goal'.
   assert.match(result.stderr, new RegExp(`No rule to make target [\`']${goal}'`), result.stderr);
   const explicit = new Set();
@@ -289,13 +328,12 @@ function commandWords(text) {
   return words;
 }
 
-// The runs of $(MAKE) in the recipes of `makefile`: the folder that each runs in and the goals that it names. $(CURDIR) is the
-// folder of the Makefile.
+// The runs of $(MAKE) in the recipes and canned recipes of `makefile` and of its make files of each system: the folder that each
+// runs in, the goals that it names and the system whose file holds it. $(CURDIR) is the folder of the Makefile.
 function subMakes(makefile) {
   const folder = join(root, dirname(makefile));
   const runs = [];
-  for (const line of readFileSync(join(root, makefile), "utf8").replace(/\\\n/g, " ").split("\n")) {
-    if (!line.startsWith("\t")) continue;
+  for (const { file, system, text } of makeSources(makefile)) for (const line of shellLines(text)) {
     for (const match of line.matchAll(/\$\(MAKE\)/g)) {
       const written = commandWords(line.slice(match.index + match[0].length));
       const words = written.map((word) => word.replaceAll("$(CURDIR)", folder));
@@ -310,7 +348,7 @@ function subMakes(makefile) {
           goals.push(word);
         }
       }
-      runs.push({ command: ["$(MAKE)", ...written].join(" "), folder: runFolder, goals });
+      runs.push({ file, system, command: ["$(MAKE)", ...written].join(" "), folder: runFolder, goals });
     }
   }
   return runs;
@@ -322,11 +360,12 @@ test("each run of $(MAKE) in a recipe of a Makefile names targets of the Makefil
   let goals = 0;
   for (const makefile of trackedMakefiles()) {
     for (const run of subMakes(makefile)) {
-      if (!databases.has(run.folder)) databases.set(run.folder, knownTargets(run.folder));
+      const key = `${run.folder} ${run.system}`;
+      if (!databases.has(key)) databases.set(key, knownTargets(run.folder, run.system));
       for (const goal of run.goals) {
         goals += 1;
-        if (goal.includes("$") || !hasRule(run.folder, databases.get(run.folder), goal)) {
-          missing.push(`${makefile}: ${goal} is no target of ${relative(root, run.folder) || "."}: ${run.command}`);
+        if (goal.includes("$") || !hasRule(run.folder, databases.get(key), goal)) {
+          missing.push(`${run.file}: ${goal} is no target of ${relative(root, run.folder) || "."}: ${run.command}`);
         }
       }
     }

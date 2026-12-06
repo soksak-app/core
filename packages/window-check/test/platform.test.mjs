@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { applicationBundle, applicationExecutables, extractApplication, listProcesses, mainPageApplications, PlatformOperationNotImplemented,
-  quitKeys, releaseExtension, releasePlatform, waitForLockRelease } from "../platform/platform.mjs";
+  quitKeys, releaseExtension, releasePlatform, systemCommand, waitForLockRelease } from "../platform/platform.mjs";
 
 /** A recorder of the programs that an operation runs: each call answers the next of `outputs`. */
 function recorder(...outputs) {
@@ -88,6 +88,16 @@ test("an operation that the platform does not implement rejects with its name an
     }
     assert.deepEqual(calls, []);
   }
+});
+
+// The command table of a system returns the command of a tool and runs nothing (docs/spec/hosts.md#structure-checks).
+test("a tool command is the program and the arguments of the selected system, and a system without it fails with its name", () => {
+  assert.deepEqual(systemCommand("launchdServices", [42], { platform: "darwin" }), ["/bin/launchctl", ["print", "pid/42"]]);
+  for (const platform of ["linux", "win32"]) {
+    assert.throws(() => systemCommand("launchdServices", [42], { platform }), (error) => error instanceof PlatformOperationNotImplemented
+      && error.operation === "launchdServices" && error.platform === platform && error.message === `launchdServices is not implemented on ${platform}`);
+  }
+  assert.throws(() => systemCommand("noSuchCommand", [], { platform: "darwin" }), PlatformOperationNotImplemented);
 });
 
 test("the package ships the platform operations of the run", () => {

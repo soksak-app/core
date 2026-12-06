@@ -3,54 +3,18 @@ BUILD := $(CURDIR)/build
 LIBDIR := lib
 LIBRARY := $(LIBDIR)/libsoksak-process-identity.a
 TEST_EXECUTABLE := $(BUILD)/process_identity_test
-# The operating system that runs the make. The build, build-on-darwin and the tests read it, so a test can name another system.
-SYSTEM := $(shell uname -s)
+# The system that runs the make selects make/platform/<os>/<os>.mk, which defines the compiler flags, the sources and the tests
+# of the system. The build, build-on-darwin and the tests read it, so a test can name another system with SYSTEM.
 OBJECT := $(BUILD)/process_identity.o
-ifeq ($(SYSTEM),Linux)
-CFLAGS := -std=c11 -Wall -Werror -O2
-FRAMEWORKS :=
-MINIMUM :=
-DESCRIPTION := Linux process display identity
-# The contract, the public header, is in include/; the Linux implementation and its tests are in platform/linux/.
-PLATFORM := src/platform/linux
-PLATFORM_TESTS := tests/platform/linux
-SOURCE := $(PLATFORM)/process_identity.c
-HEADERS := include/soksak_process_identity.h
-TEST_LIBRARIES :=
-else
-# MACOS_MINIMUM of the Makefile of the repository declares the minimum macOS version once. The Makefile of packages/native
-# passes it; a make in this folder alone reads it. The pkg-config file puts it in Cflags so that a consumer compiles for it.
-ifeq ($(origin MACOS_MINIMUM),undefined)
-MACOS_MINIMUM := $(shell sed -n 's/^MACOS_MINIMUM = //p' $(CURDIR)/../../Makefile)
-endif
-ifeq ($(MACOS_MINIMUM),)
-$(error $(abspath $(CURDIR)/../../Makefile) declares no MACOS_MINIMUM = <macOS version>)
-endif
-MINIMUM := -mmacosx-version-min=$(MACOS_MINIMUM)
-# The architecture of the release platform darwin-arm64, as in the Makefile of packages/native.
-ARCH := arm64
-CFLAGS := -arch $(ARCH) -fmodules -Wall -Werror -O2 $(MINIMUM)
-FRAMEWORKS := -framework ApplicationServices -framework CoreServices
-DESCRIPTION := macOS process display identity
-# The contract, the public header, is in include/; the macOS implementation and its tests are in platform/darwin/.
-PLATFORM := src/platform/darwin
-PLATFORM_TESTS := tests/platform/darwin
-SOURCE := $(PLATFORM)/process_identity.m
-HEADERS := include/soksak_process_identity.h $(PLATFORM)/private/launch_services.h $(PLATFORM)/private/process_identity_internal.h
-TEST_LIBRARIES := -framework Foundation
-endif
+include $(dir $(lastword $(MAKEFILE_LIST)))../../make/platform/platform.mk
 
 .PHONY: build-on-darwin build test test-process-identity test-package-relocation repeat clean
 build: $(LIBRARY) $(LIBDIR)/pkgconfig/soksak-process-identity.pc
 
 # The prepare script of package.json. pnpm runs the lifecycle scripts of a workspace project without reading its os field, so the
-# target reads the system itself: it builds on Darwin and, on any other system, states that the package declares os darwin.
+# target builds on macOS and, on any other system, states that the package declares os darwin.
 build-on-darwin:
-ifeq ($(SYSTEM),Darwin)
-	@$(MAKE) build
-else
-	@echo "$(notdir $(CURDIR)): package.json declares os darwin, so prepare builds nothing on $(SYSTEM)"
-endif
+	$(prepare-recipe)
 
 $(BUILD):
 	@mkdir -p $@
@@ -81,12 +45,8 @@ $(LIBDIR)/pkgconfig/soksak-process-identity.pc: Makefile | $(LIBDIR)/pkgconfig
 	  'Libs: -L$${libdir} -lsoksak-process-identity $(FRAMEWORKS)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
 
-# The relocation test installs the packed package, which declares os darwin, so it runs on macOS only.
-ifeq ($(SYSTEM),Linux)
-test: test-process-identity
-else
-test: test-process-identity test-package-relocation
-endif
+test: $(PROCESS_IDENTITY_TESTS)
+	$(test-recipe)
 
 test-process-identity: $(TEST_EXECUTABLE) build
 	@NATIVE_TEST_ONLY=process_identity node ../../scripts/native-tests.mjs $(CURDIR)/build process_identity_test

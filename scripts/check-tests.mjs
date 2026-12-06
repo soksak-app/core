@@ -94,7 +94,7 @@ lane("private API inventory", "js-ts", ["scripts/check-private-apis.mjs"], ["scr
 lane("language test adapters", "js-ts", ["scripts/language-test-adapters.mjs"], ["scripts/test/test-language-test-adapters.test.mjs", "scripts/test/fixtures/node-color-count.mjs", "scripts/test/fixtures/language-adapters/**/*"], { testExtensions: new Set([".mjs", ".cjs", ".rs", ".toml", ".lock", ".txt"]) }),
 lane("language test adapter manifest", "declaration", ["scripts/language-test-cases.json"], ["scripts/test/test-language-test-manifest.test.mjs"], { testLanguage: "js-ts" }),
 lane("test evidence", "js-ts", ["scripts/test-evidence.mjs", "scripts/platform/platform.js", "scripts/platform/darwin/process-executable.mjs", "scripts/platform/process.mjs",
-  "scripts/platform/linux/linux.mjs", "scripts/platform/linux/process-executable.mjs", "scripts/platform/darwin/darwin.mjs", "scripts/platform/darwin/artifacts.mjs",
+  "scripts/platform/linux/linux.mjs", "scripts/platform/linux/process-executable.mjs", "scripts/platform/darwin/darwin.mjs", "scripts/platform/darwin/artifacts.mjs", "scripts/platform/darwin/commands.mjs",
   "scripts/platform/darwin/end-to-end.mjs", "scripts/platform/windows/windows.mjs", "scripts/platform/endpoint-quit.mjs", "scripts/platform/linux/artifacts.mjs",
   "scripts/platform/linux/end-to-end.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs",
   "scripts/test/platform/darwin/process-evidence.test.mjs", "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/platform/linux/end-to-end.test.mjs",
@@ -6195,7 +6195,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "scripts/platform/darwin/prepare-app-bundle.mjs", symbol: "export function installBundle(" },
       { file: "packages/native/src/platform/darwin/tools/swap_bundle.m", symbol: "renamex_np(staged, target, RENAME_SWAP)" },
-      { file: "Makefile", symbol: "staging = $(dir $(1)).staging/$(notdir $(1))" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "staging = $(dir $(1)).staging/$(notdir $(1))" },
       { file: "scripts/platform/darwin/artifacts.mjs", symbol: "export async function verifyApplicationArtifact(artifact)" },
       { file: "scripts/test-app.mjs", symbol: "else if (item.kind === 'verify') await verifyApplicationArtifact(item.artifact, { platform: item.platform });" },
     ],
@@ -7058,10 +7058,10 @@ const FEATURE_LINKS = [
   {
     id: "F694",
     implementation: [
-      { file: "Makefile", symbol: "GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)" },
-      { file: "Makefile", symbol: 'go build -C apps/mygo -tags "diagnostics dev" -ldflags "$(GO_INTERNAL_LINK)"' },
-      { file: "Makefile", symbol: '-ldflags "-s -w $(GO_INTERNAL_LINK)"' },
-      { file: "Makefile", symbol: "sok-mygo = CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C packages/sok/go" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)" },
+      { file: "make/platform/darwin/darwin.mk", symbol: 'go build -C apps/mygo -tags "diagnostics dev" -ldflags "$(GO_INTERNAL_LINK)"' },
+      { file: "make/platform/darwin/darwin.mk", symbol: '-ldflags "-s -w $(GO_INTERNAL_LINK)"' },
+      { file: "make/platform/darwin/darwin.mk", symbol: "sok-mygo = CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C packages/sok/go" },
     ],
     tests: [
       { file: "scripts/test/macos-minimum-commands.test.mjs", id: "CGO0 minimum verification requires the exact internal flag rather than cgo settings or an arbitrary generic flag" },
@@ -7110,7 +7110,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test-discovery.mjs", symbol: "const { env: selectedEnv } = resolveGoNativeInputs({ patterns, tags, cwd, env });" },
       { file: "scripts/go-tests.mjs", symbol: "export async function runGoTests(" },
       { file: "packages/native/Makefile", symbol: "dynamic_library=$(MYGO_LIBRARY)" },
-      { file: "packages/native/Makefile", symbol: "dynamic_library=$(HOST_TEST_DYNAMIC)" },
+      { file: "packages/native/make/platform/darwin/darwin.mk", symbol: "dynamic_library=$(HOST_TEST_DYNAMIC)" },
       { file: "Makefile", symbol: "test-mygo: build-native-mygo build-native-tests" },
     ],
     tests: [
@@ -8104,7 +8104,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F704",
-    implementation: [{ file: "Makefile", symbol: "build-wailsv3: check-host-callbacks check-host-api build-native copy-frontend-wailsv3" }],
+    implementation: [{ file: "Makefile", symbol: "build-wailsv3: $(GO_BINDING_CHECKS) build-native copy-frontend-wailsv3" }, { file: "make/platform/darwin/darwin.mk", symbol: "GO_BINDING_CHECKS = check-host-callbacks check-host-api" }],
     tests: [{ file: "scripts/test/host-callbacks.test.mjs", id: "the Go binding checks run with the macOS builds that compile Go, and no Linux build and no native library build runs them" }],
     expected: "The native library build and the Tauri builds and tests run no Go command, and the checks of the darwin Go bindings run with the macOS builds and tests of the Go hosts and with no build or test on Linux.",
     levels: ["unit"],
@@ -8137,7 +8137,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F794",
-    implementation: [{ file: "packages/native/Makefile", symbol: "repeat-suite: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))" }],
+    implementation: [{ file: "packages/native/make/platform/darwin/darwin.mk", symbol: "repeat-suite: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))" }],
     tests: [{ file: "scripts/test/native-repeat.test.mjs", id: "make repeat-suite shows the runner output of every run of the suite, and passes when each test passes" }],
     expected: "The test of make repeat-suite runs every entry of NATIVE_TESTS with the limit that the runner gives each run and no limit over the whole suite.",
     levels: ["unit"],
@@ -8595,8 +8595,8 @@ const FEATURE_LINKS = [
   {
     id: "F681",
     implementation: [
-      { file: "Makefile", symbol: "CARGO_HOME ?= $(HOME)/.cargo" },
-      { file: "Makefile", symbol: "export PATH := $(CARGO_HOME)/bin:$(PATH)" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "CARGO_HOME ?= $(HOME)/.cargo" }, { file: "make/platform/linux/linux.mk", symbol: "CARGO_HOME ?= $(HOME)/.cargo" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "export PATH := $(CARGO_HOME)/bin:$(PATH)" }, { file: "make/platform/linux/linux.mk", symbol: "export PATH := $(CARGO_HOME)/bin:$(PATH)" },
     ],
     tests: [
       { file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line runs the cargo of CARGO_HOME when CARGO_HOME is not the cargo folder of HOME" },
@@ -8630,7 +8630,7 @@ const FEATURE_LINKS = [
   {
     id: "F679",
     implementation: [
-      { file: "packages/process-identity/Makefile", symbol: "MACOS_MINIMUM := $(shell sed -n 's/^MACOS_MINIMUM = //p' $(CURDIR)/../../Makefile)" },
+      { file: "packages/process-identity/make/platform/darwin/darwin.mk", symbol: "MACOS_MINIMUM := $(shell sed -n 's/^MACOS_MINIMUM = //p' $(CURDIR)/../../Makefile)" },
       { file: "packages/native/Makefile", symbol: "@$(MAKE) -C $(CURDIR)/../process-identity MACOS_MINIMUM=$(MACOS_MINIMUM) build" },
       { file: "Makefile", symbol: "@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)" },
     ],
@@ -8684,8 +8684,8 @@ const FEATURE_LINKS = [
   {
     id: "F667",
     implementation: [
-      { file: "Makefile", symbol: "go-env       = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)" },
-      { file: "Makefile", symbol: "GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "go-env       = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)" },
       { file: "packages/native/Makefile", symbol: "MACOS_MINIMUM := $(shell sed -n 's/^MACOS_MINIMUM = //p'" },
       { file: "scripts/macos-minimum.mjs", symbol: "export function macosMinimum(" },
       { file: "scripts/macos-minimum.mjs", symbol: "export function linkerWarnings(" },
@@ -9298,7 +9298,7 @@ const FEATURE_LINKS = [
       { file: "scripts/check-release.mjs", symbol: "export function viewRootSources(frontend) {" },
       { file: "scripts/test-app.mjs", symbol: "const APPS = ['wailsv3', 'tauriv2', 'mygo'];" },
       { file: "packages/window-check/app.mjs", symbol: "export function requiresAll(env) {" },
-      { file: "Makefile", symbol: "check-release-mygo: build-mygo-release" },
+      { file: "Makefile", symbol: "check-release-mygo: $(call release-build,mygo)" },
       { file: "Makefile", symbol: "E2E_BUILD = build-wailsv3 build-tauriv2 build-mygo build-fixture-registry" },
       { file: ".github/workflows/release.yml", symbol: "  release-mygo:" },
     ],
@@ -10077,8 +10077,9 @@ const FEATURE_LINKS = [
       { file: "apps/wailsv3/go.mod", symbol: "replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3" },
       { file: "packages/host/wailsv3/go.mod", symbol: "replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3" },
       { file: ".github/workflows/release.yml", symbol: "run: make check-release-wailsv3" },
-      { file: "Makefile", symbol: "build-wailsv3-release: check-host-callbacks check-host-api build-native build" },
-      { file: "Makefile", symbol: "check-release-wailsv3: build-wailsv3-release" },
+      { file: "Makefile", symbol: "build-wailsv3-release: $(GO_BINDING_CHECKS) build-native build" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "GO_BINDING_CHECKS = check-host-callbacks check-host-api" },
+      { file: "Makefile", symbol: "check-release-wailsv3: $(call release-build,wailsv3)" },
     ],
     tests: [
       { file: "scripts/test/workflows.test.mjs", id: "release builds audited candidate packages and publication consumes their immutable identities" },
@@ -11559,7 +11560,7 @@ const FEATURE_LINKS = [
     id: "F505",
     implementation: [
       { file: "packages/native/Makefile", symbol: "CFLAGS     := -arch $(ARCH)" },
-      { file: "packages/process-identity/Makefile", symbol: "CFLAGS := -arch $(ARCH)" },
+      { file: "packages/process-identity/make/platform/darwin/darwin.mk", symbol: "CFLAGS := -arch $(ARCH)" },
     ],
     tests: [
       { file: "scripts/test/native-architecture.test.mjs", id: "every clang call of the native Makefiles reads the flags that name the architecture" },
@@ -12677,8 +12678,8 @@ const FEATURE_LINKS = [
     id: "F239-266",
     implementation: [
       { file: "scripts/check-release.mjs", symbol: "const selectedHost = values.host;" },
-      { file: "Makefile", symbol: "check-release-wailsv3: build-wailsv3-release" },
-      { file: "Makefile", symbol: "check-release-tauriv2: build-tauriv2-release" },
+      { file: "Makefile", symbol: "check-release-wailsv3: $(call release-build,wailsv3)" },
+      { file: "Makefile", symbol: "check-release-tauriv2: $(call release-build,tauriv2)" },
       { file: ".github/workflows/release.yml", symbol: "  release-wailsv3:" },
       { file: ".github/workflows/release.yml", symbol: "  release-tauriv2:" },
     ],
@@ -12696,8 +12697,8 @@ const FEATURE_LINKS = [
     id: "F239-266-3",
     implementation: [
       { file: "scripts/check-release.mjs", symbol: "const selectedHost = values.host;" },
-      { file: "Makefile", symbol: "check-release-wailsv3: build-wailsv3-release" },
-      { file: "Makefile", symbol: "check-release-tauriv2: build-tauriv2-release" },
+      { file: "Makefile", symbol: "check-release-wailsv3: $(call release-build,wailsv3)" },
+      { file: "Makefile", symbol: "check-release-tauriv2: $(call release-build,tauriv2)" },
       { file: ".github/workflows/release.yml", symbol: "  release-wailsv3:" },
       { file: ".github/workflows/release.yml", symbol: "  release-tauriv2:" },
     ],
@@ -15627,7 +15628,7 @@ const FEATURE_LINKS = [
   {
     id: "F239-48",
     implementation: [
-      { file: "Makefile", symbol: "bundle-info = node scripts/platform/darwin/prepare-app-bundle.mjs" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "bundle-info = node scripts/platform/darwin/prepare-app-bundle.mjs" },
       { file: "scripts/platform/darwin/prepare-app-bundle.mjs", symbol: "function runningBundleProcesses(" },
       { file: "scripts/platform/darwin/prepare-app-bundle.mjs", symbol: "rmSync(staging, { recursive: true, force: true });" },
     ],
@@ -15816,7 +15817,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F183",
-    implementation: [{ file: "Makefile", symbol: "check-release: build-wailsv3-release build-tauriv2-release build-mygo-release" }],
+    implementation: [{ file: "Makefile", symbol: "check-release: $(RELEASE_BUILDS)" }, { file: "make/platform/darwin/darwin.mk", symbol: "RELEASE_BUILDS = build-wailsv3-release build-tauriv2-release build-mygo-release" }],
     tests: [{ file: "scripts/test/workflows.test.mjs", id: "release builds audited candidate packages and publication consumes their immutable identities" }],
     expected: "A release publishes every audited candidate bundle only after their required CI jobs and recorded acceptance pass.",
     levels: ["unit"],
@@ -23003,7 +23004,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F239-264",
-    implementation: [{ file: "Makefile", symbol: "sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked" }],
+    implementation: [{ file: "make/platform/darwin/darwin.mk", symbol: "sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked" }],
     tests: [{ file: "scripts/test/native-pkgconfig.test.mjs", id: "Tauri app and bundled CLI Cargo commands use the declared deployment target" }],
     expected: "Application and bundled CLI Cargo commands use the same declared macOS deployment target in debug and release builds.",
     levels: ["unit"],

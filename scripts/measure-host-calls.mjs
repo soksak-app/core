@@ -19,6 +19,7 @@ import { parseArgs } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
 import { connect } from "@soksak/client";
 import { requireOcclusion } from "./measure-app-usage.mjs";
+import { systemCommand } from "./platform/platform.js";
 
 /** The most calls of one diagnostics.page.calls request (docs/spec/endpoint.md); a round sends its calls in requests of this size. */
 export const BATCH = 50;
@@ -135,7 +136,7 @@ if (import.meta.main) {
       // The diagnostic methods are methods of the local endpoint of a diagnostic build, not declared commands, so the client calls them.
       collect: () => client.request("diagnostics.page.collect", { window }),
       calls: (count) => client.request("diagnostics.page.calls", { window, count }),
-      footprint: (pid) => parseFootprint(execFileSync("footprint", ["-p", String(pid), "-f", "bytes"], { encoding: "utf8" })),
+      footprint: (pid) => parseFootprint(execFileSync(...systemCommand("memoryFootprint", [pid]), { encoding: "utf8" })),
       count: options.calls,
       rounds: options.rounds,
       idleMs: options.idleMinutes * 60_000,

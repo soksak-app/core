@@ -65,6 +65,21 @@ export async function extractApplication(release, folder, { platform = runPlatfo
   return (await implementation("extractApplication", platform))(release, folder, run);
 }
 
+// The commands of the tools that one system provides (platform/<platform>/commands.mjs). A command table holds only functions that
+// return data and reads nothing of the system, so the selector loads each table with this module, and a module that runs a tool
+// takes its command synchronously on any computer, as a test of that module does.
+const commandTables = new Map([["darwin", await import("./darwin/commands.mjs")]]);
+
+/**
+ * The program and the arguments, `[program, args]`, of the tool command `name` of the platform with the values `values`, which a
+ * caller runs; a platform without that command fails with the named error (docs/spec/hosts.md#structure-checks).
+ */
+export function systemCommand(name, values, { platform = runPlatform() } = {}) {
+  const command = commandTables.get(platform)?.[name];
+  if (typeof command !== "function") throw new PlatformOperationNotImplemented(name, platform);
+  return command(...values);
+}
+
 /**
  * The quit keys of the platform: `menu`, the key equivalent of the quit item of the application menu as host.menu writes it, and
  * `key`, the `{key, text, modifiers}` of the quit key that `sok input key` sends.

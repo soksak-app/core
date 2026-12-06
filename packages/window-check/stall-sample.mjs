@@ -6,6 +6,7 @@ import { readFile, statfs } from "node:fs/promises";
 import { loadavg } from "node:os";
 import { join } from "node:path";
 import { joinedFailure } from "./failure.mjs";
+import { systemCommand } from "./platform/platform.mjs";
 
 /** The seconds in which sample watches the host. One short record shows the stack of the blocked main thread. */
 const SECONDS = 2;
@@ -16,19 +17,9 @@ const SAMPLER_LIMIT = 5000;
 /** The milliseconds in which a process at its limit waits for the state of that moment, longer than SAMPLER_LIMIT. */
 const STATE_LIMIT = 6000;
 
-// The services that sample asks while it records and that a loaded machine answers late. For a binary without symbols, as
-// /bin/sleep, CoreSymbolication looks for its dSYM with a Spotlight query to mds, which tccd attributes, and the run waits
-// for the answer: in the window runs of 2026-11-11 the first reply of mds came 0.4 to 2 s after the query instead of 0.04 s,
-// and a sample of one second did not reach "Sampling completed" within 5 s. Without them sample symbolicates every frame
-// that it symbolicates with them, from the binaries and the shared cache, and the run ends one second after its start.
-const LATE_SERVICES = ["com.apple.metadata.mds", "com.apple.coresymbolicationd"];
-
-/** The sandbox profile of sample: everything else that sample does is allowed. */
-const SAMPLE_PROFILE = `(version 1)(allow default)(deny mach-lookup (global-name ${LATE_SERVICES.map((name) => `"${name}"`).join(" ")}))`;
-
-/** The command and the arguments that sample the threads of pid for seconds into file without the late services. */
-export function sampleCommand(pid, seconds, file) {
-  return ["/usr/bin/sandbox-exec", ["-p", SAMPLE_PROFILE, "/usr/bin/sample", String(pid), String(seconds), "-file", file]];
+/** The command and the arguments that sample the threads of pid for seconds into file (threadSample of the platform). */
+export function sampleCommand(pid, seconds, file, { platform } = {}) {
+  return systemCommand("threadSample", [pid, seconds, file], platform === undefined ? {} : { platform });
 }
 
 // The state of the machine when a process reached its limit. A stalled process writes nothing itself, so what it waited
@@ -169,7 +160,7 @@ export function launchdServicesOfResult(host, result) {
  * process. It fails with the reason when launchctl fails.
  */
 export async function launchdServices(host) {
-  return launchdServicesOfResult(host, await runProcess("/bin/launchctl", ["print", `pid/${host}`]));
+  return launchdServicesOfResult(host, await runProcess(...systemCommand("launchdServices", [host])));
 }
 
 /**

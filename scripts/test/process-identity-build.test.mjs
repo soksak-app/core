@@ -1,5 +1,6 @@
 // The process identity library builds from a checkout without its build folder, as CI does. The checkout holds the Makefile of the
-// repository, which declares the macOS minimum that the package reads when it builds alone. The dry run of make lists the compiler
+// repository, which declares the macOS minimum that the package reads when it builds alone, and make/platform/platform.mk, which
+// selects the make file of the system of the package. The dry run of make lists the compiler
 // and archiver commands of each system in the order of the Makefile on any system, as SYSTEM names it; the build with the real clang
 // and ar runs in the system tier of each system (scripts/test/platform/<os>/system/process-identity-build.test.mjs), where the
 // interfaces that the source compiles against exist.
@@ -19,6 +20,7 @@ function buildPlan(t, system) {
   const checkout = mkdtempSync(join(tmpdir(), "soksak-process-identity-"));
   t.after(() => rmSync(checkout, { recursive: true, force: true }));
   cpSync(join(REPOSITORY, "Makefile"), join(checkout, "Makefile"));
+  cpSync(join(REPOSITORY, "make/platform/platform.mk"), join(checkout, "make/platform/platform.mk"));
   const root = join(checkout, PACKAGE);
   cpSync(join(REPOSITORY, PACKAGE), root, { recursive: true, filter: (path) => !/\/(build|lib)$/.test(path) });
   const plan = spawnSync("make", ["--dry-run", "build", `SYSTEM=${system}`], { cwd: root, encoding: "utf8" });

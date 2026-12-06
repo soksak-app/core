@@ -30,6 +30,21 @@ async function implementation(operation, platform) {
   return selected;
 }
 
+// The commands of the tools that one system provides (scripts/platform/<platform>/commands.mjs). A command table holds only functions
+// that return data and reads nothing of the system, so the selector loads each table with this module, and a script that runs a tool
+// takes its command synchronously on any computer, as a test of that script does.
+const commandTables = new Map([['darwin', await import('./darwin/commands.mjs')]]);
+
+/**
+ * The program and the arguments, `[program, args]`, of the tool command `name` of the platform with the values `values`, which a
+ * caller runs; a platform without that command fails with the named error (docs/spec/hosts.md#structure-checks).
+ */
+export function systemCommand(name, values, { platform = process.platform } = {}) {
+  const command = commandTables.get(platform)?.[name];
+  if (typeof command !== 'function') throw new PlatformOperationNotImplemented(name, platform);
+  return command(...values);
+}
+
 /** The system that runs the script, as a value of process.platform: `darwin`, `linux` or `win32`. */
 export function currentSystem({ platform = process.platform } = {}) {
   return platform;

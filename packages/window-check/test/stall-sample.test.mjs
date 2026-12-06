@@ -92,7 +92,7 @@ test("a process at its limit with no state reader is reported without a state", 
 // reach "Sampling completed" within 5 s (the unified log of the window runs of 2026-11-11). A sample that denies those services
 // to the tool waits for no such answer, so the command denies both.
 test("the command of a stall sample denies the services of the symbol lookup of Spotlight, which a loaded machine answers late", () => {
-  const [command, args] = sampleCommand(4321, 2, "/x/stall.txt");
+  const [command, args] = sampleCommand(4321, 2, "/x/stall.txt", { platform: "darwin" });
   assert.equal(command, "/usr/bin/sandbox-exec");
   assert.equal(args[0], "-p");
   for (const service of ["com.apple.metadata.mds", "com.apple.coresymbolicationd"]) {

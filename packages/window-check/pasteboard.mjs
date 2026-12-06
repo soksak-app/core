@@ -7,13 +7,14 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { systemCommand } from "./platform/platform.mjs";
 
 // Runs a script with the JavaScript of osascript and returns the JSON result.
 function jxa(body) {
   const script = `ObjC.import("AppKit");
 function run(argv) { const input = JSON.parse(argv[0]); ${body} }`;
   return (input = {}) => {
-    const output = execFileSync("osascript", ["-l", "JavaScript", "-e", script, JSON.stringify(input)],
+    const output = execFileSync(...systemCommand("automationScript", [script, input]),
       { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
     return output.trim() === "" ? null : JSON.parse(output);
   };

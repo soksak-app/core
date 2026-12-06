@@ -63,7 +63,7 @@ import { connect } from "@soksak/client";
 import { Session } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEventErrors, untilEventLine } from "@soksak/window-check/event-log.mjs";
 import { readPolicy } from "@soksak/window-check/log-policy.mjs";
-import { processes } from "@soksak/window-check/platform/platform.mjs";
+import { processes, systemCommand } from "@soksak/window-check/platform/platform.mjs";
 import { launchdServicesOfResult } from "@soksak/window-check/stall-sample.mjs";
 import { catalogOf } from "./check-events.mjs";
 import { b3Conditions, b3End, writeB3Out } from "./b3-out.mjs";
@@ -210,7 +210,7 @@ export async function attributeWebKit(hosts) {
   const errors = [];
   for (const { configDir, pid } of hosts) {
     try {
-      attributed.push(...webkitRows(configDir, launchdServicesOfResult(pid, await execute("/bin/launchctl", ["print", `pid/${pid}`]))));
+      attributed.push(...webkitRows(configDir, launchdServicesOfResult(pid, await execute(...systemCommand("launchdServices", [pid])))));
     } catch (error) {
       errors.push(`webkit services of ${configDir}: ${error.message}`);
     }

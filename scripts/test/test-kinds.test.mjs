@@ -20,8 +20,10 @@ function rules(text) {
 // one of these modes, and the presentation tests need a display that presents frames.
 const NATIVE_END_TO_END = /\$\(NATIVE_E2E_TESTS\)|,--activation|,--backspace|--frontmost|,--baseline/;
 
+// The native unit tests of NATIVE_TESTS run on macOS, whose make file (make/platform/darwin/darwin.mk) holds the target test; the
+// make file of Linux runs the Linux tests of the native library.
 test("native unit targets run no end-to-end case and native end-to-end targets start with test-app", { timeout: 1000 }, () => {
-  const native = rules(read("packages/native/Makefile"));
+  const native = rules(read("packages/native/Makefile") + read("packages/native/make/platform/darwin/darwin.mk"));
   const recipe = (target) => native.find((rule) => rule.target === target)?.recipe ?? "";
   assert.match(recipe("test"), /\$\(NATIVE_TEST_RUNNER\).*\$\(NATIVE_TESTS\)\s*$/m, "make -C packages/native test does not run NATIVE_TESTS");
   assert.match(recipe("test-app"), /\$\(NATIVE_E2E_TESTS\)/, "make -C packages/native test-app does not run NATIVE_E2E_TESTS");

@@ -71,12 +71,17 @@ test('a command that cannot start is reported and its session ends', { timeout: 
   assert.match(written[0], /^cannot start \/nonexistent\/command: spawn \/nonexistent\/command ENOENT$/);
 });
 
+// The make file of Linux of each Makefile (make/platform/linux/linux.mk beside it) holds the Linux test targets.
 test('the Makefiles start the displays of the Linux test targets through the display run and none through xvfb-run', () => {
-  for (const file of ['Makefile', 'packages/native/Makefile']) {
-    const lines = readFileSync(join(ROOT, file), 'utf8').split('\n');
-    const starts = lines.flatMap((line, index) => (/xvfb-run/.test(line) && !line.trimStart().startsWith('#') ? [`${file}:${index + 1}: ${line.trim()}`] : []));
-    assert.deepEqual(starts, [], `${file} starts xvfb-run, which leaves its Xvfb server after a signal ends it`);
-    assert.ok(lines.some((line) => line.includes('scripts/platform/linux/display-run.mjs')), `${file} does not start the display run`);
+  for (const folder of ['', 'packages/native/']) {
+    const linux = `${folder}make/platform/linux/linux.mk`;
+    for (const file of [`${folder}Makefile`, linux]) {
+      const lines = readFileSync(join(ROOT, file), 'utf8').split('\n');
+      const starts = lines.flatMap((line, index) => (/xvfb-run/.test(line) && !line.trimStart().startsWith('#') ? [`${file}:${index + 1}: ${line.trim()}`] : []));
+      assert.deepEqual(starts, [], `${file} starts xvfb-run, which leaves its Xvfb server after a signal ends it`);
+    }
+    const lines = readFileSync(join(ROOT, linux), 'utf8').split('\n');
+    assert.ok(lines.some((line) => line.includes('scripts/platform/linux/display-run.mjs')), `${linux} does not start the display run`);
   }
 });
 

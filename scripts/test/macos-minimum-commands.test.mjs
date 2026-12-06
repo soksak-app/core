@@ -175,12 +175,16 @@ function assertBuildsFor({ clang, pkgconfig }, version) {
   assert.ok(pkgconfig.length === 1 && pkgconfig[0].includes(`-mmacosx-version-min=${version}`), `the pkg-config file does not declare ${version}:\n${pkgconfig.join("\n")}`);
 }
 
-/** A copy of the process identity package in `<folder>/packages/process-identity` below a Makefile of the repository with `makefile`. */
+/**
+ * A copy of the process identity package in `<folder>/packages/process-identity` below a Makefile of the repository with `makefile`
+ * and the make file make/platform/platform.mk of the repository, which selects the make file of the system of the package.
+ */
 function processIdentityCopy(t, makefile) {
   const folder = mkdtempSync(join(tmpdir(), "soksak-process-identity-minimum-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const copy = join(folder, "packages/process-identity");
-  for (const part of ["Makefile", "include", "src"]) cpSync(join(root, "packages/process-identity", part), join(copy, part), { recursive: true });
+  for (const part of ["Makefile", "include", "make", "src"]) cpSync(join(root, "packages/process-identity", part), join(copy, part), { recursive: true });
+  cpSync(join(root, "make/platform/platform.mk"), join(folder, "make/platform/platform.mk"));
   writeFileSync(join(folder, "Makefile"), makefile);
   return copy;
 }

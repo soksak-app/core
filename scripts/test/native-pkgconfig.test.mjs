@@ -2,7 +2,7 @@
 // and that the file is not rewritten when the content is the same.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,8 +20,11 @@ function pkgconfigFixture(t) {
   const before = join(dir, "before/packages/native");
   mkdirSync(join(before, "include"), { recursive: true });
   copyFileSync(makefile, join(before, "Makefile"));
-  // The native Makefile reads the macOS minimum from the Makefile of the repository.
+  // The native Makefile reads the macOS minimum from the Makefile of the repository, and make/platform/platform.mk of the
+  // repository selects the make file of the system of the native library.
   copyFileSync(join(workspace, "Makefile"), join(dir, "before/Makefile"));
+  cpSync(join(workspace, "make/platform/platform.mk"), join(dir, "before/make/platform/platform.mk"));
+  cpSync(join(workspace, "packages/native/make"), join(before, "make"), { recursive: true });
   // The pkg-config files soksak-darwin and soksak-host-test describe the macOS artifacts, so `SYSTEM=Darwin` selects their rules on
   // every system that runs the check.
   const generate = (directory, packages = ["soksak-darwin"]) => execFileSync("make", ["-C", directory, "SYSTEM=Darwin",
