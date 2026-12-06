@@ -233,7 +233,10 @@ func TestAcceptedProgressChangePublishesTheEvent(t *testing.T) {
 	openFixtureSession(t, f)
 	f.surfaceMessage("owner-tab", `{"event":"session.program","session":"s-1","state":"working"}`)
 	f.surfaceMessage("owner-tab", `{"event":"session.program","session":"s-1","state":"idle"}`)
-	equal(t, f.eventsNamed("workbench.session.program"), []map[string]any{{"session": "s-1", "state": "working"}, {"session": "s-1", "state": "idle"}})
+	f.surfaceMessage("owner-tab", `{"event":"session.program","session":"s-1","state":null}`)
+	equal(t, f.eventsNamed("workbench.session.program"), []map[string]any{
+		{"session": "s-1", "state": "working"}, {"session": "s-1", "state": "idle"}, {"session": "s-1", "state": nil},
+	})
 }
 
 func TestRepeatedProgressStateChangesNothingAndPublishesNothing(t *testing.T) {

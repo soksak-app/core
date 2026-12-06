@@ -859,16 +859,17 @@ func (o *OwnedSessions) program(owner string, members map[string]json.RawMessage
 		o.ports.Fail("core.session.program "+session, fmt.Sprintf("surface %s does not own session %s", owner, session))
 		return
 	}
-	// A report of the state that the session already has changes nothing and publishes nothing.
-	value := ""
+	// A report of the state that the session already has changes nothing and publishes nothing. The event carries the state as a text,
+	// or nil for the state null (docs/spec/plugins.md#owned-sessions).
+	value, published := "", any(nil)
 	if state != nil {
-		value = *state
+		value, published = *state, *state
 	}
 	if entry.Program == value {
 		return
 	}
 	entry.Program = value
-	o.ports.Emit("info", "workbench.session.program", map[string]any{"session": session, "state": state})
+	o.ports.Emit("info", "workbench.session.program", map[string]any{"session": session, "state": published})
 	o.ports.Changed()
 }
 
