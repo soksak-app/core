@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench reports the application update and its release page.
 - F1798-1-5: The gpuikit workbench focuses the home search and imports a project by command, and draws the home status bar as the status bar component.
 - F1798-422: The native binding check allows a Rust binding crate only on the operating systems where the framework of its package brings it, and refuses cgo in Go hosts.
 - F1798-1-5: The gpuikit workbench toggles the window sidebars and answers the chrome status.
@@ -104,7 +105,6 @@
 - F1798-327: gpuikit writes each layout change of a project through the host, checked by the shared case `layout-writes` in the three workbenches.
 - F1798-302-7, F1798-324: gpuikit refusals of `core.tab.overlay` name the window, and gpuikit removes a project row through `core.home.confirm`, checked by the shared case `home-confirm` in the three workbenches.
 - F1798-323: The Linux native library leaves the JavaScriptCore suspend signal unblocked on the main thread, so a collection no longer waits without end.
-- F1798-302-11: The gpuikit workbench shell answers the status and element requests of its window through the host calls `exposureReply` and `exposureChanged`.
 - F1798-259-3: The main thread cases apply on Linux again, since a review showed that the suspend signal of JavaScriptCore writes its frame on a goroutine stack while Go code runs on the main thread.
 - F1798-302-3, F1798-302-7: The gpuikit declarations are copies of the page declarations, and gpuikit runs `core.tab.overlay` on the tabs of the shown project.
 - F1798-303: gpuikit selects and opens a row of the home by `core.home.select`, and the three workbenches show the last line of a running clone in the home.
