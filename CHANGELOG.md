@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-6: The host library sends the view source events of a window without a main page to its workbench.
+- F1798-1-5: The gpuikit settings tab draws Number and Slider items and the sub row of a dependent item, and the debug view shows and compares state files.
+- F1798-1-5: The page and mygo debug views read the state files of the gpuikit host.
 - F1798-1-6: The gpuikit workbench places the views that a frame draws through syncSurfaces and presentSurfaces.
 - F1798-1-17: Enter no longer closes the gpuikit debug view, and an empty search field passes Escape on.
 - F1798-1-16: The native library opens and closes the composition window of the gpuikit host on Linux, and the host file check passes on Linux.
