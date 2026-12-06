@@ -1370,7 +1370,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
             .unwrap_or(Value::Null)
     };
     assert!(entry(&groups[0], "status", "core.grid")["value"]["cards"].is_array());
-    assert_eq!(entry(&groups[0], "status", "core.sessions"), Value::Null);
+    assert_eq!(entry(&groups[0], "status", "core.verify"), Value::Null);
     assert!(entry(&groups[0], "commands", "core.card.focus").is_object());
     assert_eq!(
         entry(&groups[0], "commands", "core.window.new"),
@@ -1419,7 +1419,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     for (kind, name) in [
         ("command", "core.window.new"),
         ("command", "notes.save"),
-        ("status", "core.sessions"),
+        ("status", "core.verify"),
     ] {
         assert!(
             unregistered.contains(&json!({"kind": kind, "name": name})),
