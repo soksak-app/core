@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-3: Rust host가 main page 없는 창을 등록하고, 그 창의 page process, page diagnostic, modal hold, object 수에 main page 없이 답한다.
+- F1798-11-13: 실행의 program 조회가 `execvp`가 넘기는 오류에서만 다음 후보로 넘어가고 그 밖의 오류는 모두 보고한다.
+- F1798-10-2-3: sok library의 Linux process 확인이 pid 0, 음수 pid, 32 bit 범위를 넘는 pid를 거부한다.
 - F1798-411: core library가 cgo 없이 GTK callback을 worker thread로 넘기고 main thread로 call을 돌려보내는 Linux main-thread protocol과 그 C test를 담는다.
 - F1798-417: Linux display run이 user namespace가 필요한 test를 시작하기 전에 user namespace를 거부하는 각 kernel 설정의 이름을 적는다.
 - F1798-4: workbench check가 implementations 표를 읽고, gpuikit workbench의 빈칸은 그 open item에 이름으로 적힌다.

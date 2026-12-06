@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-3: The Rust host registers a window without a main page and answers its page process, page diagnostics, modal holds and object counts without one.
+- F1798-11-13: The program lookup of a run passes to the next candidate only on the errors that `execvp` passes on and reports every other error.
+- F1798-10-2-3: The Linux process check of the sok libraries refuses pid 0, negative pids and pids above the 32-bit range.
 - F1798-411: The core library holds the Linux main-thread protocol that hands GTK callbacks to a worker thread and calls back to the main thread without cgo, with its C tests.
 - F1798-417: The Linux display run names each kernel setting that refuses user namespaces before the tests that need them start.
 - F1798-4: The workbench checks read the implementations table, and the gaps of the gpuikit workbench are listed by name in its open item.
