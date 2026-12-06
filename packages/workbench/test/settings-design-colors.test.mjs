@@ -124,7 +124,6 @@ const RULES = [
   { css: ".set-set--on", design: ".set-row.on" },
   { css: ".set-edit", design: ".set-edit" },
   { css: ".set-button--name", design: ".bl-n", inherit: true },
-  { css: ".set-chip--neutral", design: ".c-chip", only: ["color"], inherit: true },
   { css: ".set-browse-card", design: ".pl-browse" },
   { css: ".set-plugin-row", design: ".c-row" },
   { css: ".set-plugin-row:first-child", design: ".c-row:first-child" },

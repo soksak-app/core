@@ -127,9 +127,9 @@ export function plugRemoval(children) {
   return wrap;
 }
 
-/** One read-only chip of a plugin, such as a section name (docs/spec/settings.md#plugin-page). */
+/** One read-only chip of a plugin, such as a section name: the Chip of a section, in the text color of .c-chip (docs/spec/settings.md#plugin-page). */
 export function plugChip(text) {
-  return element("span", "set-chip set-chip--neutral", text);
+  return element("span", "set-chip", text);
 }
 
 /** The line of the plugins that a plugin before installation requires (docs/spec/settings.md#plugin-page). */

@@ -572,10 +572,6 @@
   cursor: pointer;
 }
 
-.set-chip--neutral {
-  color: var(--muted);
-}
-
 .set-step {
   display: inline-flex;
   align-items: center;
@@ -713,12 +709,12 @@
   white-space: nowrap;
 }
 
-/* The dependencies of the row requires (.pl-v): each name with its badge. */
+/* The dependencies of the row requires (.pl-v): each name with its badge, in fg2. */
 .set-needs {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--space-2);
-  color: var(--muted);
+  color: var(--fg2);
   font-size: var(--set-text-sm);
 }
 
