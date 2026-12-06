@@ -471,7 +471,11 @@ fn page_section(
             "",
             "",
             Vec::<(bool, Caption)>::new(),
-            Some(look_preview(&preview, preview_cards())),
+            Some(look_preview(
+                &preview,
+                text(&declared["label"]).to_string(),
+                preview_cards(),
+            )),
             last,
         )
         .into_any_element();

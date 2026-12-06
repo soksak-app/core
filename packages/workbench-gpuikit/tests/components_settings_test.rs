@@ -779,6 +779,45 @@ fn the_look_preview_takes_the_fonts_of_the_font_setting() {
     );
 }
 
+/// The box of the look preview is a group of the accessibility tree named by the label of its section, which no text of the page
+/// shows, as the box .c-pv of the design takes aria-label 미리보기 (docs/spec/settings.md#look).
+#[gpui_kit::test]
+fn the_look_preview_is_a_group_named_by_the_label_of_its_section(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|_| {
+            let look = PreviewLook::declared("midnight", "dark", 8., 8., "mono-system", 13.)
+                .expect("the declaration holds the look");
+            let card = |name: &str| PreviewCard {
+                name: name.to_string().into(),
+                lines: vec![vec![("~/project1".into(), PreviewTone::Bold)]],
+            };
+            div()
+                .w(px(600.))
+                .child(look_preview(
+                    &look,
+                    "미리보기",
+                    [card("터미널"), card("브라우저")],
+                ))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let groups: Vec<Option<String>> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::Group))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    assert_eq!(groups, [Some("미리보기".to_string())]);
+}
+
 /// The look preview draws its two sample cards side by side in its box of set-preview-height; at the gap 0 the cards share one line, so
 /// the box pads them by the line width, and the head of a card holds the dot of card-head-dot and the name card-head-gap after it
 /// (docs/spec/settings.md#look).
@@ -805,7 +844,11 @@ fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
                 width: 10.,
                 height: 10.,
             })
-            .child(look_preview(&look, [card("terminal"), card("browser")]))
+            .child(look_preview(
+                &look,
+                "미리보기",
+                [card("terminal"), card("browser")],
+            ))
             .child(Control {
                 binder: binder.clone(),
                 name: "below".into(),

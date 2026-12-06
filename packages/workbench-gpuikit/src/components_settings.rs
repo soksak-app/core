@@ -14,7 +14,7 @@ use crate::{
 use gpui_kit::{
     AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
     Pixels, Point, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
-    base::{Button, Scrollbar, TestTextExt},
+    base::{Button, Scrollbar, TestSupportExt, TestTextExt},
     div,
     prelude::FluentBuilder,
     px, relative, svg,
@@ -1305,10 +1305,19 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
 
 /// look_preview draws the LookPreview of the page `look`: the two sample cards side by side in the box of set-preview-height on bg0 with
 /// the line edge and the set-preview-radius corner, the applied gap between them and around them, so a gap of 0 makes the cards share one
-/// line ([look](../../../docs/spec/settings.md#look)).
-pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoElement {
+/// line. The box is a group whose accessible name is label, the label of its section, which no text of the page shows
+/// ([look](../../../docs/spec/settings.md#look)).
+pub fn look_preview(
+    look: &PreviewLook,
+    label: impl Into<SharedString>,
+    cards: [PreviewCard; 2],
+) -> impl IntoElement {
     let [first, second] = cards;
     div()
+        .id("core.settings-tab.look-preview")
+        .test_support()
+        .role(Role::Group)
+        .aria_label(label)
         .flex()
         .flex_row()
         .w_full()
