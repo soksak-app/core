@@ -292,7 +292,7 @@ Linux host는 X11 display에서 실행된다. Xorg server, Wayland session 안�
 결정: Tauri framework adapter는 `sp_x11_display_select`로, gpuikit adapter는 `sp_x11_display_start`로 gtk-rs의 `gdk::set_allowed_backends` 없이 backend를 고르고, binding audit은 Rust layer의 그 gtk-rs 호출을 거부한다([Linux 상태](#linux-상태)). 이유:
 
 - 선택은 library의 한 사실이다. library는 자기 X11 호출을 위해 X11 display를 요구하고, 선언된 `sp_x11_display_check`가 선택이 연 display를 판정한다. purego는 binding audit이 허용하는 GDK binding을 Go host에 주지 않으므로 Go host는 library로 선택해야 한다. Rust host의 gtk-rs 호출은 같은 사실의 두 번째 구현이며, 다른 backend 목록 같은 선택의 변경이 두 곳을 맞춰야 하게 만든다.
-- gtk-rs(gdk 0.18)의 `gdk::set_allowed_backends`는 text를 바꾸어 `gdk_set_allowed_backends`를 부를 뿐이고, 다른 gtk-rs 함수가 하는 초기화 assertion도 하지 않으며(`skip_assert_initialized!`), tao 0.38과 wry 0.58은 backend를 고르지 않으므로, 이 호출은 framework의 기능을 더하지 않는다.
+- gtk-rs의 `gdk::set_allowed_backends`는 text를 바꾸어 `gdk_set_allowed_backends`를 부를 뿐이고, 다른 gtk-rs 함수가 하는 초기화 assertion도 하지 않으며(`skip_assert_initialized!`), tao와 wry는 backend를 고르지 않으므로, 이 호출은 framework의 기능을 더하지 않는다. 이 서술은 Tauri framework adapter의 manifest가 선언한 gtk-rs version에 대해 `Cargo.lock`이 정하는 gdk, tao, wry release에서 성립한다. gtk-rs에 의존하는 Rust host crate는 이 adapter뿐이며, GPUI는 GTK를 쓰지 않는다. 이 section은 version을 적지 않는다. 문서의 version은 manifest의 선언을 반복하고 manifest가 바뀌면 낡는다. 선언된 version을 반복하는 검사도 그렇다. 그래서 선언된 version이 바뀌면 숫자가 아니라 이 서술에 대해 검토한다.
 - 언어 대응: Go language host library의 display module이 선택과 검사를 담으므로 Rust language host library의 display module도 둘 다 담는다.
 
 답한 반론:
