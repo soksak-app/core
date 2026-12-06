@@ -7,7 +7,7 @@ The workbench page uses the interfaces exported by [host.js](../../packages/work
 | Interface | Operations | Responsibility |
 | --- | --- | --- |
 | `surfaces` | `kinds`, `report`, `theme`, `place` | Native surface creation, preparation, presentation, visibility, and dimming |
-| `shapes` | `set`, `clear` | Native outlines above surfaces |
+| `shapes` | `set`, `clear` | Native [shapes](hosts.md#platform-interface) above surfaces |
 | `chrome` | `draggable`, `controls` | Main-window dragging and actual native button geometry |
 | `overlay` | `show`, `place`, `update`, `hide` | The marked DOM element in a native webview |
 

@@ -517,8 +517,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .standin{position:absolute;inset:0;background:var(--card);color:var(--fg);
   font-size:var(--text-small);padding:var(--surface-pad-y) var(--surface-pad-x);overflow:hidden}
 .standin b{color:var(--fg)}
-/* The drop zone is DOM, so it is visible only while the surface is hidden. Its z is lower than the surface.
-   A higher z would differ from the behavior of the application. */
+/* The drop preview, the component `drop`. Its z is lower than the surfaces, so the host repeats it as a shape over the shown surface
+   hosts with the values of this rule (docs/spec/hosts.md#platform-interface). */
 .drop{position:absolute;z-index:40;pointer-events:none;border-radius:var(--r);
   background:color-mix(in srgb,var(--focus) var(--drop-mix),transparent);
   border:var(--drop-border) solid var(--focus)}

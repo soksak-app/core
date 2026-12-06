@@ -7,7 +7,7 @@
 | 인터페이스 | 연산 | 책임 |
 | --- | --- | --- |
 | `surfaces` | `kinds`, `report`, `theme`, `place` | 네이티브 표면 생성·준비·표시·숨김·흐림 |
-| `shapes` | `set`, `clear` | 표면 위의 네이티브 외곽선 |
+| `shapes` | `set`, `clear` | 표면 위의 네이티브 [shape](hosts.ko.md#플랫폼-인터페이스) |
 | `chrome` | `draggable`, `controls` | 메인 창 드래그, 실제 네이티브 버튼 좌표 |
 | `overlay` | `show`, `place`, `update`, `hide` | 표시된 DOM 요소의 네이티브 웹뷰 |
 
