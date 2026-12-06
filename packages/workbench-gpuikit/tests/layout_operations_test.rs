@@ -1259,3 +1259,78 @@ fn a_refused_layout_move_changes_nothing() {
         "the move of the only tab of a beside a changed the layout"
     );
 }
+
+/// The status `core.layout` reports the stored form of the layout of the shown space, and null while the window shows no plane
+/// ([status and queries](../../../docs/spec/groups.md#status-and-queries)).
+#[test]
+fn the_layout_status_reports_the_stored_layout_of_the_shown_space() {
+    let stored = layout_of(
+        cut(
+            "x",
+            vec![
+                kid(0.5, card("a", &["tab-aaaaa1"])),
+                kid(0.5, card("b", &["tab-bbbbb1"])),
+            ],
+        ),
+        "a",
+        Some("a"),
+    );
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(stored.clone()));
+    assert_eq!(status(&shell, cx, "core.layout"), stored);
+    assert_eq!(
+        answer(&shell, cx, "core.home.show", json!({})),
+        Ok(Value::Null)
+    );
+    assert_eq!(status(&shell, cx, "core.layout"), Value::Null);
+}
+
+/// `core.layout.balance` gives every child of every cut an equal share and keeps the arrangement, a second balance changes nothing,
+/// and a balance while a card is fullscreen is refused and changes nothing
+/// ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
+#[test]
+fn a_layout_balance_gives_every_card_an_equal_share() {
+    let stored = layout_of(
+        cut(
+            "x",
+            vec![
+                kid(0.7, card("a", &["tab-aaaaa1"])),
+                kid(
+                    0.3,
+                    cut(
+                        "y",
+                        vec![
+                            kid(0.8, card("b", &["tab-bbbbb1"])),
+                            kid(0.2, card("c", &["tab-ccccc1"])),
+                        ],
+                    ),
+                ),
+            ],
+        ),
+        "a",
+        Some("a"),
+    );
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(stored));
+    assert_eq!(
+        twice(&shell, cx, "core.layout.balance", json!({})),
+        Value::Null
+    );
+    assert_eq!(
+        shape(&layout(&shell, cx)),
+        "row[a 0.5, column[b 0.5, c 0.5] 0.5]"
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.card.fullscreen", json!({"card": "a"})),
+        Ok(Value::Null)
+    );
+    let before = layout(&shell, cx);
+    assert_eq!(
+        answer(&shell, cx, "core.layout.balance", json!({})),
+        Err(
+            "the layout does not change while card a is fullscreen; restore the arrangement first"
+                .to_string()
+        )
+    );
+    assert_eq!(layout(&shell, cx), before);
+}

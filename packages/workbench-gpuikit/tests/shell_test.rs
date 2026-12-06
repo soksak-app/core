@@ -1830,8 +1830,11 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         Err((UNKNOWN_NAME, "unknown status core.nothing".into()))
     );
     assert_eq!(
-        refused("status.watch", json!({"name": "core.layout"})),
-        Err((UNREGISTERED, "status core.layout is not registered".into()))
+        refused("status.watch", json!({"name": "core.sessions"})),
+        Err((
+            UNREGISTERED,
+            "status core.sessions is not registered".into()
+        ))
     );
     assert_eq!(
         refused("status.get", json!({"name": "core.grid", "surface": "t1"})),

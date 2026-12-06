@@ -1,7 +1,8 @@
 //! The layout operations of a window on its shown space ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)):
 //! `core.layout.open` selects the first equal tab of a plugin in a card or its neighbour, or adds one to the card, or splits the card
 //! with it, `core.layout.select` makes a tab active and focuses its card, and `core.layout.close` closes a tab as the close control of
-//! the tab does, and `core.layout.move` moves a tab with its id and params into a card or beside it. `current` names the focused card, or the active tab of the focused card, at each application, and a card or a tab outside
+//! the tab does, `core.layout.move` moves a tab with its id and params into a card or beside it, and `core.layout.balance` gives every
+//! child of every cut an equal share. `current` names the focused card, or the active tab of the focused card, at each application, and a card or a tab outside
 //! the shown space fails with the space that holds it. Each operation decides and changes the layout in one update of the window,
 //! so the window applies them one at a time.
 
@@ -12,15 +13,16 @@ use crate::{
     card_commands::{card_data_of, card_node_mut, same_json},
     layout::{card_data, cuts::unknown_side, groups::GroupTree, tree::is_place},
     plugins::{choose_opener, open_path},
-    shell::Model,
+    shell::{Model, Screen},
 };
 
 /// LAYOUT_COMMANDS are the commands that [Model::layout_command] runs.
-pub const LAYOUT_COMMANDS: [&str; 4] = [
+pub const LAYOUT_COMMANDS: [&str; 5] = [
     "core.layout.open",
     "core.layout.move",
     "core.layout.select",
     "core.layout.close",
+    "core.layout.balance",
 ];
 
 /// SIDES are the sides toward which `core.layout.open` splits a card.
@@ -63,7 +65,32 @@ impl Model {
                 let (_, tab) = self.layout_tab(&tree, tab)?;
                 self.close_tab(&tab, plane)
             }
+            // The balance keeps the arrangement and gives every child of every cut an equal share, the resize rule of the card
+            // auto-arrange command ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
+            "core.layout.balance" => {
+                let mut tree = self.plane_tree(plane)?;
+                if let Some(shown) = self.shown_fullscreen(&tree) {
+                    return Err(format!(
+                        "the layout does not change while card {shown} is fullscreen; restore the arrangement first"
+                    ));
+                }
+                tree.balance(false)?;
+                self.store_layout(&tree, &[])?;
+                Ok(Value::Null)
+            }
             _ => Err(format!("{command} is no layout operation")),
+        }
+    }
+
+    /// layout_status returns the value of the status `core.layout`: the stored layout of the shown space, whose plane the last frame
+    /// drew at the size plane, or null while the window shows no plane
+    /// ([status and queries](../../../docs/spec/groups.md#status-and-queries)).
+    pub fn layout_status(&self, plane: Option<Size<Pixels>>) -> Value {
+        match (self.screen(), plane, self.opened()) {
+            (Screen::Home, _, _) | (_, None, _) | (_, _, None) => Value::Null,
+            (_, Some(_), Some(project)) => project
+                .active_space()
+                .map_or(Value::Null, |space| space["layout"].clone()),
         }
     }
 
