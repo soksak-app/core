@@ -20,7 +20,7 @@ func TestMain(m *testing.M) {
 	if filepath.Base(os.Args[0]) == processSidecarName {
 		os.Exit(runProcessSidecar())
 	}
-	// The test binary started with a run ledger is a run that records itself and crashes (crash_run_test.go).
+	// The test binary started with a run ledger is a run that records itself and crashes (crash_report_test.go).
 	if runs := os.Getenv(crashRunVariable); runs != "" {
 		os.Exit(runCrashingRun(runs))
 	}

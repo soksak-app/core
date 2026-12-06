@@ -321,7 +321,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/tests/crash_report_test.go", id: "TestAReportOfTheIdentifierOfARunOutsideItsMomentIsNotAnnounced" },
       { file: "packages/host/go/tests/crash_report_test.go", id: "TestTheRunLedgerKeepsTheNewestRuns" },
       { file: "packages/host/go/tests/crash_report_test.go", id: "TestATimeInWholeSecondsIsReadAndAMalformedTimeIsAnError" },
-      { file: "packages/host/go/tests/crash_run_test.go", id: "TestACrashOfARunOfTheFolderIsAnnouncedFromTheReportOfTheSystem" },
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestACrashOfARunOfTheFolderIsAnnouncedFromTheReportOfTheSystem" },
       { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_fresh_instance_announces_no_report_of_another_run" },
       { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_report_of_the_identifier_of_a_run_outside_its_moment_is_not_announced" },
       { file: "packages/host/rust/tests/crash_report_test.rs", id: "the_run_ledger_keeps_the_newest_runs" },
