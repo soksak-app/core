@@ -473,8 +473,9 @@ test-rust-linux: check-cargo build-native
 	@$(LINUX_DISPLAY) env $(CARGO_ENV) node scripts/rust-tests.mjs --manifest packages/host/rust/Cargo.toml --package soksak-host --features diagnostics --test-target test:linux_platform_test
 	@echo "PASS: Rust host library Linux platform tests under Xvfb"
 
-# Runs the tests of the Linux module of the Go host library on an Xvfb display: the tests of its package and the tests of
-# tests/platform/linux, which run the module against real GTK windows. The module loads the shared native library by its
+# Runs the tests of the Linux module of the Go host library on an Xvfb display: the tests of its package, the tests of
+# tests/platform/linux, which run the module against real GTK windows, and the tests of tests/platform/linux/system, which run the
+# stall watch over the default GLib main context. The module loads the shared native library by its
 # soname through purego, so each test binary carries the folder of the pkg-config package soksak-linux as its run path
 # (docs/spec/hosts.md#linux-state). The tests start the main-thread protocol of the native library with the test functions of the
 # native test interface, whose library the native tests build.
@@ -483,7 +484,7 @@ test-go-linux: build-native-tests
 	@echo "START: Go host library Linux platform tests under Xvfb"
 	@for diagnostic in '' diagnostics; do \
 	  $(LINUX_DISPLAY) env CGO_ENABLED=0 GOOS=linux go test -C packages/host/go $${diagnostic:+-tags $$diagnostic} \
-	    -ldflags "$(GO_INTERNAL_LINK)" ./src/platform/linux/ ./tests/platform/linux/ || exit 1; \
+	    -ldflags "$(GO_INTERNAL_LINK)" ./src/platform/linux/ ./tests/platform/linux/ ./tests/platform/linux/system/ || exit 1; \
 	done
 	@echo "PASS: Go host library Linux platform tests under Xvfb"
 
