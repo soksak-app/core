@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench changes the text size of the window and of a card by the scope of the press.
+- F1798-1-3: The Rust host prepares the surfaces of a window without a main page.
+- F1798-1-16: The native library shows the folder and save panels of the gpuikit host on Linux.
+- F1798-1-21: The gpuikit home checks the folder of each project and reports `core.home`.
 - F1798-277: The mygo modules pin the mygo fork release 35 with the Linux native view and occluded frame patches.
 - F1798-328-6: The mygo host runs its Linux handlers on a worker through the main-thread protocol, and the release publishes the Linux mygo application again.
 - F1798-420-2: The gpuikit host on macOS takes its deep links and window events from GPUI, and its menu, panels and window operations stay in objc2 where GPUI misses the contract.

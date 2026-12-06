@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench가 press의 범위에 따라 창과 card의 text size를 바꾼다.
+- F1798-1-3: Rust host가 main page 없는 창의 surface를 준비한다.
+- F1798-1-16: native library가 Linux에서 gpuikit host의 folder와 save panel을 보인다.
+- F1798-1-21: gpuikit home이 각 project의 folder를 검사하고 `core.home`을 보고한다.
 - F1798-277: mygo module이 Linux native view와 occluded frame patch가 든 mygo fork release 35를 pin한다.
 - F1798-328-6: mygo host가 main-thread protocol로 Linux handler를 worker에서 실행하고, release가 Linux mygo 애플리케이션을 다시 게시한다.
 - F1798-420-2: macOS의 gpuikit host가 deep link와 창 event를 GPUI에서 얻고, GPUI가 계약을 채우지 못하는 menu, panel, 창 조작은 objc2에 남는다.
