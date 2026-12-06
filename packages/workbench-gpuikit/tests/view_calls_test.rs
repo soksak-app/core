@@ -6,8 +6,8 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, Native, Registration, Route, menu_point, modified, native, native_on,
-        not_served, read, registration, reply, route,
+        Call, Incoming, Native, Registration, Route, directory, menu_point, modified, native,
+        native_on, not_served, read, registration, reply, route,
     },
 };
 
@@ -69,6 +69,7 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("tab.params"), Route::TabParams);
     assert_eq!(route("tab.modified"), Route::TabModified);
     assert_eq!(route("tab.focus"), Route::TabFocus);
+    assert_eq!(route("tab.directory"), Route::TabDirectory);
     assert_eq!(
         route("runtime.theme"),
         Route::Refused("view call runtime.theme is not served".to_string())
@@ -109,6 +110,24 @@ fn a_surface_menu_point_is_two_finite_numbers() {
             menu_point(&params),
             Err("view call surface.menu requires x and y as finite numbers".to_string()),
             "{params}"
+        );
+    }
+}
+
+/// `tab.directory` takes an absolute path, which the surface of the tab reports as its working directory, or null, which clears it;
+/// any other value is refused with the text of the tab reports ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_directory_report_is_an_absolute_path_or_null() {
+    assert_eq!(
+        directory(&json!("/work/inbox")),
+        Ok(Some("/work/inbox".to_string()))
+    );
+    assert_eq!(directory(&Value::Null), Ok(None));
+    for refused in [json!("relative"), json!(""), json!(7)] {
+        assert_eq!(
+            directory(&refused),
+            Err("a tab directory must be an absolute path".to_string()),
+            "{refused}"
         );
     }
 }

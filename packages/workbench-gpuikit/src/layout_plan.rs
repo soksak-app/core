@@ -1421,9 +1421,11 @@ fn canonical(node: Node) -> Node {
 }
 
 impl Model {
-    /// issue_tab returns a new tab of plugin with params whose title counts named tabs before it.
+    /// issue_tab returns a new tab of plugin with params whose title counts named tabs before it, with the origin without a
+    /// directory, since a tab of a layout that the window applies has no source tab
+    /// ([tab origin](../../../docs/spec/projects.md#tab-origin)).
     fn issue_tab(&self, plugin: &str, params: Option<&Value>, named: u64) -> Result<Value, String> {
-        let mut tab = self.new_tab(plugin, params)?;
+        let mut tab = self.new_tab(plugin, params, json!({"directory": null}))?;
         tab["title"] = json!(format!("탭 {}", named + 1));
         Ok(tab)
     }

@@ -1654,6 +1654,79 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     );
 }
 
+/// A view reports through `tab.directory` the working directory of its surface, an absolute path or null, and another value is
+/// refused. A tab that `+` or a split creates beside a card takes as the directory of its origin the directory that the active tab of
+/// that card reported at that moment, or null ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_new_tab_beside_a_card_takes_the_directory_that_the_active_tab_of_the_card_reported() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    fn stored_tab(node: &Value, id: &str) -> Option<Value> {
+        match node {
+            Value::Object(members) if members.get("id") == Some(&json!(id)) => Some(node.clone()),
+            Value::Object(members) => members.values().find_map(|value| stored_tab(value, id)),
+            Value::Array(items) => items.iter().find_map(|value| stored_tab(value, id)),
+            _ => None,
+        }
+    }
+    let origin = |shell: &Entity<Shell>,
+                  cx: &mut VisualTestContext,
+                  command: &str,
+                  params: Value|
+     -> Value {
+        let answered = cx
+            .update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)))
+            .unwrap_or_else(|error| panic!("{command} {params}: {error}"));
+        let tab = answered["tab"].as_str().expect("the tab of the answer");
+        let layout = cx.update(|_, cx| shell.read(cx).model().projects[0].record.clone());
+        stored_tab(&layout, tab).unwrap_or_else(|| panic!("no tab {tab} in {layout}"))["origin"]
+            .clone()
+    };
+    assert_eq!(
+        view_call(&shell, cx, &host, 1, "tab.directory", json!("/work/inbox")),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 2, "tab.directory", json!("relative")),
+        Err("a tab directory must be an absolute path".to_string())
+    );
+    assert_eq!(
+        origin(
+            &shell,
+            cx,
+            "core.card.split",
+            json!({"card": "a", "side": "right", "plugin": "notes"})
+        ),
+        json!({"directory": "/work/inbox"}),
+        "a split of a takes the directory of its active tab a1"
+    );
+    assert_eq!(
+        origin(
+            &shell,
+            cx,
+            "core.card.add-tab",
+            json!({"card": "b", "plugin": "notes"})
+        ),
+        json!({"directory": null}),
+        "the active tab b1 of b reported no directory"
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 3, "tab.directory", Value::Null),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        origin(
+            &shell,
+            cx,
+            "core.card.add-tab",
+            json!({"card": "a", "plugin": "notes"})
+        ),
+        json!({"directory": null}),
+        "tab.directory(null) removed the directory of a1"
+    );
+}
+
 /// `core.surfaces` lists the surface of each view of the placement with its frames in window points and the entries that it
 /// registered, and the rectangle that a view answers to a forwarded `element.rect` moves by the applied origin of its view
 /// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes), [methods](../../../docs/spec/exposure.md#methods)).

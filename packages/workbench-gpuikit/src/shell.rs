@@ -395,6 +395,9 @@ pub struct Model {
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
     /// pending ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
     pub closing: Option<&'static str>,
+    /// directories holds the working directory that the surface of each tab reported, by tab id, which the layout does not store
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) directories: HashMap<String, String>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -568,6 +571,7 @@ impl Model {
             responder: None,
             view_focus: HashMap::new(),
             closing: None,
+            directories: HashMap::new(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -1523,6 +1527,7 @@ impl Model {
                 for tab in tabs {
                     self.overlays_open.remove(&tab);
                     self.modified.remove(&tab);
+                    self.directories.remove(&tab);
                 }
             }
         }
@@ -3706,6 +3711,12 @@ impl Shell {
                     self.model
                         .take_view_focus(&call.surface, call.generation, focus);
                     cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            Route::TabDirectory => view_calls::directory(&call.params)
+                .map(|directory| {
+                    self.model.set_directory(&call.surface, directory);
                     Value::Null
                 })
                 .map_err(view_calls::failed),

@@ -740,6 +740,7 @@ impl Model {
         for tab in tabs {
             self.overlays_open.remove(&tab);
             self.modified.remove(&tab);
+            self.directories.remove(&tab);
             self.closed_tabs.insert(tab);
         }
         Ok(json!({"closed": true}))
@@ -793,6 +794,32 @@ impl Model {
         };
     }
 
+    /// set_directory keeps the working directory that the surface of the tab reported with `tab.directory`, and removes it for None
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub fn set_directory(&mut self, tab: &str, directory: Option<String>) {
+        match directory {
+            Some(directory) => self.directories.insert(tab.to_string(), directory),
+            None => self.directories.remove(tab),
+        };
+    }
+
+    /// source_origin returns the origin `{directory}` of a new tab beside the card id of tree: the directory that the source tab, the
+    /// active tab of the card or, for a group card, of the first content card inside it, reported at this moment, or null when that
+    /// tab reported none or the card has no active tab ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) fn source_origin(&self, tree: &GroupTree, id: &str) -> Value {
+        let directory = tree
+            .content_inside(id)
+            .first()
+            .and_then(|card| card_data::active_tab(&card_data_of(tree, card)))
+            .and_then(|tab| {
+                tab["id"]
+                    .as_str()
+                    .and_then(|tab| self.directories.get(tab))
+                    .cloned()
+            });
+        json!({"directory": directory})
+    }
+
     /// close_tab runs `core.tab.close {tab}` on the shown space of the plane of the size plane: the tab leaves its card, the card
     /// shows its first tab when the tab was shown, and a card that loses its last tab closes when the layout can close it and no
     /// card is fullscreen, and stays as an empty card otherwise. It answers `{closed: true}`; a tab that the shown space does not
@@ -829,6 +856,7 @@ impl Model {
         let empty = card_data::tabs_of(&node["data"]).is_empty();
         self.overlays_open.remove(tab);
         self.modified.remove(tab);
+        self.directories.remove(tab);
         self.closed_tabs.insert(tab.to_string());
         if empty && self.shown_fullscreen(&tree).is_none() {
             let mut tree = self.plane_tree(plane)?;
@@ -1199,7 +1227,7 @@ impl Model {
             pane_card(&tree, id)?;
         }
         self.changeable(&tree, id)?;
-        let tab = self.new_tab(plugin, params)?;
+        let tab = self.new_tab(plugin, params, self.source_origin(&tree, id))?;
         let held = tab["id"].clone();
         let focused = match group {
             true => {
@@ -1242,8 +1270,9 @@ impl Model {
         if !SIDES.contains(&side) {
             return Err(unknown_side(side));
         }
+        let origin = self.source_origin(&tree, id);
         let born = tree.split(id, side)?;
-        let tab = self.new_tab(plugin, params)?;
+        let tab = self.new_tab(plugin, params, origin)?;
         let held = tab["id"].clone();
         self.store_layout(&tree, &[])?;
         self.fill_card(&born, tab)?;
@@ -1311,7 +1340,11 @@ impl Model {
         // The layout judges the group with a new card before the request and the plugin.
         tree.clone().create(&id, &side)?;
         let request = request.transpose()?;
-        let tab = self.new_tab(&plugin, params.get("params"))?;
+        let tab = self.new_tab(
+            &plugin,
+            params.get("params"),
+            self.source_origin(&tree, &id),
+        )?;
         let held = tab["id"].clone();
         let (group, born) = tree.create(&id, &side)?;
         self.store_layout(&tree, &[])?;
@@ -1375,9 +1408,14 @@ impl Model {
 
     /// new_tab returns a new tab of the loaded plugin with a surface named plugin with params, checked against its `surface.params`:
     /// an id that no space of the workspace holds and no tab that the window closed held, the title `탭 <n>` with the number after the
-    /// tab counter `named` of the shown layout, the origin without a directory, since the window holds no report of a source tab, and no
-    /// agent role ([tab origin](../../../docs/spec/projects.md#tab-origin)). The counter changes when the layout takes the tab.
-    pub(crate) fn new_tab(&self, plugin: &str, params: Option<&Value>) -> Result<Value, String> {
+    /// tab counter `named` of the shown layout, origin, the `{directory}` of its source tab, and no agent role
+    /// ([tab origin](../../../docs/spec/projects.md#tab-origin)). The counter changes when the layout takes the tab.
+    pub(crate) fn new_tab(
+        &self,
+        plugin: &str,
+        params: Option<&Value>,
+        origin: Value,
+    ) -> Result<Value, String> {
         let checked = self.surface_plugin(plugin)?.tab_params(params)?;
         let mut held = Vec::new();
         for project in &self.projects {
@@ -1396,7 +1434,7 @@ impl Model {
             "id": id,
             "plugin": plugin,
             "title": format!("탭 {}", self.tabs_named()? + 1),
-            "origin": {"directory": null},
+            "origin": origin,
             "role": null,
         });
         if let Some(checked) = checked {
