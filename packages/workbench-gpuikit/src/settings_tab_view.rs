@@ -435,7 +435,7 @@ fn page_section(
             look,
             "",
             "",
-            Vec::<Caption>::new(),
+            Vec::<(bool, Caption)>::new(),
             Some(look_preview(&preview, preview_cards())),
             last,
         )
@@ -443,7 +443,12 @@ fn page_section(
     }
     let rows: Vec<_> = declared["items"]
         .as_array()
-        .map(|items| items.iter().filter_map(row).collect())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| Some((item.get("dependsOn").is_some(), row(item)?)))
+                .collect()
+        })
         .unwrap_or_default();
     section(
         look,

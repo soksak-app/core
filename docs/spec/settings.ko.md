@@ -610,7 +610,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 - 섹션의 `rules`는 `{rule: "minBelowMax", min, max}`와 `{rule: "inRange", key, min, max, fix?}`의 목록이다. 각 이름은 같은 섹션의 Slider 항목이다. 플러그인 manifest 읽기는 다른 규칙 종류, 다른 필드, 섹션의 Slider 항목이 아닌 이름을 거부하고 섹션과 규칙을 밝힌다.
 - 실패한 세트 섹션, setup 상태의 part 오류 같은 행 오류는 같은 경로로 행이 있는 자리에 오류 줄을 보인다.
 - 상태를 나타내는 배지(`불러오지 못함`, `<id> 필요`)는 톤 warn 또는 neutral을 쓰며, err를 쓰지 않는다. setup part의 배지(`설치됨`, `다름`, `없음`, `오류`, `사용 안 함`)는 상태 표([에이전트](#에이전트))의 라벨과 톤을 쓰며, `없음`과 `오류`는 톤 err이다. 설치되지 않은 setup part는 행에서 오류 표시 경로의 inline 형태로 `<part name> 없음`을 그리며 toast는 없다. 기록은 한 번 쓰인다([에이전트](#에이전트), [오류 표시](exposure.ko.md#오류-표시)).
-- 다른 설정에 딸린 설정은 그 설정 아래에 들여 쓴다. 부모가 꺼지면 비활성이다. `memorySaverDelay`는 `memorySaver`에, `problemToastDismissSeconds`는 `autoDismissProblemToasts`에 딸린다.
+- 다른 설정에 딸린 설정은 디자인의 sub row(`docs/design/settings-projects-plugins.html`의 `.c-row.sub`)처럼 그 설정 아래에 들여 쓴다. 그 row는 섹션 box 안쪽 `set-row-sub-pad`(36)에서 시작하고, `line2` 색의 선 두께 branch line이 row 위의 선에서 row 가운데까지 row 안쪽 `set-row-sub-branch-x`(20)에서 내려와 `set-row-sub-branch-r`(5) 모서리로 row 쪽으로 꺾이며 폭은 `set-row-sub-branch-w`(9)다. 네 measure는 `workbench.json`이 선언한다. 부모가 꺼지면 비활성이다. `memorySaverDelay`는 `memorySaver`에, `problemToastDismissSeconds`는 `autoDismissProblemToasts`에 딸린다.
 - 세트 이름 칸이 비면 `이름이 필요하다.`를 보인다. 계정 식별자 칸은 잘못된 식별자에 `소문자, 숫자, _ - 만 쓸 수 있다.`를, 중복된 식별자에 `이미 있는 식별자다.`를 보인다.
 - 변 이름은 `왼쪽`, `오른쪽`, `위`, `아래`다. `상단`과 `하단`은 쓰지 않는다.
 

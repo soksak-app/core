@@ -240,11 +240,12 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
                 width: 40.,
                 height: 20.,
             };
-            if wide.contains(&component.as_str()) {
+            let row = if wide.contains(&component.as_str()) {
                 wide_row(&pane, label, "", control, None::<AnyElement>).into_any_element()
             } else {
                 settings_row(&pane, label, "", control, None::<AnyElement>).into_any_element()
-            }
+            };
+            (false, row)
         });
         div()
             .w_full()
@@ -310,7 +311,14 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
         });
         div()
             .w(px(600.))
-            .child(section(&pane, "", "", rows, Vec::<AnyElement>::new(), true))
+            .child(section(
+                &pane,
+                "",
+                "",
+                rows.map(|row| (false, row)),
+                Vec::<AnyElement>::new(),
+                true,
+            ))
             .into_any_element()
     });
     let (first, second) = (bounds(&tree, "first"), bounds(&tree, "second"));
@@ -331,6 +339,40 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
     assert_eq!(
         first.origin.y,
         px(border + (metric("set-row-h") - 10.) / 2.)
+    );
+}
+
+/// The row of an item that depends on a switch is the sub row of the design (.c-row.sub): it starts set-row-sub-pad inside the box,
+/// where another row starts set-row-pad-x inside it (docs/spec/settings.md#dependency-and-validation-rules).
+#[test]
+fn a_sub_row_starts_at_the_sub_row_padding() {
+    let pane = pane();
+    let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let rows = [("parent", false), ("child", true)].map(|(name, sub)| {
+            let control = Control {
+                binder: binder.clone(),
+                name: name.into(),
+                width: 40.,
+                height: 10.,
+            };
+            (sub, control)
+        });
+        div()
+            .w(px(600.))
+            .child(section(&pane, "", "", rows, Vec::<AnyElement>::new(), true))
+            .into_any_element()
+    });
+    let border: f32 = Palette::declared("midnight", "dark")
+        .expect("the theme midnight")
+        .bw
+        .into();
+    assert_eq!(
+        bounds(&tree, "parent").origin.x,
+        px(border + metric("set-row-pad-x"))
+    );
+    assert_eq!(
+        bounds(&tree, "child").origin.x,
+        px(border + metric("set-row-sub-pad"))
     );
 }
 

@@ -34,6 +34,13 @@ pub struct SettingsPane {
     pub row_pad_x: Pixels,
     /// The gap between the label area and the control column of a row in a box (set-row-gap).
     pub row_column_gap: Pixels,
+    /// The sub row of an item that depends on a switch (.c-row.sub of the design): its padding at its start (set-row-sub-pad), and its
+    /// branch line, which starts set-row-sub-branch-x inside the row and is set-row-sub-branch-w wide with the corner
+    /// set-row-sub-branch-r (set-row-sub-branch-x, set-row-sub-branch-w, set-row-sub-branch-r).
+    pub sub_pad: Pixels,
+    pub sub_branch_x: Pixels,
+    pub sub_branch_w: Pixels,
+    pub sub_branch_r: Pixels,
     /// The gap between the controls of a row and between the label and the control of a wide row (space-2).
     pub row_gap: Pixels,
     /// The gap between the name and the description of a row (space-1).
@@ -139,6 +146,10 @@ impl SettingsPane {
             row_pad_y: declared.length("set-row-pad-y"),
             row_pad_x: declared.length("set-row-pad-x"),
             row_column_gap: declared.length("set-row-gap"),
+            sub_pad: declared.length("set-row-sub-pad"),
+            sub_branch_x: declared.length("set-row-sub-branch-x"),
+            sub_branch_w: declared.length("set-row-sub-branch-w"),
+            sub_branch_r: declared.length("set-row-sub-branch-r"),
             row_gap: declared.length("space-2"),
             name_gap: declared.length("space-1"),
             caption_gap: declared.length("set-caption-gap"),
@@ -388,20 +399,25 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 /// the edge line around it and one edge line between two rows; the parts that the design draws under the box follow it
 /// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
 /// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
-/// it. A section without a title is the plugin information box under the page head.
+/// it. A section without a title is the plugin information box under the page head. Each row comes with whether it is a sub row, the
+/// row of an item that depends on a switch, which the design draws as .c-row.sub: the row starts at set-row-sub-pad, and a branch line
+/// in the line2 color runs from the line above the row down to its middle, set-row-sub-branch-x inside the row, and turns toward the
+/// row in a corner of set-row-sub-branch-r, set-row-sub-branch-w wide
+/// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
 pub fn section(
     pane: &SettingsPane,
     title: &str,
     description: &str,
-    rows: impl IntoIterator<Item = impl IntoElement>,
+    rows: impl IntoIterator<Item = (bool, impl IntoElement)>,
     after: impl IntoIterator<Item = impl IntoElement>,
     last: bool,
 ) -> impl IntoElement {
     let rows: Vec<_> = rows
         .into_iter()
         .enumerate()
-        .map(|(index, row)| {
+        .map(|(index, (sub, row))| {
             div()
+                .relative()
                 .flex()
                 .flex_col()
                 .w_full()
@@ -410,6 +426,20 @@ pub fn section(
                 })
                 .px(pane.row_pad_x)
                 .py(pane.row_pad_y)
+                .when(sub, |line| {
+                    line.pl(pane.sub_pad).child(
+                        div()
+                            .absolute()
+                            .left(pane.sub_branch_x)
+                            .top(-pane.border)
+                            .bottom(relative(0.5))
+                            .w(pane.sub_branch_w)
+                            .border_l(pane.border)
+                            .border_b(pane.border)
+                            .border_color(pane.line2)
+                            .rounded_bl(pane.sub_branch_r),
+                    )
+                })
                 .child(row)
         })
         .collect();
