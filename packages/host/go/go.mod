@@ -14,4 +14,4 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 )
 
-replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.1
+replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2

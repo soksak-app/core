@@ -86,6 +86,7 @@ fn invalid_json_closes_connection() {
 | 사례 | 동작 | 범위 |
 | --- | --- | --- |
 | `file-watch.library.passes-the-cases` | 그 언어의 file watch library 가 platform 의 backend 로 `docs/spec/cases/file-watch/cases.json` 의 모든 case 를 통과한다([file watch](file-watch.ko.md#cases)). | all |
+| `file-watch.library.a-write-at-the-event-of-a-created-file-gives-an-event` | 읽는 쪽이 파일 생성을 알린 변경을 읽은 바로 뒤에 그 파일에 쓰면 그 쓰기도 변경을 준다. 새 파일의 system watch는 그 변경을 알리기 전에 만들어진다([file watch](file-watch.ko.md#backends)). | wailsv3, mygo only: Go library는 새 파일의 watch를 fsnotify fork의 kqueue backend에서 받고, Rust crate는 자기 kqueue code로 폴더를 읽는다 |
 | `authorization.surface.cross-surface-rejected` | 한 표면의 호출자가 다른 표면에 대해 요청하면 거부한다. | all |
 | `authorization.surface.own-surface-accepted` | 자기 표면에 대한 호출자의 요청을 받아들인다. | all |
 | `authorization.surface.unscoped-caller-rejected-for-document` | 표면이 없는 호출자가 표면을 대상으로 한 문서 요청을 거부한다. | all |

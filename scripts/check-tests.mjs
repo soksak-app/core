@@ -309,6 +309,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1933",
+    implementation: [{ file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2" }],
+    tests: [
+      { file: "packages/watch/go/tests/created_file_test.go", id: "TestAWriteAtTheEventOfACreatedFileGivesAnEvent" },
+      { file: "packages/host/go/tests/plugins_folders_test.go", id: "TestPluginFolderCountFollowsAFolderAddedOrRemoved" },
+      { file: "packages/host/go/tests/log_policy_test.go", id: "TestEachAppliedPolicyIsTheEventLogPolicyAndARefusedFileIsNot" },
+    ],
+    expected: "A write or a removal of an entry right after the change that reported its creation gives a change on macOS: the fsnotify fork registers a new entry before it sends its Create.",
+    levels: ["unit"],
+  },
+  {
     id: "F1950",
     implementation: [
       { file: "native/darwin/src/event_ring.m", symbol: "static bool passesEveryGate(const char *name) {" },
@@ -587,7 +598,7 @@ const FEATURE_LINKS = [
       { file: "packages/watch/go/src/watch.go", symbol: "func (w *Watcher) Watch(paths []string, recursive bool) (Watch, error) {" },
       { file: "packages/watch/rust/src/watch.rs", symbol: "pub fn watch(&self, paths: &[PathBuf], recursive: bool) -> Result<Watch, String> {" },
       { file: "packages/watch/rust/src/platform/darwin/kqueue.rs", symbol: "fn read_folder(&mut self, path: &Path, report: bool, events: &mut Vec<SystemEvent>) {" },
-      { file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.1" },
+      { file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2" },
     ],
     tests: [
       { file: "packages/watch/go/tests/cases_test.go", id: "TestTheFileWatchLibraryPassesTheContractCases" },

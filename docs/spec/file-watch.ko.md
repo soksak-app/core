@@ -36,13 +36,13 @@
 
 | 언어 | macOS | Linux |
 | --- | --- | --- |
-| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.1 의 fsnotify, kqueue | fsnotify, inotify(fork 의 inotify code 는 1.10.1 의 것과 같다) |
+| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.2 의 fsnotify, kqueue | fsnotify, inotify(fork 의 inotify code 는 1.10.1 의 것과 같다) |
 | Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) | `notify` 9.0.0 의 INotifyWatcher(`src/platform/linux/inotify.rs`) |
 
 macOS 에서 case 는 다음과 같이 골랐다.
 
 - FSEvents 는 backend 가 아니다. `notify` 9.0.0 과 8.2.1 의 FsEventWatcher 는 writer 가 열어 둔 file 에 두 번째로 덧붙인 내용에 event 를 주지 않고(`append-to-an-open-file-in-a-subfolder`, `append-to-an-open-file-of-a-watched-file`), 다른 경로의 watch 가 stream 을 다시 시작하는 동안 한 watch 의 event 를 잃는다(`a-new-watch-keeps-the-events-of-a-watch-that-exists`). kernel 의 kqueue 는 잡은 file 의 쓰기를 모두 알리므로, 두 언어 모두 kqueue 로 감시한다.
-- Go: fsnotify 는 홀로 감시하는 folder, 열린 file 에 덧붙이기, atomic replace 의 case 를 통과한다. fsnotify 1.10.1 은 folder 가 알린 직후 지워진 file 의 이름을 잃어서, 나중에 같은 이름으로 만든 file 이 event 를 주지 않는다(`a-file-created-and-removed-at-once-many-times` 와 `delete-and-create-again-in-a-watched-folder` 가 library 를 거쳐서도, 홀로도 매번 실패했다). fork 는 등록을 직렬화하고 등록 때 link count 가 0 인 file 을 놓아서 그 case 를 통과한다. fork 는 fsnotify release 가 그 변경을 담을 때까지 남는다.
+- Go: fsnotify 는 홀로 감시하는 folder, 열린 file 에 덧붙이기, atomic replace 의 case 를 통과한다. fsnotify 1.10.1 은 folder 가 알린 직후 지워진 file 의 이름을 잃어서, 나중에 같은 이름으로 만든 file 이 event 를 주지 않는다(`a-file-created-and-removed-at-once-many-times` 와 `delete-and-create-again-in-a-watched-folder` 가 library 를 거쳐서도, 홀로도 매번 실패했다). fork 는 등록을 직렬화하고 등록 때 link count 가 0 인 file 을 놓아서 그 case 를 통과한다. backend 는 새 항목을 등록하기 전에 그 Create 를 보내기도 해서, Create 를 읽은 쪽이 등록 전에 한 쓰기나 지우기는 event 를 주지 않았다(`delete-and-create-again-in-a-watched-folder` 가 일부 CI 실행에서 실패했고, [host contract](host-contract.ko.md#contract-cases) 의 `a-write-at-the-event-of-a-created-file-gives-an-event`). fork release v1.10.1-soksak.2 는 항목을 먼저 등록한다. fork 는 fsnotify release 가 그 변경들을 담을 때까지 남는다.
 - Rust: 어떤 Rust library 도 kqueue case 를 통과하지 못한다. `notify` 9.0.0 과 8.2.1 의 KqueueWatcher 는 홀로 감시하는 folder 의 file 쓰기에 event 를 주지 않고(`write-to-a-file-of-a-folder-that-is-watched-alone`) 곧바로 만들고 지운 file 의 이름을 잃으며(`a-file-created-and-removed-at-once-many-times`), Rust host 의 file 하나 kqueue watcher 는 folder 를 감시하지 않는다. crate 는 자체 kqueue code 를 가진다. 이 code 는 fsnotify 처럼 잡은 folder 를 그 file 과 함께 등록하고, 등록마다 자기 token 을 싣는다.
 - 두 library 는 계약의 나머지를 system watch 위에서 맡는다. 어떤 후보도 그것을 갖지 않기 때문이다. recursive watch 의 folder recursion, 가장 가까운 존재하는 folder 를 통한 없는 경로의 감시, folder 를 통한 file 의 감시, 같은 경로와 recursion 의 같은 watch, system watch 의 reference count, 절대 경로가 아니거나 정리되지 않은 경로의 거부, 그리고 descriptor limit 올리기다. kqueue backend 는 감시하는 folder 와 file 마다 descriptor 를 잡고, `notify` 의 KqueueWatcher 는 application 의 limit 에서 `a-recursive-watch-of-a-large-tree` 를 실패한다.
 
