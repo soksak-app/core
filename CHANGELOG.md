@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-328-3: The Go Linux module takes the main-thread functions that the Wails adapter installs through cgo, and Wails builds with cgo against the fork release `v3.1.0-soksak.3`.
+- F1798-1-9: gpuikit pins the gpui-pre fork release `gpui-pre-v0.3.15-soksak.2`, whose X11 windows move the keyboard focus to a focus proxy.
+- F1798-409: `packages/workbench` declares the case file `program-values.json` in `specFiles`.
 - F1798-401: gpuikit draws the border of the stage in `rule`, and at the seam the stage starts on the bottom line of the space bar.
 - F1798-402: mygo publishes the program state of an owned session as a text or null.
 - F1798-403: The mygo status bars are the elements `core.statusbar` and `core.home.status`.
