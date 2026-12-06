@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-413: Linux e2e session이 socket을 임시 folder root 아래 짧은 folder에 두고, 한도를 넘는 socket 경로를 거부한다.
 - F1798-410: Wails application이 Linux Xvfb에서 build되고 시작하며, `make test-app-start-linux`가 그것을 검사하고, display session이 run의 pnpm home을 유지한다.
 - F1798-1-11: Linux에서 gpuikit의 menu key는 menu item을 실행하는 GPUI key binding이다.
 - F1798-328-3: Go Linux module이 Wails adapter가 cgo로 설치한 main-thread 함수를 받고, Wails는 fork release `v3.1.0-soksak.3`에 대해 cgo로 build된다.
