@@ -1473,8 +1473,12 @@ fn watch_presses(window: &Window, views: &Views, watching: &Watching) -> Result<
     {
         return Ok(());
     }
-    let main = exposure::root_view_on_main(window)?;
-    isolate_webview(&main, PageFocus::Allowed)?;
+    // A window without a main page has no main web view to register in the pointer routing: its workbench draws in native UI
+    // (docs/spec/native-surfaces.md#surface-host-container).
+    if window.app_handle().framework().main_page() {
+        let main = exposure::root_view_on_main(window)?;
+        isolate_webview(&main, PageFocus::Allowed)?;
+    }
     let platform = platform::current()?;
     let named = views.0.clone();
     let data = window_data(window)?;

@@ -13,14 +13,14 @@ use super::surface_drawing::{self, MainWindow};
 use crate::main_thread::{self, MainTest};
 
 /// A window with the title bar of a framework window, which closes and ends the native test interface when the value is dropped.
-struct TitledWindow(Option<MainWindow>);
+pub struct TitledWindow(Option<MainWindow>);
 
 impl TitledWindow {
-    fn new() -> Result<TitledWindow, String> {
+    pub fn new() -> Result<TitledWindow, String> {
         surface_drawing::create_titled_window(400.0, 300.0).map(|window| TitledWindow(Some(window)))
     }
 
-    fn handle(&self) -> Handle {
+    pub fn handle(&self) -> Handle {
         self.0.as_ref().map_or(0, MainWindow::address)
     }
 }

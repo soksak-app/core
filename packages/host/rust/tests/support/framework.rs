@@ -323,6 +323,15 @@ impl FixtureFrontend {
         }
     }
 
+    /// A window whose native window is the real window native and whose workbench receives its events, as a window without a main
+    /// page receives them.
+    pub fn with_native_workbench(native: usize) -> Self {
+        Self {
+            page: true,
+            ..Self::with_native(native, Ok(1))
+        }
+    }
+
     /// A window whose native window fails with error, so a read of native window state ends before it reaches the platform.
     pub fn without_native_window(error: &str) -> Self {
         Self {
