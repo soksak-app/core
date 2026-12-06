@@ -293,7 +293,7 @@ pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
 }
 
 // The host places a web view of the framework in the GtkFixed of its window at a frame in the coordinates of the main page, on the
-// logical pixels of GTK, and a web view in no container of a framework is refused with the reason of the library.
+// logical pixels of GTK, and a web view outside a GtkFixed is refused with the reason of the library.
 pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
@@ -354,19 +354,15 @@ pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
         ));
     }
     match refused {
-        Err(reason)
-            if reason == "the web view is neither in a GtkFixed nor in a container window" =>
-        {
-            Ok(())
-        }
+        Err(reason) if reason == "the web view is not in a GtkFixed" => Ok(()),
         other => Err(format!(
-            "a web view in no container answered {other:?} for the placement"
+            "a web view outside a GtkFixed answered {other:?} for the placement"
         )),
     }
 }
 
-/// The host puts a web view of the framework in a GtkFixed on top of the web views beside it, and refuses a web view in no
-/// container of the framework.
+/// The host puts a web view of the framework in a GtkFixed on top of the web views beside it, and refuses a web view outside a
+/// GtkFixed.
 pub fn the_host_raises_a_web_view_of_the_framework() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
@@ -406,13 +402,9 @@ pub fn the_host_raises_a_web_view_of_the_framework() -> Result<(), String> {
         return Err("the raised web view is not on top of the web views beside it".into());
     }
     match refused {
-        Err(reason)
-            if reason == "the web view is neither in a GtkFixed nor in a container window" =>
-        {
-            Ok(())
-        }
+        Err(reason) if reason == "the web view is not in a GtkFixed" => Ok(()),
         other => Err(format!(
-            "a web view in no container answered {other:?} for the raise"
+            "a web view outside a GtkFixed answered {other:?} for the raise"
         )),
     }
 }
