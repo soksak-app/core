@@ -309,6 +309,16 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1955",
+    implementation: [{ file: "native/darwin/src/application_log.m", symbol: "int depth = backtrace(frames, (int)wanted);" }],
+    tests: [
+      { file: "native/darwin/tests/application_log_test.m", id: "the callers under a deep stack cost what they cost under a shallow one" },
+      { file: "native/darwin/tests/application_log_test.m", id: "the callers are image and symbol of the frames above the caller, joined by <" },
+    ],
+    expected: "A record that names its callers resolves only the frames it keeps, so its cost does not grow with the depth of the stack.",
+    levels: ["native"],
+  },
+  {
     id: "F1954",
     implementation: [{ file: "native/darwin/src/surface_layout.m", symbol: "static void storeCommitParts(const SPCommitParts *parts, uint64_t ticket, int path) {" }],
     tests: [{ file: "native/darwin/tests/surface_layout_test.m", id: "the end of a transaction stores its parts in their order on the clock of sp_mono_ns" }],

@@ -21,6 +21,31 @@ static void pulled(NSMutableArray<NSString *> *names, NSMutableArray<NSDictionar
     }
 }
 
+// The callers of a call whose stack is depth frames deeper, read once at the bottom, and the time the read took.
+NSString *callersAtDepth(unsigned depth, uint64_t *took) __attribute__((noinline));
+NSString *callersAtDepth(unsigned depth, uint64_t *took) {
+    if (depth > 0) {
+        NSString *callers = callersAtDepth(depth - 1, took);
+        __asm__ volatile("" ::: "memory");
+        return callers;
+    }
+    uint64_t start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+    NSString *callers = sp_log_callers(0, 2);
+    *took = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - start;
+    return callers;
+}
+
+// The shortest of five reads at depth, so a read that the system interrupted does not decide.
+static uint64_t shortestRead(unsigned depth, NSString **callers) {
+    uint64_t shortest = UINT64_MAX;
+    for (int i = 0; i < 5; i++) {
+        uint64_t took = 0;
+        *callers = callersAtDepth(depth, &took);
+        if (took < shortest) shortest = took;
+    }
+    return shortest;
+}
+
 static BOOL check(const char *name, BOOL passed, NSString *detail) {
     fprintf(passed ? stdout : stderr, "%s: %s (%s)\n", passed ? "PASS" : "FAIL", name, detail.UTF8String ?: "nothing");
     return passed;
@@ -62,6 +87,20 @@ int main(void) { @autoreleasepool {
     uint64_t low = (uint64_t)wall.tv_sec * 1000000u, high = (uint64_t)after.tv_sec * 1000000u + 999999u;
     ok = check("the event carries the wall clock of the call", used > 0 && ts >= low && ts <= high + 1000000u,
         [NSString stringWithFormat:@"%llu", ts]) && ok;
+
+    // The callers are read from the frames that the record keeps: a read under a deep stack resolves only those frames, so it
+    // costs about what a read under a shallow stack costs, and a record that names its callers on the main thread does not hold
+    // that thread for the depth of its stack (F1954, F1955).
+    NSString *shallowCallers = nil, *deepCallers = nil;
+    uint64_t shallow = shortestRead(4, &shallowCallers);
+    uint64_t deep = shortestRead(3000, &deepCallers);
+    ok = check("the callers under a deep stack cost what they cost under a shallow one", deep <= shallow * 4 + 100000,
+        [NSString stringWithFormat:@"shortest read under 4 frames %llu ns, under 3000 frames %llu ns", (unsigned long long)shallow,
+            (unsigned long long)deep]) && ok;
+    NSString *expected = @"application_log_test callersAtDepth < application_log_test callersAtDepth";
+    ok = check("the callers are image and symbol of the frames above the caller, joined by <",
+        [shallowCallers isEqualToString:expected] && [deepCallers isEqualToString:expected],
+        [NSString stringWithFormat:@"under 4 frames '%@', under 3000 frames '%@'", shallowCallers, deepCallers]) && ok;
 
     // A text that cannot fit the ring is refused and counted, and the call returns.
     (void)sp_event_take_loss(SP_EVENT_CHANNEL_OTHER);
