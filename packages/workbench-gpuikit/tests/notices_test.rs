@@ -6,6 +6,8 @@
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     rc::Rc,
@@ -472,6 +474,7 @@ fn open(app: &mut TestAppContext, stored: Result<Value, String>, model: Model) -
         let writes = writes.clone();
         move |window, cx| {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
+                _ if roles::is_read(name, &argument) => Ok(roles::status()),
                 "appearance" => Ok(json!({"mode": "dark"})),
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "workspace" if argument["kind"] == "notices" => stored.clone(),
