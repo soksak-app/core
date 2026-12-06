@@ -489,6 +489,38 @@ fn an_apply_moves_each_existing_tab_into_its_card_and_closes_only_what_close_nam
     assert_eq!(layout(&shell, cx)["state"]["root"]["card"], "a");
 }
 
+/// An apply with `close: true` that would close a tab with changes that are not saved fails and changes nothing; without `close` it
+/// keeps that tab and applies ([acting on a layout](../../../docs/spec/cli.md#planning-an-arrangement)).
+// contract: layout.apply.moves-existing-tabs
+#[test]
+fn an_apply_that_would_close_a_modified_tab_fails_and_changes_nothing() {
+    let mut app = TestAppContext::single();
+    let mut model = model(
+        row(vec![
+            card("a", vec![tab("tab-aaaaa1", PLAIN, Value::Null)]),
+            card("b", vec![tab("tab-aaaaa3", PLAIN, Value::Null)]),
+        ]),
+        "a",
+    );
+    model.set_modified("tab-aaaaa3", true);
+    let (shell, cx) = open(&mut app, model);
+    let before = layout(&shell, cx);
+    let tree = json!({"tabs": [{"tab": "tab-aaaaa1"}]});
+    assert_eq!(
+        run(
+            &shell,
+            cx,
+            "core.layout.apply",
+            json!({"tree": tree, "close": true})
+        ),
+        Err("tab tab-aaaaa3 has changes that are not saved".to_string())
+    );
+    assert_eq!(layout(&shell, cx), before);
+    let kept = run(&shell, cx, "core.layout.apply", json!({"tree": tree}))
+        .expect("the apply that keeps the modified tab");
+    assert_eq!(kept["kept"], json!(["tab-aaaaa3"]));
+}
+
 // contract: layout.plan.refusals
 #[test]
 fn a_plan_that_cannot_resolve_its_tree_states_the_reason_and_changes_nothing() {

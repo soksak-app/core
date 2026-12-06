@@ -373,6 +373,15 @@ impl Model {
                     return Err(reason);
                 }
                 let resolved = plan.resolved.ok_or("a feasible plan resolves its tree")?;
+                // An apply answers at once and cannot wait for the question of a modified tab, so a tab that it would close with
+                // changes that are not saved fails it ([planning an arrangement](../../../docs/spec/cli.md#planning-an-arrangement)).
+                if let Some(tab) = resolved
+                    .closed
+                    .iter()
+                    .find(|tab| self.modified.contains(tab.as_str()))
+                {
+                    return Err(format!("tab {tab} has changes that are not saved"));
+                }
                 self.apply(&space, resolved, plane)
             }
             _ => Err(format!("{command} is no plan command")),
