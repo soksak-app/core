@@ -10,7 +10,8 @@
 // (`make pack OUT={out}` by default; `{out}` is the release folder), the `pnpm pack` release of the start probe that this package
 // ships (fixtures/start-probe) and of each fixture plugin under e2e/fixtures (a folder that holds plugin.json), and the entry of each
 // sidecar that these plugins name, copied from the public registry index; `sok registry build` of the first bundle writes its
-// index.json. The `sok` of each bundle sets that index and installs every plugin of the folder into the configuration of its
+// index.json, reading the installs of the releases from the local releases API of the kit (SOK_GITHUB_API), since no GitHub release
+// holds them. The `sok` of each bundle sets that index and installs every plugin of the folder into the configuration of its
 // application. With `--index`, a file URL or a path of a built registry index such as the one that `make build` of the registry
 // writes, the run builds no registry folder and installs no plugin: the `sok` of each bundle sets that index, and the first run of
 // each application installs the starter pack that its environment.json names from it; `--index` takes no `--pack`.
@@ -31,6 +32,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { startGithubStub } from "@soksak/kit/github-stub";
 import { APP_NAMES, requiredApps } from "./app.mjs";
 import { untilFolderState } from "./folder-wait.mjs";
 import { groupRuns, signalGroup } from "./process-group.mjs";
@@ -339,7 +341,7 @@ export async function cachedBundle(cache, version, host, { platform = runPlatfor
 /**
  * Builds the registry folder `folder` of the repository `root`: the pack command writes the release of the repository, `pnpm pack`
  * the release of each fixture plugin, the entry of each sidecar that a plugin names is copied from the public index, and
- * `sok registry build` writes index.json. Resolves with the index path and the plugin ids.
+ * `sok registry build` writes index.json with the installs that the local releases API of the kit lists for the folder. Resolves with the index path and the plugin ids.
  */
 export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pnpm = "pnpm", signal, indexUrl = PUBLIC_INDEX }) {
   const releases = join(folder, "releases");
@@ -375,8 +377,16 @@ export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pn
     writeJson(join(folder, "plugins", `${manifest.id}.json`), pluginEntry(manifest, pkg, release, sidecarNames));
   }
   writeJson(join(folder, "revoked.json"), { plugins: [], sidecars: [] });
-  const built = await step("registry build", async () => JSON.parse(await run(sok, ["registry", "build", folder],
-    { cwd: root, signal, timeout: LIMITS.registry, capture: true })));
+  // No GitHub release holds the releases that the run packs, so the build reads their installs from the local releases API of
+  // the kit, which lists the files of `releases` (docs/spec/registry.md#build): the counts are test data and no network is read.
+  const releasesApi = await startGithubStub(folder);
+  let built;
+  try {
+    built = await step("registry build", async () => JSON.parse(await run(sok, ["registry", "build", folder],
+      { cwd: root, signal, timeout: LIMITS.registry, capture: true, env: { SOK_GITHUB_API: releasesApi.address } })));
+  } finally {
+    await releasesApi.close();
+  }
   return { index: built.index, ids: plugins.map(({ manifest }) => manifest.id) };
 }
 

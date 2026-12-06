@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1931: `sok-test-app`의 check registry는 자기가 pack한 release의 설치 수를 `SOK_GITHUB_API`로 `@soksak/kit/github-stub`의 로컬 releases API에서 읽는다. 그래서 어느 GitHub release도 그 release를 담지 않아도 plugin repository가 창 검사를 실행한다. 이전에는 0.0.61부터 `--index` 없는 모든 실행이 `registry build`에서 `installs: no release of ... holds ...`로 멈췄다. `@soksak/window-check`는 kit release를 담고, `@soksak/log-contract`는 `ajv` 8.20.0을 고정한다.
 - F1910: 모든 창 검사는 끝 관문을 지난다. 검사가 `expectRecords`나 `expectError(pattern, reason)`로 선언하지 않은 수준 `error`나 `warn`의 기록, `expectNotices`로 선언하지 않은 창의 알림, 아무것과도 맞지 않은 선언은 검사를 실패시키고, 끝에 각 창의 capture가 색인 `captures.jsonl`과 함께 실행 폴더의 `captures/`에 남는다.
 - F1911: Go host와 Rust host는 실패 없는 view 종료(surface나 창의 닫힘, 다시 불러오기, commit된 document)에서 `host.view.killed`를 `info`로 쓰고, view process나 queue의 종료에서만 `warn`으로 쓴다.
 - F1912: mygo workbench의 알림은 나타나거나 합쳐질 때 로그 한 줄을 쓴다. 오류는 `error`, 다른 종류는 `info`다.

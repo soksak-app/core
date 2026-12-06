@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1931: The check registry of `sok-test-app` reads the installs of the releases that it packs from the local releases API of `@soksak/kit/github-stub` through `SOK_GITHUB_API`, so a plugin repository runs its window checks although no GitHub release holds those releases; before, every run without `--index` stopped at `registry build` with `installs: no release of ... holds ...` since 0.0.61. `@soksak/window-check` holds the kit release, and `@soksak/log-contract` pins `ajv` 8.20.0.
 - F1910: Every window check passes an end gate: a record of level `error` or `warn` that the check did not declare with `expectRecords` or `expectError(pattern, reason)`, a notice of any window that it did not declare with `expectNotices`, and a declaration that nothing matched fail the check, and a capture of each window at its end goes to `captures/` of the run folder with the index `captures.jsonl`.
 - F1911: `host.view.killed` is written at `info` for an end of a view without a failure (a close of its surface or window, a reload, a committed document) and at `warn` only for the end of the view process or of its queue, in the Go and the Rust hosts.
 - F1912: A notice of the mygo workbench writes one log line when it appears or merges: an error at `error`, another kind at `info`.

@@ -310,6 +310,19 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1931",
+    implementation: [
+      { file: "packages/window-check/test-app.mjs", symbol: "const releasesApi = await startGithubStub(folder);" },
+      { file: "packages/window-check/package.json", symbol: "\"@soksak/kit\": \"https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz\"" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/test-app.test.mjs", id: "the check registry build reads the installs of its releases from a local releases API, so plugins without a GitHub release build" },
+      { file: "scripts/test/pack-release-packages.test.mjs", id: "a pnpm project with the default settings installs the window check release and imports its modules" },
+    ],
+    expected: "The check registry build of sok-test-app reads the installs of the releases that it packs from the local releases API of @soksak/kit/github-stub through SOK_GITHUB_API, so plugins that no GitHub release holds build, an inherited SOK_GITHUB_API is not read, and the window check release holds the kit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1922",
     implementation: [
       { file: "packages/sok/go/src/diagnostics.go", symbol: "func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout io.Writer) (err error) {" },

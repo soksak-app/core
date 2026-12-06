@@ -197,7 +197,7 @@ test("on a platform that declares no application artifact the run fails by the o
 /** A plugin repository with one fixture plugin under e2e/fixtures; `manifest` changes the plugin.json of the repository. */
 function repository(t, manifest = {}) {
   const root = folder(t);
-  const pkg = (name) => ({ name, version: "1.0.0", description: "d", license: "MIT", repository: "git+https://example.invalid/r.git", engines: { soksak: "*" } });
+  const pkg = (name) => ({ name, version: "1.0.0", description: "d", license: "MIT", repository: "git+https://github.com/soksak-app/plugin-checked.git", engines: { soksak: "*" } });
   writeJson(join(root, "plugin.json"), { id: "checked", name: "Checked", dependencies: { "@scope/sidecar-a": "^1.0.0" }, ...manifest });
   writeJson(join(root, "package.json"), pkg("@scope/checked"));
   writeJson(join(root, "e2e", "fixtures", "probe", "fixture", "plugin.json"), { id: "fixture", name: "Fixture" });
@@ -228,13 +228,36 @@ test("the check registry holds the release of the repository, the start probe, t
   assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE] });
   const entry = JSON.parse(readFileSync(join(registry, "plugins", "checked.json"), "utf8"));
   const release = join(registry, "releases", packFileName("@scope/checked", "1.0.0"));
-  assert.equal(entry.repository, "https://example.invalid/r");
+  assert.equal(entry.repository, "https://github.com/soksak-app/plugin-checked");
   assert.deepEqual(entry.versions[0].release.url, pathToFileURL(release).href);
   assert.deepEqual(entry.versions[0].sidecars, { "@scope/sidecar-a": "^1.0.0" });
   assert.ok(existsSync(join(registry, "plugins", `${START_PROBE}.json`)));
   assert.deepEqual(JSON.parse(readFileSync(join(registry, "sidecars", "scope-sidecar-a.json"), "utf8")), index.sidecars[0]);
   assert.equal(existsSync(join(registry, "sidecars", "scope-other.json")), false);
   assert.deepEqual(JSON.parse(readFileSync(join(registry, "revoked.json"), "utf8")), { plugins: [], sidecars: [] });
+});
+
+test("the check registry build reads the installs of its releases from a local releases API, so plugins without a GitHub release build", async (t) => {
+  // The plugins of a check registry are packed for the run and no GitHub release holds them. An inherited SOK_GITHUB_API, here the
+  // port of a server that ended, is not read either: the build reads the local releases API of the run, and the test reads no network.
+  const ended = createServer();
+  await new Promise((resolve) => ended.listen(0, "127.0.0.1", resolve));
+  const { port } = ended.address();
+  await new Promise((resolve) => ended.close(resolve));
+  const before = process.env.SOK_GITHUB_API;
+  const inherit = (value) => {
+    if (value === undefined) delete process.env.SOK_GITHUB_API;
+    else process.env.SOK_GITHUB_API = value;
+  };
+  t.after(() => inherit(before));
+  for (const inherited of [undefined, `http://127.0.0.1:${port}`]) {
+    inherit(inherited);
+    const root = repository(t, { dependencies: {} });
+    const registry = join(folder(t), "registry");
+    const { pack, pnpm, sok } = tools(folder(t));
+    const built = await buildRegistry({ root, folder: registry, sok, pack, pnpm });
+    assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE] });
+  }
 });
 
 test("a check registry fails at the step that fails, and a plugin id of the repository that the start probe has is refused", async (t) => {
