@@ -32,9 +32,10 @@ use crate::{
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 17] = [
+pub const CARD_COMMANDS: [&str; 18] = [
     "core.card.focus",
     "core.card.menu",
+    "core.card.empty-add",
     "core.card.tools",
     "core.card.tab-list",
     "core.space.apps",
@@ -211,6 +212,7 @@ impl Model {
         match command {
             "core.card.focus" => self.focus_card(Some((&tree, &card))),
             "core.card.menu" => self.card_menu(&tree, &card, &text("menu")?, binder),
+            "core.card.empty-add" => self.empty_card_menu(&tree, &card, binder),
             "core.card.tools" => self.card_tools(&tree, &card, binder),
             "core.card.tab-list" => self.tab_list(&tree, &card, binder),
             "core.space.apps" => self.space_apps(&tree, &card, binder),
@@ -343,6 +345,34 @@ impl Model {
         }
         if !self.toggled(name, id) {
             self.plugin_menu(id, key, name, at);
+        }
+        Ok(Value::Null)
+    }
+
+    /// empty_card_menu runs `core.card.empty-add {card}`: it opens the add menu of the empty card id under the button of its body and
+    /// closes it when it is open there ([empty card](../../../docs/spec/example-model.md#empty-card)). The menu is the one of the add
+    /// tool of the head, and the card takes the focus, as a press on the card gives it. A group card is no card, a card that holds a
+    /// tab is refused with `card <id> is not empty`, and a fullscreen layout with the refusal of `core.card.menu`.
+    fn empty_card_menu(
+        &mut self,
+        tree: &GroupTree,
+        id: &str,
+        binder: &Binder,
+    ) -> Result<Value, String> {
+        const NAME: &str = "core.card.empty-add";
+        if tree.is_group(id) {
+            return Err(format!("no card {id}"));
+        }
+        if !card_data::tabs_of(&card_data_of(tree, id)).is_empty() {
+            return Err(format!("card {id} is not empty"));
+        }
+        self.changeable(tree, id)?;
+        let at = self
+            .anchor(binder, tree, NAME, id)
+            .ok_or_else(|| format!("card {id} has no empty state"))?;
+        if !self.toggled(NAME, id) {
+            self.focus_card(Some((tree, id)))?;
+            self.plugin_menu(id, "add", NAME, at);
         }
         Ok(Value::Null)
     }

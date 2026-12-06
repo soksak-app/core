@@ -14,10 +14,11 @@ use crate::{
         group_focus_color, stage, status_note,
     },
     components_chrome::BarAdd,
+    components_controls::Button,
     components_plane::{plane_element, rule},
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
-    components_work::{ProjectTabs, WorkParts, work_area, work_column},
+    components_work::{ProjectTabs, WorkParts, empty_state, work_area, work_column},
     declarations::declarations,
     layout::{
         card_data,
@@ -701,6 +702,30 @@ pub fn head_tool_states(tree: &GroupTree, id: &str, fullscreen: Option<&str>) ->
     }
 }
 
+/// EmptyCardState is the empty state of the body of an empty card: its line, the label of its button, whether the button is enabled
+/// and the tooltip of the button ([empty card](../../../docs/spec/example-model.md#empty-card)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct EmptyCardState {
+    pub line: String,
+    pub action: String,
+    pub enabled: bool,
+    pub title: Option<String>,
+}
+
+/// empty_card_body returns what the body of a card of tabs tabs shows, fullscreen or not: None for a card that holds a tab, and
+/// otherwise its empty state (`docs/spec/cases/empty-card.json`). The button runs the add menu of the head tool, so it takes the name
+/// `add` of `cardTools` and, in a fullscreen card, the disabled state and the reason `layout-held` of the tool as its tooltip; an
+/// enabled button has no tooltip, because its label names the action.
+pub fn empty_card_body(tabs: usize, fullscreen: bool) -> Option<EmptyCardState> {
+    let d = declarations();
+    (tabs == 0).then(|| EmptyCardState {
+        line: d.card_tool("empty").to_string(),
+        action: d.card_tool("add").to_string(),
+        enabled: !fullscreen,
+        title: fullscreen.then(|| d.card_tool("layout-held").to_string()),
+    })
+}
+
 /// head_tools returns the tools of the head of the card or the group card id of tree, while the card fullscreen is fullscreen, with
 /// the presses that run their commands.
 fn head_tools(draw: &Draw, tree: &GroupTree, id: &str, fullscreen: Option<&str>) -> Vec<HeadTool> {
@@ -800,7 +825,8 @@ fn group(
 /// card draws the content card id with its data at rect in the stage: the frame with the edge line and the radius of the theme, no
 /// line and no radius at the seam, in the focus color of the ring for the focused card of the shown space while `focusInd` is
 /// `border`, also at the seam ([focus](../../../docs/spec/groups.md#focus)), the head with the tabs of the card and its tools, with the space apps button in place of ≡ while
-/// the card is fullscreen, the body and the status line of its active tab.
+/// the card is fullscreen, the body, which shows the empty state of a card without tabs, its line and the add button that runs
+/// `core.card.empty-add` ([empty card](../../../docs/spec/example-model.md#empty-card)), and the status line of its active tab.
 fn card(
     draw: &Draw,
     id: &str,
@@ -874,6 +900,17 @@ fn card(
         // default: a card without a shown tab of a loaded plugin draws no toggle.
         .unwrap_or_default();
     let status = status_text(data);
+    // A place of a window sidebar is no content card, so it shows no empty state.
+    let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
+        .filter(|_| !is_place(id))
+        .map(|state| {
+            let button = Button::new(draw.binder, "core.card.empty-add", state.action, draw.look)
+                .key(id.to_string())
+                .disabled(!state.enabled)
+                .title(state.title)
+                .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
+            empty_state(&draw.look, state.line, button).into_any_element()
+        });
     card_place(
         draw.binder,
         (id.to_string(), rect),
@@ -903,7 +940,7 @@ fn card(
                     .tools(tools)
                     .fullscreen(fullscreen)
                     .into_any_element(),
-                    card_body().into_any_element(),
+                    card_body(empty).into_any_element(),
                     card_status_row(
                         draw.binder,
                         &draw.look,

@@ -66,7 +66,7 @@
 - `core.card.empty-add`는 탭을 가진 card를 `card <id> is not empty`로, group card나 plane에 없는 card를 `no card <id>`로, 전체 화면 layout을 `core.card.menu`의 거부로 거부한다.
 - 빈 카드에서 키보드는 워크벤치에 머문다([키보드 포커스](exposure.ko.md#키보드는-focus-ring을-따른다)). `Tab` 키는 button에 서고, `Return`이나 `Space`가 그것을 누른다.
 
-`docs/spec/cases/empty-card.json`이 card의 body가 보이는 것을 밝히고, `packages/workbench/card-tools.js`와 `packages/workbench-mygo/src/cards.go`가 그 case를 실행한다.
+`docs/spec/cases/empty-card.json`이 card의 body가 보이는 것을 밝히고, `packages/workbench/card-tools.js`, `packages/workbench-mygo/src/cards.go`, `packages/workbench-gpuikit/src/cards.rs`가 그 case를 실행한다.
 
 ## 카드 전체 화면
 

@@ -31,7 +31,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Value},
-    components::{Icon, Look, StackFont, mix, mono_font, pop_shadow, transparent},
+    components::{Icon, Look, StackFont, Tipped, mix, mono_font, pop_shadow, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -115,7 +115,8 @@ pub fn button_look(look: &Look, variant: Variant, small: bool) -> ButtonLook {
 
 /// Button is the Button of the component set: a label in the variant and the size of the button, an optional declared icon before
 /// the label, and the square icon form that draws only the icon and keeps the label as its name. Its press runs its handler; a
-/// disabled button takes no press and dims at the chrome opacity set-disabled-opacity.
+/// disabled button takes no press and dims at the chrome opacity set-disabled-opacity. A title shows as its Tooltip, also while the
+/// button is disabled, as the page shows the `title` of a button.
 #[derive(IntoElement)]
 pub struct Button {
     binder: Rc<Binder>,
@@ -128,6 +129,7 @@ pub struct Button {
     icon: Option<SharedString>,
     icon_only: bool,
     disabled: bool,
+    title: Option<SharedString>,
     press: Option<Press>,
 }
 
@@ -150,6 +152,7 @@ impl Button {
             icon: None,
             icon_only: false,
             disabled: false,
+            title: None,
             press: None,
         }
     }
@@ -185,6 +188,12 @@ impl Button {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    /// title shows the text title as the Tooltip of the button, or none for None.
+    pub fn title(mut self, title: Option<impl Into<SharedString>>) -> Self {
+        self.title = title.map(Into::into);
         self
     }
 
@@ -234,6 +243,7 @@ impl RenderOnce for Button {
                 button.child(Icon::new(icon, icon_size, look.ink))
             })
             .when(!self.icon_only, |button| button.child(self.label.clone()))
+            .when_some(self.title, |button, title| button.tipped(title, self.look))
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             });

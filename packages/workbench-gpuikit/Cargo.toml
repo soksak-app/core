@@ -93,6 +93,11 @@ path = "tests/group_look_test.rs"
 harness = false
 
 [[test]]
+name = "empty_card_cases_test"
+path = "tests/empty_card_cases_test.rs"
+harness = false
+
+[[test]]
 name = "look_settings_cases_test"
 path = "tests/look_settings_cases_test.rs"
 harness = false

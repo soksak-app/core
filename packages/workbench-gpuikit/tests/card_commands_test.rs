@@ -905,6 +905,237 @@ fn the_focused_card_draws_the_focus_ring() {
     );
 }
 
+/// The line of the empty state of an empty card, `empty` of `cardTools`.
+const EMPTY_LINE: &str = "열린 탭이 없습니다.";
+
+/// empty returns the stored card node id without tabs, an empty card.
+fn empty(id: &str) -> Value {
+    json!({"card": id, "data": {"tabs": [], "activeId": null}})
+}
+
+/// beside_empty is the layout of the empty card e beside the card b, with the tab b1, at the shares left and right, b focused.
+fn beside_empty(left: f64, right: f64) -> Value {
+    json!({
+        "state": {"root": {"cut": "x", "kids": [
+            {"share": left, "node": empty("e")},
+            {"share": right, "node": card("b", &["b1"])},
+        ]}},
+        "leader": "e", "lastCard": 1, "focusedId": "b",
+    })
+}
+
+/// bounds_of returns the bounds of the elements of name in the last frame that the frame lays out.
+fn bounds_of(binder: &Binder, name: &str) -> Vec<Bounds<Pixels>> {
+    binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == name)
+        .filter_map(|element| element.bounds)
+        .collect()
+}
+
+/// lies_in returns whether inner lies inside outer.
+fn lies_in(inner: Bounds<Pixels>, outer: Bounds<Pixels>) -> bool {
+    inner.origin.x >= outer.origin.x
+        && inner.origin.y >= outer.origin.y
+        && inner.origin.x + inner.size.width <= outer.origin.x + outer.size.width
+        && inner.origin.y + inner.size.height <= outer.origin.y + outer.size.height
+}
+
+/// line_drawn returns whether the last frame draws a visible part of the line of the empty state inside within.
+fn line_drawn(cx: &mut VisualTestContext, within: Bounds<Pixels>) -> bool {
+    cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .filter(|text| text.visible() && !text.text().trim().is_empty())
+            .filter(|text| EMPTY_LINE.contains(text.text().trim()))
+            .any(|text| lies_in(text.bounds(), within))
+    })
+}
+
+/// The body of an empty card shows the line and the add button, `core.card.empty-add`; the button opens the add menu of the card
+/// under it, and a pick adds the tab, which takes the place of the empty state. The command refuses a card that holds a tab and a
+/// group card ([empty card](../../../docs/spec/example-model.md#empty-card)).
+#[test]
+fn an_empty_card_shows_its_empty_state_whose_button_opens_the_add_menu() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(beside_empty(0.5, 0.5)), 1200.);
+    let card = bounds_of(&binder, "core.card")[0];
+    let buttons = bounds_of(&binder, "core.card.empty-add");
+    assert_eq!(buttons.len(), 1, "the empty card e draws one button");
+    let button = buttons[0];
+    assert!(
+        lies_in(button, card),
+        "the button {button:?} stands inside the card {card:?}"
+    );
+    assert!(line_drawn(cx, card), "the empty card draws its line");
+    let mut before = layout(&shell, cx);
+    perform(&shell, cx, "core.card.empty-add", json!({"card": "e"}));
+    before["focusedId"] = json!("e");
+    let picker = status(&shell, cx, "core.picker");
+    assert_eq!(picker["open"], true, "the add menu is open: {picker}");
+    assert_eq!(picker["title"], "새 탭에 무엇을 띄울까");
+    assert_eq!(keys(&picker), ["notes", "acme"]);
+    let item = bounds_of(&binder, "core.picker.item")[0];
+    assert!(
+        item.origin.y >= button.origin.y + button.size.height,
+        "the menu {item:?} stands under the button {button:?}"
+    );
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "the button focuses its card, and the menu changes no other layout"
+    );
+    perform(&shell, cx, "core.card.empty-add", json!({"card": "e"}));
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "the same command closes the menu"
+    );
+    perform(&shell, cx, "core.card.empty-add", json!({"card": "e"}));
+    pick(&shell, cx, "notes");
+    let stored = layout(&shell, cx);
+    let tabs =
+        &stored_card(&stored["state"]["root"], "e").expect("the stored card e")["data"]["tabs"];
+    assert_eq!(tabs[0]["plugin"], "notes", "the pick added the tab {tabs}");
+    assert_eq!(
+        bounds_of(&binder, "core.card.empty-add"),
+        [],
+        "the card with a tab shows no empty state"
+    );
+    assert!(!line_drawn(cx, card), "the card with a tab draws no line");
+    assert_eq!(
+        answer(&shell, cx, "core.card.empty-add", json!({"card": "e"})),
+        Err("card e is not empty".to_string())
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.card.empty-add", json!({"card": "z"})),
+        Err("no card z".to_string())
+    );
+}
+
+/// A group card is no card for `core.card.empty-add` ([empty card](../../../docs/spec/example-model.md#empty-card)).
+#[test]
+fn the_button_command_refuses_a_group_card() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(nested()), 1400.);
+    assert_eq!(
+        answer(&shell, cx, "core.card.empty-add", json!({"card": "card-4"})),
+        Err("no card card-4".to_string())
+    );
+}
+
+/// The Tab key stops at the button of an empty card, and Return or Space presses it
+/// ([empty card](../../../docs/spec/example-model.md#empty-card)).
+#[test]
+fn the_tab_key_stops_at_the_button_of_an_empty_card() {
+    for key in ["enter", "space"] {
+        let mut app = TestAppContext::single();
+        let (binder, shell, cx) = open(&mut app, model(beside_empty(0.5, 0.5)), 1200.);
+        let button = bounds_of(&binder, "core.card.empty-add")[0];
+        (0..60)
+            .find_map(|_| {
+                cx.update(|window, cx| window.focus_next(cx));
+                redraw(cx);
+                focused_button(cx).filter(|(label, bounds)| label == "탭 추가" && *bounds == button)
+            })
+            .expect("the Tab order stops at the button of the empty card");
+        // A button runs its press when the key goes up after it went down, so the key goes down and up as a person presses it.
+        let keystroke = cx.update(|_, cx| {
+            gpui_kit::Keystroke::parse_with_os(key, cx.platform_info().os).expect("the key")
+        });
+        cx.simulate_event(gpui_kit::KeyDownEvent {
+            keystroke: keystroke.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        cx.simulate_event(gpui_kit::KeyUpEvent { keystroke });
+        redraw(cx);
+        let picker = status(&shell, cx, "core.picker");
+        assert_eq!(
+            (&picker["open"], &picker["title"]),
+            (&json!(true), &json!("새 탭에 무엇을 띄울까")),
+            "{key} on the button opens the add menu"
+        );
+    }
+}
+
+/// The button of a fullscreen empty card is disabled and shows the reason of the layout tools as its tooltip, as the add tool of
+/// its head does; the command refuses the fullscreen layout ([empty card](../../../docs/spec/example-model.md#empty-card)).
+#[test]
+fn the_button_of_a_fullscreen_empty_card_is_disabled_with_the_reason_of_the_layout_tools() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(beside_empty(0.5, 0.5)), 1200.);
+    perform(&shell, cx, "core.card.fullscreen", json!({"card": "e"}));
+    let button = bounds_of(&binder, "core.card.empty-add")[0];
+    let disabled = cx.update(|window, _| {
+        test_support::snapshots(window)
+            .into_iter()
+            .find(|snapshot| snapshot.role() == Some(Role::Button) && snapshot.bounds() == button)
+            .and_then(|snapshot| snapshot.disabled())
+    });
+    assert_eq!(disabled, Some(true), "the button is disabled");
+    let at = button.center();
+    cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(500));
+    cx.run_until_parked();
+    let shown: Vec<String> = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .filter(|text| {
+                text.visible() && text.bounds().origin == at + gpui_kit::point(px(1.), px(1.))
+            })
+            .map(|text| text.text().to_string())
+            .collect()
+    });
+    assert_eq!(
+        shown,
+        [declarations().card_tool("layout-held")],
+        "the tooltip states the reason of the layout tools"
+    );
+    let refusal = answer(&shell, cx, "core.card.empty-add", json!({"card": "e"}));
+    assert_eq!(
+        refusal,
+        Err("card e: the layout does not change while card e is fullscreen; restore the arrangement first".to_string())
+    );
+}
+
+/// A card at the minimum size has a body too low for the line, the gap and the button, so the button stands alone inside the body
+/// and the line is not drawn in the card ([empty card](../../../docs/spec/example-model.md#empty-card)).
+#[test]
+fn a_small_empty_card_keeps_its_button_inside_its_body() {
+    let mut app = TestAppContext::single();
+    let layout = json!({
+        "state": {"root": {"cut": "y", "kids": [
+            {"share": 0.15, "node": empty("e")},
+            {"share": 0.85, "node": card("b", &["b1"])},
+        ]}},
+        "leader": "e", "lastCard": 1, "focusedId": "b",
+    });
+    let (binder, _, cx) = open(&mut app, model(layout), 1200.);
+    let card = bounds_of(&binder, "core.card")[0];
+    assert!(
+        card.size.height < px(110.),
+        "the card e is {card:?}, not a small card"
+    );
+    let button = bounds_of(&binder, "core.card.empty-add")[0];
+    assert!(
+        button.size.width > px(0.) && lies_in(button, card),
+        "the button {button:?} stands inside the card {card:?}"
+    );
+    assert!(
+        !line_drawn(cx, card),
+        "the body of the card {card:?} is too low for the line"
+    );
+}
+
 // contract: card.add-tab.adds-a-tab
 #[test]
 fn add_tab_adds_a_named_tab_to_the_card_or_a_card_to_the_group() {

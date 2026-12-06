@@ -1164,9 +1164,14 @@ pub fn card_place(
 }
 
 /// card_body draws the body of a content card below its header: the room that the header and the status line leave, where the view
-/// of its active tab stands.
-pub fn card_body() -> impl IntoElement {
-    div().relative().w_full().flex_grow(1.).min_h(px(0.))
+/// of its active tab or the empty state of an empty card stands, which content holds.
+pub fn card_body(content: Option<AnyElement>) -> impl IntoElement {
+    div()
+        .relative()
+        .w_full()
+        .flex_grow(1.)
+        .min_h(px(0.))
+        .children(content)
 }
 
 /// card_tabs draws the row of the tabs of a card head, `card-tabs-gap` apart, which takes the room that the head leaves and clips the

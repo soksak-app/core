@@ -66,7 +66,7 @@ A content card without tabs is an empty card: a new space starts with one, and t
 - `core.card.empty-add` refuses a card that holds a tab with `card <id> is not empty`, a group card or a card that is not in the plane with `no card <id>`, and a fullscreen layout with the refusal of `core.card.menu`.
 - The keyboard stays with the workbench on an empty card ([keyboard focus](exposure.md#the-keyboard-follows-the-focus-ring)); the `Tab` key stops at the button, and `Return` or `Space` presses it.
 
-`docs/spec/cases/empty-card.json` states what the body of a card shows, and `packages/workbench/card-tools.js` and `packages/workbench-mygo/src/cards.go` run its cases.
+`docs/spec/cases/empty-card.json` states what the body of a card shows, and `packages/workbench/card-tools.js`, `packages/workbench-mygo/src/cards.go` and `packages/workbench-gpuikit/src/cards.rs` run its cases.
 
 ## Card fullscreen
 

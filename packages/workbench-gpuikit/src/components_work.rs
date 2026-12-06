@@ -1,9 +1,9 @@
 //! The work area components of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the
 //! work area, which places the plane of the shown project beside the column of the project tabs and above their row, the place of the
-//! settings tab, and the placeholder of a tab whose plugin is not loaded.
+//! settings tab, the placeholder of a tab whose plugin is not loaded and the empty state of an empty card.
 
 use gpui_kit::{
-    AnyElement, IntoElement, ParentElement, Pixels, SharedString, Styled, div,
+    AnyElement, IntoElement, ParentElement, Pixels, SharedString, Styled, base::TestTextExt, div,
     prelude::FluentBuilder, px, relative,
 };
 
@@ -132,4 +132,51 @@ pub fn placeholder(
                 .child(line.into()),
         )
         .children(button)
+}
+
+/// empty_state draws the empty state over the body of an empty card ([empty card](../../../docs/spec/example-model.md#empty-card)):
+/// the line above the button, in the look of the placeholder: the line in the body text size, the line height `line-height` and
+/// the muted color, inside the side padding `space-3`, and the gap `placeholder-gap` and one line between them. The column stacks
+/// its children from the bottom and wraps, and the button comes first, so the line stands above the button while both fit, and a
+/// body too low for both wraps the line into a second column outside the body, which clips it, and keeps the button, as
+/// `emptyCardFrame` of the page lays it out. The line wraps inside the width of the body; the button keeps its label on one line.
+pub fn empty_state(
+    look: &Look,
+    line: impl Into<SharedString>,
+    button: impl IntoElement,
+) -> impl IntoElement {
+    let declared = declarations();
+    let line: SharedString = line.into();
+    div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .flex()
+        .flex_col_reverse()
+        .flex_wrap()
+        .justify_center()
+        .content_start()
+        .overflow_hidden()
+        .gap(declared.length("placeholder-gap") + px(look.size))
+        .child(
+            div()
+                .flex_none()
+                .w_full()
+                .flex()
+                .justify_center()
+                .child(button),
+        )
+        .child(
+            div()
+                .flex_none()
+                .w_full()
+                .px(declared.length("space-3"))
+                .text_center()
+                .text_size(px(look.size))
+                .line_height(relative(declared.number("line-height")))
+                .text_color(look.palette.muted)
+                .child(line.clone())
+                .test_text(line),
+        )
 }
