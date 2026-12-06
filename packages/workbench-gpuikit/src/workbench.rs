@@ -86,5 +86,6 @@ pub mod view_exposure;
 pub mod view_stopped;
 pub mod window_close;
 pub mod window_ready;
+pub mod window_sidebars;
 pub mod window_snapshot;
 pub mod workspace_snapshot;

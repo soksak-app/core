@@ -342,7 +342,7 @@ pub fn defaults(
 }
 
 /// side_name returns the name that the usage line of a set gives side, a side of the window.
-fn side_name(side: &str) -> Result<&'static str, String> {
+pub(crate) fn side_name(side: &str) -> Result<&'static str, String> {
     SIDE_NAMES
         .iter()
         .find(|(known, _)| *known == side)

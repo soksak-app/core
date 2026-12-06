@@ -20,6 +20,10 @@ use crate::{
     components_plane::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
+    components_sidebar::{
+        SidebarLook, card_surface, head_badge, head_fold_absent, head_number, head_spacer,
+        head_title, set_header,
+    },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, work_area, work_column},
@@ -130,8 +134,8 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
 /// plane draws the stage of the active space of project, width by height: the plane at the inset of the stage, the gap setting
 /// or the border width at the seam, each card and group card that the plane shows at its drawn rectangle in workbench order, so a
 /// group card stands below the cards inside it, and at the seam the rules where the cards break on a line, cut where they would
-/// cross a group header ([drawing](../../../docs/spec/groups.md#drawing)); a fullscreen card stands alone across the plane, and a
-/// fullscreen group card with the cards inside it, without rules
+/// cross a group header ([drawing](../../../docs/spec/groups.md#drawing)), and each window sidebar at its rectangle; a fullscreen card
+/// stands alone across the plane, and a fullscreen group card with the cards inside it, without rules and window sidebars
 /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). While `focusInd` is `corner`, the focus mark of the
 /// focused content card that shows a tab stands over every card ([focus](../../../docs/spec/groups.md#focus)). The stage draws its line
 /// in rule with the radius and half the gap, none at the seam, where it starts on the bottom line of the space bar and is that much
@@ -234,6 +238,15 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     card(draw, &id, &data, rect, (seam, whole), (tools, mark)).into_any_element(),
                 );
             }
+            // A fullscreen card hides the window sidebars with the other cards.
+            if fullscreen.is_none() {
+                for id in tree.cards().into_iter().filter(|id| is_place(id)) {
+                    if let Some(rect) = tree.rect(&id) {
+                        let rect = at(rect.x, rect.y, rect.w, rect.h);
+                        parts.push(window_sidebar(draw, &id, rect, seam).into_any_element());
+                    }
+                }
+            }
             // The grip length of the drawn stretches is the length of the grip that the divider draws.
             let grip = f64::from(f32::from(declarations().length("sp-grip-length")));
             if fullscreen.is_none() {
@@ -306,6 +319,54 @@ fn plane_divider(
             }
         },
     )
+}
+
+/// window_sidebar draws the fixed window sidebar of side at rect, a card of the plane in the frame of a content card, 0 wide at the
+/// seam: its head shows the number of the side in `sidebarOrder`, the title of the set that it shows or the side name, the layout
+/// word of the set, and the fold control, which runs `core.settings.change {key: side, value: false, scope}` with the scope of the
+/// applied value of the side and stands out of the layout, as while the pointer is not on the sidebar
+/// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)). A head that the settings do not give
+/// shows its error.
+fn window_sidebar(draw: &Draw, side: &str, rect: Bounds<Pixels>, seam: bool) -> impl IntoElement {
+    let p = draw.palette();
+    let look = SidebarLook::declared(&draw.frame);
+    let frame = Frame::content(&p, seam, false);
+    let scope = draw.model.applied(side).1;
+    let fold = head_fold_absent(
+        draw.binder,
+        draw.press(
+            "core.settings.change",
+            json!({"key": side, "value": false, "scope": scope}),
+        ),
+    );
+    let head = match draw.model.window_sidebar_head(side) {
+        Ok(head) => set_header(
+            draw.binder,
+            &look,
+            [
+                Some(head_number(head.number, &look, look.text).into_any_element()),
+                Some(head_title(head.title, &look).into_any_element()),
+                head.badge
+                    .map(|badge| head_badge(badge, &look).into_any_element()),
+                Some(head_spacer().into_any_element()),
+                Some(fold.into_any_element()),
+            ]
+            .into_iter()
+            .flatten(),
+        )
+        .into_any_element(),
+        Err(error) => status_note(&draw.look, error, p.no).into_any_element(),
+    };
+    card_surface(
+        draw.binder,
+        rect,
+        0.,
+        f32::from(frame.border),
+        f32::from(frame.radius),
+        &look,
+        [head],
+    )
+    .into_any_element()
 }
 
 /// focus_mark_rect returns the rectangle of the focus mark of the content card at rect whose frame has the border width border: the

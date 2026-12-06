@@ -1160,4 +1160,37 @@ impl GroupTree {
         self.reframe();
         at
     }
+
+    /// Arranges the fixed window sidebars of the grid with
+    /// [arrange_window_sidebars](super::window_sidebars::arrange_window_sidebars) and gives the heads of the group cards
+    /// their frames again, since the sidebars change the tree. Returns whether the plane changed; a refusal leaves the
+    /// sidebars that stand.
+    pub fn arrange_window_sidebars(
+        &mut self,
+        sides: WindowSides,
+        records: &mut Map<String, Value>,
+        initial: f64,
+        least: f64,
+    ) -> Result<bool, String> {
+        let arranged = super::window_sidebars::arrange_window_sidebars(
+            &mut self.grid,
+            sides.order,
+            sides.chosen,
+            sides.shown,
+            records,
+            initial,
+            least,
+        );
+        self.reframe();
+        arranged
+    }
+}
+
+/// The sides of the window sidebars of an arrangement: `order` the order in which they take the room of the plane,
+/// `chosen` the sides that have a choice, and `shown` the sides whose switch is on.
+#[derive(Clone, Copy)]
+pub struct WindowSides<'a> {
+    pub order: &'a [String],
+    pub chosen: &'a [String],
+    pub shown: &'a [String],
 }

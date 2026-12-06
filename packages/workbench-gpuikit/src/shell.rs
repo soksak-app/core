@@ -426,6 +426,9 @@ pub struct Model {
     /// diagnostics is what the window told the host of the diagnostic settings
     /// ([logging policy](../../../docs/spec/logging.md#policy)).
     pub diagnostics: crate::diagnostics::Diagnostics,
+    /// window_sidebars holds the last arrangement of the window sidebars that the layout refused
+    /// ([fixed placement and persistence](../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
+    pub window_sidebars: crate::window_sidebars::WindowSidebars,
     /// toast_list is whether the line form of the toasts shows the list of its other toasts
     /// ([toasts](../../../docs/spec/notifications.md#toasts)).
     pub toast_list: bool,
@@ -604,6 +607,7 @@ impl Model {
             renaming: None,
             dragging: None,
             diagnostics: crate::diagnostics::Diagnostics::default(),
+            window_sidebars: crate::window_sidebars::WindowSidebars::default(),
             toast_list: false,
             random: Random(system_random),
             events: Vec::new(),
@@ -2964,7 +2968,8 @@ impl Shell {
         })
     }
 
-    /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew, closes the selection
+    /// publish runs after each frame that the window drew: it keeps the size of the plane that the frame drew, arranges the window
+    /// sidebars of the shown space on it ([Model::arrange_window_sidebars]), closes the selection
     /// layer whose anchor the frame did not draw, ends the activities of the tabs that left the window and publishes the activities of
     /// the spaces of each project of the window that changed (publish_activities), gives the receiver of each watched status the value
     /// that changed, and shows each read of a watched status that failed. Every change of the model draws a frame, so the activities
@@ -2980,6 +2985,18 @@ impl Shell {
         if let Some(bounds) = cards::drawn_plane(&self.binder) {
             self.plane = Some(bounds.size);
         }
+        // The window sidebars take their room from the plane, whose size only a frame knows, so the window arranges them after each
+        // frame; an arrangement that changes the plane draws the next frame and stores the layout.
+        let before = self.model.layout_write();
+        match self.model.arrange_window_sidebars(self.plane) {
+            Ok(false) => {}
+            Ok(true) => cx.notify(),
+            Err(error) => {
+                self.model.fail("window sidebars", error);
+                cx.notify();
+            }
+        }
+        self.write_layout(before, "window sidebars", cx);
         // A layer stands under the button that opened it, so it closes with that button, as when its card closes or hides.
         if self.model.picker.is_some()
             && self.model.picker_anchor(&self.binder, self.plane).is_none()
