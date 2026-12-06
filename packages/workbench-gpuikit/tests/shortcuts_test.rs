@@ -76,7 +76,7 @@ fn project(id: &str) -> Project {
             "activeSpaceId": "s1",
             "spaces": [{"id": "s1", "title": "space 1", "layout": {
                 "state": {"root": {"card": "a", "data": {"activeId": "a1", "tabs": [
-                    {"id": "a1", "plugin": "notes", "title": "tab a1", "role": null},
+                    {"id": "a1", "plugin": "notes", "title": "tab a1", "origin": {"directory": null}, "role": null},
                 ]}}},
                 "leader": "a",
                 "lastCard": 1,
@@ -99,7 +99,7 @@ fn open(app: &mut TestAppContext, work: bool) -> Window<'_> {
         "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
     let manifests = vec![
-        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {}}),
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.projects = vec![project("p"), project("q")];
@@ -117,6 +117,7 @@ fn open(app: &mut TestAppContext, work: bool) -> Window<'_> {
             "appearance" => Ok(json!({"mode": "dark"})),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
+            "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
             _ => Ok(Value::Null),
         }
     });

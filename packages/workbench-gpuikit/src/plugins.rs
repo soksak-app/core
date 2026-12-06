@@ -44,6 +44,16 @@ pub struct LoadedPlugin {
     pub overlays: Vec<TabOverlay>,
     /// accounts is the declaration `accounts` of the plugin, or None ([accounts](../../../docs/spec/plugins.md#accounts)).
     pub accounts: Option<crate::accounts::Declared>,
+    /// composition is `surface.composition` as plugin.json declares it, None for a plugin without one; the placement of a surface
+    /// of the plugin declares it to the host ([view surfaces](../../../docs/spec/plugins.md#view-surfaces)).
+    pub composition: Option<Value>,
+    /// programs is `programs` of plugin.json, the empty object for a plugin that declares none, which the placement of a surface of
+    /// the plugin carries ([program runs](../../../docs/spec/native-surfaces.md#program-runs)).
+    pub programs: Value,
+    /// exposes is `exposes` of plugin.json, the empty object for a plugin that declares none, whose entries the start values of a
+    /// view of the plugin carry after the entries of a surface document
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    pub exposes: Map<String, Value>,
 }
 
 impl LoadedPlugin {
@@ -171,10 +181,25 @@ impl LoadedPlugin {
                 ));
             }
         };
+        let exposes = match manifest.get("exposes") {
+            // default: exposes is an optional member of plugin.json; a plugin without it declares no entry.
+            None => Map::new(),
+            Some(Value::Object(exposes)) => exposes.clone(),
+            Some(exposes) => {
+                return Err(format!("plugin {id}: exposes is {exposes}, not an object"));
+            }
+        };
         Ok(Self {
             id: id.to_string(),
             name: name.to_string(),
             surface,
+            composition: manifest["surface"].get("composition").cloned(),
+            // default: programs is an optional member of plugin.json; a plugin without it declares no program.
+            programs: manifest
+                .get("programs")
+                .cloned()
+                .unwrap_or_else(|| Value::Object(Map::new())),
+            exposes,
             mark: mark.map(str::to_string),
             icon: icon.map(str::to_string),
             program,

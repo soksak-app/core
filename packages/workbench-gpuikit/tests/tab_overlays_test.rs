@@ -20,8 +20,8 @@ use soksak_workbench_gpuikit::{
 /// overlay gui on every terminal tab, the overlay log on terminal tabs whose program is claude, and the overlay note on edit tabs.
 fn manifests() -> Vec<Value> {
     vec![
-        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {}, "categories": ["terminal"]}),
-        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "icon": "<path d=\"M2 2h12\"/>", "surface": {}, "categories": ["edit"]}),
+        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}, "categories": ["terminal"]}),
+        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}, "categories": ["edit"]}),
         json!({"id": "guiprobe", "name": "Guiprobe", "tabOverlays": [
             {"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "gui.html"}},
             {"id": "log", "label": "Log", "on": {"category": "terminal", "apps": ["claude"]},
@@ -406,7 +406,7 @@ fn a_tab_that_no_overlay_matches_stores_no_overlays() {
     let mut model = Model::declared(
         "main",
         &environment,
-        &[json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {}, "categories": ["terminal"]})],
+        &[json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}, "categories": ["terminal"]})],
     )
     .expect("the declared model");
     let mut shown = self::model();

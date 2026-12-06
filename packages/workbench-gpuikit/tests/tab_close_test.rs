@@ -20,7 +20,7 @@ fn card(id: &str, tabs: &[&str]) -> Value {
             "activeId": tabs[0],
             "tabs": tabs
                 .iter()
-                .map(|tab| json!({"id": tab, "plugin": "notes", "title": format!("tab {tab}")}))
+                .map(|tab| json!({"id": tab, "plugin": "notes", "title": format!("tab {tab}"), "origin": {"directory": null}}))
                 .collect::<Vec<Value>>(),
         },
     })
@@ -33,7 +33,7 @@ fn model() -> Model {
         "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
     let manifests = [
-        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M2 2h12\"/>", "surface": {}}),
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.projects = vec![Project {
@@ -66,6 +66,7 @@ fn open(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTest
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Ok(Value::Null),
     });
     let (shell, cx) = app.add_window_view({

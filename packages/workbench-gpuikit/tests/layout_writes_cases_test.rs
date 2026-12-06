@@ -125,6 +125,9 @@ fn host(record: Arc<Mutex<Value>>) -> Calls {
             }
             Ok(json!(true))
         }
+        // The views of the shown tabs are placed as each frame draws them.
+        "compositionDeclare" | "presentSurfaces" => Ok(Value::Null),
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Err(format!(
             "the layout writes call no host call {name} {argument}"
         )),

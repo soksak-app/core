@@ -11,7 +11,9 @@ use std::{
 
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
-use soksak_host::{arguments::decode, debug, exposure, file_place, projects, windows, workspace};
+use soksak_host::{
+    arguments::decode, debug, exposure, file_place, projects, surfaces, windows, workspace,
+};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     declarations::declarations,
@@ -93,6 +95,12 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "debugRecord" => decode::<debug::RecordRequest>("request", argument).map(drop),
         "debugFiles" if argument.is_null() => Ok(()),
         "exposureChanged" => decode::<exposure::Changed>("request", argument).map(drop),
+        "compositionDeclare" => {
+            decode::<surfaces::CompositionDeclareRequest>("request", argument).map(drop)
+        }
+        "syncSurfaces" => decode::<surfaces::SyncRequest>("request", argument).map(drop),
+        "presentSurfaces" => decode::<surfaces::PresentRequest>("request", argument).map(drop),
+        "cancelSurfaces" => decode::<surfaces::CancelRequest>("request", argument).map(drop),
         _ => Err(format!(
             "the test host decodes no argument {argument} of {name}"
         )),
@@ -130,6 +138,10 @@ impl Default for Host {
             json!({"version": "1.0.0", "available": null}),
         );
         host.answer("pluginsState", plugins_state());
+        host.answer(
+            "syncSurfaces",
+            json!({"ticket": 4, "placements": [], "chrome": {"controls": null, "row": 38}}),
+        );
         host
     }
 }
@@ -394,6 +406,67 @@ fn opening_a_project_shows_its_tab_its_spaces_and_the_cards_of_its_active_space(
     assert_eq!(count(&binder, "core.statusbar.cards"), 1);
 }
 
+/// A frame that draws the views of a project declares the composition of each view and then sends the preparation of its lines
+/// and the presentation of the preparation that the host answered, one after the other
+/// ([native views](../../../docs/spec/hosts.md#native-views)).
+#[test]
+fn a_frame_that_draws_views_declares_them_and_prepares_and_presents_their_placement() {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, _, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    let placed: Vec<(String, Value)> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name.ends_with("Surfaces") || name == "compositionDeclare")
+        .collect();
+    let names: Vec<&str> = placed.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "compositionDeclare",
+            "compositionDeclare",
+            "syncSurfaces",
+            "presentSurfaces"
+        ],
+        "{placed:?}"
+    );
+    assert_eq!(placed[0].1["surface"], json!("a1"));
+    assert_eq!(placed[1].1["surface"], json!("b1"));
+    let ids: Vec<&Value> = placed[2].1["surfaces"]
+        .as_array()
+        .expect("the surfaces of the preparation")
+        .iter()
+        .map(|surface| &surface["id"])
+        .collect();
+    assert_eq!(ids, [&json!("a1"), &json!("b1")]);
+    assert_eq!(
+        placed[3].1,
+        json!({"ticket": 4, "placements": [], "settled": true}),
+        "the presentation of the answered preparation"
+    );
+}
+
 /// The active tab of each card of a plugin with a surface shows that surface through the native view element of the surface, whose
 /// id is the id of the tab, in the body of its card between the head and the status line
 /// ([native views](../../../docs/spec/hosts.md#native-views)).
@@ -402,26 +475,20 @@ fn the_active_tab_of_a_plugin_with_a_surface_records_its_slot_in_the_body_of_its
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
-    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>", "surface": {}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}});
     let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
     model.projects = vec![project("p", true)];
     let mut app = TestAppContext::single();
     let (binder, shell, cx) = open(&mut app, model);
     press(&binder, cx, "core.home.open", 0);
-    let placement = cx
-        .update(|_, cx| shell.read(cx).surfaces().take_placement())
-        .expect("the frame left its slots to the placement");
-    let surfaces: Vec<String> = placement
-        .slots
-        .iter()
-        .map(|slot| slot.surface.to_string())
-        .collect();
+    let lines = cx.update(|_, cx| shell.read(cx).surfaces().lines());
+    let surfaces: Vec<String> = lines.iter().map(|slot| slot.surface.to_string()).collect();
     assert_eq!(
         surfaces,
         ["a1", "b1"],
         "the slots of the active tabs in workbench order"
     );
-    for (index, slot) in placement.slots.iter().enumerate() {
+    for (index, slot) in lines.iter().enumerate() {
         let element = |name: &str| {
             binder
                 .tree()

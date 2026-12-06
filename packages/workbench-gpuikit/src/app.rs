@@ -9,10 +9,40 @@ use std::rc::Rc;
 use gpui_kit::{AnyView, App as GpuiApp, AppContext as _, Entity, Window as GpuiWindow};
 use serde_json::Value;
 use soksak_host::framework::Window;
+use soksak_host::platform;
+use soksak_host::surface_elements::{element_of, open_layout};
 
 use crate::binder::Binder;
 use crate::host_calls::window_calls;
 use crate::shell::{Model, Shell};
+use crate::surfaces::{FrameLayout, Slot};
+
+/// WindowLayout is the host side of the frames of a window ([native views](../../../docs/spec/hosts.md#native-views)): a frame opens
+/// the layout transaction of the window through the host library and sets the frame of the surface host of a surface through the
+/// platform, in the content coordinates of the window, as the preparation of the host sets it.
+struct WindowLayout(Window);
+
+impl FrameLayout for WindowLayout {
+    fn open(&self) -> Result<u64, String> {
+        open_layout(&self.0)
+    }
+
+    fn place(&self, slot: &Slot) -> Result<(), String> {
+        // A surface that the next placement creates has no element yet, and that placement places it.
+        let Some(element) = element_of(&self.0, &slot.surface) else {
+            return Ok(());
+        };
+        let frame = slot.applied();
+        let number = |value: gpui_kit::Pixels| f64::from(f32::from(value));
+        platform::current()?.place_surface(
+            element.surface,
+            number(frame.origin.x),
+            number(frame.origin.y),
+            number(frame.size.width),
+            number(frame.size.height),
+        )
+    }
+}
 
 /// The manifests of the installed plugins that the workbench of a window loads, which the application reads for the window.
 pub type Installed = Box<dyn Fn(&Window) -> Result<Vec<Value>, String>>;
@@ -84,6 +114,10 @@ impl App {
         let calls = window_calls(window.clone());
         let binder = Rc::new(Binder::default());
         let shell = cx.new(|cx| Shell::new(binder, model, calls, gpui_window, cx));
+        shell
+            .read(cx)
+            .surfaces()
+            .connect(Rc::new(WindowLayout(window.clone())));
         shell.update(cx, |shell, cx| shell.read_workspace(cx));
         self.shells
             .borrow_mut()

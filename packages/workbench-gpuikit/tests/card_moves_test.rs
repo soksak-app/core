@@ -35,7 +35,7 @@ fn model(root: Value) -> Model {
         "root": {"card": "main", "tabs": [{"plugin": "plain", "title": "Plain"}]},
     }}});
     let manifests = [
-        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {}}),
+        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.projects = vec![Project {

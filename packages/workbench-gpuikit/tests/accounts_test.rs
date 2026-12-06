@@ -33,7 +33,7 @@ type Shared = Arc<Mutex<Host>>;
 fn manifest() -> Value {
     let program = |name: &str| json!({"program": format!("plugin:bin/{name}"), "args": [{"pattern": "[a-z-]+"}, {"pattern": ".+"}]});
     json!({
-        "id": "agent", "name": "Agent", "mark": "A", "icon": r#"<path d="M1 1h14"/>"#, "surface": {},
+        "id": "agent", "name": "Agent", "mark": "A", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}},
         "accounts": {
             "kinds": [{"value": "claude", "label": "Claude"}, {"value": "codex", "label": "Codex"}],
             "programs": {"status": "status", "login": "login", "logout": "logout"},

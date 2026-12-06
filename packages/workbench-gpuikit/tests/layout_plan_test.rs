@@ -21,9 +21,10 @@ const PLAIN: &str = "plain";
 fn manifests() -> Vec<Value> {
     vec![
         json!({"id": TERM, "name": "Term", "mark": "T", "icon": r#"<path d="M2 2h12"/>"#, "surface": {
+            "composition": {"kind": "view", "page": "index.html"},
             "params": {"type": "object", "properties": {"name": {"type": "string"}}},
         }}),
-        json!({"id": PLAIN, "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {}}),
+        json!({"id": PLAIN, "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ]
 }
 

@@ -58,7 +58,7 @@ fn open(
 ) {
     app.update(gpui_kit::init);
     let manifests = vec![
-        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {}}),
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": r#"<path d="M2 2h12"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ];
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},

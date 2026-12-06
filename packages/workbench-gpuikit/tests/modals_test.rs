@@ -17,10 +17,11 @@ use soksak_workbench_gpuikit::{
 fn manifests() -> Vec<Value> {
     vec![
         json!({"id": "sign", "name": "Sign", "mark": "S", "icon": r#"<path d="M2 2h12"/>"#, "surface": {
+            "composition": {"kind": "view", "page": "index.html"},
             "presentations": ["tab", "modal"],
             "params": {"type": "object", "properties": {"url": {"type": "string"}}},
         }}),
-        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {}}),
+        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ]
 }
 

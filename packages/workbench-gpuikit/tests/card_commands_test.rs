@@ -49,8 +49,8 @@ const ACME_ICON: &str = r#"<circle cx="8" cy="8" r="5"/>"#;
 /// manifests are the plugins of the window: notes and acme with a surface, and tool without one.
 fn manifests() -> Vec<Value> {
     vec![
-        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": NOTES_ICON, "surface": {}}),
-        json!({"id": "acme", "name": "Acme", "mark": "A", "icon": ACME_ICON, "surface": {}}),
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": NOTES_ICON, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+        json!({"id": "acme", "name": "Acme", "mark": "A", "icon": ACME_ICON, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
         json!({"id": "tool", "name": "Tool", "sections": []}),
     ]
 }
@@ -63,7 +63,7 @@ fn card(id: &str, tabs: &[&str]) -> Value {
             "activeId": tabs[0],
             "tabs": tabs
                 .iter()
-                .map(|tab| json!({"id": tab, "plugin": "notes", "title": format!("tab {tab}")}))
+                .map(|tab| json!({"id": tab, "plugin": "notes", "title": format!("tab {tab}"), "origin": {"directory": null}}))
                 .collect::<Vec<Value>>(),
         },
     })
@@ -137,6 +137,7 @@ fn open(
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Ok(Value::Null),
     });
     let (shell, cx) = app.add_window_view({
@@ -1648,6 +1649,7 @@ fn open_written(
                     .push(argument);
                 Ok(json!(true))
             }
+            "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
             _ => Ok(Value::Null),
         }
     });

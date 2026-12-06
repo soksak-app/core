@@ -75,10 +75,26 @@ fn a_shadow_takes_its_offset_across_only_when_it_declares_one() {
     );
 }
 
-/// A declaration file without a part is refused with the file and the part.
+/// exposure returns an exposure declaration that holds the entries that a surface document registers and the commands commands.
+fn exposure(commands: Vec<Value>) -> Value {
+    let named = |name: &str| json!({"name": name});
+    let command = |name: &str| json!({"name": name, "params": {}});
+    let mut declared = vec![command("core.surface.hit"), command("core.surface.clock")];
+    declared.extend(commands);
+    json!({"exposes": {
+        "status": [named("core.surface.document"), named("core.surface.input")],
+        "commands": declared,
+        "element": [named("core.modal.place"), named("core.modal.places"), named("core.modal.close")],
+    }})
+}
+
+/// A declaration file without a part is refused with the file and the part, and an exposure declaration without an entry that a
+/// surface document registers is refused with the entry
+/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
 #[test]
 fn a_declaration_without_a_part_is_refused_with_the_file_and_the_part() {
-    let exposure = r#"{"exposes": {"status": [], "commands": [], "element": []}}"#;
+    let exposure_parts = exposure(Vec::new())["exposes"].clone();
+    let exposure = &exposure(Vec::new()).to_string();
     let shortcuts = r#"{"shortcuts": []}"#;
     let refused = |exposure: &str, shortcuts: &str, workbench: &str| {
         Declarations::parse(exposure, shortcuts, workbench)
@@ -142,11 +158,25 @@ fn a_declaration_without_a_part_is_refused_with_the_file_and_the_part() {
     );
     assert_eq!(
         refused(
-            r#"{"exposes": {"status": [], "commands": []}}"#,
+            &json!({"exposes": {
+                "status": exposure_parts["status"], "commands": exposure_parts["commands"],
+            }})
+            .to_string(),
             shortcuts,
             "{}"
         ),
         "exposure.json declares no element"
+    );
+    assert_eq!(
+        refused(
+            &json!({"exposes": {
+                "status": [{"name": "core.surface.input"}], "commands": [], "element": [],
+            }})
+            .to_string(),
+            shortcuts,
+            "{}"
+        ),
+        "exposure.json declares no status core.surface.document, which a surface document registers"
     );
     assert_eq!(
         refused(
@@ -194,9 +224,9 @@ fn the_params_of_each_case_are_refused_with_the_text_of_the_case() {
     let (shortcuts, workbench) = (read("src/shortcuts.json"), read("src/workbench.json"));
     let mut failures = Vec::new();
     for case in cases {
-        let exposure = json!({"exposes": {"status": [], "element": [], "commands": [{
+        let exposure = exposure(vec![json!({
             "name": case["command"], "description": "Runs.", "params": case["schema"], "result": {"type": "null"},
-        }]}});
+        })]);
         let declared = Declarations::parse(&exposure.to_string(), &shortcuts, &workbench)
             .expect("the declarations of the case");
         let command = case["command"].as_str().expect("a case has a command");

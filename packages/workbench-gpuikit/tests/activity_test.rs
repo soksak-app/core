@@ -24,13 +24,13 @@ const NOT_AN_ACTIVITY: &str = " is not one of attention, running, failed, idle";
 /// termprobe.title without it, and otherprobe declares none.
 fn manifests() -> Vec<Value> {
     vec![
-        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {},
+        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}},
         "exposes": {"status": [
             {"name": "termprobe.activity", "activity": true},
             {"name": "termprobe.title"},
             {"name": "termprobe.prompt", "activity": true},
         ]}}),
-        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "icon": "<path d=\"M2 2h12\"/>", "surface": {}}),
+        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ]
 }
 
@@ -44,7 +44,7 @@ fn model() -> Model {
     let mut model =
         Model::declared("main", &environment, &manifests()).expect("the declared model");
     let card = |card: &str, tabs: Value| json!({"card": card, "data": {"activeId": tabs[0]["id"], "tabs": tabs}});
-    let tab = |id: &str, plugin: &str| json!({"id": id, "plugin": plugin, "title": id});
+    let tab = |id: &str, plugin: &str| json!({"id": id, "plugin": plugin, "title": id, "origin": {"directory": null}});
     let s1 = json!({"root": {"cut": "x", "kids": [
         {"share": 0.6, "node": {"box": "g", "data": {"name": "group g", "leader": "a"}, "inner": {"cut": "y", "kids": [
             {"share": 0.5, "node": card("a", json!([tab("t1", "termprobe"), tab("t2", "termprobe")]))},
@@ -97,6 +97,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                     published.lock().expect("the publications").push(argument);
                     Ok(Value::Null)
                 }
+                "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
                 _ => Ok(Value::Null),
             });
             Shell::new(binder, model(), calls, window, cx)

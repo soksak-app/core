@@ -41,6 +41,7 @@ use crate::{
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
     layout_operations, layout_plan, modals,
+    placement::{self, Held},
     plugin_counts::PluginCounts,
     plugins::LoadedPlugin,
     program_state::ProgramState,
@@ -1547,6 +1548,10 @@ pub struct Shell {
     /// surfaces holds the slots that the native view elements of the window record in each frame and the lines of its last placement
     /// ([native views](../../../docs/spec/hosts.md#native-views)).
     surfaces: Rc<SurfaceSlots>,
+    /// held is what the host holds from the placements of the window that it took ([native views](../../../docs/spec/hosts.md#native-views)).
+    held: Held,
+    /// placing is whether a placement runs; the lines that frames leave meanwhile wait for its answer.
+    placing: bool,
     model: Model,
     fields: Fields,
     calls: Calls,
@@ -1620,6 +1625,8 @@ impl Shell {
         let mut shell = Self {
             binder,
             surfaces: Rc::default(),
+            held: Held::default(),
+            placing: false,
             model,
             calls,
             orders: HashMap::new(),
@@ -2121,6 +2128,7 @@ impl Shell {
         for (id, answer) in std::mem::take(&mut self.replies) {
             self.send_reply(id, &answer, cx);
         }
+        self.place(cx);
         if failures.is_empty() {
             return;
         }
@@ -2128,6 +2136,86 @@ impl Shell {
             self.model.fail(&name, error);
         }
         cx.notify();
+    }
+
+    /// place runs the placement of the lines that the frames left, while no placement runs: it builds the request of the lines
+    /// ([placement](crate::placement)), declares each composition that the host does not hold, sends the preparation `syncSurfaces`
+    /// and then its presentation `presentSurfaces`, one after the other on a thread of the background executor, because the
+    /// preparation waits for the main thread ([layout replies](../../../docs/spec/native-surfaces.md#layout-replies)). A placement
+    /// that sends no preparation cancels the transaction that a frame opened for it (`cancelSurfaces`), and a preparation that fails
+    /// cancels it in the host ([native views](../../../docs/spec/hosts.md#native-views)). When the placement ends, the lines of the
+    /// frames drawn meanwhile are placed at once. Each refusal and failure shows as an error of the window.
+    fn place(&mut self, cx: &mut Context<Self>) {
+        if self.placing {
+            return;
+        }
+        let Some(lines) = self.surfaces.take_placement() else {
+            return;
+        };
+        let built = match placement::build(&self.model, &lines, &self.held) {
+            Ok(built) => built,
+            Err(error) => {
+                self.model.fail("surface placement", error);
+                None
+            }
+        };
+        let (work, held): (PlacementWork, Option<Held>) = match built {
+            Some(built) => {
+                for refusal in &built.refusals {
+                    self.model.fail("surface placement", refusal.clone());
+                }
+                let (declares, request) = (built.declares, built.request);
+                let opened = lines.opened;
+                (
+                    Box::new(move |calls| send_placement(calls, &declares, request, opened)),
+                    Some(built.held),
+                )
+            }
+            None => match lines.opened {
+                Some(ticket) => (
+                    Box::new(move |calls| {
+                        calls("cancelSurfaces", json!({ "ticket": ticket })).map(drop)
+                    }),
+                    None,
+                ),
+                None => {
+                    self.surfaces.placement_ended();
+                    cx.notify();
+                    return;
+                }
+            },
+        };
+        self.placing = true;
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let placed = cx
+                .background_executor()
+                .spawn(async move { work(&calls) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.placing = false;
+                    shell.surfaces.placement_ended();
+                    match placed {
+                        Ok(()) => {
+                            if let Some(held) = held {
+                                shell.held = held;
+                            }
+                        }
+                        Err(error) => {
+                            // The host holds no start values after a refused request, so the next request sends them again.
+                            shell.held = Held::default();
+                            shell.model.fail("surface placement", error);
+                        }
+                    }
+                    shell.place(cx);
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
+                // call of an ended workbench states nothing.
+                .unwrap_or_default();
+        })
+        .detach();
     }
 
     /// publish_activities ends the values and the errors of the tabs that left every space of the projects of the window and sends
@@ -2961,6 +3049,43 @@ impl Shell {
     }
 }
 
+/// PlacementWork is the host calls of a placement, which a thread of the background executor runs.
+type PlacementWork = Box<dyn FnOnce(&Calls) -> Result<(), String> + Send>;
+
+/// send_placement declares each composition of declares, sends the preparation request and presents the preparation that the host
+/// answered. A declaration that fails cancels the transaction opened, which no preparation took over.
+fn send_placement(
+    calls: &Calls,
+    declares: &[Value],
+    request: Value,
+    opened: Option<u64>,
+) -> Result<(), String> {
+    for declare in declares {
+        if let Err(error) = calls("compositionDeclare", declare.clone()) {
+            return match opened {
+                Some(ticket) => match calls("cancelSurfaces", json!({ "ticket": ticket })) {
+                    Ok(_) => Err(error),
+                    Err(cancel) => Err(format!("{error}; cancelling the opened layout: {cancel}")),
+                },
+                None => Err(error),
+            };
+        }
+    }
+    let prepared = calls("syncSurfaces", request)?;
+    let (Some(ticket), Some(placements)) =
+        (prepared["ticket"].as_u64(), prepared.get("placements"))
+    else {
+        return Err(format!(
+            "syncSurfaces answered {prepared}, which names no ticket and placements"
+        ));
+    };
+    calls(
+        "presentSurfaces",
+        json!({"ticket": ticket, "placements": placements, "settled": true}),
+    )
+    .map(drop)
+}
+
 /// read_status reads the status name of the window that shows model and whose elements record into binder, with the plane of the
 /// size plane: its value or the error of its read, and None for a status that the gpuikit workbench does not register.
 fn read_status(
@@ -3086,6 +3211,7 @@ impl Render for Shell {
         let viewport = window.viewport_size();
         let (width, height) = (viewport.width, viewport.height);
         let top = chrome_height(&frame);
+        self.surfaces.drawn(top, viewport);
         let bar = chrome::status_bar_height(&draw);
         let content = (height - top - bar).max(px(0.));
         let root = WindowRoot::new((width, height), frame, applied.font_stack())

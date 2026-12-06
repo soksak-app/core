@@ -53,8 +53,13 @@ fn connected() -> (SurfaceSlots, Rc<Host>) {
     (slots, host)
 }
 
-/// frame records slots as the native view elements of one frame and begins its paint.
+/// ROW and VIEWPORT are the height of the first row and the size of the window of each frame.
+const ROW: f32 = 38.;
+const VIEWPORT: (f32, f32) = (1200., 800.);
+
+/// frame records slots as the native view elements of one frame of the first row ROW in a window of VIEWPORT and begins its paint.
 fn frame(slots: &SurfaceSlots, drawn: &[Slot]) {
+    slots.drawn(px(ROW), size(px(VIEWPORT.0), px(VIEWPORT.1)));
     slots.begin();
     for slot in drawn {
         slots.record(slot.clone());
@@ -81,9 +86,11 @@ fn a_frame_that_draws_other_lines_opens_the_transaction_and_places_its_surfaces(
         slots.take_placement(),
         Some(Placement {
             slots: drawn.to_vec(),
+            row: px(ROW),
+            viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: Some(1),
         }),
-        "the frame leaves its lines and its transaction to the placement"
+        "the frame leaves its lines, its row, its size and its transaction to the placement"
     );
 }
 
@@ -139,6 +146,8 @@ fn a_frame_while_a_transaction_is_open_opens_no_other() {
         slots.take_placement(),
         Some(Placement {
             slots: vec![slot("a", 0., 0., 140., 50.)],
+            row: px(ROW),
+            viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: None,
         }),
         "a frame during the placement leaves its lines without a transaction"
@@ -176,6 +185,8 @@ fn a_frame_whose_transaction_does_not_open_sets_no_frame_and_keeps_its_lines() {
         slots.take_placement(),
         Some(Placement {
             slots: drawn.to_vec(),
+            row: px(ROW),
+            viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: None,
         }),
         "the lines of the frame stay for the placement"

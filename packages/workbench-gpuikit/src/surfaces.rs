@@ -62,12 +62,15 @@ pub trait FrameLayout {
     fn place(&self, slot: &Slot) -> Result<(), String>;
 }
 
-/// Placement is what a frame leaves to the placement after it: the slots of the frame in the order of their prepaints, and the
-/// ticket of the layout transaction that the frame opened for it, which the placement takes over, or None when a transaction was
-/// already open.
+/// Placement is what a frame leaves to the placement after it: the slots of the frame in the order of their prepaints, the height of
+/// the first row and the size of the window that the frame drew, which the placement carries as its title bar and its viewport
+/// ([title bar height](../../../docs/spec/native-surfaces.md#title-bar-height)), and the ticket of the layout transaction that the
+/// frame opened for it, which the placement takes over, or None when a transaction was already open.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Placement {
     pub slots: Vec<Slot>,
+    pub row: Pixels,
+    pub viewport: Size<Pixels>,
     pub opened: Option<u64>,
 }
 
@@ -77,6 +80,8 @@ pub struct Placement {
 pub struct SurfaceSlots {
     layout: RefCell<Option<Rc<dyn FrameLayout>>>,
     frame: RefCell<Vec<Slot>>,
+    /// drawn is the height of the first row and the size of the window of the frame that draws.
+    drawn: Cell<(Pixels, Size<Pixels>)>,
     /// last holds the slots that the last frame that drew other lines left to its placement, the lines that a placement places.
     last: RefCell<Vec<Slot>>,
     /// pending is what the frames left to the placement that has not taken it yet.
@@ -90,6 +95,12 @@ impl SurfaceSlots {
     /// connect makes layout the host side of the frames of the window.
     pub fn connect(&self, layout: Rc<dyn FrameLayout>) {
         *self.layout.borrow_mut() = Some(layout);
+    }
+
+    /// drawn gives the height of the first row and the size of the window of the frame that draws. The shell gives them when it
+    /// renders the frame.
+    pub fn drawn(&self, row: Pixels, viewport: Size<Pixels>) {
+        self.drawn.set((row, viewport));
     }
 
     /// begin starts the slots of a frame. The root element calls it when its prepaint begins.
@@ -135,7 +146,13 @@ impl SurfaceSlots {
             }
         }
         *self.last.borrow_mut() = slots.clone();
-        *pending = Some(Placement { slots, opened });
+        let (row, viewport) = self.drawn.get();
+        *pending = Some(Placement {
+            slots,
+            row,
+            viewport,
+            opened,
+        });
     }
 
     /// take_placement returns what the frames left to the placement after them, None when no frame drew other lines since the last
@@ -152,6 +169,11 @@ impl SurfaceSlots {
     /// placement_ended tells that the placement that took the lines ended, so the transaction of the window is closed.
     pub fn placement_ended(&self) {
         self.preparing.set(false);
+    }
+
+    /// lines returns the slots of the last frame that drew other lines than the frame before it, the lines that the window places.
+    pub fn lines(&self) -> Vec<Slot> {
+        self.last.borrow().clone()
     }
 
     /// take_failures returns the failures of the frames since the last call.

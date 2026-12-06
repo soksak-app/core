@@ -25,9 +25,9 @@ const PROBLEM: &str = " is not null or an object with only the members state, pi
 /// overlay log on terminal tabs whose program is claude.
 fn manifests() -> Vec<Value> {
     vec![
-        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {"program": "termprobe.program"},
+        json!({"id": "termprobe", "name": "Termprobe", "mark": "T", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}, "program": "termprobe.program"},
                "categories": ["terminal"]}),
-        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "icon": "<path d=\"M2 2h12\"/>", "surface": {}, "categories": ["edit"]}),
+        json!({"id": "otherprobe", "name": "Otherprobe", "mark": "O", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}, "categories": ["edit"]}),
         json!({"id": "guiprobe", "name": "Guiprobe", "tabOverlays": [
             {"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "gui.html"}},
             {"id": "log", "label": "Log", "on": {"category": "terminal", "apps": ["claude"]},
@@ -47,10 +47,10 @@ fn model() -> Model {
     let card = |card: &str, tabs: Value| json!({"card": card, "data": {"activeId": tabs[0]["id"], "tabs": tabs}});
     let state = json!({"root": {"cut": "x", "kids": [
         {"share": 0.5, "node": card("a", json!([
-            {"id": "t1", "plugin": "termprobe", "title": "t1"},
-            {"id": "t2", "plugin": "termprobe", "title": "t2"},
+            {"id": "t1", "plugin": "termprobe", "title": "t1", "origin": {"directory": null}},
+            {"id": "t2", "plugin": "termprobe", "title": "t2", "origin": {"directory": null}},
         ]))},
-        {"share": 0.5, "node": card("b", json!([{"id": "e1", "plugin": "otherprobe", "title": "e1"}]))},
+        {"share": 0.5, "node": card("b", json!([{"id": "e1", "plugin": "otherprobe", "title": "e1", "origin": {"directory": null}}]))},
     ]}});
     model.projects = vec![Project {
         id: "p".into(),
@@ -92,6 +92,8 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                     writes.lock().expect("the writes").push(argument);
                     Ok(json!(true))
                 }
+                "compositionDeclare" | "presentSurfaces" => Ok(Value::Null),
+                "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
                 _ => Err(format!("the tests call no host call {name} {argument}")),
             });
             Shell::new(binder, model(), calls, window, cx)

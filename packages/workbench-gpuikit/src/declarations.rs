@@ -23,6 +23,18 @@ const SHORTCUTS: &str = include_str!("shortcuts.json");
 /// The copy of the declaration of the workbench.
 const WORKBENCH: &str = include_str!("workbench.json");
 
+/// SURFACE_DOCUMENT names, by kind, the core entries of `exposure.json` that the view bridge registers in each surface document
+/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)): the start values of a view carry their declarations
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+const SURFACE_DOCUMENT: [(&str, &[&str]); 3] = [
+    ("status", &["core.surface.document", "core.surface.input"]),
+    ("commands", &["core.surface.hit", "core.surface.clock"]),
+    (
+        "element",
+        &["core.modal.place", "core.modal.places", "core.modal.close"],
+    ),
+];
+
 /// Shortcut is one row of the shortcut table.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shortcut {
@@ -73,6 +85,8 @@ pub struct Declarations {
     global: HashSet<String>,
     settings_pages: Vec<Value>,
     settings_menu: Vec<Value>,
+    /// surface_document holds, by kind, the entries of `exposure.json` that a surface document registers, in the order of the file.
+    surface_document: Map<String, Value>,
 }
 
 /// declarations returns the declarations of the embedded copies.
@@ -140,6 +154,7 @@ impl Declarations {
             HashSet<String>,
             HashMap<String, Map<String, Value>>,
         );
+        let mut surface_document = Map::new();
         let mut names = |kind: &str| -> Result<Names, String> {
             let entries = list("exposure.json", &mut exposes, kind)?;
             let mut names = HashSet::new();
@@ -174,11 +189,28 @@ impl Declarations {
                     return Err(format!("exposure.json declares {kind} {name} twice"));
                 }
             }
+            surface_document.insert(kind.to_string(), Value::Array(entries));
             Ok((names, many, params))
         };
         let (statuses, ..) = names("status")?;
         let (_, _, commands) = names("commands")?;
         let (elements, many, _) = names("element")?;
+        // Each kind keeps the entries that a surface document registers, which the declaration must hold.
+        for (kind, registered) in SURFACE_DOCUMENT {
+            let entries = surface_document
+                .get_mut(kind)
+                .and_then(Value::as_array_mut)
+                .ok_or_else(|| format!("exposure.json declares no {kind}"))?;
+            entries.retain(|entry| registered.iter().any(|name| entry["name"] == *name));
+            if let Some(name) = registered
+                .iter()
+                .find(|name| !entries.iter().any(|entry| entry["name"] == **name))
+            {
+                return Err(format!(
+                    "exposure.json declares no {kind} {name}, which a surface document registers"
+                ));
+            }
+        }
         let shortcuts = list(
             "shortcuts.json",
             &mut root("shortcuts.json", shortcuts)?,
@@ -266,6 +298,7 @@ impl Declarations {
             global,
             settings_pages,
             settings_menu: list("workbench.json", &mut workbench, "settingsMenu")?,
+            surface_document,
         };
         declared.shape_defaults()?;
         Ok(declared)
@@ -341,6 +374,16 @@ impl Declarations {
 
     pub fn is_element(&self, name: &str) -> bool {
         self.elements.contains(name)
+    }
+
+    /// surface_document returns the declared entries of the kind kind (`status`, `commands` or `element`) that the view bridge
+    /// registers in each surface document, in the order of `exposure.json`
+    /// ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+    pub fn surface_document(&self, kind: &str) -> &[Value] {
+        self.surface_document
+            .get(kind)
+            .and_then(Value::as_array)
+            .map_or(&[], Vec::as_slice)
     }
 
     /// is_many returns whether the element name is declared `many`: a name that several elements of a window carry at once.

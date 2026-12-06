@@ -22,7 +22,7 @@ use soksak_workbench_gpuikit::{
 
 /// card returns the stored card node id with one tab of plain.
 fn card(id: &str) -> Value {
-    json!({"card": id, "data": {"activeId": format!("t-{id}"), "tabs": [{"id": format!("t-{id}"), "plugin": "plain", "title": id}]}})
+    json!({"card": id, "data": {"activeId": format!("t-{id}"), "tabs": [{"id": format!("t-{id}"), "plugin": "plain", "title": id, "origin": {"directory": null}}]}})
 }
 
 /// model returns the model of the window main that shows the project p: its active space s1 holds the cards a and b side by side
@@ -32,7 +32,7 @@ fn model() -> Model {
         "root": {"card": "main", "tabs": [{"plugin": "plain", "title": "Plain"}]},
     }}});
     let manifests = vec![
-        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {}}),
+        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     let pair = json!({"cut": "x", "kids": [{"share": 0.5, "node": card("a")}, {"share": 0.5, "node": card("b")}]});
@@ -75,6 +75,7 @@ fn open(
             kept.lock().expect("the writes").push(argument);
             Ok(Value::Null)
         }
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Ok(Value::Null),
     });
     let shown = binder.clone();
