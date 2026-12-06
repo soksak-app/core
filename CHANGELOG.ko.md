@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Host contract check: `scripts/test-hosts.mjs`는 gpuikit과 mygo의 workbench host-call test를 읽고, gpuikit은 Linux에서 자기 범위의 모든 contract case를 선언한다(F1798-432). Red: `test-hosts.test.mjs`의 test 6개가 실패했다. Green: 그 test가 통과한다.
 - gpuikit workbench: modified tab을 닫으면 저장하지 않은 변경 질문을 열고 `{closed: false}`로 답한다. modified tab은 `● `를 보이고 `core.grid`는 `modified`를 보고한다(F1798-1-5). Red: `core.grid`가 `modified`를 false로 보고해 `layout.close.unsaved-tab-answers-at-once`가 실패했다. Green: `layout_operations_test` 19개와 `card_commands_test` 36개가 통과한다.
 - F1798-430: Linux의 native library는 composition window만 판단하고, 그 test는 GPUI 대역 창에서 돈다.
 - F1798-1-5: gpuikit workbench는 plugin 상태를 `core.plugins`로 보고한다.
