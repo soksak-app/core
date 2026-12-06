@@ -1154,8 +1154,14 @@ pub fn authorize_main_caller(caller: &str, window: &str, operation: &str) -> Res
 
 /// Checks that the webview that called the command is the main page of the window.
 fn main_page(webview: &Webview) -> Result<Window, String> {
+    main_window(webview, "exposure operations")
+}
+
+/// Returns the window of webview when webview is its main page, and refuses operation from another webview. The handlers named
+/// `workbench_*` take that window, which a workbench without a main page passes as the main caller of its window.
+pub fn main_window(webview: &Webview, operation: &str) -> Result<Window, String> {
     let window = webview.window();
-    authorize_main_caller(webview.label(), window.label(), "exposure operations")?;
+    authorize_main_caller(webview.label(), window.label(), operation)?;
     Ok(window)
 }
 
@@ -1349,7 +1355,12 @@ fn end_page_reload(reloading: &AtomicBool) {
 /// Sends a request of the main page to a surface page and returns the response as `{result}` or `{error}`. result is
 /// the text that the surface page sent, as received.
 pub fn forward(webview: &Webview, request: Forward) -> Result<Box<RawValue>, String> {
-    let window = main_page(webview)?;
+    workbench_forward(&main_page(webview)?, request)
+}
+
+/// Sends a request of the workbench of window to a surface page and returns the response, as [forward] does for a main page.
+pub fn workbench_forward(window: &Window, request: Forward) -> Result<Box<RawValue>, String> {
+    let window = window.clone();
     let label = label_for(&window, &request.surface);
     let surface_exists = crate::surfaces::surface_handle(&window, &request.surface).is_ok();
     let outcome = if surface_exists {
@@ -1423,8 +1434,17 @@ pub fn check_registration_kind(kind: &str) -> Result<(), String> {
 /// Passes the registration of a surface page to the main page. A surface page registers only with its own surface id;
 /// the main page relays the registration of a view page (docs/spec/exposure.md#relay).
 pub fn register(webview: &Webview, request: Register) -> Result<(), String> {
-    let window = webview.window();
-    let caller = webview.label();
+    register_from(&webview.window(), webview.label(), request)
+}
+
+/// Passes the registration of a view that the workbench of window relays, as the main page relays it through [register].
+pub fn workbench_register(window: &Window, request: Register) -> Result<(), String> {
+    register_from(window, window.label(), request)
+}
+
+/// Passes the registration request of the webview labelled caller in window.
+fn register_from(window: &Window, caller: &str, request: Register) -> Result<(), String> {
+    let window = window.clone();
     let caller_is_main_page = caller == window.label();
     let has_view = caller_is_main_page && {
         // default: a window whose data is not available holds no view, so the check below refuses the relay of

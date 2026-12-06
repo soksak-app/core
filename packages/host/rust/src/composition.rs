@@ -288,12 +288,15 @@ fn exact_placements(
 
 /// Places all native regions and DOM overlays of the calling surface as one complete revision.
 pub fn place(webview: &Webview, request: CompositionPlaceRequest) -> Result<(), String> {
-    let window = webview.window();
-    crate::exposure::authorize_main_caller(
-        webview.label(),
-        window.label(),
-        "composition operations",
-    )?;
+    workbench_place(
+        &crate::exposure::main_window(webview, "composition operations")?,
+        request,
+    )
+}
+
+/// The placement of [place] for the main caller of window.
+pub fn workbench_place(window: &Window, request: CompositionPlaceRequest) -> Result<(), String> {
+    let window = window.clone();
     if request.surface.is_empty() {
         return Err(format!(
             "this composition is not surface {:?}",

@@ -65,9 +65,11 @@ fn a_name_outside_the_table_has_no_handler() {
     );
 }
 
-/// The calls of the page runtime whose handlers of the host library take the window or the application, each with an argument that
-/// its handler decodes: the table runs the handler, which refuses the number 5 with the decoder of the host library instead of the
-/// refusal of an unknown name ([workbench](../../../docs/spec/hosts.md#workbench)).
+/// The calls of the page runtime with an argument that their handler decodes, whose handlers of the host library take the window or
+/// the application, or take the window as the main caller of the calls that the host serves to the main page only (the `workbench_*`
+/// handlers of the documents, the images, the compositions, the views and the exposure): the table runs the handler, which refuses the
+/// number 5 with the decoder of the host library instead of the refusal of an unknown name
+/// ([workbench](../../../docs/spec/hosts.md#workbench)).
 #[test]
 fn the_window_calls_of_the_page_runtime_reach_their_handlers() {
     for name in [
@@ -101,6 +103,33 @@ fn the_window_calls_of_the_page_runtime_reach_their_handlers() {
         "secretGet",
         "secretDelete",
         "sidecarSend",
+        "exposureForward",
+        "exposureRegister",
+        "compositionDeclare",
+        "compositionPlace",
+        "documentAttach",
+        "documentLoad",
+        "documentZoom",
+        "documentGo",
+        "documentQuery",
+        "documentBoxes",
+        "documentInteractionState",
+        "documentPost",
+        "documentCapture",
+        "documentDetach",
+        "documentSubscribe",
+        "documentUnsubscribe",
+        "imageAttach",
+        "imageFocus",
+        "imageCaret",
+        "imageText",
+        "imageDetach",
+        "viewRequest",
+        "viewReply",
+        "viewEvent",
+        "viewSidecarRoute",
+        "viewSidecarSend",
+        "sidecarListen",
     ] {
         let refused = call(&window(), name, json!(5));
         assert!(
@@ -125,6 +154,7 @@ fn the_calls_without_an_argument_are_rows_of_the_table() {
         "setupState",
         "waitPresented",
         "windowReady",
+        "viewSourceOrigins",
     ] {
         assert!(names.contains(name), "{name} is no row of HOST_CALLS");
     }

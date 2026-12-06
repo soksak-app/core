@@ -2359,10 +2359,14 @@ fn post_theme(window: &Window, surface: &str) -> Result<(), String> {
 /// ready document, as for the theme (docs/spec/native-surfaces.md#view-surfaces).
 /// Posts a command request of the main page to the view of request.surface (docs/spec/native-surfaces.md#view-surfaces).
 pub fn view_request(webview: &Webview, request: ViewRequest) -> Result<Value, String> {
+    workbench_view_request(&crate::exposure::main_window(webview, "view request")?, request)
+}
+
+/// The command request of [view_request] from the workbench of window.
+pub fn workbench_view_request(window: &Window, request: ViewRequest) -> Result<Value, String> {
     let message = view_request_message(&request)?;
     let posted = post_for_view_generation(
-        webview,
-        "view request",
+        window,
         &request.surface,
         request.generation,
         message,
@@ -2379,23 +2383,26 @@ fn view_request_disposition(generation: u64, posted: bool) -> Value {
 }
 
 pub fn view_reply(webview: &Webview, reply: ViewReply) -> Result<(), String> {
+    workbench_view_reply(&crate::exposure::main_window(webview, "view reply")?, reply)
+}
+
+/// The reply of [view_reply] from the workbench of window.
+pub fn workbench_view_reply(window: &Window, reply: ViewReply) -> Result<(), String> {
     let message = view_reply_message(&reply)?;
-    let window = webview.window();
     let window_name = window.label().to_string();
     dispatch_view_reply(
         &reply,
         &window_name,
         || {
             post_for_view_generation(
-                webview,
-                "view reply",
+                window,
                 &reply.surface,
                 reply.generation,
                 message,
             )
         },
         || {
-            window_data(&window)?.documents.views().answer_call(
+            window_data(window)?.documents.views().answer_call(
                 &reply.surface,
                 reply.generation,
                 reply.id,
@@ -2434,10 +2441,14 @@ fn dispatch_view_reply(
 /// Posts the event of a subscription to the view of event.surface. The main page must be the caller, and the view must have a ready
 /// document, as for a reply (docs/spec/native-surfaces.md#view-surfaces).
 pub fn view_event(webview: &Webview, event: ViewEventRequest) -> Result<bool, String> {
+    workbench_view_event(&crate::exposure::main_window(webview, "view event")?, event)
+}
+
+/// The event of [view_event] from the workbench of window.
+pub fn workbench_view_event(window: &Window, event: ViewEventRequest) -> Result<bool, String> {
     let message = view_event_message(&event)?;
     post_for_view_generation(
-        webview,
-        "view event",
+        window,
         &event.surface,
         event.generation,
         message,
@@ -2446,14 +2457,12 @@ pub fn view_event(webview: &Webview, event: ViewEventRequest) -> Result<bool, St
 
 /// Posts only while the exact native view generation is current. The check and post run in one main-thread task.
 fn post_for_view_generation(
-    webview: &Webview,
-    action: &str,
+    window: &Window,
     surface: &str,
     generation: u64,
     message: Value,
 ) -> Result<bool, String> {
-    let window = webview.window();
-    exposure::authorize_main_caller(webview.label(), window.label(), action)?;
+    let window = window.clone();
     let message = message.to_string();
     let surface = surface.to_string();
     let task_window = window.clone();
@@ -2576,19 +2585,25 @@ pub(crate) fn post_theme_to_views(window: &Window) -> Result<(), String> {
     Ok(())
 }
 
-/// Checks the surface id of the calling webview and returns the key and the window of the request.
-fn owner(webview: &Webview, request: &Request) -> Result<(Key, Window), String> {
-    let window = webview.window();
-    crate::exposure::authorize_main_caller(webview.label(), window.label(), "surface operations")?;
+/// The operation that a document call of another webview than the main page is refused for.
+const SURFACE_OPERATIONS: &str = "surface operations";
+
+/// Checks the surface id and the document name of a request of the main caller of window and returns the key and the window.
+fn owner(window: &Window, request: &Request) -> Result<(Key, Window), String> {
     let key = check(Some(request.surface.as_str()), request)?;
-    Ok((key, window))
+    Ok((key, window.clone()))
 }
 
 /// Creates a hidden document region inside a surface. It is an error when the same name already exists. The attach takes the
 /// name, creates the region and registers it in one task of the main thread, where a close of the surface and a reload of its
 /// page also run, so neither finds a name of the attach or a region without a name (docs/spec/native-surfaces.md#region-lifetime).
 pub fn attach(webview: &Webview, request: Request) -> Result<(), String> {
-    let (key, window) = owner(webview, &request)?;
+    workbench_attach(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The attach of [attach] for the main caller of window.
+pub fn workbench_attach(window: &Window, request: Request) -> Result<(), String> {
+    let (key, window) = owner(window, &request)?;
     let platform = platform::current()?;
     let restore = request.restore_state()?.map(str::to_string);
     let data = window_data(&window)?;
@@ -2902,11 +2917,11 @@ fn create(
 
 /// Runs work on the main thread for an open document region.
 fn with_document<T: Send + 'static>(
-    webview: &Webview,
+    window: &Window,
     request: &Request,
     work: impl FnOnce(Handle) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    let (key, window) = owner(webview, request)?;
+    let (key, window) = owner(window, request)?;
     let data = window_data(&window)?;
     require_region(&data.compositions, &key.0, &key.1, "document", None)?;
     // The lookup and the use happen in one task of the main thread. A close also happens on the main thread together
@@ -2916,6 +2931,11 @@ fn with_document<T: Send + 'static>(
 
 /// Sends a JSON message to the current plugin document of a region.
 pub fn post(webview: &Webview, request: Request) -> Result<(), String> {
+    workbench_post(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The post of [post] for the main caller of window.
+pub fn workbench_post(window: &Window, request: Request) -> Result<(), String> {
     let platform = platform::current()?;
     let message = request
         .message
@@ -2923,7 +2943,7 @@ pub fn post(webview: &Webview, request: Request) -> Result<(), String> {
         .ok_or("documentPost requires a JSON message")?
         .to_string();
     let name = request.document.clone();
-    with_document(webview, &request, move |handle| {
+    with_document(window, &request, move |handle| {
         if platform.post_document(handle, &message)? {
             Ok(())
         } else {
@@ -2933,9 +2953,14 @@ pub fn post(webview: &Webview, request: Request) -> Result<(), String> {
 }
 
 pub fn load(webview: &Webview, request: Request) -> Result<(), String> {
+    workbench_load(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The load of [load] for the main caller of window.
+pub fn workbench_load(window: &Window, request: Request) -> Result<(), String> {
     let platform = platform::current()?;
     let url = request.url.clone();
-    with_document(webview, &request, move |handle| {
+    with_document(window, &request, move |handle| {
         if platform.load_document(handle, &url)? {
             Ok(())
         } else {
@@ -2948,9 +2973,14 @@ pub fn load(webview: &Webview, request: Request) -> Result<(), String> {
 
 /// Sets the page zoom of a document as the text scale.
 pub fn zoom(webview: &Webview, request: Request) -> Result<(), String> {
+    workbench_zoom(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The zoom of [zoom] for the main caller of window.
+pub fn workbench_zoom(window: &Window, request: Request) -> Result<(), String> {
     let platform = platform::current()?;
     let zoom = request.zoom_factor()?;
-    with_document(webview, &request, move |handle| {
+    with_document(window, &request, move |handle| {
         if platform.zoom_document(handle, zoom)? {
             Ok(())
         } else {
@@ -3038,6 +3068,12 @@ pub fn capture(
     webview: &Webview,
     request: Request,
 ) -> Result<CaptureReply, String> {
+    crate::exposure::main_window(webview, SURFACE_OPERATIONS)?;
+    workbench_capture(window, request)
+}
+
+/// The capture of [capture] for the main caller of window.
+pub fn workbench_capture(window: &Window, request: Request) -> Result<CaptureReply, String> {
     let options = capture_options_json(&request)?;
     let platform = platform::current()?;
     let id = capture_id();
@@ -3054,7 +3090,7 @@ pub fn capture(
     let document = request.document.clone();
     let event_window = window.clone();
     let reply_id = id.clone();
-    with_document(webview, &request, move |handle| {
+    with_document(window, &request, move |handle| {
         platform.capture_document(
             handle,
             &options,
@@ -3086,9 +3122,14 @@ fn capture_payload(surface: &str, document: &str, id: &str, reply: &str) -> Valu
 /// Asks a document region for its media, capture and form state (docs/spec/plugins.md#memory-saver). The reply of native
 /// arrives later on the main thread, and this call waits for it outside the main thread.
 pub fn query(webview: &Webview, request: Request) -> Result<Report, String> {
+    workbench_query(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The query of [query] for the main caller of window.
+pub fn workbench_query(window: &Window, request: Request) -> Result<Report, String> {
     let platform = platform::current()?;
     let (sender, receiver) = std::sync::mpsc::sync_channel(1);
-    with_document(webview, &request, move |handle| {
+    with_document(window, &request, move |handle| {
         platform.query_document(
             handle,
             Box::new(move |reply| {
@@ -3117,6 +3158,11 @@ pub struct BoxRequest {
 /// Measures the elements of a document region that match the selector (docs/spec/native-surfaces.md#box-query). The reply of native
 /// arrives later on the main thread, and this call waits for it outside the main thread.
 pub fn boxes(webview: &Webview, request: BoxRequest) -> Result<Boxes, String> {
+    workbench_boxes(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The box query of [boxes] for the main caller of window.
+pub fn workbench_boxes(window: &Window, request: BoxRequest) -> Result<Boxes, String> {
     if request.selector.contains('\0') {
         return Err("selector must not contain a NUL character".into());
     }
@@ -3125,7 +3171,7 @@ pub fn boxes(webview: &Webview, request: BoxRequest) -> Result<Boxes, String> {
         serde_json::to_string(&request.properties).map_err(|error| error.to_string())?;
     let (sender, receiver) = std::sync::mpsc::sync_channel(1);
     let selector = request.selector.clone();
-    with_document(webview, &request.request, move |handle| {
+    with_document(window, &request.request, move |handle| {
         platform.box_document(
             handle,
             &selector,
@@ -3145,9 +3191,14 @@ pub fn boxes(webview: &Webview, request: BoxRequest) -> Result<Boxes, String> {
 
 /// Returns the interactionState of a document region as base64, empty when the web view yields none.
 pub fn interaction_state(webview: &Webview, request: Request) -> Result<String, String> {
+    workbench_interaction_state(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The interactionState of [interaction_state] for the main caller of window.
+pub fn workbench_interaction_state(window: &Window, request: Request) -> Result<String, String> {
     let platform = platform::current()?;
     let name = request.document.clone();
-    with_document(webview, &request, move |handle| {
+    with_document(window, &request, move |handle| {
         platform
             .document_interaction_state(handle)?
             .ok_or_else(|| format!("document {name} is closed"))
@@ -3178,15 +3229,25 @@ pub fn go_action(request: &Request) -> Result<(i32, i32), String> {
 
 /// Runs history navigation, opening a history entry, reload and stop, and returns whether it ran.
 pub fn go(webview: &Webview, request: Request) -> Result<bool, String> {
+    workbench_go(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The navigation of [go] for the main caller of window.
+pub fn workbench_go(window: &Window, request: Request) -> Result<bool, String> {
     let platform = platform::current()?;
     let (action, offset) = go_action(&request)?;
-    with_document(webview, &request, move |handle| {
+    with_document(window, &request, move |handle| {
         platform.go_document(handle, action, offset)
     })
 }
 
 pub fn detach(webview: &Webview, request: Request) -> Result<(), String> {
-    let (key, window) = owner(webview, &request)?;
+    workbench_detach(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The detach of [detach] for the main caller of window.
+pub fn workbench_detach(window: &Window, request: Request) -> Result<(), String> {
+    let (key, window) = owner(window, &request)?;
     let data = window_data(&window)?;
     require_region(&data.compositions, &key.0, &key.1, "document", None)?;
     let platform = platform::current()?;
@@ -3444,7 +3505,12 @@ fn deliver_stream(window: &Window, platform: &'static dyn Platform, key: &Key, v
 /// Subscribes to a stream of a document region and returns the handle. The first message of a requests subscription is the request log,
 /// and the subscription receives it before the entries that follow it.
 pub fn subscribe(webview: &Webview, request: Request) -> Result<Subscription, String> {
-    let (key, window) = owner(webview, &request)?;
+    workbench_subscribe(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The subscription of [subscribe] for the main caller of window.
+pub fn workbench_subscribe(window: &Window, request: Request) -> Result<Subscription, String> {
+    let (key, window) = owner(window, &request)?;
     check_stream(&request.stream)?;
     let data = window_data(&window)?;
     require_region(&data.compositions, &key.0, &key.1, "document", None)?;
@@ -3468,7 +3534,12 @@ pub fn subscribe(webview: &Webview, request: Request) -> Result<Subscription, St
 
 /// Ends a subscription of a document region. The last removal of the elements stream turns its collection off.
 pub fn unsubscribe(webview: &Webview, request: Request) -> Result<(), String> {
-    let (key, window) = owner(webview, &request)?;
+    workbench_unsubscribe(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+}
+
+/// The end of a subscription of [unsubscribe] for the main caller of window.
+pub fn workbench_unsubscribe(window: &Window, request: Request) -> Result<(), String> {
+    let (key, window) = owner(window, &request)?;
     let handle = request
         .handle
         .ok_or_else(|| "document stream unsubscribe requires a handle".to_string())?;

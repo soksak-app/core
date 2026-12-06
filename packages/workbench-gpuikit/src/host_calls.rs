@@ -23,9 +23,10 @@ use soksak_host::theme::Theme;
 use soksak_host::windows::{OpenProject, ProjectShown, Windows};
 use soksak_host::workspace::Workspace;
 use soksak_host::{
-    account_run, app_update, appearance, clipboard, debug, documents, event_record, event_relay,
-    exposure, link, menu, motion, notifications, performance, plugins, program_run,
-    project_activity, projects, secret, setup, shapes, surfaces, theme, windows, workspace,
+    account_run, app_update, appearance, clipboard, composition, debug, documents, event_record,
+    event_relay, exposure, images, link, menu, motion, notifications, performance, plugins,
+    program_run, project_activity, projects, secret, setup, shapes, sidecar_routes, surfaces, theme,
+    windows, workspace,
 };
 
 /// HostCall runs one host handler for window with the argument of its call and answers its result as JSON.
@@ -407,7 +408,163 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
         documents::window_sidecar_send(&data, &sidecars, window, &sidecar, &surface, &body, &cids)
             .map(|()| Value::Null)
     }),
+    ("exposureForward", |window, argument| {
+        exposure::workbench_forward(window, take("request", &argument)?).map(|reply| json!(reply))
+    }),
+    ("exposureRegister", |window, argument| {
+        exposure::workbench_register(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("compositionDeclare", |window, argument| {
+        surfaces::workbench_declare(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("compositionPlace", |window, argument| {
+        composition::workbench_place(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("documentAttach", |window, argument| {
+        documents::workbench_attach(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("documentLoad", |window, argument| {
+        documents::workbench_load(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("documentZoom", |window, argument| {
+        documents::workbench_zoom(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("documentGo", |window, argument| {
+        documents::workbench_go(window, take("request", &argument)?).map(|ran| json!(ran))
+    }),
+    ("documentQuery", |window, argument| {
+        documents::workbench_query(window, take("request", &argument)?).map(|report| json!(report))
+    }),
+    ("documentBoxes", |window, argument| {
+        documents::workbench_boxes(window, take("request", &argument)?).map(|boxes| json!(boxes))
+    }),
+    ("documentInteractionState", |window, argument| {
+        documents::workbench_interaction_state(window, take("request", &argument)?)
+            .map(|state| json!(state))
+    }),
+    ("documentPost", |window, argument| {
+        documents::workbench_post(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("documentCapture", |window, argument| {
+        documents::workbench_capture(window, take("request", &argument)?).map(|reply| json!(reply))
+    }),
+    ("documentDetach", |window, argument| {
+        documents::workbench_detach(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("documentSubscribe", |window, argument| {
+        documents::workbench_subscribe(window, take("request", &argument)?)
+            .map(|subscription| json!(subscription))
+    }),
+    ("documentUnsubscribe", |window, argument| {
+        documents::workbench_unsubscribe(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("imageAttach", |window, argument| {
+        images::workbench_attach(window, take("request", &argument)?)
+            .map(|()| Value::Null)
+            .map_err(|error| images::image_call_error("imageAttach", error))
+    }),
+    ("imageFocus", |window, argument| {
+        images::workbench_focus(window, take("request", &argument)?)
+            .map(|()| Value::Null)
+            .map_err(|error| images::image_call_error("imageFocus", error))
+    }),
+    ("imageCaret", |window, argument| {
+        let caret: Caret = take("request", &argument)?;
+        let region = images::Request {
+            surface: caret.surface,
+            name: caret.name,
+            sidecar: None,
+        };
+        images::workbench_caret(window, region, caret.x, caret.y, caret.width, caret.height)
+            .map(|()| Value::Null)
+            .map_err(|error| images::image_call_error("imageCaret", error))
+    }),
+    ("imageText", |window, argument| {
+        let text: ImageText = take("request", &argument)?;
+        let region = images::Request {
+            surface: text.surface,
+            name: text.name,
+            sidecar: None,
+        };
+        images::workbench_text(window, region, text.text)
+            .map(|()| Value::Null)
+            .map_err(|error| images::image_call_error("imageText", error))
+    }),
+    ("imageDetach", |window, argument| {
+        images::workbench_detach(window, take("request", &argument)?)
+            .map(|()| Value::Null)
+            .map_err(|error| images::image_call_error("imageDetach", error))
+    }),
+    ("viewRequest", |window, argument| {
+        documents::workbench_view_request(window, take("request", &argument)?)
+    }),
+    ("viewReply", |window, argument| {
+        documents::workbench_view_reply(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("viewEvent", |window, argument| {
+        documents::workbench_view_event(window, take("request", &argument)?).map(|posted| json!(posted))
+    }),
+    ("viewSidecarRoute", |window, argument| {
+        let request: sidecar_routes::ViewSidecarRouteRequest = take("request", &argument)?;
+        let request = request.check()?;
+        windows::window_data(window)?.sidecar_routes.route_view(
+            &request.surface,
+            request.generation,
+            &request.sidecar,
+            &request.id,
+            request.on,
+        );
+        Ok(Value::Null)
+    }),
+    ("viewSidecarSend", |window, argument| {
+        let request: documents::ViewSidecarSendRequest = take("request", &argument)?;
+        let data = windows::window_data(window)?;
+        data.images.pending_detach_error(&request.surface)?;
+        let sidecars = window.state::<WindowSidecars>();
+        if request.answer {
+            let reply =
+                documents::view_sidecar_send_answered(&data, &sidecars, window, request)?.wait()?;
+            return serde_json::from_str(reply.get()).map_err(|error| error.to_string());
+        }
+        documents::view_sidecar_send(&data, &sidecars, window, request).map(|()| Value::Null)
+    }),
+    ("viewSourceOrigins", |window, _| {
+        let task_window = window.clone();
+        exposure::on_main(window, move || {
+            Ok(windows::window_data(&task_window)?.view_source_origins.snapshot())
+        })
+        .map(|snapshot| json!(snapshot))
+    }),
+    ("sidecarListen", |window, argument| {
+        let request: sidecar_routes::SidecarListenRequest = take("request", &argument)?;
+        let request = request.check()?;
+        windows::window_data(window)?
+            .sidecar_routes
+            .listen(&request.sidecar, &request.id, request.on);
+        Ok(Value::Null)
+    }),
 ];
+
+/// Caret is the argument of `imageCaret`: the image region of a surface and the rectangle of the caret in it.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Caret {
+    surface: String,
+    name: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+/// ImageText is the argument of `imageText`: the image region of a surface and the text of its accessibility value.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ImageText {
+    surface: String,
+    name: String,
+    text: String,
+}
 
 /// SecretRequest is the argument of the secret calls: the plugin, the key of its secret setting and, for `secretSet`, the value.
 #[derive(serde::Deserialize)]

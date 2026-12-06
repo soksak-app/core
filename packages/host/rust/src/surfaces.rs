@@ -549,6 +549,11 @@ pub(crate) fn clear_page_compositions(
 
 /// Registers the immutable composition contract before the surface places its first frame.
 pub fn declare(webview: &Webview, request: CompositionDeclareRequest) -> Result<(), String> {
+    workbench_declare(&webview.window(), request)
+}
+
+/// The declaration of [declare] for the workbench of window.
+pub fn workbench_declare(window: &Window, request: CompositionDeclareRequest) -> Result<(), String> {
     if request.surface.is_empty() {
         return Err("composition declaration requires a surface".into());
     }
@@ -559,7 +564,7 @@ pub fn declare(webview: &Webview, request: CompositionDeclareRequest) -> Result<
         ));
     }
     validate_composition(&request.plugin, &request.composition)?;
-    let data = window_data(&webview.window())?;
+    let data = window_data(window)?;
     let mut all = data
         .compositions
         .lock()
