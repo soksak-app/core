@@ -58,3 +58,7 @@ pub fn keep_front_on_show(window: Handle) -> Result<(), String> {
         ))
     }
 }
+
+#[cfg(test)]
+#[path = "show_windows_test.rs"]
+mod tests;

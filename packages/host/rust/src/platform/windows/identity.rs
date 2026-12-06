@@ -40,3 +40,7 @@ pub fn identity(path: &Path) -> Result<String, String> {
         (info.nFileIndexHigh as u64) << 32 | info.nFileIndexLow as u64
     ))
 }
+
+#[cfg(test)]
+#[path = "identity_test.rs"]
+mod tests;
