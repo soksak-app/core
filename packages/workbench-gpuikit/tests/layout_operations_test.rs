@@ -4,6 +4,9 @@
 //! where it is. The page and the workbench of the mygo host run the same cases
 //! ([workbench cases](../../../docs/spec/host-contract.md#workbench-cases)).
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     rc::Rc,
     sync::{
@@ -96,7 +99,8 @@ fn model(layout: Value) -> Model {
 fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
-    let calls: Calls = Arc::new(|name, _| match name {
+    let calls: Calls = Arc::new(|name, argument| match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         _ => Ok(Value::Null),
