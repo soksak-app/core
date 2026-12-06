@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
-    view_calls::{Call, Incoming, Route, read, reply, route},
+    view_calls::{Call, Incoming, Registration, Route, read, registration, reply, route},
 };
 
 fn call(command: &str, params: Value) -> Call {
@@ -75,12 +75,94 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("runtime.data.get"), Route::Data);
     assert_eq!(route("runtime.data.replace"), Route::Data);
     assert_eq!(route("runtime.data.on"), Route::DataOn);
+    assert_eq!(route("runtime.native.call"), Route::Native);
     assert_eq!(
         route("tab.state.read"),
         Route::Refused(
             "view call tab.state.read is not implemented in the gpuikit workbench".to_string()
         )
     );
+}
+
+#[test]
+fn a_registration_names_a_declared_entry_of_its_view_and_other_native_calls_are_refused() {
+    let declarations = json!({
+        "status": [{"name": "notes.state"}],
+        "commands": [{"name": "notes.save"}, {"name": "core.surface.hit"}],
+        "element": [{"name": "notes.editor"}],
+    });
+    let registered = |payload: Value| {
+        registration(
+            &call(
+                "runtime.native.call",
+                json!({"name": "registered", "payload": payload}),
+            ),
+            &declarations,
+        )
+    };
+    for (kind, name) in [
+        ("status", "notes.state"),
+        ("element", "notes.editor"),
+        ("command", "core.surface.hit"),
+    ] {
+        assert_eq!(
+            registered(json!({"kind": kind, "name": name})),
+            Ok(Registration {
+                surface: "a1".to_string(),
+                generation: 3,
+                kind: kind.to_string(),
+                name: name.to_string(),
+            })
+        );
+    }
+    for (payload, error) in [
+        (
+            json!({"kind": "status"}),
+            "view call registered requires {kind, name} as texts, not {\"kind\":\"status\"}",
+        ),
+        (
+            json!({"kind": "panel", "name": "notes.state"}),
+            "unknown exposure kind panel",
+        ),
+        (
+            json!({"kind": "command", "name": "notes.save"}),
+            "view call registered: command notes.save is registered through runtime.command.register",
+        ),
+        (
+            json!({"kind": "status", "name": "notes.other"}),
+            "view call registered: status notes.other is not declared for notes",
+        ),
+    ] {
+        assert_eq!(
+            registered(payload.clone()),
+            Err(error.to_string()),
+            "{payload}"
+        );
+    }
+    for (params, error) in [
+        (
+            json!({}),
+            "view call runtime.native.call requires a non-empty name",
+        ),
+        (
+            json!({"name": "compositionPlace", "payload": {}}),
+            "view call runtime.native.call compositionPlace is not served: a view operates its regions through its composition",
+        ),
+        (
+            json!({"name": "documentLoad", "payload": {}}),
+            "view call runtime.native.call documentLoad is not served: a view operates its regions through its composition",
+        ),
+        (
+            json!({"name": "clipboardRead", "payload": {}}),
+            "view call runtime.native.call clipboardRead is not implemented in the gpuikit workbench",
+        ),
+    ] {
+        assert_eq!(
+            registration(&call("runtime.native.call", params.clone()), &declarations),
+            Err(error.to_string()),
+            "{params}"
+        );
+    }
 }
 
 #[test]

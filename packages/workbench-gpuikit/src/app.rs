@@ -76,7 +76,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "surface-input",
     "surface-pressed",
     "theme",
-    "view-process-ended",
     "view-reply",
     "view-responsiveness",
     "view-source-ended",
@@ -161,6 +160,10 @@ impl App {
             ));
         };
         shell.update(cx, |shell, cx| match name {
+            "view-process-ended" => {
+                shell.view_ended(payload, cx);
+                Ok(())
+            }
             "view-call" => {
                 shell.view_call(payload, cx);
                 Ok(())

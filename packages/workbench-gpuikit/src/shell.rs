@@ -61,7 +61,7 @@ use crate::{
     shortcuts::window_rows,
     surfaces::SurfaceSlots,
     text_size,
-    view_calls::{self, Call, Incoming, Route},
+    view_calls::{self, Call, Incoming, Registration, Route},
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -309,6 +309,9 @@ pub struct Model {
     /// data_stored holds the project, the plugin and the key of each write of the project data that the store accepted, whose event
     /// `data` the shell sends to the views that follow the project data of that plugin for that project.
     pub data_stored: Vec<(String, String, String)>,
+    /// registrations holds the entries that the views of the window registered and the host took, in the order of their registration
+    /// ([relay](../../../docs/spec/exposure.md#relay)).
+    pub registrations: Vec<Registration>,
     /// pressed is the place that the pointer pressed last, which is the text size scope, or None until a press
     /// ([scope](../../../docs/spec/text-size.md#scope)).
     pub pressed: Option<text_size::Pressed>,
@@ -440,6 +443,7 @@ impl Model {
             answers: HashMap::new(),
             view_replies: Vec::new(),
             data_stored: Vec::new(),
+            registrations: Vec::new(),
             pressed: None,
             picker: None,
             group_requests: Default::default(),
@@ -2354,6 +2358,7 @@ impl Shell {
                         Ok(()) => {
                             if let Some(held) = held {
                                 shell.held = held;
+                                shell.forget_left_surfaces();
                             }
                         }
                         Err(error) => {
@@ -2672,6 +2677,10 @@ impl Shell {
                 Ok(None) => return,
                 Err(error) => Err(view_calls::failed(error)),
             },
+            Route::Native => match self.register_entry(&call, cx) {
+                Ok(()) => return,
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::DataOn => self
                 .data_on(&call)
                 .map(|()| Value::Null)
@@ -2679,6 +2688,65 @@ impl Shell {
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// register_entry answers the view call `runtime.native.call {name: "registered", payload: {kind, name}}` of call: it checks the
+    /// entry against the declarations of the start values of the view, passes it to the host with `exposureRegister`, records it when
+    /// the host takes it and answers null; an entry that the view registered before is answered null at once
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view exposure).
+    fn register_entry(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<(), String> {
+        let plugin = self
+            .model
+            .plugins
+            .iter()
+            .find(|plugin| plugin.id == call.plugin)
+            .ok_or_else(|| format!("unknown plugin {}", call.plugin))?;
+        let registration = view_calls::registration(call, &placement::declarations_of(plugin)?)?;
+        if self.model.registrations.contains(&registration) {
+            self.send_view_reply(call, &Ok(Value::Null), cx);
+            return Ok(());
+        }
+        let request = json!({"surface": registration.surface, "kind": registration.kind, "name": registration.name});
+        let call = call.clone();
+        self.call_in_order(
+            view_calls::ORDER,
+            "view call registered",
+            move |calls| calls("exposureRegister", request),
+            move |model, taken| {
+                let answer = taken.map(|_| {
+                    if !model.registrations.contains(&registration) {
+                        model.registrations.push(registration);
+                    }
+                    Value::Null
+                });
+                model
+                    .view_replies
+                    .push((call, answer.map_err(view_calls::failed)));
+                Ok(())
+            },
+            cx,
+        );
+        Ok(())
+    }
+
+    /// view_ended takes payload, the value of the event `view-process-ended` `{surface, generation}`: the entries and the follows of
+    /// the documents of that view up to that generation end, and the restarted view registers them again.
+    pub fn view_ended(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let (Some(surface), Some(generation)) =
+            (payload["surface"].as_str(), payload["generation"].as_u64())
+        else {
+            self.model.fail(
+                "view process",
+                format!("the event view-process-ended {payload} names no surface and generation"),
+            );
+            cx.notify();
+            return;
+        };
+        self.model
+            .registrations
+            .retain(|entry| entry.surface != surface || entry.generation > generation);
+        self.data_watches
+            .retain(|(watched, held)| watched != surface || *held > generation);
     }
 
     /// start_project returns the id of the project of the start values of the view surface, and refuses a view whose start values
@@ -2797,6 +2865,22 @@ impl Shell {
                 cx,
             );
         }
+    }
+
+    /// forget_left_surfaces ends the entries and the follows of the views that the last placement left out, whose surfaces the host
+    /// closed.
+    fn forget_left_surfaces(&mut self) {
+        let placed: HashSet<&str> = self
+            .held
+            .surfaces
+            .iter()
+            .filter_map(|placed| placed["id"].as_str())
+            .collect();
+        self.model
+            .registrations
+            .retain(|entry| placed.contains(entry.surface.as_str()));
+        self.data_watches
+            .retain(|(surface, _)| placed.contains(surface.as_str()));
     }
 
     /// surface_plugin returns the plugin of the view surface that the last placement placed.

@@ -96,6 +96,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "debugRecord" => decode::<debug::RecordRequest>("request", argument).map(drop),
         "debugFiles" if argument.is_null() => Ok(()),
         "exposureChanged" => decode::<exposure::Changed>("request", argument).map(drop),
+        "exposureRegister" => decode::<exposure::Register>("request", argument).map(drop),
         "compositionDeclare" => {
             decode::<surfaces::CompositionDeclareRequest>("request", argument).map(drop)
         }
@@ -611,8 +612,8 @@ fn a_view_call_is_answered_through_view_reply() {
 }
 
 /// data_window opens the project p in a window whose plugin notes declares the project data keys note, a text with the default
-/// `none`, and count, a number of format 2, and whose tabs have an origin, so their views start with the project p, and returns the
-/// shell and the window.
+/// `none`, and count, a number of format 2, the status notes.state and the command notes.save, and whose tabs have an origin, so
+/// their views start with the project p, and returns the shell and the window.
 fn data_window<'a>(
     app: &'a mut TestAppContext,
     host: &Host,
@@ -625,7 +626,8 @@ fn data_window<'a>(
     "data": {
         "note": {"schema": {"type": "string"}, "default": "none"},
         "count": {"schema": {"type": "number"}, "default": 0, "format": 2},
-    }});
+    },
+    "exposes": {"status": [{"name": "notes.state"}], "commands": [{"name": "notes.save", "params": {}}]}});
     let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
     let mut shown = project("p", true);
     for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
@@ -924,6 +926,106 @@ fn a_view_that_follows_the_project_data_receives_each_stored_key() {
             "{command}"
         );
     }
+}
+
+/// A view registers a declared status and a core document command through `runtime.native.call registered`: the window passes each
+/// to the host with `exposureRegister` once, and refuses a plugin command, an undeclared entry and another host call; the end of the
+/// view process ends its entries, so the restarted view registers them again
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_view_registers_its_declared_entries_through_the_host() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let registered = |kind: &str, name: &str| json!({"name": "registered", "payload": {"kind": kind, "name": name}});
+    let registers = |host: &Host| -> Vec<Value> {
+        host.made()
+            .into_iter()
+            .filter(|(name, _)| name == "exposureRegister")
+            .map(|(_, argument)| argument)
+            .collect()
+    };
+    for id in [1, 2] {
+        assert_eq!(
+            view_call(
+                &shell,
+                cx,
+                &host,
+                id,
+                "runtime.native.call",
+                registered("status", "notes.state")
+            ),
+            Ok(Value::Null)
+        );
+    }
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "runtime.native.call",
+            registered("command", "core.surface.hit")
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        registers(&host),
+        [
+            json!({"surface": "a1", "kind": "status", "name": "notes.state"}),
+            json!({"surface": "a1", "kind": "command", "name": "core.surface.hit"}),
+        ],
+        "each entry passes to the host once"
+    );
+    for (params, error) in [
+        (
+            registered("command", "notes.save"),
+            "view call registered: command notes.save is registered through runtime.command.register",
+        ),
+        (
+            registered("status", "notes.other"),
+            "view call registered: status notes.other is not declared for notes",
+        ),
+        (
+            registered("menu", "notes.state"),
+            "unknown exposure kind menu",
+        ),
+        (
+            json!({"name": "compositionPlace", "payload": {}}),
+            "view call runtime.native.call compositionPlace is not served: a view operates its regions through its composition",
+        ),
+        (
+            json!({"name": ""}),
+            "view call runtime.native.call requires a non-empty name",
+        ),
+    ] {
+        assert_eq!(
+            view_call(&shell, cx, &host, 9, "runtime.native.call", params.clone()),
+            Err(error.to_string()),
+            "{params}"
+        );
+    }
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.view_ended(&json!({"surface": "a1", "generation": 2}), cx)
+        })
+    });
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            10,
+            "runtime.native.call",
+            registered("status", "notes.state")
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        registers(&host).len(),
+        3,
+        "the restarted view registers its entry again"
+    );
 }
 
 /// The active tab of each card of a plugin with a surface shows that surface through the native view element of the surface, whose

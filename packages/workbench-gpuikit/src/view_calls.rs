@@ -83,6 +83,7 @@ pub enum Route {
     TabParams,
     Data,
     DataOn,
+    Native,
     Refused(String),
 }
 
@@ -96,6 +97,7 @@ pub fn route(command: &str) -> Route {
         "tab.params" => Route::TabParams,
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
         "runtime.data.on" => Route::DataOn,
+        "runtime.native.call" => Route::Native,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
@@ -103,6 +105,92 @@ pub fn route(command: &str) -> Route {
             "view call {command} is not implemented in the gpuikit workbench"
         )),
     }
+}
+
+/// KINDS are the kinds of a registration, and the kind of the declarations of the start values that holds each
+/// ([relay](../../../docs/spec/exposure.md#relay)).
+const KINDS: [(&str, &str); 3] = [
+    ("status", "status"),
+    ("command", "commands"),
+    ("element", "element"),
+];
+
+/// DOCUMENT_COMMANDS are the core document commands that a view registers through `registered`
+/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+const DOCUMENT_COMMANDS: [&str; 2] = ["core.surface.hit", "core.surface.clock"];
+
+/// COMPOSITION_CALLS are the host calls of the composition and the regions of a view, which a view operates through its composition
+/// and not through `runtime.native.call`.
+const COMPOSITION_CALLS: [&str; 2] = ["compositionDeclare", "compositionPlace"];
+
+/// Registration is an entry that the view of a surface registered: the generation of its document, the kind and the name.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Registration {
+    pub surface: String,
+    pub generation: u64,
+    pub kind: String,
+    pub name: String,
+}
+
+/// registration reads params, the params of `runtime.native.call` of a view whose start values declare declarations, and returns
+/// the registration of `{name: "registered", payload: {kind, name}}` ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
+/// view exposure). A name that is no text, a kind other than status, command and element, a command other than a core document
+/// command and an entry that the declarations do not hold are refused. Another host call of the composition is refused as not
+/// served, and every other host call as not implemented in the gpuikit workbench.
+pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, String> {
+    let name = params_name(&call.params)?;
+    if name != "registered" {
+        return Err(
+            match COMPOSITION_CALLS.contains(&name)
+                || name.starts_with("document")
+                || name.starts_with("image")
+            {
+                true => format!(
+                    "view call runtime.native.call {name} is not served: a view operates its regions through its composition"
+                ),
+                false => format!(
+                    "view call runtime.native.call {name} is not implemented in the gpuikit workbench"
+                ),
+            },
+        );
+    }
+    let payload = &call.params["payload"];
+    let (Some(kind), Some(entry)) = (payload["kind"].as_str(), payload["name"].as_str()) else {
+        return Err(format!(
+            "view call registered requires {{kind, name}} as texts, not {payload}"
+        ));
+    };
+    let Some((_, declared)) = KINDS.iter().find(|(known, _)| *known == kind) else {
+        return Err(format!("unknown exposure kind {kind}"));
+    };
+    if kind == "command" && !DOCUMENT_COMMANDS.contains(&entry) {
+        return Err(format!(
+            "view call registered: command {entry} is registered through runtime.command.register"
+        ));
+    }
+    let held = declarations[*declared]
+        .as_array()
+        .is_some_and(|entries| entries.iter().any(|known| known["name"] == entry));
+    if !held {
+        return Err(format!(
+            "view call registered: {kind} {entry} is not declared for {}",
+            call.plugin
+        ));
+    }
+    Ok(Registration {
+        surface: call.surface.clone(),
+        generation: call.generation,
+        kind: kind.to_string(),
+        name: entry.to_string(),
+    })
+}
+
+/// params_name returns the member name of the params of `runtime.native.call`, a non-empty text.
+fn params_name(params: &Value) -> Result<&str, String> {
+    params["name"]
+        .as_str()
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| "view call runtime.native.call requires a non-empty name".to_string())
 }
 
 /// tab_params returns the params of the call `tab.params`, the member params of an object that holds only that member, and refuses
