@@ -62,13 +62,14 @@ const GPUI_KIT = "gpui-kit";
 const GPUI_CRATES = Object.freeze(["gpui", "gpui_base", "gpui_component", "gpui_platform", "gpui_kit_assets"]);
 // The items of gpui-kit that a page may name: the items that build, style, lay out or paint no element. They are the application, the
 // window, the views and their entities, the actions and their key bindings, the shared text, the geometry values, the clipboard, the
-// folder prompts and the scroll state that a component reads. An element, an element constructor, a trait that builds, styles or
+// folder prompts and the scroll state that a component reads, and AppContext, the trait whose new creates the entity of a view, which
+// a page cannot create without it in scope. An element, an element constructor, a trait that builds, styles or
 // lays out an element (Styled, ParentElement, InteractiveElement, StatefulInteractiveElement, FluentBuilder, StyledExt, Element), a
 // color, a text run and the prelude are none of them, and Rust calls a trait method only where its trait is in scope, so the compiler
 // refuses an element that a page builds or restyles. AnyElement is none either: a component takes impl IntoElement, and a page that
 // held an element could lay it out and paint it by hand.
 export const RUST_PAGE_ITEMS = Object.freeze([
-  "Action", "AnyView", "App", "AsyncApp", "AsyncWindowContext", "Bounds", "ClipboardItem", "Context", "Entity", "EntityId", "EventEmitter",
+  "Action", "AnyView", "App", "AppContext", "AsyncApp", "AsyncWindowContext", "Bounds", "ClipboardItem", "Context", "Entity", "EntityId", "EventEmitter",
   "FocusHandle", "Focusable", "Global", "IntoElement", "KeyBinding", "Keystroke", "Modifiers", "PathPromptOptions", "Pixels", "Point",
   "Render", "ScrollHandle", "SharedString", "Size", "Subscription", "Task", "WeakEntity", "Window", "actions", "px",
 ]);
