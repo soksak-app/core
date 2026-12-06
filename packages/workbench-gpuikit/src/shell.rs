@@ -2210,6 +2210,15 @@ impl Shell {
         cx.notify();
     }
 
+    /// debug_event takes the host event name, `debug-save-progress` or `debug-save-done` of a save of the logs folder, with payload;
+    /// a payload of another form shows as an error of the event ([files](../../../docs/spec/debug.md#files)).
+    pub fn debug_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.debug_save_event(name, payload) {
+            self.model.fail(name, error);
+        }
+        cx.notify();
+    }
+
     /// project_activity takes the record of the project activities that the host sent with the event `project-activity`
     /// (`Model::take_project_activity`) and draws the window again; a value of another form shows as an error of the window.
     pub fn project_activity(&mut self, published: &Value, cx: &mut Context<Self>) {
@@ -2497,7 +2506,7 @@ impl Shell {
                         cx,
                     ),
                     _ => {
-                        self.model.debug_saving("save", &path);
+                        self.model.debug_saving("save", Some(&path));
                         let place = command.to_string();
                         self.call_in_order(
                             "debug",
@@ -2512,6 +2521,21 @@ impl Shell {
                         )
                     }
                 }),
+            "core.debug.save-all" => self.model.debug_save_all().map(|()| {
+                self.call_in_order(
+                    "debug",
+                    command,
+                    |calls| calls("debugSaveAll", Value::Null),
+                    |model, started| {
+                        let started = model.debug_save_all_started(started)?;
+                        model
+                            .answers
+                            .insert("core.debug.save-all".to_string(), started);
+                        Ok(())
+                    },
+                    cx,
+                )
+            }),
             "core.app.update" => self.update_app(cx),
             "core.app.release" => self.model.app.release().map(|page| {
                 self.call_in_order(

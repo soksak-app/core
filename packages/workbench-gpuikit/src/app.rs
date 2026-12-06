@@ -141,6 +141,10 @@ impl App {
                 shell.read_workspace(cx);
                 Ok(())
             }
+            "debug-save-progress" | "debug-save-done" => {
+                shell.debug_event(name, payload, cx);
+                Ok(())
+            }
             "window-active" => {
                 shell.window_active(cx);
                 Ok(())

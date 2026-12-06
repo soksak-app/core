@@ -433,3 +433,115 @@ fn the_facts_of_a_file_show_its_size_and_its_local_time() {
         Ok("2023. 11. 14. 오후 10:13:21".to_string())
     );
 }
+
+/// event delivers the host event name with payload to the window of shell, as the application does, and draws the next frame.
+fn event(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str, payload: Value) {
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.debug_event(name, &payload, cx)));
+    redraw(cx);
+}
+
+/// count returns the number of the elements of name in the last frame.
+fn count(binder: &Binder, name: &str) -> usize {
+    binder
+        .tree()
+        .iter()
+        .filter(|element| element.name == name)
+        .count()
+}
+
+/// `core.debug.save-all` saves the logs folder through `debugSaveAll`, whose answer starts the write that `debug-save-progress`
+/// counts and `debug-save-done` ends; the view shows the progress while the write runs and refuses a second save-all, and a failure
+/// that the end reports is the error of the view.
+#[test]
+fn a_save_of_the_logs_folder_runs_until_its_end_and_refuses_a_second() {
+    let mut app = TestAppContext::single();
+    let host = Host::logs();
+    let saved = "/home/person/soksak-mygo-debug-20261206T050000Z.tar.gz";
+    host.answer("debugSaveAll", json!({"saved": saved, "total": 4_194_304}));
+    let (shell, binder, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    assert_eq!(count(&binder, "core.debug.save-all"), 1);
+    assert_eq!(count(&binder, "core.debug.progress"), 0);
+    perform(&shell, cx, "core.debug.save-all", json!({}));
+    assert_eq!(host.made("debugSaveAll"), [Value::Null]);
+    assert_eq!(
+        status(&shell, cx)["operation"],
+        json!({"action": "save-all", "path": saved, "state": "running", "written": 0, "total": 4_194_304})
+    );
+    assert_eq!(count(&binder, "core.debug.progress"), 1);
+    perform(&shell, cx, "core.debug.save-all", json!({}));
+    assert_eq!(host.made("debugSaveAll").len(), 1, "no second save starts");
+    assert_eq!(
+        failures(&shell, cx),
+        [format!(
+            "core.debug.save-all: debug: a save of the logs folder is running: {saved}"
+        )]
+    );
+    event(
+        &shell,
+        cx,
+        "debug-save-progress",
+        json!({"saved": saved, "written": 1_048_576, "total": 4_194_304}),
+    );
+    assert_eq!(status(&shell, cx)["operation"]["written"], 1_048_576);
+    event(
+        &shell,
+        cx,
+        "debug-save-done",
+        json!({"saved": saved, "error": null}),
+    );
+    assert_eq!(
+        status(&shell, cx)["operation"],
+        json!({"action": "save-all", "path": saved, "state": "done", "written": 4_194_304, "total": 4_194_304})
+    );
+    assert_eq!(count(&binder, "core.debug.progress"), 0);
+    perform(&shell, cx, "core.debug.save-all", json!({}));
+    event(
+        &shell,
+        cx,
+        "debug-save-done",
+        json!({"saved": saved, "error": "disk full"}),
+    );
+    assert_eq!(
+        status(&shell, cx)["operation"],
+        json!({"action": "save-all", "path": saved, "state": "failed", "written": 0, "total": 4_194_304})
+    );
+    assert_eq!(status(&shell, cx)["error"], "save-all: disk full");
+    assert_eq!(
+        failures(&shell, cx)[1..],
+        ["debug: save-all: disk full".to_string()]
+    );
+    event(&shell, cx, "debug-save-done", json!({"saved": 3}));
+    assert_eq!(
+        failures(&shell, cx)[2..],
+        [
+            "debug-save-done: debug-save-done carries {\"saved\":3}, which is no end of a save"
+                .to_string()
+        ]
+    );
+}
+
+/// A save panel that the person cancels ends the save of the logs folder at once, and a refused save is the error of the view.
+#[test]
+fn a_cancelled_or_refused_save_of_the_logs_folder_ends_it() {
+    let mut app = TestAppContext::single();
+    let host = Host::logs();
+    host.answer("debugSaveAll", json!({"saved": null}));
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(&shell, cx, "core.debug.save-all", json!({}));
+    assert_eq!(
+        status(&shell, cx)["operation"],
+        json!({"action": "save-all", "path": null, "state": "done"})
+    );
+    host.refuse("debugSaveAll", "debug: the save panel cannot open");
+    perform(&shell, cx, "core.debug.save-all", json!({}));
+    assert_eq!(
+        status(&shell, cx)["operation"],
+        json!({"action": "save-all", "path": null, "state": "failed"})
+    );
+    assert_eq!(
+        failures(&shell, cx),
+        ["core.debug.save-all: save-all: debug: the save panel cannot open"]
+    );
+}

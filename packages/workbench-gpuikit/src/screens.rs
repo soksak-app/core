@@ -7,8 +7,9 @@ use serde_json::json;
 
 use crate::{
     components_debug::{
-        DebugButton, DebugNote, DebugStyle, debug_actions, debug_bar, debug_file_row,
-        debug_file_text, debug_head, debug_image, debug_pane, debug_rows, debug_view,
+        DebugButton, DebugNote, DebugStyle, debug_actions, debug_bar, debug_caption,
+        debug_file_row, debug_file_text, debug_head, debug_image, debug_pane, debug_progress,
+        debug_rows, debug_view,
     },
     components_errors::{
         Align, toast_body, toast_box, toast_close, toast_deck_behind, toast_line, toast_more,
@@ -18,7 +19,7 @@ use crate::{
         HeadButton, Section, notice_bar, notice_column, notice_empty, notice_head_button,
         notice_heading, notice_panel, notice_scroll, notice_spacer,
     },
-    debug::{Content, size_text},
+    debug::{Content, megabytes, size_text},
     declarations::declarations,
     shell::{Draw, Failure},
     toasts::{CARD_SHOWN, notice_line},
@@ -240,6 +241,35 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                             ),
                         )
                     });
+            // 모두 저장 stands above the list under its caption, disabled while a save of the logs folder runs, whose progress
+            // shows below it while the host writes.
+            let writing = draw.model.debug_writing();
+            let saving = shown.operation.as_ref().is_some_and(|operation| {
+                operation.action == "save-all" && operation.state == "running"
+            });
+            let save_all = DebugButton::new(
+                "core.debug.save-all",
+                "모두 저장",
+                draw.press("core.debug.save-all", json!({})),
+            )
+            .disabled(saving);
+            let head = [
+                debug_caption(
+                    &style,
+                    "애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.",
+                )
+                .into_any_element(),
+                debug_actions(binder, &style, vec![save_all]).into_any_element(),
+            ];
+            let progress = writing.map(|(written, total)| {
+                let done = written as f32 / total.max(1) as f32;
+                let text = format!("{} / {} MB", megabytes(written), megabytes(total));
+                debug_progress(binder, &style, &draw.look, done, text).into_any_element()
+            });
+            let rows = head
+                .into_iter()
+                .chain(progress)
+                .chain(rows.map(|row| row.into_any_element()));
             (None, debug_rows(rows).into_any_element())
         }
     };

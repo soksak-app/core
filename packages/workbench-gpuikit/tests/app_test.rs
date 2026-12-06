@@ -63,6 +63,24 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
     assert_eq!(emit(cx, "workspace-changed", Value::Null), Ok(()));
     // The window reads what changes without an event again when it becomes the key window.
     assert_eq!(emit(cx, "window-active", Value::Null), Ok(()));
+    // The debug view reads the progress and the end of a save of the logs folder.
+    let saved = "/home/person/logs.tar.gz";
+    assert_eq!(
+        emit(
+            cx,
+            "debug-save-progress",
+            json!({"saved": saved, "written": 1, "total": 2})
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        emit(
+            cx,
+            "debug-save-done",
+            json!({"saved": saved, "error": null})
+        ),
+        Ok(())
+    );
     assert_eq!(
         emit(cx, "unheard", Value::Null),
         Err("the gpuikit workbench reads no event unheard".to_string())

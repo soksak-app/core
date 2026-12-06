@@ -49,12 +49,17 @@ pub struct Viewing {
     pub content: Content,
 }
 
-/// DebugOperation is the running or last save of the view: its action, the file that it saves and its state.
+/// DebugOperation is the running or last save of the view: its action, the file that it saves, its state, and for a save of the logs
+/// folder whose place the person chose, the written and the listed bytes.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DebugOperation {
     pub action: &'static str,
     pub path: Option<String>,
     pub state: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub written: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total: Option<u64>,
 }
 
 /// DebugView is the debug view of a window: whether it is open, the state file and the captures that its opening recorded, the listed
@@ -157,14 +162,136 @@ impl Model {
         }
     }
 
-    /// debug_saving starts the operation action of the file path.
-    pub fn debug_saving(&mut self, action: &'static str, path: &str) {
+    /// debug_saving starts the operation action of the file path, which a save of the logs folder knows only when the person chose
+    /// its place.
+    pub fn debug_saving(&mut self, action: &'static str, path: Option<&str>) {
         self.debug.operation = Some(DebugOperation {
             action,
-            path: Some(path.to_string()),
+            path: path.map(str::to_string),
             state: "running",
+            written: None,
+            total: None,
         });
         self.debug.error = None;
+    }
+
+    /// debug_save_all starts a save of the logs folder, which the view refuses while another runs.
+    pub fn debug_save_all(&mut self) -> Result<(), String> {
+        self.debug_shown()?;
+        if let Some(running) = self
+            .debug
+            .operation
+            .as_ref()
+            .filter(|operation| operation.action == "save-all" && operation.state == "running")
+        {
+            let place = running.path.as_deref().unwrap_or("the save panel is open");
+            let refused = format!("debug: a save of the logs folder is running: {place}");
+            self.debug.error = Some(format!("save-all: {refused}"));
+            return Err(refused);
+        }
+        self.debug_saving("save-all", None);
+        Ok(())
+    }
+
+    /// debug_save_all_started takes the answer of `debugSaveAll`, which it returns: `{saved: null}` of a cancelled save panel ends the
+    /// save, and `{saved, total}` starts the write of the host, which its events count and end.
+    pub fn debug_save_all_started(
+        &mut self,
+        started: Result<Value, String>,
+    ) -> Result<Value, String> {
+        let started = self.debug_saved(started)?;
+        let Some(saved) = started["saved"].as_str() else {
+            return match started["saved"] {
+                Value::Null => Ok(started),
+                _ => Err(format!("debugSaveAll answered {started}, which is no save")),
+            };
+        };
+        let total = started["total"]
+            .as_u64()
+            .ok_or_else(|| format!("debugSaveAll answered {started}, which is no save"))?;
+        self.debug.operation = Some(DebugOperation {
+            action: "save-all",
+            path: Some(saved.to_string()),
+            state: "running",
+            written: Some(0),
+            total: Some(total),
+        });
+        Ok(started)
+    }
+
+    /// debug_save_event takes the host event name of a save of the logs folder: `debug-save-progress {saved, written, total}` counts
+    /// the written bytes, and `debug-save-done {saved, error}` ends the save, whose failure is the error of the view. A payload of
+    /// another form fails with the event.
+    pub fn debug_save_event(&mut self, name: &str, payload: &Value) -> Result<(), String> {
+        let saved = payload["saved"].as_str().map(str::to_string);
+        match name {
+            "debug-save-progress" => {
+                let (Some(saved), Some(written), Some(total)) = (
+                    saved,
+                    payload["written"].as_u64(),
+                    payload["total"].as_u64(),
+                ) else {
+                    return Err(format!(
+                        "{name} carries {payload}, which is no progress of a save"
+                    ));
+                };
+                self.debug.operation = Some(DebugOperation {
+                    action: "save-all",
+                    path: Some(saved),
+                    state: "running",
+                    written: Some(written),
+                    total: Some(total),
+                });
+            }
+            _ => {
+                let (Some(saved), Some(error)) = (
+                    saved,
+                    match &payload["error"] {
+                        Value::Null => Some(None),
+                        Value::String(error) => Some(Some(error.clone())),
+                        _ => None,
+                    },
+                ) else {
+                    return Err(format!(
+                        "{name} carries {payload}, which is no end of a save"
+                    ));
+                };
+                // The counts belong to the save of the same file; a window that did not see the start counts none.
+                let seen = self
+                    .debug
+                    .operation
+                    .as_ref()
+                    .filter(|operation| operation.path.as_deref() == Some(saved.as_str()));
+                let total = seen.and_then(|operation| operation.total).unwrap_or(0);
+                let written = seen.and_then(|operation| operation.written).unwrap_or(0);
+                let (state, written) = match error {
+                    None => ("done", total),
+                    Some(_) => ("failed", written),
+                };
+                self.debug.operation = Some(DebugOperation {
+                    action: "save-all",
+                    path: Some(saved),
+                    state,
+                    written: Some(written),
+                    total: Some(total),
+                });
+                if let Some(error) = error {
+                    let text = format!("save-all: {error}");
+                    self.debug.error = Some(text.clone());
+                    self.fail("debug", text);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// debug_writing returns the written and the listed bytes of a save of the logs folder whose write runs.
+    pub fn debug_writing(&self) -> Option<(u64, u64)> {
+        self.debug
+            .operation
+            .as_ref()
+            .filter(|operation| operation.action == "save-all" && operation.state == "running")
+            .and_then(|operation| Some((operation.written?, operation.total?)))
     }
 
     /// debug_saved ends the running operation with the answer of its host call, which it returns, or fails with the error of the call.
@@ -282,6 +409,11 @@ pub fn size_text(size: u64) -> String {
         size if size < 1024 * 1024 => format!("{:.1} KB", size as f64 / KIB),
         size => format!("{:.1} MB", size as f64 / KIB / KIB),
     }
+}
+
+/// megabytes writes a count of bytes in megabytes with one decimal, as the progress of a save of the logs folder shows it.
+pub fn megabytes(size: u64) -> String {
+    format!("{:.1}", size as f64 / 1024. / 1024.)
 }
 
 /// time_text writes a modification time in milliseconds since the epoch in zone in the form of the language of locale, as a page
