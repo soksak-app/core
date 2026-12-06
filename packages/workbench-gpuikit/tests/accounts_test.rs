@@ -18,8 +18,8 @@ use soksak_workbench_gpuikit::{
 };
 
 /// Host is the store and the programs of the host of a test: the stored records of the plugin agent, the folders of `accounts/`, the
-/// exit status of logout, whether the status program fails, each call of the window in order but `log`, and the error records that
-/// the window wrote through `log`.
+/// exit status of logout, whether the status program fails, each call of the window in order but `log` and `exposureReply`, the error
+/// records that the window wrote through `log`, and the replies of the window to exposure requests.
 #[derive(Default)]
 struct Host {
     records: Option<Value>,
@@ -28,6 +28,7 @@ struct Host {
     status_fails: bool,
     calls: Vec<String>,
     logged: Vec<Value>,
+    replies: Vec<Value>,
 }
 
 type Shared = Arc<Mutex<Host>>;
@@ -70,6 +71,12 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
                 .filter(|event| event["event"] == "workbench.record.error")
                 .map(|event| event["fields"].clone()),
         );
+        return Ok(Value::Null);
+    }
+    if name == "exposureReply" {
+        let text = argument.as_str().ok_or("the reply is no text")?;
+        host.replies
+            .push(serde_json::from_str(text).map_err(|error| error.to_string())?);
         return Ok(Value::Null);
     }
     host.calls.push(match name {
@@ -200,6 +207,35 @@ fn run(
     })
 }
 
+/// request sends the exposure request command.run id of command with params, runs the window until it rests and returns the result or
+/// the error message of its reply.
+fn request(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    host: &Shared,
+    id: u64,
+    (command, params): (&str, Value),
+) -> Result<Value, String> {
+    let request = json!({"id": id, "method": "command.run", "params": {"name": command, "params": params, "caller": {"kind": "core"}}});
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    redraw(cx);
+    redraw(cx);
+    let reply = host
+        .lock()
+        .expect("the host")
+        .replies
+        .iter()
+        .find(|reply| reply["id"] == json!(id))
+        .cloned()
+        .unwrap_or_else(|| panic!("no reply to the request {id} {command}"));
+    match reply.get("error") {
+        Some(error) => Err(error["message"].as_str().expect("a message").to_string()),
+        None => Ok(reply["result"].clone()),
+    }
+}
+
 /// status reads the status core.accounts.
 fn status(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
     let changed: Changed = Rc::new(|_, _| {});
@@ -304,15 +340,15 @@ fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
     let add = |id: &str, kind: &str| json!({"plugin": "agent", "id": id, "kind": kind});
     assert_eq!(
         run(&shell, cx, "core.accounts.add", add("Work", "claude")),
-        ["core.accounts.add: 소문자, 숫자, _ - 만 쓸 수 있다."]
+        ["settings agent: 소문자, 숫자, _ - 만 쓸 수 있다."]
     );
     assert_eq!(
         run(&shell, cx, "core.accounts.add", add("work", "gemini")),
-        ["core.accounts.add: account kind gemini is not declared by agent"]
+        ["settings agent: account kind gemini is not declared by agent"]
     );
     assert_eq!(
         run(&shell, cx, "core.accounts.add", add("kept", "claude")),
-        ["core.accounts.add: 이미 있는 식별자다."]
+        ["settings agent: 이미 있는 식별자다."]
     );
     assert_eq!(
         run(
@@ -321,7 +357,7 @@ fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
             "core.accounts.add",
             json!({"plugin": "plain", "id": "work", "kind": "claude"})
         ),
-        ["core.accounts.add: plugin plain declares no accounts"]
+        ["settings plain: plugin plain declares no accounts"]
     );
     assert_eq!(
         run(&shell, cx, "core.accounts.add", add("work", "codex")),
@@ -338,7 +374,7 @@ fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
     );
     assert_eq!(
         run(&shell, cx, "core.accounts.add", add("work", "claude")),
-        ["core.accounts.add: 이미 있는 식별자다."]
+        ["settings agent: 이미 있는 식별자다."]
     );
 }
 
@@ -358,7 +394,7 @@ fn a_removal_runs_logout_first_and_keeps_the_account_when_it_fails() {
     let account = json!({"plugin": "agent", "id": "work"});
     assert_eq!(
         run(&shell, cx, "core.accounts.remove", account.clone()),
-        ["core.accounts.remove: account work: logout exited with 1"]
+        ["settings agent: account work: logout exited with 1"]
     );
     assert_eq!(
         host.lock().expect("the host").folders,
@@ -377,7 +413,7 @@ fn a_removal_runs_logout_first_and_keeps_the_account_when_it_fails() {
     assert_eq!(host.lock().expect("the host").folders, ["home"]);
     assert_eq!(
         run(&shell, cx, "core.accounts.logout", account),
-        ["core.accounts.logout: account work is not defined"]
+        ["settings agent: account work is not defined"]
     );
 }
 
@@ -391,7 +427,7 @@ fn a_login_runs_its_program_and_reads_the_state_after_it_exits() {
     let account = json!({"plugin": "agent", "id": "work"});
     assert_eq!(
         run(&shell, cx, "core.accounts.login-cancel", account.clone()),
-        ["core.accounts.login-cancel: no login of account work is running"]
+        ["settings agent: no login of account work is running"]
     );
     host.lock().expect("the host").calls.clear();
     assert_eq!(
@@ -678,4 +714,54 @@ fn the_plugin_page_shows_the_accounts_of_its_plugin_and_reads_them_when_it_appea
     );
     assert_eq!(status(&shell, cx), Value::Null);
     assert_eq!(count("core.settings-tab.account"), 0);
+}
+
+/// A request of core.accounts.add answers `{id}` of the added account once the account is stored, and a refused or failed add answers
+/// the error that the window shows at the place `settings <plugin>` ([accounts](../../../docs/spec/plugins.md#accounts)).
+#[test]
+fn a_request_of_an_add_answers_the_id_or_the_error_at_the_place_of_the_plugin() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock().expect("the host").folders = vec!["kept".into()];
+    let (shell, cx) = open(&mut app, host.clone());
+    agents(&shell, cx);
+    let add = |id: &str| {
+        (
+            "core.accounts.add",
+            json!({"plugin": "agent", "id": id, "kind": "claude"}),
+        )
+    };
+    assert_eq!(
+        request(&shell, cx, &host, 1, add("work")),
+        Ok(json!({"id": "work"}))
+    );
+    assert_eq!(
+        host.lock().expect("the host").records,
+        Some(json!([{"id": "work", "kind": "claude"}]))
+    );
+    assert_eq!(
+        request(&shell, cx, &host, 2, add("Work")),
+        Err("소문자, 숫자, _ - 만 쓸 수 있다.".to_string())
+    );
+    assert_eq!(
+        request(&shell, cx, &host, 3, add("kept")),
+        Err("이미 있는 식별자다.".to_string()),
+        "a folder that no record holds refuses its identifier in the host calls"
+    );
+    let shown: Vec<String> = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .failures
+            .iter()
+            .map(|failure| format!("{}: {}", failure.place, failure.text))
+            .collect()
+    });
+    assert_eq!(
+        shown,
+        [
+            "settings agent: 소문자, 숫자, _ - 만 쓸 수 있다.",
+            "settings agent: 이미 있는 식별자다."
+        ]
+    );
 }

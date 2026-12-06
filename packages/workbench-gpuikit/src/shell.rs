@@ -1950,14 +1950,16 @@ impl Shell {
     /// run_account runs operation, the checked command command of an account list: an add creates the home, appends the record and
     /// reads the state of the account; a removal runs `logout` and removes the record and the home after it exits 0; a logout runs
     /// `logout` and reads the state; a login runs `login` beside the ordered calls until it exits, and then reads the state; and a
-    /// cancel ends the run of the login, which reads no state ([accounts](../../../docs/spec/plugins.md#accounts)).
+    /// cancel ends the run of the login, which reads no state. A failure shows at place, and an add answers `{id}` to the request of
+    /// command ([accounts](../../../docs/spec/plugins.md#accounts)).
     fn run_account(
         &mut self,
         command: &str,
+        place: &str,
         operation: AccountOperation,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        let place = command.to_string();
+        let (place, answered) = (place.to_string(), command.to_string());
         let plugin = match &operation {
             AccountOperation::Add { plugin, .. }
             | AccountOperation::Remove { plugin, .. }
@@ -1991,7 +1993,7 @@ impl Shell {
                     },
                     move |model, answer: AccountRead| {
                         if let Ok(Some((plugin, id, _))) = &answer {
-                            model.answers.insert(place, json!({"id": id}));
+                            model.answers.insert(answered, json!({"id": id}));
                             // A finished add clears the identifier field of its row 새 계정.
                             if let Some(fields) = model.accounts.new.get_mut(plugin) {
                                 fields.id.clear();
@@ -3409,10 +3411,25 @@ impl Shell {
                     }
                 })
             }
-            command if accounts::ACCOUNT_COMMANDS.contains(&command) => self
-                .model
-                .account_operation(command, params)
-                .and_then(|operation| self.run_account(command, operation, cx)),
+            // A command of an account list shows its errors at the place `settings <plugin>`, the place of a pressed button of the
+            // list, and its request answers with the error of that place ([accounts](../../../docs/spec/plugins.md#accounts)).
+            command if accounts::ACCOUNT_COMMANDS.contains(&command) => {
+                let plugin = params["plugin"]
+                    .as_str()
+                    .ok_or_else(|| format!("{command}: the parameter plugin is no text"))?;
+                let place = format!("settings {plugin}");
+                self.model
+                    .request_places
+                    .insert(command.to_string(), place.clone());
+                let ran = self
+                    .model
+                    .account_operation(command, params)
+                    .and_then(|operation| self.run_account(command, &place, operation, cx));
+                if let Err(error) = ran {
+                    self.model.fail(&place, error);
+                }
+                Ok(())
+            }
             "core.debug.open" => {
                 if self.model.debug_opening() {
                     self.record_debug(cx);
