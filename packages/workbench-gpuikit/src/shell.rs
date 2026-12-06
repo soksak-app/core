@@ -46,6 +46,7 @@ use crate::{
     home_folders::HomeFolders,
     home_page,
     host_calls::Calls,
+    keyboard::Keyboard,
     layout::spaces::{new_space_layout, space_tab_ids},
     modified_tabs::{Settle, Unsettled},
     notices::{self, Clock, Notices, system_clock},
@@ -1945,6 +1946,23 @@ fn press_frame(draw: &Draw) -> impl Fn(Point<Pixels>, &mut Window, &mut App) + '
     }
 }
 
+/// release_frame returns the handler of the release of a left press on the window, which asks the shell for the decided keyboard
+/// call after the handlers of the release ran, in the turn that follows its dispatch
+/// ([keyboard of a surface](../../../docs/spec/native-surfaces.md#keyboard-of-a-surface)).
+fn release_frame(draw: &Draw) -> impl Fn(&mut Window, &mut App) + 'static {
+    let shell = draw.shell.clone();
+    move |_, cx| {
+        let shell = shell.clone();
+        cx.defer(move |cx| {
+            shell
+                .update(cx, |shell, cx| shell.decide_keyboard(cx))
+                // default: an update fails only for a shell that ended, whose window closed after the release, and a closed window
+                // takes no keyboard.
+                .unwrap_or_default();
+        });
+    }
+}
+
 /// select_tab makes the tab id the active tab of the card of the active space of record that holds it and focuses that card, as
 /// `core.tab.select` activates a tab and focuses its card, and returns whether a card holds it.
 fn select_tab(record: &mut Value, id: &str) -> bool {
@@ -2195,6 +2213,8 @@ pub struct Shell {
     last_placement: Result<(), String>,
     /// placement_waits holds the requests `workbench.placement.last` that wait for the end of the running placement.
     placement_waits: Vec<u64>,
+    /// keyboard is the state of the keyboard calls of the window ([keyboard](crate::keyboard)).
+    keyboard: Keyboard,
     model: Model,
     fields: Fields,
     calls: Calls,
@@ -2307,6 +2327,7 @@ impl Shell {
             services_failed: false,
             last_placement: Ok(()),
             placement_waits: Vec::new(),
+            keyboard: Keyboard::default(),
             model,
             calls,
             orders: HashMap::new(),
@@ -3245,17 +3266,23 @@ impl Shell {
         for (project, plugin, key) in std::mem::take(&mut self.model.data_stored) {
             self.send_data_event(&project, &plugin, &key, cx);
         }
-        for (asker, answer) in std::mem::take(&mut self.replies) {
-            match asker {
-                Asker::Request(id) => self.send_reply(id, &answer, cx),
-                Asker::View(call) => self.send_view_reply(&call, &answer, cx),
-            }
-        }
-        if std::mem::take(&mut self.restart_due) {
-            self.start_again(cx);
-        }
         self.follow_plugins(cx);
         self.place(cx);
+        // A command answers after the placement that shows what it changed and after the keyboard call that follows it, so a key
+        // that the caller sends after the answer is delivered to the surface
+        // ([the keyboard follows the focus ring](../../../docs/spec/exposure.md#the-keyboard-follows-the-focus-ring)).
+        if !self.placing && !self.keyboard.running {
+            for (asker, answer) in std::mem::take(&mut self.replies) {
+                match asker {
+                    Asker::Request(id) => self.send_reply(id, &answer, cx),
+                    Asker::View(call) => self.send_view_reply(&call, &answer, cx),
+                }
+            }
+        }
+        // The new start follows the replies, so the host takes them first.
+        if self.replies.is_empty() && std::mem::take(&mut self.restart_due) {
+            self.start_again(cx);
+        }
         self.send_retain(cx);
         if !failures.is_empty() {
             for (name, error) in failures {
@@ -3333,16 +3360,112 @@ impl Shell {
     /// failed or been cancelled, and at once when the release left nothing to place
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     fn place(&mut self, cx: &mut Context<Self>) {
-        if self.placing {
+        if self.placing || self.keyboard.running {
+            return;
+        }
+        if self.follow_keyboard(true, cx) {
             return;
         }
         self.start_placement(cx);
+        if !self.placing && self.follow_keyboard(false, cx) {
+            return;
+        }
         if let Run::Ending { placed: false } = self.run {
             match self.placing {
                 true => self.run = Run::Ending { placed: true },
                 false => self.end_run(cx),
             }
         }
+    }
+
+    /// follow_keyboard gives the keyboard of the window to the surface that holds it (`Model::keyboard_surface`) when it moved since
+    /// the last call, with `surfaceFocus {surface}`, and returns whether it started that call
+    /// ([the keyboard follows the focus ring](../../../docs/spec/exposure.md#the-keyboard-follows-the-focus-ring)). before is whether
+    /// a placement may follow: the call for the workbench and for a surface that the host holds goes before that placement, and the
+    /// call for a surface that the host did not hold when the ring moved to it waits until the placements that show it ended. While
+    /// a modal is open the keyboard stays in it.
+    fn follow_keyboard(&mut self, before: bool, cx: &mut Context<Self>) -> bool {
+        if self.model.keyboard_modal().is_some() {
+            return false;
+        }
+        let target = self.model.keyboard_surface();
+        if target == self.keyboard.sent {
+            self.keyboard.after = None;
+            return false;
+        }
+        let held = target
+            .as_ref()
+            .is_none_or(|surface| self.held.declared.contains(surface));
+        match (before, held) {
+            (true, true) if self.keyboard.after != target => {}
+            (true, false) => {
+                self.keyboard.after = target;
+                return false;
+            }
+            (false, true) => {}
+            _ => return false,
+        }
+        self.keyboard.after = None;
+        self.keyboard.sent = target.clone();
+        self.keyboard.running = true;
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let answer = cx
+                .background_executor()
+                .spawn(async move { calls("surfaceFocus", json!({ "surface": target })) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.keyboard.running = false;
+                    if let Err(error) = answer {
+                        shell.model.fail("surfaceFocus", error);
+                    }
+                    shell.place(cx);
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
+                // call of an ended workbench states nothing.
+                .unwrap_or_default();
+        })
+        .detach();
+        true
+    }
+
+    /// decide_keyboard sends the decided call `surfaceFocus {surface, decided: true}` of a release of a left press on the workbench,
+    /// after the handlers of the press ran: the surface is the shown modal, or the surface that holds the keyboard
+    /// (`Model::keyboard_surface`), when the host holds it, and null otherwise. The call waits for no placement and no earlier call
+    /// ([keyboard of a surface](../../../docs/spec/native-surfaces.md#keyboard-of-a-surface)).
+    pub fn decide_keyboard(&mut self, cx: &mut Context<Self>) {
+        let target = self
+            .model
+            .keyboard_modal()
+            .or_else(|| self.model.keyboard_surface())
+            .filter(|surface| self.held.declared.contains(surface));
+        if self.model.keyboard_modal().is_none() {
+            self.keyboard.sent = target.clone();
+        }
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let answer = cx
+                .background_executor()
+                .spawn(async move {
+                    calls(
+                        "surfaceFocus",
+                        json!({ "surface": target, "decided": true }),
+                    )
+                })
+                .await;
+            if let Err(error) = answer {
+                shell
+                    .update(cx, |shell, cx| {
+                        shell.model.fail("surfaceFocus", error);
+                        cx.notify();
+                    })
+                    // default: an update fails only for a shell that ended, whose window closed before the answer.
+                    .unwrap_or_default();
+            }
+        })
+        .detach();
     }
 
     /// end_run ends the run of the window and delivers to each status watch of the views the newest value that it held.
@@ -7417,6 +7540,7 @@ impl Render for Shell {
         let content = (height - top - bar).max(px(0.));
         let root = WindowRoot::new((width, height), frame, applied.font_stack())
             .on_down(press_frame(&draw))
+            .on_left_release(release_frame(&draw))
             .on_key(&self.root_focus, press_key(&draw))
             .part(chrome_bar(&draw, width));
         let root = match (screen, model.opened()) {

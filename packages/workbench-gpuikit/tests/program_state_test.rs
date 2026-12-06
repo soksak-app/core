@@ -103,7 +103,7 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
                     writes.lock().expect("the writes").push(argument);
                     Ok(json!(true))
                 }
-                "compositionDeclare" | "presentSurfaces" => Ok(Value::Null),
+                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" => Ok(Value::Null),
                 "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
                 // A tab that leaves its last layout sends the retain snapshot of the layouts.
                 "sidecarsRetain" => Ok(json!({"closed": 0})),

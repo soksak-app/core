@@ -134,8 +134,8 @@ fn host(record: Arc<Mutex<Value>>) -> Calls {
             }
             Ok(json!(true))
         }
-        // The views of the shown tabs are placed as each frame draws them.
-        "compositionDeclare" | "presentSurfaces" => Ok(Value::Null),
+        // The views of the shown tabs are placed as each frame draws them, and the view of the focused card takes the keyboard.
+        "compositionDeclare" | "presentSurfaces" | "surfaceFocus" => Ok(Value::Null),
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         // The event writer of the workbench delivers its batches through log, which the host answers with null.
         "log" => Ok(Value::Null),

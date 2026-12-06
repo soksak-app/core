@@ -42,6 +42,7 @@ pub mod focus;
 pub mod home_folders;
 pub mod home_page;
 pub mod host_calls;
+pub mod keyboard;
 pub mod layout;
 pub mod layout_operations;
 pub mod layout_plan;

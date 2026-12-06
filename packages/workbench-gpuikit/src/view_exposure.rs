@@ -292,7 +292,7 @@ impl Model {
     /// focused_seat returns the surfaces of the seat of the active tab of the focused card of the active space of the shown project,
     /// the overlay that the tab shows before the tab, or only the tab, and none while the window shows no project or the space has
     /// no focused card ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
-    fn focused_seat(&self) -> Result<Vec<String>, Refusal> {
+    pub(crate) fn focused_seat(&self) -> Result<Vec<String>, Refusal> {
         let Some(project) = self.opened() else {
             return Ok(Vec::new());
         };

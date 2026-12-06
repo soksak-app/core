@@ -68,8 +68,13 @@ fn model(overlay: Option<&str>) -> Model {
     model
 }
 
-/// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record, and draws frames.
-fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext, Record) {
+/// open opens a window whose shell shows model, records each host call into the returned record, draws frames at the default size
+/// of the test platform and returns the keyboard calls and the placements of those frames, then resizes the window to 1200 by 800,
+/// which only places the shown surfaces again, and draws frames.
+fn open(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (Entity<Shell>, &mut VisualTestContext, Record, Vec<Step>) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let record: Record = Arc::default();
@@ -88,9 +93,16 @@ fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTe
     });
     let (shell, cx) =
         app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    settle(cx);
+    let opened = steps(&record);
     cx.simulate_resize(size(px(1200.), px(800.)));
     settle(cx);
-    (shell, cx, record)
+    let resized = steps(&record);
+    assert!(
+        resized.iter().all(|step| matches!(step, Step::Place(_))),
+        "the resize moves no keyboard: {resized:?}"
+    );
+    (shell, cx, record, opened)
 }
 
 /// settle draws frames until the calls of the window have run.
@@ -143,10 +155,10 @@ fn run(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params:
 #[test]
 fn the_keyboard_follows_the_active_surface_of_the_focused_card() {
     let mut app = TestAppContext::single();
-    let (shell, cx, record) = open(&mut app, model(None));
+    let (shell, cx, record, opened) = open(&mut app, model(None));
     // The host holds no surface of the first placement, so the call follows the placement.
     assert_eq!(
-        steps(&record),
+        opened,
         [
             Step::Place(vec!["tab-aaaaaa".into()]),
             Step::Focus(json!({"surface": "tab-aaaaaa"})),
@@ -182,10 +194,10 @@ fn the_keyboard_follows_the_active_surface_of_the_focused_card() {
 #[test]
 fn the_shown_overlay_of_the_active_tab_takes_the_keyboard() {
     let mut app = TestAppContext::single();
-    let (shell, cx, record) = open(&mut app, model(Some("lens.gui")));
+    let (shell, cx, record, opened) = open(&mut app, model(Some("lens.gui")));
     let overlay = "overlay/tab-aaaaaa/lens.gui";
     assert_eq!(
-        steps(&record),
+        opened,
         [
             Step::Place(vec![overlay.into()]),
             Step::Focus(json!({"surface": overlay})),
@@ -216,8 +228,7 @@ fn the_shown_overlay_of_the_active_tab_takes_the_keyboard() {
 #[test]
 fn each_left_release_on_the_workbench_sends_the_decided_call() {
     let mut app = TestAppContext::single();
-    let (_shell, cx, record) = open(&mut app, model(None));
-    steps(&record);
+    let (_shell, cx, record, _) = open(&mut app, model(None));
     // A press on the status bar changes no ring, and its release still asks for the decision.
     let at = point(px(600.), px(795.));
     cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());

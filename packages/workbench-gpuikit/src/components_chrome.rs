@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
+    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
     StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea, base::Button, div,
     prelude::FluentBuilder, px,
 };
@@ -679,8 +679,12 @@ impl RenderOnce for ChromeBar {
 /// Down is the handler that the pointer going down runs with the place in the window where it went down.
 type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
 
+/// Release is the handler that the release of the left button runs.
+type Release = Rc<dyn Fn(&mut Window, &mut App)>;
+
 /// WindowRoot is the root of a window: the column of the size size that holds the bar, the cards and the status bar, in the bg and
-/// fg colors of the theme, which clips what leaves it, and runs the handler of on_down when the pointer goes down in it.
+/// fg colors of the theme, which clips what leaves it, runs the handler of on_down when the pointer goes down in it and the handler
+/// of on_left_release when the left button rises in it.
 #[derive(IntoElement)]
 pub struct WindowRoot {
     size: (Pixels, Pixels),
@@ -688,6 +692,7 @@ pub struct WindowRoot {
     font: FontStack,
     children: Vec<AnyElement>,
     down: Option<Down>,
+    release: Option<Release>,
     keys: Option<(FocusHandle, Key)>,
 }
 
@@ -705,6 +710,7 @@ impl WindowRoot {
             font,
             children: Vec::new(),
             down: None,
+            release: None,
             keys: None,
         }
     }
@@ -726,6 +732,13 @@ impl WindowRoot {
         down: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.down = Some(Rc::new(down));
+        self
+    }
+
+    /// on_left_release runs release when the left button rises in the window, before the elements under the pointer handle the
+    /// release; a handler that needs what they changed defers its work.
+    pub fn on_left_release(mut self, release: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.release = Some(Rc::new(release));
         self
     }
 
@@ -764,6 +777,13 @@ impl RenderOnce for WindowRoot {
             .when_some(self.down, |root, down| {
                 root.capture_any_mouse_down(move |event, window, cx| {
                     down(event.position, window, cx)
+                })
+            })
+            .when_some(self.release, |root, release| {
+                root.capture_any_mouse_up(move |event, window, cx| {
+                    if event.button == MouseButton::Left {
+                        release(window, cx)
+                    }
                 })
             })
             .when_some(self.keys, |root, (focus, key)| {
