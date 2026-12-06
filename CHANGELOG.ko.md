@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-417: Linux display run이 user namespace가 필요한 test를 시작하기 전에 user namespace를 거부하는 각 kernel 설정의 이름을 적는다.
 - F1798-4: workbench check가 implementations 표를 읽고, gpuikit workbench의 빈칸은 그 open item에 이름으로 적힌다.
 - F1798-420-1: `make check-native-bindings`가 pending item이 적지 않은 host의 각 objc2 의존과 cgo 파일에서 실패한다.
 - F1798-416: Go와 Rust sok test가 Linux에서 test namespace 안에 read-only로 다시 mount한 tmpfs로 read-only volume case를 실행한다.

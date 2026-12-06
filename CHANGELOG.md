@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-417: The Linux display run names each kernel setting that refuses user namespaces before the tests that need them start.
 - F1798-4: The workbench checks read the implementations table, and the gaps of the gpuikit workbench are listed by name in its open item.
 - F1798-420-1: `make check-native-bindings` fails on each objc2 dependency and each cgo file of a host that no pending item names.
 - F1798-416: The Go and Rust sok tests run the read-only volume case on Linux on a tmpfs remounted read-only in a namespace of the test.
