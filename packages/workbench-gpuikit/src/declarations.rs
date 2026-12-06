@@ -588,19 +588,21 @@ impl Declarations {
         percent / 100.
     }
 
-    /// lengths returns the chrome token name, a CSS box of one to four lengths in px, as its top, right, bottom and left edge.
+    /// lengths returns the chrome token name, a CSS box of one to four lengths in px, as its top, right, bottom and left edge. A
+    /// length of zero may omit its unit, as CSS allows (CSS Values and Units, lengths), so `0 9px` is a box.
     pub fn lengths(&self, name: &str) -> [Pixels; 4] {
         let text = self.token(name);
         let lengths: Vec<Pixels> = text
             .split_whitespace()
-            .map(
-                |length| match length.strip_suffix("px").map(str::parse::<f32>) {
+            .map(|length| match length {
+                "0" => px(0.),
+                _ => match length.strip_suffix("px").map(str::parse::<f32>) {
                     Some(Ok(number)) => px(number),
                     _ => {
                         panic!("workbench.json: chrome token {name} is {text:?}, not lengths in px")
                     }
                 },
-            )
+            })
             .collect();
         match lengths[..] {
             [all] => [all, all, all, all],

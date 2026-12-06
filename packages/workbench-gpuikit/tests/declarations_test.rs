@@ -60,6 +60,17 @@ fn a_box_gives_its_four_edges() {
     assert_eq!([top, right, bottom, left].map(f32::from), expected);
 }
 
+/// A box takes a length of zero without its unit, as CSS takes it: `notice-filter-pad` is `0 9px`.
+#[test]
+fn a_box_takes_a_zero_without_its_unit() {
+    let declared = declarations();
+    assert_eq!(declared.token("notice-filter-pad"), "0 9px");
+    assert_eq!(
+        declared.lengths("notice-filter-pad"),
+        [px(0.), px(9.), px(0.), px(9.)]
+    );
+}
+
 /// A shadow straight down has no offset across, and a shadow that declares one has it.
 #[test]
 fn a_shadow_takes_its_offset_across_only_when_it_declares_one() {
