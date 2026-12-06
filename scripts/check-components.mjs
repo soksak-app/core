@@ -10,8 +10,8 @@
 // Every other JavaScript module of a package that creates an element (element, createElement, innerHTML, insertAdjacentHTML) is a
 // finding, and it writes an element style only as its allowance names (docs/spec/settings.md#style-writes). The body of the index.html
 // of a package holds scripts only; any other element of it is a finding.
-// Every other Go source is read by go/parser (scripts/go-syntax.go): it names the ui package of mygo only as ui, and a selector of a ui
-// drawing primitive or of Painter in it is a finding, so a page lays out its objects only through components.
+// Every other Go source is read by go/parser (scripts/go-syntax.go): it names the ui package of mygo only as ui, and names an item of it
+// only when the page allowlist holds it, so a page lays out its objects only through components.
 // Every other Rust source under src/ is a page, read by syn (scripts/rust-syntax): it names an item of a GPUI crate only when the page
 // allowlist holds it, names no GPUI crate under an alias, imports no glob of one and lays out or paints no element by hand, and a Rust
 // component file re-exports no item of a GPUI crate (docs/spec/hosts.md#gpuikit-component-set). No Rust source caches a view. The
@@ -43,14 +43,20 @@ export const GO_COMPONENT_FILE = /^components.*\.go$/;
 const WEB_PRIMITIVE = /(?<![.\w])element\(|\bcreateElement\(|\.innerHTML\s*=|\.insertAdjacentHTML\(/;
 // The package of the ui library of mygo, which draws elements; a draw source names it only under its own name, ui.
 const GO_UI_PACKAGE = "github.com/egoist/mygo/ui";
-// The ui primitives of the mygo library that draw visible content: a selector of one of them outside a component file is a page draw.
-// ScrollHorizontal and NativeView host visible content (a tab strip, a native view). ButtonBase and Spacer are left out on purpose: a
-// button with no look and an empty space draw nothing visible, and Binder.Press and Binder.PressOn build the ButtonBase of an element
-// that a component styles. Painter is the canvas of an element: a function or a callback that takes one paints a visible object.
-const GO_PRIMITIVES = Object.freeze([
-  "Text", "Row", "Box", "Column", "Grid", "Icon", "Scroll", "ScrollHorizontal", "NativeView", "TextInputBase", "SwitchBase", "SliderBase",
-  "SelectBase",
+// The items of the ui package of mygo that a page may name: the items that build, style, lay out or paint no element, as the page
+// allowlist of the Rust pages states them. They are the frame context, the element value that a component returns and a page passes
+// on, the tree of the last frame that the binder reads (ElementNode, Actions, the roles and the actions of its nodes), the handle of an
+// element, the geometry value Rect, the scroll state that a component reads, the input events, the keys and the modifiers, the payload
+// of a drop and the image that a component shows. A color, a theme, a font, a text span, a text shape and its shaping, an alignment,
+// a motion, a cursor, a path, a vector image, a layer, an element constructor and the Painter are none of them: each is the look, the
+// layout or the drawing of an object, which its component holds (docs/spec/hosts.md#gpuikit-component-set).
+const GO_PAGE_ITEMS = Object.freeze([
+  "Actions", "Alt", "Cmd", "Context", "Ctrl", "DecodeImage", "Drop", "Element", "ElementNode", "Handle", "ImageSource", "InputEvent",
+  "Key", "Modifiers", "Rect", "Role", "ScrollState", "Shift", "Super",
 ]);
+// The constants of the input events (InputPointerDown), the keys (KeyEnter), the roles (RoleButton) and the actions (ActionPress) of
+// the ui package; the package declares no function of these names.
+const GO_PAGE_FAMILIES = /^(?:Action|Input|Key|Role)[A-Z0-9]\w*$/;
 const GO_PAINTER = "Painter";
 // The Rust component files: every item they define is a component. Only a file directly in src/ is one, as the component files of the
 // Go side are.
@@ -169,8 +175,8 @@ export function readGo(sources) {
 }
 
 /**
- * The Go findings of one draw source, from its facts of readGo: the ui package under another name, and each ui drawing primitive and
- * Painter that it names, so a page lays out its objects only through components.
+ * The Go findings of one draw source, from its facts of readGo: the ui package under another name, and each item of the ui package
+ * outside the page allowlist that it names, so a page lays out its objects only through components.
  */
 export function auditGoFile(file, facts) {
   // A component file draws its objects through the primitives; it is the component set, so it is no finding.
@@ -185,8 +191,10 @@ export function auditGoFile(file, facts) {
   if (!ui) return findings;
   for (const { line, where, x, name } of facts.selectors) {
     if (x !== "ui") continue;
-    if (GO_PRIMITIVES.includes(name)) findings.push({ file, line, where, what: `ui.${name}( draws an element in ${where} outside a component of the component set` });
     if (name === GO_PAINTER) findings.push({ file, line, where, what: `*ui.Painter paints in ${where} outside a component of the component set` });
+    else if (!GO_PAGE_ITEMS.includes(name) && !GO_PAGE_FAMILIES.test(name)) {
+      findings.push({ file, line, where, what: `ui.${name} is outside the page allowlist in ${where}; a page names only the ui items that build, style, lay out or paint no element` });
+    }
   }
   return findings.sort((a, b) => a.line - b.line);
 }
