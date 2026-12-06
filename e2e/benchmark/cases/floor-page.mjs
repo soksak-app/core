@@ -41,11 +41,15 @@ export async function openFloorPage(s, { card } = {}) {
   return { surface: tab, card: target };
 }
 
-/** Persists the transaction rows of a drag. */
-export function writeDragLayouts(directory, layouts) {
+/**
+ * Persists the evidence of a drag: its transaction rows and its input ticks, the times (ms, on the clock of the layout trace) at
+ * which each step of the drag was sent, so a layout that began late after an input that came on time is told from a late input.
+ */
+export function writeDragLayouts(directory, { layouts, ticks }) {
   assert.ok(Array.isArray(layouts), "drag layouts must be an array");
+  assert.ok(Array.isArray(ticks) && ticks.every(Number.isFinite), "drag ticks must be an array of times");
   const path = join(directory, "layouts.json");
-  writeFileSync(path, JSON.stringify({ layouts }, null, 2) + "\n");
+  writeFileSync(path, JSON.stringify({ layouts, ticks }, null, 2) + "\n");
   return path;
 }
 
@@ -87,7 +91,7 @@ async function captureFloorDrag(s, configDir) {
   const during = { from: run.ticks[0], to: run.ticks.at(-1), period };
   mkdirSync(join(configDir, "logs"), { recursive: true });
   const directory = mkdtempSync(join(configDir, "logs", "view-drag-benchmark-"));
-  writeDragLayouts(directory, run.layouts);
+  writeDragLayouts(directory, run);
   const report = {
     host: s.app.name,
     mode: { performanceTrace: false, logPolicy: {}, recording: true },

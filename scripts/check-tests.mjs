@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1956",
+    implementation: [{ file: "e2e/benchmark/cases/floor-page.mjs", symbol: "export function writeDragLayouts(directory, { layouts, ticks }) {" }],
+    tests: [{ file: "e2e/test/floor-page-fixture.test.mjs", id: "drag layout evidence holds the layouts and the input ticks of the drag" }],
+    expected: "A drag timing check that fails keeps the layout trace and the input ticks of its drag, and a check that passes writes nothing more.",
+    levels: ["unit"],
+  },
+  {
     id: "F1955",
     implementation: [{ file: "native/darwin/src/application_log.m", symbol: "int depth = backtrace(frames, (int)wanted);" }],
     tests: [
