@@ -638,6 +638,27 @@ func TestTheArrowKeysMoveTheFocusBetweenTheItemsOfTheMenu(t *testing.T) {
 	}
 }
 
+// contract: picker.enter-and-space-pick-the-focused-item
+func TestEnterAndSpacePickTheFocusedItemOfTheMenu(t *testing.T) {
+	for _, key := range []ui.Key{ui.KeyEnter, ui.KeySpace} {
+		f := layoutShell(t, columnSpace(0.5))
+		f.mustApply("core.card.tab-list", `{"card": "card-1"}`)
+		f.settle()
+		f.tester.Key(0, ui.KeyDown)
+		f.settle()
+		menu := f.menu()
+		if menu.Focused == nil {
+			t.Fatal("no item of the menu holds the focus")
+		}
+		want := menu.Items[*menu.Focused].Key
+		f.tester.Key(0, key)
+		f.settle()
+		if f.menu().Open || f.activeOf("card-1") != want {
+			t.Fatalf("key %v left the menu open %v and the tab %s, not %s", key, f.menu().Open, f.activeOf("card-1"), want)
+		}
+	}
+}
+
 // contract: card.focus.restores-the-arrangement
 func TestAFocusOfAHiddenCardRestoresTheArrangement(t *testing.T) {
 	f := layoutShell(t, columnSpace(0.5))

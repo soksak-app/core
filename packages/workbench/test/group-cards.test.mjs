@@ -924,6 +924,32 @@ test("ArrowDown and ArrowUp move the focus between the items of the open menu an
   plane.closePicker("test end");
 });
 
+// contract: picker.enter-and-space-pick-the-focused-item
+test("Enter and Space pick the focused item of the open menu", { timeout: 5000 }, async () => {
+  for (const key of ["Enter", " "]) {
+    arrangeColumn();
+    await run("core.card.tab-list", { card: "card-1" });
+    document.activeElement.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    await drawn();
+    const { items, focused } = plane.pickerState();
+    const item = document.activeElement;
+    assert.equal(item.tagName, "BUTTON", "the focused item is a button");
+    assert.equal(item.disabled, false, "the focused item is enabled");
+    // The HTML standard activates a focused button on Enter at keydown and on Space at keyup unless a listener cancels the event.
+    // jsdom implements no activation of a button by a key, so the test checks that no listener cancels the key and activates the
+    // button as the browser does.
+    const down = new dom.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    const up = new dom.window.KeyboardEvent("keyup", { key, bubbles: true, cancelable: true });
+    item.dispatchEvent(down);
+    item.dispatchEvent(up);
+    assert.equal(down.defaultPrevented || up.defaultPrevented, false, `a listener cancels ${JSON.stringify(key)} at the item`);
+    item.click();
+    await drawn();
+    assert.equal(plane.pickerState().open, false, `${JSON.stringify(key)} closes the menu`);
+    assert.equal(plane.currentGrid().card("card-1").data.activeId, items[focused].key, `${JSON.stringify(key)} picks the focused item`);
+  }
+});
+
 // contract: grid.focused.reports-the-focused-card
 test("core.grid reports the focused card, the first content card of a focused group card and no card after a focus of null", { timeout: 5000 }, async () => {
   arrange();

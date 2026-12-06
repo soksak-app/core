@@ -17,8 +17,8 @@ use std::{
 };
 
 use gpui_kit::{
-    AssetSource, Bounds, Entity, Pixels, Role, TestAppContext, VisualTestContext,
-    base::test_support, px, size,
+    AssetSource, Bounds, Entity, KeyDownEvent, KeyUpEvent, Keystroke, Pixels, Role, TestAppContext,
+    VisualTestContext, base::test_support, px, size,
 };
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
@@ -1528,6 +1528,44 @@ fn the_arrow_keys_move_the_focus_between_the_items_of_the_open_menu() {
         before,
         "the arrow keys change no layout"
     );
+}
+
+// contract: picker.enter-and-space-pick-the-focused-item
+#[test]
+fn enter_and_space_pick_the_focused_item_of_the_open_menu() {
+    for key in ["enter", "space"] {
+        let mut app = TestAppContext::single();
+        let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+        perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+        cx.simulate_keystrokes("down");
+        redraw(cx);
+        let menu = status(&shell, cx, "core.picker");
+        let focused = menu["focused"]
+            .as_u64()
+            .expect("an item of the menu holds the focus") as usize;
+        let tab = menu["items"][focused]["key"].clone();
+        // A key press of the platform is a key down and a key up, which a focused button of GPUI takes as a click.
+        let keystroke = cx.update(|_, cx| {
+            Keystroke::parse_with_os(key, cx.platform_info().os).expect("a keystroke of GPUI")
+        });
+        cx.simulate_event(KeyDownEvent {
+            keystroke: keystroke.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        cx.simulate_event(KeyUpEvent { keystroke });
+        redraw(cx);
+        assert_eq!(
+            status(&shell, cx, "core.picker")["open"],
+            false,
+            "{key} closes the menu"
+        );
+        assert_eq!(
+            layout(&shell, cx)["state"]["root"]["kids"][0]["node"]["data"]["activeId"],
+            tab,
+            "{key} picks the focused item"
+        );
+    }
 }
 
 /// focused_button returns the label and the bounds of the button that holds the keyboard focus in the last frame, or None.

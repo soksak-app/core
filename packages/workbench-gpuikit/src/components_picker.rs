@@ -9,8 +9,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    Anchor, AnyElement, App, Bounds, BoxShadow, InteractiveElement, IntoElement, KeyDownEvent,
-    Keystroke, ParentElement, Pixels, Point, RenderOnce, SharedString, Size,
+    Anchor, AnyElement, App, Bounds, BoxShadow, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, Keystroke, ParentElement, Pixels, Point, RenderOnce, SharedString, Size,
     StatefulInteractiveElement, Styled, Window,
     base::{Align, Button, POPUP_PRIORITY, Placement, Positioner},
     deferred, div, point,
@@ -117,10 +117,11 @@ pub fn picker_layer(
 }
 
 /// LayerKeys holds the keyboard of the window while the layer that draws it is open, as the layer of the page and of the mygo
-/// workbench take their keys with their own handler: it takes the focus when it is drawn without it, and runs the press of each key
-/// of keys, the keys of the workbench rows of the shortcut table that the layer takes: Escape, Tab and Shift+Tab run
-/// `core.picker.close`, and ArrowUp and ArrowDown run `core.picker.focus`
-/// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)). It lays out its content as a column.
+/// workbench take their keys with their own handler: it takes the focus when neither it nor an item of it holds the focus, and runs
+/// the press of each key of keys, the keys of the workbench rows of the shortcut table that the layer takes: Escape, Tab and
+/// Shift+Tab run `core.picker.close`, and ArrowUp and ArrowDown run `core.picker.focus`
+/// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)). Enter and Space, which no row of the layer binds, are
+/// left to the focused item button. It lays out its content as a column.
 #[derive(IntoElement)]
 struct LayerKeys {
     keys: Vec<(String, Press)>,
@@ -285,7 +286,8 @@ pub fn picker_group(
 
 /// PickerItem is an item of the layer as its row draws it: the element name of its button, `core.picker.item` unless the item names
 /// its own, its key among the items, its name, the asset path of its icon, the mark at its end, its depth under its group, whether
-/// it stands in a layer of groups, whether it is the active item and whether a key gave it the keyboard focus of the layer.
+/// it stands in a layer of groups, whether it is the active item, whether a key gave it the keyboard focus of the layer and whether
+/// it holds the keyboard focus of the layer.
 #[derive(Clone)]
 pub struct PickerItem {
     pub expose: SharedString,
@@ -297,6 +299,7 @@ pub struct PickerItem {
     pub grouped: bool,
     pub active: bool,
     pub focused: bool,
+    pub keyboard: bool,
 }
 
 /// picker_item draws an item of the layer: a button of the role `button` named by the item, which runs press when a person or the
@@ -306,7 +309,10 @@ pub struct PickerItem {
 /// one x, named `core.picker.item-icon`, whose icon takes fg as the name does, the name in the control size named `core.picker.item-name`, and the mark at the end
 /// of the row after `picker-item-note-gap` in the caption size and the muted color. The row takes fg at the share `chip-hover-mix`
 /// under the pointer and for the item that a key gave the focus, as `.picker__item:focus-visible` of the page draws the look of a
-/// hovered item, and at the share `chip-sel-mix` for another active item.
+/// hovered item, and at the share `chip-sel-mix` for another active item. The item that holds the keyboard focus of the layer gives
+/// the focus of the window to its button, so Enter and Space press it, as the focused item button of the page and of the mygo
+/// workbench takes them and as the WAI-ARIA menu pattern activates the focused item
+/// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
 pub fn picker_item(
     binder: &Rc<Binder>,
     look: &Look,
@@ -314,6 +320,60 @@ pub fn picker_item(
     item: PickerItem,
     press: Press,
 ) -> impl IntoElement {
+    PickerItemButton {
+        binder: binder.clone(),
+        look: *look,
+        radius,
+        item,
+        press,
+    }
+}
+
+/// PickerItemButton is the button of an item that [picker_item] draws. It renders in the frame, where it keeps the focus handle of its
+/// button in the keyed state of the window and gives that handle the focus of the window while the item holds the keyboard focus of
+/// the layer.
+#[derive(IntoElement)]
+struct PickerItemButton {
+    binder: Rc<Binder>,
+    look: Look,
+    radius: Pixels,
+    item: PickerItem,
+    press: Press,
+}
+
+impl RenderOnce for PickerItemButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let PickerItemButton {
+            binder,
+            look,
+            radius,
+            item,
+            press,
+        } = self;
+        let id = SharedString::from(format!("core.picker.item:{}", item.key));
+        let focus = window
+            .use_keyed_state(SharedString::from(format!("{id}:focus")), cx, |_, cx| {
+                cx.focus_handle()
+            })
+            .read(cx)
+            .clone();
+        if item.keyboard && !focus.is_focused(window) {
+            window.focus(&focus, cx);
+        }
+        item_row(&binder, &look, radius, item, press, id, &focus)
+    }
+}
+
+/// item_row draws the button id of item with the focus handle focus, as [picker_item] describes it.
+fn item_row(
+    binder: &Rc<Binder>,
+    look: &Look,
+    radius: Pixels,
+    item: PickerItem,
+    press: Press,
+    id: SharedString,
+    focus: &FocusHandle,
+) -> impl IntoElement + use<> {
     let declared = declarations();
     let icon = metric(if item.grouped { "grouped-icon" } else { "icon" });
     let (icon_h, pad) = (metric("icon-h"), metric("pad"));
@@ -321,7 +381,8 @@ pub fn picker_item(
     let hover = mix(fg, declared.share("chip-hover-mix"), transparent());
     let active = mix(fg, declared.share("chip-sel-mix"), transparent());
     let click = press.clone();
-    let row = Button::new(SharedString::from(format!("core.picker.item:{}", item.key)))
+    let row = Button::new(id)
+        .track_focus(focus)
         .w_full()
         .flex()
         .flex_row()

@@ -1286,6 +1286,7 @@ pub fn layer(
                 grouped,
                 active: item.active,
                 focused: picker.focus == Some(index),
+                keyboard: picker.focused() == Some(index),
             },
             draw.press("core.picker.pick", json!({ "index": index })),
         )

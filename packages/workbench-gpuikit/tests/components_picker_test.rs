@@ -48,6 +48,7 @@ impl Render for Picker {
             grouped: false,
             active: key == "b",
             focused: false,
+            keyboard: false,
         };
         let pick = |key: &'static str| {
             let log = self.log.clone();
