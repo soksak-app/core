@@ -92,6 +92,22 @@ fn the_column_holds_its_tabs_then_the_add_button_inside_its_padding() {
             size(px(64. - 10. - 1.), px(24.))
         )
     );
+    let facts = |name: &str, index: usize| {
+        let element = find(&binder, name, index);
+        (element.facts.text, element.facts.disabled)
+    };
+    assert_eq!(
+        facts("core.project-tab", 1),
+        (Some("beta".into()), Some(false))
+    );
+    assert_eq!(
+        facts("core.project-tab.close", 1),
+        (Some("×".into()), Some(false))
+    );
+    assert_eq!(
+        facts("core.project-tab.add", 0),
+        (Some("+".into()), Some(false))
+    );
     cx.press(&second);
     cx.press(&find(&binder, "core.project-tab.close", 0));
     cx.press(&add);

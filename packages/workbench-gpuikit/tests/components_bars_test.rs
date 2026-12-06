@@ -53,8 +53,19 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
         branch.size.height,
         look.line(declarations().length("statusbar-text"))
     );
+    assert_eq!(
+        named(&binder, "core.statusbar.project")[0]
+            .facts
+            .text
+            .as_deref(),
+        Some("core")
+    );
     let notices = named(&binder, "core.statusbar.theme");
     assert_eq!(notices[0].role, Some("button"));
+    assert_eq!(
+        (notices[0].facts.text.as_deref(), notices[0].facts.disabled),
+        (Some("midnight"), Some(false))
+    );
     assert_eq!(
         bar.right() - notices[0].bounds.unwrap().right(),
         declarations().length("statusbar-pad"),

@@ -120,9 +120,11 @@ impl RenderOnce for StatusText {
             .text_size(declarations().length("statusbar-text"))
             .line_height(status_line(&self.look))
             .text_color(self.color)
-            .child(self.text);
+            .child(self.text.clone());
         match self.named {
-            Some((binder, name)) => Bound::new(binder, name, text).into_any_element(),
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
             None => text.into_any_element(),
         }
     }
@@ -180,8 +182,11 @@ impl RenderOnce for StatusButton {
             .when_some(self.press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
-            .child(self.label);
-        let bound = Bound::new(self.binder, self.name, button).role("button");
+            .child(self.label.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
             None => bound,

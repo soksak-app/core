@@ -140,6 +140,8 @@ pub fn project_column(
                     ),
             )
             .role("button")
+            .text("+")
+            .disabled(false)
             .on_press(add),
         ),
     )
@@ -188,6 +190,8 @@ pub fn column_tab(
             ),
     )
     .role("button")
+    .text(tab.title.clone())
+    .disabled(false)
     .on_press(tab.open.clone());
     let closing = Bound::new(
         binder.clone(),
@@ -216,6 +220,8 @@ pub fn column_tab(
             ),
     )
     .role("button")
+    .text("×")
+    .disabled(false)
     .on_press(tab.close.clone());
     div()
         .group(group)

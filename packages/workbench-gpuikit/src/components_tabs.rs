@@ -189,6 +189,8 @@ impl RenderOnce for BarTab {
                 .child(CLOSE_MARK);
             Bound::new(self.binder.clone(), close.name, mark)
                 .role("button")
+                .text(CLOSE_MARK)
+                .disabled(false)
                 .on_press(close.press)
         });
         let press = self.press.clone();
@@ -234,10 +236,13 @@ impl RenderOnce for BarTab {
                     .whitespace_nowrap()
                     .text_size(look.text("bar-tab-at-base"))
                     .text_color(color)
-                    .child(self.title),
+                    .child(self.title.clone()),
             )
             .children(close);
-        let bound = Bound::new(self.binder, self.name, chip).role("button");
+        let bound = Bound::new(self.binder, self.name, chip)
+            .role("button")
+            .text(self.title)
+            .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
             None => bound,
