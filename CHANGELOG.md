@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench answers the appearance status, shows the toasts in their forms, and serves the composition, document, exposure, image, sidecar and view calls through its main caller.
 - F1798-411: The Wails application builds on Linux without cgo, and its GTK handlers run on a worker thread through the library protocol.
 - F1798-423: The native callback test counts the deep link callback among the 46 base callbacks.
 - F1798-1-11: Linux gpuikit windows open in the composition window of the native library with the native workbench and no wry main page.

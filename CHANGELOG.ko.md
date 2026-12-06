@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench가 appearance status에 답하고, toast를 그 형태로 보이며, main caller로 composition, document, exposure, image, sidecar, view call을 처리한다.
 - F1798-411: Wails application이 Linux에서 cgo 없이 build되고, GTK handler가 library protocol을 거쳐 worker thread에서 실행된다.
 - F1798-423: native callback test가 deep link callback을 base callback 46개에 넣어 센다.
 - F1798-1-11: Linux gpuikit 창이 wry main page 없이 native library의 composition window에서 native workbench와 함께 열린다.
