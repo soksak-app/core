@@ -1,8 +1,10 @@
 // Checks that no host source or manifest binds an operating system framework in its own language (docs/spec/hosts.md, native
 // hosts): a Cargo manifest under packages/ or apps/ declares an `objc2`, `block2` or `objc2-*` dependency, a crate of gtk-rs
 // (`gtk`, `gdk`, `gdkx11`, `glib`, `gio`, `webkit2gtk`, `javascriptcore-rs`) or `muda` in a dependency table only for a system on
-// which the framework of its host crate (FRAMEWORKS) already depends on that crate, and a Go file under packages/ or apps/ has no
-// `import "C"`. Native functionality lives in packages/native, which the Rust hosts link and the Go hosts load through purego.
+// which the framework of its host crate (FRAMEWORKS) already depends on that crate with each feature that the table enables, and a
+// Go file under packages/ or apps/ has no `import "C"`. A package without a framework, such as the Rust language host library,
+// passes only when at least one application links it and the frameworks of every application that links it bring the crate with
+// those features. Native functionality lives in packages/native, which the Rust hosts link and the Go hosts load through purego.
 // `cargo metadata --locked --offline --filter-platform` reads the resolved dependency graph of Cargo.lock for the target of each
 // system of SYSTEMS, because Cargo.lock itself records no target of a dependency.
 //
@@ -74,6 +76,10 @@ export const FRAMEWORKS = {
   "sok-window-race": { name: "Tauri", crate: (name) => ["tao", "wry", "tauri-runtime-wry"].includes(name) },
 };
 
+/** The frameworks of an application: the crates of each framework of FRAMEWORKS. An application that links a package without a
+ * framework names no framework in FRAMEWORKS, so the check reads the framework crates that it reaches. */
+export const ANY_FRAMEWORK = { name: "any framework", crate: (name) => Object.values(FRAMEWORKS).some((framework) => framework.crate(name)) };
+
 /** The systems of SYSTEMS on which the cfg expression text of a target table holds. The forms are target_os = "<os>", windows,
  * unix, target_family = "<family>", any(...), all(...) and not(...); any other form is an error that names the file. */
 export function cfgSystems(file, text) {
@@ -136,9 +142,19 @@ function dependencyTables(file, manifest) {
   return tables;
 }
 
-/** The bindings that the Cargo manifest text of file declares: { file, binding, where, package, systems }. The binding is the
- * package name, the `package` key of a renamed dependency or its key; package is the name of the package of the manifest, or null
- * for a manifest without one. */
+/** The features that a dependency declaration enables: `default` unless `default-features` is false, and its `features`. */
+function declaredFeatures(file, key, value) {
+  if (typeof value !== "object") return ["default"];
+  const features = value.features ?? [];
+  if (!Array.isArray(features) || !features.every((feature) => typeof feature === "string")) {
+    throw new Error(`${file}: the features of the dependency ${key} are no list of names`);
+  }
+  return [...(value["default-features"] === false ? [] : ["default"]), ...features];
+}
+
+/** The bindings that the Cargo manifest text of file declares: { file, binding, where, package, systems, features }. The binding is
+ * the package name, the `package` key of a renamed dependency or its key; package is the name of the package of the manifest, or
+ * null for a manifest without one; features are the features that the declaration enables. */
 export function cargoBindings(file, text) {
   let manifest;
   try {
@@ -151,47 +167,104 @@ export function cargoBindings(file, text) {
   for (const { name, table, systems } of dependencyTables(file, manifest)) {
     for (const [key, value] of Object.entries(table)) {
       const crate = typeof value === "object" && typeof value.package === "string" ? value.package : key;
-      if (bindingCrate(crate)) uses.push({ file, binding: crate, where: `[${name}]`, package: pkg, systems });
+      if (bindingCrate(crate)) uses.push({ file, binding: crate, where: `[${name}]`, package: pkg, systems, features: declaredFeatures(file, key, value) });
     }
   }
   return uses;
 }
 
-/**
- * The names of the crates that the framework of the host package depends on in metadata, the output of `cargo metadata
- * --filter-platform` for one target, which reads the resolved graph of Cargo.lock: the crates that the host reaches through its
- * normal and build dependencies and that the framework predicate names, and every crate that those reach in the same way.
- */
-export function frameworkClosure(metadata, host, framework) {
+/** The ids of the packages of metadata that the packages of roots reach through normal and build dependencies, roots included. */
+function reachable(metadata, roots) {
   const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
-  const names = new Map(metadata.packages.map((pkg) => [pkg.id, pkg.name]));
-  const reach = (roots) => {
-    const seen = new Set();
-    const stack = [...roots];
-    while (stack.length > 0) {
-      const id = stack.pop();
-      if (seen.has(id)) continue;
-      seen.add(id);
-      for (const dependency of nodes.get(id)?.deps ?? []) {
-        if (dependency.dep_kinds.some((kind) => kind.kind !== "dev")) stack.push(dependency.pkg);
-      }
+  const seen = new Set();
+  const stack = [...roots];
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const dependency of nodes.get(id)?.deps ?? []) {
+      if (dependency.dep_kinds.some((kind) => kind.kind !== "dev")) stack.push(dependency.pkg);
     }
-    return seen;
-  };
-  const hostIds = metadata.packages.filter((pkg) => pkg.name === host).map((pkg) => pkg.id);
-  if (hostIds.length !== 1) throw new Error(`cargo metadata holds ${hostIds.length} packages named ${host}, where it holds one`);
-  const roots = [...reach(hostIds)].filter((id) => id !== hostIds[0] && framework.crate(names.get(id)));
-  return new Set([...reach(roots)].map((id) => names.get(id)));
+  }
+  return seen;
 }
 
-/** The uses that the framework of their host does not bring: a use passes when, on each system of its table, the closure of the
- * framework of its package (closures maps a system to a function of a host package and its framework) holds the binding. */
-export function unbroughtBindings(uses, closures) {
-  return uses.filter((use) => {
-    const framework = use.package === null ? undefined : FRAMEWORKS[use.package];
-    if (!framework) return true;
-    return !use.systems.every((system) => closures[system](use.package, framework).has(use.binding));
-  });
+/** The id of the one package of metadata named name. */
+function packageId(metadata, name) {
+  const ids = metadata.packages.filter((pkg) => pkg.name === name).map((pkg) => pkg.id);
+  if (ids.length !== 1) throw new Error(`cargo metadata holds ${ids.length} packages named ${name}, where it holds one`);
+  return ids[0];
+}
+
+/** Adds feature of the package pkg and the features of the same package that its entry of the feature table enables to enabled. An
+ * entry `dep:<name>` or `<crate>/<feature>` enables a dependency or a feature of another crate, which the closure reads from the
+ * declarations of that crate. */
+function enableFeature(pkg, feature, enabled) {
+  if (enabled.has(feature)) return;
+  enabled.add(feature);
+  for (const entry of pkg.features[feature] ?? []) if (!entry.includes(":") && !entry.includes("/")) enableFeature(pkg, entry, enabled);
+}
+
+/**
+ * The crates that the framework of the package root depends on in metadata, the output of `cargo metadata --filter-platform` for one
+ * target, which reads the resolved graph of Cargo.lock: the crates that root reaches through its normal and build dependencies and
+ * that the framework predicate names, and every crate that those reach in the same way. The result maps the name of each crate to
+ * the features that the dependency declarations of the closure enable on it. A declaration counts when the resolved graph of the
+ * target holds its edge; the feature tables of the crates of the closure, which enable features of their dependencies when one of
+ * their own features is on, are not read, so a feature that only such an entry enables is missing and its use is a finding.
+ */
+export function frameworkClosure(metadata, root, framework) {
+  const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
+  const packages = new Map(metadata.packages.map((pkg) => [pkg.id, pkg]));
+  const rootId = packageId(metadata, root);
+  const frameworkIds = [...reachable(metadata, [rootId])].filter((id) => id !== rootId && framework.crate(packages.get(id).name));
+  const ids = reachable(metadata, frameworkIds);
+  const closure = new Map([...ids].map((id) => [packages.get(id).name, new Set()]));
+  for (const id of ids) {
+    const declarations = packages.get(id).dependencies;
+    for (const dependency of nodes.get(id)?.deps ?? []) {
+      if (!dependency.dep_kinds.some((kind) => kind.kind !== "dev")) continue;
+      const target = packages.get(dependency.pkg);
+      for (const declaration of declarations) {
+        if (declaration.name !== target.name || declaration.kind === "dev") continue;
+        const features = declaration.uses_default_features ? ["default", ...declaration.features] : declaration.features;
+        for (const feature of features) enableFeature(target, feature, closure.get(target.name));
+      }
+    }
+  }
+  return closure;
+}
+
+/** The names of the applications of metadata that link library: the workspace members other than library that have a binary target
+ * and reach library through normal and build dependencies. */
+export function linkingApplications(metadata, library) {
+  const members = new Set(metadata.workspace_members);
+  const libraryId = packageId(metadata, library);
+  return metadata.packages
+    .filter((pkg) => members.has(pkg.id) && pkg.id !== libraryId && pkg.targets.some((target) => target.kind.includes("bin")))
+    .filter((pkg) => reachable(metadata, [pkg.id]).has(libraryId))
+    .map((pkg) => pkg.name)
+    .sort();
+}
+
+/** The uses that the frameworks do not bring: a use passes when, on each system of its table, the closure of each framework that
+ * judges it holds the binding with each feature of the use. The framework of a package of FRAMEWORKS judges the uses of that package;
+ * the frameworks of each application that links a package without a framework judge its uses, and such a package that no
+ * application links is judged by none and fails. closures maps a system to a function of a package and its framework, and
+ * applications maps a system to a function of a package that answers the applications that link it. */
+export function unbroughtBindings(uses, closures, applications) {
+  const brought = (use, system) => {
+    if (use.package === null) return false;
+    const own = FRAMEWORKS[use.package];
+    const judges = own
+      ? [{ root: use.package, framework: own }]
+      : applications[system](use.package).map((root) => ({ root, framework: ANY_FRAMEWORK }));
+    return judges.length > 0 && judges.every(({ root, framework }) => {
+      const features = closures[system](root, framework).get(use.binding);
+      return features !== undefined && use.features.every((feature) => features.has(feature));
+    });
+  };
+  return uses.filter((use) => !use.systems.every((system) => brought(use, system)));
 }
 
 /** The bindings of the Go sources that scripts/cgo-sources.go read: { file, binding, where } for each file that imports "C". */
@@ -234,17 +307,20 @@ function main() {
   const sources = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/cgo-sources.go`], { cwd: ROOT, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 28 }));
   const metadata = {};
   const closures = {};
+  const applications = {};
   for (const [system, { target }] of Object.entries(SYSTEMS)) {
+    const read = () => (metadata[system] ??= JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", target],
+      { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 })));
     const cache = new Map();
-    closures[system] = (host, framework) => {
-      metadata[system] ??= JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", target],
-        { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }));
-      if (!cache.has(host)) cache.set(host, frameworkClosure(metadata[system], host, framework));
-      return cache.get(host);
+    closures[system] = (root, framework) => {
+      const key = `${root}\0${framework.name}`;
+      if (!cache.has(key)) cache.set(key, frameworkClosure(read(), root, framework));
+      return cache.get(key);
     };
+    applications[system] = (library) => linkingApplications(read(), library);
   }
   const uses = [
-    ...unbroughtBindings(manifests.flatMap((path) => cargoBindings(path, readFileSync(`${ROOT}${path}`, "utf8"))), closures),
+    ...unbroughtBindings(manifests.flatMap((path) => cargoBindings(path, readFileSync(`${ROOT}${path}`, "utf8"))), closures, applications),
     ...goBindings(sources),
   ];
   const errors = [];

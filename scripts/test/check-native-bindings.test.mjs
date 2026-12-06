@@ -1,6 +1,7 @@
-// Tests of scripts/check-native-bindings.mjs: a host manifest that declares an objc2, block2, objc2-*, gtk-rs or muda dependency and
-// a host Go file that imports "C" are findings unless a pending entry with an open item lists them, and an entry without its item
-// or use is a finding.
+// Tests of scripts/check-native-bindings.mjs: a host manifest that declares an objc2, block2, objc2-*, gtk-rs or muda dependency that
+// the framework of its package, or of every application that links a library without a framework, does not bring with the features
+// that the manifest enables, and a host Go file that imports "C" are findings unless a pending entry with an open item lists them,
+// and an entry without its item or use is a finding.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { bindingFindings, cargoBindings, cfgSystems, CGO, checkedFiles, FRAMEWORKS, frameworkClosure, goBindings, SYSTEMS, unbroughtBindings } from "../check-native-bindings.mjs";
+import { ANY_FRAMEWORK, bindingFindings, cargoBindings, cfgSystems, CGO, checkedFiles, FRAMEWORKS, frameworkClosure, goBindings, linkingApplications, SYSTEMS, unbroughtBindings } from "../check-native-bindings.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const OPEN = new Map([["F1", " "], ["F2", "o"], ["F3", "-"]]);
@@ -40,11 +41,11 @@ function goSources(t, files) {
 
 test("a new objc2, block2 or objc2-* dependency in any dependency table of a manifest fails with the file and the binding", { timeout: 5000 }, () => {
   const uses = cargoBindings("packages/host/x/Cargo.toml", MANIFEST);
-  assert.deepEqual(uses.map(({ binding, where }) => `${binding} ${where}`), [
-    "objc2-foundation [build-dependencies]",
-    "objc2-app-kit [target.'cfg(target_os = \"macos\")'.dependencies]",
-    "block2 [target.'cfg(target_os = \"macos\")'.dependencies]",
-    "objc2 [target.'cfg(target_os = \"macos\")'.dev-dependencies]",
+  assert.deepEqual(uses.map(({ binding, where, features }) => `${binding} ${where} ${features.join(",")}`), [
+    "objc2-foundation [build-dependencies] default",
+    "objc2-app-kit [target.'cfg(target_os = \"macos\")'.dependencies] default,NSView",
+    "block2 [target.'cfg(target_os = \"macos\")'.dependencies] default",
+    "objc2 [target.'cfg(target_os = \"macos\")'.dev-dependencies] default",
   ]);
   const findings = bindingFindings(uses, [], OPEN);
   assert.equal(findings.length, 4);
@@ -80,38 +81,132 @@ test("the systems of a target table follow its cfg expression, and a form that t
   assert.throws(() => cfgSystems("a/Cargo.toml", "x86_64-unknown-linux-gnu"), /^Error: a\/Cargo\.toml: the target table .* is no cfg expression/);
 });
 
-/** Metadata of cargo for one target: host depends on framework-core and on wry; framework-core depends on gtk, and wry on webkit2gtk;
- * a dev dependency of the framework on muda brings no crate. */
+/** A package of cargo metadata: its name, whether it has a binary target, its dependency declarations ([name, kind, whether it uses
+ * the default features, features]) and its feature table. */
+const pkg = (name, { bin = false, dependencies = [], features = {} } = {}) => ({
+  id: `${name}#1`,
+  name,
+  targets: [{ kind: [bin ? "bin" : "lib"] }],
+  dependencies: dependencies.map(([dependency, kind, defaults, enabled]) => ({ name: dependency, kind, uses_default_features: defaults, features: enabled })),
+  features,
+});
+/** A node of the resolved graph: the package name and its dependencies as [name, kind]. */
+const node = (name, deps) => ({ id: `${name}#1`, deps: deps.map(([dependency, kind]) => ({ pkg: `${dependency}#1`, dep_kinds: [{ kind }] })) });
+
+/** Metadata of cargo for one target: host depends on gpui-pre-core and on wry; gpui-pre-core depends on gtk with the feature v3_24,
+ * which enables v3_22, and wry on webkit2gtk; a dev dependency of the framework on muda brings no crate. */
 const METADATA = {
-  packages: ["host", "gpui-pre-core", "wry", "gtk", "webkit2gtk", "muda"].map((name) => ({ id: `${name}#1`, name })),
+  workspace_members: ["host#1"],
+  packages: [
+    pkg("host", { dependencies: [["gpui-pre-core", null, true, []], ["wry", null, true, []]] }),
+    pkg("gpui-pre-core", { dependencies: [["gtk", "build", false, ["v3_24"]], ["muda", "dev", true, []]] }),
+    pkg("wry", { dependencies: [["webkit2gtk", null, true, []]] }),
+    pkg("gtk", { features: { v3_24: ["v3_22"], v3_22: [], v4: [] } }),
+    pkg("webkit2gtk"),
+    pkg("muda"),
+  ],
   resolve: {
     nodes: [
-      { id: "host#1", deps: [{ pkg: "gpui-pre-core#1", dep_kinds: [{ kind: null }] }, { pkg: "wry#1", dep_kinds: [{ kind: null }] }] },
-      { id: "gpui-pre-core#1", deps: [{ pkg: "gtk#1", dep_kinds: [{ kind: "build" }] }, { pkg: "muda#1", dep_kinds: [{ kind: "dev" }] }] },
-      { id: "wry#1", deps: [{ pkg: "webkit2gtk#1", dep_kinds: [{ kind: null }] }] },
-      { id: "gtk#1", deps: [] },
-      { id: "webkit2gtk#1", deps: [] },
-      { id: "muda#1", deps: [] },
+      node("host", [["gpui-pre-core", null], ["wry", null]]),
+      node("gpui-pre-core", [["gtk", "build"], ["muda", "dev"]]),
+      node("wry", [["webkit2gtk", null]]),
+      node("gtk", []),
+      node("webkit2gtk", []),
+      node("muda", []),
     ],
   },
 };
 
-test("the framework closure holds the crates that the framework crates of the host reach, without dev dependencies", { timeout: 1000 }, () => {
-  const closure = frameworkClosure(METADATA, "host", { crate: (name) => name.startsWith("gpui-pre-") });
-  assert.deepEqual([...closure].sort(), ["gpui-pre-core", "gtk"]);
+const GPUI = { name: "GPUI", crate: (name) => name.startsWith("gpui-pre-") };
+
+test("the framework closure holds the crates that the framework crates of the host reach, without dev dependencies, with the features they enable", { timeout: 1000 }, () => {
+  const closure = frameworkClosure(METADATA, "host", GPUI);
+  assert.deepEqual([...closure.keys()].sort(), ["gpui-pre-core", "gtk"]);
+  assert.deepEqual([...closure.get("gtk")].sort(), ["v3_22", "v3_24"]);
 });
 
-test("a binding that the framework of its host brings on each system of its table passes, and any other use stays", { timeout: 1000 }, () => {
-  const closure = frameworkClosure(METADATA, "host", { crate: (name) => name.startsWith("gpui-pre-") });
-  const closures = { macos: () => new Set(), linux: () => closure, windows: () => new Set() };
-  const use = (pkg, binding, systems) => ({ file: "x/Cargo.toml", binding, where: "[dependencies]", package: pkg, systems });
+test("a binding that the framework of its host brings on each system of its table with its features passes, and any other use stays", { timeout: 1000 }, () => {
+  const closure = frameworkClosure(METADATA, "host", GPUI);
+  const closures = { macos: () => new Map(), linux: () => closure, windows: () => new Map() };
+  const applications = { macos: () => [], linux: () => [], windows: () => [] };
+  const use = (name, binding, systems, features = []) => ({ file: "x/Cargo.toml", binding, where: "[dependencies]", package: name, systems, features });
   const uses = [
-    use("soksak-host-gpuikit", "gtk", ["linux"]),
+    use("soksak-host-gpuikit", "gtk", ["linux"], ["v3_22"]),
+    use("soksak-host-gpuikit", "gtk", ["linux"], ["v4"]),
     use("soksak-host-gpuikit", "webkit2gtk", ["linux"]),
     use("soksak-host-gpuikit", "gtk", ["linux", "macos"]),
     use("soksak-host", "gtk", ["linux"]),
   ];
-  assert.deepEqual(unbroughtBindings(uses, closures), uses.slice(1));
+  assert.deepEqual(unbroughtBindings(uses, closures, applications), uses.slice(1));
+});
+
+/** Metadata of cargo for macOS with the library `library`, which names no framework: app-gpui links it and the GPUI crate
+ * gpui-pre-core, which depends on block2 and objc2 with their default features; app-tao links it and tao, which depends on block2
+ * with the feature alloc only; app-plain links it and no framework; no application links orphan. applications names the
+ * applications of the workspace. */
+const libraryMetadata = (applications) => ({
+  workspace_members: ["library#1", "orphan#1", ...applications.map((name) => `${name}#1`)],
+  packages: [
+    pkg("library", { dependencies: [["block2", null, true, []], ["objc2", null, true, []]] }),
+    pkg("orphan", { dependencies: [["block2", null, true, []]] }),
+    pkg("app-gpui", { bin: true, dependencies: [["library", null, true, []], ["gpui-pre-core", null, true, []]] }),
+    pkg("app-tao", { bin: true, dependencies: [["library", null, true, []], ["tao", null, true, []]] }),
+    pkg("app-plain", { bin: true, dependencies: [["library", null, true, []]] }),
+    pkg("gpui-pre-core", { dependencies: [["block2", null, true, []], ["objc2", null, true, []]] }),
+    pkg("tao", { dependencies: [["block2", null, false, ["alloc"]]] }),
+    pkg("block2", { dependencies: [["objc2", null, false, []]], features: { default: ["std"], std: ["alloc"], alloc: [] } }),
+    pkg("objc2", { features: { default: ["std"], std: [], exception: [] } }),
+  ],
+  resolve: {
+    nodes: [
+      node("library", [["block2", null], ["objc2", null]]),
+      node("orphan", [["block2", null]]),
+      node("app-gpui", [["library", null], ["gpui-pre-core", null]]),
+      node("app-tao", [["library", null], ["tao", null]]),
+      node("app-plain", [["library", null]]),
+      node("gpui-pre-core", [["block2", null], ["objc2", null]]),
+      node("tao", [["block2", null]]),
+      node("block2", [["objc2", null]]),
+      node("objc2", []),
+    ],
+  },
+});
+
+/** The uses that the check finds in uses against metadata of macOS. */
+function libraryUnbrought(metadata, uses) {
+  const closures = { macos: (root, framework) => frameworkClosure(metadata, root, framework) };
+  const applications = { macos: (library) => linkingApplications(metadata, library) };
+  return unbroughtBindings(uses, closures, applications);
+}
+
+const libraryUse = (name, binding, features) => ({ file: `${name}/Cargo.toml`, binding, where: "[dependencies]", package: name, systems: ["macos"], features });
+
+test("the applications that link a library are the workspace members with a binary target that reach it", { timeout: 1000 }, () => {
+  assert.deepEqual(linkingApplications(libraryMetadata(["app-gpui", "app-tao", "app-plain"]), "library"), ["app-gpui", "app-plain", "app-tao"]);
+  assert.deepEqual(linkingApplications(libraryMetadata(["app-gpui"]), "orphan"), []);
+});
+
+test("a library without a framework passes a binding only when the frameworks of every application that links it bring it with its features", { timeout: 1000 }, () => {
+  const uses = [
+    libraryUse("library", "block2", ["alloc"]),
+    libraryUse("library", "block2", ["default"]),
+    libraryUse("library", "objc2", ["default"]),
+    libraryUse("orphan", "block2", ["alloc"]),
+  ];
+  assert.deepEqual(libraryUnbrought(libraryMetadata(["app-gpui", "app-tao"]), uses), uses.slice(1));
+  const exception = libraryUse("library", "objc2", ["exception"]);
+  assert.deepEqual(libraryUnbrought(libraryMetadata(["app-gpui"]), [libraryUse("library", "objc2", ["default"]), exception]), [exception]);
+  const plain = libraryUse("library", "block2", ["alloc"]);
+  assert.deepEqual(libraryUnbrought(libraryMetadata(["app-gpui", "app-plain"]), [plain]), [plain]);
+});
+
+test("every application that links the Rust language host library brings block2 on macOS, and GPUI brings objc2 without its exception feature", { timeout: 60_000 }, () => {
+  const metadata = JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", SYSTEMS.macos.target],
+    { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }));
+  const applications = linkingApplications(metadata, "soksak-host");
+  assert.deepEqual(applications, ["sok-gpuikit", "sok-tauriv2", "sok-window-race"]);
+  for (const application of applications) assert.ok(frameworkClosure(metadata, application, ANY_FRAMEWORK).get("block2")?.has("default"), application);
+  assert.ok(!frameworkClosure(metadata, "soksak-host-gpuikit", FRAMEWORKS["soksak-host-gpuikit"]).get("objc2").has("exception"));
 });
 
 test("the gtk-rs crates of the Tauri adapter are crates of its framework on Linux, and those of gpuikit are none of GPUI", { timeout: 60_000 }, () => {

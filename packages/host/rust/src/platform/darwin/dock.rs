@@ -1,10 +1,10 @@
 //! The Dock menu.
 
-use std::ffi::{CString, c_char, c_void};
+use std::ffi::{CString, c_char};
 
+use block2::{Block, RcBlock};
 use serde_json::Value;
 
-use super::native::block_void;
 use super::window::facts_value;
 
 /// Returns the main tag of the system preferred language (sp_preferred_language of window_facts.h). The caller decides
@@ -27,13 +27,13 @@ pub fn install(new_window_title: &str, new_window: Box<dyn Fn()>) -> Result<(), 
     unsafe extern "C" {
         fn appInstallDockMenu(
             new_window_title: *const c_char,
-            new_window: *mut c_void,
+            new_window: &Block<dyn Fn()>,
         ) -> bool;
     }
     let title = CString::new(new_window_title)
         .map_err(|_| "new window title contains a NUL byte".to_string())?;
-    let create = block_void(new_window);
-    if unsafe { appInstallDockMenu(title.as_ptr(), create.as_ptr()) } {
+    let create = RcBlock::new(move || new_window());
+    if unsafe { appInstallDockMenu(title.as_ptr(), &create) } {
         Ok(())
     } else {
         Err("failed to register the Dock menu".into())

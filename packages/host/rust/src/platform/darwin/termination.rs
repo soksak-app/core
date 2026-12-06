@@ -1,11 +1,10 @@
 //! Termination signals. The first signal requests a normal termination, and the signals after it end the process with
 //! the default action.
 
+use block2::{Block, RcBlock};
 use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
 use signal_hook::iterator::Signals;
 use signal_hook::low_level::emulate_default_handler;
-
-use super::native::block_int_text;
 
 unsafe extern "C" {
     fn sp_termination_signals_record() -> i32;
@@ -55,9 +54,9 @@ pub fn quit_event_type() -> i32 {
 /// for the call, so it is copied before quit runs.
 pub fn on_quit_request(quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
     unsafe extern "C" {
-        fn sp_quit_request_install(request: *mut std::ffi::c_void) -> bool;
+        fn sp_quit_request_install(request: &Block<dyn Fn(i32, *const std::ffi::c_char)>) -> bool;
     }
-    let request = block_int_text(move |sender_pid: i32, sender: *const std::ffi::c_char| {
+    let request = RcBlock::new(move |sender_pid: i32, sender: *const std::ffi::c_char| {
         let sender = if sender.is_null() {
             String::new()
         } else {
@@ -67,7 +66,7 @@ pub fn on_quit_request(quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
         };
         quit(sender_pid, sender)
     });
-    if unsafe { sp_quit_request_install(request.as_ptr()) } {
+    if unsafe { sp_quit_request_install(&request) } {
         Ok(())
     } else {
         Err("failed to register the quit request handler".into())

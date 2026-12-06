@@ -4,8 +4,9 @@
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use block2::{Block, RcBlock};
+
 use super::super::InputSourceEnd;
-use super::native::block_text;
 
 unsafe extern "C" {
     fn sp_input_source_current() -> *mut c_char;
@@ -14,7 +15,7 @@ unsafe extern "C" {
     fn sp_input_source_select_and_await(
         identifier: *const c_char,
         key: *const c_void,
-        adopted: *mut c_void,
+        adopted: &Block<dyn Fn(*const c_char)>,
     );
     fn sp_input_source_selection_end(key: *const c_void, reason: *const c_char);
     fn free(pointer: *mut c_void);
@@ -74,7 +75,7 @@ fn await_selection(
     identifier: *const c_char,
     adopted: Box<dyn Fn(Result<(), String>)>,
 ) -> InputSourceEnd {
-    let block = block_text(move |failure: *const c_char| {
+    let block = RcBlock::new(move |failure: *const c_char| {
         if failure.is_null() {
             adopted(Ok(()));
         } else {
@@ -84,7 +85,7 @@ fn await_selection(
         }
     });
     let key = KEYS.fetch_add(1, Ordering::Relaxed);
-    unsafe { sp_input_source_select_and_await(identifier, key as *const c_void, block.as_ptr()) };
+    unsafe { sp_input_source_select_and_await(identifier, key as *const c_void, &block) };
     Box::new(move |reason| {
         // default: a reason holds no NUL; one that does is named up to its first NUL, a text that CString takes without an
         // error.

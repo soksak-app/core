@@ -8392,6 +8392,7 @@ name = "soksak-host"
 version = "0.0.76"
 dependencies = [
  "base64 0.22.1",
+ "block2 0.6.2",
  "caps",
  "core-foundation 0.10.1",
  "crc32fast",

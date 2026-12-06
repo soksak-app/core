@@ -174,6 +174,10 @@ tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
 percent-encoding = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+# The functions of the native library that take a block take a block of a Rust closure, and the host runs, copies and releases the
+# blocks that the library hands it. GPUI and Tauri bring block2 with its default features on macOS, so every application that links
+# this library already has it (docs/spec/hosts.md#host-function-sources, H5).
+block2 = "0.6"
 libc = "0.2"
 signal-hook = "0.3"
 

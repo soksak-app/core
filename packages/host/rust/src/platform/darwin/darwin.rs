@@ -710,7 +710,7 @@ impl Platform for Darwin {
         Ok(())
     }
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
-        Ok(layout::main_presentation(view))
+        layout::main_presentation(view)
     }
     fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
         layout::function_presentation(present)
@@ -721,8 +721,7 @@ impl Platform for Darwin {
         present: Handle,
         done: Box<dyn Fn(Result<f64, String>)>,
     ) -> Result<(), String> {
-        layout::after_settled(window, present, done);
-        Ok(())
+        layout::after_settled(window, present, done)
     }
     fn after_refresh(
         &self,

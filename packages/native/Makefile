@@ -417,7 +417,6 @@ NATIVE_TESTS = observe_test \
   input_source_test \
   clipboard_test \
   link_test \
-  function_block_test \
   diagnostic_reports_test \
   capture_boundary_test \
   temporary_folder_test \
