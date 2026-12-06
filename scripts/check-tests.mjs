@@ -339,6 +339,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1932",
+    implementation: [{ file: "packages/host/go/src/plugins.go", symbol: "func (p *Plugins) WatchFolders(ctx context.Context, changed func(int)) error {" }],
+    tests: [
+      { file: "packages/host/go/tests/plugins_folders_test.go", id: "TestPluginFolderCountFollowsAFolderAddedOrRemoved" },
+      { file: "packages/host/go/tests/plugins_folders_test.go", id: "TestPluginFolderCountFollowsThePluginsFolderRemovedAndCreatedAgain" },
+    ],
+    expected: "The plugin folder count tests wait for the count that the watch delivers at the event of the folder change, a wait for the count delivered last ends at once, and no wait has a time limit of its own.",
+    levels: ["unit"],
+  },
+  {
     id: "F1922",
     implementation: [
       { file: "packages/sok/go/src/diagnostics.go", symbol: "func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout io.Writer) (err error) {" },
