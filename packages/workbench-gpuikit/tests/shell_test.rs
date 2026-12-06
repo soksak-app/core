@@ -4515,3 +4515,128 @@ fn a_tab_reload_restarts_the_view_of_the_tab() {
         ]
     );
 }
+
+/// A right click on a view runs the view call `surface.menu {x, y}`: the window opens the `surface.menu` of the plugin of the surface
+/// in the selection layer, titled with the plugin name, and answers true; `core.surface.menu` opens it at a point of the window and
+/// refuses a surface that the window did not place. A pick runs the command of the item on that surface without parameters, which
+/// the window forwards to the view through `exposureForward` without an origin
+/// ([plugin.json](../../../docs/spec/plugins.md#pluginjson), [view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_surface_menu_opens_the_declared_items_and_runs_the_pick_on_the_surface() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"},
+                    "menu": [{"command": "notes.clear", "title": "지우기"}, {"command": "notes.save", "title": "저장"}]},
+        "exposes": {"commands": [{"name": "notes.clear", "params": {}}, {"name": "notes.save", "params": {}}]}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    let opened = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            shell.read(cx).model().picker.as_ref().map(|picker| {
+                let names: Vec<String> =
+                    picker.items.iter().map(|item| item.name.clone()).collect();
+                (picker.title.clone(), names)
+            })
+        })
+    };
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            7,
+            "surface.menu",
+            json!({"x": 10, "y": 20})
+        ),
+        Ok(json!(true))
+    );
+    assert_eq!(
+        opened(&shell, cx),
+        Some((
+            "Notes".to_string(),
+            vec!["지우기".to_string(), "저장".to_string()]
+        ))
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            8,
+            "surface.menu",
+            json!({"x": "a", "y": 20})
+        ),
+        Err("view call surface.menu requires x and y as finite numbers".to_string())
+    );
+    let core = json!({"kind": "core"});
+    let run = |id: u64, name: &str, params: Value| json!({"id": id, "method": "command.run", "params": {"name": name, "params": params, "caller": core}});
+    deliver(&shell, cx, run(1, "core.picker.pick", json!({"index": 1})));
+    redraw(cx);
+    cx.run_until_parked();
+    assert_eq!(opened(&shell, cx), None, "the pick closes the menu");
+    let forwards: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, argument)| name == "exposureForward" && argument["method"] == "command.run")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        forwards,
+        [json!({"surface": "a1", "method": "command.run",
+                "params": {"name": "notes.save", "params": {}, "caller": {"kind": "core"}}})]
+    );
+    deliver(
+        &shell,
+        cx,
+        run(
+            2,
+            "core.surface.menu",
+            json!({"surface": "b1", "x": 300, "y": 40}),
+        ),
+    );
+    redraw(cx);
+    assert_eq!(
+        opened(&shell, cx).map(|(title, _)| title),
+        Some("Notes".to_string())
+    );
+    deliver(
+        &shell,
+        cx,
+        run(
+            3,
+            "core.surface.menu",
+            json!({"surface": "zz", "x": 0, "y": 0}),
+        ),
+    );
+    let replies: Vec<Value> = sent(&host)
+        .into_iter()
+        .filter(|(name, _)| name == "exposureReply")
+        .map(|(_, reply)| reply)
+        .filter(|reply| reply["id"] == 2 || reply["id"] == 3)
+        .collect();
+    assert_eq!(
+        replies,
+        [
+            json!({"id": 2, "result": null}),
+            json!({"id": 3, "error": {"code": FAILED, "message": "surface zz is not placed in this window"}}),
+        ]
+    );
+}

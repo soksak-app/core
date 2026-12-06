@@ -17,8 +17,8 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render, ScrollHandle,
-    SharedString, Size, Task, WeakEntity, Window, px,
+    App, Bounds, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render,
+    ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -356,6 +356,9 @@ pub struct Model {
     pub pressed: Option<text_size::Pressed>,
     /// picker is the open selection layer of the window, or None ([card tools](../../../docs/spec/example-model.md#card-tools)).
     pub picker: Option<Picker>,
+    /// surface_pick is the surface and the command of the item of a surface context menu that a pick chose, which the shell runs on
+    /// that surface after the pick ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub surface_pick: Option<(String, String)>,
     /// group_requests holds the answers of the requests of `core.group.create` by space while the window is open
     /// ([idempotency](../../../docs/spec/groups.md#idempotency)).
     pub(crate) group_requests: card_commands::GroupRequests,
@@ -539,6 +542,7 @@ impl Model {
             registrations: Vec::new(),
             pressed: None,
             picker: None,
+            surface_pick: None,
             group_requests: Default::default(),
             dissolved: HashSet::new(),
             closed_tabs: HashSet::new(),
@@ -3617,6 +3621,18 @@ impl Shell {
                 self.state_call(call, cx);
                 return;
             }
+            // The point of a right click is in the coordinates of the view, which the applied frame of the surface moves into the window.
+            Route::SurfaceMenu => view_calls::menu_point(&call.params)
+                .and_then(|(x, y)| {
+                    let (left, top) = view_exposure::applied_origin(&self.held, &call.surface)
+                        .map_err(|error| format!("view call surface.menu {error}"))?;
+                    self.surface_menu(&call.surface, (x + left, y + top))
+                })
+                .map(|opened| {
+                    cx.notify();
+                    Value::Bool(opened)
+                })
+                .map_err(view_calls::failed),
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
@@ -4020,6 +4036,58 @@ impl Shell {
             .find(|placed| placed["id"].as_str() == Some(surface))
             .and_then(|placed| placed["plugin"].as_str())
             .map(str::to_string)
+    }
+
+    /// surface_menu opens the `surface.menu` of the plugin of the view surface that the last placement placed in the selection layer
+    /// at the window point (x, y) and returns true, or returns false when the plugin declares no menu
+    /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)). A surface that the placement does not hold is refused. The window
+    /// places no section surface, so every placed surface with a menu opens it.
+    fn surface_menu(&mut self, surface: &str, (x, y): (f64, f64)) -> Result<bool, String> {
+        let plugin = self
+            .surface_plugin(surface)
+            .ok_or_else(|| format!("surface {surface} is not placed in this window"))?;
+        let Some(loaded) = self.model.plugins.iter().find(|loaded| loaded.id == plugin) else {
+            return Err(format!("surface {surface}: unknown plugin {plugin}"));
+        };
+        if loaded.menu.is_empty() {
+            return Ok(false);
+        }
+        let (name, items) = (loaded.name.clone(), loaded.menu.clone());
+        let at = Bounds::new(Point::new(px(x as f32), px(y as f32)), Size::default());
+        self.model.open_surface_menu(surface, &name, &items, at);
+        Ok(true)
+    }
+
+    /// run_surface_pick runs the command of the item of a surface context menu that a pick chose on its surface without parameters:
+    /// the window forwards the request `command.run` to the view of the surface through the host call `exposureForward` without an
+    /// origin, because no request of the exposure started it, and shows a refusal of the view as an error of `core.surface.menu`
+    /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson), [relay](../../../docs/spec/exposure.md#relay)).
+    fn run_surface_pick(&mut self, cx: &mut Context<Self>) {
+        let Some((surface, command)) = self.model.surface_pick.take() else {
+            return;
+        };
+        let params = json!({"name": command, "params": {}, "caller": {"kind": "core"}});
+        let argument = view_exposure::start(&surface, "command.run", &params);
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let answer = cx
+                .background_executor()
+                .spawn(async move { calls("exposureForward", argument) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    if let Err(refusal) = view_exposure::forwarded(answer) {
+                        shell.model.fail(
+                            "core.surface.menu",
+                            format!("{command} on {surface}: {}", refusal.message),
+                        );
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed with the view of the surface.
+                .unwrap_or_default();
+        })
+        .detach();
     }
 
     /// reload_view restarts the view of surface through the host call `viewReload {surface}`, in the order of the calls of the views,
@@ -4490,6 +4558,25 @@ impl Shell {
                 );
                 Ok(())
             }
+            ShellCommand::SurfaceMenu => {
+                let surface = params["surface"].as_str().ok_or_else(|| {
+                    format!(
+                        "{command}: the parameter surface is {}, not a text",
+                        params["surface"]
+                    )
+                })?;
+                let point = match (params["x"].as_f64(), params["y"].as_f64()) {
+                    (Some(x), Some(y)) if x.is_finite() && y.is_finite() => (x, y),
+                    _ => return Err(format!("{command} requires x and y as finite numbers")),
+                };
+                if !self.surface_menu(surface, point)? {
+                    return Err(format!(
+                        "surface {surface}: its plugin declares no surface.menu"
+                    ));
+                }
+                cx.notify();
+                Ok(())
+            }
             ShellCommand::SecretSet | ShellCommand::SecretClear => {
                 self.write_secret(command, params, cx)
             }
@@ -4943,6 +5030,8 @@ impl Shell {
                 }
             },
         }?;
+        // A pick in a surface context menu runs the command of its item on its surface.
+        self.run_surface_pick(cx);
         // A tab that the command took out of the window ends its program state and the error of its value.
         self.model.forget_left_programs();
         self.write_layout(before, command, cx);

@@ -63,6 +63,7 @@ named! {
         SettingsChooseFolder = "core.settings.choose-folder",
         ServiceReload = "core.service.reload",
         TabReload = "core.tab.reload",
+        SurfaceMenu = "core.surface.menu",
         SecretSet = "core.settings.secret.set",
         SecretClear = "core.settings.secret.clear",
         SecretRead = "core.settings.secret.read",

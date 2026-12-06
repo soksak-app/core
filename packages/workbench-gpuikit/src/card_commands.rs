@@ -125,7 +125,8 @@ pub struct LayerGroup {
 /// Pick is what a pick of an item of the layer runs with its key: the plugin of a new tab for the tool of that key in the menu of a
 /// tool, a tool of the ⋯ menu or, for the key `overlay-<index>`, the folded overlay toggle of that index, whose `core.tab.overlay`
 /// params it holds, a tab of the tab list, a tab of the space apps, whose key is `<card>/<tab>`, or the close or the dissolve of the
-/// group card of the close menu of a group, or the answer to the question of the modified tab tab, whose discard runs then.
+/// group card of the close menu of a group, the answer to the question of the modified tab tab, whose discard runs then, or the
+/// command of an item of the context menu of a surface, which runs on that surface.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pick {
     Unsaved { tab: String, then: Unsaved },
@@ -134,6 +135,7 @@ pub enum Pick {
     Tab,
     SpaceTab,
     Group,
+    Surface(String),
 }
 
 /// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
@@ -351,6 +353,8 @@ impl Model {
         let tree = self.plane_tree(plane).ok()?;
         match &picker.pick {
             Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
+            // The context menu of a surface stands at the point of the right click.
+            Pick::Surface(_) => Some(picker.opened_at),
             _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
         }
     }
@@ -1132,7 +1136,45 @@ impl Model {
                 self.fullscreen = Some(owner.to_string());
                 Ok(Value::Null)
             }
+            // The shell runs the command of the item on the surface, through its view.
+            Pick::Surface(surface) => {
+                self.surface_pick = Some((surface, key.to_string()));
+                Ok(Value::Null)
+            }
         }
+    }
+
+    /// open_surface_menu opens the context menu of the surface surface of the plugin named name in the selection layer at the point
+    /// at of the window: an item for each `(command, title)` of items, keyed by its command and named by its title, titled with the
+    /// plugin name ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub fn open_surface_menu(
+        &mut self,
+        surface: &str,
+        name: &str,
+        items: &[(String, String)],
+        at: Bounds<Pixels>,
+    ) {
+        self.picker = Some(Picker {
+            title: name.to_string(),
+            items: items
+                .iter()
+                .map(|(command, title)| LayerItem {
+                    key: command.clone(),
+                    name: title.clone(),
+                    icon: None,
+                    mark: String::new(),
+                    active: false,
+                    group: None,
+                })
+                .collect(),
+            groups: Vec::new(),
+            card: surface.to_string(),
+            anchor: "core.surface.menu",
+            start: true,
+            opened_at: at,
+            pick: Pick::Surface(surface.to_string()),
+            focus: None,
+        });
     }
 
     /// add_tab runs `core.card.add-tab {card, plugin, params}` on the shown space of the plane of the size plane: it adds a new tab of

@@ -6,8 +6,8 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, Native, Registration, Route, modified, native, native_on, not_served, read,
-        registration, reply, route,
+        Call, Incoming, Native, Registration, Route, menu_point, modified, native, native_on,
+        not_served, read, registration, reply, route,
     },
 };
 
@@ -90,12 +90,27 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     ] {
         assert_eq!(route(command), Route::State, "{command}");
     }
+    assert_eq!(route("surface.menu"), Route::SurfaceMenu);
     assert_eq!(
-        route("surface.menu"),
+        route("runtime.dialog.open"),
         Route::Refused(
-            "view call surface.menu is not implemented in the gpuikit workbench".to_string()
+            "view call runtime.dialog.open is not implemented in the gpuikit workbench".to_string()
         )
     );
+}
+
+/// `surface.menu` takes the point of a right click as two finite numbers `{x, y}`
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_surface_menu_point_is_two_finite_numbers() {
+    assert_eq!(menu_point(&json!({"x": 10, "y": 2.5})), Ok((10., 2.5)));
+    for params in [json!({"x": "a", "y": 20}), json!({"x": 1}), Value::Null] {
+        assert_eq!(
+            menu_point(&params),
+            Err("view call surface.menu requires x and y as finite numbers".to_string()),
+            "{params}"
+        );
+    }
 }
 
 /// `tab.modified` takes true or false as its params, as the surface context entry takes its value

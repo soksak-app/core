@@ -82,6 +82,9 @@ pub struct LoadedPlugin {
     pub sections: Vec<Section>,
     pub categories: Vec<String>,
     pub overlays: Vec<TabOverlay>,
+    /// menu is `surface.menu`, the context menu of the surface as its items `(command, title)` in order, empty for a plugin that
+    /// declares none ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub menu: Vec<(String, String)>,
     /// accounts is the declaration `accounts` of the plugin, or None ([accounts](../../../docs/spec/plugins.md#accounts)).
     pub accounts: Option<crate::accounts::Declared>,
     /// data holds the declaration of each key of the project data of the plugin, `data` of plugin.json
@@ -241,6 +244,7 @@ impl LoadedPlugin {
                 ));
             }
         };
+        let menu = surface_menu(id, manifest)?;
         let exposes = match manifest.get("exposes") {
             // default: exposes is an optional member of plugin.json; a plugin without it declares no entry.
             None => Map::new(),
@@ -305,6 +309,7 @@ impl LoadedPlugin {
             sections,
             categories,
             overlays,
+            menu,
             accounts: crate::accounts::declared(manifest)?,
             data: crate::project_data::declared(manifest)?,
         })
@@ -483,4 +488,58 @@ pub fn choose_opener(plugins: &[LoadedPlugin], file: &str) -> Result<String, Str
         [opener] => Ok(opener.to_string()),
         _ => Err(format!("{file} is opened by {}", openers.join(" and "))),
     }
+}
+
+/// surface_menu reads `surface.menu` of the manifest of the plugin id: a non-empty list of at most 16 items `{command, title}`, each
+/// command a command that the plugin exposes and different from the others, each title 1 to 40 characters, and refuses any other
+/// form with the item that breaks it ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+fn surface_menu(id: &str, manifest: &Value) -> Result<Vec<(String, String)>, String> {
+    let items = match manifest["surface"].get("menu") {
+        // default: surface.menu is an optional member of plugin.json; a plugin without it declares no context menu.
+        None => return Ok(Vec::new()),
+        Some(Value::Array(items)) if (1..=16).contains(&items.len()) => items,
+        Some(Value::Array(items)) => {
+            return Err(format!(
+                "plugin {id}: surface.menu is a list of {} items, not a list of 1 to 16 items",
+                items.len()
+            ));
+        }
+        Some(menu) => {
+            return Err(format!(
+                "plugin {id}: surface.menu is {menu}, not a list of 1 to 16 items"
+            ));
+        }
+    };
+    let exposed: Vec<&str> = manifest["exposes"]["commands"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|command| command["name"].as_str())
+        .collect();
+    let mut menu: Vec<(String, String)> = Vec::new();
+    for item in items {
+        let (Some(command), Some(title)) = (item["command"].as_str(), item["title"].as_str())
+        else {
+            return Err(format!(
+                "plugin {id}: the surface.menu item {item} is not {{command, title}}"
+            ));
+        };
+        if !exposed.contains(&command) {
+            return Err(format!(
+                "plugin {id}: the surface.menu item {command} is no command that the plugin exposes"
+            ));
+        }
+        if menu.iter().any(|(known, _)| known == command) {
+            return Err(format!(
+                "plugin {id}: surface.menu names the command {command} twice"
+            ));
+        }
+        if !(1..=40).contains(&title.chars().count()) {
+            return Err(format!(
+                "plugin {id}: the title of the surface.menu item {command} must be 1 to 40 characters"
+            ));
+        }
+        menu.push((command.to_string(), title.to_string()));
+    }
+    Ok(menu)
 }

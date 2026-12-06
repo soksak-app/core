@@ -89,6 +89,7 @@ pub enum Route {
     Native,
     NativeOn,
     State,
+    SurfaceMenu,
     Refused(String),
 }
 
@@ -97,7 +98,8 @@ pub enum Route {
 /// not saved, `tab.focus` reports the focused exposed element of the view, `runtime.data.get`, `set` and `replace` read and write the project data
 /// of the plugin of the view, `runtime.data.on` follows its changes, `runtime.native.call` passes the exposure of the view to the
 /// host, `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state
-/// of the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay. `runtime.theme` and `runtime.log.levels` are refused as not
+/// of the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
+/// opens the context menu of the surface of the view. `runtime.theme` and `runtime.log.levels` are refused as not
 /// served, as every host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no
 /// other call yet.
 pub fn route(command: &str) -> Route {
@@ -113,6 +115,7 @@ pub fn route(command: &str) -> Route {
         "overlay.state.read" | "overlay.state.write" | "tab.state.read" | "tab.state.write" => {
             Route::State
         }
+        "surface.menu" => Route::SurfaceMenu,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
@@ -128,6 +131,15 @@ pub fn modified(params: &Value) -> Result<bool, String> {
     params
         .as_bool()
         .ok_or_else(|| format!("view call tab.modified requires true or false, not {params}"))
+}
+
+/// menu_point reads the params of the view call `surface.menu`, the point `{x, y}` of a right click in the coordinates of the view,
+/// and refuses a point that is not two finite numbers ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+pub fn menu_point(params: &Value) -> Result<(f64, f64), String> {
+    match (params["x"].as_f64(), params["y"].as_f64()) {
+        (Some(x), Some(y)) if x.is_finite() && y.is_finite() => Ok((x, y)),
+        _ => Err("view call surface.menu requires x and y as finite numbers".to_string()),
+    }
 }
 
 /// not_served returns the refusal of the view call command of the view of surface when the kind of the surface presents nothing:

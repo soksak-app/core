@@ -39,6 +39,12 @@ pub fn forward(surface: &str, id: u64, method: &str, params: &Value) -> Value {
     json!({"surface": surface, "method": method, "params": params, "origin": id})
 }
 
+/// start returns the argument of the host call `exposureForward` that sends a request of the window itself with method and params to
+/// the view of surface: no request of the exposure is its origin, so the forward ends with the reply of the view.
+pub fn start(surface: &str, method: &str, params: &Value) -> Value {
+    json!({"surface": surface, "method": method, "params": params})
+}
+
 /// forwarded returns the answer of a request from answer, the answer of the host call `exposureForward`: the member result of
 /// `{result}`, the refusal of `{error: {code, message}}` with its code and message, and the failure of a call that failed or of an
 /// answer of another form.
