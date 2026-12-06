@@ -31,6 +31,38 @@ const GO_LANGUAGE_OWNER = /^packages\/(host\/go|sok\/go)(\/|$)/;
 const RUST_HOSTS = ['tauriv2', 'gpuikit'];
 const RUST_LANGUAGE_OWNER = /^packages\/(host\/rust|sok\/rust)(\/|$)/;
 const CASE_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
+// The host-call tests of the native workbench of a host. A window of the mygo host, and a window of the gpuikit host on Linux, has no
+// main page: its workbench calls the handlers of the language host library through its host-call table, which is then the entrance of
+// the host calls of the host, so the tests of that table declare the contract cases of that entrance for the host. A test of these files
+// that declares no case tests the table alone and is no contract test; the other tests of a workbench declare the workbench cases,
+// which this check does not read. `folder` holds the files, `file` selects them, and the gpuikit workbench serves its host on Linux
+// only, because a gpuikit window on macOS holds a main page whose bindings are the entrance (docs/spec/host-contract.md#check).
+export const WORKBENCH_HOST_CALL_TESTS = Object.freeze({
+  mygo: { language: 'go', folder: 'packages/workbench-mygo/src', file: /^packages\/workbench-mygo\/src\/host_calls(?:_[a-z0-9_]+)?_test\.go$/ },
+  gpuikit: { language: 'rust', folder: 'packages/workbench-gpuikit/tests', file: /^packages\/workbench-gpuikit\/tests\/host_calls_test\.rs$/, target: 'host_calls_test', platforms: ['linux'] },
+});
+
+/** The workbench host-call tests of WORKBENCH_HOST_CALL_TESTS that hold `file`, or undefined for another file. */
+function workbenchHostCallsOf(file) {
+  return Object.values(WORKBENCH_HOST_CALL_TESTS).find(({ file: pattern }) => pattern.test(file));
+}
+
+/** The contract tests of the parsed declarations of `file`: in a workbench host-call test file, only the tests that declare a case. */
+function contractTestsOf(file, parsed) {
+  return workbenchHostCallsOf(file) === undefined ? parsed : { ...parsed, tests: parsed.tests.filter((test) => test.cases.length > 0) };
+}
+
+/** The files of the workbench host-call tests of `host` under `root`, as paths from the root of the repository. */
+function workbenchHostCallFiles(host, root) {
+  const { folder, file, language } = WORKBENCH_HOST_CALL_TESTS[host];
+  return sources(folder, language === 'go' ? '.go' : '.rs', root).filter((path) => file.test(path));
+}
+
+/** The names of the test functions of the workbench host-call tests of `host` under `root` that declare a contract case. */
+export function workbenchContractTestNames(host, root = ROOT) {
+  const { language } = WORKBENCH_HOST_CALL_TESTS[host];
+  return new Set(workbenchHostCallFiles(host, root).flatMap((file) => contractTestsOf(file, parseDeclarations(readFileSync(join(root, file), 'utf8'), language, file)).tests.map((test) => test.name)));
+}
 
 /**
  * Reads the case ID, behavior, and scope from the "Contract cases" table of the specification. The scope is `all`, or
@@ -503,7 +535,8 @@ function goTestSourceInventory(runs, root) {
   const errors = [];
   for (const run of runs) {
     try {
-      for (const file of goTestSourceFilesForRun({ cwd: root, ...run })) files.add(file);
+      // A run of the host-call tests of a workbench reads only those files of its package (WORKBENCH_HOST_CALL_TESTS).
+      for (const file of goTestSourceFilesForRun({ cwd: root, ...run })) if (run.files === undefined || run.files.test(file)) files.add(file);
     } catch (error) {
       errors.push(error.message);
     }
@@ -515,6 +548,15 @@ const HOST_SOURCES = {
   wailsv3: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.wailsv3(), root) },
   mygo: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.mygo(), root) },
 };
+
+/**
+ * The pattern of `-test.list` of the test binaries of the Go run `run`: every test, or for a run of the host-call tests of a workbench
+ * only its tests that declare a case, so the other tests of the package of the workbench do not run in the contract run.
+ */
+export function goTestList(run, root = ROOT) {
+  if (run.workbench === undefined) return '.';
+  return `^(${[...workbenchContractTestNames(run.workbench, root)].sort().join('|')})$`;
+}
 
 /** The limit of one contract test. A test that needs more is reported by the run and gets its own limit with its reason. */
 const TEST_TIMEOUT_MS = 120_000;
@@ -529,7 +571,11 @@ const goRuns = (host, adapter, tag) => (options = {}) => {
   const tags = (...names) => ({ ...([...names, ...tag].length > 0 ? { tags: [...names, ...tag].join(' ') } : {}) });
   const library = ['./packages/host/go/...', adapter];
   const sok = ['./packages/sok/go/...'];
+  // The host-call table of a workbench holds no row that a tag selects, so its tests run in one configuration.
+  const workbench = WORKBENCH_HOST_CALL_TESTS[host];
+  const workbenchRuns = workbench === undefined ? [] : [{ id: `${host}-workbench-tests`, patterns: [`./${workbench.folder}`], files: workbench.file, workbench: host, ...tags(), ldflags: selectedFlags, env }];
   return [
+    ...workbenchRuns,
     { id: `${host}-tests`, patterns: library, ...tags(), ldflags: selectedFlags, env },
     { id: `${host}-diagnostics-tests`, patterns: library, ...tags('diagnostics'), ldflags: selectedFlags, env },
     { id: `${host}-sok-tests`, patterns: sok, ...tags(), ldflags: selectedFlags, env },
@@ -557,6 +603,9 @@ export const RUST_RUNS = [
   // test-seam exposes the window pointer of a view to the main-thread window test of the adapter (packages/host/gpuikit/Cargo.toml).
   { id: 'gpuikit-adapter-tests', packageName: 'soksak-host-gpuikit', features: 'test-seam', hosts: ['gpuikit'] },
   { id: 'gpuikit-adapter-diagnostics-tests', packageName: 'soksak-host-gpuikit', features: 'diagnostics,test-seam', hosts: ['gpuikit'] },
+  // The host-call tests of the gpuikit workbench, the entrance of the host calls of a gpuikit window on Linux (WORKBENCH_HOST_CALL_TESTS):
+  // the run builds only their target and runs only their tests that declare a case.
+  { id: 'gpuikit-workbench-tests', packageName: 'soksak-workbench-gpuikit', target: WORKBENCH_HOST_CALL_TESTS.gpuikit.target, platforms: WORKBENCH_HOST_CALL_TESTS.gpuikit.platforms, workbench: 'gpuikit', hosts: ['gpuikit'] },
   { id: 'rust-sok-tests', packageName: 'soksak-sok', hosts: RUST_HOSTS },
   { id: 'rust-sok-diagnostics-tests', packageName: 'soksak-sok', features: 'diagnostics', hosts: RUST_HOSTS },
   { id: 'rust-sok-dev-tests', packageName: 'soksak-sok', features: 'diagnostics,dev', hosts: RUST_HOSTS },
@@ -569,9 +618,13 @@ function runHosts(id) {
   return run.hosts;
 }
 
-/** The source files in the Rust host and CLI crates under `root`, including files excluded by this target's cfg. */
+/**
+ * The source files in the Rust host and CLI crates under `root`, including files excluded by this target's cfg, and the host-call tests
+ * of the Rust workbenches.
+ */
 function rustSourceFiles(root) {
-  return RUST_CRATES.flatMap((crate) => [...sources(`${crate}/tests`, '.rs', root), ...sources(`${crate}/src`, '.rs', root)]);
+  const workbenches = Object.entries(WORKBENCH_HOST_CALL_TESTS).filter(([, { language }]) => language === 'rust').flatMap(([host]) => workbenchHostCallFiles(host, root));
+  return [...RUST_CRATES.flatMap((crate) => [...sources(`${crate}/tests`, '.rs', root), ...sources(`${crate}/src`, '.rs', root)]), ...workbenches];
 }
 
 /**
@@ -580,7 +633,7 @@ function rustSourceFiles(root) {
  * fail explicitly instead of assigning an annotation by directory or platform name.
  */
 export function selectRustDeclarations(items, sourceFiles) {
-  const parsedFiles = sourceFiles.map(({ file, owner, source, harnessLess = false }) => ({ file, parsed: parseDeclarations(source, 'rust', file, owner, { harnessLess }) }));
+  const parsedFiles = sourceFiles.map(({ file, owner, source, harnessLess = false }) => ({ file, parsed: contractTestsOf(file, parseDeclarations(source, 'rust', file, owner, { harnessLess })) }));
   const parsed = parsedFiles.flatMap(({ parsed: source }) => source.tests);
   const byOwnerAndName = new Map();
   for (const declaration of parsed) {
@@ -730,7 +783,7 @@ function parseHostSources(name, rustItems = [], root = ROOT) {
   const files = Array.isArray(inventory) ? inventory : inventory.files;
   const errors = Array.isArray(inventory) ? [] : [...inventory.errors];
   for (const file of files) {
-    const parsed = parseDeclarations(readFileSync(join(root, file), 'utf8'), language, file, language === 'rust' ? crateOwnerOf(file, root) : ownerOfFile(file));
+    const parsed = contractTestsOf(file, parseDeclarations(readFileSync(join(root, file), 'utf8'), language, file, language === 'rust' ? crateOwnerOf(file, root) : ownerOfFile(file)));
     tests.push(...parsed.tests);
     errors.push(...parsed.errors);
   }
@@ -789,8 +842,10 @@ function staticRustDeclarations(root) {
   const platforms = rustFilePlatforms(sources);
   for (const { file, owner, source, harnessLess } of sources) {
     const hosts = hostsOf(owner);
-    const parsed = parseDeclarations(source, 'rust', file, owner, { harnessLess });
-    tests.push(...parsed.tests.map((test) => ({ ...test, hosts, platforms: platforms.get(file) })));
+    const parsed = contractTestsOf(file, parseDeclarations(source, 'rust', file, owner, { harnessLess }));
+    // default: a file of the host and CLI crates counts on the platforms that compile it; a workbench host-call test on those of its host.
+    const filePlatforms = workbenchHostCallsOf(file)?.platforms ?? platforms.get(file);
+    tests.push(...parsed.tests.map((test) => ({ ...test, hosts, platforms: filePlatforms })));
     errors.push(...parsed.errors.map((text) => ({ text, hosts })));
   }
   return { tests, errors };
@@ -841,8 +896,10 @@ export async function runRustRuns({ runs, cwd, env, write, concurrency, timeoutM
   const results = new Map();
   for (const run of runs) {
     const discovered = await discoverRust({ ...run, cwd, env, write, timeoutMs });
-    found.push({ ...discovered, id: run.id });
-    const tests = discovered.tests.filter(selected);
+    // A run with `contractTests` keeps only the listed tests whose name is in that set, the declared tests of a workbench host-call test.
+    const listed = run.contractTests === undefined ? discovered.tests : discovered.tests.filter((item) => run.contractTests.has(leafOf(item.testName)));
+    found.push({ ...discovered, tests: listed, id: run.id });
+    const tests = listed.filter(selected);
     if (tests.length === 0) continue;
     write(`RUN  ${tests.length} tests of ${run.id} with ${concurrency} at once, each limited to ${timeoutMs / 1000}s`);
     for (const [name, result] of (await runTests({ tests, concurrency, write })).results) results.set(name, result);
@@ -863,10 +920,13 @@ async function runContract(values, cases, buildDir, write, concurrency) {
   const selected = (item) => only === null || item.name.includes(only);
   const selectedHosts = values.host === undefined ? HOSTS : [values.host];
   const discoverRuns = (name) => (selectedHosts.includes(name)
-    ? allEnded(GO_RUNS[name]({ ldflags: values['go-ldflags'], cgoLdflags: values['cgo-ldflags'] }).filter((run) => run.id.includes(runText)).map((run) => discoverGo({ ...run, cwd: ROOT, buildDir, write, concurrency, timeoutMs: TEST_TIMEOUT_MS })))
+    ? allEnded(GO_RUNS[name]({ ldflags: values['go-ldflags'], cgoLdflags: values['cgo-ldflags'] }).filter((run) => run.id.includes(runText)).map((run) => discoverGo({ ...run, list: goTestList(run), cwd: ROOT, buildDir, write, concurrency, timeoutMs: TEST_TIMEOUT_MS })))
     : Promise.resolve([]));
   // The Rust runs of the selected Rust hosts; a run that serves both builds and runs once.
-  const rustSelected = RUST_RUNS.filter((entry) => entry.id.includes(runText) && entry.hosts.some((host) => selectedHosts.includes(host)));
+  // A run of a workbench runs on the platforms of its host and runs only the declared tests of its host-call test target.
+  const rustSelected = RUST_RUNS.filter((entry) => entry.id.includes(runText) && entry.hosts.some((host) => selectedHosts.includes(host))
+    && (entry.platforms === undefined || entry.platforms.includes(CURRENT_PLATFORM)))
+    .map((entry) => (entry.workbench === undefined ? entry : { ...entry, contractTests: workbenchContractTestNames(entry.workbench) }));
   const rustRuns = rustSelected.length > 0
     ? runRustRuns({ runs: rustSelected, cwd: ROOT, write, concurrency, timeoutMs: TEST_TIMEOUT_MS, selected })
     : Promise.resolve({ found: [], results: new Map() });

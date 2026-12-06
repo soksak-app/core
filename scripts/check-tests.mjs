@@ -5169,7 +5169,7 @@ const FEATURE_LINKS = [
   {
     id: "F915",
     implementation: [
-      { file: "scripts/test-discovery.mjs", symbol: "args: ['-test.list', '.'], cwd: pkg.dir, env: selectedEnv } });" },
+      { file: "scripts/test-discovery.mjs", symbol: "args: ['-test.list', list], cwd: pkg.dir, env: selectedEnv } });" },
       { file: "scripts/test-discovery.mjs", symbol: "name: `list ${id} ${target} (${executable})`, command: executable, args: ['--list', '--format', 'terse'], cwd: dir," },
     ],
     tests: [

@@ -60,14 +60,14 @@ const seconds = (ms) => (ms / 1000).toFixed(3);
 
 /**
  * The tests of the Go packages that match `patterns` (relative to `cwd`). `tags` is a build tag list and `ldflags` the link
- * flags; `buildDir` receives the test binaries. Each test runs with `-test.timeout` of `timeoutMs`, so `t.Deadline` reports
- * its limit, and a test that does not end panics at that limit with the stacks of every goroutine (`stacksAtLimit`). The package
- * list and the test list of each binary run through the runner without a runner limit (see the comment at the listing). Returns
+ * flags; `buildDir` receives the test binaries, and each binary lists the tests whose name matches the pattern `list`. Each test
+ * runs with `-test.timeout` of `timeoutMs`, so `t.Deadline` reports its limit, and a test that does not end panics at that limit
+ * with the stacks of every goroutine (`stacksAtLimit`). The package list and the test list of each binary run through the runner without a runner limit (see the comment at the listing). Returns
  * `{tests, checks, failures}`: `tests` are runner items with `testName` (the name `go test -json` gives), `checks` hold for each
  * listed package the names of its tests and the runner item of its check after them (goPackageCheck), and `failures` name the patterns
  * whose package list failed, the packages whose build failed and the binaries whose test list failed.
  */
-export async function discoverGo({ patterns, cwd, tags, ldflags, buildDir, id, write, concurrency, timeoutMs, env = process.env }) {
+export async function discoverGo({ patterns, cwd, tags, ldflags, buildDir, id, write, concurrency, timeoutMs, list = '.', env = process.env }) {
   const { env: selectedEnv } = resolveGoNativeInputs({ patterns, tags, cwd, env });
   mkdirSync(buildDir, { recursive: true });
   const tagArgs = tags ? ['-tags', tags] : [];
@@ -101,7 +101,7 @@ export async function discoverGo({ patterns, cwd, tags, ldflags, buildDir, id, w
       continue;
     }
     const binary = join(buildDir, `${id}-${index}.test`);
-    lists.push({ pkg, binary, item: { name: `list ${id} ${pkg.importPath} (${binary})`, command: binary, args: ['-test.list', '.'], cwd: pkg.dir, env: selectedEnv } });
+    lists.push({ pkg, binary, item: { name: `list ${id} ${pkg.importPath} (${binary})`, command: binary, args: ['-test.list', list], cwd: pkg.dir, env: selectedEnv } });
   }
   const listed = lists.length === 0 ? { results: new Map() } : await runTests({ tests: lists.map((list) => list.item), concurrency, write });
   const tests = [];
@@ -128,18 +128,18 @@ export async function discoverGo({ patterns, cwd, tags, ldflags, buildDir, id, w
 }
 
 /**
- * The tests of the Rust package `packageName` built with `features`. `cargo test --no-run` builds the test executables; each
- * executable lists its tests through the runner without a runner limit (see the comment at the listing), and every test runs as
+ * The tests of the Rust package `packageName` built with `features`, of its test target `target` when it names one. `cargo test
+ * --no-run` builds the test executables; each executable lists its tests through the runner without a runner limit (see the comment at the listing), and every test runs as
  * `<executable> --exact <name>` in the folder of its manifest. Returns the same `{tests, failures}` as discoverGo; a list that fails
  * is a failure that names the executable, and a test that is `#[ignore]` is listed and its result is `skip`. With `listOnly`, every
  * executable is removed once all of them listed their tests, so a check that only lists the tests of several runs holds the executables
  * of one run on the disk; its tests are not run. Only an executable that cargo named and that lies in the target folder of
  * cargo is removed: the run fails, and removes nothing, when one lies elsewhere.
  */
-export async function discoverRust({ packageName, features, cwd, env, id, write, timeoutMs, listOnly = false }) {
+export async function discoverRust({ packageName, features, target, cwd, env, id, write, timeoutMs, listOnly = false }) {
   const build = await runTests({
     tests: [{ name: `build ${id}`, command: cargoCommand({ ...process.env, ...env }), cwd, env, timeoutMs: BUILD_TIMEOUT_MS,
-      args: ['test', '--locked', '-p', packageName, ...(features ? ['--features', features] : []), '--no-run', '--message-format=json'] }],
+      args: ['test', '--locked', '-p', packageName, ...(features ? ['--features', features] : []), ...(target ? ['--test', target] : []), '--no-run', '--message-format=json'] }],
     concurrency: 1, write,
   });
   const result = build.results.get(`build ${id}`);
