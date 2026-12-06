@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- Page wire cases: the settings theme case declares `replay: false`, and a check refuses a case that a producer without windows replays with a window call (F1798-437).
+- gpuikit workbench: `core.layout.apply` with `close: true` refuses a plan that closes a modified tab (F1798-1-5).
 - gpuikit workbench: the view call `tab.modified` sets the modified state of the tab of the view (F1798-1-6).
 - Linux native library: the main web view is registered only after every step succeeds (F1798-253), and the refusal texts of the input registration are made with the allocator that their callers free (F1798-254).
 - mygo tests on Linux: the menu test shows its window first (F1798-425), the frame test needs no command buffers (F1798-424), and the routine tests lock their main goroutine to the main thread (F1798-27).

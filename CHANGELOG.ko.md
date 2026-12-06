@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Page wire case: settings theme case는 `replay: false`를 선언하고, check는 창 없는 producer가 창 call과 함께 replay하는 case를 거부한다(F1798-437).
+- gpuikit workbench: `close: true`의 `core.layout.apply`는 modified tab을 닫는 plan을 거부한다(F1798-1-5).
 - gpuikit workbench: view call `tab.modified`가 view의 tab의 modified 상태를 정한다(F1798-1-6).
 - Linux native library: main web view는 모든 단계가 성공한 뒤에만 등록되고(F1798-253), input 등록의 거부 text는 caller가 해제하는 allocator로 만든다(F1798-254).
 - Linux의 mygo test: menu test는 창을 먼저 보이고(F1798-425), frame test는 command buffer를 요구하지 않으며(F1798-424), routine test는 main goroutine을 main thread에 고정한다(F1798-27).
