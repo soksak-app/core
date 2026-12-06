@@ -352,6 +352,29 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
 
 bool sp_composition_window_is(GtkWindow *window) { return window && g_object_get_data(G_OBJECT(window), recordKey) != NULL; }
 
+bool sp_composition_window_focus_proxy(unsigned long gpui, unsigned long *proxy, char **error) {
+    *error = NULL;
+    GdkDisplay *display = gdk_display_get_default();
+    if (!display || !GDK_IS_X11_DISPLAY(display)) {
+        *error = strdup("GDK has no X11 display");
+        return false;
+    }
+    Atom type = None;
+    int format = 0;
+    unsigned long count = 0, after = 0;
+    unsigned char *data = NULL;
+    // The trap catches the BadWindow of a window that does not exist, which the status of the read reports.
+    gdk_x11_display_error_trap_push(display);
+    int read = XGetWindowProperty(xdisplay(), gpui, XInternAtom(xdisplay(), "_GPUI_FOCUS_PROXY", False), 0, 1, False, XA_WINDOW,
+        &type, &format, &count, &after, &data);
+    gdk_x11_display_error_trap_pop_ignored(display);
+    bool named = read == Success && type == XA_WINDOW && format == 32 && count == 1 && data;
+    if (named) *proxy = (unsigned long)*(long *)data;
+    if (data) XFree(data);
+    if (!named) *error = failureText("the X window 0x%lx names no focus proxy in _GPUI_FOCUS_PROXY", gpui);
+    return named;
+}
+
 // The keyboard of a container window of a web view in a GPUI window (sp_container_window_keyboard): the X window of GPUI, the X
 // window of the GtkWindow, and the target of the keyboard that the library named last for each GPUI window, by the X window of
 // GPUI. A container window names its own X window and deletes the property, which then names the proxy of GPUI.
@@ -437,17 +460,11 @@ bool sp_container_window_keyboard(GtkWindow *window, bool named, char **error) {
             *error = failureText("the X server does not know the container window 0x%lx", own);
             return false;
         }
-        Atom type = None;
-        int format = 0;
-        unsigned long count = 0, after = 0;
-        unsigned char *data = NULL;
-        gdk_x11_display_error_trap_push(display);
-        int read = XGetWindowProperty(xdisplay(), gpui, XInternAtom(xdisplay(), "_GPUI_FOCUS_PROXY", False), 0, 1, False, XA_WINDOW,
-            &type, &format, &count, &after, &data);
-        gdk_x11_display_error_trap_pop_ignored(display);
-        if (data) XFree(data);
-        if (read != Success || type != XA_WINDOW || format != 32 || count != 1) {
+        unsigned long proxy = None;
+        char *unnamed = NULL;
+        if (!sp_composition_window_focus_proxy(gpui, &proxy, &unnamed)) {
             *error = failureText("the X parent 0x%lx of the container window names no focus proxy in _GPUI_FOCUS_PROXY", gpui);
+            free(unnamed);
             return false;
         }
         gulong focusSet = sp_observe_signal("container.focus_widget", SP_OBSERVE_COUNT, window, "set-focus",

@@ -498,6 +498,14 @@ int main(int argc, char **argv) {
     waitFocus(proxy, "the GPUI stand-in moves the focus to its proxy at the activation");
 
     char *failure = NULL;
+    unsigned long named = None;
+    check(sp_composition_window_focus_proxy(top, &named, &failure) && failure == NULL && named == proxy,
+          "the library reads the focus proxy that the GPUI window names in _GPUI_FOCUS_PROXY");
+    check(!sp_composition_window_focus_proxy(other, &named, &failure) && failure != NULL &&
+              strstr(failure, "_GPUI_FOCUS_PROXY") != NULL,
+          "a window that names no focus proxy fails with its reason");
+    free(failure);
+    failure = NULL;
     check(sp_composition_window_create(None, proxy, &failure) == NULL && failure != NULL,
           "a composition window for no X window fails with its reason");
     free(failure);

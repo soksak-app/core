@@ -53,6 +53,11 @@
 // no window of the X display of GDK, focusProxy is no child window of gpui, or the X server refuses a request.
 GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusProxy, char **error);
 
+// Reads the focus proxy that the GPUI window gpui names in its property _GPUI_FOCUS_PROXY of type WINDOW into *proxy. Returns false
+// and sets *error to a text that the caller frees with free when GDK has no X11 display or gpui names no focus proxy, as a window
+// that is no GPUI window or no longer exists.
+bool sp_composition_window_focus_proxy(unsigned long gpui, unsigned long *proxy, char **error);
+
 // Whether window is a composition window that sp_composition_window_create made.
 bool sp_composition_window_is(GtkWindow *window);
 
