@@ -9,6 +9,8 @@ use gpui_kit::{
     ParentElement, Pixels, RenderOnce, SharedString, Styled, Subscription, Window,
     base::input::{Input, InputEditorStyle, InputEvent, InputState},
     div,
+    prelude::FluentBuilder,
+    px,
 };
 
 use crate::{
@@ -33,6 +35,8 @@ pub struct RenameField {
     name: SharedString,
     state: Entity<InputState>,
     width: Pixels,
+    /// grow is the start margin of a field that takes the room of the name it replaces instead of its width, or None.
+    grow: Option<Pixels>,
     text: Pixels,
     look: FrameLook,
     change: Option<Text>,
@@ -54,12 +58,26 @@ impl RenameField {
             name: name.into(),
             state: state.clone(),
             width,
+            grow: None,
             text,
             look,
             change: None,
             commit: None,
             cancel: None,
         }
+    }
+
+    /// text sets the text size of the field, the size of the name that it replaces.
+    pub fn text(mut self, text: Pixels) -> Self {
+        self.text = text;
+        self
+    }
+
+    /// grow makes the field take the room of the name that it replaces, with its text where the text of the name started: the field
+    /// starts start before the name, the margin that the page gives it.
+    pub fn grow(mut self, start: Pixels) -> Self {
+        self.grow = Some(start);
+        self
     }
 
     /// on_change sets the handler that each typed text runs.
@@ -148,8 +166,10 @@ impl RenderOnce for RenameField {
         let field = div()
             .flex()
             .items_center()
-            .flex_none()
-            .w(self.width)
+            .when_some(self.grow, |field, start| {
+                field.flex_grow(1.).flex_shrink(1.).min_w(px(0.)).ml(start)
+            })
+            .when(self.grow.is_none(), |field| field.flex_none().w(self.width))
             .h(look.length("bar-tab-root-h"))
             .px(look.length("bar-tab-root-pad"))
             .border(p.bw)

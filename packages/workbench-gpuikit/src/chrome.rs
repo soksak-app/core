@@ -7,6 +7,7 @@ use serde_json::json;
 use crate::{
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
     components_chrome::{Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, ToolSeparator},
+    components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
     declarations::declarations,
     shell::{Draw, Screen},
@@ -47,6 +48,10 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
             let Some(project) = model.project(id) else {
                 continue;
             };
+            if renamed(draw, "project", &project.id) {
+                bar = bar.tab(rename_field(draw));
+                continue;
+            }
             bar = bar.tab(
                 BarTab::new(
                     draw.binder,
@@ -62,6 +67,10 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                     model.project_activity(&project.id).map(str::to_string),
                 )
                 .on_press(draw.press("core.project.activate", json!({"id": project.id})))
+                .on_rename(draw.press(
+                    "core.rename.begin",
+                    json!({"kind": "project", "id": project.id}),
+                ))
                 .close(TabClose {
                     name: "core.project-tab.close".into(),
                     label: "닫기".into(),
@@ -131,6 +140,33 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
         .open(model.notices)
         .on_press(draw.press("core.notices.toggle", json!({}))),
     )
+}
+
+/// renamed returns whether the rename in progress renames the target kind id.
+pub fn renamed(draw: &Draw, kind: &str, id: &str) -> bool {
+    draw.model
+        .renaming
+        .as_ref()
+        .is_some_and(|renaming| renaming.kind == kind && renaming.id == id)
+}
+
+/// rename_field draws the rename field in the place of a project or a space tab, `bar-tab-root-w` wide with the text of a tab name,
+/// whose typed text runs `core.rename.set`, Enter and the loss of the focus `core.rename.commit` and Escape `core.rename.cancel`.
+pub fn rename_field(draw: &Draw) -> RenameField {
+    let look = draw.frame;
+    RenameField::new(
+        draw.binder,
+        "core.rename.input",
+        draw.fields.rename.state(),
+        (
+            look.length("bar-tab-root-w"),
+            look.text("text-control-at-base"),
+        ),
+        look,
+    )
+    .on_change(draw.input("core.rename.set", "value"))
+    .on_commit(draw.rename_commit())
+    .on_cancel(draw.press("core.rename.cancel", json!({})))
 }
 
 /// status_bar_height returns the height of the status bar, the chrome token `statusbar-h`.

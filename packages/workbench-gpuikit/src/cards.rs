@@ -81,6 +81,10 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
     for space in &list {
         let id = space["id"].as_str().unwrap_or_default().to_string();
         let title = space["title"].as_str().unwrap_or_default().to_string();
+        if crate::chrome::renamed(draw, "space", &id) {
+            row = row.part(crate::chrome::rename_field(draw));
+            continue;
+        }
         let mut tab = BarTab::new(
             draw.binder,
             "core.space-tab",
@@ -96,7 +100,8 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
                 .space_activity(&project.id, &id)
                 .map(str::to_string),
         )
-        .on_press(draw.press("core.space.activate", json!({"id": id})));
+        .on_press(draw.press("core.space.activate", json!({"id": id})))
+        .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
         if closable {
             tab = tab.close(TabClose {
                 name: "core.space-tab.close".into(),
@@ -860,7 +865,17 @@ fn group(
             tools: draw.press("core.card.tools", json!({ "card": id })),
         },
     )
-    .tools(tools);
+    .tools(tools)
+    .on_rename(draw.press("core.rename.begin", json!({"kind": "group", "id": id})));
+    // The field of a group name has the text size of the name, and its text starts where the text of the name started.
+    let head = match crate::chrome::renamed(draw, "group", id) {
+        true => head.renaming(
+            crate::chrome::rename_field(draw)
+                .text(draw.look.text("text-small-at-base"))
+                .grow(d.length("tab-pad-x") - p.bw - draw.frame.length("bar-tab-root-pad")),
+        ),
+        false => head,
+    };
     let space = draw
         .model
         .opened()

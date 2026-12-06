@@ -18,6 +18,7 @@ use crate::{
     components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
+    components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
 };
@@ -927,6 +928,8 @@ pub struct GroupHead {
     presses: GroupPresses,
     tools: Vec<HeadTool>,
     activity: Option<SharedString>,
+    rename: Option<Press>,
+    field: Option<RenameField>,
 }
 
 impl GroupHead {
@@ -951,7 +954,21 @@ impl GroupHead {
             presses,
             tools: Vec::new(),
             activity: None,
+            rename: None,
+            field: None,
         }
+    }
+
+    /// on_rename sets the handler that a double press on the name runs.
+    pub fn on_rename(mut self, rename: Press) -> Self {
+        self.rename = Some(rename);
+        self
+    }
+
+    /// renaming shows the rename field field in the place of the name ([headers](../../../docs/spec/groups.md#headers)).
+    pub fn renaming(mut self, field: RenameField) -> Self {
+        self.field = Some(field);
+        self
     }
 
     /// activity shows the icon of the activity activity of the group card, which `workbench.json` declares, before the name.
@@ -1024,6 +1041,7 @@ impl RenderOnce for GroupHead {
                 ))
         });
         let press = self.presses.name.clone();
+        let rename = self.rename.clone();
         let name = Bound::new(
             self.binder.clone(),
             "core.group.name",
@@ -1039,10 +1057,19 @@ impl RenderOnce for GroupHead {
                 .truncate()
                 .text_size(size)
                 .text_color(look.palette.fg2)
-                .on_click(move |_, window, cx| press(window, cx))
+                .on_click(
+                    move |event, window, cx| match (event.click_count(), rename.as_ref()) {
+                        (2, Some(rename)) => rename(window, cx),
+                        _ => press(window, cx),
+                    },
+                )
                 .child(self.name),
         )
         .on_press(self.presses.name);
+        let name = match self.field {
+            Some(field) => field.into_any_element(),
+            None => name.into_any_element(),
+        };
         let more = HeadButton::new(
             &self.binder,
             ("core.card.tools", "core.card.tools"),

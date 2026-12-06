@@ -39,6 +39,7 @@ pub mod plugins;
 pub mod program_state;
 pub mod projects;
 pub mod registry;
+pub mod rename;
 pub mod requests;
 pub mod screens;
 pub mod settings_plugins;

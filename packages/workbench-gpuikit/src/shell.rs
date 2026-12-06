@@ -43,6 +43,7 @@ use crate::{
         open_through, project_color, remove_through, repository_name, system_random,
     },
     registry::{self, Changed, Refusal, Statuses},
+    rename::{self, Committed},
     requests, screens, settings_plugins,
     settings_plugins::PluginSetting,
     settings_sets, settings_tab_view, settings_values,
@@ -271,6 +272,9 @@ pub struct Model {
     pub(crate) modal_count: u64,
     /// ended_modals holds the surface ids of the modals of the window that ended, which a close answers again.
     pub(crate) ended_modals: HashSet<String>,
+    /// renaming is the rename of a project tab, a space tab or a group name in progress, or None
+    /// ([headers](../../../docs/spec/groups.md#headers)).
+    pub renaming: Option<crate::rename::Renaming>,
     /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
     pub random: Random,
     next_failure: u64,
@@ -368,6 +372,7 @@ impl Model {
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
+            renaming: None,
             random: Random(system_random),
             next_failure: 0,
         };
@@ -1327,6 +1332,7 @@ pub enum Screen {
 pub struct Fields {
     pub home_search: FieldState,
     pub settings_find: FieldState,
+    pub rename: FieldState,
     pub settings_scroll: PaneScroll,
     pub debug_scroll: ScrollHandle,
 }
@@ -1375,6 +1381,23 @@ impl Draw<'_> {
         })
     }
 
+    /// rename_commit returns the handler of Enter and of the loss of the focus of the rename field: it runs `core.rename.commit` while a
+    /// rename is in progress, so the loss of the focus that follows a commit by Enter saves nothing twice.
+    pub fn rename_commit(&self) -> Press {
+        let shell = self.shell.clone();
+        Rc::new(move |_, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                if shell.model.renaming.is_some() {
+                    shell.perform("core.rename.commit", &json!({}), cx);
+                    cx.notify();
+                }
+            });
+            if let Err(error) = ran {
+                panic!("core.rename.commit: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
     /// palette returns the colors of the applied theme.
     pub fn palette(&self) -> Palette {
         self.frame.palette
@@ -1408,6 +1431,9 @@ pub struct Shell {
     /// layer_held is the focus that the window held when the menu layer opened, None while no layer is open: the element that held
     /// the keyboard, or None for no element.
     layer_held: Option<Option<FocusHandle>>,
+    /// rename_seeded is whether the rename field holds the name of the rename in progress, which it takes in the first frame of the
+    /// rename.
+    rename_seeded: bool,
 }
 
 /// KeysBound marks an application whose keymap holds the key bindings of the workbench, which the first shell adds: a key binding
@@ -1446,9 +1472,11 @@ impl Shell {
             plane: None,
             drawn: None,
             layer_held: None,
+            rename_seeded: false,
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
+                rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
             },
@@ -1894,13 +1922,43 @@ impl Shell {
             self.model.layout_command(command, params, self.plane)
         } else if modals::MODAL_COMMANDS.contains(&command) {
             self.model.modal_command(command, params, self.plane)
+        } else if rename::RENAME_COMMANDS.contains(&command) {
+            self.model.rename_command(command, params, self.plane)
         } else {
-            self.model.run(command, params)
+            match command {
+                "core.rename.commit" => {
+                    if let Committed::Project { id, title } =
+                        self.model.commit_rename(self.plane)?
+                    {
+                        self.store_title(command, id, title, cx);
+                    }
+                    Ok(Value::Null)
+                }
+                "core.project.rename" => {
+                    let (id, title) = self.model.project_rename(params)?;
+                    self.store_title(command, id, title, cx);
+                    Ok(Value::Null)
+                }
+                _ => self.model.run(command, params),
+            }
         }?;
         // A tab that the command took out of the window ends its program state and the error of its value.
         self.model.forget_left_programs();
         self.write_layout(before, command, cx);
         Ok(answer)
+    }
+
+    /// store_title stores the title title of the project id through `workspace patch`, as the pin stores the project record, and the
+    /// model takes it when the host answers.
+    fn store_title(&mut self, command: &str, id: String, title: String, cx: &mut Context<Self>) {
+        let request = json!({"kind": "patch", "id": id, "patch": {"title": title}});
+        self.call_in_order(
+            "projects",
+            command,
+            move |calls| calls("workspace", request),
+            move |model, answer| answer.and_then(|_| model.take_title(&id, &title)),
+            cx,
+        );
     }
 
     /// write_layout stores the layout of the shown project through the host when it differs from before, the layout write of the
@@ -2087,6 +2145,7 @@ fn read_status(
         "core.activity" => Some(model.activity_state()),
         "core.modals" => Some(Ok(model.modals_status())),
         "core.modal" => Some(Ok(model.modal_status())),
+        "core.rename" => Some(Ok(model.rename_status())),
         _ => None,
     }
 }
@@ -2133,6 +2192,18 @@ impl Render for Shell {
             self.fields.home_search.focus(window, cx);
         }
         self.drawn = Some(screen);
+        match (&model.renaming, self.rename_seeded) {
+            (Some(renaming), false) => {
+                let value = renaming.value.clone();
+                self.fields
+                    .rename
+                    .state()
+                    .update(cx, |state, cx| state.set_value(value, window, cx));
+                self.rename_seeded = true;
+            }
+            (None, true) => self.rename_seeded = false,
+            _ => {}
+        }
         let frame = applied
             .frame()
             .unwrap_or_else(|error| panic!("the applied theme: {error}"));
