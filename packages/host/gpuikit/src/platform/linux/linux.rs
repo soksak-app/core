@@ -569,6 +569,8 @@ impl Platform for Linux {
         Ok(())
     }
 
+    /// Installs the menu bar and then binds the keys of its items in GPUI in a task of the service, because the setup of the
+    /// library installs the menu inside the start callback of GPUI, where the application cannot be updated again.
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String> {
         let app = app.clone();
         menu::set_menu(menus, move |id| {
@@ -577,7 +579,12 @@ impl Platform for Linux {
             } else {
                 soksak_host::menu_event(&app, id);
             }
-        })
+        })?;
+        crate::service::post(Box::new(|cx| {
+            if let Err(error) = menu::bind_keys(cx) {
+                soksak_host::application_log::log_error("menu", error);
+            }
+        }))
     }
 
     /// The host library receives the deep links of Linux through the installation of the Dock menu, whose application on the

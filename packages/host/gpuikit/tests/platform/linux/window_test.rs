@@ -1166,6 +1166,155 @@ pub fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), Str
     })
 }
 
+/// The keystrokes that the test dispatches to its window and whether GPUI handled each, in the order of the dispatch.
+type Dispatched = Vec<(&'static str, bool)>;
+
+/// Dispatches each keystroke of keys to window, as GPUI dispatches a key that it read, after window drew a frame: GPUI matches a
+/// key against the dispatch tree of the last frame.
+fn dispatch_after_frame(
+    window: &gpui::Window,
+    keys: &'static [&'static str],
+    done: impl FnOnce(&mut gpui::Window, &mut gpui::App, Result<Dispatched, String>) + 'static,
+) {
+    // The window draws in the frame after its open, so the second frame dispatches against a drawn tree.
+    window.on_next_frame(move |window, _cx| {
+        window.on_next_frame(move |window, cx| {
+            let dispatched = keys
+                .iter()
+                .map(|key| {
+                    gpui::Keystroke::parse(key)
+                        .map(|keystroke| (*key, window.dispatch_keystroke(keystroke, cx)))
+                        .map_err(|error| format!("keystroke {key}: {error}"))
+                })
+                .collect();
+            done(window, cx, dispatched);
+        });
+    });
+}
+
+// GPUI holds the keyboard of the workbench at its focus proxy, where GTK receives no key, so the key of an item of the host runs
+// the item through a key binding of GPUI, the command key as the control key of Linux; a key that the next menu no longer holds
+// runs nothing.
+// contract: gpuikit.platform.linux-menu-keys-are-gpui-key-bindings
+pub fn the_keys_of_the_menu_run_the_items_of_the_host_in_gpui() -> Result<(), String> {
+    use soksak_host::menu::{Menu, MenuItem};
+    use soksak_host_gpuikit::platform::linux;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let _watch = end_after_limit("the_keys_of_the_menu_run_the_items_of_the_host_in_gpui");
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = linux::application()?;
+    let shared = Rc::clone(&answer);
+    application.run(move |cx: &mut gpui::App| {
+        let (sender, mut chosen) = futures::channel::mpsc::unbounded::<String>();
+        let menu = |items| {
+            vec![Menu {
+                id: "file",
+                title: Some("File".to_string()),
+                items,
+            }]
+        };
+        let (pressed, mut presses) = futures::channel::mpsc::unbounded::<Result<Dispatched, String>>();
+        let started = (|| {
+            let first = sender.clone();
+            linux::menu::set_menu(
+                menu(vec![
+                    MenuItem::Command {
+                        id: "core.settings.open",
+                        title: "Settings".to_string(),
+                        key: Some("cmd+,"),
+                    },
+                    MenuItem::Command {
+                        id: "core.window.new",
+                        title: "New Window".to_string(),
+                        key: Some("shift+cmd+n"),
+                    },
+                ]),
+                // default: a receiver that ended keeps no id, because the test already ended.
+                move |id| drop(first.unbounded_send(id.to_string())),
+            )?;
+            linux::menu::bind_keys(cx)?;
+            let window = cx
+                .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                .map_err(|error| format!("open window: {error}"))?;
+            window
+                .update(cx, |_, window, _| {
+                    dispatch_after_frame(window, &["ctrl-,", "ctrl-shift-n"], move |window, cx, first| {
+                        let second = sender.clone();
+                        let menu = linux::menu::set_menu(
+                            menu(vec![MenuItem::Command {
+                                id: "core.settings.open",
+                                title: "Settings".to_string(),
+                                key: None,
+                            }]),
+                            // default: a receiver that ended keeps no id, because the test already ended.
+                            move |id| drop(second.unbounded_send(id.to_string())),
+                        )
+                        .and_then(|()| linux::menu::bind_keys(cx));
+                        if let Err(error) = menu {
+                            // default: the receiver lives until the test task read its answer.
+                            let _ = pressed.unbounded_send(Err(error));
+                            return;
+                        }
+                        dispatch_after_frame(window, &["ctrl-,"], move |_, _, again| {
+                            let both = first.and_then(|mut first| {
+                                first.extend(again?);
+                                Ok(first)
+                            });
+                            // default: the receiver lives until the test task read its answer.
+                            let _ = pressed.unbounded_send(both);
+                        });
+                    });
+                })
+                .map_err(|error| format!("window update: {error}"))
+        })();
+        let limit = cx.background_executor().timer(LIMIT);
+        cx.spawn(async move |cx| {
+            use futures::FutureExt as _;
+            use futures::StreamExt as _;
+            let judged = async {
+                started?;
+                let dispatched = presses
+                    .next()
+                    .await
+                    .ok_or("the window ended before it dispatched the keys")??;
+                let expected = [("ctrl-,", true), ("ctrl-shift-n", true), ("ctrl-,", false)];
+                if dispatched != expected {
+                    return Err(format!(
+                        "GPUI handled the keys {dispatched:?}, expected {expected:?}"
+                    ));
+                }
+                let mut ids = Vec::new();
+                while ids.len() < 2 {
+                    match chosen.next().await {
+                        Some(id) => ids.push(id),
+                        None => break,
+                    }
+                }
+                if ids != ["core.settings.open", "core.window.new"] {
+                    return Err(format!(
+                        "the keys ran the items {ids:?}, expected the settings item and the new window item"
+                    ));
+                }
+                Ok(())
+            };
+            let answered = futures::select! {
+                judged = Box::pin(judged.fuse()) => judged,
+                _ = limit.fuse() => Err(format!("the keys ran no items within {LIMIT:?}")),
+            };
+            *shared.borrow_mut() = Some(answered);
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
+}
+
 // GPUI destroys its X window when it removes a window, and the X server destroys the containers of the web views with it,
 // behind GDK. The adapter closes the web views first, through GTK, so GDK destroys the windows of their widgets itself, and the
 // close of the GPUI window that follows ends no process with an X error and makes GDK and GTK warn nothing.

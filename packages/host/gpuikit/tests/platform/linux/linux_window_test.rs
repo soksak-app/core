@@ -35,6 +35,7 @@ fn main() {
         a_child_web_view_shows_without_a_gdk_critical_message,
         a_closed_child_web_view_frees_its_gtk_window,
         the_menu_bar_of_the_window_runs_the_items_of_the_host,
+        the_keys_of_the_menu_run_the_items_of_the_host_in_gpui,
         the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing,
         the_framework_receives_the_launcher_actions_and_the_deep_links_through_the_session_bus,
         the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel,
