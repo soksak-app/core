@@ -23,7 +23,7 @@ import (
 
 var (
 	windowNumbers                func(window uintptr, out *int64, max int32) int32
-	scheduleCaptureStill         func(windowNumber int64, path *byte, context uintptr)
+	scheduleCaptureStill         func(windowNumber int64, path *byte, token uint64, context uintptr)
 	scheduleCaptureOpen          func(windowNumber int64, display bool, context uintptr)
 	scheduleCaptureStart         func(directory *byte, gap, seconds float64, frames int32, token uint64, context uintptr)
 	scheduleCaptureStop          func(after float64, token uint64, context uintptr)
@@ -146,8 +146,8 @@ func answerResult(operation string, answer captureAnswer) error {
 
 // CaptureStill takes one picture of the window with the X window number windowNumber and its transient windows and writes it to
 // path as PNG. A still is taken off the worker of the framework, because it waits for steps on the main thread, which wait for the
-// worker.
-func (implementation) CaptureStill(windowNumber int, path string) error {
+// worker. CaptureEndWait of token ends its wait for the frame of a window that it redirected for the first time.
+func (implementation) CaptureStill(windowNumber int, path string, token uint64) error {
 	const operation = "still capture failed"
 	if onWorker() {
 		return errors.New("still capture failed: a still is taken off the worker, because it waits for steps on the main thread, which wait for the worker")
@@ -160,7 +160,7 @@ func (implementation) CaptureStill(windowNumber int, path string) error {
 		return errors.New("still capture failed: no memory for the copy of the path")
 	}
 	defer free(unsafe.Pointer(target))
-	answer, err := awaitCapture(operation, func(context uintptr) { scheduleCaptureStill(int64(windowNumber), target, context) })
+	answer, err := awaitCapture(operation, func(context uintptr) { scheduleCaptureStill(int64(windowNumber), target, token, context) })
 	if err != nil {
 		return err
 	}

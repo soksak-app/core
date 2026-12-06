@@ -669,7 +669,9 @@ static xcb_connection_t *prepareWindows(stillRequest *request, bool only, char *
     return connection;
 }
 
-bool sp_capture_still(long windowNumber, const char *path, char **error) {
+bool sp_capture_still(long windowNumber, const char *path, uint64_t token, char **error) {
+    // The wait of the still for the frame of a window that it redirected does not end by token yet (F1798-266).
+    (void)token;
     if (error == NULL) {
         fprintf(stderr, "error: still capture: an error output is required\n");
         return false;

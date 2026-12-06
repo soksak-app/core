@@ -727,6 +727,11 @@ func (c platformCapture) Start(directory string, plan CapturePlan) error {
 	})
 }
 
+// Still waits, as the other capture waits do, for the still of the window with the window server number windowNumber.
+func (c platformCapture) Still(windowNumber int, path string) error {
+	return awaitCapture(c, func(token uint64) error { return c.CaptureStill(windowNumber, path, token) })
+}
+
 // captureAnswer is the answer of a capture operation that returns a value and an error.
 type captureAnswer[T any] struct {
 	value T
@@ -1370,7 +1375,7 @@ func diagnosticCaptureStill(e *Endpoint, c *endpointConn, params json.RawMessage
 }
 
 // captureStill writes a still PNG of the window of s into a private folder under <config-dir>/logs/captures and
-// returns its path.
+// returns its path. The close of c, the close of the window and the end of its page end its wait.
 func captureStill(h *Host, s *Surfaces, c *endpointConn) (string, error) {
 	capture, err := recorder(s, c)
 	if err != nil {
@@ -1406,7 +1411,7 @@ func captureStill(h *Host, s *Surfaces, c *endpointConn) (string, error) {
 	}
 	path := filepath.Join(directory, "window.png")
 	// The child windows of an open modal or settings tab stand over the window, so the picture holds them too.
-	if err := capture.CaptureStill(numbers[0], path); err != nil {
+	if err := capture.Still(numbers[0], path); err != nil {
 		return "", err
 	}
 	return path, nil

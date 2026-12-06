@@ -333,8 +333,9 @@ type Capturer interface {
 	// each window and the stage of each settled wait that has not answered. It waits for the UI thread.
 	SettleState() string
 	// CaptureStill takes one picture of the window with the window server number windowNumber and its child windows, the same
-	// image as a still of a recording, without giving it focus, and writes it to path as PNG. It is observation material.
-	CaptureStill(windowNumber int, path string) error
+	// image as a still of a recording, without giving it focus, and writes it to path as PNG. It is observation material. Its
+	// wait ends as the waits of the recording do, by CaptureEndWait of token.
+	CaptureStill(windowNumber int, path string, token uint64) error
 	// CaptureEndWait ends the wait of the operation of token with reason, from any thread; the waiting operation does not hold
 	// the UI thread. An end that comes before the operation waits ends it when it waits; an end for an operation that returned
 	// changes nothing.

@@ -27,10 +27,10 @@ static int stopWithFaults(double after, uint64_t token) {
     return count;
 }
 
-static bool stillAfterListing(long window, const char *path, char **error) {
+static bool stillAfterListing(long window, const char *path, uint64_t token, char **error) {
     // Restores the chmod mode of the fixture directory after the listing and before the first still capture.
     if (stillCalls++ == 0 && chmod(fixtureDirectory, 0700) != 0) fprintf(stderr, "fixture permission restore failed: %s\n", strerror(errno));
-    return sp_capture_still(window, path, error);
+    return sp_capture_still(window, path, token, error);
 }
 
 #define sp_capture_start startWithDirectory

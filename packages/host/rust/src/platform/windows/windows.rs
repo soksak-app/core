@@ -736,8 +736,9 @@ impl Platform for Windows {
         unsupported::capture_clock()
     }
     #[cfg(feature = "diagnostics")]
-    // Its still capture keeps its own limit. `window_number` is the handle that `window_numbers` gives.
-    fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
+    // Its still capture keeps its own limit, so no wait of it ends by the token. `window_number` is the handle that
+    // `window_numbers` gives.
+    fn capture_still(&self, window_number: isize, path: &str, _token: u64) -> Result<(), String> {
         capture::capture_still(window_number, path)
     }
     #[cfg(feature = "diagnostics")]

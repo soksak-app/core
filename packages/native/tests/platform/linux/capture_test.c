@@ -201,20 +201,23 @@ static GtkWindow *drawnWindow(int x, int y, int width, int height, GCallback dra
 typedef struct {
     long number;
     const char *path;
+    uint64_t token;
     bool written;
     char *error;
     bool done;
 } stillCall;
 static gpointer takeStill(gpointer data) {
     stillCall *call = data;
-    call->written = sp_capture_still(call->number, call->path, &call->error);
+    call->written = sp_capture_still(call->number, call->path, call->token, &call->error);
     call->done = true;
     eventWake();
     return NULL;
 }
 static bool stillDone(void *data) { return ((stillCall *)data)->done; }
+// The token of each still, larger than the token of every earlier still, as the hosts give them.
+static uint64_t stillTokens;
 static stillCall still(long number, const char *path) {
-    stillCall call = { number, path, false, NULL, false };
+    stillCall call = { number, path, ++stillTokens, false, NULL, false };
     GThread *thread = g_thread_new("still", takeStill, &call);
     eventWait("the still of the window", stillDone, &call);
     g_thread_join(thread);
@@ -331,7 +334,7 @@ int main(int argc, char **argv) {
     char *expected = g_strdup_printf("cannot write %s: error while writing to output stream", unwritable);
     checkStillFails(numberOf(drawn), unwritable, expected, "a still that cannot write its file fails and names the file");
     char *onMain = NULL;
-    bool written = sp_capture_still(numberOf(drawn), path, &onMain);
+    bool written = sp_capture_still(numberOf(drawn), path, ++stillTokens, &onMain);
     check(!written && onMain != NULL && strcmp(onMain, "a still is taken off the main thread") == 0,
         "a still on the main thread fails instead of waiting for itself", onMain);
     free(onMain);

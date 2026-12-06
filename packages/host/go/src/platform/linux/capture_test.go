@@ -76,12 +76,12 @@ func TestAStillAndAnOpenOnTheWorkerAreRefused(t *testing.T) {
 	savedStill, savedOpen := scheduleCaptureStill, scheduleCaptureOpen
 	t.Cleanup(func() { scheduleCaptureStill, scheduleCaptureOpen = savedStill, savedOpen })
 	scheduled := 0
-	scheduleCaptureStill = func(int64, *byte, uintptr) { scheduled++ }
+	scheduleCaptureStill = func(int64, *byte, uint64, uintptr) { scheduled++ }
 	scheduleCaptureOpen = func(int64, bool, uintptr) { scheduled++ }
 	withWorker(t, true)
 	capture := implementation{}
 	const still = "still capture failed: a still is taken off the worker, because it waits for steps on the main thread, which wait for the worker"
-	if err := capture.CaptureStill(41, "/still.png"); err == nil || err.Error() != still {
+	if err := capture.CaptureStill(41, "/still.png", 7); err == nil || err.Error() != still {
 		t.Fatalf("a still on the worker answered %v, want %q", err, still)
 	}
 	const open = "capture open failed: the call waits for steps on the main thread, which wait for the worker, so it runs off the worker"
@@ -90,6 +90,39 @@ func TestAStillAndAnOpenOnTheWorkerAreRefused(t *testing.T) {
 	}
 	if scheduled != 0 {
 		t.Fatalf("the library received %d capture calls from the worker, want none", scheduled)
+	}
+}
+
+// A still passes its path and its token to the library, whose end of the wait of that token (endCaptureWait) ends the wait of the
+// still, and answers with the error of the library.
+// contract: recording.linux.library-answers-the-recording
+func TestAStillPassesItsTokenToTheLibrary(t *testing.T) {
+	saved := scheduleCaptureStill
+	t.Cleanup(func() { scheduleCaptureStill = saved })
+	freed := withCaptureTexts(t)
+	var calls []string
+	scheduleCaptureStill = func(windowNumber int64, path *byte, token uint64, context uintptr) {
+		calls = append(calls, fmt.Sprintf("still %d %s %d", windowNumber, goString(path), token))
+		if token == 8 {
+			answerLater(t, context, 0, "still capture did not answer before the window closed")
+			return
+		}
+		answerLater(t, context, 1, "")
+	}
+	withWorker(t, false)
+	capture := implementation{}
+	if err := capture.CaptureStill(41, "/still.png", 7); err != nil {
+		t.Fatalf("the still answered %v", err)
+	}
+	if err := capture.CaptureStill(41, "/ended.png", 8); err == nil || err.Error() != "still capture failed: still capture did not answer before the window closed" {
+		t.Fatalf("the ended still answered %v", err)
+	}
+	if *freed != 2 {
+		t.Fatalf("the stills freed %d copies of their paths, want 2", *freed)
+	}
+	want := []string{"still 41 /still.png 7", "still 41 /ended.png 8"}
+	if !reflect.DeepEqual(calls, want) {
+		t.Fatalf("the library received %q, want %q", calls, want)
 	}
 }
 

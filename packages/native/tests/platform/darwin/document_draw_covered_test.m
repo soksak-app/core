@@ -165,7 +165,7 @@ static WKWebView *openDocument(Window window, NSString *store, NSString *address
 static BOOL capture(NSWindow *window, NSString *directory, NSString *name) {
     NSString *path = [directory stringByAppendingPathComponent:[name stringByAppendingString:@".png"]];
     char *error = NULL;
-    bool written = sp_capture_still(window.windowNumber, path.fileSystemRepresentation, &error);
+    bool written = sp_capture_still(window.windowNumber, path.fileSystemRepresentation, 0, &error);
     check(written && error == NULL && [NSFileManager.defaultManager fileExistsAtPath:path],
         [NSString stringWithFormat:@"the %@ capture is written without error (%s)", name, error ?: ""]);
     free(error);

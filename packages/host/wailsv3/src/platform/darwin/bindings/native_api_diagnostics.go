@@ -60,8 +60,8 @@ func DiagnosticFunctions() abi.DiagnosticFunctions {
 		ScheduleCaptureStart: func(a0 *byte, a1 float64, a2 float64, a3 int32, a4 uint64, a5 uintptr) {
 			C.scheduleCaptureStart((*C.char)(unsafe.Pointer(a0)), C.double(a1), C.double(a2), C.int(a3), C.uint64_t(a4), C.uintptr_t(a5))
 		},
-		ScheduleCaptureStill: func(a0 int64, a1 *byte, a2 uintptr) {
-			C.scheduleCaptureStill(C.long(a0), (*C.char)(unsafe.Pointer(a1)), C.uintptr_t(a2))
+		ScheduleCaptureStill: func(a0 int64, a1 *byte, a2 uint64, a3 uintptr) {
+			C.scheduleCaptureStill(C.long(a0), (*C.char)(unsafe.Pointer(a1)), C.uint64_t(a2), C.uintptr_t(a3))
 		},
 		ScheduleCaptureStop: func(a0 float64, a1 uint64, a2 uintptr) {
 			C.scheduleCaptureStop(C.double(a0), C.uint64_t(a1), C.uintptr_t(a2))

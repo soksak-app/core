@@ -91,12 +91,12 @@ void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) {
         @autoreleasepool { answerRecording(context, sp_capture_stop(after, token)); }
     });
 }
-void scheduleCaptureStill(long windowNumber, const char *path, uintptr_t context) {
+void scheduleCaptureStill(long windowNumber, const char *path, uint64_t token, uintptr_t context) {
     char *target = path != NULL ? strdup(path) : NULL;
     dispatch_async(captureCalls(), ^{
         @autoreleasepool {
             char *error = NULL;
-            bool written = sp_capture_still(windowNumber, target, &error);
+            bool written = sp_capture_still(windowNumber, target, token, &error);
             free(target);
             answerCapture(context, written, error);
         }

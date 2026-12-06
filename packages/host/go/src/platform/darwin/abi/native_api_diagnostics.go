@@ -34,7 +34,7 @@ type DiagnosticFunctions struct {
 	ReleaseCaptureNewWindow         func()
 	ScheduleCaptureOpen             func(int64, bool, uintptr)
 	ScheduleCaptureStart            func(*byte, float64, float64, int32, uint64, uintptr)
-	ScheduleCaptureStill            func(int64, *byte, uintptr)
+	ScheduleCaptureStill            func(int64, *byte, uint64, uintptr)
 	ScheduleCaptureStop             func(float64, uint64, uintptr)
 	ScheduleCaptureWaitNewWindow    func(uint64, uintptr)
 	SpCaptureClock                  func() float64

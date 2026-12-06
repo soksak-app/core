@@ -57,7 +57,7 @@ func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 	number := shownTestWindow(t, 40, 40).number()
 	folder := t.TempDir()
 	path := filepath.Join(folder, "window.png")
-	if err := capture.CaptureStill(number, path); err != nil {
+	if err := capture.CaptureStill(number, path, 1); err != nil {
 		t.Fatalf("the still answered %v", err)
 	}
 	image, err := os.ReadFile(path)
@@ -68,7 +68,7 @@ func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 		t.Fatalf("%s is not a PNG image", path)
 	}
 	var onMain error
-	inStep(t, system, func() { onMain = capture.CaptureStill(number, filepath.Join(folder, "main.png")) })
+	inStep(t, system, func() { onMain = capture.CaptureStill(number, filepath.Join(folder, "main.png"), 2) })
 	if onMain == nil || !strings.Contains(onMain.Error(), "a still is taken off the worker") {
 		t.Fatalf("a still on the main thread answered %v", onMain)
 	}

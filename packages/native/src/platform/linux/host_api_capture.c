@@ -103,6 +103,7 @@ static void answerCapture(captureAnswer *answer) { hostRunOnMain(answerOnMain, a
 typedef struct {
     long windowNumber;
     char *path;
+    uint64_t token;
     uintptr_t context;
 } stillCall;
 
@@ -110,7 +111,7 @@ typedef struct {
 static gpointer takeStill(gpointer data) {
     stillCall *call = data;
     char *error = NULL;
-    bool written = sp_capture_still(call->windowNumber, call->path, &error);
+    bool written = sp_capture_still(call->windowNumber, call->path, call->token, &error);
     captureAnswer answer = { call->context, written, error };
     answerCapture(&answer);
     free(error);
@@ -118,14 +119,14 @@ static gpointer takeStill(gpointer data) {
     free(call);
     return NULL;
 }
-void scheduleCaptureStill(long windowNumber, const char *path, uintptr_t context) {
+void scheduleCaptureStill(long windowNumber, const char *path, uint64_t token, uintptr_t context) {
     stillCall *call = malloc(sizeof *call);
     char *target = path != NULL ? strdup(path) : NULL;
     if (call == NULL || (path != NULL && target == NULL)) {
         fprintf(stderr, "error: still capture: no memory for a still request\n");
         abort();
     }
-    *call = (stillCall){ windowNumber, target, context };
+    *call = (stillCall){ windowNumber, target, token, context };
     g_thread_unref(g_thread_new("soksak.capture.still", takeStill, call));
 }
 

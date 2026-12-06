@@ -41,7 +41,7 @@ int main(void) { @autoreleasepool {
         [NSString stringWithFormat:@"the open of a recording fails without the function (\"%s\")", error ?: ""]);
     free(error); error = NULL;
     NSString *still = [directory stringByAppendingPathComponent:@"still.png"];
-    check(!sp_capture_still(window.windowNumber, still.fileSystemRepresentation, &error) && error != NULL && strcmp(error, want) == 0,
+    check(!sp_capture_still(window.windowNumber, still.fileSystemRepresentation, 0, &error) && error != NULL && strcmp(error, want) == 0,
         [NSString stringWithFormat:@"a still fails without the function (\"%s\")", error ?: ""]);
     free(error); error = NULL;
     check(![NSFileManager.defaultManager fileExistsAtPath:still], @"a still without the function writes no file");

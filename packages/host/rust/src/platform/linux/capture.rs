@@ -22,7 +22,7 @@ struct Answer {
 type Answered = mpsc::SyncSender<Answer>;
 
 unsafe extern "C" {
-    fn scheduleCaptureStill(window_number: c_long, path: *const c_char, context: usize);
+    fn scheduleCaptureStill(window_number: c_long, path: *const c_char, token: u64, context: usize);
     fn scheduleCaptureOpen(window_number: c_long, display: bool, context: usize);
     fn scheduleCaptureStart(
         directory: *const c_char,
@@ -68,8 +68,9 @@ pub extern "C" fn answered(context: usize, result: c_long, failure: *mut c_char)
 
 /// Takes one still image of the window with the window number and its transient windows without giving it focus and writes it
 /// as PNG to path. The still waits for steps on the main thread, so a call on the main thread returns an error instead of
-/// waiting for itself, and a path that contains a NUL character is refused.
-pub fn still(window_number: isize, path: &str) -> Result<(), String> {
+/// waiting for itself, and a path that contains a NUL character is refused. `Recording::end_wait` of token ends its wait for the frame of a
+/// window that it redirected for the first time.
+pub fn still(window_number: isize, path: &str, token: u64) -> Result<(), String> {
     if super::native::is_main_thread() {
         return Err(
             "still capture failed: a still is taken off the main thread, because it waits for steps on the main thread".into(),
@@ -80,7 +81,7 @@ pub fn still(window_number: isize, path: &str) -> Result<(), String> {
     let (sender, answer) = mpsc::sync_channel::<Answer>(1);
     let context = Box::into_raw(Box::new(sender)) as usize;
     // SAFETY: the library copies the path before the call returns and answers the context once through capture_answered.
-    unsafe { scheduleCaptureStill(window_number as c_long, target.as_ptr(), context) };
+    unsafe { scheduleCaptureStill(window_number as c_long, target.as_ptr(), token, context) };
     let answer = answer.recv().map_err(|_| {
         "still capture failed: the native library dropped the still without its answer".to_owned()
     })?;

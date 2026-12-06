@@ -61,8 +61,11 @@ double sp_capture_longest_gap(void);
 // The current time (ms), on the same clock as the request and completion times of the stills.
 double sp_capture_clock(void);
 // Takes one still of a window and its child windows, the same image as a still of a recording, without giving the window focus,
-// and writes it to path as PNG. It fails as sp_capture_open does, and when the window server gives no image.
-bool sp_capture_still(long windowNumber, const char *path, char **error);
+// and writes it to path as PNG. It fails as sp_capture_open does, and when the window server gives no image. On Linux a still of a
+// window that it redirects for the first time waits for the frame that draws the window again; sp_capture_end_wait of token ends
+// that wait, and the still fails with `still capture did not answer before <reason>`. The macOS still takes the image of the
+// window server in one call and has no wait that token ends.
+bool sp_capture_still(long windowNumber, const char *path, uint64_t token, char **error);
 
 // The values of one display-link callback, as the callback reads them: the timestamp (a prior refresh), the target timestamp (a
 // forecast) and the duration of CADisplayLink in seconds; CACurrentMediaTime() of the sample and the raw Mach ticks read before

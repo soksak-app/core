@@ -911,7 +911,7 @@ static void checkCommitFrame(WKWebViewConfiguration *configuration, NSString *va
         NSString *stillPath = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:
             [NSString stringWithFormat:@"after-move-%d.png", move]];
         char *stillError = NULL;
-        if (!sp_capture_still(window.windowNumber, stillPath.fileSystemRepresentation, &stillError))
+        if (!sp_capture_still(window.windowNumber, stillPath.fileSystemRepresentation, 0, &stillError))
             fprintf(stdout, "%s: the capture after move %d failed (%s)\n", variant.UTF8String, move,
                 stillError == NULL ? "no error" : stillError);
         free(stillError);
@@ -1059,7 +1059,7 @@ static void checkFirstShowPublication(WKWebViewConfiguration *configuration) {
             @"root presentation while the app-DOM barrier is pending keeps the existing keyboard owner");
         NSString *pendingStillPath = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:@"pending.png"];
         char *stillError = NULL;
-        if (!sp_capture_still(window.windowNumber, pendingStillPath.fileSystemRepresentation, &stillError))
+        if (!sp_capture_still(window.windowNumber, pendingStillPath.fileSystemRepresentation, 0, &stillError))
             fprintf(stdout, "the capture of the pending first-show window failed (%s)\n",
                 stillError == NULL ? "no error" : stillError);
         free(stillError);

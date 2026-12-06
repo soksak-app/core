@@ -183,13 +183,14 @@ static void setWindowStates(Display *client, Window window, const char *const *s
 typedef struct {
     long number;
     const char *path;
+    uint64_t token;
     bool done;
     char *error;
     bool written;
 } stillCall;
 static gpointer takeStill(gpointer data) {
     stillCall *call = data;
-    call->written = sp_capture_still(call->number, call->path, &call->error);
+    call->written = sp_capture_still(call->number, call->path, call->token, &call->error);
     call->done = true;
     eventWake();
     return NULL;
@@ -411,7 +412,7 @@ int main(int argc, char **argv) {
     long numbers[2] = {0};
     check(windowNumbers((uintptr_t)gpui.window, numbers, 2) == 1 && numbers[0] == (long)top,
           "the window number of a composition window is its GPUI window");
-    stillCall still = {numbers[0], path, false, NULL, false};
+    stillCall still = {numbers[0], path, 1, false, NULL, false};
     GThread *stillThread = g_thread_new("still", takeStill, &still);
     eventWait("the still of a composition window", stillDone, &still);
     g_thread_join(stillThread);

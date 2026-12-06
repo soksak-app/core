@@ -215,6 +215,43 @@ func TestACaptureWaitEndsWithItsWindowAndItsPage(t *testing.T) {
 	}
 }
 
+// stillEnds is a capture device whose still closes started and waits until CaptureEndWait ends the wait of its token, and then
+// fails with the reason of that end, as a still of a window that draws no frame does.
+type stillEnds struct {
+	captureEnds
+	started chan struct{}
+}
+
+func (f *stillEnds) CaptureStill(_ int, _ string, token uint64) error {
+	close(f.started)
+	return fmt.Errorf("still capture did not answer before %s", <-f.ended(token))
+}
+
+// A still waits as the other capture operations do: the close of the connection of its request, the close of its window and the
+// end of its page end it.
+// contract: diagnostics.native-wait.ends-by-its-event-or-its-end
+func TestAStillEndsWithItsConnectionItsWindowAndItsPage(t *testing.T) {
+	for _, end := range []string{waitEndConnection, waitEndWindow, waitEndPage} {
+		s := &Surfaces{name: "capture-still-" + end}
+		c := endpointConnection(t)
+		device := &stillEnds{started: make(chan struct{})}
+		result := make(chan error, 1)
+		go func() { result <- platformCapture{Capturer: device, window: s, connection: c}.Still(41, "/still.png") }()
+		<-device.started
+		switch end {
+		case waitEndConnection:
+			c.close("the requester closed")
+		case waitEndWindow:
+			diagnosticWindowClosed(s)
+		default:
+			diagnosticPageEnded(s)
+		}
+		if err, want := <-result, "still capture did not answer before "+end; err == nil || err.Error() != want {
+			t.Fatalf("the still answered %v when %s, want %q", err, end, want)
+		}
+	}
+}
+
 // contract: diagnostics.native-wait.ends-by-its-event-or-its-end
 func TestAnAnsweredCaptureOperationTakesBackItsEnds(t *testing.T) {
 	s := &Surfaces{name: "capture-wait-answered"}

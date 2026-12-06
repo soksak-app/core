@@ -23,7 +23,7 @@ pub fn a_still_off_the_main_thread_writes_the_image_of_the_window() -> Result<()
     let (sender, answer) = mpsc::channel();
     let (number, target) = (window.number(), path.to_string_lossy().into_owned());
     std::thread::spawn(move || {
-        let result = platform.capture_still(number, &target);
+        let result = platform.capture_still(number, &target, 1);
         // The main thread waits on the receiver until this send.
         sender
             .send(result)
@@ -36,7 +36,7 @@ pub fn a_still_off_the_main_thread_writes_the_image_of_the_window() -> Result<()
     if !image.starts_with(&PNG_SIGNATURE) {
         return Err(format!("{} is not a PNG image", path.display()));
     }
-    match platform.capture_still(number, &folder.path().join("main.png").to_string_lossy()) {
+    match platform.capture_still(number, &folder.path().join("main.png").to_string_lossy(), 2) {
         Err(error) if error.contains("a still is taken off the main thread") => Ok(()),
         other => Err(format!("a still on the main thread answered {other:?}")),
     }

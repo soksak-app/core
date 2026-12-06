@@ -1894,7 +1894,9 @@ double sp_capture_longest_gap(void) {
     @synchronized ([SPCaptureRecording class]) { return captureLongestGap; }
 }
 
-bool sp_capture_still(long windowNumber, const char *path, char **errorOut) {
+bool sp_capture_still(long windowNumber, const char *path, uint64_t token, char **errorOut) {
+    // The still takes the image of the window server in one call, so no wait of it ends by token (capture.h).
+    (void)token;
     if (errorOut == NULL) {
         sp_log_error("still capture", "an error output is required");
         return false;

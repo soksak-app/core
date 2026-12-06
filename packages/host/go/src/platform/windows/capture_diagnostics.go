@@ -15,8 +15,8 @@ func (implementation) WindowNumbers(window platform.Window) ([]int, error) {
 }
 
 // CaptureStill writes one picture of the web view of the window to path as PNG. Call it outside the UI thread. windowNumber is
-// the handle that WindowNumbers returns. Its wait keeps the limit of captureStill.
-func (implementation) CaptureStill(windowNumber int, path string) error {
+// the handle that WindowNumbers returns. Its wait keeps the limit of captureStill, so no wait of it ends by token.
+func (implementation) CaptureStill(windowNumber int, path string, _ uint64) error {
 	return captureStill(uintptr(windowNumber), path)
 }
 

@@ -205,14 +205,16 @@ func layoutRecords(values []float64, count int) ([]platform.LayoutRecord, error)
 	return records, nil
 }
 
-func (implementation) CaptureStill(windowNumber int, path string) error {
+// CaptureStill passes token to the library, whose macOS still takes the image of the window server in one call, so no wait of it
+// ends by token.
+func (implementation) CaptureStill(windowNumber int, path string, token uint64) error {
 	if strings.IndexByte(path, 0) >= 0 {
 		return errors.New("still capture failed: the path holds a NUL character")
 	}
 	target := native.CString(path)
 	defer native.Free(unsafe.Pointer(target))
 	answer := awaitCaptureAnswer(func(context uintptr) {
-		diagnosticNative.ScheduleCaptureStill(int64(windowNumber), target, context)
+		diagnosticNative.ScheduleCaptureStill(int64(windowNumber), target, token, context)
 	})
 	return captureAnswerError("still capture failed", answer)
 }
