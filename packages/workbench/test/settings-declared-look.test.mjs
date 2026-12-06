@@ -58,7 +58,7 @@ test("a section is the bordered box of the design with a line between its rows",
   const box = style(card);
   // .c-card{border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
   assert.equal(box.borderTopStyle, "solid");
-  assert.deepEqual([declared(".set-box", "border-width"), declared(".set-box", "border-color")], ["var(--bw)", "var(--edge)"]);
+  assert.deepEqual([declared(".set-box", "border-width"), declared(".set-box", "border-color")], ["var(--bw)", "var(--rule)"]);
   assert.deepEqual([declared(".set-box", "border-radius"), declared(".set-box", "background")], ["var(--set-box-r)", "var(--card)"]);
   assert.equal(chrome["set-box-r"], "10px");
   // .c-row{padding:10px 14px;gap:16px;border-top:1px solid var(--line)} and .c-row:first-child{border-top:0}
@@ -66,7 +66,7 @@ test("a section is the bordered box of the design with a line between its rows",
   assert.deepEqual(sides(second, "padding"), ["var(--set-row-pad-y)", "var(--set-row-pad-x)", "var(--set-row-pad-y)", "var(--set-row-pad-x)"]);
   assert.equal(second.columnGap, "var(--set-row-gap)");
   assert.equal(second.borderTopStyle, "solid");
-  assert.deepEqual([declared(".set-box > .set-row", "border-top-width"), declared(".set-box > .set-row", "border-top-color")], ["var(--bw)", "var(--edge)"]);
+  assert.deepEqual([declared(".set-box > .set-row", "border-top-width"), declared(".set-box > .set-row", "border-top-color")], ["var(--bw)", "var(--rule)"]);
   assert.equal(first.borderTopStyle, "none");
   assert.deepEqual(["set-row-pad-y", "set-row-pad-x", "set-row-gap"].map((name) => chrome[name]), ["10px", "14px", "16px"]);
   // .c-grp{margin-bottom:22px}, .c-grp-t{font-size:12px;font-weight:650;margin:0 0 2px 2px}, .c-grp-d{font-size:11.5px;margin:0 0 8px 2px}
@@ -103,7 +103,7 @@ test("the row of an item that depends on a switch is the sub row of the design w
   const branch = ".set-box > .set-row--indent::before";
   assert.deepEqual(["left", "top", "height", "width", "border-left", "border-bottom", "border-bottom-left-radius"].map((name) => declared(branch, name)), [
     "var(--set-row-sub-branch-x)", "calc(0px - var(--bw))", "calc(50% + var(--bw))", "var(--set-row-sub-branch-w)",
-    "var(--bw) solid var(--line2)", "var(--bw) solid var(--line2)", "var(--set-row-sub-branch-r)",
+    "var(--bw) solid var(--edge)", "var(--bw) solid var(--edge)", "var(--set-row-sub-branch-r)",
   ]);
   // A narrow box keeps the start of the sub row, so the branch line stays before its label (docs/spec/settings.md#rows).
   assert.match(ROW_WIDTH_RULES, /\.set-box > \.set-row--indent \{\s*padding-left: var\(--set-row-sub-pad\);\s*\}/);

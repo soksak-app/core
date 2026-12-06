@@ -241,8 +241,9 @@
   cursor: pointer;
 }
 
+/* The design draws no fold; the head takes the hover fill of the borderless buttons of the design (.c-nav-i:hover, .c-row.click:hover). */
 .set-fold:hover {
-  background: var(--inset);
+  background: var(--bg4);
 }
 
 .set-fold > svg {
@@ -292,7 +293,7 @@
 .set-box {
   border-width: var(--bw);
   border-style: solid;
-  border-color: var(--edge);
+  border-color: var(--rule);
   border-radius: var(--set-box-r);
   background: var(--card);
 }
@@ -305,7 +306,7 @@
   column-gap: var(--set-row-gap);
   border-top-width: var(--bw);
   border-top-style: solid;
-  border-top-color: var(--edge);
+  border-top-color: var(--rule);
 }
 
 .set-box > .set-row:first-child {
@@ -326,8 +327,8 @@
   top: calc(0px - var(--bw));
   height: calc(50% + var(--bw));
   width: var(--set-row-sub-branch-w);
-  border-left: var(--bw) solid var(--line2);
-  border-bottom: var(--bw) solid var(--line2);
+  border-left: var(--bw) solid var(--edge);
+  border-bottom: var(--bw) solid var(--edge);
   border-bottom-left-radius: var(--set-row-sub-branch-r);
   pointer-events: none;
 }
@@ -348,7 +349,7 @@
   padding-left: var(--set-row-pad-x);
   border-top-width: var(--bw);
   border-top-style: solid;
-  border-top-color: var(--edge);
+  border-top-color: var(--rule);
 }
 
 .set-box > .set-choice:first-child {

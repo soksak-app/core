@@ -555,7 +555,7 @@ view 페이지는 view import map의 항목인 view component kit `@soksak/plugi
 | Component | Props | 그리는 것 | Command |
 | --- | --- | --- | --- |
 | `Surface` | `children` | settings 탭의 글 색, 글꼴, 크기, 줄 높이. page의 component를 담는 그릇 | 없음 |
-| `Section` | `label`?, `description`?, `rows`, `card`, `content` 가운데 하나, `before`?, `after`?, `fold`? `{folded, command, params?, expose, end?, summary?}` | settings 탭의 Section처럼 box 밖의 제목과 설명, 한 box 안의 row. `fold`가 있으면 머리 줄 전체가 제목 heading 안의 field 높이(28 point) 버튼 하나가 된다: box가 열려 있는 동안 아래로 도는 core 아이콘 `chevron-right`, 제목, 개수 Badge 같은 `end`의 끝 자리. 머리는 pointer 아래에서 inset 배경, 버튼의 focus ring, `aria-expanded`, box를 이름 짓는 `aria-controls`를 가진다. 접힌 section은 box만 숨기고 끝 자리에 `summary`를 보인다 | 누름은 `command`를 `params`와 다른 상태 `folded`로 실행한다 |
+| `Section` | `label`?, `description`?, `rows`, `card`, `content` 가운데 하나, `before`?, `after`?, `fold`? `{folded, command, params?, expose, end?, summary?}` | settings 탭의 Section처럼 box 밖의 제목과 설명, 한 box 안의 row. `fold`가 있으면 머리 줄 전체가 제목 heading 안의 field 높이(28 point) 버튼 하나가 된다: box가 열려 있는 동안 아래로 도는 core 아이콘 `chevron-right`, 제목, 개수 Badge 같은 `end`의 끝 자리. 머리는 pointer 아래에서 `bg4` 배경([컨트롤](settings.ko.md#컨트롤)), 버튼의 focus ring, `aria-expanded`, box를 이름 짓는 `aria-controls`를 가진다. 접힌 section은 box만 숨기고 끝 자리에 `summary`를 보인다 | 누름은 `command`를 `params`와 다른 상태 `folded`로 실행한다 |
 | `setFolded(section, folded)` | 접히는 Section과 boolean | 그 자리에서 접힘 상태 | 없음 |
 | `Row` | `label`, `description`?(글이나 node), `control`?, `extras`?, `badges`?, `wide`?, `indent`? | 설명이 붙은 label, label 뒤의 badge, 260 point control 열의 control. `wide`는 control에 줄 전체를 준다 | 없음 |
 | `Caption` | `text`, `help`? | 줄을 바꾸는 흐린 한 줄. `help`는 row의 도움말 caption | 없음 |
