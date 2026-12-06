@@ -245,12 +245,18 @@ func (h *Host) Log(ctx context.Context, requestJSON json.RawMessage) (any, error
 	if err != nil {
 		return nil, err
 	}
-	if h.events == nil {
-		return nil, fmt.Errorf("the event writer is not running")
-	}
 	s, err := h.surface(ctx)
 	if err != nil {
 		return nil, err
+	}
+	return h.logOf(s, request)
+}
+
+// logOf answers the request of Log of a document of the window s: the main page through its binding or an additional document through
+// the native bridge (docs/spec/logging.md#policy).
+func (h *Host) logOf(s *Surfaces, request map[string]any) (any, error) {
+	if h.events == nil {
+		return nil, fmt.Errorf("the event writer is not running")
 	}
 	reply, err := LogCommand(h.events, request)
 	if err != nil {

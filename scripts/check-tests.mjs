@@ -21460,6 +21460,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1916",
+    implementation: [{ file: "packages/host/go/src/event_relay.go", symbol: "func (h *Host) logOf(" }],
+    tests: [{ file: "packages/host/go/src/view_log_call_test.go", id: "TestADocumentOfTheNativeBridgeReadsThePolicyThroughTheCallLog" }],
+    expected: "The Wails host serves the call Log of a surface or a modal document as the binding of the main page serves it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1910",
     implementation: [
       { file: "packages/window-check/run-gate.mjs", symbol: "export function judgeRecords" },

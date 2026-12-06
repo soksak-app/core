@@ -857,6 +857,16 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 			return nil, err
 		}
 		return nil, ImageCallError("imageText", s.textImage(viewID, req, text))
+	case "Log":
+		// A surface or a modal document takes the log policy and the clocks of the host as the main page does (docs/spec/logging.md#policy).
+		var request map[string]any
+		if err := nativeArgs(call, nativeArg{"request", &request}); err != nil {
+			return nil, err
+		}
+		if s == nil || s.host == nil {
+			return nil, fmt.Errorf("the document has no window")
+		}
+		return s.host.logOf(s, request)
 	case "OverlayPick":
 		if err := nativeArgs(call, nativeArg{"id", &id}, nativeArg{"instance", &instance}, nativeArg{"key", &key}, nativeArg{"value", &value}); err != nil {
 			return nil, err
