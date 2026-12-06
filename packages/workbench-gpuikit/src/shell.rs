@@ -390,6 +390,9 @@ pub struct Model {
     /// dragging is the drag of a group header in progress, or None
     /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
     pub dragging: Option<crate::plane_drag::GroupDragging>,
+    /// diagnostics is what the window told the host of the diagnostic settings
+    /// ([logging policy](../../../docs/spec/logging.md#policy)).
+    pub diagnostics: crate::diagnostics::Diagnostics,
     /// toast_list is whether the line form of the toasts shows the list of its other toasts
     /// ([toasts](../../../docs/spec/notifications.md#toasts)).
     pub toast_list: bool,
@@ -545,6 +548,7 @@ impl Model {
             ended_modals: HashSet::new(),
             renaming: None,
             dragging: None,
+            diagnostics: crate::diagnostics::Diagnostics::default(),
             toast_list: false,
             random: Random(system_random),
             events: Vec::new(),
@@ -4072,6 +4076,48 @@ impl Shell {
         self.orders.insert("debug-follow", task);
     }
 
+    /// tell_diagnostics tells the host each diagnostic setting that changed since the host was told it, in the order of the earlier
+    /// tellings: the log policy through `log {action: "policy", classes}` and the switch of the performance trace through
+    /// `performance {action}` ([logging policy](../../../docs/spec/logging.md#policy),
+    /// [performance trace](../../../docs/spec/performance-trace.md)); a refused call shows its error, and the next change tells it
+    /// again.
+    fn tell_diagnostics(&mut self, cx: &mut Context<Self>) {
+        let tell = self.model.diagnostics_told();
+        if tell.is_empty() {
+            return;
+        }
+        let previous = self.orders.remove("diagnostics");
+        let calls = self.calls.clone();
+        let task = cx.spawn(async move |shell, cx| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            let refused: Vec<(&str, String)> = cx
+                .background_executor()
+                .spawn(async move {
+                    tell.into_iter()
+                        .filter_map(|(call, request)| {
+                            calls(call, request).err().map(|error| (call, error))
+                        })
+                        .collect()
+                })
+                .await;
+            if refused.is_empty() {
+                return;
+            }
+            shell
+                .update(cx, |shell, cx| {
+                    for (call, error) in refused {
+                        shell.model.diagnostics_refused(call, error);
+                    }
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the answer.
+                .unwrap_or_default();
+        });
+        self.orders.insert("diagnostics", task);
+    }
+
     /// debug_log_changed takes the host event `debug-log-changed {path, size, notices, coalesced}`: a notice of an event file reads the
     /// rows that the files grew by while the timeline follows, and a payload without a path shows as an error of the event
     /// ([following](../../../docs/spec/debug.md#timeline-following)).
@@ -5314,6 +5360,7 @@ impl Shell {
                     true
                 });
                 shell.tell_following(cx);
+                shell.tell_diagnostics(cx);
                 if changed {
                     cx.notify();
                 }
@@ -5414,6 +5461,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.rail" => Some(cards::rail(model, binder, plane)),
+        "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),
         "core.window.close" => Some(Ok(model.window_close_status())),

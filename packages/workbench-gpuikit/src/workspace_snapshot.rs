@@ -20,7 +20,8 @@ impl Model {
     /// plugin keys. A project that the window holds keeps the spaces, the active space and the named counter that the window holds;
     /// a project that the registry no longer holds leaves the project tabs, and the window shows the project home when it was the
     /// shown one. Each error of the snapshot shows once, until a snapshot without it. A snapshot of another form changes nothing. It
-    /// returns whether the snapshot changed what the window holds, so that a snapshot that changes nothing draws nothing.
+    /// returns whether the snapshot changed what the window holds, so that a snapshot that changes nothing draws nothing. From the
+    /// first snapshot on, the window tells the host the diagnostic settings that it holds.
     pub fn take_snapshot(&mut self, snapshot: &Value) -> Result<bool, String> {
         let form = || format!("the workspace snapshot has another form: {snapshot}");
         let records = snapshot["projects"].as_array().ok_or_else(form)?;
@@ -89,6 +90,7 @@ impl Model {
             }
         }
         self.snapshot_errors = errors;
+        self.settings_read();
         Ok(changed)
     }
 }

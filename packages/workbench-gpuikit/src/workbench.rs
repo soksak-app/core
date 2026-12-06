@@ -34,6 +34,7 @@ pub mod components_work;
 pub mod debug;
 pub mod debug_timeline;
 pub mod declarations;
+pub mod diagnostics;
 pub mod events;
 pub mod exposure_list;
 pub mod home_folders;

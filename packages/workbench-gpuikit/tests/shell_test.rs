@@ -118,7 +118,9 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "syncSurfaces" => decode::<surfaces::SyncRequest>("request", argument).map(drop),
         "presentSurfaces" => decode::<surfaces::PresentRequest>("request", argument).map(drop),
         "cancelSurfaces" => decode::<surfaces::CancelRequest>("request", argument).map(drop),
-        "log" => decode::<serde_json::Map<String, Value>>("request", argument).map(drop),
+        "log" | "performance" => {
+            decode::<serde_json::Map<String, Value>>("request", argument).map(drop)
+        }
         _ => Err(format!(
             "the test host decodes no argument {argument} of {name}"
         )),
@@ -173,8 +175,8 @@ impl Host {
         let host = self.clone();
         Arc::new(move |name, argument| {
             // The event writer of the workbench delivers its batches through log, which the host answers with null; events_test
-            // checks them, so the calls of the host leave them out.
-            if name == "log" {
+            // checks them, so the calls of the host leave them out and keep the policies that the window sends.
+            if name == "log" && argument["action"] != "policy" {
                 return decoded(name, &argument).map(|()| Value::Null);
             }
             host.calls
@@ -209,7 +211,7 @@ impl Host {
                     return Ok(project);
                 }
                 ("workspace", Some("snapshot")) => {
-                    return Ok(json!({"projects": *stored, "common": {}}));
+                    return Ok(json!({"projects": *stored, "common": {}, "pluginData": {}}));
                 }
                 ("workspace", Some("tabStatePut")) => return Ok(json!(120)),
                 ("workspace", Some("tabState")) => {
@@ -231,6 +233,15 @@ impl Host {
             .insert(name.to_string(), value);
     }
 
+    /// diagnostics returns the host calls that told the diagnostic settings, the log policies and the switches of the trace, in
+    /// their order.
+    fn diagnostics(&self) -> Vec<(String, Value)> {
+        self.all()
+            .into_iter()
+            .filter(|(name, _)| name == "log" || name == "performance")
+            .collect()
+    }
+
     /// settings returns the host calls that wrote the settings, in their order.
     fn settings(&self) -> Vec<(String, Value)> {
         self.made()
@@ -240,8 +251,9 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update and of the plugin state that the shell makes when the window opens, and the checks of the folders of the
-    /// projects of the workspace, which the project home makes each time it is shown.
+    /// of the system, of the application update and of the plugin state that the shell makes when the window opens, the tellings of
+    /// the diagnostic settings, and the checks of the folders of the projects of the workspace, which the project home makes each
+    /// time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
             .into_iter()
@@ -250,6 +262,8 @@ impl Host {
                     && name != "appUpdateState"
                     && name != "pluginsState"
                     && name != "sidecarsOutdated"
+                    && name != "log"
+                    && name != "performance"
                     && !checks_folder(name, argument)
             })
             .collect()
@@ -2039,6 +2053,79 @@ fn the_diagnostic_switch_runs_its_command_and_writes_the_two_diagnostic_settings
             ),
         ]
     );
+}
+
+/// The window tells the host the diagnostic settings once it has read the stored settings and at each change of either: the log
+/// policy of `diagnostics.log`, every class that the setting does not name at the default level, through `log {action: "policy",
+/// classes}`, and the switch of the trace of `diagnostics.performance` through `performance {action}`; a change of another setting
+/// tells nothing. `core.diagnostics` is true while the trace is on and every class is at `trace`
+/// ([logging policy](../../../docs/spec/logging.md#policy), [diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
+#[test]
+fn the_diagnostic_settings_take_effect_through_the_host_and_core_diagnostics_reports_them() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let changed: Changed = Rc::new(|_, _| {});
+    let diagnostics = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.diagnostics"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.diagnostics")
+    };
+    let run = |cx: &mut VisualTestContext, command: &str, params: Value| {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(command, &params, cx)));
+        redraw(cx);
+    };
+    assert_eq!(
+        host.diagnostics(),
+        [],
+        "the window told the settings before it read them"
+    );
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));
+    redraw(cx);
+    let policy = |level: &str| {
+        let classes: Map<String, Value> = soksak_host::log_policy::LogPolicy::default()
+            .classes()
+            .into_iter()
+            .map(|(class, _)| (class, json!(level)))
+            .collect();
+        (
+            "log".to_string(),
+            json!({"action": "policy", "classes": classes}),
+        )
+    };
+    let trace = |action: &str| ("performance".to_string(), json!({ "action": action }));
+    assert_eq!(host.diagnostics(), [policy("error"), trace("off")]);
+    assert_eq!(diagnostics(cx), json!(false));
+    run(cx, "core.settings.debug", json!({"on": true}));
+    assert_eq!(
+        host.diagnostics(),
+        [policy("error"), trace("off"), policy("trace"), trace("on")]
+    );
+    assert_eq!(diagnostics(cx), json!(true));
+    run(
+        cx,
+        "core.settings.change",
+        json!({"key": "focusInd", "value": "corner", "scope": "common"}),
+    );
+    run(cx, "core.settings.debug", json!({"on": false}));
+    assert_eq!(
+        host.diagnostics(),
+        [
+            policy("error"),
+            trace("off"),
+            policy("trace"),
+            trace("on"),
+            policy("error"),
+            trace("off")
+        ],
+        "a change of another setting told the diagnostic settings"
+    );
+    assert_eq!(diagnostics(cx), json!(false));
+    assert_eq!(failures(&shell, cx), []);
 }
 
 #[test]
