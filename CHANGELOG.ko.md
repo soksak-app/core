@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-4: workbench check가 implementations 표를 읽고, gpuikit workbench의 빈칸은 그 open item에 이름으로 적힌다.
+- F1798-420-1: `make check-native-bindings`가 pending item이 적지 않은 host의 각 objc2 의존과 cgo 파일에서 실패한다.
 - F1798-416: Go와 Rust sok test가 Linux에서 test namespace 안에 read-only로 다시 mount한 tmpfs로 read-only volume case를 실행한다.
 - F1798-412: Linux에서 gpuikit 창의 web view는 focus를 가진 동안 key를 받는다. library가 그 container를 GPUI의 focus target으로 적기 때문이다.
 - F1798-414: host가 crash report를 보관할 때만 `crash-found.txt`를 쓴다.
