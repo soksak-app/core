@@ -1474,11 +1474,11 @@ pub struct Draw<'a> {
 impl Draw<'_> {
     /// press returns the handler that runs the declared command command with params on the shell and draws the window again; an
     /// error of the command shows as a toast of the window.
-    pub fn press(&self, command: &'static str, params: Value) -> Press {
-        let shell = self.shell.clone();
+    pub fn press(&self, command: &str, params: Value) -> Press {
+        let (shell, command) = (self.shell.clone(), command.to_string());
         Rc::new(move |_, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
-                shell.perform(command, &params, cx);
+                shell.perform(&command, &params, cx);
                 cx.notify();
             });
             if let Err(error) = ran {
@@ -2518,16 +2518,11 @@ impl Shell {
                 "core.settings.reset" => self.model.reset_change(params),
                 _ => self.model.setting_change(params),
             }
-            .map(|change| {
-                let request = change.request();
-                self.call_in_order(
-                    "settings",
-                    command,
-                    move |calls| calls("workspace", request),
-                    move |model, answer| answer.and_then(|_| model.apply_setting(change)),
-                    cx,
-                )
-            }),
+            .map(|change| self.store_setting(command, change, cx)),
+            "core.settings.choose-folder" => {
+                self.choose_folder(params, cx);
+                Ok(())
+            }
             "core.project.activate" | "core.home.open" => {
                 self.model.opening(params, command).map(|opening| {
                     self.call_in_order(
@@ -2978,6 +2973,64 @@ impl Shell {
             },
             cx,
         );
+    }
+
+    /// choose_folder runs `core.settings.choose-folder {key, scope}` in the order of the settings writes: it shows the folder dialog of
+    /// the host, `folderChoose`, and stores the chosen folder as `core.settings.change` stores the value of key in scope; a cancelled
+    /// dialog changes nothing, and a refused value or a failed call shows its error at the place of the command.
+    fn choose_folder(&mut self, params: &Value, cx: &mut Context<Self>) {
+        const COMMAND: &str = "core.settings.choose-folder";
+        let previous = self.orders.remove("settings");
+        let calls = self.calls.clone();
+        let params = params.clone();
+        let task = cx.spawn(async move |shell, cx| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            let chosen = cx
+                .background_executor()
+                .spawn(async move { calls("folderChoose", Value::Null) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    let stored = match chosen {
+                        Ok(Value::Null) => Ok(()),
+                        Ok(Value::String(folder)) => {
+                            let mut params = params;
+                            params["value"] = json!(folder);
+                            shell
+                                .model
+                                .setting_change(&params)
+                                .map(|change| shell.store_setting(COMMAND, change, cx))
+                        }
+                        Ok(chosen) => Err(format!(
+                            "folderChoose answered {chosen}, which is no folder"
+                        )),
+                        Err(error) => Err(error),
+                    };
+                    if let Err(error) = stored {
+                        shell.model.fail(COMMAND, error);
+                    }
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
+                // call of an ended workbench states nothing.
+                .unwrap_or_default();
+        });
+        self.orders.insert("settings", task);
+    }
+
+    /// store_setting writes change, which its checks accepted, through the host call `workspace` in the order of the settings writes,
+    /// and applies it to the model when the host answers; a failed write shows its error at the place of command.
+    fn store_setting(&mut self, command: &str, change: SettingChange, cx: &mut Context<Self>) {
+        let request = change.request();
+        self.call_in_order(
+            "settings",
+            command,
+            move |calls| calls("workspace", request),
+            move |model, answer| answer.and_then(|_| model.apply_setting(change)),
+            cx,
+        )
     }
 
     /// add_folder adds the folder that choose finds through the host calls of command, `{root, identity}` of the host or None for a

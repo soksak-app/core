@@ -844,6 +844,86 @@ impl RenderOnce for Caption {
     }
 }
 
+/// Folder is the Folder of the component set: the path of a folder setting in the UI mono font at set-text-xs in the muted color,
+/// cut at the end of the control column, and after it the small button 찾아보기 of the button name, whose press runs the handler that
+/// chooses a folder ([controls](../../../docs/spec/settings.md#controls)). A disabled folder dims its button, which takes no press.
+#[derive(IntoElement)]
+pub struct Folder {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    path: SharedString,
+    look: Look,
+    disabled: bool,
+    press: Option<Press>,
+}
+
+impl Folder {
+    /// new returns the folder of path whose button has the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        path: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            path: path.into(),
+            look,
+            disabled: false,
+            press: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_press sets the handler that a press of the button runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for Folder {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let button = Button::new(&self.binder, self.name, "찾아보기", self.look)
+            .key(self.key)
+            .small()
+            .disabled(self.disabled);
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .min_w(px(0.))
+            .gap(d.length("space-2"))
+            .child(
+                div()
+                    .min_w(px(0.))
+                    .truncate()
+                    .stack_font(&mono_font())
+                    .text_size(d.length("set-text-xs"))
+                    .text_color(self.look.palette.muted)
+                    .child(self.path.clone())
+                    .test_text(self.path),
+            )
+            .child(match self.press {
+                Some(press) => button.on_press(press),
+                None => button,
+            })
+    }
+}
+
 /// ChipRemove is the remove control of a removable Chip: its element name, its label and the handler that its press runs.
 pub struct ChipRemove {
     pub name: SharedString,

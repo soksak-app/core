@@ -12,8 +12,8 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Caption, Choice, Number, Search, Segmented, Select, SelectOption, Slider, Toggle,
-        Tone,
+        Badge, Caption, Choice, Folder, Number, Search, Segmented, Select, SelectOption, Slider,
+        Toggle, Tone,
     },
     components_settings::{
         MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, ScopeMark,
@@ -364,6 +364,20 @@ fn page_section(
             .disabled(disabled)
             .on_choose(choose(presses()))
             .into_any_element(),
+            "Folder" => {
+                let path = value.as_str()?.to_string();
+                let command = item["command"].as_str()?;
+                Folder::new(
+                    draw.binder,
+                    "core.settings-tab.choose-folder",
+                    path,
+                    draw.look,
+                )
+                .key(key.clone())
+                .disabled(disabled)
+                .on_press(draw.press(command, json!({"key": key, "scope": scope})))
+                .into_any_element()
+            }
             "Number" | "Slider" => {
                 let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
                 let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;

@@ -19,10 +19,13 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Shell},
 };
 
-/// host returns the calls of a host that answers the appearance of the system dark and records the argument of each `workspace`
-/// call, the write of a setting, in writes, answering true.
-fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
+/// host returns the calls of a host that answers the appearance of the system dark, answers the folder dialog `folderChoose` with
+/// chosen, and records the argument of each `workspace` call, the write of a setting, in writes, answering true.
+fn host(writes: Arc<Mutex<Vec<Value>>>, chosen: Arc<Mutex<Value>>) -> Calls {
     Arc::new(move |name, argument| match name {
+        "folderChoose" if argument.is_null() => {
+            Ok(chosen.lock().map_err(|error| error.to_string())?.clone())
+        }
         "appearance" if argument.is_null() => Ok(json!({"mode": "dark"})),
         "appUpdateState" if argument.is_null() => {
             Ok(json!({"version": "1.0.0", "available": null}))
@@ -45,6 +48,7 @@ struct Tab {
     binder: Rc<Binder>,
     shell: Entity<Shell>,
     writes: Arc<Mutex<Vec<Value>>>,
+    chosen: Arc<Mutex<Value>>,
 }
 
 /// open opens the settings tab of a window that shows no project and draws the page page.
@@ -58,9 +62,10 @@ fn open<'a>(app: &'a mut TestAppContext, page: &str) -> (Tab, &'a mut VisualTest
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let writes = Arc::new(Mutex::new(Vec::new()));
+    let chosen = Arc::new(Mutex::new(Value::Null));
     let (shell, cx) = app.add_window_view({
-        let (binder, writes) = (binder.clone(), writes.clone());
-        move |window, cx| Shell::new(binder, model, host(writes), window, cx)
+        let (binder, writes, chosen) = (binder.clone(), writes.clone(), chosen.clone());
+        move |window, cx| Shell::new(binder, model, host(writes, chosen), window, cx)
     });
     cx.simulate_resize(size(gpui_kit::px(1200.), gpui_kit::px(2000.)));
     redraw(cx);
@@ -68,6 +73,7 @@ fn open<'a>(app: &'a mut TestAppContext, page: &str) -> (Tab, &'a mut VisualTest
         binder,
         shell,
         writes,
+        chosen,
     };
     act(
         &tab,
@@ -226,4 +232,40 @@ fn an_item_is_disabled_while_its_switch_is_off() {
             .all(|step| step.press.is_none()),
         "the steps of a disabled stepper take no press"
     );
+}
+
+/// The Folder item 프로젝트 폴더 of the workspace page shows its path and its button core.settings-tab.choose-folder, which runs
+/// core.settings.choose-folder with its key and the shown scope: a cancelled folder dialog writes nothing, and a chosen folder is written
+/// as the value of the key ([controls](../../../docs/spec/settings.md#controls)).
+#[test]
+fn the_folder_row_chooses_a_folder_and_writes_it() {
+    let mut app = TestAppContext::single();
+    let (tab, cx) = open(&mut app, "workspace");
+    let button = tab.named("core.settings-tab.choose-folder");
+    assert_eq!(button.len(), 1);
+    assert_eq!(button[0].role, Some("button"));
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.choose-folder",
+        0,
+        json!({"action": "click"}),
+    )
+    .expect("the button of a cancelled dialog");
+    assert!(
+        tab.written().is_empty(),
+        "a cancelled dialog writes nothing"
+    );
+    *tab.chosen.lock().expect("the chosen folder") = json!("/srv/work");
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.choose-folder",
+        0,
+        json!({"action": "click"}),
+    )
+    .expect("the button");
+    assert_eq!(tab.written(), [json!({"projectsFolder": "/srv/work"})]);
+    let shown = cx.update(|_, cx| tab.shell.read(cx).model().shown_setting("projectsFolder"));
+    assert_eq!(shown, json!("/srv/work"));
 }
