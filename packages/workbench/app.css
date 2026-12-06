@@ -642,6 +642,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .ui-button{justify-self:start;padding:var(--field-pad-y) var(--space-3);border:var(--bw) solid var(--edge);border-radius:var(--r-xs);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);cursor:pointer}
 .ui-button:hover{border-color:var(--rail)}
+.ui-button:focus-visible{outline:var(--bw) solid var(--focus)}
 
 /* The error color is used only on a data-error element that the error display path (shown-errors.js) attaches (AGENTS.md), and by the notice
    elements of the notification path: the bell, the toasts, the status line and the center (docs/spec/notifications.md#decisions). */

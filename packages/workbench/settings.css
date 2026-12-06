@@ -141,8 +141,9 @@
   text-decoration: underline;
 }
 
+/* .vs-link:focus-visible{outline:2px solid var(--acc)} of the design. */
 .set-back:focus-visible {
-  outline: var(--bw) solid var(--focus);
+  outline: var(--bw) solid var(--rail);
 }
 
 .set-head__title {
@@ -573,10 +574,6 @@
   color: var(--muted);
 }
 
-.ui-button:focus-visible {
-  outline: var(--bw) solid var(--focus);
-}
-
 .set-step {
   display: inline-flex;
   align-items: center;
@@ -1000,15 +997,18 @@
   background: var(--bg4);
 }
 
-/* The focus ring of the buttons of the component set, the ring of every button of the page (app.css button:focus-visible), stated for a
-   document that does not load app.css. */
+/* The focus ring of the buttons of the component set and of the menu, the name and the chip buttons of the tab: the ring of the design
+   (:focus-visible{outline:2px solid var(--acc)}), stated for a document that does not load app.css. */
+.set-button--nav:focus-visible,
+.set-button--name:focus-visible,
+.set-button--chip:focus-visible,
 .set-btn:focus-visible,
 .set-toggle:focus-visible,
 .set-segmented__b:focus-visible,
 .set-chip__x:focus-visible,
 .set-select:focus-visible,
 .set-fold:focus-visible {
-  outline: var(--focus-outline) solid var(--focus);
+  outline: var(--focus-outline) solid var(--rail);
   outline-offset: calc(0px - var(--focus-outline));
 }
 
