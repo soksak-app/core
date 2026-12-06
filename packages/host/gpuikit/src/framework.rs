@@ -164,27 +164,12 @@ impl port::Framework for Framework {
 }
 
 /// Shows a panel through show on the main thread and waits on the calling thread for its answer. The panel answers when the
-/// person closes it, and the main thread runs the event loop of GPUI meanwhile, so the main thread itself cannot wait for the
-/// answer.
+/// person closes it, and the main thread runs the event loop of GPUI meanwhile, so a panel of the main thread is refused.
 fn panel(
     show: impl FnOnce(crate::platform::PanelAnswer) + Send + 'static,
 ) -> port::Result<Option<PathBuf>> {
-    if service::is_main_thread() {
-        return Err(port::Error::from(
-            "a panel answers after the main thread returned to its event loop, so the main thread cannot wait for it",
-        ));
-    }
-    let (sender, receiver) = std::sync::mpsc::channel();
-    service::post_step(Box::new(move || {
-        show(Box::new(move |chosen| {
-            // default: the calling thread waits for the answer, so its receiver ended only when that thread ended.
-            let _ = sender.send(chosen);
-        }));
-    }))
-    .map_err(port::Error::from)?;
-    receiver
-        .recv()
-        .map_err(|_| port::Error::from("the panel ended without an answer"))?
+    service::answer_later("a panel", show)
+        .map_err(port::Error::from)?
         .map_err(port::Error::from)
 }
 

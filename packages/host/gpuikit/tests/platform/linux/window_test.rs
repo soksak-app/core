@@ -363,6 +363,8 @@ where
     let application = linux::application()?;
     let shared = Rc::clone(&answer);
     application.run(move |cx: &mut gpui::App| {
+        // The service runs the steps that a thread of the test posts to the main thread, as the library posts its work.
+        soksak_host_gpuikit::service::start(cx);
         let parent = (|| {
             linux::start_main_context(cx)?;
             let window = cx
@@ -524,6 +526,60 @@ pub fn a_task_of_gpui_runs_while_a_panel_shows() -> Result<(), String> {
             None => Ok(()),
             Some(chosen) => Err(format!("the cancelled panel answered {chosen:?}")),
         }
+    })
+}
+
+// The framework shows a panel in a step of the main thread and waits for its answer on the thread of the page call or the endpoint
+// request that asked for it, while the main thread runs the event loop of GPUI. The main thread cannot wait for an answer that
+// arrives only after it returned to that loop, so a panel that the main thread asks for is refused with an error.
+// contract: gpuikit.platform.linux-panel-keeps-the-event-loop-running
+pub fn a_panel_answers_the_thread_that_waits_and_refuses_the_main_thread() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::{PanelAnswer, linux};
+    use soksak_host_gpuikit::service;
+
+    let _watch =
+        end_after_limit("a_panel_answers_the_thread_that_waits_and_refuses_the_main_thread");
+    with_window_task(|parent, _| async move {
+        let shown = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let shown_on_main = std::sync::Arc::clone(&shown);
+        match service::answer_later("a panel", move |_: PanelAnswer| {
+            shown_on_main.store(true, std::sync::atomic::Ordering::SeqCst);
+        }) {
+            Err(error) if error.contains("the main thread cannot wait for it") => {}
+            other => {
+                return Err(format!(
+                    "a panel of the main thread answered {:?}, expected the refusal",
+                    other.map(|_| ())
+                ));
+            }
+        }
+        if shown.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err("the refused panel of the main thread showed".to_string());
+        }
+        let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
+        let folder = held
+            .path()
+            .canonicalize()
+            .map_err(|error| error.to_string())?;
+        native::panel_answer(&folder, true)?;
+        let (answer, answered) = futures::channel::oneshot::channel();
+        std::thread::spawn(move || {
+            let chosen = service::answer_later("a panel", move |give: PanelAnswer| {
+                linux::choose_folder(&parent, "Open Project", give);
+            });
+            // default: the task of the test awaits the answer until it ends.
+            let _ = answer.send(chosen);
+        });
+        // The thread receives the answer of the service, which holds the answer of the panel.
+        let chosen = answered
+            .await
+            .map_err(|_| "the waiting thread ended without an answer".to_string())???;
+        if chosen.as_deref() != Some(folder.as_path()) {
+            return Err(format!(
+                "the waiting thread received {chosen:?}, expected {folder:?}"
+            ));
+        }
+        Ok(())
     })
 }
 

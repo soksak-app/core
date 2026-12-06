@@ -28,6 +28,7 @@ fn main() {
         the_gpui_window_renders_with_the_declared_lavapipe_driver,
         a_step_of_the_main_thread_opens_a_window_at_once,
         a_task_of_gpui_runs_while_a_panel_shows,
+        a_panel_answers_the_thread_that_waits_and_refuses_the_main_thread,
         the_window_operations_act_on_the_gpui_window_through_the_native_library,
         each_change_of_the_gpui_window_is_an_event_of_the_frontend,
         a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_error,

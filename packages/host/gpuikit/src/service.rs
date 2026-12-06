@@ -4,7 +4,7 @@
 use futures::StreamExt;
 use futures::channel::mpsc;
 use gpui_kit as gpui;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::thread::ThreadId;
 
 use gpui::{App, AsyncApp};
@@ -18,24 +18,26 @@ enum Request {
     Step(Box<dyn FnOnce() + Send>),
 }
 
-static REQUESTS: OnceLock<mpsc::UnboundedSender<Request>> = OnceLock::new();
+/// The queue of the service of the running application, which `start` replaces for a later application of the process.
+static REQUESTS: Mutex<Option<mpsc::UnboundedSender<Request>>> = Mutex::new(None);
 
 /// The thread of the GPUI application, which runs its event loop.
 static MAIN_THREAD: OnceLock<ThreadId> = OnceLock::new();
 
 // The application context that `update` uses on the main thread, which `start` holds there.
 thread_local! {
-    static CONTEXT: std::cell::OnceCell<AsyncApp> = const { std::cell::OnceCell::new() };
+    static CONTEXT: std::cell::RefCell<Option<AsyncApp>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Starts the service of the application. The task that receives the requests runs until the application ends.
+/// Starts the service of the application. The task that receives the requests runs until the application ends. A later
+/// application of the process, as each test of a main-thread test target runs one, replaces the queue and the context of the
+/// earlier application, whose task ended with it, as a later start of the GLib main context replaces its ready call
+/// (`main_context.h` of the native library).
 pub fn start(cx: &mut App) {
     let (sender, mut receiver) = mpsc::unbounded::<Request>();
-    REQUESTS.get_or_init(|| sender);
+    *crate::frontend::locked(&REQUESTS, "service requests") = Some(sender);
     MAIN_THREAD.get_or_init(|| std::thread::current().id());
-    CONTEXT.with(|context| {
-        context.get_or_init(|| cx.to_async());
-    });
+    CONTEXT.with(|context| *context.borrow_mut() = Some(cx.to_async()));
     cx.spawn(async move |cx| {
         while let Some(request) = receiver.next().await {
             match request {
@@ -57,11 +59,15 @@ pub(crate) fn is_main_thread() -> bool {
 
 /// Runs task with the application context on the main thread and returns without waiting for it.
 pub(crate) fn post(task: Box<dyn FnOnce(&mut App) + Send>) -> Result<(), String> {
-    let requests = REQUESTS
-        .get()
-        .ok_or("the GPUI application is not running")?;
-    requests
-        .unbounded_send(Request::Task(task))
+    send(Request::Task(task))
+}
+
+/// Sends request to the queue of the service of the running application.
+fn send(request: Request) -> Result<(), String> {
+    crate::frontend::locked(&REQUESTS, "service requests")
+        .as_ref()
+        .ok_or("the GPUI application is not running")?
+        .unbounded_send(request)
         .map_err(|_| "the GPUI application is not running".to_string())
 }
 
@@ -72,7 +78,7 @@ pub(crate) fn post_here(task: Box<dyn FnOnce(&mut App)>) -> Result<(), String> {
         return Err("a task of the main thread was posted from another thread".to_string());
     }
     let cx = CONTEXT
-        .with(|context| context.get().cloned())
+        .with(|context| context.borrow().clone())
         .ok_or("the GPUI application is not running")?;
     cx.spawn(async move |cx| cx.update(task)).detach();
     Ok(())
@@ -80,12 +86,32 @@ pub(crate) fn post_here(task: Box<dyn FnOnce(&mut App)>) -> Result<(), String> {
 
 /// Runs step on the main thread outside an update of the application and returns without waiting for it.
 pub(crate) fn post_step(step: Box<dyn FnOnce() + Send>) -> Result<(), String> {
-    let requests = REQUESTS
-        .get()
-        .ok_or("the GPUI application is not running")?;
-    requests
-        .unbounded_send(Request::Step(step))
-        .map_err(|_| "the GPUI application is not running".to_string())
+    send(Request::Step(step))
+}
+
+/// Runs show on the main thread outside an update of the application and waits on the calling thread for the answer that show
+/// gives its receiver later, after the main thread returned to the event loop of GPUI, as a panel answers when the person closes
+/// it. The main thread runs that loop and cannot wait there for the answer, so a call on the main thread is refused with an error
+/// that names the work what.
+pub fn answer_later<T: Send + 'static>(
+    what: &str,
+    show: impl FnOnce(Box<dyn FnOnce(T)>) + Send + 'static,
+) -> Result<T, String> {
+    if is_main_thread() {
+        return Err(format!(
+            "{what} answers after the main thread returned to its event loop, so the main thread cannot wait for it"
+        ));
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    post_step(Box::new(move || {
+        show(Box::new(move |answer| {
+            // default: the calling thread waits for the answer, so its receiver ended only when that thread ended.
+            let _ = sender.send(answer);
+        }));
+    }))?;
+    receiver
+        .recv()
+        .map_err(|_| format!("{what} ended without an answer"))
 }
 
 /// Runs work on the main thread and returns its value. Work that the main thread itself starts runs there
@@ -119,7 +145,7 @@ pub fn update<T: Send + 'static>(
 ) -> Result<T, String> {
     if is_main_thread() {
         let cx = CONTEXT
-            .with(|context| context.get().cloned())
+            .with(|context| context.borrow().clone())
             .ok_or("the GPUI application is not running")?;
         return Ok(cx.update(work));
     }
