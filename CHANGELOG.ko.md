@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Windows Rust host: fatal exception filter가 standard error가 record를 거부하면 system의 debug output에 record를 써서, 거부된 쓰기를 더 이상 버리지 않는다(F1798-456).
 - 모은 작업: 병렬 작업의 unit이 merge branch에 있다. gpuikit의 notice center, view command, tab error, tab unload와 restore, plugin 변경 적용, view의 drop command, plugin 제거 확인, layout 요청의 shape, Go file mode, Linux stall count, host의 Windows 지원, adapter와 Windows와 Linux module의 test가 그것이다. merge branch에서 test가 돌지 않은 unit은 F1798-456에 나열된다(F1798-456).
 - gpuikit workbench: 창이 sidebar를 배치하고 그리며, tab에 저장된 overlay의 session이 재시작 뒤에도 남고, badge가 tip을 tooltip으로 보이며, 설정의 열기 확인이 set이나 plugin을 담는다(F1798-440, F1798-1-6, F1798-1-5).
 - Go host library: Linux test가 stall case `host.stall.recorded-without-a-check`와 `host.stall.waiting-run-loop-takes-no-heartbeat`를 돌린다(F1798-328-4-2).

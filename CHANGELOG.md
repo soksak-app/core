@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- Rust host on Windows: the fatal exception filter writes its record to the debug output of the system when the standard error refuses it, so a refused write is no longer dropped (F1798-456).
 - Collected work: the units of the parallel work are on the merge branch, among them the notice center, view commands, tab errors, tab unload and restore, the apply of a plugin change, the drop command of a view and the removal confirmation of a plugin in gpuikit, the shapes in the layout request, the Go file mode, the Linux stall counts, the Windows support of the hosts and the tests of the adapter, Windows and Linux modules; the units whose tests have not run on the merge branch are listed in F1798-456 (F1798-456).
 - gpuikit workbench: the window arranges and draws its sidebars, the sessions of the stored overlays of a tab survive a restart, a badge shows its tip as its tooltip, and the open confirmation of the settings holds a set or a plugin (F1798-440, F1798-1-6, F1798-1-5).
 - Go host library: the Linux tests run the stall cases `host.stall.recorded-without-a-check` and `host.stall.waiting-run-loop-takes-no-heartbeat` (F1798-328-4-2).
