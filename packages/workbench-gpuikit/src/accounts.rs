@@ -603,22 +603,26 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
     Ok(state)
 }
 
-/// is_instant returns whether value is an ISO 8601 text of an instant: a date, a time of minutes with optional seconds and a fraction,
-/// and `Z` or an offset, which names a time of the calendar. chrono reads RFC 3339, which requires the seconds, so a text without
-/// them is read with zero seconds.
+/// is_instant returns whether value is an ISO 8601 text of an instant: a date, a time of minutes with optional seconds and a fraction of
+/// any number of digits, and `Z` or an offset of less than 24 hours, which names a time of the calendar. jiff reads the date, the time
+/// and the offset as a timestamp and refuses a date or a time that the calendar does not hold; it reads at most nine digits of a
+/// fraction, which ISO 8601 and RFC 3339 do not bound, so the digits after the ninth, which name no nanosecond, are not given to it.
 fn is_instant(value: &Value) -> bool {
     let Some(text) = value.as_str() else {
         return false;
     };
-    let form =
-        regex::Regex::new(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$")
-            .unwrap_or_else(|error| panic!("the instant pattern: {error}"));
+    let form = regex::Regex::new(
+        r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$",
+    )
+    .unwrap_or_else(|error| panic!("the instant pattern: {error}"));
     let Some(found) = form.captures(text) else {
         return false;
     };
-    let whole = match found.get(1) {
-        Some(_) => text.to_string(),
-        None => format!("{}:00{}", &text[..16], &text[16..]),
+    let time = match found[1].split_once('.') {
+        Some((whole, fraction)) => format!("{whole}.{}", &fraction[..fraction.len().min(9)]),
+        None => found[1].to_string(),
     };
-    chrono::DateTime::parse_from_rfc3339(&whole).is_ok()
+    format!("{time}{}", &found[2])
+        .parse::<jiff::Timestamp>()
+        .is_ok()
 }

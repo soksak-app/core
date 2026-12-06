@@ -421,3 +421,36 @@ fn a_status_program_that_prints_another_form_is_the_error_of_its_row() {
         )
     );
 }
+
+#[test]
+fn an_until_is_an_instant_of_the_calendar_in_iso_8601() {
+    use soksak_workbench_gpuikit::accounts::read_status;
+    let until = |text: &str| {
+        let stdout = json!({"login": true, "source": null, "until": text, "usage": []}).to_string();
+        read_status(&json!({"code": 0, "stdout": stdout, "stderr": "", "truncated": {"stdout": false, "stderr": false}}))
+            .map(|state| state["until"].clone())
+    };
+    let refused = Err("printed an until that is not an ISO 8601 text or null".to_string());
+    for text in [
+        "2026-12-31T10:00Z",
+        "2026-12-31T10:00:30-05:30",
+        "2026-12-31T10:00:30.123456789123Z",
+        "2028-02-29T23:59Z",
+    ] {
+        assert_eq!(until(text), Ok(json!(text)), "{text} names an instant");
+    }
+    for text in [
+        "2026-02-29T10:00Z",
+        "2026-12-31T24:00Z",
+        "2026-12-31T10:60Z",
+        "2026-12-31T10:00+24:00",
+        "2026-12-31T10Z",
+        "2026-12-31T10:00123Z",
+        "2026-12-31T10:00.5Z",
+        "2026-12-31 10:00Z",
+        "2026-12-31T10:00",
+        "2026-12-31T10:00Z[Asia/Seoul]",
+    ] {
+        assert_eq!(until(text), refused, "{text} names no instant");
+    }
+}
