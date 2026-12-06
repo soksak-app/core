@@ -1676,3 +1676,7 @@ mod surface_test;
 #[cfg(test)]
 #[path = "bindings_secret_test.rs"]
 mod secret_test;
+
+#[cfg(test)]
+#[path = "bindings_test.rs"]
+mod bindings_test;

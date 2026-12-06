@@ -197,3 +197,7 @@ fn watch_process_failures(
             .add_ProcessFailed(&handler, &mut token)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/windows/windows_test.rs"]
+mod tests;

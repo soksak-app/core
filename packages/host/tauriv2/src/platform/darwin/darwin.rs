@@ -115,3 +115,7 @@ impl Platform for Darwin {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/darwin/darwin_test.rs"]
+mod tests;

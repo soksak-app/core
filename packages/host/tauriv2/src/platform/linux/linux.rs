@@ -170,3 +170,7 @@ fn page_process_plugin(ended: PageProcessEnd) -> tauri::plugin::TauriPlugin<taur
         })
         .build()
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/linux/linux_test.rs"]
+mod tests;
