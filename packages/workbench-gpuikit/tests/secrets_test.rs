@@ -10,16 +10,16 @@ use std::{
 };
 
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
     host_calls::Calls,
     registry::{self, Changed},
-    shell::{Model, Shell},
+    shell::{Model, Project, Shell},
 };
 
 /// Host is the keychain of the host of a test by `<plugin>/<key>`, the calls of the window to it in order, whether the platform of
-/// the host has no keychain, and the replies of the window to view calls.
+/// the host has no keychain, and the replies of the window to view calls and to exposure requests.
 #[derive(Default)]
 struct Host {
     keychain: BTreeMap<String, String>,
@@ -56,13 +56,31 @@ fn manifest() -> Value {
     })
 }
 
-/// answer answers the call name of the window from host: the keychain calls read, write and remove its items, fail with `locked`
-/// for the key broken, and fail with `not implemented on windows` on a host without a keychain.
+/// answer answers the call name of the window from host: it records the replies of the window to view calls and to exposure
+/// requests, opens a project in this window from a readable folder and answers a preparation of the views with no placement; the
+/// keychain calls read, write and remove its items, fail with `locked` for the key broken, and fail with `not implemented on
+/// windows` on a host without a keychain.
 fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     let mut host = host.lock().map_err(|error| error.to_string())?;
-    if name == "viewReply" {
-        host.replies.push(argument);
-        return Ok(Value::Null);
+    match name {
+        "viewReply" => {
+            host.replies.push(argument);
+            return Ok(Value::Null);
+        }
+        "exposureReply" => {
+            let text = argument.as_str().ok_or("the reply is no text")?;
+            host.replies
+                .push(serde_json::from_str(text).map_err(|error| error.to_string())?);
+            return Ok(Value::Null);
+        }
+        "projectOpen" => return Ok(json!({"local": true, "staged": true})),
+        "projectFolder" => return Ok(json!({"root": argument, "identity": "1:1"})),
+        "syncSurfaces" => {
+            return Ok(
+                json!({"ticket": 4, "placements": [], "chrome": {"controls": null, "row": 38}}),
+            );
+        }
+        _ => {}
     }
     if !name.starts_with("secret") {
         return Ok(Value::Null);
@@ -103,10 +121,19 @@ fn open(
     app: &mut TestAppContext,
     host: Shared,
 ) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
-    app.update(gpui_kit::init);
     let environment =
         json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
     let model = Model::declared("main", &environment, &[manifest()]).expect("the declared model");
+    open_model(app, host, model)
+}
+
+/// open_model opens the window of open whose shell shows model.
+fn open_model(
+    app: &mut TestAppContext,
+    host: Shared,
+    model: Model,
+) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let calls: Calls = Arc::new(move |name, argument| answer(&host, name, argument));
     let (shell, cx) = app.add_window_view({
@@ -456,5 +483,122 @@ fn only_the_consumer_reads_a_secret() {
     assert_eq!(
         status(&shell, cx),
         json!({"notes.token": "set", "notes.spare": "unset"})
+    );
+}
+
+/// views opens a window whose shown project holds the card a with the view a1 of notes and the card b with the view b1 of other,
+/// and returns its shell once the window placed both views.
+fn views(app: &mut TestAppContext, host: Shared) -> (Entity<Shell>, &mut VisualTestContext) {
+    let view = json!({"composition": {"kind": "view", "page": "index.html"}});
+    let mut notes = manifest();
+    notes["mark"] = json!("N");
+    notes["icon"] = json!("<path d=\"M0 0h16v16H0z\"/>");
+    notes["surface"] = view.clone();
+    let other = json!({"id": "other", "name": "Other", "mark": "O", "icon": "<path d=\"M0 0h16v16H0z\"/>", "surface": view});
+    let card = |card: &str, tab: &str, plugin: &str| {
+        json!({"share": 0.5, "node": {"card": card, "data": {"activeId": tab, "tabs": [
+            {"id": tab, "plugin": plugin, "title": tab, "role": null, "origin": {"directory": null}}
+        ]}}})
+    };
+    let state =
+        json!({"root": {"cut": "x", "kids": [card("a", "a1", "notes"), card("b", "b1", "other")]}});
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model =
+        Model::declared("main", &environment, &[notes, other]).expect("the declared model");
+    model.projects = vec![Project {
+        id: "p".to_string(),
+        title: "project p".to_string(),
+        root: "/projects/p".to_string(),
+        pinned: true,
+        settings: Map::new(),
+        record: json!({"activeSpaceId": "s1", "spaces": [
+            {"id": "s1", "title": "space 1", "layout": {"state": state, "leader": "a", "lastCard": 1}}
+        ]}),
+    }];
+    let (shell, binder, cx) = open_model(app, host, model);
+    act(&binder, cx, "core.home.open", 0, json!({"action": "click"}));
+    redraw(cx);
+    (shell, cx)
+}
+
+/// request sends the exposure request command.run of command with params from the process of the view surface, runs the window
+/// until it rests and returns the result or the error message of the reply of the request id.
+fn request(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    host: &Shared,
+    (surface, id): (&str, u64),
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let request = json!({"id": id, "method": "command.run", "params": {
+        "name": command, "params": params, "caller": {"kind": "surface", "surface": surface}
+    }});
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    redraw(cx);
+    redraw(cx);
+    let reply = host
+        .lock()
+        .expect("the host")
+        .replies
+        .iter()
+        .find(|reply| reply["id"] == json!(id))
+        .cloned()
+        .unwrap_or_else(|| panic!("no reply to the request {id} {command}"));
+    match reply.get("error") {
+        Some(error) => Err(error["message"].as_str().expect("a message").to_string()),
+        None => Ok(reply["result"].clone()),
+    }
+}
+
+/// A forwarded command.run names the view surface of its process as its caller, and the plugin of that surface is the caller of
+/// core.settings.secret.read: the process of the view of notes reads the value of token, and the process of the view of other and a
+/// surface that the window did not place are refused.
+#[test]
+fn a_forwarded_read_answers_the_consumer_of_its_surface_only() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock()
+        .expect("the host")
+        .keychain
+        .insert("notes/token".to_string(), "s3cret".to_string());
+    let (shell, cx) = views(&mut app, host.clone());
+    let read = json!({"plugin": "notes", "key": "token"});
+    let refused = Err("secret notes.token is read by notes only".to_string());
+    assert_eq!(
+        request(
+            &shell,
+            cx,
+            &host,
+            ("a1", 1),
+            "core.settings.secret.read",
+            read.clone()
+        ),
+        Ok(json!("s3cret"))
+    );
+    assert_eq!(
+        request(
+            &shell,
+            cx,
+            &host,
+            ("b1", 2),
+            "core.settings.secret.read",
+            read.clone()
+        ),
+        refused
+    );
+    assert_eq!(
+        request(
+            &shell,
+            cx,
+            &host,
+            ("z9", 3),
+            "core.settings.secret.read",
+            read
+        ),
+        refused
     );
 }
