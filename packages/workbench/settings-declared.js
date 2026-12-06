@@ -21,7 +21,7 @@ import { declaredOrderRows, workspaceSideSection } from "./settings-sides.js";
 import { SIDE_NAMES } from "./window-sidebars.js";
 import { pluginUnits } from "./environment.js";
 import { registry } from "./exposure.js";
-import { secretStateOf, shownValue, writeScope } from "./settings-state.js";
+import { secretRefusal, secretStateOf, shownValue, writeScope } from "./settings-state.js";
 
 /** The options of a choice item, [value, label] in the declared order. */
 const optionsOf = (item) => item.values.map(({ value, label }) => [value, label]);
@@ -359,7 +359,10 @@ function itemParts(item) {
   const stored = item.key !== undefined;
   // default: an item without dependsOn has no parent, and the declaration omits the member, so it reads as null.
   const depends = item.dependsOn ?? null;
-  const disabled = (stored && !editable(item.key)) || (depends !== null && shownValue(depends) === false);
+  // On a platform without a keychain a secret row is disabled and its description line shows the refusal of the keychain call in place of
+  // the declared description (docs/spec/settings.md#secret-settings).
+  const refusal = item.component === "Text" && item.kind === "secret" ? secretRefusal() : null;
+  const disabled = (stored && !editable(item.key)) || (depends !== null && shownValue(depends) === false) || refusal !== null;
   // default: a component without marks of its own adds none to the scope marks of its row.
   const drawn = draw(item, disabled);
   if (drawn.rows !== undefined) {
@@ -374,7 +377,7 @@ function itemParts(item) {
   // default: an item without a key keeps no key on its row and has no scope marks; a component may name the row key of its item.
   const key = drawn.rowKey ?? (stored ? item.key : null);
   const el = row({
-    label: item.label, description: item.description, control, key, wide, indent: depends !== null,
+    label: item.label, description: refusal ?? item.description, control, key, wide, indent: depends !== null,
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit) : []), ...marks],
   });
   el.dataset.component = item.component;

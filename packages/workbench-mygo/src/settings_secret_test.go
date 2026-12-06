@@ -2,6 +2,8 @@ package workbench
 
 import (
 	"encoding/json"
+	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,6 +14,12 @@ import (
 // the shell answer from keychain, a map of the items of the keychain by plugin and key, as the secret host calls of the host do; the
 // surface sur-db belongs to plugin db and the surface sur-tty to plugin tty.
 func secretShell(t *testing.T, keychain map[string]string) *Shell {
+	t.Helper()
+	return secretShellCalling(t, keychainCall(keychain))
+}
+
+// secretShellCalling returns the shell of secretShell whose secret host calls run call.
+func secretShellCalling(t *testing.T, call secretCall) *Shell {
 	t.Helper()
 	store, err := NewSettingsStore(nil, nil)
 	if err != nil {
@@ -32,7 +40,13 @@ func secretShell(t *testing.T, keychain map[string]string) *Shell {
 		"sur-db":  {tab: layout.Tab{Plugin: "db"}},
 		"sur-tty": {tab: layout.Tab{Plugin: "tty"}},
 	}
-	s.registerSecretCommands(func(name string, argument any, answer func(value any, err error)) {
+	s.registerSecretCommands(call)
+	return s
+}
+
+// keychainCall answers the secret host calls from keychain, a map of the items of the keychain by plugin and key.
+func keychainCall(keychain map[string]string) secretCall {
+	return func(name string, argument any, answer func(value any, err error)) {
 		raw, err := json.Marshal(argument)
 		if err != nil {
 			answer(nil, err)
@@ -61,8 +75,7 @@ func secretShell(t *testing.T, keychain map[string]string) *Shell {
 		default:
 			answer(nil, nil)
 		}
-	})
-	return s
+	}
 }
 
 // runSecret runs the command name on surface, and returns its value or its error.
@@ -181,5 +194,43 @@ func TestOpeningTheSettingsReadsTheStoredStateOfEachSecretKey(t *testing.T) {
 	s.loadSecretStates()
 	if got := statusOf(t, s, "tty.token"); got != "set" {
 		t.Fatalf("status of an untouched key with a stored value is %q; want set", got)
+	}
+}
+
+// A platform without a keychain answers each keychain call with the refusal `not implemented on <os>`. Once a call answered it, every
+// secret row draws its field and both buttons disabled, and its description line shows the refusal in place of the declared description
+// (docs/spec/settings.md#secret-settings).
+func TestASecretRowIsDisabledWithTheRefusalOfAPlatformWithoutAKeychain(t *testing.T) {
+	refused := false
+	keychain := keychainCall(map[string]string{})
+	s := secretShellCalling(t, func(name string, argument any, answer func(value any, err error)) {
+		if refused {
+			answer(nil, errors.New("not implemented on linux"))
+			return
+		}
+		keychain(name, argument, answer)
+	})
+	item := DeclaredItem{Component: "Text", Key: "token", Kind: "secret", Label: "토큰", Description: "API 토큰."}
+	row := func() settingsRow {
+		b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
+		return s.secretRow(b, item, "tty")
+	}
+	disabled := func(row settingsRow) []bool {
+		var states []bool
+		for _, control := range row.controls {
+			states = append(states, control.Disabled)
+		}
+		return states
+	}
+	if shown := row(); shown.disabled || shown.description != "API 토큰." || slices.Contains(disabled(shown), true) {
+		t.Fatalf("the row before a refusal is disabled %v with the description %q and the disabled controls %v", shown.disabled, shown.description, disabled(shown))
+	}
+	refused = true
+	if _, err := runSecret(t, s, "core.settings.secret.set", "", `{"plugin":"tty","key":"token","value":"x"}`); err == nil || err.Error() != "secret tty.token: not implemented on linux" {
+		t.Fatalf("the set on a platform without a keychain returned %v", err)
+	}
+	shown := row()
+	if !shown.disabled || shown.description != "not implemented on linux" || !slices.Equal(disabled(shown), []bool{true, true, true}) {
+		t.Fatalf("the row after the refusal is disabled %v with the description %q and the disabled controls %v", shown.disabled, shown.description, disabled(shown))
 	}
 }

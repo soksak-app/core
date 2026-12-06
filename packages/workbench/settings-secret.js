@@ -1,6 +1,7 @@
 // The core commands of secret settings and the state that the status core.settings.secret reports (docs/spec/settings.md#secret-settings).
 // The keychain holds each value and the page never reads it for display. The status holds "set" or "unset" for each key that a command of
-// the workbench set, cleared or read; a key that no command touched has no state.
+// the workbench set, cleared or read; a key that no command touched has no state. A platform without a keychain answers each keychain call
+// with the refusal `not implemented on <os>`, which the settings keep for the secret rows once a call answered it.
 
 /**
  * Creates the secret commands over the host calls secretSet, secretDelete and secretGet. definitions() returns the declared settings by
@@ -8,6 +9,8 @@
  */
 export function createSecretSettings({ call, definitions, surfacePlugin, changed }) {
   const states = new Map();
+  // The refusal `not implemented on <os>` of a platform without a keychain, once a keychain call answered it; null before.
+  let refusal = null;
 
   // A key is refused before the keychain is called unless the settings declare it as a secret setting.
   function declared(plugin, key) {
@@ -16,11 +19,16 @@ export function createSecretSettings({ call, definitions, surfacePlugin, changed
     return definition;
   }
 
-  // A host call that fails names its setting, and the error reaches the caller unchanged except for that name.
+  // A host call that fails names its setting, and the error reaches the caller unchanged except for that name. The refusal of a platform
+  // without a keychain is kept, and its first answer announces a change, so the page redraws the secret rows disabled.
   async function host(plugin, key, name, argument) {
     try {
       return await call(name, argument);
     } catch (error) {
+      if (error.message.startsWith("not implemented on ") && refusal !== error.message) {
+        refusal = error.message;
+        changed();
+      }
       throw new Error(`secret ${plugin}.${key}: ${error.message}`);
     }
   }
@@ -71,6 +79,10 @@ export function createSecretSettings({ call, definitions, surfacePlugin, changed
     },
     status() {
       return Object.fromEntries(states);
+    },
+    /** The refusal `not implemented on <os>` that a keychain call answered, or null while no call answered it. */
+    unsupported() {
+      return refusal;
     },
   };
 }

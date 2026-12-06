@@ -577,7 +577,10 @@ type Shell struct {
 	secretStates map[string]string
 	// secretHostCall runs the secret host calls of the registered commands (settings_secret.go).
 	secretHostCall secretCall
-	options        ShellOptions
+	// secretRefusal is the refusal `not implemented on <os>` of a platform without a keychain once a secret host call answered it, and
+	// empty before; it disables every secret row (settings_secret.go).
+	secretRefusal string
+	options       ShellOptions
 	// drawn tells that a frame of this start of the workbench drew the shell.
 	drawn    bool
 	metrics  metrics

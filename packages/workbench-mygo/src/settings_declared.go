@@ -463,7 +463,9 @@ func (s *Shell) orderRows(b *settingsBuilder, key string) ([]settingsRow, error)
 // of a removable chip, which runs the item command with the value of the chip (docs/spec/settings.md#controls). A Chip with source takes
 // its values from the status of its source, and draws no chip while the source has no value (docs/spec/settings.md#declarations).
 // secretRow draws a Text item of kind secret: the masked field, the stored state of its key when a read or a command has reached it, and the
-// buttons Set and Clear (docs/spec/settings.md#secret-settings). Enter in the field and Set run the set command with the typed text.
+// buttons Set and Clear (docs/spec/settings.md#secret-settings). Enter in the field and Set run the set command with the typed text. On a
+// platform without a keychain, once a keychain call answered its refusal, the field and both buttons are disabled and the description
+// line shows the refusal in place of the declared description.
 func (s *Shell) secretRow(b *settingsBuilder, item DeclaredItem, plugin string) settingsRow {
 	key := plugin + "." + item.Key
 	params := map[string]any{"plugin": plugin, "key": item.Key}
@@ -478,7 +480,14 @@ func (s *Shell) secretRow(b *settingsBuilder, item DeclaredItem, plugin string) 
 	controls = append(controls,
 		b.add(SettingsControl{Name: "core.settings-tab.secret-set", Key: text(key), Label: "설정", kind: controlButton, Primary: true, small: true, draftValue: true, Command: settingCommand("core.settings.secret.set", params)}),
 		b.add(SettingsControl{Name: "core.settings-tab.secret-clear", Key: text(key), Label: "지우기", kind: controlButton, small: true, Command: settingCommand("core.settings.secret.clear", params)}))
-	return settingsRow{name: item.Label, description: item.Description, key: key, controls: controls}
+	row := settingsRow{name: item.Label, description: item.Description, key: key, controls: controls}
+	if s.secretRefusal != "" {
+		row.description, row.disabled = s.secretRefusal, true
+		for _, control := range controls {
+			control.Disabled = true
+		}
+	}
+	return row
 }
 
 func (s *Shell) chipRow(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {

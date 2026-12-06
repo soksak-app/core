@@ -12,7 +12,7 @@ import { registry, connectExposure, revisitRegistrations, whenRepliesSent } from
 import { tabDescription } from "./card-data.js";
 import { log, reloadView, report, requestPageReload, secretCall } from "./host.js";
 import { createSecretSettings } from "./settings-secret.js";
-import { setSecretStates } from "./settings-state.js";
+import { setSecretRefusal, setSecretStates } from "./settings-state.js";
 import { createPluginApply } from "./plugin-apply.js";
 import { trace } from "./performance.js";
 import { focusName, focusState } from "./focus-state.js";
@@ -907,7 +907,12 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   const secretListeners = new Set();
   const secrets = createSecretSettings({
     call: secretCall, definitions: settingDefinitions, surfacePlugin,
-    changed: () => { setSecretStates(secrets.status()); for (const fn of secretListeners) fn(secrets.status()); coreChanged(); },
+    changed: () => {
+      setSecretStates(secrets.status());
+      setSecretRefusal(secrets.unsupported());
+      for (const fn of secretListeners) fn(secrets.status());
+      coreChanged();
+    },
   });
   registry.command("core.settings.secret.set", async (params) => { await secrets.set(params); });
   registry.command("core.settings.secret.clear", async (params) => { await secrets.clear(params); });

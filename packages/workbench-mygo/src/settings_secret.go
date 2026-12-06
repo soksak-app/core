@@ -38,8 +38,18 @@ type secretValue struct {
 // secretCall runs the host call name with argument and answers it in a later step of the main thread.
 type secretCall func(name string, argument any, answer func(value any, err error))
 
-func (s *Shell) registerSecretCommands(call secretCall) {
+func (s *Shell) registerSecretCommands(hostCall secretCall) {
 	s.secretStates = map[string]string{}
+	// A platform without a keychain answers each keychain call with the refusal `not implemented on <os>`, which the shell keeps for the
+	// secret rows (docs/spec/settings.md#secret-settings).
+	call := func(name string, argument any, answer func(value any, err error)) {
+		hostCall(name, argument, func(value any, err error) {
+			if err != nil && strings.HasPrefix(err.Error(), "not implemented on ") {
+				s.secretRefusal = err.Error()
+			}
+			answer(value, err)
+		})
+	}
 	s.secretHostCall = call
 	s.registry.CommandLater("core.settings.secret.set", func(raw json.RawMessage, answer func(any, error)) {
 		p, err := params[secretParam](raw)

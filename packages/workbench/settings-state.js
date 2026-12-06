@@ -54,6 +54,11 @@ export const shownValue = (key) => scopedValue(key, state.scope);
 let secretStates = {};
 export function setSecretStates(states) { secretStates = states; }
 export function secretStateOf(key) { return Object.hasOwn(secretStates, key) ? secretStates[key] : null; }
+// The refusal `not implemented on <os>` of a platform without a keychain, once a keychain call answered it, which disables every secret
+// row and replaces its description; null while no call answered it.
+let secretRefusalText = null;
+export function setSecretRefusal(text) { secretRefusalText = text; }
+export const secretRefusal = () => secretRefusalText;
 
 /** Whether the current scope shows a project override of key: the project scope, or the common scope of a project with an override. */
 export const isOverridden = (key) => projectSelected() && overridden(key);
