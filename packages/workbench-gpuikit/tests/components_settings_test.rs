@@ -444,6 +444,17 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
         })
         .collect();
     assert_eq!(items.len(), 3);
+    assert_eq!(
+        items
+            .iter()
+            .map(|item| (item.facts.text.as_deref(), item.facts.disabled))
+            .collect::<Vec<_>>(),
+        [
+            (Some("모양"), Some(false)),
+            (Some("설치됨"), Some(false)),
+            (Some("프로브"), Some(false))
+        ]
+    );
     let search = bounds(&tree, "search");
     assert_eq!(
         (search.origin.x, search.origin.y),
@@ -524,6 +535,18 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         element(&tree, "core.settings-tab.back").role,
         Some("button")
     );
+    let facts = &element(&tree, "core.settings-tab.back").facts;
+    assert_eq!(
+        (facts.text.as_deref(), facts.disabled),
+        (Some("목록"), Some(false))
+    );
+    assert_eq!(
+        element(&tree, "core.settings-tab.folder")
+            .facts
+            .text
+            .as_deref(),
+        Some("~/project")
+    );
     assert_eq!(
         (back.origin.x, back.origin.y),
         (px(metric("set-pad-x")), px(metric("space-4")))
@@ -535,6 +558,13 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         .filter(|element| element.name == "core.settings-tab.plugins.about")
         .collect();
     assert_eq!(about.len(), 2);
+    assert_eq!(
+        about
+            .iter()
+            .map(|line| line.facts.text.as_deref())
+            .collect::<Vec<_>>(),
+        [Some("첫 줄"), Some("둘째 줄")]
+    );
     let first = about[0].bounds.expect("a line in the layout");
     assert_eq!(
         first.origin.y,
@@ -1331,6 +1361,13 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
     assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("space-2")));
     let error = element(&tree, "core.settings-tab.text-error");
     assert_eq!(error.role, Some("alert"));
+    assert!(
+        error
+            .facts
+            .text
+            .as_deref()
+            .is_some_and(|text| !text.is_empty())
+    );
     assert_eq!(
         error.bounds.expect("the error in the layout").origin.y,
         field.origin.y + field.size.height + px(metric("space-1"))
@@ -1699,6 +1736,19 @@ fn the_browse_head_places_its_lines_and_runs_its_controls() {
     assert_eq!(chips.len(), 4);
     assert!(chips.iter().all(|chip| chip.role == Some("radio")));
     assert!(chips[2].press.is_none());
+    assert_eq!(
+        chips
+            .iter()
+            .map(|chip| chip.facts.disabled)
+            .collect::<Vec<_>>(),
+        [Some(false), Some(false), Some(true), Some(false)]
+    );
+    assert!(chips.iter().all(|chip| {
+        chip.facts
+            .text
+            .as_deref()
+            .is_some_and(|text| !text.is_empty())
+    }));
     let (first, second) = (
         chips[0].bounds.expect("a chip in the layout"),
         chips[1].bounds.expect("a chip in the layout"),
@@ -2551,6 +2601,17 @@ fn the_theme_swatches_fill_as_many_columns_as_their_width_holds() {
             .filter(|element| element.name == "core.settings-tab.theme")
             .collect();
         assert_eq!(shown.len(), themes.len(), "a swatch for each theme");
+        assert_eq!(
+            shown
+                .iter()
+                .map(|element| (element.facts.text.clone(), element.facts.disabled))
+                .collect::<Vec<_>>(),
+            themes
+                .iter()
+                .map(|theme| (Some(theme.to_string()), Some(false)))
+                .collect::<Vec<_>>(),
+            "each swatch states the name of its theme"
+        );
         assert!(
             shown.iter().all(|element| element.role == Some("radio")
                 && element.command.as_deref() == Some("core.settings.theme")),

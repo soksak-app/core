@@ -645,6 +645,8 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         });
     Bound::new(binder.clone(), item.name, button)
         .role("menuitem")
+        .text(item.label)
+        .disabled(false)
         .on_press(item.press)
 }
 
@@ -792,11 +794,13 @@ fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl I
                 .whitespace_nowrap()
                 .group_hover("core.settings-tab.back", |style| style.underline())
                 .child(back.label.clone())
-                .test_text(back.label),
+                .test_text(back.label.clone()),
         );
     div().flex().flex_row().child(
         Bound::new(binder.clone(), "core.settings-tab.back", button)
             .role("button")
+            .text(back.label)
+            .disabled(false)
             .on_press(back.press),
     )
 }
@@ -819,9 +823,10 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 .text_size(pane.text_sm)
                 .text_color(pane.fg2)
                 .child(line.clone())
-                .test_text(line);
+                .test_text(line.clone());
             if plugin {
                 Bound::new(binder.clone(), "core.settings-tab.plugins.about", text)
+                    .text(line)
                     .into_any_element()
             } else {
                 text.into_any_element()
@@ -865,8 +870,9 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                     .text_size(pane.text_xs)
                     .text_color(pane.muted)
                     .child(folder.clone())
-                    .test_text(folder),
+                    .test_text(folder.clone()),
             )
+            .text(folder)
         }));
     div()
         .flex()
@@ -1883,8 +1889,10 @@ pub fn field_error(
         .line_height(relative(d.number("set-help-line")))
         .text_color(p.no)
         .child(Icon::new("badge-warn", d.length("set-menu-icon"), p.no))
-        .child(div().child(message.clone()).test_text(message));
-    Bound::new(binder.clone(), "core.settings-tab.text-error", line).role("alert")
+        .child(div().child(message.clone()).test_text(message.clone()));
+    Bound::new(binder.clone(), "core.settings-tab.text-error", line)
+        .role("alert")
+        .text(message)
 }
 
 /// SetCard is the row of one sidebar set in SetList: its id, its name, the label of its layout, the list of what uses it, its section
@@ -2720,6 +2728,7 @@ fn plugin_row_lines(
         .role("button")
         .on_press(press)
         .text(name.clone())
+        .disabled(false)
         .test_text(name.clone())
         .into_any_element(),
         None => special_text(
@@ -3125,7 +3134,11 @@ fn browse_category(
             chip.cursor_pointer()
                 .hover(move |style| style.text_color(p.fg))
         })
-        .child(div().child(category.text.clone()).test_text(category.text))
+        .child(
+            div()
+                .child(category.text.clone())
+                .test_text(category.text.clone()),
+        )
         .child(
             div()
                 .stack_font(&mono_font())
@@ -3136,8 +3149,10 @@ fn browse_category(
         .when_some(press.clone(), |chip, press| {
             chip.on_change(move |_, _, window, cx| press(window, cx))
         });
-        let chip =
-            Bound::new(binder.clone(), "core.settings-tab.browse-category", chip).role("radio");
+        let chip = Bound::new(binder.clone(), "core.settings-tab.browse-category", chip)
+            .role("radio")
+            .text(category.text)
+            .disabled(press.is_none());
         group = group.child(match press {
             Some(press) => chip.on_press(press),
             None => chip,
@@ -3738,11 +3753,13 @@ fn theme_swatch(
             .text_color(if swatch.on { p.fg } else { p.fg2 })
             .when(swatch.on, |name| name.font_weight(FontWeight::SEMIBOLD))
             .child(swatch.name.clone())
-            .test_text(swatch.name),
+            .test_text(swatch.name.clone()),
     )
     .on_change(move |_, _, window, cx| press(window, cx));
     Bound::new(binder.clone(), "core.settings-tab.theme", radio)
         .role("radio")
+        .text(swatch.name)
+        .disabled(false)
         .command("core.settings.theme")
         .on_press(swatch.press)
 }
