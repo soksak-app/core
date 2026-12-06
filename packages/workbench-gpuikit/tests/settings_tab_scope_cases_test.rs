@@ -38,10 +38,16 @@ fn main() {
     let trials = match load(
         path,
         &lists,
-        &["project", "common", "overrides", "segments"],
+        &["project", "common", "overrides", "segments", "refusal"],
     ) {
         Ok(file) => {
             let file = Arc::new(file);
+            let refusal = {
+                let file = file.clone();
+                Trial::test(format!("{path}: refusal"), move || {
+                    refused(&file).map_err(Failed::from)
+                })
+            };
             (0..file.cases.len())
                 .map(|index| {
                     let file = file.clone();
@@ -53,6 +59,7 @@ fn main() {
                         in_its_scope(&file, &file.cases[index]).map_err(Failed::from)
                     })
                 })
+                .chain([refusal])
                 .collect()
         }
         Err(error) => vec![Trial::test(path.to_string(), move || {
@@ -230,6 +237,38 @@ fn project(file: &CaseFile) -> Result<Project, String> {
             .cloned()
             .ok_or("the overrides of the file are no object")?,
     })
+}
+
+/// refused runs `core.settings-tab.scope` with the params of the refusal of file in a model that shows the project home, where no
+/// project is selected, and compares its error with the error of the refusal and the scope that the tab shows after it with the
+/// common scope. A command of the gpuikit shell fails with its text and carries no code, so the code of the refusal is not compared.
+// contract: settings.scope.project-needs-a-selected-project
+fn refused(file: &CaseFile) -> Result<(), String> {
+    let refusal = &file.shared["refusal"];
+    let mut model = Model::declared(
+        "main",
+        &json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}}),
+        &[],
+    )?;
+    model.common = file.shared["common"]
+        .as_object()
+        .cloned()
+        .ok_or("the common settings of the file are no object")?;
+    let error = refusal["error"]
+        .as_str()
+        .ok_or("the error of the refusal is no text")?;
+    match model.run("core.settings-tab.scope", &refusal["params"]) {
+        Err(text) if text == error => {}
+        other => {
+            return Err(format!(
+                "the project scope without a project answers {other:?}, not the error {error}"
+            ));
+        }
+    }
+    match model.settings_scope() {
+        "common" => Ok(()),
+        scope => Err(format!("the tab shows the scope {scope} after the refusal")),
+    }
 }
 
 /// in_its_scope opens the settings tab of a window that shows the project of file, presses the segment of the scope of case and

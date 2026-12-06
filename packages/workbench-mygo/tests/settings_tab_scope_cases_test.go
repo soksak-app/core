@@ -8,6 +8,7 @@ package workbench_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,6 +16,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // scopeControl is a control of core.settings-tab with its command and whether it takes a press.
@@ -67,7 +70,12 @@ func TestEachSharedScopeCaseShowsAndWritesTheShownScope(t *testing.T) {
 		Common    map[string]any `json:"common"`
 		Overrides map[string]any `json:"overrides"`
 		Segments  []string       `json:"segments"`
-		Cases     []struct {
+		Refusal   struct {
+			Params map[string]any `json:"params"`
+			Code   int            `json:"code"`
+			Error  string         `json:"error"`
+		} `json:"refusal"`
+		Cases []struct {
 			Name     string         `json:"name"`
 			Scope    string         `json:"scope"`
 			Folder   *string        `json:"folder"`
@@ -198,4 +206,37 @@ func deref(text *string) string {
 		return ""
 	}
 	return *text
+}
+
+// contract: settings.scope.project-needs-a-selected-project
+func TestTheSharedScopeRefusalRefusesTheProjectScopeWithoutAProject(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "settings-tab-scope.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Refusal struct {
+			Params map[string]any `json:"params"`
+			Code   int            `json:"code"`
+			Error  string         `json:"error"`
+		} `json:"refusal"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatalf("settings-tab-scope.json: %v", err)
+	}
+	f := newShell(t, &storedHost{})
+	f.run("core.settings.open", nil)
+	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
+	params, err := json.Marshal(file.Refusal.Params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = f.shell.Registry().Run("core.settings-tab.scope", params)
+	var refusal *workbench.Refusal
+	if !errors.As(err, &refusal) || refusal.Code != file.Refusal.Code || refusal.Message != file.Refusal.Error {
+		t.Fatalf("the project scope without a project is refused with %v, want %d %q", err, file.Refusal.Code, file.Refusal.Error)
+	}
+	if scope := f.modal().Scope; scope != "common" {
+		t.Fatalf("the tab shows the scope %q after the refusal", scope)
+	}
 }

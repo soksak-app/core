@@ -184,10 +184,6 @@ func TestTheProjectScopeExistsOnlyWhileAProjectIsSelected(t *testing.T) {
 	if got := f.modal().keys("core.settings-tab.scope"); len(got) != 0 {
 		t.Fatalf("the project home shows scopes %q", got)
 	}
-	_, err := f.shell.Registry().Run("core.settings-tab.scope", json.RawMessage(`{"scope":"project"}`))
-	if err == nil || err.Error() != "scope project is not available" {
-		t.Fatalf("project without a project: %v", err)
-	}
 }
 
 func TestASwitchAndASwatchRunTheirCommandAndTheChangeIsWritten(t *testing.T) {

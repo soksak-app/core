@@ -1213,14 +1213,14 @@ impl Model {
                 }
                 self.settings.page = page;
             }
-            // The project scope exists only while a project is selected, as the page refuses it
+            // The project scope exists only while a project is selected; every workbench refuses it with one text
             // ([page head](../../../docs/spec/settings.md#page-head)).
             "core.settings-tab.scope" => {
                 let scope = text("scope")?;
                 match scope.as_str() {
                     "common" => {}
                     "project" if self.settings_project().is_some() => {}
-                    "project" => return Err(format!("{command}: no project is selected")),
+                    "project" => return Err("no project is selected".to_string()),
                     _ => {
                         return Err(format!(
                             "{command}: the scope {scope} is not common or project"

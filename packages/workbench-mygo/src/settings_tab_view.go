@@ -1965,8 +1965,13 @@ func (s *Shell) registerSettingsTab() {
 		return nil
 	})
 	windowAct(s, "core.settings-tab.scope", func(value windowParam) error {
-		if value.Scope != "common" && !(value.Scope == "project" && s.settings.Project() != "") {
-			return fmt.Errorf("scope %s is not available", value.Scope)
+		// The project scope exists only while a project is selected; every workbench refuses it with one text
+		// (docs/spec/settings.md#page-head).
+		switch {
+		case value.Scope == "project" && s.settings.Project() == "":
+			return Refuse(InvalidParams, "no project is selected")
+		case value.Scope != "common" && value.Scope != "project":
+			return Refuse(InvalidParams, "scope must be one of common, project")
 		}
 		w.scope = value.Scope
 		return nil

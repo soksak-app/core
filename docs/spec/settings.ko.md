@@ -58,14 +58,14 @@
 
 페이지 머리는 제목, 한 줄 설명, 범위 컨트롤을 보여 준다.
 
-- 범위 컨트롤은 접근 라벨 `설정 범위`를 가진 Segmented([컨트롤](#컨트롤)) `전역 | <project name> · <n>`이다. 그 상자는 항목 `scope`의 요소 `core.settings-tab.segmented`이고, 각 세그먼트는 요소 `core.settings-tab.scope`다. `<n>`은 페이지에서 선택한 프로젝트가 덮어쓴 설정의 개수다. 세그먼트는 `core.settings-tab.scope {scope}`를 실행하며 값은 `common` 또는 `project`다. 세그먼트는 프로젝트가 선택되어 있고 페이지에 프로젝트가 덮어쓸 수 있는 설정이 있을 때만 보인다. 프로젝트 홈에서는 선택된 프로젝트가 없으므로 세그먼트가 없다.
+- 범위 컨트롤은 접근 라벨 `설정 범위`를 가진 Segmented([컨트롤](#컨트롤)) `전역 | <project name> · <n>`이다. 그 상자는 항목 `scope`의 요소 `core.settings-tab.segmented`이고, 각 세그먼트는 요소 `core.settings-tab.scope`다. `<n>`은 페이지에서 선택한 프로젝트가 덮어쓴 설정의 개수다. 세그먼트는 `core.settings-tab.scope {scope}`를 실행하며 값은 `common` 또는 `project`다. 세그먼트는 프로젝트가 선택되어 있고 페이지에 프로젝트가 덮어쓸 수 있는 설정이 있을 때만 보인다. 프로젝트 홈에서는 선택된 프로젝트가 없으므로 세그먼트가 없다. 선택된 프로젝트가 없을 때 `core.settings-tab.scope {scope: "project"}`는 -32602(invalid params)와 모든 workbench에서 같은 오류 `no project is selected`로 거절되고, tab은 전역 범위를 유지한다. `common`이나 `project`가 아닌 `scope`는 선언된 enum이 거절한다.
 - 설정이 있지만 프로젝트가 덮어쓸 수 있는 설정이 없는 페이지는 세그먼트 대신 배지 `전역 전용`(neutral)을 보인다.
 - 설정이 없는 페이지는 둘 다 보이지 않는다. 설치됨, 찾아보기, 설치 전의 플러그인 페이지가 그렇다.
 - core 페이지의 제목은 선언된 `title`이고, 설명은 선언된 `description`에서 `<N>`을 카탈로그 개수로 바꾼 것이다. 개수는 페이지가 나열하는 카탈로그 플러그인 수다(docs/spec/settings.md#pages). 플러그인 페이지는 플러그인의 이름과 설명을 그린다.
 - 플러그인 페이지의 제목은 플러그인 이름이고 설명은 플러그인 설명이며, 모든 페이지의 제목과 설명으로 그린다. 디자인은 플러그인 페이지를 모든 페이지의 머리로 그린다(`title=c.name; desc=c.desc`).
 - 플러그인 페이지는 제목 위에 뒤로 가기 링크를 보인다. 링크는 설치됨 또는 메뉴에서 열었으면 `설치된 플러그인`, 찾아보기에서 열었으면 `찾아보기`다. 링크는 디자인의 `.vs-link.bl-back`이다: `set-menu-icon` 크기의 아이콘 `settings-left`와 `set-text-sm` 크기의 글자를 둘 다 accent 색으로 `set-back-gap` 간격을 두고 그리며, 위아래로 `set-back-pad-y`, 아래로 `set-back-space`를 두고, 테두리나 채움은 없다. pointer가 위에 있는 동안 글자에 밑줄을 긋는다. 링크는 `core.settings-tab.back`을 실행하며, 이 명령은 `back` 상태가 가리키는 페이지로 돌아간다.
 - 프로젝트 범위에서는 범위 컨트롤 바로 아래의 caption이 프로젝트의 폴더를 보여 준다(요소 `core.settings-tab.folder`). 머리의 옆 칸은 범위 컨트롤, 또는 그 자리의 badge와 caption을 사이와 아래에 여백 없이 쌓는다. 폴더는 이 범위가 저장하는 프로젝트를 알리는 유일한 표시다. 두 프로젝트의 끝 이름이 같을 수 있으므로, caption은 경로 전체를 pane 폭 안에 보인다. 줄은 공백에서, 하이픈 뒤에서, 경로 구분자(`/` 또는 `\`) 뒤에서 바뀌고, 줄보다 긴 이름은 줄 끝에서 바뀐다. caption은 말줄임으로 줄이지 않고, pane 밖으로 넘치지 않으며, 잘리지 않는다. caption은 탭의 경로이며, design의 경로처럼 UI mono 글꼴, `set-text-xs`, muted 색으로 그린다.
-- `docs/spec/cases/settings-tab-scope.json`의 각 case는 각 범위의 세그먼트를 실행한 뒤 모양 페이지 범위 컨트롤의 세그먼트, 폴더 caption, 각 행이 보이는 값, disabled인 행, 행의 범위 표시와 press를 받는 각 표시의 명령과 params, 그리고 보이는 범위에 쓰는 견본, switch, 세그먼트 press의 명령과 params를 준다([컨트롤의 범위](#컨트롤의-범위)). page, mygo workbench, gpuikit workbench가 그 case를 실행한다.
+- `docs/spec/cases/settings-tab-scope.json`의 각 case는 각 범위의 세그먼트를 실행한 뒤 모양 페이지 범위 컨트롤의 세그먼트, 폴더 caption, 각 행이 보이는 값, disabled인 행, 행의 범위 표시와 press를 받는 각 표시의 명령과 params, 그리고 보이는 범위에 쓰는 견본, switch, 세그먼트 press의 명령과 params를 준다([컨트롤의 범위](#컨트롤의-범위)). 그 파일은 선택된 프로젝트가 없을 때 프로젝트 범위의 거절도 준다. page, mygo workbench, gpuikit workbench가 그 case와 거절을 실행한다.
 - 값을 바꾸면 내용을 다시 그리고 스크롤 위치를 유지한다. 다른 페이지, 범위, 플러그인 페이지, 편집하는 세트를 보이면 맨 위에서 시작한다. `scroll` 상태가 위치를 보고한다.
 
 ## 행

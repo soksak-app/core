@@ -97,3 +97,15 @@ test("every case of settings-tab-scope.json shows and writes the shown scope", a
     }
   }
 });
+
+// contract: settings.scope.project-needs-a-selected-project
+test("the refusal of settings-tab-scope.json refuses the project scope while no project is selected", async () => {
+  const { params, code, error } = file.refusal;
+  ctx.settings.beginSettings(stored(), null);
+  await ctx.run("core.settings-tab.nav", { page: "look" });
+  await assert.rejects(ctx.run("core.settings-tab.scope", params), (refused) => {
+    assert.deepEqual([refused.code, refused.message], [code, error]);
+    return true;
+  });
+  assert.equal((await ctx.status("core.settings-tab")).scope, "common");
+});
