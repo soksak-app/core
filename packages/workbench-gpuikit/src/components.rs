@@ -190,6 +190,15 @@ pub struct Look {
 }
 
 impl Look {
+    /// scaled returns the look of the content of a card whose card factor is factor: the content of a card draws at its effective
+    /// factor, the frame factor of this look times the card factor ([rendering](../../../docs/spec/text-size.md#rendering)).
+    pub fn scaled(&self, factor: f32) -> Look {
+        Look {
+            palette: self.palette,
+            size: self.size * factor,
+        }
+    }
+
     /// text returns the frame text size whose chrome number at the base size is at_base, such as `text-caption-at-base`: the text
     /// size setting times that number over the chrome number `text-base`.
     pub fn text(&self, at_base: &str) -> Pixels {

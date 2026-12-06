@@ -14,8 +14,8 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Context, FocusHandle, Global, IntoElement, Pixels, Render, ScrollHandle, SharedString,
-    Size, Task, WeakEntity, Window, px,
+    App, Context, FocusHandle, Global, IntoElement, Pixels, Point, Render, ScrollHandle,
+    SharedString, Size, Task, WeakEntity, Window, px,
 };
 use serde_json::{Map, Value, json};
 use soksak_host::log_policy::LogPolicy;
@@ -49,7 +49,7 @@ use crate::{
     rename::{self, Committed},
     requests, screens, settings_plugins,
     settings_plugins::PluginSetting,
-    settings_sets, settings_tab_view, settings_values,
+    settings_sets, settings_tab_view, settings_values, text_size,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -262,6 +262,9 @@ pub struct Model {
     /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen),
     /// [card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
     pub fullscreen: Option<String>,
+    /// pressed is the place that the pointer pressed last, which is the text size scope, or None until a press
+    /// ([scope](../../../docs/spec/text-size.md#scope)).
+    pub pressed: Option<text_size::Pressed>,
     /// picker is the open selection layer of the window, or None ([card tools](../../../docs/spec/example-model.md#card-tools)).
     pub picker: Option<Picker>,
     /// group_requests holds the answers of the requests of `core.group.create` by space while the window is open
@@ -378,6 +381,7 @@ impl Model {
             background_programs: HashMap::new(),
             activities: Activities::default(),
             fullscreen: None,
+            pressed: None,
             picker: None,
             group_requests: Default::default(),
             dissolved: HashSet::new(),
@@ -1318,6 +1322,25 @@ impl Model {
     }
 }
 
+/// press_frame returns the handler that makes the frame the text size scope when the pointer goes down outside the plane that the
+/// last frame drew; a press inside the plane leaves the scope to the card that takes it, or as it is
+/// ([scope](../../../docs/spec/text-size.md#scope)).
+fn press_frame(draw: &Draw) -> impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static {
+    let (shell, binder) = (draw.shell.clone(), draw.binder.clone());
+    move |at, _, cx| {
+        if cards::drawn_plane(&binder).is_some_and(|plane| plane.contains(&at)) {
+            return;
+        }
+        let ran = shell.update(cx, |shell, cx| {
+            shell.model.press_frame();
+            cx.notify();
+        });
+        if let Err(error) = ran {
+            panic!("the shell of the drawn window is gone: {error}");
+        }
+    }
+}
+
 /// select_tab makes the tab id the active tab of the card of the active space of record that holds it and focuses that card, as
 /// `core.tab.select` activates a tab and focuses its card, and returns whether a card holds it.
 fn select_tab(record: &mut Value, id: &str) -> bool {
@@ -1398,6 +1421,21 @@ impl Draw<'_> {
             });
             if let Err(error) = ran {
                 panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// press_card returns the handler that makes the card id the text size scope when the pointer goes down on it
+    /// ([scope](../../../docs/spec/text-size.md#scope)).
+    pub fn press_card(&self, id: &str) -> Press {
+        let (shell, id) = (self.shell.clone(), id.to_string());
+        Rc::new(move |_, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                shell.model.press_card(&id);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("card {id}: the shell of a drawn card is gone: {error}");
             }
         })
     }
@@ -1669,6 +1707,7 @@ impl Shell {
     /// follow each change of a layout, a project or a value.
     fn publish(&mut self, cx: &mut Context<Self>) {
         self.publish_activities(cx);
+        self.model.forget_left_press();
         if let Some(bounds) = cards::drawn_plane(&self.binder) {
             self.plane = Some(bounds.size);
         }
@@ -2008,6 +2047,25 @@ impl Shell {
                     cx,
                 )
             }),
+            "core.text.larger" | "core.text.smaller" | "core.text.reset" => {
+                let before = self.model.layout_write();
+                let changed = self.model.text_change(command);
+                // A card factor is saved with the space, as the layout after each change.
+                self.write_layout(before, command, cx);
+                changed.map(|change| {
+                    // The frame factor is the common setting textSize, which the settings write stores.
+                    if let Some(change) = change {
+                        let request = change.request();
+                        self.call_in_order(
+                            "settings",
+                            command,
+                            move |calls| calls("workspace", request),
+                            move |model, answer| answer.and_then(|_| model.apply_setting(change)),
+                            cx,
+                        )
+                    }
+                })
+            }
             "core.app.update" => self.update_app(cx),
             "core.app.release" => self.model.app.release().map(|page| {
                 self.call_in_order(
@@ -2419,6 +2477,7 @@ fn read_status(
         "core.rename" => Some(Ok(model.rename_status())),
         "core.app" => Some(Ok(model.app.status())),
         "core.layout" => Some(Ok(model.layout_status(plane))),
+        "core.text" => Some(model.text_status()),
         "core.appearance" => Some(match &model.appearance {
             Some(mode) => Ok(json!({"mode": mode})),
             None => Err("the system appearance is read before the host reported it".to_string()),
@@ -2517,6 +2576,7 @@ impl Render for Shell {
         let bar = chrome::status_bar_height(&draw);
         let content = (height - top - bar).max(px(0.));
         let root = WindowRoot::new((width, height), frame, applied.font_stack())
+            .on_down(press_frame(&draw))
             .part(chrome_bar(&draw, width));
         let root = match (screen, model.opened()) {
             (Screen::Settings, _) => root.part(settings_tab_host(

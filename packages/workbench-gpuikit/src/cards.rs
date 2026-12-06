@@ -983,22 +983,27 @@ fn card(
         // default: a card without a shown tab of a loaded plugin draws no toggle.
         .unwrap_or_default();
     let status = status_text(data);
+    // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
+    let content = draw.look.scaled(card_data::card_text_size(data) as f32);
     // A place of a window sidebar is no content card, so it shows no empty state.
     let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {
             let button =
-                WorkbenchButton::new(draw.binder, "core.card.empty-add", state.action, draw.look)
+                WorkbenchButton::new(draw.binder, "core.card.empty-add", state.action, content)
                     .key(id.to_string())
                     .disabled(!state.enabled)
                     .title(state.title)
                     .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
-            empty_state(&draw.look, state.line, button).into_any_element()
+            empty_state(&content, state.line, button).into_any_element()
         });
     card_place(
         draw.binder,
         (id.to_string(), rect),
-        draw.press("core.card.focus", json!({"card": id})),
+        (
+            draw.press("core.card.focus", json!({"card": id})),
+            draw.press_card(id),
+        ),
         (
             ring,
             mark,

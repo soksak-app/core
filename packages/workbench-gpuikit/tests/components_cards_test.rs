@@ -318,7 +318,7 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
                             "a",
                             Bounds::new(point(px(20.), px(30.)), size(px(100.), px(60.))),
                         ),
-                        count(100),
+                        (count(100), Rc::new(|_, _| {})),
                         (
                             false,
                             None,

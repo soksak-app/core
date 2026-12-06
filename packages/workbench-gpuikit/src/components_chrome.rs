@@ -5,9 +5,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea,
-    base::Button, div, prelude::FluentBuilder, px,
+    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, Point,
+    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window,
+    WindowControlArea, base::Button, div, prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -658,14 +658,18 @@ impl RenderOnce for ChromeBar {
     }
 }
 
+/// Down is the handler that the pointer going down runs with the place in the window where it went down.
+type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+
 /// WindowRoot is the root of a window: the column of the size size that holds the bar, the cards and the status bar, in the bg and
-/// fg colors of the theme, which clips what leaves it.
+/// fg colors of the theme, which clips what leaves it, and runs the handler of on_down when the pointer goes down in it.
 #[derive(IntoElement)]
 pub struct WindowRoot {
     size: (Pixels, Pixels),
     look: FrameLook,
     font: FontStack,
     children: Vec<AnyElement>,
+    down: Option<Down>,
 }
 
 impl WindowRoot {
@@ -677,7 +681,17 @@ impl WindowRoot {
             look,
             font,
             children: Vec::new(),
+            down: None,
         }
+    }
+
+    /// on_down runs down with the place in the window where the pointer goes down, before the element under the pointer handles it.
+    pub fn on_down(
+        mut self,
+        down: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.down = Some(Rc::new(down));
+        self
     }
 
     /// part adds part as the next row of the root: a page composes the root through it, because a page names no trait that adds a
@@ -706,6 +720,11 @@ impl RenderOnce for WindowRoot {
             .bg(p.bg)
             .text_color(p.fg)
             .stack_font(&self.font)
+            .when_some(self.down, |root, down| {
+                root.capture_any_mouse_down(move |event, window, cx| {
+                    down(event.position, window, cx)
+                })
+            })
             .children(self.children)
     }
 }
