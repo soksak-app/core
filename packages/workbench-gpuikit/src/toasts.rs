@@ -41,6 +41,10 @@ impl Model {
     /// `error` notices of the status lines of the cards that do not have the focus
     /// ([places](../../../docs/spec/notifications.md#places)).
     pub fn toasts(&self) -> Vec<Toast> {
+        // While the notice center is open, no toast appears ([toasts](../../../docs/spec/notifications.md#toasts)).
+        if self.notices.open {
+            return Vec::new();
+        }
         // Each toast sorts by the number of errors shown before it: an error by its own number, and a card notice right after the
         // error that the window showed last before it arrived.
         let mut toasts: Vec<(u64, u8, Toast)> = self

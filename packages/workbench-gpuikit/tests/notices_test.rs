@@ -5,7 +5,9 @@
 //! `core.notices` reports the entries in center order, and the window keeps the entries in `notices.json` through the host. A card
 //! notice shows on the status line of its card and merges with a shown notice of the same kind and title there, a warning or an error
 //! of a card without the focus is also a toast, closing removes it from both and keeps its entry, a withdrawal marks its entry read,
-//! and `core.grid` reports the notice of each card.
+//! and `core.grid` reports the notice of each card. `core.notices.filter` sets the filter of the center, no toast shows while the
+//! center is open, its settings button opens the group 알림 of the page 동작, and the window draws the center with its filter segment,
+//! its groups and its entries.
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
@@ -860,5 +862,159 @@ fn the_window_draws_a_card_notice_on_its_status_line_and_as_a_toast(app: &mut Te
         "the closed notice leaves the toasts"
     );
     assert_eq!(window.status()["entries"][0]["id"], json!(id));
+    assert_eq!(window.failures(), []);
+}
+
+#[test]
+fn the_filter_of_the_center_takes_a_declared_filter_and_an_open_center_hides_the_toasts() {
+    let mut model = model();
+    run(
+        &mut model,
+        "core.notices.filter",
+        json!({"filter": "problems"}),
+    )
+    .expect("the filter");
+    assert_eq!(model.notices_status()["filter"], "problems");
+    assert_eq!(
+        run(&mut model, "core.notices.filter", json!({"filter": "loud"})),
+        Err((
+            INVALID_PARAMS,
+            "filter must be all, problems or progress, not \"loud\"".into()
+        ))
+    );
+    assert_eq!(model.notices_status()["filter"], "problems");
+    model
+        .give_card_notice(card_notice("a", "t1", "warning", "Build waits", ""))
+        .expect("the warning of a");
+    assert_eq!(model.toasts().len(), 1);
+    model.open_center();
+    assert_eq!(
+        model.toasts(),
+        [],
+        "no toast appears while the center is open"
+    );
+    model.notices.open = false;
+    assert_eq!(model.toasts().len(), 1);
+}
+
+#[test]
+fn the_settings_button_of_the_center_opens_the_group_of_the_notices() {
+    let mut model = model();
+    assert_eq!(
+        model.run(
+            ModelCommand::SettingsTabNav,
+            &json!({"page": "behavior", "group": "sounds"})
+        ),
+        Err("core.settings-tab.nav: no group sounds on the settings page behavior".to_string())
+    );
+    assert!(!model.settings.open, "a refused group opens nothing");
+    model
+        .run(
+            ModelCommand::SettingsTabNav,
+            &json!({"page": "behavior", "group": "notices"}),
+        )
+        .expect("the nav");
+    assert_eq!(
+        (
+            model.settings.open,
+            model.settings.front,
+            model.settings.page.as_str()
+        ),
+        (true, true, "behavior")
+    );
+}
+
+#[gpui_kit::test]
+fn the_window_draws_the_center_with_its_filter_groups_and_entries(app: &mut TestAppContext) {
+    let mut window = open(app, Ok(Value::Null), model());
+    window.perform(
+        "core.notices.add",
+        json!({"plugin": "acme", "kind": "progress", "title": "Indexing"}),
+    );
+    window.perform(
+        "core.notices.add",
+        json!({"plugin": "acme", "kind": "info", "title": "Synced"}),
+    );
+    window.perform(
+        "core.notices.add",
+        json!({"card": "a", "kind": "warning", "title": "Build waits",
+               "action": {"label": "확인", "command": "acme.retry"}}),
+    );
+    window.perform("core.notices.toggle", json!({}));
+    let tree = window.binder.tree();
+    let named = |name: &str| {
+        tree.iter()
+            .filter(|element| element.name == name)
+            .collect::<Vec<_>>()
+    };
+    let texts = |name: &str| {
+        named(name)
+            .iter()
+            .map(|element| element.facts.text.clone().unwrap_or_default())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(named("core.notices.panel").len(), 1);
+    assert_eq!(
+        texts("core.notices.filter"),
+        ["전체 3", "오류·경고 1", "진행 중 1"]
+    );
+    for name in [
+        "core.notices.read-all",
+        "core.notices.settings",
+        "core.notices.toggle",
+        "core.notices.quiet",
+        "core.notices.clear-all",
+    ] {
+        assert_eq!(named(name).len(), 1, "{name}");
+    }
+    assert_eq!(
+        texts("core.notices.clear"),
+        ["지우기", "지우기"],
+        "the groups 진행 중 and 오늘"
+    );
+    assert_eq!(named("core.notices.entry").len(), 3);
+    assert_eq!(
+        named("core.notices.ring").len(),
+        1,
+        "the progress entry turns"
+    );
+    assert_eq!(
+        named("core.notices.action").len(),
+        2,
+        "the actions of the line and of the entry, and no toast while the center is open"
+    );
+    assert_eq!(
+        named("core.notices.close").len(),
+        2,
+        "the close controls of the line and of the entry of the shown notice"
+    );
+    let press = |name: &str, index: usize| {
+        named(name)[index]
+            .press
+            .clone()
+            .unwrap_or_else(|| panic!("{name} has no press"))
+    };
+    let (problems, settings) = (
+        press("core.notices.filter", 1),
+        press("core.notices.settings", 0),
+    );
+    window.cx.update(|window, cx| problems(window, cx));
+    redraw(window.cx);
+    assert_eq!(window.status()["filter"], "problems");
+    let shown = window
+        .binder
+        .tree()
+        .iter()
+        .filter(|element| element.name == "core.notices.entry")
+        .count();
+    assert_eq!(shown, 1, "the filter problems shows the warning only");
+    window.cx.update(|window, cx| settings(window, cx));
+    redraw(window.cx);
+    let shell = window.shell.clone();
+    let opened = window.cx.update(|_, cx| {
+        let settings = &shell.read(cx).model().settings;
+        (settings.open, settings.page.clone())
+    });
+    assert_eq!(opened, (true, "behavior".to_string()));
     assert_eq!(window.failures(), []);
 }

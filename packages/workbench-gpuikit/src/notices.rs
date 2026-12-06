@@ -40,8 +40,9 @@ pub const FILE: &str = "notices.json";
 pub const ORDER: &str = "notices";
 
 /// NOTICE_COMMANDS are the commands of the center that the model runs and that refuse their invalid params with -32602.
-pub const NOTICE_COMMANDS: [&str; 8] = [
+pub const NOTICE_COMMANDS: [&str; 9] = [
     "core.notices.add",
+    "core.notices.filter",
     "core.notices.progress",
     "core.notices.done",
     "core.notices.read",
@@ -191,6 +192,12 @@ impl Notice {
         }
     }
 
+    /// time returns the time of its `at` as HH:MM in the time zone of now, which the side column of its entry shows.
+    pub fn time(&self, now: &ZonedDateTime) -> String {
+        let at = self.instant().to_zoned_datetime(now.time_zone().clone());
+        format!("{:02}:{:02}", at.hour(), at.minute())
+    }
+
     /// expired returns whether the center no longer keeps the entry at the time now: an entry of a kind other than `error` 7 days
     /// after its `at`.
     fn expired(&self, now: &ZonedDateTime) -> bool {
@@ -212,6 +219,16 @@ pub enum Filter {
 }
 
 impl Filter {
+    /// FILTERS are the filters in the order of the filter segment of the center.
+    pub const FILTERS: [Filter; 3] = [Filter::All, Filter::Problems, Filter::Progress];
+
+    /// named returns the filter of the name name, or None for another name.
+    pub fn named(name: &str) -> Option<Self> {
+        Self::FILTERS
+            .into_iter()
+            .find(|filter| filter.name() == name)
+    }
+
     /// name returns the name of the filter in `core.notices` and `core.notices.filter`.
     pub fn name(self) -> &'static str {
         match self {
@@ -626,6 +643,19 @@ impl Model {
                 self.notices.mark_read(|entry| entry.id == id);
                 Ok(Value::Null)
             }
+            "core.notices.filter" => {
+                let filter = params["filter"]
+                    .as_str()
+                    .and_then(Filter::named)
+                    .ok_or_else(|| {
+                        invalid(format!(
+                            "filter must be all, problems or progress, not {}",
+                            params["filter"]
+                        ))
+                    })?;
+                self.notices.filter = filter;
+                Ok(Value::Null)
+            }
             "core.notices.read-all" => {
                 self.notices.mark_read(|_| true);
                 Ok(Value::Null)
@@ -915,6 +945,40 @@ impl Model {
             .rev()
             .filter(|line| line.card == card)
             .find_map(|line| Some((line, self.notices.entry(&line.id)?)))
+    }
+
+    /// notice_shown returns whether the window shows the notice id as a toast or on the status line of a card, which
+    /// `core.notices.close` closes.
+    pub fn notice_shown(&self, id: &str) -> bool {
+        self.failures.iter().any(|failure| failure.notice == id)
+            || self.notices.lines.iter().any(|line| line.id == id)
+    }
+
+    /// notice_card returns the card of the card entry entry while that card exists: a press on the entry focuses it and the entry
+    /// shows its actions. An entry whose card no longer exists keeps its text and its chip only
+    /// ([notice center](../../../docs/spec/notifications.md#notice-center)).
+    pub fn notice_card(&self, entry: &Notice) -> Option<String> {
+        let card = entry.source["card"].as_str()?;
+        self.card_data(card).ok().map(|_| card.to_string())
+    }
+
+    /// notice_chip returns the text of the source chip of the entry entry: the tab label that a card entry keeps, the name of the
+    /// plugin of a plugin entry, its id while the plugin is not loaded, `설정` for the settings and `soksak` for the core.
+    pub fn notice_chip(&self, entry: &Notice) -> String {
+        let source = &entry.source;
+        match source["kind"].as_str() {
+            Some("card") => source["label"].as_str().unwrap_or_default().to_string(),
+            Some("plugin") => {
+                let id = source["plugin"].as_str().unwrap_or_default();
+                self.plugins
+                    .iter()
+                    .find(|plugin| plugin.id == id)
+                    .map_or(id, |plugin| plugin.name.as_str())
+                    .to_string()
+            }
+            Some("settings") => "설정".to_string(),
+            _ => "soksak".to_string(),
+        }
     }
 
     /// focused_card returns the card that the shown space of the shown project focuses.

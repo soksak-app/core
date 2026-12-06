@@ -5,10 +5,12 @@
 use std::rc::Rc;
 
 use gpui_kit::{App, Bounds, IntoElement, Pixels, Point, SharedString, Size, Window, px};
+use jiff::ZonedDateTime;
 use serde_json::json;
 
 use crate::{
     binder::Text,
+    components_controls::Toggle,
     components_debug::{
         DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
         debug_compare, debug_file_row, debug_file_text, debug_filter_field, debug_filter_row,
@@ -20,12 +22,16 @@ use crate::{
         toast_more, toast_popup, toast_stack, toast_text, toast_title,
     },
     components_notice::{
-        HeadButton, Section, notice_action, notice_bar, notice_column, notice_empty,
-        notice_head_button, notice_heading, notice_panel, notice_scroll, notice_spacer,
+        FilterChoice, HeadButton, Section, notice_action, notice_bar, notice_body_text,
+        notice_chip, notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
+        notice_head_button, notice_heading, notice_icon, notice_meta_row, notice_muted_line,
+        notice_panel, notice_progress, notice_ring, notice_scroll, notice_spacer,
+        notice_text_button, notice_title_text,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
     declarations::declarations,
+    notices::{Filter, Notice},
     shell::Draw,
     toasts::{CARD_SHOWN, Toast},
 };
@@ -157,9 +163,21 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
     toast_popup(rect, toast_stack(align, column))
 }
 
-/// notice_center draws the notice center as the popover below the title bar of height top, in the body of height body: its head with
-/// the title and the close control, and the empty state, since the gpuikit workbench keeps no notices yet.
+/// notice_center draws the notice center below the title bar of height top, in the body of height body, as the popover or the drawer
+/// of the setting `noticeCenterStyle` ([notice center](../../../docs/spec/notifications.md#notice-center)): the head with `알림`,
+/// read all, the settings button and the close control; the filter segment with the switch 조용히; the groups of the entries of the
+/// filter, each with its button `지우기`, or the empty state; and the foot with the rule of the lifetime and `모두 지우기`.
 pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement {
+    let model = draw.model;
+    let center = &model.notices;
+    let head_button =
+        |name: &str, label: &str, icon: &str, disabled: bool, tool: bool| HeadButton {
+            name: SharedString::from(name.to_string()),
+            label: SharedString::from(label.to_string()),
+            icon: SharedString::from(icon.to_string()),
+            disabled,
+            tool: tool.then(|| draw.frame.length("act-icon")),
+        };
     let head = notice_bar(
         Section::Head,
         [
@@ -168,27 +186,243 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             notice_head_button(
                 draw.binder,
                 &draw.look,
-                HeadButton {
-                    name: "core.notices.toggle".into(),
-                    label: "닫기".into(),
-                    icon: "close".into(),
-                    disabled: false,
-                },
+                head_button(
+                    "core.notices.read-all",
+                    "모두 읽음으로",
+                    "notice-read",
+                    center.unread() == 0,
+                    false,
+                ),
+                draw.press("core.notices.read-all", json!({})),
+            )
+            .into_any_element(),
+            notice_head_button(
+                draw.binder,
+                &draw.look,
+                head_button(
+                    "core.notices.settings",
+                    "알림 설정",
+                    "settings",
+                    false,
+                    true,
+                ),
+                draw.press(
+                    "core.settings-tab.nav",
+                    json!({"page": "behavior", "group": "notices"}),
+                ),
+            )
+            .into_any_element(),
+            notice_head_button(
+                draw.binder,
+                &draw.look,
+                head_button("core.notices.toggle", "닫기", "close", false, false),
                 draw.press("core.notices.toggle", json!({})),
             )
             .into_any_element(),
         ],
     );
+    let counted = |filter: Filter| {
+        center
+            .entries
+            .iter()
+            .filter(|entry| filter.holds(entry))
+            .count()
+    };
+    let choices = Filter::FILTERS
+        .into_iter()
+        .map(|filter| {
+            let label = match filter {
+                Filter::All => "전체",
+                Filter::Problems => "오류·경고",
+                Filter::Progress => "진행 중",
+            };
+            FilterChoice {
+                filter: filter.name().into(),
+                text: format!("{label} {}", counted(filter)).into(),
+                press: draw.press("core.notices.filter", json!({"filter": filter.name()})),
+            }
+        })
+        .collect();
+    let quiet = model.applied("quietToasts").0.as_bool() == Some(true);
+    let quiet_press = draw.press(
+        "core.settings.set",
+        json!({"patch": {"quietToasts": !quiet}}),
+    );
+    let bar = notice_bar(
+        Section::Bar,
+        [
+            notice_filters(draw.binder, &draw.look, choices, center.filter.name())
+                .into_any_element(),
+            notice_spacer().into_any_element(),
+            notice_muted_line(&draw.look, "조용히").into_any_element(),
+            Toggle::new(
+                draw.binder,
+                "core.notices.quiet",
+                "조용히",
+                quiet,
+                draw.look,
+            )
+            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
+            .into_any_element(),
+        ],
+    );
+    let now = model.now();
+    let mut parts = vec![head.into_any_element(), bar.into_any_element()];
+    let shown: Vec<&Notice> = center
+        .ordered()
+        .into_iter()
+        .filter(|entry| center.filter.holds(entry))
+        .collect();
+    let mut group = None;
+    for entry in &shown {
+        let named = entry.group(&now);
+        if group.as_ref() != Some(&named) {
+            let label = match named.as_str() {
+                "progress" => "진행 중",
+                "today" => "오늘",
+                "yesterday" => "어제",
+                day => day,
+            };
+            parts.push(
+                notice_bar(
+                    Section::Group,
+                    [
+                        notice_muted_line(&draw.look, label.to_string()).into_any_element(),
+                        notice_spacer().into_any_element(),
+                        notice_text_button(
+                            draw.binder,
+                            &draw.look,
+                            "core.notices.clear",
+                            json!({"group": named}),
+                            "지우기",
+                            draw.press("core.notices.clear", json!({"group": named})),
+                        )
+                        .into_any_element(),
+                    ],
+                )
+                .into_any_element(),
+            );
+            group = Some(named);
+        }
+        parts.push(center_entry(draw, entry, &now).into_any_element());
+    }
+    if shown.is_empty() {
+        let text = match center.filter {
+            Filter::All => "알림이 없다",
+            _ => "해당하는 알림이 없다",
+        };
+        parts.push(notice_empty(&draw.look, text).into_any_element());
+    }
+    parts.push(
+        notice_bar(
+            Section::Foot,
+            [
+                notice_body_text(&draw.look, "오류는 지울 때까지, 나머지는 7일 동안 남는다")
+                    .into_any_element(),
+                notice_spacer().into_any_element(),
+                notice_text_button(
+                    draw.binder,
+                    &draw.look,
+                    "core.notices.clear-all",
+                    json!({}),
+                    "모두 지우기",
+                    draw.press("core.notices.clear-all", json!({})),
+                )
+                .into_any_element(),
+            ],
+        )
+        .into_any_element(),
+    );
+    let drawer = model.applied("noticeCenterStyle").0 == "drawer";
     notice_panel(
         draw.binder,
         &draw.look,
-        false,
+        drawer,
         top,
         body,
-        notice_scroll([
-            head.into_any_element(),
-            notice_empty(&draw.look, "알림 없음").into_any_element(),
-        ]),
+        notice_scroll(parts),
+    )
+}
+
+/// center_entry draws the entry entry of the center at the time now: the turning ring of a progress entry or the icon of its kind,
+/// its title with its count, its text, the bar of a progress entry, its source chip and the actions of an entry whose card exists,
+/// and the side column with its time and the close control while the window shows the notice. A press on the entry focuses the card
+/// of a card entry whose card exists and else marks the entry read; an unread entry has its dot, in the error color for an error.
+fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoElement {
+    let p = draw.palette();
+    let glyph = declarations().length("notice-glyph");
+    let mark = match entry.kind.as_str() {
+        "progress" => notice_ring(draw.binder, &draw.look, &entry.id).into_any_element(),
+        kind => {
+            let color = match kind {
+                "success" => p.ok,
+                "warning" => p.warn,
+                "error" => p.no,
+                _ => p.rail,
+            };
+            notice_icon(&format!("notice-{kind}"), glyph, color).into_any_element()
+        }
+    };
+    let title = match entry.count {
+        1 => entry.title.clone(),
+        count => format!("{} ×{count}", entry.title),
+    };
+    let mut body = vec![notice_title_text(&draw.look, title).into_any_element()];
+    if !entry.text.is_empty() {
+        body.push(notice_body_text(&draw.look, entry.text.clone()).into_any_element());
+    }
+    if entry.kind == "progress"
+        && let Some(progress) = entry.progress
+    {
+        body.push(notice_progress(&draw.look, progress as f32).into_any_element());
+    }
+    let card = draw.model.notice_card(entry);
+    let mut meta = vec![notice_chip(&draw.look, draw.model.notice_chip(entry)).into_any_element()];
+    // An entry of a card that no longer exists has no action ([notice center](../../../docs/spec/notifications.md#notice-center)).
+    let acting = entry.source["kind"] != "card" || card.is_some();
+    for action in entry.actions.iter().filter(|_| acting) {
+        meta.push(
+            notice_action(
+                draw.binder,
+                &draw.look,
+                entry.id.clone(),
+                action["label"].as_str().unwrap_or_default().to_string(),
+                draw.press(
+                    action["command"].as_str().unwrap_or_default(),
+                    action.get("params").cloned().unwrap_or_else(|| json!({})),
+                ),
+            )
+            .into_any_element(),
+        );
+    }
+    body.push(notice_meta_row(meta).into_any_element());
+    let mut side = vec![notice_muted_line(&draw.look, entry.time(now)).into_any_element()];
+    // core.notices.close closes a shown notice only, so the close control shows while the window shows the notice.
+    if entry.kind != "progress" && draw.model.notice_shown(&entry.id) {
+        side.push(
+            toast_close(
+                draw.binder,
+                &draw.look,
+                entry.id.clone(),
+                "닫기",
+                draw.press("core.notices.close", json!({"id": entry.id})),
+            )
+            .into_any_element(),
+        );
+    }
+    let press = match card {
+        Some(card) => draw.press("core.card.focus", json!({"card": card})),
+        None => draw.press("core.notices.read", json!({"id": entry.id})),
+    };
+    let dot = (!entry.read).then_some(if entry.kind == "error" { p.no } else { p.focus });
+    notice_entry(
+        draw.binder,
+        &draw.look,
+        entry.id.clone(),
+        draw.model.notices.shown.as_deref() == Some(entry.id.as_str()),
+        dot,
+        press,
+        notice_entry_parts(mark, notice_column(body), side),
     )
 }
 

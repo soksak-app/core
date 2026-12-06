@@ -1,14 +1,19 @@
 //! The notice components of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the
-//! panel of the notice center with its head buttons, rows, entries, unread dot, progress bar and empty state, and the status line of a
-//! card for its notice ([notices](../../../docs/spec/notifications.md#notices)). Each component takes its measures from the chrome
+//! panel of the notice center with its head buttons, filter segment, text buttons, rows, entries, unread dot, turning ring, source
+//! chip, progress bar and empty state, and the status line of a card for its notice
+//! ([notices](../../../docs/spec/notifications.md#notices)). Each component takes its measures from the chrome
 //! tokens of `workbench.json` and its colors from the look.
 
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    AnyElement, BoxShadow, Edges, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba,
-    SharedString, StatefulInteractiveElement, Styled, base::Button, div, point,
-    prelude::FluentBuilder, px, relative, rgba,
+    Animation, AnimationExt, AnyElement, Axis, BoxShadow, Edges, ElementId, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Rgba, SharedString, StatefulInteractiveElement, Styled,
+    Transformation,
+    base::{Button, Radio, RadioGroup},
+    div, percentage, point,
+    prelude::FluentBuilder,
+    px, relative, rgba, svg,
 };
 
 use crate::{
@@ -189,13 +194,15 @@ pub fn notice_title_text(look: &Look, text: impl Into<SharedString>) -> impl Int
     div().text_color(look.palette.fg).child(text.into())
 }
 
-/// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon and whether it is disabled.
+/// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
+/// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
 #[derive(Clone)]
 pub struct HeadButton {
     pub name: SharedString,
     pub label: SharedString,
     pub icon: SharedString,
     pub disabled: bool,
+    pub tool: Option<Pixels>,
 }
 
 /// notice_head_button draws an icon button of the head of the center, named by the button with the role `button`: a square of
@@ -229,11 +236,17 @@ pub fn notice_head_button(
         .when_some(press.clone(), |button, press| {
             button.on_click(move |_, window, cx| press(window, cx))
         })
-        .child(notice_icon(
-            &head.icon,
-            declared.length("notice-glyph"),
-            look.palette.muted,
-        ));
+        .child(match head.tool {
+            // A tool of the title bar draws its icon with the stroke act-stroke.
+            Some(size) => {
+                Icon::new(head.icon.clone(), size, look.palette.muted).drawn("24", "act-stroke")
+            }
+            None => notice_icon(
+                &head.icon,
+                declared.length("notice-glyph"),
+                look.palette.muted,
+            ),
+        });
     let bound = Bound::new(binder.clone(), head.name, button)
         .role("button")
         .text("")
@@ -404,4 +417,189 @@ pub fn notice_card_line(
     Bound::new(binder.clone(), "core.card.notice", line)
         .role("status")
         .text(title)
+}
+
+/// FilterChoice is a button of the filter segment of the center: its filter, its text with the count of its entries, and the handler
+/// that its press runs.
+#[derive(Clone)]
+pub struct FilterChoice {
+    pub filter: SharedString,
+    pub text: SharedString,
+    pub press: Press,
+}
+
+/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high on the bg fill with the radius
+/// `notice-radius-sm` and an inset of the border width: each choice is a radio named `core.notices.filter` with the parameter
+/// `filter`, the side padding `notice-filter-pad` and the radius `notice-radius-xs` in the caption size, the checked one in fg on the
+/// card fill and the others in muted, which runs its press when a person or the binder presses it.
+pub fn notice_filters(
+    binder: &Rc<Binder>,
+    look: &Look,
+    choices: Vec<FilterChoice>,
+    now: &str,
+) -> impl IntoElement {
+    let declared = declarations();
+    let count = choices.len();
+    let pad = edges("notice-filter-pad");
+    let mut group = RadioGroup::new("core.notices.filters")
+        .axis(Axis::Horizontal)
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(declared.length("notice-seg-h"))
+        .p(look.palette.bw)
+        .rounded(declared.length("notice-radius-sm"))
+        .bg(look.palette.bg)
+        .aria_label(SharedString::from("알림 필터"));
+    for (index, choice) in choices.into_iter().enumerate() {
+        let on = choice.filter.as_ref() == now;
+        let click = choice.press.clone();
+        let segment = Radio::new(ElementId::Name(
+            format!("core.notices.filter/{index}").into(),
+        ))
+        .checked(on)
+        .set_position(index + 1, count)
+        .accessibility_label(choice.text.clone())
+        .h_full()
+        .flex()
+        .items_center()
+        .pl(pad.left)
+        .pr(pad.right)
+        .rounded(declared.length("notice-radius-xs"))
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .text_size(look.text("text-caption-at-base"))
+        .text_color(if on {
+            look.palette.fg
+        } else {
+            look.palette.muted
+        })
+        .when(on, |segment| segment.bg(look.palette.card))
+        .on_change(move |_, _, window, cx| click(window, cx))
+        .child(choice.text.clone());
+        group = group.child(
+            Bound::new(binder.clone(), "core.notices.filter", segment)
+                .role("radio")
+                .text(choice.text.to_string())
+                .params(serde_json::json!({"filter": choice.filter.to_string()}))
+                .on_press(choice.press),
+        );
+    }
+    group
+}
+
+/// notice_text_button draws a text button of the center, named name with the role `button` and the params params, in the caption size
+/// and the muted color, fg while the pointer is over it, which runs press when a person or the binder presses it: the button
+/// `지우기` of a group and the button `모두 지우기` of the foot.
+pub fn notice_text_button(
+    binder: &Rc<Binder>,
+    look: &Look,
+    name: &str,
+    params: serde_json::Value,
+    label: impl Into<SharedString>,
+    press: Press,
+) -> impl IntoElement {
+    let label: SharedString = label.into();
+    let click = press.clone();
+    let fg = look.palette.fg;
+    let button = Button::new(SharedString::from(format!("{name}:{params}")))
+        .flex_none()
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .text_size(look.text("text-caption-at-base"))
+        .text_color(look.palette.muted)
+        .hover(move |button| button.text_color(fg))
+        .on_click(move |_, window, cx| click(window, cx))
+        .child(label.clone());
+    Bound::new(binder.clone(), SharedString::from(name.to_string()), button)
+        .role("button")
+        .text(label.to_string())
+        .params(params)
+        .on_press(press)
+}
+
+/// notice_ring draws the mark of a progress entry, the element `core.notices.ring`: the declared icon `notice-progress` of the size
+/// `notice-glyph` in the focus color, which turns once in each `spinner-turn` while the entry runs. It runs no command.
+pub fn notice_ring(binder: &Rc<Binder>, look: &Look, id: &str) -> impl IntoElement {
+    let declared = declarations();
+    let size = declared.length("notice-glyph");
+    let turn = Duration::from_secs_f32(declared.unit("spinner-turn", "s"));
+    let path = notice_icon("notice-progress", size, look.palette.focus).path();
+    let ring = svg()
+        .path(path)
+        .flex_none()
+        .size(size)
+        .text_color(look.palette.focus)
+        .with_animation(
+            ElementId::Name(format!("core.notices.ring:{id}").into()),
+            Animation::new(turn).repeat(),
+            |ring, delta| ring.with_transformation(Transformation::rotate(percentage(delta))),
+        );
+    Bound::new(
+        binder.clone(),
+        "core.notices.ring",
+        div().flex_none().child(ring),
+    )
+    .role("img")
+}
+
+/// notice_chip draws the source chip of an entry: its text in the size `notice-src-size` and the muted color on the bg fill, with the
+/// padding `notice-chip-pad` and the radius `notice-radius-xs`.
+pub fn notice_chip(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
+    let declared = declarations();
+    padded(div(), edges("notice-chip-pad"))
+        .flex_none()
+        .whitespace_nowrap()
+        .rounded(declared.length("notice-radius-xs"))
+        .bg(look.palette.bg)
+        .text_size(declared.length("notice-src-size"))
+        .text_color(look.palette.muted)
+        .child(text.into())
+}
+
+/// notice_meta_row draws a row of the parts of an entry under its text, its source chip and its actions, with the gap
+/// `notice-act-gap` and the top margin `notice-act-top`.
+pub fn notice_meta_row(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
+    let declared = declarations();
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(declared.length("notice-act-gap"))
+        .mt(declared.length("notice-act-top"))
+        .children(parts)
+}
+
+/// notice_entry_parts draws the parts of an entry in its row: the mark of its kind in a column `notice-item-grid` wide, its body,
+/// which takes the free width, and its side column with the time and the close control, which keeps the gap `notice-meta-gap` and
+/// the top margin `notice-meta-top`.
+pub fn notice_entry_parts(
+    mark: impl IntoElement,
+    body: impl IntoElement,
+    side: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
+    let declared = declarations();
+    div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_start()
+        .child(
+            div()
+                .flex_none()
+                .w(declared.length("notice-item-grid"))
+                .child(mark),
+        )
+        .child(div().flex_1().min_w_0().child(body))
+        .child(
+            div()
+                .flex_none()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(declared.length("notice-meta-gap"))
+                .mt(declared.length("notice-meta-top"))
+                .children(side),
+        )
 }

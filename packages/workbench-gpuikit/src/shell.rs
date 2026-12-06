@@ -1761,15 +1761,38 @@ impl Model {
                 self.settings.open = false;
                 self.settings.front = false;
             }
+            // The command takes an optional group of the page and brings the settings tab to the front, also when the tab is
+            // closed, as core.settings.open does, so the settings button of the notice center can run it
+            // ([menu](../../../docs/spec/settings.md#menu)).
             ModelCommand::SettingsTabNav => {
                 let page = text("page")?;
-                let known = declarations()
+                let declared = declarations()
                     .settings_pages()
                     .iter()
-                    .any(|declared| declared["id"] == page);
-                if !known {
-                    return Err(format!("{name}: no settings page {page}"));
+                    .find(|declared| declared["id"] == page)
+                    .ok_or_else(|| format!("{name}: no settings page {page}"))?;
+                match &params["group"] {
+                    Value::Null => {}
+                    Value::String(group) => {
+                        let known = declared["sections"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .any(|section| section["id"] == *group);
+                        if !known {
+                            return Err(format!(
+                                "{name}: no group {group} on the settings page {page}"
+                            ));
+                        }
+                    }
+                    other => {
+                        return Err(format!(
+                            "{name}: the parameter group is {other}, not a text"
+                        ));
+                    }
                 }
+                self.settings.open = true;
+                self.settings.front = true;
                 self.settings.page = page;
                 self.settings.plugin = None;
                 self.clear_new_ids();
