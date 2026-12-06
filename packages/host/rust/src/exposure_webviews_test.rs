@@ -66,15 +66,15 @@ fn window_document_reports_the_process_of_its_webview() {
 #[test]
 fn window_facts_without_a_page_process_are_refused() {
     assert_eq!(
-        window_page_process(&json!({"pageProcess": 4321})),
-        Ok(json!(4321))
+        window_page_process(&json!({"pageProcess": 4321}), true),
+        Ok(Some(4321))
     );
     assert_eq!(
-        window_page_process(&json!({})),
+        window_page_process(&json!({}), true),
         Err("window facts missing pageProcess".to_string())
     );
     assert_eq!(
-        window_page_process(&json!({"pageProcess": null})),
+        window_page_process(&json!({"pageProcess": null}), false),
         Err("window facts missing pageProcess".to_string())
     );
 }

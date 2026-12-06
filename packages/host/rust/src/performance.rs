@@ -348,7 +348,8 @@ pub fn process_remove(pid: u32) {
 /// The processes of one window that the sampler reads: the WebContent process of its page, and the WebContent process of each
 /// document web view with the surface and the document of that web view. A process is 0 before it starts.
 pub struct WindowProcesses {
-    pub page: u32,
+    /// The WebContent process of the main page, None for a window without a main page.
+    pub page: Option<u32>,
     pub documents: Vec<DocumentProcess>,
 }
 
@@ -460,9 +461,12 @@ pub fn sample() {
     for (window, read) in windows {
         match read() {
             Ok(processes) => {
-                observe("sampler", || {
-                    process_memory(json!({"role": "page", "window": window}), processes.page)
-                });
+                // A window without a main page has no page process to read.
+                if let Some(page) = processes.page {
+                    observe("sampler", || {
+                        process_memory(json!({"role": "page", "window": window}), page)
+                    });
+                }
                 for document in processes.documents {
                     observe("sampler", || {
                         process_memory(

@@ -75,7 +75,7 @@ fn the_sampler_and_its_registries_answer_when_their_locks_are_poisoned() {
         "lock-test",
         Arc::new(|| {
             Ok(WindowProcesses {
-                page: 0,
+                page: Some(0),
                 documents: Vec::new(),
             })
         }),

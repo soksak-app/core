@@ -2121,6 +2121,10 @@ pub(crate) fn window_unwatched(app: &AppHandle, window: &str) {
 mod webviews_test;
 
 #[cfg(test)]
+#[path = "window_page_process_test.rs"]
+mod window_page_process_test;
+
+#[cfg(test)]
 #[path = "exposure_status_test.rs"]
 mod status_test;
 
@@ -2284,9 +2288,7 @@ pub(crate) fn window_processes(
         NativeFailure::Closed => "project window is closed".to_string(),
         NativeFailure::Failed(error) => error,
     })?;
-    let page = facts["pageProcess"]
-        .as_u64()
-        .ok_or("window facts have no pageProcess")?;
+    let page = window_page_process(&facts, window.app_handle().framework().main_page())?;
     let webviews = facts["webviews"]
         .as_array()
         .ok_or("window facts have no webviews")?;
@@ -2305,7 +2307,7 @@ pub(crate) fn window_processes(
         }
     }
     Ok(crate::performance::WindowProcesses {
-        page: page as u32,
+        page,
         documents: document_processes,
     })
 }
@@ -2537,13 +2539,19 @@ fn window_pageless_processes(facts: &Value) -> Result<Value, String> {
 
 /// The cursor that the application set for the virtual key window: its name, or null when the window is not the virtual key
 /// window, no cursor was set or the platform does not report it.
-/// Returns the pageProcess of host.window from the native window facts: the WebContent process of the main web view, 0
-/// before it has one. Facts without it are refused.
-fn window_page_process(facts: &Value) -> Result<Value, String> {
-    match facts.get("pageProcess") {
-        Some(Value::Number(process)) if process.is_u64() => Ok(Value::Number(process.clone())),
-        _ => Err("window facts missing pageProcess".to_string()),
+/// Returns the pageProcess of host.window and of the sampler from the native window facts: the WebContent process of the main
+/// web view, 0 before it has one, and None for a window without a main page, whose page the sampler does not read. Facts without
+/// it are refused.
+fn window_page_process(facts: &Value, main_page: bool) -> Result<Option<u32>, String> {
+    let process = match facts.get("pageProcess") {
+        Some(Value::Number(process)) => process.as_u64(),
+        _ => None,
     }
+    .ok_or("window facts missing pageProcess")?;
+    let process = u32::try_from(process).map_err(|_| {
+        format!("window facts have the page process {process}, which is no process id")
+    })?;
+    Ok(main_page.then_some(process))
 }
 
 /// Gives the reply of the main page of the window in window coordinates with place, which adds the place of the main web view
@@ -3030,7 +3038,8 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
     );
     let activation_observation = window_activation_observation(&facts).map_err(internal)?;
     let pageless_processes = window_pageless_processes(&facts).map_err(internal)?;
-    let page_process = window_page_process(&facts).map_err(internal)?;
+    let page_process = window_page_process(&facts, window.app_handle().framework().main_page())
+        .map_err(internal)?;
     let cursor = window_cursor(&facts).map_err(internal)?;
     let sheet = window_sheet(&facts).map_err(internal)?;
     let (display, order) = window_place(&facts).map_err(internal)?;
