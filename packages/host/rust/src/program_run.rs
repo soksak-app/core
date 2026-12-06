@@ -465,7 +465,10 @@ fn resolve_plugin(
 /// Finds the program of a run as a terminal session finds its program (docs/spec/agent-roles.md#start-parameters): a path with a
 /// separator resolves from the project folder, and an absolute path as it is; a bare name is searched through the PATH of the
 /// run environment, in the order of the entries, for a regular file with an execute bit, as the process execution of the system does.
-/// None is a program that is not found; an error of the platform while a candidate is tested fails the lookup with that error.
+/// None is a program that is not found. The errors of a candidate follow `execvp` (docs/spec/native-surfaces.md#program-runs): ENOENT
+/// and ENOTDIR pass to the next candidate, EACCES and a candidate that is not a regular file with an execute bit pass and the first
+/// of them fails the lookup when no candidate is a program, and every other error, an error of the platform included, fails the
+/// lookup at once.
 fn resolve(
     program: &str,
     directory: &Path,
@@ -475,6 +478,15 @@ fn resolve(
     resolve_with(program, directory, environment, &|metadata| {
         platform.file_mode(metadata)
     })
+}
+
+/// Whether an error of the file status of a candidate names a file that does not exist: ENOENT, or ENOTDIR of a component of the
+/// path that is not a folder.
+fn missing(error: &std::io::Error) -> bool {
+    matches!(
+        error.kind(),
+        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+    )
 }
 
 /// resolve with the permission bits that file_mode reads.
@@ -491,7 +503,14 @@ fn resolve_with(
         } else {
             directory.join(path)
         };
-        return Ok(std::fs::metadata(&resolved).is_ok().then_some(resolved));
+        return match std::fs::metadata(&resolved) {
+            Ok(_) => Ok(Some(resolved)),
+            Err(error) if missing(&error) => Ok(None),
+            Err(error) => Err(format!(
+                "program {program}: {}: {error}",
+                resolved.display()
+            )),
+        };
     }
     let value = environment
         .iter()
@@ -501,6 +520,8 @@ fn resolve_with(
     let Some(value) = value else {
         return Ok(None);
     };
+    // The first candidate that execve would refuse with EACCES, which fails the lookup when no later candidate is a program.
+    let mut denied = None;
     for folder in std::env::split_paths(&value) {
         let folder = if folder.as_os_str().is_empty() {
             directory.to_path_buf()
@@ -510,17 +531,36 @@ fn resolve_with(
             folder
         };
         let candidate = folder.join(program);
-        if let Ok(metadata) = std::fs::metadata(&candidate)
-            && metadata.is_file()
-        {
+        let metadata = match std::fs::metadata(&candidate) {
+            Ok(metadata) => metadata,
+            Err(error) if missing(&error) => continue,
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                denied.get_or_insert(candidate);
+                continue;
+            }
+            Err(error) => {
+                return Err(format!(
+                    "program {program}: {}: {error}",
+                    candidate.display()
+                ));
+            }
+        };
+        if metadata.is_file() {
             let mode =
                 file_mode(&metadata).map_err(|error| format!("program {program}: {error}"))?;
             if mode & 0o111 != 0 {
                 return Ok(Some(candidate));
             }
         }
+        denied.get_or_insert(candidate);
     }
-    Ok(None)
+    match denied {
+        Some(candidate) => Err(format!(
+            "program {program}: permission denied: {}",
+            candidate.display()
+        )),
+        None => Ok(None),
+    }
 }
 
 /// Starts the program at path with its arguments, the complete environment, the project folder as working directory, an

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -111,9 +112,12 @@ func trimIncompleteTail(kept []byte) []byte {
 }
 
 // resolveProgram finds the program of a run as a terminal session finds its program (docs/spec/agent-roles.md#start-parameters):
-// a path with a separator resolves from the directory and an absolute path as it is, and a bare name resolves through the PATH of
-// the environment. os/exec finds a bare name through the PATH of the host process, which may differ from the environment of the
-// run, so this searches the PATH of the environment with the rule of os/exec: a regular file with an execute bit.
+// a path with a separator resolves from the directory and an absolute path as it is, and a bare name resolves through the PATH of the
+// environment. os/exec finds a bare name through the PATH of the host process, which may differ from the environment of the run, and
+// passes over every error of a candidate, so this searches the PATH of the environment for a regular file with an execute bit and
+// follows execvp for the errors of a candidate (docs/spec/native-surfaces.md#program-runs): ENOENT and ENOTDIR pass to the next
+// candidate, EACCES and a candidate that is not a regular file with an execute bit pass and the first of them fails the lookup when
+// no candidate is a program, and every other error fails the lookup at once.
 func resolveProgram(program, directory, pluginFolder string, environment []string) (string, error) {
 	if path, ok := strings.CutPrefix(program, sok.ProgramPluginPrefix); ok {
 		return resolvePluginProgram(program, path, pluginFolder)
@@ -124,7 +128,10 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 			path = filepath.Join(directory, path)
 		}
 		if _, err := os.Stat(path); err != nil {
-			return "", fmt.Errorf("program not found: %s", program)
+			if missingFile(err) {
+				return "", fmt.Errorf("program not found: %s", program)
+			}
+			return "", fmt.Errorf("program %s: %s: %w", program, path, statCause(err))
 		}
 		return path, nil
 	}
@@ -134,17 +141,46 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 			pathValue = value
 		}
 	}
+	// The first candidate that execve would refuse with EACCES, which fails the lookup when no later candidate is a program.
+	denied := ""
 	for _, folder := range filepath.SplitList(pathValue) {
 		if folder == "" {
 			folder = "."
 		}
 		candidate := filepath.Join(folder, program)
 		info, err := os.Stat(candidate)
-		if err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0 {
+		switch {
+		case err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0:
 			return candidate, nil
+		case err != nil && missingFile(err):
+			continue
+		case err != nil && !errors.Is(err, fs.ErrPermission):
+			return "", fmt.Errorf("program %s: %s: %w", program, candidate, statCause(err))
+		}
+		if denied == "" {
+			denied = candidate
 		}
 	}
+	if denied != "" {
+		return "", fmt.Errorf("program %s: permission denied: %s", program, denied)
+	}
 	return "", fmt.Errorf("program not found: %s", program)
+}
+
+// missingFile reports whether an error of the file status of a candidate names a file that does not exist: ENOENT, or ENOTDIR of a
+// component of the path that is not a folder.
+func missingFile(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
+}
+
+// statCause answers the error of the system that a failed file status carries, without the operation and the path that the
+// message of the lookup names itself.
+func statCause(err error) error {
+	var pathError *fs.PathError
+	if errors.As(err, &pathError) {
+		return pathError.Err
+	}
+	return err
 }
 
 // resolvePluginProgram finds the file of a program of the form plugin:<path> in the installed version folder of its plugin, which

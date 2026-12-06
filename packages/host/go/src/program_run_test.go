@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // Programs of a test run with the PATH of the test environment, so each test names its own PATH.
@@ -67,6 +69,131 @@ func TestProgramRunBareNameIsFoundThroughTheRunPath(t *testing.T) {
 	})
 	if err == nil || err.Error() != "program not found: soksak-no-such-program" {
 		t.Fatalf("error %v, want program not found", err)
+	}
+}
+
+// pathOf answers the run environment whose PATH lists the folders in their order.
+func pathOf(folders ...string) []string {
+	return []string{"PATH=" + strings.Join(folders, string(os.PathListSeparator))}
+}
+
+// wantPrefix fails the test unless err starts with the prefix.
+func wantPrefix(t *testing.T, path string, err error, prefix string) {
+	t.Helper()
+	if err == nil || !strings.HasPrefix(err.Error(), prefix) {
+		t.Fatalf("resolved %q with error %v, want the prefix %q", path, err, prefix)
+	}
+}
+
+// contract: program.run.path-lookup-passes-as-exec
+func TestProgramRunMissingOrDeniedCandidatePassesToTheNextFolder(t *testing.T) {
+	project := t.TempDir()
+	tools := filepath.Join(project, "tools")
+	writeProgramFile(t, tools, "soksak-run-tool", "#!/bin/sh\necho found\n", 0o755)
+	// A file as a folder of the PATH makes its candidate fail with ENOTDIR.
+	file := filepath.Join(project, "file")
+	if err := os.WriteFile(file, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// A regular file without an execute bit and a folder are candidates that execve refuses with EACCES.
+	plain := filepath.Join(project, "plain")
+	writeProgramFile(t, plain, "soksak-run-tool", "#!/bin/sh\necho plain\n", 0o644)
+	folders := filepath.Join(project, "folders")
+	if err := os.MkdirAll(filepath.Join(folders, "soksak-run-tool"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	path, err := resolveProgram("soksak-run-tool", project, "", pathOf(file, plain, folders, tools))
+	if want := filepath.Join(tools, "soksak-run-tool"); err != nil || path != want {
+		t.Fatalf("resolved %q with error %v, want %q", path, err, want)
+	}
+	path, err = resolveProgram("soksak-run-tool", project, "", pathOf(file, plain, folders))
+	want := "program soksak-run-tool: permission denied: " + filepath.Join(plain, "soksak-run-tool")
+	if err == nil || err.Error() != want {
+		t.Fatalf("resolved %q with error %v, want %q", path, err, want)
+	}
+	path, err = resolveProgram("soksak-run-tool", project, "", pathOf(file))
+	if want := "program not found: soksak-run-tool"; err == nil || err.Error() != want {
+		t.Fatalf("resolved %q with error %v, want %q", path, err, want)
+	}
+}
+
+// contract: program.run.path-lookup-passes-as-exec, program.run.relative-path-reports-error
+func TestProgramRunFolderThatCannotBeSearchedPassesAndIsReportedWhenNoCandidateRuns(t *testing.T) {
+	project := t.TempDir()
+	tools := filepath.Join(project, "tools")
+	writeProgramFile(t, tools, "soksak-run-tool", "#!/bin/sh\necho found\n", 0o755)
+	locked := filepath.Join(project, "locked")
+	if err := os.Mkdir(locked, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(locked, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(locked, 0o755); err != nil {
+			t.Error(err)
+		}
+	})
+	// A process of uid 0 passes the mode, so the lookup runs bound by the file permission bits.
+	var passed, denied, relative string
+	var passedErr, deniedErr, relativeErr error
+	if permissions := testplatform.WithFilePermissions(func() {
+		passed, passedErr = resolveProgram("soksak-run-tool", project, "", pathOf(locked, tools))
+		denied, deniedErr = resolveProgram("soksak-run-tool", project, "", pathOf(locked))
+		relative, relativeErr = resolveProgram("locked/soksak-run-tool", project, "", pathOf(tools))
+	}); permissions != nil {
+		t.Fatal(permissions)
+	}
+	candidate := filepath.Join(locked, "soksak-run-tool")
+	if want := filepath.Join(tools, "soksak-run-tool"); passedErr != nil || passed != want {
+		t.Fatalf("resolved %q with error %v, want %q", passed, passedErr, want)
+	}
+	if want := "program soksak-run-tool: permission denied: " + candidate; deniedErr == nil || deniedErr.Error() != want {
+		t.Fatalf("resolved %q with error %v, want %q", denied, deniedErr, want)
+	}
+	wantPrefix(t, relative, relativeErr, "program locked/soksak-run-tool: "+candidate+": ")
+}
+
+// contract: program.run.path-lookup-reports-other-error
+func TestProgramRunCandidateErrorOtherThanMissingOrDeniedFailsTheLookup(t *testing.T) {
+	project := t.TempDir()
+	tools := filepath.Join(project, "tools")
+	writeProgramFile(t, tools, "soksak-run-tool", "#!/bin/sh\necho found\n", 0o755)
+	// A symbolic link to itself makes its candidate fail with ELOOP.
+	looped := filepath.Join(project, "looped")
+	if err := os.Mkdir(looped, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	candidate := filepath.Join(looped, "soksak-run-tool")
+	if err := os.Symlink(candidate, candidate); err != nil {
+		t.Fatal(err)
+	}
+	path, err := resolveProgram("soksak-run-tool", project, "", pathOf(looped, tools))
+	wantPrefix(t, path, err, "program soksak-run-tool: "+candidate+": ")
+}
+
+// contract: program.run.relative-path-reports-error
+func TestProgramRunPathWithSeparatorReportsAnErrorOtherThanAMissingFile(t *testing.T) {
+	project := t.TempDir()
+	if err := os.Mkdir(filepath.Join(project, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	looped := filepath.Join(project, "bin", "loop")
+	if err := os.Symlink(looped, looped); err != nil {
+		t.Fatal(err)
+	}
+	path, err := resolveProgram("bin/loop", project, "", pathOf())
+	wantPrefix(t, path, err, "program bin/loop: "+looped+": ")
+	// A file as a folder of the path makes the path fail with ENOTDIR, which names no file.
+	if err := os.WriteFile(filepath.Join(project, "file"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err = RunProgram(context.Background(), ProgramRun{
+		Name: "run", Program: "file/tool", Directory: project, Environment: programRunEnvironment,
+	})
+	if want := "program not found: file/tool"; err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
 	}
 }
 

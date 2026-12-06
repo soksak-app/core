@@ -195,6 +195,130 @@ fn an_error_of_the_platform_while_a_candidate_is_tested_fails_the_lookup() {
     );
 }
 
+/// The PATH value of a run environment that lists the folders in their order.
+fn path_of(folders: &[&Path]) -> Vec<(OsString, OsString)> {
+    vec![(
+        OsString::from("PATH"),
+        std::env::join_paths(folders).unwrap(),
+    )]
+}
+
+// contract: program.run.path-lookup-passes-as-exec
+#[test]
+fn a_missing_or_denied_candidate_passes_to_the_next_folder_of_the_path() {
+    let project = folder::Folder::new();
+    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let tools = project.path().join("tools");
+    // A file as a folder of the PATH makes its candidate fail with ENOTDIR.
+    let file = project.path().join("file");
+    std::fs::write(&file, "").unwrap();
+    // A regular file without an execute bit and a folder are candidates that execve refuses with EACCES.
+    let plain = project.path().join("plain");
+    std::fs::create_dir_all(&plain).unwrap();
+    std::fs::write(plain.join("soksak-run-tool"), "#!/bin/sh\necho plain\n").unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&plain.join("soksak-run-tool"), 0o644)
+        .unwrap();
+    let folders = project.path().join("folders");
+    std::fs::create_dir_all(folders.join("soksak-run-tool")).unwrap();
+
+    assert_eq!(
+        super::resolve(
+            "soksak-run-tool",
+            project.path(),
+            &path_of(&[&file, &plain, &folders, &tools])
+        ),
+        Ok(Some(tools.join("soksak-run-tool")))
+    );
+    assert_eq!(
+        super::resolve(
+            "soksak-run-tool",
+            project.path(),
+            &path_of(&[&file, &plain, &folders])
+        ),
+        Err(format!(
+            "program soksak-run-tool: permission denied: {}",
+            plain.join("soksak-run-tool").display()
+        ))
+    );
+    assert_eq!(
+        super::resolve("soksak-run-tool", project.path(), &path_of(&[&file])),
+        Ok(None)
+    );
+}
+
+// contract: program.run.path-lookup-passes-as-exec, program.run.relative-path-reports-error
+#[test]
+fn a_folder_that_the_user_cannot_search_passes_and_is_reported_when_no_candidate_runs() {
+    let project = folder::Folder::new();
+    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let tools = project.path().join("tools");
+    let locked = project.path().join("locked");
+    std::fs::create_dir_all(&locked).unwrap();
+    let platform = crate::platform::current().unwrap();
+    platform.set_file_mode(&locked, 0o000).unwrap();
+    // A process of uid 0 passes the mode, so the lookup runs bound by the file permission bits.
+    let (passed, denied, relative) = crate::test_system::with_file_permissions(|| {
+        (
+            super::resolve(
+                "soksak-run-tool",
+                project.path(),
+                &path_of(&[&locked, &tools]),
+            ),
+            super::resolve("soksak-run-tool", project.path(), &path_of(&[&locked])),
+            super::resolve(
+                "locked/soksak-run-tool",
+                project.path(),
+                &path_of(&[&tools]),
+            ),
+        )
+    });
+    platform.set_file_mode(&locked, 0o755).unwrap();
+    let candidate = locked.join("soksak-run-tool");
+    assert_eq!(passed, Ok(Some(tools.join("soksak-run-tool"))));
+    assert_eq!(
+        denied,
+        Err(format!(
+            "program soksak-run-tool: permission denied: {}",
+            candidate.display()
+        ))
+    );
+    let want = format!("program locked/soksak-run-tool: {}: ", candidate.display());
+    match relative {
+        Err(error) => assert!(
+            error.starts_with(&want),
+            "error = {error}, want the prefix {want}"
+        ),
+        Ok(found) => panic!("resolved {found:?} although its folder cannot be searched"),
+    }
+}
+
+// contract: program.run.path-lookup-reports-other-error
+#[test]
+fn an_error_of_a_candidate_other_than_a_missing_or_denied_file_fails_the_lookup() {
+    let project = folder::Folder::new();
+    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let tools = project.path().join("tools");
+    // A symbolic link to itself makes its candidate fail with ELOOP.
+    let looped = project.path().join("looped");
+    std::fs::create_dir_all(&looped).unwrap();
+    let candidate = looped.join("soksak-run-tool");
+    crate::test_system::link(&candidate, &candidate).unwrap();
+    let want = format!("program soksak-run-tool: {}: ", candidate.display());
+    match super::resolve(
+        "soksak-run-tool",
+        project.path(),
+        &path_of(&[&looped, &tools]),
+    ) {
+        Err(error) => assert!(
+            error.starts_with(&want),
+            "error = {error}, want the prefix {want}"
+        ),
+        Ok(found) => panic!("resolved {found:?} past a candidate that cannot be read"),
+    }
+}
+
 // contract: program.run.relative-path-from-project
 #[test]
 fn a_path_with_a_separator_resolves_from_the_project_folder() {
@@ -219,6 +343,34 @@ fn a_path_with_a_separator_resolves_from_the_project_folder() {
             .text,
         "absolute\n"
     );
+}
+
+// contract: program.run.relative-path-reports-error
+#[test]
+fn a_path_with_a_separator_reports_an_error_other_than_a_missing_file() {
+    let project = folder::Folder::new();
+    std::fs::create_dir_all(project.path().join("bin")).unwrap();
+    let looped = project.path().join("bin/loop");
+    crate::test_system::link(&looped, &looped).unwrap();
+    let want = format!("program bin/loop: {}: ", looped.display());
+    match super::resolve("bin/loop", project.path(), &path_of(&[])) {
+        Err(error) => assert!(
+            error.starts_with(&want),
+            "error = {error}, want the prefix {want}"
+        ),
+        Ok(found) => panic!("resolved {found:?} although it cannot be read"),
+    }
+    // A file as a folder of the path makes the path fail with ENOTDIR, which names no file.
+    std::fs::write(project.path().join("file"), "").unwrap();
+    assert_eq!(
+        super::resolve("file/tool", project.path(), &path_of(&[])),
+        Ok(None)
+    );
+    let runs = runs_with(declared("file/tool", vec![]));
+    let error = runs
+        .run(request(1, "run", &[], project.path()))
+        .unwrap_err();
+    assert_eq!(error, "program not found: file/tool");
 }
 
 // contract: program.run.environment-as-sidecar

@@ -1933,8 +1933,11 @@ fn invalid_json_closes_connection() {
 | `program.run.argument-vector-without-shell` | `$HOME`, `;`, 공백이 든 인자는 바뀌지 않고 인자 하나씩 프로그램에 도달하며, 셸이 그것을 펼치지 않는다. | all |
 | `program.run.working-directory-is-project` | 실행의 작업 디렉터리는 그 surface의 프로젝트 폴더다. | all |
 | `program.run.path-lookup-as-terminal` | Bare 프로그램 이름은 실행 환경의 PATH에서 찾으며, 찾지 못한 이름은 `program not found: <program>`으로 실행을 실패시킨다. | all |
+| `program.run.path-lookup-passes-as-exec` | ENOENT나 ENOTDIR로 실패한 PATH의 후보, 사용자가 검색할 수 없는 폴더에서 EACCES로 실패한 후보, 실행 권한 bit가 있는 일반 파일이 아닌 후보는 다음 후보로 넘어간다. 어떤 후보도 프로그램이 아니면, EACCES가 거부한 첫 후보가 있을 때 `program <program>: permission denied: <candidate>`로, 없을 때 `program not found: <program>`으로 실행을 실패시킨다. | all |
+| `program.run.path-lookup-reports-other-error` | 파일 상태 읽기가 ENOENT, ENOTDIR, EACCES가 아닌 error(ELOOP 등)로 실패한 PATH의 후보는, 뒤의 폴더에 프로그램이 있어도 `program <program>: <candidate>: <os error>`로 실행을 실패시킨다. | all |
 | `program.run.path-lookup-reports-platform-error` | PATH의 후보를 확인하는 동안 난 platform의 error는 `program <program>: <error>`로 실행을 실패시킨다. | tauriv2, gpuikit only: Rust platform interface는 파일의 permission bit를 그 bit가 없는 system이 거부하는 연산으로 읽고, Go host는 그런 error가 없는 `os.FileMode`에서 bit를 읽는다 |
 | `program.run.relative-path-from-project` | 구분자가 있는 프로그램 경로는 프로젝트 폴더 기준으로 풀리며, 절대 경로는 그대로 풀린다. | all |
+| `program.run.relative-path-reports-error` | 파일 상태 읽기가 ENOTDIR로 실패한 구분자가 있는 프로그램 경로는 `program not found: <program>`으로, 그 밖의 error(사용자가 검색할 수 없는 폴더의 EACCES나 ELOOP 등)로 실패한 경로는 `program <program>: <path>: <os error>`로 실행을 실패시킨다. | all |
 | `program.run.environment-as-sidecar` | 실행의 환경은 sidecar 프로세스의 환경이다. 즉 PATH 첫 항목은 `sok` 폴더이고, `PWD`, `OLDPWD`, `SHLVL`, `_`가 없으며, `SOKSAK_CONFIG_DIR`이 설정된다. | all |
 | `program.run.standard-input-is-null` | 표준 입력을 읽는 프로그램은 곧바로 파일 끝을 받는다. | all |
 | `program.run.output-bound-truncates` | 표준 출력 1048576 byte에 1 byte를 더한 출력은 `stdout`에 1048576 byte와 `truncated.stdout` `true`로 답하며, 나머지는 읽고 버리고, 실행은 프로그램의 종료에서 끝난다. | all |
