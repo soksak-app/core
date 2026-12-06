@@ -294,6 +294,41 @@ test("host structure audit lists the two test files of one module of a pair that
   ]);
 });
 
+test("host structure audit lists each contract case that one side of a pair runs and the other does not", { timeout: 1000 }, async () => {
+  const { contractCaseErrors } = await import("../check-host-files.mjs");
+  const { parseContractCases } = await import("../test-hosts.mjs");
+  const cases = parseContractCases([
+    "# Host contract",
+    "",
+    "## Contract cases",
+    "",
+    "| Case | Behavior | Scope |",
+    "| --- | --- | --- |",
+    "| `menu.shared` | Both languages run it. | all |",
+    "| `menu.go-only` | The Go hosts run it. | wailsv3, mygo only: only the Go library has it |",
+    "| `menu.mygo-only` | The mygo host runs it. | mygo only: only the mygo adapter has it |",
+    "| `menu.linux` | Both languages run it on Linux. | all on linux: it controls the Linux module |",
+    "",
+  ].join("\n"));
+  const files = {
+    "packages/host/go/tests/menu_test.go": "package host_test\n\n// contract: menu.shared, menu.go-only\nfunc TestMenu(t *testing.T) {}\n",
+    "packages/host/rust/tests/menu_test.rs": "// contract: menu.linux\n#[test]\nfn menu() {}\n",
+    "packages/host/rust/tests/platform/linux/menu_test.rs": "    // contract: menu.shared\n#[test]\nfn menu() {}\n",
+    "packages/host/go/tests/platform/linux/menu_test.go": "package linux_test\n",
+    // A case that the other side names only outside a declaration line does not count.
+    "packages/host/go/src/menu.go": "package host\n\n// The menu runs menu.linux.\nfunc Menu() {}\n",
+    "packages/host/wailsv3/tests/menu_test.go": "package adapter_test\n\n// contract: menu.shared\nfunc TestMenu(t *testing.T) {}\n",
+    "packages/host/mygo/tests/menu_test.go": "package adapter_test\n\n// contract: menu.mygo-only, menu.unknown\nfunc TestMenu(t *testing.T) {}\n",
+  };
+  assert.deepEqual(contractCaseErrors(Object.keys(files), languagePairs(PARITY), (path) => files[path], cases), [
+    "packages/host/rust/tests/menu_test.rs: runs the contract case menu.linux, which packages/host/go runs in no file",
+    "packages/host/wailsv3/tests/menu_test.go: runs the contract case menu.shared, which packages/host/tauriv2 runs in no file",
+    "packages/host/wailsv3/tests/menu_test.go: runs the contract case menu.shared, which packages/host/mygo runs in no file",
+    "packages/host/mygo/tests/menu_test.go: runs the contract case menu.unknown, which packages/host/wailsv3 runs in no file",
+    "packages/host/wailsv3/tests/menu_test.go: runs the contract case menu.shared, which packages/host/gpuikit runs in no file",
+  ]);
+});
+
 test("host structure audit rejects a language host library that imports a package of a framework", { timeout: 1000 }, async () => {
   const { auditLibraryImports } = await import("../check-host-files.mjs");
   const files = {

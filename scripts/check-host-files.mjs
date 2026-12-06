@@ -18,6 +18,7 @@ import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from
 import { HOST_API, hostApiFunctions } from "./host-api-declaration.mjs";
 import { readRust } from "./check-components.mjs";
 import { tableCells } from "./markdown-table.mjs";
+import { hostsOfPackage, parseContractCases } from "./test-hosts.mjs";
 import { urlPath } from "./url-path.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
@@ -356,6 +357,47 @@ export function testBuildConditionErrors(tracked, pairs, read) {
       const rightCondition = conditionOf(pair.right, right);
       if (leftCondition !== rightCondition) {
         errors.push(`${left}: runs in ${BUILD_CONDITIONS[leftCondition]}, while the test file ${right} of the same module runs in ${BUILD_CONDITIONS[rightCondition]}`);
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * Returns an error for each contract case that a file of one package of a pair declares (`// contract: <id>[, <id>]`) and no file of
+ * the other package declares (docs/spec/verification.md#language-parity, rule 4), except a case whose scope in the contract cases of
+ * docs/spec/host-contract.md names no host of the other package, which the contract assigns to the hosts of one side. A case that the
+ * contract does not define has no such scope. tracked are repository-relative paths, read(path) is their text, and cases is the
+ * result of parseContractCases.
+ */
+export function contractCaseErrors(tracked, pairs, read, cases) {
+  const declared = new Map();
+  const declarationsOf = (root) => {
+    if (!declared.has(root)) {
+      const ids = new Map();
+      for (const path of tracked.filter((entry) => entry.startsWith(`${root}/`) && /\.(go|rs)$/.test(entry))) {
+        for (const line of read(path).split("\n")) {
+          const declaration = /^\s*\/\/\s*contract:\s*(.*)$/.exec(line);
+          if (!declaration) continue;
+          for (const id of declaration[1].split(",").map((item) => item.trim()).filter((item) => item !== "")) {
+            if (!ids.has(id)) ids.set(id, path);
+          }
+        }
+      }
+      declared.set(root, ids);
+    }
+    return declared.get(root);
+  };
+  const errors = [];
+  for (const pair of pairs) {
+    for (const [side, other] of [[pair.left, pair.right], [pair.right, pair.left]]) {
+      const hosts = hostsOfPackage(other);
+      const runs = declarationsOf(other);
+      for (const [id, path] of declarationsOf(side)) {
+        if (runs.has(id)) continue;
+        const contract = cases.get(id);
+        if (contract && !contract.hosts.some((host) => hosts.includes(host))) continue;
+        errors.push(`${path}: runs the contract case ${id}, which ${other} runs in no file`);
       }
     }
   }
@@ -1941,8 +1983,8 @@ function compareBinding(binding, probe, resolved) {
 
 /**
  * Returns the errors of every audit of the host structure for tracked, the repository paths that Git tracks or would track, whose
- * text read(path) returns: errors holds the findings of the prefix, pair, untested module, library, module and test build condition
- * and command argument audits, then those of the
+ * text read(path) returns: errors holds the findings of the prefix, pair, untested module, library, module and test build condition,
+ * contract case and command argument audits, then those of the
  * main-thread audit and, on Linux, those of the binding audit of the Linux layer, and markerErrors those of the unimplemented-marker
  * check. The audits other than the main-thread audit and the binding audit read only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
  * platform does not implement it, its PlatformOperationNotImplemented is the last error, so the run fails with the operation that
@@ -1951,6 +1993,7 @@ function compareBinding(binding, probe, resolved) {
 export async function hostStructureErrors(tracked, read, {
   pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8")),
   hostsMarkdown = readFileSync(`${ROOT}docs/spec/hosts.md`, "utf8"),
+  cases = parseContractCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8")),
   platform,
 } = {}) {
   const errors = auditPrefixes(tracked);
@@ -1960,6 +2003,7 @@ export async function hostStructureErrors(tracked, read, {
   errors.push(...auditLibraryNames(tracked, read));
   errors.push(...moduleBuildConditionErrors(tracked, pairs, read));
   errors.push(...testBuildConditionErrors(tracked, pairs, read));
+  errors.push(...contractCaseErrors(tracked, pairs, read, cases));
   for (const file of tracked.filter((path) => path.startsWith(COMMAND_SOURCES) && path.endsWith(".rs"))) {
     errors.push(...findUndecodedCommandArguments(read(file), file));
   }

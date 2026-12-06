@@ -31,6 +31,18 @@ const GO_LANGUAGE_OWNER = /^packages\/(host\/go|sok\/go)(\/|$)/;
 const RUST_HOSTS = ['tauriv2', 'gpuikit'];
 const RUST_LANGUAGE_OWNER = /^packages\/(host\/rust|sok\/rust)(\/|$)/;
 const CASE_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
+
+/**
+ * The hosts whose runs hold the tests of the package root: the hosts of the language of a language host library or of a `sok` of
+ * one language, and the host of its name for a framework adapter or an application. A root of no host fails.
+ */
+export function hostsOfPackage(root) {
+  if (GO_LANGUAGE_OWNER.test(root)) return GO_HOSTS;
+  if (RUST_LANGUAGE_OWNER.test(root)) return RUST_HOSTS;
+  const name = root.split('/').at(-1);
+  if (!HOSTS.includes(name)) throw new Error(`${root} is the package of no host`);
+  return [name];
+}
 // The host-call tests of the native workbench of a host. A window of the mygo host, and a window of the gpuikit host on Linux, has no
 // main page: its workbench calls the handlers of the language host library through its host-call table, which is then the entrance of
 // the host calls of the host, so the tests of that table declare the contract cases of that entrance for the host. A test of these files
