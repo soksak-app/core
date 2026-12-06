@@ -1,7 +1,9 @@
 // The stall watch of Linux (stall_watch.h): the first heartbeat installs the watch of the poll function of the default GLib main
 // context, a heartbeat while the context waits reports the start of the wait as both times, sp_stall_await_awake
 // returns after the context wakes, a heartbeat while the main thread runs reports the time since its last poll, each turn that ends
-// in a wait is stored as native.main.turn, and sp_stall_schedule reads the priority and the CPU time of the process.
+// in a wait is stored as native.main.turn, and sp_stall_schedule reads the priority and the CPU time of the process. The counts
+// state the polls of the context and no wake of the watch, and the fault injection makes the next wait of the watch wake the waiting
+// context and return without blocking, which the counts state as a send into a wait.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <semaphore.h>
@@ -85,6 +87,24 @@ static gpointer wakeWhenWaiting(gpointer unused) {
     return NULL;
 }
 
+static atomic_bool faultBlocked;
+static atomic_bool faultReturned;
+
+static void markFaultBlocked(void) { atomic_store(&faultBlocked, true); }
+
+// Sets the fault injection once the context waits and waits for its wake: the watch wakes the context and returns.
+static gpointer sendIntoTheWait(gpointer unused) {
+    (void)unused;
+    sem_wait(&contextWaits);
+    sp_stall_set_blocked_hook_for_test(markFaultBlocked);
+    sp_stall_set_send_in_next_wait_for_test(true);
+    sp_stall_await_awake();
+    sp_stall_set_blocked_hook_for_test(NULL);
+    atomic_store(&faultReturned, true);
+    eventWake();
+    return NULL;
+}
+
 // Runs the context through one wait that a source ends: the context waits, the thread of the check attaches an idle source, and
 // the context wakes and dispatches it.
 static void waitAndWake(void) {
@@ -139,6 +159,20 @@ int main(void) {
     check(sp_observe_count("stall_watch.waits") >= 1 && sp_observe_count("stall_watch.wakes") >= 1
             && sp_observe_count("stall_watch.turns") >= 1,
         "each wait, wake and turn of the context is counted");
+
+    uint64_t sent = 0, sentInWait = 0, polls = 0;
+    sp_stall_counts(&sent, &sentInWait, &polls);
+    uint64_t pollsBefore = polls;
+    waitAndWake();
+    sp_stall_counts(&sent, &sentInWait, &polls);
+    check(sent == 0 && sentInWait == 0 && polls > pollsBefore, "the counts state each poll of the context and no wake of the watch");
+    while (sem_trywait(&contextWaits) == 0) {}
+    thread = g_thread_new("stall-watch-fault", sendIntoTheWait, NULL);
+    eventWait("the return of the watch that sends into the wait", flagSet, &faultReturned);
+    g_thread_join(thread);
+    sp_stall_counts(&sent, &sentInWait, &polls);
+    check(sent == 1 && sentInWait == 1 && !atomic_load(&faultBlocked),
+        "the fault injection wakes the waiting context once and returns without blocking, a send into the wait");
 
     int32_t priority = 0;
     uint64_t cpu = 0;
