@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { auditDuplicateComponents, auditGenericFactories, auditGoFile, auditPageMarkup, auditRepository, auditRustFile, auditWebModule, goSources, gpuiCrates, readGo, readRust, rustSources, webModules, workbenchImplementations } from "../check-components.mjs";
+import { auditDuplicateComponents, auditGenericFactories, auditGoFile, auditPageMarkup, auditRepository, auditRustFile, auditWebModule, goSources, gpuiCrates, readGo, readRust, rustSources, webModules } from "../check-components.mjs";
 
 test("a web module function that creates an element is a finding at its line, named by its declaration", () => {
   const text = ["export function row() {", "  return element(\"div\", \"row\");", "}", "", "function page() {", "  // element(\"p\") in a comment", "  return element(\"p\");", "}"].join("\n");
@@ -403,12 +403,6 @@ test("a dependency of the manifest renamed from a GPUI package is a GPUI crate u
   ]);
 });
 
-test("the workbenches of the check are the rows of the implementations table of the hosts specification", () => {
-  const root = new URL("../../", import.meta.url);
-  assert.deepEqual(workbenchImplementations(readFileSync(new URL("docs/spec/hosts.md", root), "utf8")).map(({ name, language }) => [name, language]), [["page", "JavaScript"], ["mygo", "Go"], ["gpuikit", "Rust"]]);
-  assert.throws(() => workbenchImplementations("# Hosts\n", "hosts.md"), /^Error: hosts.md has no section Workbench implementations$/);
-});
-
 test("the check reads each package of the implementations table with the reader of its language, and a missing package is a finding", () => {
   const root = mkdtempSync(join(tmpdir(), "check-components-"));
   const write = (path, text) => {
@@ -425,8 +419,6 @@ test("the check reads each package of the implementations table with the reader 
       ["packages/bench/src/bench.rs", "<file>", "imports gpui_kit::div"],
       ["docs/spec/hosts.md", "absent", "names the package packages/absent of the workbench absent, which does not exist"],
     ]);
-    write("docs/spec/hosts.md", table(["| bench | `packages/bench` | Kotlin | `bench` |"]));
-    assert.throws(() => auditRepository(root), /the workbench bench has the language Kotlin, which no reader of the component check reads/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

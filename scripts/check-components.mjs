@@ -28,12 +28,10 @@ import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
 import { parse as parseHtml } from "parse5";
 import { parse as parseToml } from "smol-toml";
-import { tableCells } from "./markdown-table.mjs";
 import { urlPath } from "./url-path.mjs";
+import { HOSTS_SPEC, repositoryWorkbenches } from "./workbench-implementations.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
-// The document that holds the workbench implementations table.
-const HOSTS_SPEC = "docs/spec/hosts.md";
 
 // The web component modules: every components*.js of the workbench, and the two settings component modules.
 export const WEB_COMPONENT_FILE = /^components.*\.js$/;
@@ -440,26 +438,6 @@ export function goSources(names) {
   return names.filter((name) => name.endsWith(".go") && !name.endsWith("_test.go") && !GO_COMPONENT_FILE.test(name));
 }
 
-/**
- * The rows of the workbench implementations table of the hosts specification: the name, the packages and the language of each workbench.
- * A document without the table, or with a table without a row, is an error that names the file.
- */
-export function workbenchImplementations(markdown, file = HOSTS_SPEC) {
-  const lines = markdown.split("\n");
-  const heading = lines.indexOf("## Workbench implementations");
-  if (heading < 0) throw new Error(`${file} has no section Workbench implementations`);
-  const header = lines.findIndex((line, index) => index > heading && line.startsWith("| Workbench |"));
-  if (header < 0) throw new Error(`${file} has no workbench implementations table`);
-  const rows = [];
-  for (const line of lines.slice(header + 2)) {
-    if (!line.startsWith("|")) break;
-    const [name, packages, language] = tableCells(line);
-    rows.push({ name, packages: [...packages.matchAll(/`([^`]+)`/g)].map((match) => match[1]), language });
-  }
-  if (rows.length === 0) throw new Error(`${file}: the workbench implementations table has no row`);
-  return rows;
-}
-
 /** The findings of the JavaScript modules and the index.html directly in a package folder. */
 function auditJavaScriptPackage(root, dir) {
   const names = readdirSync(join(root, dir));
@@ -492,9 +470,8 @@ const READERS = Object.freeze({ JavaScript: auditJavaScriptPackage, Go: auditGoP
 /** Runs the check over the workbenches of the implementations table of the repository at root and returns its findings. */
 export function auditRepository(root = ROOT) {
   const findings = [];
-  for (const { name, packages, language } of workbenchImplementations(readFileSync(join(root, HOSTS_SPEC), "utf8"))) {
+  for (const { name, packages, language } of repositoryWorkbenches(root)) {
     const read = READERS[language];
-    if (!read) throw new Error(`${HOSTS_SPEC}: the workbench ${name} has the language ${language}, which no reader of the component check reads`);
     for (const dir of packages) {
       if (!existsSync(join(root, dir))) {
         findings.push({ file: HOSTS_SPEC, line: 0, where: name, what: `names the package ${dir} of the workbench ${name}, which does not exist` });
