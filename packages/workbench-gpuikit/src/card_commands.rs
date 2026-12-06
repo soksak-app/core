@@ -22,9 +22,7 @@ use crate::{
     components_cards::{CARD_TOOLS, overlay_tip},
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
     declarations::declarations,
-    layout::{
-        card_data, cuts::unknown_side, groups::GroupTree, spaces::space_tab_ids, tree::is_place,
-    },
+    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
@@ -60,9 +58,6 @@ pub type GroupRequests = HashMap<String, HashMap<String, Value>>;
 
 /// The refusal of a `request` of `core.group.create` that is no text of 1 to 128 characters.
 const REQUEST_REFUSAL: &str = "core.group.create: request must be a string of 1 to 128 characters";
-
-/// SIDES are the sides toward which a card splits.
-const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
 
 /// The question of the add menu of a card, which asks the plugin of a new tab.
 const ADD_ASK: &str = "새 탭에 무엇을 띄울까";
@@ -196,6 +191,9 @@ impl Model {
         binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
+        // Every caller passes params that the declared schema of command took: perform and answer check them, and the pick of a
+        // menu item checks the params that it builds. The schema requires each member that text reads as a text, so its error
+        // reports a declaration that differs from this reading.
         let text = |key: &str| {
             params[key]
                 .as_str()
@@ -1111,6 +1109,11 @@ impl Model {
                         json!({"card": card, "side": side, "plugin": key}),
                     ),
                 };
+                // The pick runs the command with the params that it builds, which the declared schema checks as it checks the
+                // params of a request ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
+                if let Some(refusal) = declarations().params_refusal(command, &params) {
+                    return Err(refusal);
+                }
                 self.card_command(command, &params, binder, plane)
             }
             Pick::Tool(toggles) => match key {
@@ -1283,9 +1286,10 @@ impl Model {
 
     /// split_card runs `core.card.split {card, side, plugin}` on the shown space of the plane of the size plane: it puts a new content
     /// card with a new tab of plugin with params toward side of the card id, or beside the rectangle of the group card id in the level that holds
-    /// it, focuses the new card and answers `{card, tab}`. A card that is no card of the plane, a fullscreen layout, an unknown plugin,
-    /// an unknown side and a split that the layout refuses are refused in the order of the page
-    /// ([splitting](../../../docs/spec/groups.md#splitting)).
+    /// it, focuses the new card and answers `{card, tab}`. A card that is no card of the plane, a fullscreen layout, an unknown plugin
+    /// and a split that the layout refuses are refused in the order of the page ([splitting](../../../docs/spec/groups.md#splitting));
+    /// the declared schema of the command refuses a side that is not left, right, top or bottom before the command runs, and the layout
+    /// refuses it again in its split.
     pub(crate) fn split_card(
         &mut self,
         id: &str,
@@ -1300,9 +1304,6 @@ impl Model {
         }
         self.changeable(&tree, id)?;
         self.surface_plugin(plugin)?;
-        if !SIDES.contains(&side) {
-            return Err(unknown_side(side));
-        }
         let origin = self.source_origin(&tree, id);
         let born = tree.split(id, side)?;
         let tab = self.new_tab(plugin, params, origin)?;
@@ -1325,6 +1326,8 @@ impl Model {
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
         const COMMAND: &str = "core.group.create";
+        // card_command passes params that the declared schema took, which requires card, side and plugin as texts, so the error of
+        // text reports a declaration that differs from this reading.
         let text = |key: &str| {
             params[key]
                 .as_str()
@@ -1350,9 +1353,6 @@ impl Model {
             return Ok(answer.clone());
         }
         let side = text("side")?;
-        if !SIDES.contains(&side.as_str()) {
-            return Err(unknown_side(&side));
-        }
         let (id, plugin) = (text("card")?, text("plugin")?);
         let mut tree = self.plane_tree(plane)?;
         if !tree.holds(&id) {

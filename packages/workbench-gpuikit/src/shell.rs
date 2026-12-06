@@ -1237,6 +1237,8 @@ impl Model {
                     .id
                     .clone(),
             )),
+            // The declared schema of each command with a scope takes only common and project, and a caller of the window passes
+            // the scope of a stored value, which is one of them, so this error reports a caller that differs from both.
             Some(scope) => Err(format!(
                 "{command}: the scope {scope} is not common or project"
             )),
