@@ -24,6 +24,10 @@ Version은 숫자 부분으로 된 `x.y.z`이며 앞자리 0을 쓰지 않고, �
 
 `@soksak/plugin-api`의 version은 plugin을 빌드할 때 쓴 core manifest와 설치 contract를 식별한다. 공개한 contract를 바꾸면 새 core version을 쓴다. 개발 checkout은 다른 contract에 immutable public release의 version을 재사용하지 않는다. Checkout은 다음 release candidate를 게시 전에 선언할 수 있지만, tag와 asset을 게시하기 전까지 그 candidate는 public release가 아니다. Plugin의 `engines.soksak` 범위는 이 core version으로 설치 대상을 고르므로, 하나의 version은 하나의 공개 contract를 식별한다.
 
+## Release checks
+
+CI의 검사는 분명한 의도가 있을 때만 돈다. 사람이 시작하고 tag를 만드는 release workflow가 release하는 커밋에서 검사를 돌리고, 사람이 CI workflow를 직접 시작할 수 있다. push, pull request, branch 삭제는 어떤 검사나 build도 시작하지 않고, push 때 검사를 돌리는 git hook도 없다. commit-msg와 pre-commit hook은 커밋을 만들 때 그 커밋을 검사한다. 실행은 이전 release tag(`git describe --tags --abbrev=0`) 이후 커밋의 메시지, 체크리스트 이력, 바뀐 owner를 검사한다.
+
 ## Plugin release
 
 Plugin release는 plugin에 대해 `pnpm pack`이 쓰는 파일이다. Package `@<scope>/<name>`이면 `<scope>-<name>-<version>.tgz`다. 이것은 gzip tar이며, entry는 `package/package.json`과 `package.json`의 `files`가 적는 각 파일의 `package/<path>`다. 모든 entry가 `package/`로 시작하지 않는 release는 `<release>: entry <path> is outside package/`로 거부한다. 그 `package.json`은 다음을 선언한다.

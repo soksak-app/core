@@ -85,7 +85,7 @@ const reports = (view) => view.calls.filter(({ command }) => command.startsWith(
 const sectionLeft = sectionStart("spc-1/left/layoutprobe.alpha", { id: "layoutprobe.alpha", sidebar: "left", card: null });
 
 // The limit of a test of this file ends a stopped test and does not judge its speed: a test of a view that takes 0.4 s alone
-// takes more than 1 s at the load of the pre-push checks, which run many test processes beside the builds of the hosts.
+// takes more than 1 s at the load of the preflight, which run many test processes beside the builds of the hosts.
 const TEST_LIMIT_MS = 5000;
 
 test("the layout probe manifests satisfy the installation contract and only the first declares a window override", { timeout: TEST_LIMIT_MS }, () => {

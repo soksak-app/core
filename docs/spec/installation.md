@@ -24,6 +24,10 @@ Other forms, such as `latest`, `**` or pre-release suffixes, are rejected, and s
 
 The version of `@soksak/plugin-api` identifies the core manifest and installation contract used to build a plugin. A change to a released contract uses a new core version; a development checkout does not reuse the version of an immutable published release for a different contract. The checkout may declare the next release candidate before publication, but the candidate is not a published release until its tag and assets are published. Plugin `engines.soksak` ranges select against this core version, so one version identifies one released contract.
 
+## Release checks
+
+The checks of CI run only on a clear intent: the release workflow, which a person starts and which makes the tag, runs them on the commit that it releases, and a person can start the CI workflow by hand. A push, a pull request or the deletion of a branch starts no check and no build, and no git hook runs a check at a push. The commit-msg and pre-commit hooks check each commit when it is made. A run checks the commit messages, the checklist history and the changed owners of the commits since the previous release tag (`git describe --tags --abbrev=0`).
+
 ## Plugin release
 
 A plugin release is the file that `pnpm pack` writes for the plugin, `<scope>-<name>-<version>.tgz` for the package `@<scope>/<name>`: a gzip tar whose entries are `package/package.json` and `package/<path>` for each file that `files` of `package.json` lists. A release whose entries do not all start with `package/` is refused with `<release>: entry <path> is outside package/`. Its `package.json` declares:

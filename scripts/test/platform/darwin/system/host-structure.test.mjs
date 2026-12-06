@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../../../../", import.meta.url));
 
 // The limit ends a stopped audit and does not judge its speed: an audit of every tracked file takes about 2 seconds alone and more
-// than 5 seconds at the load of the pre-push checks, which run beside the builds of both hosts.
+// than 5 seconds at the load of the preflight, which run beside the builds of both hosts.
 const TREE_AUDIT_LIMIT_MS = 30000;
 
 function run(command, args) {

@@ -61,7 +61,7 @@ function diagnosticApi(program, onClose = () => {}) {
 
 // The limit of a test that runs the boundary audit in a process of its own, on the tree or on a fixture. The limit ends a
 // stopped audit and does not judge its speed: an audit takes about 2 seconds alone and more than 5 seconds at the load of the
-// pre-push checks, which run beside the builds of both hosts.
+// preflight, which runs beside the builds of both hosts.
 const TREE_AUDIT_LIMIT_MS = 30000;
 
 test("bounded command propagates success and reports its deadline", { timeout: 5000 }, async () => {

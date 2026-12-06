@@ -72,7 +72,7 @@ view branch `feat/view-kind-F212.7`은 2026-10-21에 main에 합쳐지고 지워
 - branch는 push하지 않는다. 모든 branch는 main에 합치고, push하는 것은 main뿐이다.
 - main에 합치기가 성공한 직후 worktree와 local branch를 지운다. 합치기가 실패했거나 아직 합치지 않은 것은 지우지 않는다. 지우는 조건은 합치기의 성공이다.
 - main에 합칠 수 없는 시험 코드나 탐색 코드는 커밋 전에, 의미가 있으면 cherry-pick하고 아니면 버린다. 바로 지울 수 없으면 지울 조건을 적은 하위 checklist 항목을 등록한다.
-- main에 합치기 전에 main에서 `git fetch`와 `git rev-list --count HEAD..origin/main`을 돌려, 0이 아니면 origin/main을 먼저 합친다. 합친 뒤 main에서 충돌 해결의 소유 검사를 돌린다. main을 push하면 pre-push hook이 `make check-push`를 돌린다.
+- main에 합치기 전에 main에서 `git fetch`와 `git rev-list --count HEAD..origin/main`을 돌려, 0이 아니면 origin/main을 먼저 합친다. 합친 뒤 main에서 충돌 해결의 소유 검사를 돌린다.
 - 새 worktree에서는 시험 전에 `make install-hooks`, `make build-native`, `make copy-frontend-tauriv2`를 돌린다.
 - CHANGELOG 충돌은 양쪽 항목을 모두 남긴다. `docs/operations/examples.md`의 기록된 수가 충돌하면 합친 tree에서 `make check-tests`가 출력하는 수를 쓴다.
 - worktree를 옮기면 Tauri build cache가 옛 경로를 갖고 있어 clippy가 실패한다. 그 worktree에서 `cargo clean -p tauri -p sok-tauriv2`를 돌린다.

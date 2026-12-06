@@ -45,7 +45,7 @@ const MATRIX = [
   lane("macOS application bundle exchange", "objective-c", ["native/darwin/src/tools/swap_bundle.m"], ["scripts/test/platform/darwin/system/bundle-installation.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("sok agent guidance", "document", ["packages/sok/go/src/agents/SKILL.md", "packages/sok/go/src/agents/mcp.json", "docs/spec/cli.md"], ["scripts/test/submit-guidance.test.mjs", "scripts/test/skill-groups.test.mjs", "scripts/test/message-report-guidance.test.mjs", "scripts/test/skill-captures.test.mjs", "scripts/test/skill-web-pages.test.mjs", "scripts/test/skill-delegation.test.mjs"], { testLanguage: "js-ts" }),
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
-  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg", ".githooks/pre-push"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts" }),
+  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI toolchain setup actions", "workflow", [".github/actions/setup-*/action.yml"], ["scripts/test/workflow-setup.test.mjs"], { testLanguage: "js-ts" }),
   lane("Rust workspace release profile", "build", ["Cargo.toml"], ["scripts/test/rust-release-profile.test.mjs"], { testLanguage: "js-ts" }),
@@ -102,7 +102,6 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Tauri command thread audit", "js-ts", ["scripts/check-tauri-commands.mjs"], ["scripts/test/tauri-commands.test.mjs"]),
   lane("native test target audit", "js-ts", ["scripts/check-native-test-targets.mjs"], ["scripts/test/native-test-targets.test.mjs"]),
   lane("comment language audit", "js-ts", ["scripts/check-comment-language.mjs"], ["scripts/test/comment-language.test.mjs"]),
-lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-range.test.mjs"]),
   // The repository test judges the sources of the hosts and of the mygo workbench, which no package test of another package reads.
   lane("administrator rights of the hosts", "js-ts", ["scripts/check-administrator-rights.mjs"], ["scripts/test/administrator-rights.test.mjs"]),
   lane("agent layout verifier", "js-ts", ["scripts/agent-layout.mjs", "scripts/agent-layout-run.mjs", "scripts/agent-layout-ready.mjs"], ["scripts/test/agent-layout.test.mjs", "scripts/test/agent-layout-ready.test.mjs"]),
@@ -309,6 +308,21 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 // The inventory remains structural, and the behavior is proved by the referenced test.
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
+  {
+    id: "F1938",
+    implementation: [
+      { file: ".github/workflows/ci.yml", symbol: "  workflow_dispatch:" },
+      { file: "scripts/check-preflight.mjs", symbol: "const RELEASE_RANGE = " },
+    ],
+    tests: [
+      { file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" },
+      { file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" },
+      { file: "scripts/test/githooks.test.mjs", id: "no git hook runs at a push, so a push starts no check and no build" },
+      { file: "scripts/test/check-preflight.test.mjs", id: "the preflight passes the commits since the previous release tag to check-commits, as CI does" },
+    ],
+    expected: "CI runs only when release.yml calls it or a person starts it, never at a push or a pull request; no git hook runs at a push; a run checks the commits since the previous release tag (docs/spec/installation.md#release-checks).",
+    levels: ["unit"],
+  },
   {
     id: "F1934",
     implementation: [
@@ -5012,8 +5026,8 @@ const FEATURE_LINKS = [
   {
     id: "F1016",
     implementation: [{ file: "Makefile", symbol: "check-preflight:" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure" }],
-    expected: "The preflight of the push passes every target that the release run of ci.yml runs, and ci runs them on the push range.",
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" }],
+    expected: "The preflight runs every static target that ci.yml runs, on the commits since the previous release tag as ci.yml does.",
     levels: ["unit"],
   },
   {
@@ -5171,7 +5185,6 @@ const FEATURE_LINKS = [
     implementation: [
       { file: ".githooks/pre-commit", symbol: "if [ -L \"$root/node_modules\" ]; then" },
       { file: ".githooks/commit-msg", symbol: "if [ -L \"$root/node_modules\" ]; then" },
-      { file: ".githooks/pre-push", symbol: "if [ -L \"$root/node_modules\" ]; then" },
     ],
     tests: [
       { file: "scripts/test/githooks.test.mjs", id: "every git hook refuses a node_modules that is a symbolic link into another checkout before it runs pnpm" },
@@ -5228,13 +5241,6 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestAClosedCardGivesItsShareToItsSplitAndOtherCardsKeepTheirFrames" },
     ],
     expected: "A close gives the share of the closed card to the other children of its split, and the cards of other splits keep their frames.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1011",
-    implementation: [{ file: "Makefile", symbol: "@$(MAKE) --no-print-directory check-rust-format" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "A push runs the Rust and Go format checks besides the commit message and checklist history checks, so an unformatted source does not reach main.",
     levels: ["unit"],
   },
   {
@@ -9759,8 +9765,8 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "check-checklist-history:" },
       { file: "scripts/check-docs.mjs", symbol: "import { checkCompletedItems, retiredChecklistItems } from \"@soksak/kit/checklist\";" },
     ],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "The checklist checks come from the pinned kit, and a push and CI check the checklist history of their range.",
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" }],
+    expected: "The checklist checks come from the pinned kit, and CI checks the checklist history of the commits since the previous release tag.",
     levels: ["unit"],
   },
   {
@@ -15446,13 +15452,6 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F213",
-    implementation: [{ file: "scripts/push-range.mjs", symbol: "export function pushRanges" }],
-    tests: [{ file: "scripts/test/push-range.test.mjs", id: "a new branch without upstream resolves the commits that origin/main does not have" }],
-    expected: "The pre-push hook sends the commits of each pushed ref, and a branch without an upstream resolves them against origin/main.",
-    levels: ["unit"],
-  },
-  {
     id: "F214",
     implementation: [{ file: "scripts/check-comment-language.mjs", symbol: "export function findKoreanComments" }],
     tests: [{ file: "scripts/test/comment-language.test.mjs", id: "hook files and extensionless scripts are checked, and other extensionless files are not" }],
@@ -15481,13 +15480,6 @@ const FEATURE_LINKS = [
     implementation: [{ file: "scripts/generate-event-classes.mjs", symbol: "run" }],
     tests: [{ file: "scripts/test/event-classes.test.mjs", id: "the committed class tables equal what the catalog gives" }],
     expected: "The generated event class tables of sok and of the workbench equal the catalog, and `pnpm test` and the equivalence job of CI run the test.",
-    levels: ["unit"],
-  },
-  {
-    id: "F222",
-    implementation: [{ file: ".githooks/pre-push", symbol: "check-push" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "The pre-push hook runs make -C with the form the workflow test requires, with the range of the pushed refs.",
     levels: ["unit"],
   },
   {
@@ -16019,9 +16011,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F170",
-    implementation: [{ file: "Makefile", symbol: "check-push:" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "A push checks its commit messages and its checklist history before it leaves the checkout, and CI runs both on the range of its event with the structure, format and clippy checks.",
+    implementation: [{ file: "Makefile", symbol: "check-checklist-history:" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" }],
+    expected: "CI checks the commit messages and the checklist history of the commits since the previous release tag with the structure, format and clippy checks.",
     levels: ["unit"],
   },
   {
@@ -20496,9 +20488,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F274",
-    implementation: [{ file: "Makefile", symbol: "because a published commit message is kept" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "A push checks its commit messages and its checklist history before it leaves the checkout, and CI runs every other check.",
+    implementation: [{ file: ".github/workflows/ci.yml", symbol: "      - name: Commit messages" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" }],
+    expected: "A run of CI checks the commit messages and the checklist history of the commits since the previous release tag, and every other check.",
     levels: ["unit"],
   },
   {
@@ -21557,12 +21549,11 @@ const FEATURE_LINKS = [
     id: "F1886",
     implementation: [
       { file: ".github/workflows/release.yml", symbol: "  workflow_dispatch:" },
-      { file: ".github/workflows/ci.yml", symbol: "    branches: [main]" },
     ],
     tests: [
       { file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" },
     ],
-    expected: "A push to main runs the checks of ci.yml and releases nothing; a release starts only when a person dispatches release.yml, whose checks, gate, builds and publication are unchanged.",
+    expected: "A release starts only when a person dispatches release.yml, whose checks, gate, builds and publication are unchanged.",
     levels: ["unit"],
   },
   {
@@ -21654,24 +21645,20 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/test-runner.test.mjs", id: "a test process inherits no variable of git that names a repository, so a git command of the test acts in its own folder" },
-      { file: "scripts/test/push-range.test.mjs", id: "the pre-push hook clears the variables of git that name its repository before it runs the preflight" },
     ],
-    expected: "The pre-push hook clears the variables of git that name its repository before the preflight, and the test runner starts no test process with them.",
+    expected: "The test runner starts no test process with the variables of git that name a repository.",
     levels: ["unit"],
   },
   {
     id: "F1883",
     implementation: [
-      { file: "scripts/push-range.mjs", symbol: "export function pushesMain(input) {" },
       { file: "scripts/check-preflight.mjs", symbol: "const JOBS = [" },
     ],
     tests: [
-      { file: "scripts/test/push-range.test.mjs", id: "a push that updates main asks for the preflight, and a push of another branch or a deletion of main does not" },
-      { file: "scripts/test/push-range.test.mjs", id: "the pre-push hook runs the preflight before a push that updates main" },
       { file: "scripts/test/check-preflight.test.mjs", id: "the preflight lists the page-wire case check and the host contract declarations, which no build stands before" },
       { file: "scripts/test/githooks.test.mjs", id: "a hook of another checkout runs the hook of the checkout that it acts in, so each worktree checks with its own hooks" },
     ],
-    expected: "A push that updates main runs the preflight after the commit checks, and the preflight runs the page-wire case check and the host contract declarations, which the linux-node job of CI runs.",
+    expected: "The preflight runs the page-wire case check and the host contract declarations, which the linux-node job of CI runs, and each worktree checks with its own hooks.",
     levels: ["unit"],
   },
   {
@@ -24980,7 +24967,9 @@ const MOVED_COMPLETIONS = new Set(["F1856", "F1135", "F6", "F596","F239-170", "F
 // implementation left.
 // F1703 removes the warning line of a missing plugin from the sidebars and the set cards, so F1318 and F1323, which drew its look, have no
 // implementation left.
-const REMOVED_COMPLETIONS = new Set(["F1318", "F1323", "F372", "F373", "F1127", "F1170","F1128-1", "F1128-2", "F1128-3", "F1128-6", "F1128-7", "F1128-8", "F1200", "F1204", "F1206", "F1213-1", "F1213-3", "F1207", "F239-189", "F239-47-40-3", "F239-123", "F239-234", "F239-75", "F750", "F698", "F239-136",
+// F1938 runs no check at a push (docs/spec/installation.md#release-checks), so F213, F222 and F1011, which derived the range of a
+// pushed ref, ran make from the pre-push hook and ran the format checks at a push, have no implementation left.
+const REMOVED_COMPLETIONS = new Set(["F213", "F222", "F1011", "F1318", "F1323", "F372", "F373", "F1127", "F1170","F1128-1", "F1128-2", "F1128-3", "F1128-6", "F1128-7", "F1128-8", "F1200", "F1204", "F1206", "F1213-1", "F1213-3", "F1207", "F239-189", "F239-47-40-3", "F239-123", "F239-234", "F239-75", "F750", "F698", "F239-136",
   "F239-143", "F239-144", "F239-146", "F239-148", "F239-149", "F239-178", "F239-245", "F239-259", "F610", "F239-242", "F239-194", "F747", "F749", "F160.26", "F239-98", "F239-98-1", "F239-98-1-1", "F239-98-2", "F239-98-3", "F239-98-4", "F239-47-17",
   "F239-153", "F239-221-2", "F239-233", "F442", "F701", "F652", "F652-1", "F652-2", "F668", "F343", "F430", "F437", "F35", "F594", "F755",
   "F239-47-19", "F239-134", "F239-158", "F239-175", "F239-47-10", "F239-47-12", "F239-47-13", "F239-47-14", "F212.12-1-15-5", "F212.9-3-1", "F212.9a-1", "F239-107-1", "F239-220", "F239-40", "F239-43",
