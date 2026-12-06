@@ -4,12 +4,9 @@ package linux
 
 import (
 	"errors"
-	"flag"
 	"fmt"
-	"os"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 	"unsafe"
@@ -29,42 +26,6 @@ import (
 
 // windowLimit is the time in which a window of the running application shows its page and reports a change, after which a test fails.
 const windowLimit = time.Minute
-
-// TestMain runs the tests inside a running Wails application, whose windows the layer of Linux observes through the native library,
-// as Run of the adapter runs it: with the run loop and the worker query of the main-thread protocol that the layer registered. A run
-// that only lists the tests runs no application. The application does not quit when the last window of a test closes, because
-// Wails ends the process at the quit, which ends the tests that follow. Run of Wails does not return on Linux: after the quit, Wails
-// shuts its services down and ends the process with the status of its main loop, so PostShutdown, which Wails calls just before
-// that end, ends the process with the status of the tests.
-func TestMain(m *testing.M) {
-	flag.Parse()
-	if flag.Lookup("test.list").Value.String() != "" {
-		os.Exit(m.Run())
-	}
-	// The tests open and close their windows one after another, so the application keeps running after the last window of a
-	// test closed, which would end it otherwise.
-	linux := adapterplatform.LinuxOptions()
-	linux.DisableQuitOnLastWindowClosed = true
-	var code atomic.Int32
-	code.Store(1)
-	app := application.New(application.Options{
-		Name: "soksak-linux-layer-test", Linux: linux, PostShutdown: func() { os.Exit(int(code.Load())) },
-	})
-	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		go func() {
-			result := int32(m.Run())
-			if err := endWebProcesses(); err != nil {
-				fmt.Fprintln(os.Stderr, "the end of the web processes of the tests failed:", err)
-				result = 1
-			}
-			code.Store(result)
-			app.Quit()
-		}()
-	})
-	err := app.Run()
-	fmt.Fprintln(os.Stderr, "the application of the tests returned from its run:", err)
-	os.Exit(1)
-}
 
 // endWebProcesses ends the child processes of the test process, which WebKit started for the web views of its windows, and returns
 // once each has exited. Wails builds each web view in the default web context of WebKitGTK, which the process never releases, so

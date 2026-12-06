@@ -58,7 +58,12 @@ func TestMain(m *testing.M) {
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		go func() {
-			code.Store(int32(m.Run()))
+			result := int32(m.Run())
+			if err := endWebProcesses(); err != nil {
+				fmt.Fprintln(os.Stderr, "the end of the web processes of the tests failed:", err)
+				result = 1
+			}
+			code.Store(result)
 			app.Quit()
 		}()
 	})
