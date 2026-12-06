@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { auditExposure, sourceFiles } from "../packages/plugin-api/exposure-check.js";
 import { urlPath } from "./url-path.mjs";
+import { auditExemptions, repositoryExemptions } from "./workbench-exemptions.mjs";
 import { HOSTS_SPEC, repositoryWorkbenches } from "./workbench-implementations.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
@@ -164,22 +165,64 @@ const WORKBENCH_REGISTRATIONS = {
 // The entries that the view bridge registers in a surface document of a native workbench.
 const BRIDGE_REGISTRATIONS = { status: /expose\.status\(\s*"([^"]+)"/g, commands: /expose\.command\(\s*"([^"]+)"/g };
 
-/**
- * Names each status and command that exposes declares and that no Go source of the workbench package where and no view bridge source
- * registers (rule 2).
- */
-export function auditGoRegistrations(where, exposes, sources, bridges = []) {
-  const errors = [];
-  for (const [kind, label] of [["status", "status"], ["commands", "command"]]) {
-    const names = new Set();
-    for (const { text } of sources) for (const match of text.matchAll(WORKBENCH_REGISTRATIONS[kind])) names.add(match[1]);
-    for (const text of bridges) for (const match of text.matchAll(BRIDGE_REGISTRATIONS[kind])) names.add(match[1]);
-    for (const { name } of exposes[kind]) {
-      if (!names.has(name)) errors.push(`${where}: ${label} ${name} is declared and no Go source registers it`);
-    }
-  }
-  return errors;
+/** The names of each kind that the view bridge sources register. */
+function bridgeNames(bridges, kind) {
+  const names = new Set();
+  for (const text of bridges) for (const match of text.matchAll(BRIDGE_REGISTRATIONS[kind])) names.add(match[1]);
+  return names;
 }
+
+/**
+ * The gaps of rule 2 of a Go workbench: each status and command that exposes declares and that no Go source of the workbench package
+ * where and no view bridge source registers, with where.
+ */
+export function goUnregistered(where, exposes, sources, bridges = []) {
+  const gaps = new Map();
+  for (const kind of ["status", "commands"]) {
+    const names = bridgeNames(bridges, kind);
+    for (const { text } of sources) for (const match of text.matchAll(WORKBENCH_REGISTRATIONS[kind])) names.add(match[1]);
+    for (const { name } of exposes[kind]) if (!names.has(name)) gaps.set(name, where);
+  }
+  return gaps;
+}
+
+// A name of core that a Rust source matches as an arm of a match or as an alternative of its pattern.
+const RUST_ARM = /"(core\.[a-z0-9-]+(?:\.[a-z0-9-]+)*)"(?=\s*(?:=>|\|))|\|\s*"(core\.[a-z0-9-]+(?:\.[a-z0-9-]+)*)"/g;
+// The function of a Rust workbench that reads each registered status; every other match on a name of core runs a command.
+const RUST_STATUS_READER = /^fn read_status\(/m;
+
+/** The body of the function of a Rust source that starts at the match of signature, or an empty text when the source has none. */
+function rustFunction(text, signature) {
+  const start = text.search(signature);
+  if (start < 0) return "";
+  const end = text.indexOf("\n}\n", start);
+  return text.slice(start, end < 0 ? undefined : end);
+}
+
+const armNames = (text) => new Set([...text.matchAll(RUST_ARM)].map((match) => match[1] ?? match[2]));
+
+/**
+ * The gaps of rule 2 of a Rust workbench: each status that no arm of read_status reads, each command that no other arm runs, and
+ * each element name that no Rust source of the workbench package where writes, unless a view bridge source registers the status or
+ * the command, with where.
+ */
+export function rustUnregistered(where, exposes, sources, bridges = []) {
+  const statusReaders = sources.map(({ text }) => rustFunction(text, RUST_STATUS_READER));
+  const registered = {
+    status: new Set([...bridgeNames(bridges, "status"), ...statusReaders.flatMap((text) => [...armNames(text)])]),
+    commands: new Set([...bridgeNames(bridges, "commands"),
+      ...sources.flatMap(({ text }, index) => [...armNames(statusReaders[index] ? text.replace(statusReaders[index], "") : text)])]),
+    element: new Set(sources.flatMap(({ text }) => [...text.matchAll(RUST_CORE_NAME)].map((match) => match[1]))),
+  };
+  const gaps = new Map();
+  for (const kind of ["status", "commands", "element"]) {
+    for (const { name } of exposes[kind]) if (!registered[kind].has(name)) gaps.set(name, where);
+  }
+  return gaps;
+}
+
+// The finding of auditExposure for a declared name that a web workbench does not register or carry.
+const WEB_GAP = /^(.*): (?:status|command|element) (\S+) is declared but (?:not registered|no element carries it)$/;
 
 // A name of core in a Rust string literal. A Rust workbench passes exposed names through many calls and fields, and the binder refuses
 // an undeclared one only when it draws it, so every name of core that a Rust source quotes is an exposed name, as in a web module.
@@ -202,11 +245,11 @@ export function auditRustNames(exposes, sources) {
 const readSources = (dir, test) => [...sourceFiles(join(ROOT, dir), test)]
   .map((path) => ({ path: relative(ROOT, path), text: readFileSync(path, "utf8") }));
 
-// The reader of each language of the implementations table. Each returns the findings of rules 1 and 2 for one row, and the rules
-// that it does not judge for the row.
+// The reader of each language of the implementations table. Each returns the findings of rule 1 for one row and the gaps of rule 2,
+// each declared name that the row does not register, with the place that shows it.
 const READERS = Object.freeze({
-  JavaScript: ({ packages }, exposes, bridge) => ({
-    errors: auditExposure({
+  JavaScript: ({ packages }, exposes, bridge) => {
+    const findings = auditExposure({
       owner: "core",
       where: packages.join(", "),
       exposes,
@@ -216,23 +259,36 @@ const READERS = Object.freeze({
         ...readSources("packages/plugin-api", (name) => name === "modal-frame.js")],
       // The core document entries are registered by the view bridge in the actual surface document.
       registrations: [bridge],
-    }),
-    unjudged: [],
-  }),
-  Go: ({ packages }, exposes, bridge) => ({
-    errors: packages.flatMap((dir) => {
-      const sources = readSources(`${dir}/src`, (name) => name.endsWith(".go"));
-      return [...auditGoNames(exposes, sources), ...auditGoRegistrations(dir, exposes, sources, [bridge])];
-    }),
-    unjudged: [],
-  }),
-  // Rule 2 is not judged for a Rust workbench: the workbench registers a part of the declared statuses and commands while F1798-1 is
-  // open, and the conformance rules state no exemption for a declared name.
-  Rust: ({ packages }, exposes) => ({
-    errors: packages.flatMap((dir) => auditRustNames(exposes, readSources(`${dir}/src`, (name) => name.endsWith(".rs")))),
-    unjudged: ["rule 2"],
-  }),
+    });
+    const gaps = new Map(findings.map((finding) => finding.match(WEB_GAP)).filter(Boolean).map(([, where, name]) => [name, where]));
+    return { errors: findings.filter((finding) => !WEB_GAP.test(finding)), gaps };
+  },
+  Go: ({ packages }, exposes, bridge) => {
+    const read = packages.map((dir) => ({ dir, sources: readSources(`${dir}/src`, (name) => name.endsWith(".go")) }));
+    return {
+      errors: read.flatMap(({ sources }) => auditGoNames(exposes, sources)),
+      gaps: new Map(read.flatMap(({ dir, sources }) => [...goUnregistered(dir, exposes, sources, [bridge])])),
+    };
+  },
+  Rust: ({ packages }, exposes, bridge) => {
+    const read = packages.map((dir) => ({ dir, sources: readSources(`${dir}/src`, (name) => name.endsWith(".rs")) }));
+    return {
+      errors: read.flatMap(({ sources }) => auditRustNames(exposes, sources)),
+      gaps: new Map(read.flatMap(({ dir, sources }) => [...rustUnregistered(dir, exposes, sources, [bridge])])),
+    };
+  },
 });
+
+/**
+ * The findings of rules 1 and 2 for each row of the implementations table, read through readers: the findings of rule 1, and each
+ * gap of rule 2 that the exemptions do not list, with the exemption rules of workbench-exemptions.mjs (rule 5).
+ */
+export function auditWorkbenchExposure(workbenches, readers, exemptions) {
+  return workbenches.flatMap((row) => {
+    const { errors, gaps } = readers[row.language](row);
+    return [...errors, ...auditExemptions({ workbench: row.name, key: "names", what: "the declared name", gaps, exemptions })];
+  });
+}
 
 if (process.argv[1]?.endsWith("check-exposure.mjs")) {
   const coreExposes = readJson(join(WORKBENCH, "exposure.json")).exposes;
@@ -251,17 +307,13 @@ if (process.argv[1]?.endsWith("check-exposure.mjs")) {
   const jsonFiles = [...new Set(copies.flatMap(({ source, copy }) => [source, copy]))].filter((path) => path.endsWith(".json"));
   errors.push(...auditDuplicateKeys(jsonFiles.map((path) => ({ path, text: readFileSync(join(ROOT, path), "utf8") }))));
   const bridge = readFileSync(join(ROOT, "packages/plugin-api/view.js"), "utf8");
-  const unjudged = [];
-  for (const row of workbenches) {
-    const result = READERS[row.language](row, coreExposes, bridge);
-    errors.push(...result.errors);
-    unjudged.push(...result.unjudged.map((rule) => `${rule} of ${row.name}`));
-  }
+  const readers = Object.fromEntries(Object.entries(READERS).map(([language, read]) => [language, (row) => read(row, coreExposes, bridge)]));
+  errors.push(...auditWorkbenchExposure(workbenches, readers, repositoryExemptions(ROOT, workbenches)));
 
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exitCode = 1;
   } else {
-    console.log(`Exposure checks passed: core${unjudged.length ? `; not judged: ${unjudged.join(", ")}` : ""}`);
+    console.log("Exposure checks passed: core");
   }
 }
