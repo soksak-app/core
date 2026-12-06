@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-11: Linux gpuikit 창이 wry main page 없이 native library의 composition window에서 native workbench와 함께 열린다.
+- F1798-1-5: gpuikit workbench가 project, space, group 이름을 제자리에서 바꾼다.
 - F1798-1-5: gpuikit workbench가 clipboard, debug, notification, plugin, secret, setup 같은 창의 host call 38개를 연결한다.
 - F1798-1-5: gpuikit workbench가 modal을 배치하고 닫고 해제하며 그 status를 알린다.
 - F1798-420-2: Rust host가 objc2와 block2 대신 native library를 호출한다. gpuikit은 모든 창의 window event를 한 번만 관찰하고, deep link를 event의 direct object에서 읽는다.
