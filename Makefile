@@ -1102,14 +1102,17 @@ test-app: check-docs check-app-tests check-exposure $(E2E_BUILD)
 test-app-capture-input-close: check-docs check-app-tests check-exposure $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:capture-input-close
 
-# The start check on Linux: builds the Tauri application, and scripts/test-app.mjs starts it on an Xvfb display and a session bus of
-# its own without plugins, checks that its main window becomes ready (e2e/window-ready.test.mjs), quits it and fails on a process
-# that remains (docs/operations/examples.md#end-to-end-run). It starts the application folder that build-tauriv2 writes on Linux. The
-# check of the start needs no plugin, and the fixture registry does not build on Linux, because the fixture sidecar agentprobe links
-# the process identity library, which is built for macOS only. The other applications join the target once they start on Linux.
-test-app-start-linux: build-tauriv2
+# The start check on Linux: builds the Tauri and the Wails application, and scripts/test-app.mjs starts each in a run of its own on an
+# Xvfb display and a session bus of its own without plugins, checks that its main window becomes ready (e2e/window-ready.test.mjs),
+# quits it and fails on a process that remains (docs/operations/examples.md#end-to-end-run). It starts the application folders that
+# build-tauriv2 and build-wailsv3 write on Linux. The check of the start needs no plugin, and the fixture registry does not build on
+# Linux, because the fixture sidecar agentprobe links the process identity library, which is built for macOS only. Both runs run,
+# and the target fails when either fails. The mygo application refuses to start on Linux (docs/spec/installation.md#application-forms).
+test-app-start-linux: build-tauriv2 build-wailsv3
 	@test "$$(uname -s)" = Linux || { echo "test-app-start-linux starts the Linux applications on a Linux host, not on $$(uname -s)" >&2; exit 1; }
-	@node scripts/test-app.mjs --script test-app:start --application tauriv2 --without-plugins
+	@status=0; for app in tauriv2 wailsv3; do \
+	  node scripts/test-app.mjs --script test-app:start --application $$app --without-plugins || { echo "FAIL: start check of $$app" >&2; status=1; }; \
+	done; exit $$status
 
 test-app-activation: $(E2E_BUILD)
 	@node scripts/test-app.mjs --script test-app:activation --native test-app-activation
