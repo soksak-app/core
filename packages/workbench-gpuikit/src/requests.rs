@@ -12,13 +12,16 @@ use crate::registry::Refusal;
 /// status arrive in the order of their changes.
 pub const ORDER: &str = "exposure";
 
-/// Request is the value of the event `exposure-request`.
+/// Request is the value of the event `exposure-request`. surface names the view of the window that the window forwarded the request
+/// to through `exposureForward`, and is None for a request to the window ([relay](../../../docs/spec/exposure.md#relay)).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
     pub id: u64,
     pub method: String,
     pub params: Value,
+    #[serde(default)]
+    pub surface: Option<String>,
 }
 
 /// read reads value, the value of the event `exposure-request`, and refuses a value of another form with what it found.

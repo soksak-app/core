@@ -61,7 +61,8 @@ use crate::{
     shortcuts::window_rows,
     surfaces::SurfaceSlots,
     text_size,
-    view_calls::{self, Call, Incoming, Registration, Route},
+    view_calls::{self, Call, Incoming, Native, Registration, Route},
+    view_exposure,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -1702,6 +1703,9 @@ pub struct Shell {
     /// data_watches holds the surface and the generation of each view that follows the project data of its plugin with
     /// `runtime.data.on`.
     data_watches: HashSet<(String, u64)>,
+    /// request_watches holds the surface and the generation of each view that subscribed to the requests of the exposure with
+    /// `runtime.native.on {name: "exposure-request"}`.
+    request_watches: HashSet<(String, u64)>,
     /// start is the identity of this start of the workbench of the window, a UUID that the shell draws once, which the replies to
     /// the views carry as the page identity of a main page ([event](../../../docs/spec/logging.md#event)).
     start: String,
@@ -1770,6 +1774,7 @@ impl Shell {
             changes: Rc::default(),
             replies: Vec::new(),
             data_watches: HashSet::new(),
+            request_watches: HashSet::new(),
             start: uuid::Uuid::new_v4().to_string(),
             plane: None,
             drawn: None,
@@ -2483,7 +2488,10 @@ impl Shell {
     }
 
     /// exposure_request answers request, the value of the event `exposure-request` that the host sent to the window, and returns the
-    /// answer through the host call `exposureReply` ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)). An element request is
+    /// answer through the host call `exposureReply` ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)). A request with a surface
+    /// is a request that the window forwarded to the view of that surface, which goes to the view (deliver_request); a request for an
+    /// entry that the views of the window registered is forwarded to the view that the choice of a surface names (forward_request),
+    /// after the checks of `command.run`. An element request is
     /// answered from the element tree of the last frame after the update of the shell ends, because the action of an element updates
     /// the shell; a request `command.run` runs its command after the checks of the page and answers after the next frame
     /// (run_request); every other request goes to the statuses of the window, which answer the status methods, send the values of a watch
@@ -2495,7 +2503,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let request = match requests::read(request) {
+        let mut request = match requests::read(request) {
             Ok(request) => request,
             Err(error) => {
                 self.model.fail("exposure request", error);
@@ -2503,6 +2511,37 @@ impl Shell {
                 return;
             }
         };
+        if let Some(surface) = request.surface.take() {
+            self.deliver_request(request, surface, cx);
+            return;
+        }
+        if request.method == "command.run"
+            && let Err(refusal) = registry::command_run(&request.params)
+        {
+            self.send_reply(request.id, &Err(refusal), cx);
+            return;
+        }
+        let visible: Vec<String> = self
+            .held
+            .surfaces
+            .iter()
+            .filter(|placed| placed["visible"] == true)
+            .filter_map(|placed| placed["id"].as_str().map(str::to_string))
+            .collect();
+        match self
+            .model
+            .forward_target(&request.method, &request.params, &visible)
+        {
+            Ok(None) => {}
+            Ok(Some(surface)) => {
+                self.forward_request(request, &surface, cx);
+                return;
+            }
+            Err(refusal) => {
+                self.send_reply(request.id, &Err(refusal), cx);
+                return;
+            }
+        }
         if matches!(request.method.as_str(), "element.rect" | "element.act") {
             let binder = self.binder.clone();
             let shell = cx.entity().downgrade();
@@ -2707,10 +2746,17 @@ impl Shell {
                 Ok(None) => return,
                 Err(error) => Err(view_calls::failed(error)),
             },
-            Route::Native => match self.register_entry(&call, cx) {
+            Route::Native => match self.native_call(&call, cx) {
                 Ok(()) => return,
                 Err(error) => Err(view_calls::failed(error)),
             },
+            Route::NativeOn => view_calls::native_on(&call.params)
+                .map(|()| {
+                    self.request_watches
+                        .insert((call.surface.clone(), call.generation));
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             Route::DataOn => self
                 .data_on(&call)
                 .map(|()| Value::Null)
@@ -2718,6 +2764,102 @@ impl Shell {
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// native_call answers the view call `runtime.native.call` of call ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
+    /// view exposure): `registered` registers an entry of the view, `exposureReply` passes the reply of the view to a request that the
+    /// host forwarded to it, and `changed` passes a value of a status that the view registered to the watches of its surface; the
+    /// view is answered null when the host takes the call.
+    fn native_call(&mut self, call: &Call, cx: &mut Context<Self>) -> Result<(), String> {
+        let (name, argument) = match view_calls::native(call)? {
+            Native::Registered => return self.register_entry(call, cx),
+            Native::Reply(reply) => ("exposureReply", reply),
+            Native::Changed(change) => ("exposureChanged", change),
+        };
+        let call = call.clone();
+        self.call_in_order(
+            requests::ORDER,
+            &format!("view call {name}"),
+            move |calls| calls(name, argument),
+            move |model, taken| {
+                let answer = taken.map(|_| Value::Null).map_err(view_calls::failed);
+                model.view_replies.push((call, answer));
+                Ok(())
+            },
+            cx,
+        );
+        Ok(())
+    }
+
+    /// forward_request forwards request, a request of the exposure for an entry that the view of surface registered, to that view
+    /// through the host call `exposureForward`, and answers the request with the reply of the view. The forward runs outside the
+    /// orders of the host calls, because it waits for the reply of the view, which the view sends through the host calls of the
+    /// window ([relay](../../../docs/spec/exposure.md#relay)).
+    fn forward_request(
+        &mut self,
+        request: requests::Request,
+        surface: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let argument =
+            view_exposure::forward(surface, request.id, &request.method, &request.params);
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let answer = cx
+                .background_executor()
+                .spawn(async move { calls("exposureForward", argument) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.send_reply(request.id, &view_exposure::forwarded(answer), cx)
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
+                // request on the host.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// deliver_request delivers request, which the host forwarded to the view of surface, to that view through the host call
+    /// `viewEvent` with the event `exposure-request` and `{id, surface, method, params}` while the view subscribed to the event,
+    /// and refuses it through `exposureReply` with the surface while the view did not, so the request ends with that refusal.
+    fn deliver_request(
+        &mut self,
+        request: requests::Request,
+        surface: String,
+        cx: &mut Context<Self>,
+    ) {
+        let subscribed = self
+            .request_watches
+            .iter()
+            .filter(|(watched, _)| *watched == surface)
+            .map(|(_, generation)| *generation)
+            .max();
+        let (name, argument) = match subscribed {
+            Some(generation) => (
+                "viewEvent",
+                json!({"surface": surface, "generation": generation, "event": view_calls::REQUEST_EVENT,
+                    "data": {"id": request.id, "surface": surface, "method": request.method, "params": request.params}}),
+            ),
+            None => (
+                "exposureReply",
+                view_exposure::refusal(
+                    request.id,
+                    &surface,
+                    &format!(
+                        "the view of surface {surface} has not subscribed to {}",
+                        view_calls::REQUEST_EVENT
+                    ),
+                ),
+            ),
+        };
+        self.call_in_order(
+            view_calls::ORDER,
+            "exposure request",
+            move |calls| calls(name, argument),
+            |_, sent| sent.map(drop),
+            cx,
+        );
     }
 
     /// register_entry answers the view call `runtime.native.call {name: "registered", payload: {kind, name}}` of call: it checks the
@@ -2776,6 +2918,8 @@ impl Shell {
             .registrations
             .retain(|entry| entry.surface != surface || entry.generation > generation);
         self.data_watches
+            .retain(|(watched, held)| watched != surface || *held > generation);
+        self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
     }
 
@@ -2910,6 +3054,8 @@ impl Shell {
             .registrations
             .retain(|entry| placed.contains(entry.surface.as_str()));
         self.data_watches
+            .retain(|(surface, _)| placed.contains(surface.as_str()));
+        self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
     }
 

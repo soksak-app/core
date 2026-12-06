@@ -5,7 +5,10 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
-    view_calls::{Call, Incoming, Registration, Route, read, registration, reply, route},
+    view_calls::{
+        Call, Incoming, Native, Registration, Route, native, native_on, read, registration, reply,
+        route,
+    },
 };
 
 fn call(command: &str, params: Value) -> Call {
@@ -76,6 +79,7 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("runtime.data.replace"), Route::Data);
     assert_eq!(route("runtime.data.on"), Route::DataOn);
     assert_eq!(route("runtime.native.call"), Route::Native);
+    assert_eq!(route("runtime.native.on"), Route::NativeOn);
     assert_eq!(
         route("tab.state.read"),
         Route::Refused(
@@ -156,13 +160,116 @@ fn a_registration_names_a_declared_entry_of_its_view_and_other_native_calls_are_
             json!({"name": "clipboardRead", "payload": {}}),
             "view call runtime.native.call clipboardRead is not implemented in the gpuikit workbench",
         ),
+        (
+            json!({"name": "exposureReply", "payload": {"id": 4}}),
+            "view call exposureReply requires {id, result} or {id, error: {code, message}}, not {\"id\":4}",
+        ),
+        (
+            json!({"name": "exposureReply", "payload": {"id": 4, "result": 1, "error": {"code": 1, "message": "x"}}}),
+            "view call exposureReply requires {id, result} or {id, error: {code, message}}, not {\"id\":4,\"result\":1,\"error\":{\"code\":1,\"message\":\"x\"}}",
+        ),
+        (
+            json!({"name": "exposureReply", "payload": {"id": 4, "error": {"code": "x", "message": "x"}}}),
+            "view call exposureReply requires {id, result} or {id, error: {code, message}}, not {\"id\":4,\"error\":{\"code\":\"x\",\"message\":\"x\"}}",
+        ),
+        (
+            json!({"name": "changed", "payload": {"name": "notes.state", "value": 1, "version": 0}}),
+            "view call changed requires a non-empty name, a value and a positive integer version",
+        ),
+        (
+            json!({"name": "changed", "payload": {"name": "notes.state", "version": 1}}),
+            "view call changed requires a non-empty name, a value and a positive integer version",
+        ),
+        (
+            json!({"name": "changed", "payload": {"name": "", "value": 1, "version": 1}}),
+            "view call changed requires a non-empty name, a value and a positive integer version",
+        ),
     ] {
         assert_eq!(
-            registration(&call("runtime.native.call", params.clone()), &declarations),
+            native(&call("runtime.native.call", params.clone())),
             Err(error.to_string()),
             "{params}"
         );
     }
+}
+
+/// A view replies to a request of the exposure and sends a value of its status through `runtime.native.call`; each becomes the
+/// argument of its host call with the surface of the view ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_reply_and_a_value_of_a_view_carry_the_surface_of_the_view() {
+    let native_call = |name: &str, payload: Value| {
+        native(&call(
+            "runtime.native.call",
+            json!({"name": name, "payload": payload}),
+        ))
+    };
+    assert_eq!(
+        native_call(
+            "registered",
+            json!({"kind": "status", "name": "notes.state"})
+        ),
+        Ok(Native::Registered)
+    );
+    let text = |native: Result<Native, String>| -> Value {
+        match native {
+            Ok(Native::Reply(Value::String(text))) => {
+                serde_json::from_str(&text).expect("the reply is JSON text")
+            }
+            other => panic!("no reply: {other:?}"),
+        }
+    };
+    assert_eq!(
+        text(native_call(
+            "exposureReply",
+            json!({"id": 4, "result": {"a": 1}})
+        )),
+        json!({"id": 4, "surface": "a1", "result": {"a": 1}})
+    );
+    assert_eq!(
+        text(native_call(
+            "exposureReply",
+            json!({"id": 4, "result": null})
+        )),
+        json!({"id": 4, "surface": "a1", "result": null})
+    );
+    assert_eq!(
+        text(native_call(
+            "exposureReply",
+            json!({"id": 5, "error": {"code": 1002, "message": "no"}})
+        )),
+        json!({"id": 5, "surface": "a1", "error": {"code": 1002, "message": "no"}})
+    );
+    assert_eq!(
+        native_call(
+            "changed",
+            json!({"name": "notes.state", "value": {"b": [1]}, "version": 3})
+        ),
+        Ok(Native::Changed(
+            json!({"name": "notes.state", "surface": "a1", "value": "{\"b\":[1]}"})
+        ))
+    );
+}
+
+/// A view subscribes to the requests of the exposure through `runtime.native.on`; the events of the regions are not implemented,
+/// and another event is not served.
+#[test]
+fn a_view_subscribes_to_the_requests_of_the_exposure_and_to_no_other_host_event() {
+    assert_eq!(native_on(&json!({"name": "exposure-request"})), Ok(()));
+    assert_eq!(
+        native_on(&json!({"name": "document-state"})),
+        Err(
+            "view call runtime.native.on document-state is not implemented in the gpuikit workbench"
+                .to_string()
+        )
+    );
+    assert_eq!(
+        native_on(&json!({"name": "status"})),
+        Err("native event status is not served".to_string())
+    );
+    assert_eq!(
+        native_on(&json!({})),
+        Err("view call runtime.native.on requires a non-empty name".to_string())
+    );
 }
 
 #[test]

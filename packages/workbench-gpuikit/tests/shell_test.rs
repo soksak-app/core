@@ -12,7 +12,8 @@ use std::{
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
 use soksak_host::{
-    arguments::decode, debug, exposure, file_place, projects, surfaces, windows, workspace,
+    arguments::decode, debug, documents, exposure, file_place, projects, surfaces, windows,
+    workspace,
 };
 use soksak_workbench_gpuikit::{
     binder::Binder,
@@ -97,6 +98,9 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "debugFiles" if argument.is_null() => Ok(()),
         "exposureChanged" => decode::<exposure::Changed>("request", argument).map(drop),
         "exposureRegister" => decode::<exposure::Register>("request", argument).map(drop),
+        "exposureForward" => decode::<exposure::Forward>("request", argument).map(drop),
+        "viewReply" => decode::<documents::ViewReply>("request", argument).map(drop),
+        "viewEvent" => decode::<documents::ViewEventRequest>("request", argument).map(drop),
         "compositionDeclare" => {
             decode::<surfaces::CompositionDeclareRequest>("request", argument).map(drop)
         }
@@ -1025,6 +1029,149 @@ fn a_view_registers_its_declared_entries_through_the_host() {
         registers(&host).len(),
         3,
         "the restarted view registers its entry again"
+    );
+}
+
+/// A request for a status that a view registered goes to that view through `exposureForward` with the request as its origin and is
+/// answered with the reply of the view; the host delivers the forwarded request back to the window, which passes it to the view
+/// that subscribed to `exposure-request` and refuses it for a view that did not; the view replies and sends the values of its
+/// status through `runtime.native.call` ([relay](../../../docs/spec/exposure.md#relay)).
+#[test]
+fn a_request_for_an_entry_of_a_view_goes_to_the_view_and_returns_its_reply() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let native = |name: &str, payload: Value| json!({"name": name, "payload": payload});
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.native.call",
+            native(
+                "registered",
+                json!({"kind": "status", "name": "notes.state"})
+            )
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "runtime.native.on",
+            json!({"name": "exposure-request"})
+        ),
+        Ok(Value::Null)
+    );
+    host.answer("exposureForward", json!({"result": "saved"}));
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 11, "method": "status.get", "params": {"name": "notes.state"}}),
+    );
+    let forwards: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "exposureForward")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        forwards,
+        [
+            json!({"surface": "a1", "method": "status.get", "params": {"name": "notes.state"}, "origin": 11})
+        ]
+    );
+    assert_eq!(
+        sent(&host),
+        [(
+            "exposureReply".to_string(),
+            json!({"id": 11, "result": "saved"})
+        )]
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 12, "method": "status.get", "params": {"name": "notes.state", "surface": "b1"}}),
+    );
+    assert_eq!(
+        sent(&host)[1],
+        (
+            "exposureReply".to_string(),
+            json!({"id": 12, "error": {"code": UNREGISTERED, "message": "surface b1 has not registered status notes.state"}})
+        )
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 3, "method": "status.get", "params": {"name": "notes.state"}, "surface": "a1"}),
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 4, "method": "status.get", "params": {"name": "notes.state"}, "surface": "a2"}),
+    );
+    let events: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "viewEvent")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        events,
+        [
+            json!({"surface": "a1", "generation": 2, "event": "exposure-request",
+            "data": {"id": 3, "surface": "a1", "method": "status.get", "params": {"name": "notes.state"}}})
+        ]
+    );
+    assert_eq!(
+        sent(&host)[2],
+        (
+            "exposureReply".to_string(),
+            json!({"id": 4, "surface": "a2", "error": {"code": FAILED,
+                "message": "the view of surface a2 has not subscribed to exposure-request"}})
+        )
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            5,
+            "runtime.native.call",
+            native("exposureReply", json!({"id": 3, "result": "saved"}))
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            6,
+            "runtime.native.call",
+            native(
+                "changed",
+                json!({"name": "notes.state", "value": "kept", "version": 1})
+            )
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        sent(&host)[3..],
+        [
+            (
+                "exposureReply".to_string(),
+                json!({"id": 3, "surface": "a1", "result": "saved"})
+            ),
+            (
+                "exposureChanged".to_string(),
+                json!({"name": "notes.state", "surface": "a1", "value": "kept"})
+            ),
+        ]
     );
 }
 
@@ -2718,7 +2865,8 @@ fn deliver(shell: &Entity<Shell>, cx: &mut VisualTestContext, request: Value) {
 }
 
 /// sent returns the host calls `exposureChanged` and `exposureReply` of the shell in their order, each with the value that its text
-/// holds: `{name, value}` of a change and `{id, result}` or `{id, error}` of a reply.
+/// holds: `{name, value}` of a change, with the surface of a change of a view, and `{id, result}` or `{id, error}` of a reply, with
+/// the surface of a reply to a request that the window forwarded to a view.
 fn sent(host: &Host) -> Vec<(String, Value)> {
     let parsed = |text: &Value| -> Value {
         serde_json::from_str(text.as_str().expect("the text of a value")).expect("JSON text")
@@ -2727,10 +2875,14 @@ fn sent(host: &Host) -> Vec<(String, Value)> {
         .into_iter()
         .filter_map(|(name, argument)| match name.as_str() {
             "exposureReply" => Some((name, parsed(&argument))),
-            "exposureChanged" => Some((
-                name,
-                json!({"name": argument["name"], "value": parsed(&argument["value"])}),
-            )),
+            "exposureChanged" => {
+                let mut change =
+                    json!({"name": argument["name"], "value": parsed(&argument["value"])});
+                if let Some(surface) = argument.get("surface") {
+                    change["surface"] = surface.clone();
+                }
+                Some((name, change))
+            }
             _ => None,
         })
         .collect()

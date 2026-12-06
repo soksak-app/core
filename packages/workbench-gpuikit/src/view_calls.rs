@@ -84,13 +84,16 @@ pub enum Route {
     Data,
     DataOn,
     Native,
+    NativeOn,
     Refused(String),
 }
 
 /// route returns the route of command, the command of a call of a view: a `core.*` command runs as `runtime.command` runs it,
 /// `tab.params` changes the params of the tab of the view, `runtime.data.get`, `set` and `replace` read and write the project data
-/// of the plugin of the view, and `runtime.data.on` follows its changes. `runtime.theme` and `runtime.log.levels` are refused as not served, as
-/// every host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
+/// of the plugin of the view, `runtime.data.on` follows its changes, `runtime.native.call` passes the exposure of the view to the
+/// host and `runtime.native.on` subscribes the view to a host event. `runtime.theme` and `runtime.log.levels` are refused as not
+/// served, as every host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no
+/// other call yet.
 pub fn route(command: &str) -> Route {
     match command {
         _ if command.starts_with("core.") => Route::Command,
@@ -98,6 +101,7 @@ pub fn route(command: &str) -> Route {
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
         "runtime.data.on" => Route::DataOn,
         "runtime.native.call" => Route::Native,
+        "runtime.native.on" => Route::NativeOn,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
@@ -109,7 +113,7 @@ pub fn route(command: &str) -> Route {
 
 /// KINDS are the kinds of a registration, and the kind of the declarations of the start values that holds each
 /// ([relay](../../../docs/spec/exposure.md#relay)).
-const KINDS: [(&str, &str); 3] = [
+pub const KINDS: [(&str, &str); 3] = [
     ("status", "status"),
     ("command", "commands"),
     ("element", "element"),
@@ -123,6 +127,20 @@ const DOCUMENT_COMMANDS: [&str; 2] = ["core.surface.hit", "core.surface.clock"];
 /// and not through `runtime.native.call`.
 const COMPOSITION_CALLS: [&str; 2] = ["compositionDeclare", "compositionPlace"];
 
+/// REQUEST_EVENT is the host event that carries a request of the exposure to a view: the one host event that a view of the gpuikit
+/// workbench subscribes to through `runtime.native.on`.
+pub const REQUEST_EVENT: &str = "exposure-request";
+
+/// REGION_EVENTS are the host events of the regions of a view and of their captures, which a view subscribes to through
+/// `runtime.native.on` and which the gpuikit workbench does not serve yet, because it places no region.
+const REGION_EVENTS: [&str; 5] = [
+    "document-stream",
+    "document-state",
+    "document-message",
+    "image-event",
+    "document-capture",
+];
+
 /// Registration is an entry that the view of a surface registered: the generation of its document, the kind and the name.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Registration {
@@ -132,28 +150,104 @@ pub struct Registration {
     pub name: String,
 }
 
-/// registration reads params, the params of `runtime.native.call` of a view whose start values declare declarations, and returns
-/// the registration of `{name: "registered", payload: {kind, name}}` ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
-/// view exposure). A name that is no text, a kind other than status, command and element, a command other than a core document
-/// command and an entry that the declarations do not hold are refused. Another host call of the composition is refused as not
-/// served, and every other host call as not implemented in the gpuikit workbench.
-pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, String> {
+/// Native is a host call that a view sends through `runtime.native.call`
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view exposure): the registration of an entry, the reply of
+/// the view to a request of the exposure, the argument of the host call `exposureReply`, and a value of a watched status, the
+/// argument of the host call `exposureChanged`.
+#[derive(Debug, PartialEq)]
+pub enum Native {
+    Registered,
+    Reply(Value),
+    Changed(Value),
+}
+
+/// native reads the params of `runtime.native.call` of call. The reply `{id, result}` or `{id, error: {code, message}}` gains the
+/// surface of the view, so the host answers the request that it forwarded to that view, and the value of a status is sent as its
+/// text with the surface. A host call of the composition and the regions is refused as not served, and every other host call as
+/// not implemented in the gpuikit workbench.
+pub fn native(call: &Call) -> Result<Native, String> {
     let name = params_name(&call.params)?;
-    if name != "registered" {
-        return Err(
-            match COMPOSITION_CALLS.contains(&name)
-                || name.starts_with("document")
-                || name.starts_with("image")
-            {
-                true => format!(
-                    "view call runtime.native.call {name} is not served: a view operates its regions through its composition"
+    let payload = &call.params["payload"];
+    match name {
+        "registered" => Ok(Native::Registered),
+        "exposureReply" => exposure_reply(&call.surface, payload).map(Native::Reply),
+        "changed" => {
+            let name = payload["name"].as_str().filter(|name| !name.is_empty());
+            let version = payload["version"].as_u64().filter(|version| *version > 0);
+            match (name, payload.get("value"), version) {
+                (Some(name), Some(value), Some(_)) => Ok(Native::Changed(
+                    json!({"name": name, "surface": call.surface, "value": value.to_string()}),
+                )),
+                _ => Err(
+                    "view call changed requires a non-empty name, a value and a positive integer version"
+                        .to_string(),
                 ),
-                false => format!(
-                    "view call runtime.native.call {name} is not implemented in the gpuikit workbench"
-                ),
-            },
-        );
+            }
+        }
+        _ if COMPOSITION_CALLS.contains(&name)
+            || name.starts_with("document")
+            || name.starts_with("image") =>
+        {
+            Err(format!(
+                "view call runtime.native.call {name} is not served: a view operates its regions through its composition"
+            ))
+        }
+        _ => Err(format!(
+            "view call runtime.native.call {name} is not implemented in the gpuikit workbench"
+        )),
     }
+}
+
+/// exposure_reply returns the text of the argument of `exposureReply` for payload, the reply of the view of surface: `{id, surface,
+/// result}` or `{id, surface, error: {code, message}}` with an integer code and a text message, and refuses another form.
+fn exposure_reply(surface: &str, payload: &Value) -> Result<Value, String> {
+    let refused = || {
+        format!(
+            "view call exposureReply requires {{id, result}} or {{id, error: {{code, message}}}}, not {payload}"
+        )
+    };
+    let members = payload.as_object().ok_or_else(refused)?;
+    let id = members
+        .get("id")
+        .and_then(Value::as_u64)
+        .ok_or_else(refused)?;
+    let error = |error: &Value| {
+        error.as_object().is_some_and(|members| members.len() == 2)
+            && error["code"].is_i64()
+            && error["message"].is_string()
+    };
+    let (member, answer) = match (members.get("result"), members.get("error")) {
+        (Some(result), None) if members.len() == 2 => ("result", result),
+        (None, Some(failure)) if members.len() == 2 && error(failure) => ("error", failure),
+        _ => return Err(refused()),
+    };
+    let mut reply = json!({"id": id, "surface": surface});
+    reply[member] = answer.clone();
+    Ok(Value::String(reply.to_string()))
+}
+
+/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` is
+/// served, the events of the regions are refused as not implemented in the gpuikit workbench, and every other name is refused as
+/// not served, as the native handle of a plugin page refuses it.
+pub fn native_on(params: &Value) -> Result<(), String> {
+    let name = params["name"]
+        .as_str()
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| "view call runtime.native.on requires a non-empty name".to_string())?;
+    match name {
+        REQUEST_EVENT => Ok(()),
+        _ if REGION_EVENTS.contains(&name) => Err(format!(
+            "view call runtime.native.on {name} is not implemented in the gpuikit workbench"
+        )),
+        _ => Err(format!("native event {name} is not served")),
+    }
+}
+
+/// registration reads the payload `{kind, name}` of `runtime.native.call {name: "registered"}` of call, a view whose start values
+/// declare declarations, and returns its registration ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view
+/// exposure). A kind or a name that is no text, a kind other than status, command and element, a command other than a core
+/// document command and an entry that the declarations do not hold are refused.
+pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, String> {
     let payload = &call.params["payload"];
     let (Some(kind), Some(entry)) = (payload["kind"].as_str(), payload["name"].as_str()) else {
         return Err(format!(
@@ -168,10 +262,7 @@ pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, S
             "view call registered: command {entry} is registered through runtime.command.register"
         ));
     }
-    let held = declarations[*declared]
-        .as_array()
-        .is_some_and(|entries| entries.iter().any(|known| known["name"] == entry));
-    if !held {
+    if !declares(declarations, declared, entry) {
         return Err(format!(
             "view call registered: {kind} {entry} is not declared for {}",
             call.plugin
@@ -183,6 +274,13 @@ pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, S
         kind: kind.to_string(),
         name: entry.to_string(),
     })
+}
+
+/// declares returns whether declarations, the declarations of the start values of a view, hold name in their member kind.
+pub fn declares(declarations: &Value, kind: &str, name: &str) -> bool {
+    declarations[kind]
+        .as_array()
+        .is_some_and(|entries| entries.iter().any(|known| known["name"] == name))
 }
 
 /// params_name returns the member name of the params of `runtime.native.call`, a non-empty text.
