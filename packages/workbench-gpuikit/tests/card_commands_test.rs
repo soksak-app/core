@@ -1470,6 +1470,56 @@ fn split_puts_a_new_card_with_a_tab_beside_the_card_or_the_group() {
     );
 }
 
+/// core.group.create checks its refusals in the order of the specification: the layout and the drawn minimum before the request and
+/// the plugin, so a request that is no text of 1 to 128 characters and an unknown plugin on a card whose group the drawn minimum
+/// refuses answer that refusal, and the request is refused only where the layout takes the group
+/// ([commands](../../../docs/spec/groups.md#commands)).
+// contract: group.create.request-after-the-layout
+#[test]
+fn group_create_refuses_the_drawn_minimum_before_the_request_and_the_plugin() {
+    let mut app = TestAppContext::single();
+    let column = json!({
+        "state": {"root": {"cut": "y", "kids": [
+            {"share": 0.75, "node": card("a", &["a1"])},
+            {"share": 0.25, "node": card("b", &["b1"])},
+        ]}},
+        "leader": "a", "lastCard": 1, "focusedId": "a",
+    });
+    let (_, shell, cx) = open(&mut app, model(column), 1200.);
+    let before = layout(&shell, cx);
+    let minimum = answer(
+        &shell,
+        cx,
+        "core.group.create",
+        json!({"card": "b", "side": "bottom", "plugin": "acme"}),
+    )
+    .expect_err("the drawn minimum refuses the group of b toward bottom");
+    assert!(
+        minimum.starts_with("card b cannot hold a group toward bottom: card ")
+            && minimum.ends_with(", below its minimum 127x96"),
+        "the group of b is not refused by the drawn minimum: {minimum}"
+    );
+    for params in [
+        json!({"card": "b", "side": "bottom", "plugin": "acme", "request": ""}),
+        json!({"card": "b", "side": "bottom", "plugin": "nope", "request": "r-1"}),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, "core.group.create", params),
+            Err(minimum.clone())
+        );
+    }
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.group.create",
+            json!({"card": "a", "side": "right", "plugin": "acme", "request": ""})
+        ),
+        Err("core.group.create: request must be a string of 1 to 128 characters".to_string())
+    );
+    assert_eq!(layout(&shell, cx), before, "a refused group changes no layout");
+}
+
 // contract: group.create.groups-the-card-with-a-new-card
 #[test]
 fn group_create_groups_the_card_once_and_again_for_a_new_request() {
