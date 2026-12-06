@@ -351,3 +351,120 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
 }
 
 bool sp_composition_window_is(GtkWindow *window) { return window && g_object_get_data(G_OBJECT(window), recordKey) != NULL; }
+
+// The keyboard of a container window of a web view in a GPUI window (sp_container_window_keyboard): the X window of GPUI, the X
+// window of the GtkWindow, and the target of the keyboard that the library named last for each GPUI window, by the X window of
+// GPUI. A container window names its own X window and deletes the property, which then names the proxy of GPUI.
+typedef struct {
+    Window gpui;
+    Window own;
+} containerKeyboard;
+
+static const char *const containerKeyboardKey = "sp-container-keyboard";
+static GHashTable *namedTargets;
+
+static Window namedTargetOf(Window gpui) {
+    return namedTargets ? (Window)GPOINTER_TO_SIZE(g_hash_table_lookup(namedTargets, GSIZE_TO_POINTER(gpui))) : None;
+}
+
+// Names the X window of record as the target of the keyboard of its GPUI window, or the proxy, by the deletion of the property,
+// when named is false and the property names the window of record.
+static void containerNamesTarget(const containerKeyboard *record, bool named) {
+    Window target = namedTargetOf(record->gpui);
+    // silent: the property names the window of record already, or names another target that this window does not hold.
+    if (named ? target == record->own : target != record->own) return;
+    GdkDisplay *display = gdk_display_get_default();
+    gdk_x11_display_error_trap_push(display);
+    if (named) {
+        unsigned long value = record->own;
+        XChangeProperty(xdisplay(), record->gpui, targetProperty(), XA_WINDOW, 32, PropModeReplace, (unsigned char *)&value, 1);
+    } else {
+        XDeleteProperty(xdisplay(), record->gpui, targetProperty());
+    }
+    // The pop of the trap waits for the answer of the X server, so GPUI reads the change without a wait for the next flush of GDK.
+    int code = gdk_x11_display_error_trap_pop(display);
+    if (code != 0) {
+        char text[160];
+        snprintf(text, sizeof text, "the X server refused the target of the keyboard 0x%lx of window 0x%lx with error %d",
+            named ? record->own : None, record->gpui, code);
+        sp_log_error("container keyboard", text);
+        return;
+    }
+    if (!namedTargets) namedTargets = g_hash_table_new(NULL, NULL);
+    g_hash_table_insert(namedTargets, GSIZE_TO_POINTER(record->gpui), GSIZE_TO_POINTER(named ? record->own : None));
+}
+
+// A widget of the container window takes the focus: GTK emits set-focus also for the widget that is the focus widget already while
+// the window is not active (_gtk_window_internal_set_focus of gtkwindow.c), as WebKit grabs the focus at a press, so the window
+// takes the keyboard of its GPUI window; a removal of the focus widget gives the keyboard to the proxy.
+static void containerFocusSet(GtkWindow *window, GtkWidget *widget, gpointer data) {
+    (void)data;
+    const containerKeyboard *record = g_object_get_data(G_OBJECT(window), containerKeyboardKey);
+    if (record) containerNamesTarget(record, widget != NULL && gtk_widget_get_mapped(GTK_WIDGET(window)));
+}
+
+static void containerUnmapped(GtkWidget *widget, gpointer data) {
+    (void)data;
+    const containerKeyboard *record = g_object_get_data(G_OBJECT(widget), containerKeyboardKey);
+    if (record) containerNamesTarget(record, false);
+}
+
+static void containerDestroyed(GtkWidget *widget, gpointer data) {
+    (void)data;
+    containerKeyboard *record = g_object_steal_data(G_OBJECT(widget), containerKeyboardKey);
+    if (!record) return;
+    containerNamesTarget(record, false);
+    g_free(record);
+}
+
+bool sp_container_window_keyboard(GtkWindow *window, bool named, char **error) {
+    *error = NULL;
+    if (!GTK_IS_WINDOW(window) || sp_composition_window_is(window)) {
+        *error = strdup("the window is no container window of a web view");
+        return false;
+    }
+    containerKeyboard *record = g_object_get_data(G_OBJECT(window), containerKeyboardKey);
+    if (!record) {
+        GdkDisplay *display = gdk_display_get_default();
+        GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(window));
+        if (!display || !GDK_IS_X11_DISPLAY(display) || !surface) {
+            *error = strdup("the container window has no X window of GDK");
+            return false;
+        }
+        Window own = GDK_WINDOW_XID(surface), gpui = None;
+        XWindowAttributes attributes;
+        if (!readWindow(display, own, &gpui, &attributes)) {
+            *error = failureText("the X server does not know the container window 0x%lx", own);
+            return false;
+        }
+        Atom type = None;
+        int format = 0;
+        unsigned long count = 0, after = 0;
+        unsigned char *data = NULL;
+        gdk_x11_display_error_trap_push(display);
+        int read = XGetWindowProperty(xdisplay(), gpui, XInternAtom(xdisplay(), "_GPUI_FOCUS_PROXY", False), 0, 1, False, XA_WINDOW,
+            &type, &format, &count, &after, &data);
+        gdk_x11_display_error_trap_pop_ignored(display);
+        if (data) XFree(data);
+        if (read != Success || type != XA_WINDOW || format != 32 || count != 1) {
+            *error = failureText("the X parent 0x%lx of the container window names no focus proxy in _GPUI_FOCUS_PROXY", gpui);
+            return false;
+        }
+        gulong focusSet = sp_observe_signal("container.focus_widget", SP_OBSERVE_COUNT, window, "set-focus",
+            G_CALLBACK(containerFocusSet), NULL, G_CONNECT_AFTER);
+        gulong unmapped = sp_observe_signal("container.unmap", SP_OBSERVE_COUNT, window, "unmap", G_CALLBACK(containerUnmapped),
+            NULL, G_CONNECT_AFTER);
+        if (!focusSet || !unmapped) {
+            if (focusSet) g_signal_handler_disconnect(window, focusSet);
+            if (unmapped) g_signal_handler_disconnect(window, unmapped);
+            *error = strdup("the library observes no focus widget and no unmap of the container window");
+            return false;
+        }
+        record = g_new0(containerKeyboard, 1);
+        *record = (containerKeyboard){gpui, own};
+        g_object_set_data(G_OBJECT(window), containerKeyboardKey, record);
+        g_signal_connect(window, "destroy", G_CALLBACK(containerDestroyed), NULL);
+    }
+    if (named) containerNamesTarget(record, gtk_widget_get_mapped(GTK_WIDGET(window)) && gtk_window_get_focus(window) != NULL);
+    return true;
+}

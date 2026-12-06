@@ -32,6 +32,7 @@ fn main() {
         a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_error,
         the_main_web_view_registers_the_gtk_window_that_holds_it,
         the_gtk_window_of_the_container_takes_the_focus_of_its_x_window,
+        the_field_of_the_main_web_view_receives_the_keys_that_a_person_types,
         a_child_web_view_shows_without_a_gdk_critical_message,
         a_closed_child_web_view_frees_its_gtk_window,
         the_menu_bar_of_the_window_runs_the_items_of_the_host,

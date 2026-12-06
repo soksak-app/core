@@ -143,10 +143,45 @@ fn gtk_window(view: &WebView) -> Result<gtk::Window, String> {
         })
 }
 
+unsafe extern "C" {
+    fn main_sp_container_window_keyboard(
+        window: *mut c_void,
+        named: bool,
+        error: *mut *mut std::ffi::c_char,
+    ) -> bool;
+    fn free(pointer: *mut c_void);
+}
+
+/// Makes the GtkWindow of view take the keyboard of its GPUI window whenever a widget in it takes the focus, and at once when
+/// named is true (`sp_container_window_keyboard` of `composition_window.h`). GPUI keeps the X input focus of its window on its
+/// focus proxy unless `_GPUI_FOCUS_TARGET` names another child window, and the X server gives a key to the focus window alone
+/// when the window under the pointer lies outside it, so a web view receives no key of a person until the library names its
+/// container (docs/spec/hosts.md#gpuikit-host, K2).
+fn follow_keyboard(view: &WebView, named: bool) -> Result<(), String> {
+    let window = gtk_window(view)?;
+    let mut error = std::ptr::null_mut();
+    // SAFETY: the wry web view holds the GtkWindow during the call, and the library writes the error.
+    let done =
+        unsafe { main_sp_container_window_keyboard(window.as_ptr().cast(), named, &mut error) };
+    if error.is_null() {
+        return if done {
+            Ok(())
+        } else {
+            Err("keyboard: the native library gave no error text".to_string())
+        };
+    }
+    // SAFETY: the library gives a NUL-terminated text that it allocated with malloc, which is freed once here.
+    let text = unsafe { std::ffi::CStr::from_ptr(error) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { free(error.cast()) };
+    Err(format!("keyboard: {text}"))
+}
+
 /// Registers view as the main web view of its window in the shared native library and returns that window, the GtkWindow
 /// that holds the web view, which the host library reads as the window of the GPUI window. The shared native library registers
 /// the web view in the GtkWindow that it receives, so the X window of the GPUI window, which GTK does not own, is no window of
-/// the library.
+/// the library. The main web view shows the page workbench, so it takes the keyboard of the GPUI window at once.
 pub fn register_main(view: &WebView) -> Result<*mut c_void, String> {
     let gtk_window = gtk_window(view)?;
     // The addresses stay valid after these references drop: the wry web view holds the GtkWindow, which holds the web view.
@@ -156,6 +191,7 @@ pub fn register_main(view: &WebView) -> Result<*mut c_void, String> {
         .and_then(|platform| platform.set_main_webview(window, webview))
         .map_err(|error| format!("main webview: {error}"))?;
     menu::add_window(&gtk_window)?;
+    follow_keyboard(view, true)?;
     Ok(window as *mut c_void)
 }
 
@@ -233,6 +269,7 @@ fn build_webview(
         .map_err(|error| format!("webview {label}: {error}"))
     })?;
     watch_page_process_end(&view, observer, label)?;
+    follow_keyboard(&view, false).map_err(|error| format!("webview {label}: {error}"))?;
     let view = Box::into_raw(Box::new(view));
     placements().insert(
         view as usize,

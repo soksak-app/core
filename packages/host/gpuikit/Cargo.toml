@@ -81,9 +81,9 @@ soksak-host = { path = "../rust", features = ["test-seam"] }
 objc2-app-kit = { version = "0.3", features = ["NSEvent"] }
 
 # The Linux window tests read and change the X windows of the test through a client of their own with x11rb, the X protocol library
-# of GPUI, as another application reads them.
+# of GPUI, as another application reads them, and type and click through its XTEST extension, as a person does.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-x11rb = "0.13"
+x11rb = { version = "0.13", features = ["xtest"] }
 
 [lints]
 workspace = true

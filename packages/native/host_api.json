@@ -262,6 +262,7 @@
     "SURFACE_LAYOUT_TRACE_STAGES"
   ],
   "linux": [
+    "main_sp_container_window_keyboard",
     "main_sp_foreign_top_close",
     "main_sp_foreign_top_focus",
     "main_sp_foreign_top_maximize",

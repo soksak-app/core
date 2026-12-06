@@ -1,5 +1,6 @@
 #include "host_api_webview.h"
 #include "application_log.h"
+#include "composition_window.h"
 #include "main_thread_linux.h"
 #include "web_process_extension.h"
 #include "webview_geometry.h"
@@ -347,6 +348,24 @@ bool main_sp_webview_ignore_page_focus(void *view, char **error) {
 bool main_sp_window_focus_webview(void *view, char **error) {
     frameworkViewCall call = {.view = view, .error = error};
     hostRunOnMain(focusWebviewOnMain, &call);
+    return call.done;
+}
+
+typedef struct {
+    void *window;
+    bool named;
+    char **error;
+    bool done;
+} containerKeyboardCall;
+
+static void containerKeyboardOnMain(void *context) {
+    containerKeyboardCall *call = context;
+    call->done = sp_container_window_keyboard(call->window, call->named, call->error);
+}
+
+bool main_sp_container_window_keyboard(void *window, bool named, char **error) {
+    containerKeyboardCall call = {window, named, error, false};
+    hostRunOnMain(containerKeyboardOnMain, &call);
     return call.done;
 }
 

@@ -381,6 +381,26 @@ fn with_window_task<F>(
 where
     F: std::future::Future<Output = Result<(), String>> + 'static,
 {
+    with_window_views_task(move |parent, _, _| work(parent))
+}
+
+/// The web views that a task of `with_window_views_task` leaves open, which end with its window.
+type Views = std::rc::Rc<std::cell::RefCell<Vec<wry::WebView>>>;
+
+/// Runs the task that work makes for the parent window of a GPUI window, as `with_window_task` does; work puts the web views
+/// that it leaves open into its list, and the window ends with them (`end_window`). work also receives the background executor
+/// of the application, whose timers bound its waits.
+fn with_window_views_task<F>(
+    work: impl FnOnce(
+        soksak_host_gpuikit::platform::linux::ParentWindow,
+        Views,
+        gpui::BackgroundExecutor,
+    ) -> F
+    + 'static,
+) -> Result<(), String>
+where
+    F: std::future::Future<Output = Result<(), String>> + 'static,
+{
     use soksak_host_gpuikit::platform::linux;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -398,14 +418,16 @@ where
                 .update(cx, |_, window, _| linux::parent_window(window))
                 .map_err(|error| format!("window update: {error}"))?
         })();
+        let executor = cx.background_executor().clone();
         // The event loop of GPUI starts after this callback, so the task, the end of the window and the quit run in a task of
         // that loop.
         cx.spawn(async move |cx| {
             let answered = match parent {
                 Ok(parent) => {
                     let id = parent.id();
-                    let answered = work(parent).await;
-                    let ended = end_window(id, Vec::new()).await;
+                    let views = Views::default();
+                    let answered = work(parent, Rc::clone(&views), executor).await;
+                    let ended = end_window(id, views.take()).await;
                     answered.and(ended)
                 }
                 Err(error) => Err(error),
@@ -977,6 +999,291 @@ pub fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Resu
             );
         }
         Ok(())
+    })
+}
+
+/// The page of the main web view of `the_field_of_the_main_web_view_receives_the_keys_that_a_person_types`: a text field at
+/// FIELD, which reports its focus and each value, and the load of the page.
+const KEYS_PAGE: &str = "<!doctype html><input id=\"field\" style=\"position:fixed;left:20px;top:20px;width:200px;height:30px\">\
+     <script>const field = document.getElementById('field'); const say = (message) => window.ipc.postMessage(message); \
+     field.addEventListener('focus', () => say('focus')); \
+     field.addEventListener('input', () => say('value:' + field.value)); \
+     addEventListener('load', () => say('loaded'));</script>";
+
+/// A point inside the field of KEYS_PAGE, in logical pixels of the web view.
+const FIELD: (f64, f64) = (120.0, 35.0);
+
+/// The text that the test types into the field.
+const TYPED: &str = "abc";
+
+/// The time for which the test waits for the X input focus and for the text of the field after a click or a key. No event
+/// reports that the X server gave a key to a window other than the container of the web view, so the wait ends at this bound.
+const KEYS_BOUND: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// A focus change of the X server that the test reads on a connection of its own: the focus entered or left the container of the
+/// main web view, or moved from the GPUI window into one of its child windows.
+#[derive(Debug, PartialEq)]
+enum FocusChange {
+    ContainerIn,
+    ContainerOut,
+    IntoChild,
+}
+
+/// Reads the reports of the page until one equals expected, and answers false when the reports end first.
+async fn report_of(
+    reports: &mut futures::channel::mpsc::UnboundedReceiver<String>,
+    expected: &str,
+    last: &mut Option<String>,
+) -> bool {
+    while let Some(report) = futures::StreamExt::next(reports).await {
+        let found = report == expected;
+        *last = Some(report);
+        if found {
+            return true;
+        }
+    }
+    false
+}
+
+/// Reads the focus changes until one equals expected, keeps in container whether the focus lies on the container, and answers
+/// the failure of the reading thread or the end of the changes.
+async fn focus_change(
+    changes: &mut futures::channel::mpsc::UnboundedReceiver<Result<FocusChange, String>>,
+    expected: &FocusChange,
+    container: &mut bool,
+) -> Result<(), String> {
+    while let Some(change) = futures::StreamExt::next(changes).await {
+        let change = change?;
+        match change {
+            FocusChange::ContainerIn => *container = true,
+            FocusChange::ContainerOut => *container = false,
+            FocusChange::IntoChild => {}
+        }
+        if change == *expected {
+            return Ok(());
+        }
+    }
+    Err(format!("the focus changes ended before {expected:?}"))
+}
+
+// The page workbench of the gpuikit application on Linux runs in the main web view, whose container X window is a child window
+// of the GPUI window. GPUI moves the X input focus of its window to the target of the keyboard that _GPUI_FOCUS_TARGET names,
+// and the X server gives a key to the focus window alone when the window under the pointer lies outside it, so the field of the
+// page receives the keys of a person only while that target is the container of the web view (docs/spec/hosts.md#gpuikit-host,
+// K2). XTEST stands for the person: the test clicks the field and types into it as a mouse and a keyboard do.
+// contract: gpuikit.platform.linux-main-web-view-receives-the-keys
+pub fn the_field_of_the_main_web_view_receives_the_keys_that_a_person_types() -> Result<(), String>
+{
+    use futures::FutureExt as _;
+    use gtk::prelude::*;
+    use soksak_host_gpuikit::platform::linux::{self, foreign_top};
+    use wry::WebViewExtUnix as _;
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::Event;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+    use x11rb::protocol::xtest::ConnectionExt as _;
+    use x11rb::wrapper::ConnectionExt as _;
+
+    let _watch =
+        end_after_limit("the_field_of_the_main_web_view_receives_the_keys_that_a_person_types");
+    with_window_views_task(|parent, views, executor| async move {
+        let id = parent.id();
+        let (pages, mut reports) = futures::channel::mpsc::unbounded::<String>();
+        let builder = wry::WebViewBuilder::new()
+            .with_ipc_handler(move |request| {
+                // default: a receiver that ended keeps no report, because the test already ended.
+                let _ = pages.unbounded_send(request.body().clone());
+            })
+            .with_html(KEYS_PAGE);
+        let size = foreign_top::size(id)?;
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+            size: wry::dpi::LogicalSize::new(size.width, size.height).into(),
+        };
+        let view = linux::build_child(builder, &parent, bounds)
+            .map_err(|error| format!("child web view: {error}"))?;
+        linux::register_main(&view)?;
+        let container = view
+            .webview()
+            .toplevel()
+            .ok_or("the web view is in no window")?
+            .window()
+            .ok_or("the GtkWindow of the container has no GdkWindow")?
+            .downcast::<gdkx11::X11Window>()
+            .map_err(|_| "the GdkWindow of the container is no X11 window".to_string())?
+            .xid() as u32;
+        views.borrow_mut().push(view);
+
+        let (connection, screen) = x11rb::connect(None)
+            .map_err(|error| format!("the X display does not answer: {error}"))?;
+        let connection = std::sync::Arc::new(connection);
+        let root = connection.setup().roots[screen].root;
+        let failed = |error: &dyn std::fmt::Display| error.to_string();
+        let focus_events =
+            xproto::ChangeWindowAttributesAux::new().event_mask(xproto::EventMask::FOCUS_CHANGE);
+        for window in [id, container] {
+            connection
+                .change_window_attributes(window, &focus_events)
+                .map_err(|error| failed(&error))?
+                .check()
+                .map_err(|error| failed(&error))?;
+        }
+        // The reading thread ends at a client message to a window of its own connection, which the X server gives the client
+        // that created the window when the event mask of the send is empty.
+        let own = connection.generate_id().map_err(|error| failed(&error))?;
+        connection
+            .create_window(
+                0,
+                own,
+                root,
+                -1,
+                -1,
+                1,
+                1,
+                0,
+                xproto::WindowClass::INPUT_ONLY,
+                x11rb::COPY_FROM_PARENT,
+                &xproto::CreateWindowAux::new(),
+            )
+            .map_err(|error| failed(&error))?
+            .check()
+            .map_err(|error| failed(&error))?;
+        let (sender, mut changes) =
+            futures::channel::mpsc::unbounded::<Result<FocusChange, String>>();
+        let reader = std::sync::Arc::clone(&connection);
+        let reading = std::thread::spawn(move || {
+            loop {
+                let change = match reader.wait_for_event() {
+                    Ok(Event::FocusIn(event))
+                        if event.event == container && event.mode == xproto::NotifyMode::NORMAL =>
+                    {
+                        Ok(FocusChange::ContainerIn)
+                    }
+                    Ok(Event::FocusOut(event))
+                        if event.event == container && event.mode == xproto::NotifyMode::NORMAL =>
+                    {
+                        Ok(FocusChange::ContainerOut)
+                    }
+                    Ok(Event::FocusOut(event))
+                        if event.event == id && event.detail == xproto::NotifyDetail::INFERIOR =>
+                    {
+                        Ok(FocusChange::IntoChild)
+                    }
+                    Ok(Event::ClientMessage(event)) if event.window == own => return,
+                    Ok(_) => continue,
+                    Err(error) => Err(format!("the X connection of the test failed: {error}")),
+                };
+                let end = change.is_err();
+                if sender.unbounded_send(change).is_err() || end {
+                    return;
+                }
+            }
+        });
+
+        let typed = async {
+            let mut last = None;
+            if !report_of(&mut reports, "loaded", &mut last).await {
+                return Err("the page ended before its load".to_string());
+            }
+            let mut on_container = false;
+            foreign_top::focus(id)?;
+            focus_change(&mut changes, &FocusChange::IntoChild, &mut on_container).await?;
+
+            let scale = foreign_top::scale(id)?;
+            let point = connection
+                .translate_coordinates(
+                    container,
+                    root,
+                    (FIELD.0 * scale) as i16,
+                    (FIELD.1 * scale) as i16,
+                )
+                .map_err(|error| failed(&error))?
+                .reply()
+                .map_err(|error| failed(&error))?;
+            for (kind, detail) in [
+                (xproto::MOTION_NOTIFY_EVENT, 0),
+                (xproto::BUTTON_PRESS_EVENT, 1),
+                (xproto::BUTTON_RELEASE_EVENT, 1),
+            ] {
+                connection
+                    .xtest_fake_input(kind, detail, 0, root, point.dst_x, point.dst_y, 0)
+                    .map_err(|error| failed(&error))?;
+            }
+            connection.sync().map_err(|error| failed(&error))?;
+            if !report_of(&mut reports, "focus", &mut last).await {
+                return Err("the page ended before the field took the focus".to_string());
+            }
+            // The keys go to the field only after the focus entered the container; a key typed before it would test the order of
+            // two clients of the X server.
+            if !on_container {
+                let entered =
+                    focus_change(&mut changes, &FocusChange::ContainerIn, &mut on_container);
+                futures::select! {
+                    entered = Box::pin(entered.fuse()) => entered?,
+                    _ = executor.timer(KEYS_BOUND).fuse() => {}
+                }
+            }
+
+            let setup = connection.setup();
+            let first = setup.min_keycode;
+            let mapping = connection
+                .get_keyboard_mapping(first, setup.max_keycode - first + 1)
+                .map_err(|error| failed(&error))?
+                .reply()
+                .map_err(|error| failed(&error))?;
+            let per_keycode = usize::from(mapping.keysyms_per_keycode);
+            for character in TYPED.chars() {
+                let keycode = mapping
+                    .keysyms
+                    .chunks(per_keycode)
+                    .position(|keysyms| keysyms.first() == Some(&u32::from(character)))
+                    .ok_or_else(|| {
+                        format!("the keyboard of the display has no key for {character:?}")
+                    })?;
+                let keycode = first + keycode as u8;
+                for kind in [xproto::KEY_PRESS_EVENT, xproto::KEY_RELEASE_EVENT] {
+                    connection
+                        .xtest_fake_input(kind, keycode, 0, root, 0, 0, 0)
+                        .map_err(|error| failed(&error))?;
+                }
+            }
+            connection.sync().map_err(|error| failed(&error))?;
+            let expected = format!("value:{TYPED}");
+            let received = report_of(&mut reports, &expected, &mut last);
+            let received = futures::select! {
+                received = Box::pin(received.fuse()) => received,
+                _ = executor.timer(KEYS_BOUND).fuse() => false,
+            };
+            if received {
+                return Ok(());
+            }
+            let focus = connection
+                .get_input_focus()
+                .map_err(|error| failed(&error))?
+                .reply()
+                .map_err(|error| failed(&error))?
+                .focus;
+            Err(format!(
+                "the field received no {TYPED:?} within {KEYS_BOUND:?} after the keys; the last report of the page is {last:?}, \
+                 the input focus is 0x{focus:x}, the GPUI window 0x{id:x} and the container of the web view 0x{container:x}"
+            ))
+        };
+        let answered = typed.await;
+        let ended = connection
+            .send_event(
+                false,
+                own,
+                xproto::EventMask::NO_EVENT,
+                xproto::ClientMessageEvent::new(32, own, xproto::AtomEnum::NONE, [0u32; 5]),
+            )
+            .map_err(|error| failed(&error))
+            .and_then(|_| connection.sync().map_err(|error| failed(&error)))
+            .and_then(|()| {
+                reading
+                    .join()
+                    .map_err(|_| "the thread that reads the focus changes panicked".to_string())
+            });
+        answered.and(ended)
     })
 }
 
