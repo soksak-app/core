@@ -72,8 +72,13 @@ strip = false
 # change events, and paces a window without a CRTC rate by Present NotifyMSC completions; focus-proxy gives each X11
 # window an InputOnly focus proxy named in _GPUI_FOCUS_PROXY, declares the Locally Active model with WM_TAKE_FOCUS, moves
 # the focus to the window named in _GPUI_FOCUS_TARGET or to the proxy, and selects XI_FocusIn and XI_FocusOut in the one
-# XInput 2 selection of the window (tests of x11/focus.rs). The override is removed when a gpui-pre release on crates.io
-# gives the gpuikit host an interface for the rate and for the focus proxy.
+# XInput 2 selection of the window (tests of x11/focus.rs). A third patch, present-wake, is merged on the merge branch
+# and is not yet in the pinned release: the Vulkan driver of the renderer reads the main xcb connection of GPUI on its WSI
+# threads and takes the Present completions into the queue of xcb, so the event loop loses its wake and a window that
+# Present paces draws no further frame; present-wake selects and requests the Present events on a second connection that
+# only the event loop reads (test the_keys_of_the_menu_run_the_items_of_the_host_in_gpui under make repeat-rust). The
+# override is removed when a gpui-pre release on crates.io gives the gpuikit host an interface for the rate and for the
+# focus proxy and paces its windows on a connection that no driver thread reads.
 [patch.crates-io]
 gpui-pre-linux = { git = "https://github.com/min-0-max/gpui-pre", tag = "gpui-pre-v0.3.15-soksak.2" }
 muda = { git = "https://github.com/min-0-max/muda", tag = "muda-v0.22.1-soksak.1" }
