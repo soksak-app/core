@@ -35,34 +35,9 @@ serde_json = { version = "1", features = ["raw_value"] }
 serde = { version = "1", features = ["derive"] }
 url = "2"
 
+# The adapter reaches AppKit through the functions of the native library that soksak-host links, and gives wry the parent view
+# of a web view through the raw window handle of an NSView.
 [target.'cfg(target_os = "macos")'.dependencies]
-block2 = "0.6"
-objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = [
-    "NSApplication",
-    "NSMenu",
-    "NSWindow",
-    "NSOpenPanel",
-    "NSSavePanel",
-    "NSView",
-    "NSResponder",
-    "NSEvent",
-    "NSPasteboard",
-] }
-objc2-foundation = { version = "0.3", features = [
-    "NSAppleEventDescriptor",
-    "NSAppleEventManager",
-    "objc2-core-services",
-    "NSString",
-    "NSArray",
-    "NSEnumerator",
-    "NSProcessInfo",
-] }
-objc2-web-kit = { version = "0.3", default-features = false, features = [
-    "WKWebView",
-    "WKWebViewConfiguration",
-    "objc2-app-kit",
-] }
 raw-window-handle = "0.6"
 
 # GTK and WebKitGTK are the versions that wry 0.58 builds on, and muda is the menu library of tao and Tauri, on the same GTK.
@@ -77,8 +52,9 @@ raw-window-handle = "0.6"
 tempfile = "3"
 soksak-host = { path = "../rust", features = ["test-seam"] }
 
+# The window test of macOS creates its view outside a window through the native host test library, which host-test links.
 [target.'cfg(target_os = "macos")'.dev-dependencies]
-objc2-app-kit = { version = "0.3", features = ["NSEvent"] }
+soksak-host = { path = "../rust", features = ["test-seam", "host-test"] }
 
 # The Linux window tests read and change the X windows of the test through a client of their own with x11rb, the X protocol library
 # of GPUI, as another application reads them, and type and click through its XTEST extension, as a person does.
@@ -95,7 +71,7 @@ path = "tests/platform/darwin/darwin_window_test.rs"
 harness = false
 required-features = ["test-seam"]
 
-# The AppKit facts of the menu keys and the window notifications hold only on macOS, so these targets sit under platform/darwin.
+# The macOS facts of the menu keys and the window notifications hold only on macOS, so these targets sit under platform/darwin.
 [[test]]
 name = "darwin_menu_test"
 path = "tests/platform/darwin/menu_test.rs"

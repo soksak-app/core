@@ -109,7 +109,7 @@ impl Probe {
     /// Creates the window on the main thread, waits for the load of its main page on a thread of its own while the main thread runs
     /// its run loop, which delivers the navigation, and creates the surface and the view.
     fn new() -> Result<Probe, String> {
-        objc2::rc::autoreleasepool(|_| Probe::create())
+        super::surface_drawing::release_pool(Probe::create)
     }
 
     fn create() -> Result<Probe, String> {
@@ -171,7 +171,7 @@ impl Probe {
     }
 
     fn put(&self, bytes: &[u8]) -> Result<String, String> {
-        objc2::rc::autoreleasepool(|_| self.put_pooled(bytes))
+        super::surface_drawing::release_pool(|| self.put_pooled(bytes))
     }
 
     fn put_pooled(&self, bytes: &[u8]) -> Result<String, String> {
@@ -185,7 +185,7 @@ impl Probe {
     }
 
     fn take(&self, surface: &str, id: &str) -> Result<Vec<u8>, String> {
-        objc2::rc::autoreleasepool(|_| self.take_pooled(surface, id))
+        super::surface_drawing::release_pool(|| self.take_pooled(surface, id))
     }
 
     fn take_pooled(&self, surface: &str, id: &str) -> Result<Vec<u8>, String> {
@@ -195,7 +195,7 @@ impl Probe {
     }
 
     fn read(&self, value: ClipboardValue) -> Result<ViewReadResponse, String> {
-        objc2::rc::autoreleasepool(|_| self.read_pooled(value))
+        super::surface_drawing::release_pool(|| self.read_pooled(value))
     }
 
     fn read_pooled(&self, value: ClipboardValue) -> Result<ViewReadResponse, String> {
@@ -213,7 +213,7 @@ impl Drop for Probe {
         let mut failures = Vec::new();
         // The data store of a document ends only after the last reference to it goes away, so the objects that the closes
         // autorelease are released before the end; every call of the probe runs in a pool of its own for the same reason.
-        objc2::rc::autoreleasepool(|_| {
+        super::surface_drawing::release_pool(|| {
             if let Err(error) = self.platform.close_document(self.view) {
                 failures.push(format!("close the view: {error}"));
             }

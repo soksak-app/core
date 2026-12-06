@@ -1,65 +1,75 @@
 //! The tests of the shapes of the macOS module (src/platform/darwin/shapes.rs) against the native library on a real window.
 
-use objc2::msg_send;
-use objc2::runtime::AnyObject;
-use objc2::{Encode, Encoding};
+use std::ffi::{CStr, c_char, c_void};
 
 use soksak_host::platform::Handle;
 
 use super::titled_window::TitledWindow;
 
-/// A rectangle in AppKit coordinates, as CGRect lays it out.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Rect {
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
+unsafe extern "C" {
+    fn sp_host_test_window_aligned_frame(
+        window: *mut c_void,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        frame: *mut f64,
+    ) -> *const c_char;
+    fn sp_host_test_view_frame(view: *mut c_void, frame: *mut f64) -> *const c_char;
+    fn sp_host_test_window_content_views(
+        window: *mut c_void,
+        count: *mut u64,
+        top: *mut *mut c_void,
+    ) -> *const c_char;
+    fn sp_host_test_view_layer_border(
+        view: *mut c_void,
+        radius: *mut f64,
+        width: *mut f64,
+    ) -> *const c_char;
 }
 
-unsafe impl Encode for Rect {
-    const ENCODING: Encoding = Encoding::Struct(
-        "CGRect",
-        &[
-            Encoding::Struct("CGPoint", &[f64::ENCODING; 2]),
-            Encoding::Struct("CGSize", &[f64::ENCODING; 2]),
-        ],
-    );
+/// A rectangle in AppKit coordinates: x, y, width and height, with the origin at the lower left of the content view.
+type Rect = [f64; 4];
+
+/// The answer of a read of the native test library: no error text, or the error text of the read.
+fn answered(what: &str, error: *const c_char) -> Result<(), String> {
+    if error.is_null() {
+        return Ok(());
+    }
+    // SAFETY: the library answers a static NUL-terminated text.
+    let text = unsafe { CStr::from_ptr(error) }.to_string_lossy();
+    Err(format!("{what}: {text}"))
 }
 
 /// The AppKit frame that the page frame (x, y, w, h) takes in the content view of window: flipped to the lower left origin of the
 /// content view and fitted inward to the pixels of the backing store.
-fn aligned(window: *mut AnyObject, (x, y, w, h): (f64, f64, f64, f64)) -> Rect {
-    // SAFETY: window is an open NSWindow with a content view, and the test runs on the main thread.
-    unsafe {
-        let content: *mut AnyObject = msg_send![window, contentView];
-        let bounds: Rect = msg_send![content, bounds];
-        let up = Rect {
-            x,
-            y: bounds.h - y - h,
-            w,
-            h,
-        };
-        // NSAlignAllEdgesInward is MinX|MinY|MaxX|MaxY, the four lower option bits.
-        msg_send![window, backingAlignedRect: up, options: 15usize]
-    }
+fn aligned(window: *mut c_void, (x, y, w, h): (f64, f64, f64, f64)) -> Result<Rect, String> {
+    let mut frame = [0.0; 4];
+    // SAFETY: window is an open NSWindow, the frame holds four values, and the test runs on the main thread.
+    answered("aligned frame", unsafe {
+        sp_host_test_window_aligned_frame(window, x, y, w, h, frame.as_mut_ptr())
+    })?;
+    Ok(frame)
 }
 
 /// The frame of the shape view.
-fn frame_of(shape: Handle) -> Rect {
-    // SAFETY: shape is a view that the test has not destroyed.
-    unsafe { msg_send![shape as *mut AnyObject, frame] }
+fn frame_of(shape: Handle) -> Result<Rect, String> {
+    let mut frame = [0.0; 4];
+    // SAFETY: shape is a view that the test has not destroyed, and the frame holds four values.
+    answered("shape frame", unsafe {
+        sp_host_test_view_frame(shape as *mut c_void, frame.as_mut_ptr())
+    })?;
+    Ok(frame)
 }
 
-/// The number of the views of the content view of window.
-fn content_views(window: *mut AnyObject) -> usize {
+/// The number of the views of the content view of window and the top view.
+fn content_views(window: *mut c_void) -> Result<(u64, Handle), String> {
+    let (mut count, mut top) = (0u64, std::ptr::null_mut());
     // SAFETY: as in aligned.
-    unsafe {
-        let content: *mut AnyObject = msg_send![window, contentView];
-        let views: *mut AnyObject = msg_send![content, subviews];
-        msg_send![views, count]
-    }
+    answered("content views", unsafe {
+        sp_host_test_window_content_views(window, &mut count, &mut top)
+    })?;
+    Ok((count, top as Handle))
 }
 
 // The host creates a shape in the content view of the window on the pixels of the backing store, places it there again, raises it
@@ -68,52 +78,44 @@ fn content_views(window: *mut AnyObject) -> usize {
 pub fn the_host_places_shapes_on_the_pixels_of_the_window() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TitledWindow::new()?;
-    let native = window.0 as *mut AnyObject;
-    let before = content_views(native);
+    let native = window.0;
+    let (before, _) = content_views(native)?;
     let created = (10.3, 20.6, 50.2, 30.4);
     let shape = platform.create_shape(window.handle(), created)?;
     let mut failures = Vec::new();
-    if frame_of(shape) != aligned(native, created) {
+    if frame_of(shape)? != aligned(native, created)? {
         failures.push(format!(
             "the created shape took the frame {:?} and not the frame {:?} on the pixels of the window",
-            frame_of(shape),
-            aligned(native, created)
+            frame_of(shape)?,
+            aligned(native, created)?
         ));
     }
     let placed = (30.7, 40.2, 20.5, 20.5);
     platform.place_shape(shape, placed)?;
-    if frame_of(shape) != aligned(native, placed) {
+    if frame_of(shape)? != aligned(native, placed)? {
         failures.push(format!(
             "the placed shape took the frame {:?} and not the frame {:?} on the pixels of the window",
-            frame_of(shape),
-            aligned(native, placed)
+            frame_of(shape)?,
+            aligned(native, placed)?
         ));
     }
-    // SAFETY: as in content_views.
-    let top: *mut AnyObject = unsafe {
-        let content: *mut AnyObject = msg_send![native, contentView];
-        let views: *mut AnyObject = msg_send![content, subviews];
-        msg_send![views, lastObject]
-    };
-    if top as Handle != shape {
+    let (_, top) = content_views(native)?;
+    if top != shape {
         failures.push("the placed shape is not the top view of the content view".to_string());
     }
     platform.style_shape(shape, 4.0, 1.5, [1.0, 0.0, 0.0, 0.5], [0.0, 0.0, 1.0, 1.0])?;
+    let (mut radius, mut line_width) = (0.0, 0.0);
     // SAFETY: shape is a layer-backed view that the test has not destroyed.
-    let (radius, line_width): (f64, f64) = unsafe {
-        let layer: *mut AnyObject = msg_send![shape as *mut AnyObject, layer];
-        (
-            msg_send![layer, cornerRadius],
-            msg_send![layer, borderWidth],
-        )
-    };
+    answered("shape layer", unsafe {
+        sp_host_test_view_layer_border(shape as *mut c_void, &mut radius, &mut line_width)
+    })?;
     if (radius, line_width) != (4.0, 1.5) {
         failures.push(format!(
             "the styled shape has the corner radius {radius} and the line width {line_width}, not 4 and 1.5"
         ));
     }
     platform.destroy_shape(shape)?;
-    if content_views(native) != before {
+    if content_views(native)?.0 != before {
         failures.push("the destroyed shape is still a view of the content view".to_string());
     }
     if failures.is_empty() {

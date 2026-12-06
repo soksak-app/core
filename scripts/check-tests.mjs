@@ -335,6 +335,8 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Linux native interfaces", "native-interface", ["packages/native/src/platform/linux/**/*.h"], ["packages/native/tests/platform/linux/**/*.c", "packages/native/tests/platform/linux/support/*.h", "packages/native/tests/platform/linux/fixtures/*.html"], { testLanguage: "c", sharedTests: true, testExtensions: new Set([".c", ".h", ".html"]) }),
   lane("Darwin process exit", "objective-c", ["packages/native/src/platform/darwin/process_exit.m"], ["packages/native/tests/platform/darwin/process_exit_test.m"], { sharedTests: true }),
   lane("Darwin application log", "objective-c", ["packages/native/src/platform/darwin/application_log.m"], ["packages/native/tests/platform/darwin/application_log_test.m"], { sharedTests: true }),
+  lane("Darwin function blocks", "objective-c", ["packages/native/src/platform/darwin/function_block.m"], ["packages/native/tests/platform/darwin/function_block_test.m"], { sharedTests: true }),
+  lane("Darwin framework adapter", "objective-c", ["packages/native/src/platform/darwin/framework_*.m"], ["packages/native/tests/platform/darwin/framework_*_test.m"], { sharedTests: true }),
   lane("Darwin event ring", "objective-c", ["packages/native/src/platform/darwin/event_ring.m"], ["packages/native/tests/platform/darwin/event_ring_test.m", "packages/native/tests/platform/darwin/event_gate_wait_test.m", "packages/native/tests/platform/darwin/event_wake_early_test.m"], { sharedTests: true }),
   lane("Darwin observe", "objective-c", ["packages/native/src/platform/darwin/observe.m"], ["packages/native/tests/platform/darwin/observe_test.m"], { sharedTests: true }),
   lane("Darwin mouse buttons", "objective-c", ["packages/native/src/platform/darwin/mouse_buttons.m"], ["packages/native/tests/platform/darwin/mouse_buttons_test.m"], { sharedTests: true }),
@@ -7595,7 +7597,7 @@ const FEATURE_LINKS = [
     id: "F738",
     implementation: [
       { file: "packages/native/src/platform/darwin/application_log.m", symbol: "void sp_log_fatal_exception(void *thrown) {" },
-      { file: "packages/host/rust/src/platform/darwin/standard_error.rs", symbol: "match objc2::exception::catch(std::panic::AssertUnwindSafe(body)) {" },
+      { file: "packages/host/rust/src/platform/darwin/standard_error.rs", symbol: "unsafe { sp_log_end_on_exception(run_body::<B, T>, std::ptr::from_mut(&mut run).cast()) };" },
       { file: "packages/host/rust/src/routine/routine.rs", symbol: ".spawn(move || crate::platform::end_on_exception(body))" },
       { file: "packages/host/rust/src/framework.rs", symbol: ".post(Box::new(move || crate::platform::end_on_exception(task)))" },
       { file: "packages/host/go/src/host.go", symbol: "func (h *Host) watchLayoutEnds() {" },
@@ -11435,7 +11437,7 @@ const FEATURE_LINKS = [
       { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "void surfaceLayoutObserve(void (^started)(void *), void (^ended)(void *)) {" },
       { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "surfaceLayoutPresent surfaceLayoutMainPresentation(void *handle) {" },
       { file: "packages/native/src/platform/darwin/webview.m", symbol: "surfaceLayoutAfterSettled(handle, (surfaceLayoutPresent)present, " },
-      { file: "packages/host/rust/src/platform/darwin/layout.rs", symbol: "surfaceLayoutAfterSettled(window as *mut c_void, present as *mut c_void, &done)" },
+      { file: "packages/host/rust/src/platform/darwin/layout.rs", symbol: "surfaceLayoutAfterSettled(window as *mut c_void, present as *mut c_void, done.as_ptr());" },
     ],
     tests: [
       { file: "packages/native/tests/platform/darwin/surface_container_test.m", id: "a surface host is created in an NSView that is not a web view" },

@@ -140,7 +140,7 @@ fn a_view_created_after_a_main_page_reload_applies_the_current_theme() -> Result
     let sidecars = installed::new_installed_sidecars::<Window>(config.path().to_path_buf());
     // The views of the window are created and closed in one autorelease pool, as NSApplication runs each event: the objects that the
     // creation and the close autorelease are released when the pool ends, so the store end does not wait for them.
-    let (outcome, closed) = objc2::rc::autoreleasepool(|_| {
+    let (outcome, closed) = platform::surface_drawing::release_pool(|| {
         let outcome = sidecars.and_then(|sidecars| {
         app.manage(sidecars);
         let window = webview.window();

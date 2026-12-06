@@ -26,16 +26,6 @@ export const CGO = 'import "C"';
 
 /** The uses that an open checklist item removes: { file, binding, item }. */
 export const PENDING = [
-  { file: "apps/tauriv2/Cargo.toml", binding: "objc2", item: "F1798-420-2" },
-  { file: "packages/host/gpuikit/Cargo.toml", binding: "block2", item: "F1798-420-2" },
-  { file: "packages/host/gpuikit/Cargo.toml", binding: "objc2", item: "F1798-420-2" },
-  { file: "packages/host/gpuikit/Cargo.toml", binding: "objc2-app-kit", item: "F1798-420-2" },
-  { file: "packages/host/gpuikit/Cargo.toml", binding: "objc2-foundation", item: "F1798-420-2" },
-  { file: "packages/host/gpuikit/Cargo.toml", binding: "objc2-web-kit", item: "F1798-420-2" },
-  { file: "packages/host/rust/Cargo.toml", binding: "block2", item: "F1798-420-2" },
-  { file: "packages/host/rust/Cargo.toml", binding: "objc2", item: "F1798-420-2" },
-  { file: "packages/host/rust/tests/support/Cargo.toml", binding: "block2", item: "F1798-420-2" },
-  { file: "packages/host/rust/tests/support/Cargo.toml", binding: "objc2", item: "F1798-420-2" },
   { file: "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/go/tests/platform/darwin/standalone/bindings/callback_bindings_diagnostics.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/go/tests/platform/darwin/standalone/bindings/native_api.go", binding: CGO, item: "F1798-420-3" },

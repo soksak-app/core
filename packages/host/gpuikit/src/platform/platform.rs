@@ -133,13 +133,15 @@ pub mod linux;
 #[cfg(not(feature = "test-seam"))]
 mod linux;
 
-// `current` returns the implementation of the target system. `key_equivalent` and `window_notifications` are the AppKit
-// facts that the macOS tests read.
+// `current` returns the implementation of the target system. `key_equivalent` with the modifier bits of the native menu and
+// `window_notifications` are the macOS facts that the macOS tests read.
 #[cfg(target_os = "macos")]
 pub(crate) use darwin::current;
 
 #[cfg(target_os = "macos")]
-pub use darwin::{key_equivalent, window_notifications};
+pub use darwin::{
+    MENU_COMMAND, MENU_CONTROL, MENU_OPTION, MENU_SHIFT, key_equivalent, window_notifications,
+};
 
 #[cfg(target_os = "linux")]
 pub(crate) use linux::current;

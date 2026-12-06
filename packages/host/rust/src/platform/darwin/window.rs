@@ -2,8 +2,7 @@
 
 use std::ffi::{CStr, CString, c_char, c_void};
 
-use block2::{Block, RcBlock};
-
+use super::native::{block_bool, block_int_text, block_text, block_u64_text, block_void};
 use crate::framework::Window;
 use serde_json::Value;
 
@@ -101,10 +100,10 @@ pub fn fullscreen(
         fn sp_window_fullscreen(
             window: *mut c_void,
             on: bool,
-            done: &Block<dyn Fn(i32, *const c_char)>,
+            done: *mut c_void,
         ) -> bool;
     }
-    let done = RcBlock::new(move |result: i32, message: *const c_char| {
+    let done = block_int_text(move |result: i32, message: *const c_char| {
         let message = if message.is_null() {
             String::new()
         } else {
@@ -121,7 +120,7 @@ pub fn fullscreen(
         };
         done(result, message);
     });
-    if unsafe { sp_window_fullscreen(window as *mut c_void, on, &done) } {
+    if unsafe { sp_window_fullscreen(window as *mut c_void, on, done.as_ptr()) } {
         Ok(())
     } else {
         Err("the window does not support full screen".into())
@@ -160,11 +159,10 @@ pub fn on_screen(window: Handle) -> Result<bool, String> {
 /// Calls changed with whether the window is on screen whenever the occlusion state of the window changes (NSWindowDidChangeOcclusionStateNotification).
 pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
     unsafe extern "C" {
-        // The block argument is the one-byte C bool; block2 encodes Rust bool arguments as no type, so the flag arrives as u8.
-        fn sp_window_observe_occlusion(window: *mut c_void, changed: &Block<dyn Fn(u8)>) -> bool;
+        fn sp_window_observe_occlusion(window: *mut c_void, changed: *mut c_void) -> bool;
     }
-    let changed = RcBlock::new(move |on_screen: u8| changed(on_screen != 0));
-    if unsafe { sp_window_observe_occlusion(window as *mut c_void, &changed) } {
+    let changed = block_bool(changed);
+    if unsafe { sp_window_observe_occlusion(window as *mut c_void, changed.as_ptr()) } {
         Ok(())
     } else {
         Err("the window occlusion cannot be observed without a window".into())
@@ -175,13 +173,11 @@ pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(
 /// observation that end_responder_observation ends.
 pub fn observe_responder(window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
     unsafe extern "C" {
-        fn sp_window_observe_responder(
-            window: *mut c_void,
-            changed: &Block<dyn Fn()>,
-        ) -> *mut c_void;
+        fn sp_window_observe_responder(window: *mut c_void, changed: *mut c_void) -> *mut c_void;
     }
-    let changed = RcBlock::new(changed);
-    let observation = unsafe { sp_window_observe_responder(window as *mut c_void, &changed) };
+    let changed = block_void(changed);
+    let observation =
+        unsafe { sp_window_observe_responder(window as *mut c_void, changed.as_ptr()) };
     if observation.is_null() {
         Err("the first responder of the window cannot be observed".into())
     } else {
@@ -202,10 +198,10 @@ pub fn end_responder_observation(observation: Handle) {
 /// that end_sheet_observation ends.
 pub fn observe_sheet(window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
     unsafe extern "C" {
-        fn sp_window_observe_sheet(window: *mut c_void, changed: &Block<dyn Fn()>) -> *mut c_void;
+        fn sp_window_observe_sheet(window: *mut c_void, changed: *mut c_void) -> *mut c_void;
     }
-    let changed = RcBlock::new(changed);
-    let observation = unsafe { sp_window_observe_sheet(window as *mut c_void, &changed) };
+    let changed = block_void(changed);
+    let observation = unsafe { sp_window_observe_sheet(window as *mut c_void, changed.as_ptr()) };
     if observation.is_null() {
         Err("the sheets of the window cannot be observed".into())
     } else {
@@ -228,10 +224,10 @@ pub fn hold_dialogs(window: Handle, requested: Box<dyn Fn(u64, String)>) -> Resu
     unsafe extern "C" {
         fn sp_window_hold_dialogs(
             window: *mut c_void,
-            requested: &Block<dyn Fn(u64, *const c_char)>,
+            requested: *mut c_void,
         ) -> *mut c_void;
     }
-    let requested = RcBlock::new(move |request: u64, json: *const c_char| {
+    let requested = block_u64_text(move |request: u64, json: *const c_char| {
         // The JSON is borrowed for the call.
         requested(
             request,
@@ -240,7 +236,7 @@ pub fn hold_dialogs(window: Handle, requested: Box<dyn Fn(u64, String)>) -> Resu
                 .into_owned(),
         )
     });
-    let hold = unsafe { sp_window_hold_dialogs(window as *mut c_void, &requested) };
+    let hold = unsafe { sp_window_hold_dialogs(window as *mut c_void, requested.as_ptr()) };
     if hold.is_null() {
         Err("the dialogs of the window are held already".into())
     } else {
@@ -270,7 +266,7 @@ pub fn answer_dialog(
             paths: *const *const c_char,
             count: usize,
             cancel: bool,
-            answered: &Block<dyn Fn(*const c_char)>,
+            answered: *mut c_void,
         );
     }
     let texts: Vec<CString> = match paths
@@ -284,7 +280,7 @@ pub fn answer_dialog(
     let pointers: Vec<*const c_char> = texts.iter().map(|text| text.as_ptr()).collect();
     // The native layer calls the block once; the cell hands answered to that call.
     let once = std::cell::Cell::new(Some(answered));
-    let block = RcBlock::new(move |error: *const c_char| {
+    let block = block_text(move |error: *const c_char| {
         let Some(answered) = once.take() else {
             return;
         };
@@ -296,7 +292,15 @@ pub fn answer_dialog(
                 .into_owned())
         })
     });
-    unsafe { sp_dialog_answer(request, pointers.as_ptr(), pointers.len(), cancel, &block) }
+    unsafe {
+        sp_dialog_answer(
+            request,
+            pointers.as_ptr(),
+            pointers.len(),
+            cancel,
+            block.as_ptr(),
+        )
+    }
 }
 
 /// Returns the title bar height of the window. It returns an error for a window that cannot have a title bar.

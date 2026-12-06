@@ -6,13 +6,16 @@
 //! runs on any thread, so the worker function runs each block on the calling thread. `hostRunOnMain` runs a block on the main
 //! thread: on that thread it runs the block at once, and on another thread it hands the block to the main queue of the library and
 //! waits until the block returned.
+//!
+//! The host binds no Objective-C, so it runs a block of the library through `sp_block_run`, and it passes a Rust function to a
+//! function of the library that takes a block as a `FunctionBlock` of the constructors of `function_block.h`.
 
-use std::ffi::{CStr, c_char};
+use std::ffi::{CStr, c_char, c_void};
 use std::sync::OnceLock;
 
-use block2::Block;
-
 unsafe extern "C" {
+    fn sp_block_run(block: *mut c_void);
+    fn sp_block_release(block: *mut c_void);
     fn installMainThread(worker: usize, main: usize);
     fn mainThreadInstalled(worker: *mut bool, main: *mut bool);
     fn sp_host_callbacks_install(
@@ -79,19 +82,20 @@ pub fn is_main_thread() -> bool {
 }
 
 /// The worker function of the library: the host has no worker thread of its own, so the block runs on the calling thread.
-extern "C" fn run_on_worker(task: &Block<dyn Fn()>) {
-    task.call(());
+extern "C" fn run_on_worker(task: *mut c_void) {
+    // SAFETY: the library passes a block without arguments that stays alive until this function returns.
+    unsafe { sp_block_run(task) }
 }
 
 /// A block that another thread hands to the main thread. The block belongs to the waiting caller, which waits until the main
 /// thread ran it.
-struct Forwarded(*const Block<dyn Fn()>);
+struct Forwarded(*mut c_void);
 
 impl Forwarded {
     /// Runs the block.
     fn run(self) {
         // SAFETY: the caller waits until the block ran, so the block is alive while it runs.
-        unsafe { &*self.0 }.call(());
+        unsafe { sp_block_run(self.0) }
     }
 }
 
@@ -101,9 +105,10 @@ unsafe impl Send for Forwarded {}
 /// The main function of the library: a call on the main thread runs at once; a call on another thread runs on the main thread
 /// through the main queue while the caller waits. A main queue that drops the call ends the process, because the library expects
 /// the call to have run when this function returns.
-extern "C" fn run_on_main(task: &Block<dyn Fn()>) {
+extern "C" fn run_on_main(task: *mut c_void) {
     if is_main_thread() {
-        task.call(());
+        // SAFETY: the library passes a block without arguments that stays alive until this function returns.
+        unsafe { sp_block_run(task) };
         return;
     }
     let forwarded = Forwarded(task);
@@ -124,6 +129,77 @@ extern "C" fn run_on_main(task: &Block<dyn Fn()>) {
         );
         std::process::abort();
     }
+}
+
+/// A heap block of the library that calls a Rust function (`function_block.h`). The block owns the function and drops it when
+/// the library released its last copy; dropping the `FunctionBlock` releases the copy of the host, so a function of the library
+/// that keeps the block holds a copy of its own.
+pub struct FunctionBlock(*mut c_void);
+
+impl FunctionBlock {
+    /// The block, which a function of the library takes as its block argument.
+    pub fn as_ptr(&self) -> *mut c_void {
+        self.0
+    }
+}
+
+impl Drop for FunctionBlock {
+    fn drop(&mut self) {
+        // SAFETY: the block is the copy that the constructor returned to the host, which is released once here.
+        unsafe { sp_block_release(self.0) }
+    }
+}
+
+/// Drops the function that a block owns, when the library released the last copy of the block.
+extern "C" fn release_function<F>(context: *mut c_void) {
+    // SAFETY: context is the box that the constructor of the block leaked, which the library releases once.
+    drop(unsafe { Box::from_raw(context.cast::<F>()) });
+}
+
+/// Declares one constructor of `function_block.h` and the Rust function that makes a `FunctionBlock` with it: each argument of
+/// the block passes to the Rust function.
+macro_rules! function_blocks {
+    ($($name:ident: $native:ident($($argument:ident: $type:ty),*);)*) => {
+        unsafe extern "C" {
+            $(
+                fn $native(
+                    function: extern "C" fn(*mut c_void $(, $type)*),
+                    context: *mut c_void,
+                    release: extern "C" fn(*mut c_void),
+                ) -> *mut c_void;
+            )*
+        }
+        $(
+            /// The block of function (`function_block.h`).
+            pub fn $name<F: Fn($($type),*) + 'static>(function: F) -> FunctionBlock {
+                extern "C" fn call<F: Fn($($type),*)>(context: *mut c_void $(, $argument: $type)*) {
+                    // SAFETY: context is the box of the function, which the block owns while it can call this function.
+                    let function = unsafe { &*context.cast::<F>() };
+                    function($($argument),*)
+                }
+                let context = Box::into_raw(Box::new(function)).cast::<c_void>();
+                // SAFETY: both functions live as long as the process, and the block owns context until it calls the release.
+                let block = unsafe { $native(call::<F>, context, release_function::<F>) };
+                if block.is_null() {
+                    // The constructor refuses only a missing function or release, which this call always passes.
+                    panic!(concat!(stringify!($native), " returned no block"));
+                }
+                FunctionBlock(block)
+            }
+        )*
+    };
+}
+
+function_blocks! {
+    block_void: sp_block_void();
+    block_int: sp_block_int(value: i32);
+    block_bool: sp_block_bool(value: bool);
+    block_text: sp_block_text(text: *const c_char);
+    block_pointer: sp_block_pointer(pointer: *mut c_void);
+    block_int_text: sp_block_int_text(value: i32, text: *const c_char);
+    block_double_text: sp_block_double_text(value: f64, text: *const c_char);
+    block_u64_text: sp_block_u64_text(value: u64, text: *const c_char);
+    block_text_u64: sp_block_text_u64(text: *const c_char, value: u64);
 }
 
 #[cfg(test)]

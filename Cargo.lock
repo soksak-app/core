@@ -5988,11 +5988,8 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "583300ad934cba24ff5292aee751ecc070f7ca6b39a574cc21b7b5e588e06a0b"
 dependencies = [
- "dispatch2",
  "libc",
- "objc2 0.6.4",
  "objc2-core-foundation",
- "objc2-security",
 ]
 
 [[package]]
@@ -6059,7 +6056,6 @@ dependencies = [
  "libc",
  "objc2 0.6.4",
  "objc2-core-foundation",
- "objc2-core-services",
 ]
 
 [[package]]
@@ -6131,8 +6127,6 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "709fe137109bd1e8b5a99390f77a7d8b2961dafc1a1c5db8f2e60329ad6d895a"
 dependencies = [
- "bitflags 2.13.1",
- "objc2 0.6.4",
  "objc2-core-foundation",
 ]
 
@@ -8368,7 +8362,6 @@ dependencies = [
 name = "sok-tauriv2"
 version = "0.0.76"
 dependencies = [
- "objc2 0.6.4",
  "pkg-config",
  "serde_json",
  "soksak-host",
@@ -8396,7 +8389,6 @@ name = "soksak-host"
 version = "0.0.76"
 dependencies = [
  "base64 0.22.1",
- "block2 0.6.2",
  "caps",
  "core-foundation 0.10.1",
  "crc32fast",
@@ -8406,7 +8398,6 @@ dependencies = [
  "http",
  "libc",
  "notify",
- "objc2 0.6.4",
  "percent-encoding",
  "pkg-config",
  "regex",
@@ -8428,7 +8419,6 @@ dependencies = [
 name = "soksak-host-gpuikit"
 version = "0.0.76"
 dependencies = [
- "block2 0.6.2",
  "dirs 6.0.0",
  "futures",
  "gdkx11",
@@ -8436,10 +8426,6 @@ dependencies = [
  "gtk",
  "http",
  "muda",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "objc2-web-kit",
  "pkg-config",
  "raw-window-handle",
  "serde",
@@ -8479,13 +8465,11 @@ dependencies = [
 name = "soksak-host-test-support"
 version = "0.0.76"
 dependencies = [
- "block2 0.6.2",
  "caps",
  "core-foundation 0.10.1",
  "flate2",
  "hex",
  "libc",
- "objc2 0.6.4",
  "serde_json",
  "soksak-host",
  "tar",

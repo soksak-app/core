@@ -8,10 +8,11 @@ use soksak_host_test_support::records;
 
 use soksak_host_test_support::crash_child;
 
-use objc2::msg_send;
-use objc2::rc::Retained;
-use objc2::runtime::NSObject;
 use soksak_host::application_log::start_standard_error;
+
+unsafe extern "C-unwind" {
+    fn sp_host_test_throw_unanswered_copy();
+}
 
 const CHILD: &str = "SOKSAK_FATAL_EXCEPTION_CHILD";
 
@@ -26,8 +27,8 @@ fn an_exception_that_leaves_a_thread_of_the_host_writes_the_error_line_of_an_unc
         // NSObject does not answer copyWithZone:, so the copy throws NSInvalidArgumentException in the thread, as a native
         // assertion of the main thread throws NSInternalInconsistencyException in a thread of the host.
         let thread = soksak_host::routine::spawn_named("exception-probe", || {
-            let object = NSObject::new();
-            let _copy: Retained<NSObject> = unsafe { msg_send![&object, copy] };
+            // SAFETY: the function takes no arguments and throws its exception through this frame.
+            unsafe { sp_host_test_throw_unanswered_copy() }
         });
         let ended = thread.join();
         println!("the thread ended with {ended:?} and the process did not end");

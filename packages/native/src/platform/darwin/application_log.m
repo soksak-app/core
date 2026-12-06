@@ -171,6 +171,16 @@ void sp_log_fatal_exception(void *thrown) {
     abort();
 }
 
+// @catch (id) takes only Objective-C exceptions; the personality of the frame passes a foreign exception, such as a Rust panic,
+// to the frames above it.
+void sp_log_end_on_exception(void (*body)(void *context), void *context) {
+    @try {
+        body(context);
+    } @catch (id thrown) {
+        sp_log_fatal_exception(thrown);
+    }
+}
+
 void sp_log_install_fatal_handlers(void) {
     for (size_t index = 0; index < FATAL_SIGNAL_COUNT; index++) {
         struct sigaction action;

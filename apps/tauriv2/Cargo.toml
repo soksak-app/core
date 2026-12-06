@@ -28,9 +28,6 @@ serde_json = "1"
 soksak-host = { workspace = true }
 soksak-host-test-support = { workspace = true }
 
-[target.'cfg(target_os = "macos")'.dev-dependencies]
-objc2 = { version = "0.6", features = ["exception"] }
-
 # The view that a main page reload creates applies the theme of the window in a real window with the view channel, so this target runs
 # its test on the main thread of its process; it answers --list and --exact as the harness does.
 [[test]]

@@ -56,7 +56,7 @@ pub fn create_main_window(
     height: f64,
     fixture: &str,
 ) -> Result<(MainWindow, *mut c_void), String> {
-    objc2::rc::autoreleasepool(|_| {
+    release_pool(|| {
         let platform: &'static dyn Platform = platform::current()?;
         let fixture = CString::new(fixture).map_err(|error| error.to_string())?;
         let mut window: *mut c_void = std::ptr::null_mut();
@@ -93,20 +93,34 @@ pub fn create_main_window(
 /// Closes the window of create_main_window on the main thread.
 pub fn close_window(window: MainWindow) -> Result<(), String> {
     // SAFETY: a MainWindow is a window that create_main_window opened and that no call closed, because this call takes it.
-    objc2::rc::autoreleasepool(|_| native_error(unsafe { sp_host_test_window_close(window.0) }))
+    release_pool(|| native_error(unsafe { sp_host_test_window_close(window.0) }))
 }
 
 /// Runs work in one autorelease pool, as NSApplication runs each event: the objects that work autoreleases are released when the
-/// pool ends, before this call returns.
+/// pool ends, before this call returns, also when work panics (sp_host_test_autorelease_pool_push of the native test library).
 pub fn release_pool<T>(work: impl FnOnce() -> T) -> T {
-    objc2::rc::autoreleasepool(|_| work())
+    unsafe extern "C" {
+        fn sp_host_test_autorelease_pool_push() -> *mut c_void;
+        fn sp_host_test_autorelease_pool_pop(pool: *mut c_void);
+    }
+    /// The pool of one call, which its drop ends.
+    struct Pool(*mut c_void);
+    impl Drop for Pool {
+        fn drop(&mut self) {
+            // SAFETY: the pool is the innermost pool of this thread, which this call pushed and pops once.
+            unsafe { sp_host_test_autorelease_pool_pop(self.0) }
+        }
+    }
+    // SAFETY: the push takes no arguments and returns the pool that the drop pops.
+    let _pool = Pool(unsafe { sp_host_test_autorelease_pool_push() });
+    work()
 }
 
 /// Runs the run loop of the main thread for one short turn, so the work that the platform delivers there, such as the
 /// presentation of a window, is handled while a test waits. The turn has its own autorelease pool, as the event loop of
 /// the application has one per event.
 pub fn pump_run_loop() {
-    objc2::rc::autoreleasepool(|_| {
+    release_pool(|| {
         CFRunLoop::run_in_mode(
             unsafe { kCFRunLoopDefaultMode },
             std::time::Duration::from_millis(10),
@@ -129,7 +143,7 @@ pub fn drain_ui_queue() {
     let done = AtomicBool::new(false);
     unsafe { sp_ui_enqueue(mark, &done as *const AtomicBool as usize) };
     while !done.load(Ordering::SeqCst) {
-        objc2::rc::autoreleasepool(|_| {
+        release_pool(|| {
             CFRunLoop::run_in_mode(
                 unsafe { kCFRunLoopDefaultMode },
                 std::time::Duration::from_secs(10),
@@ -168,7 +182,7 @@ pub fn end_document_store(directory: &str) -> Result<(), String> {
         )
     };
     while end.borrow().is_none() {
-        objc2::rc::autoreleasepool(|_| {
+        release_pool(|| {
             CFRunLoop::run_in_mode(
                 unsafe { kCFRunLoopDefaultMode },
                 std::time::Duration::from_secs(10),

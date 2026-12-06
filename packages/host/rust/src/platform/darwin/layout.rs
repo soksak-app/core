@@ -6,17 +6,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use crate::framework::PlatformWebview;
-use block2::{Block, RcBlock};
 
 use super::super::Handle;
+use super::native::{block_double_text, block_int, block_pointer, block_text, block_void};
 
 /// Starts the surface placement transaction ticket of the window. Whether the start is allowed is passed to ready.
 pub fn begin(window: Handle, ticket: u64, ready: Box<dyn Fn(bool)>) {
     unsafe extern "C" {
-        fn surfaceLayoutBegin(owner: *mut c_void, ticket: u64, ready: &Block<dyn Fn(i32)>);
+        fn surfaceLayoutBegin(owner: *mut c_void, ticket: u64, ready: *mut c_void);
     }
-    let ready = RcBlock::new(move |allowed: i32| ready(allowed != 0));
-    unsafe { surfaceLayoutBegin(window as *mut c_void, ticket, &ready) }
+    let ready = block_int(move |allowed: i32| ready(allowed != 0));
+    unsafe { surfaceLayoutBegin(window as *mut c_void, ticket, ready.as_ptr()) }
 }
 
 /// Settles the surface placement transaction ticket and returns whether it was settled.
@@ -42,15 +42,15 @@ pub fn join_view(
             owner: *mut c_void,
             ticket: u64,
             view: *mut c_void,
-            presented: &Block<dyn Fn()>,
-            ended: &Block<dyn Fn(*const c_char)>,
+            presented: *mut c_void,
+            ended: *mut c_void,
         ) -> bool;
         fn surfaceLayoutAbandonView(owner: *mut c_void, view: *mut c_void) -> bool;
     }
     let ended = Arc::new(AtomicBool::new(false));
     let presented_slot = RefCell::new(Some(presented));
     let presented_ended = ended.clone();
-    let done = RcBlock::new(move || {
+    let done = block_void(move || {
         presented_ended.store(true, Ordering::SeqCst);
         if let Some(presented) = presented_slot.borrow_mut().take() {
             presented();
@@ -58,7 +58,7 @@ pub fn join_view(
     });
     let ended_slot = RefCell::new(Some(ended_by));
     let reason_ended = ended.clone();
-    let end = RcBlock::new(move |reason: *const c_char| {
+    let end = block_text(move |reason: *const c_char| {
         reason_ended.store(true, Ordering::SeqCst);
         let text = if reason.is_null() {
             String::new()
@@ -76,8 +76,8 @@ pub fn join_view(
             window as *mut c_void,
             ticket,
             view as *mut c_void,
-            &done,
-            &end,
+            done.as_ptr(),
+            end.as_ptr(),
         )
     };
     if !joined {
@@ -118,18 +118,15 @@ fn observer() -> std::sync::MutexGuard<'static, Option<(LayoutReport, LayoutRepo
 /// host watches the ends has no wait of the host, because the host starts its waits after its watch.
 fn observe_native() {
     unsafe extern "C" {
-        fn surfaceLayoutObserve(
-            started: &Block<dyn Fn(*mut c_void)>,
-            ended: &Block<dyn Fn(*mut c_void)>,
-        );
+        fn surfaceLayoutObserve(started: *mut c_void, ended: *mut c_void);
     }
-    let started = RcBlock::new(|window: *mut c_void| {
+    let started = block_pointer(|window: *mut c_void| {
         let observed = observer().as_ref().map(|(started, _)| Arc::clone(started));
         if let Some(started) = observed {
             started(window as Handle);
         }
     });
-    let end = RcBlock::new(|window: *mut c_void| {
+    let end = block_pointer(|window: *mut c_void| {
         let observed = observer().as_ref().map(|(_, ended)| Arc::clone(ended));
         if let Some(ended) = observed {
             ended(window as Handle);
@@ -138,7 +135,7 @@ fn observe_native() {
             ended(window as Handle);
         }
     });
-    unsafe { surfaceLayoutObserve(&started, &end) }
+    unsafe { surfaceLayoutObserve(started.as_ptr(), end.as_ptr()) }
 }
 
 /// Calls started with the window on the main thread when a preparation of a window starts and ended when the transaction of the
@@ -192,10 +189,10 @@ pub fn start_page(
             owner: *mut c_void,
             ticket: u64,
             height: f64,
-            ready: &Block<dyn Fn(*const c_char)>,
+            ready: *mut c_void,
         );
     }
-    let ready = RcBlock::new(move |failure: *const c_char| {
+    let ready = block_text(move |failure: *const c_char| {
         if failure.is_null() {
             ready(Ok(()));
         } else {
@@ -204,29 +201,25 @@ pub fn start_page(
                 .into_owned()));
         }
     });
-    unsafe { surfaceLayoutStartPage(window as *mut c_void, ticket, height, &ready) }
+    unsafe { surfaceLayoutStartPage(window as *mut c_void, ticket, height, ready.as_ptr()) }
 }
 
 /// Checks the presentation readiness of the app document before the open placement is committed.
 pub fn after_presentation(view: &PlatformWebview, done: Box<dyn Fn()>) {
     unsafe extern "C" {
-        fn surfaceLayoutAfterPresentation(view: *mut c_void, done: &Block<dyn Fn()>);
+        fn surfaceLayoutAfterPresentation(view: *mut c_void, done: *mut c_void);
     }
-    let done = RcBlock::new(done);
-    unsafe { surfaceLayoutAfterPresentation(view.inner().cast(), &done) }
+    let done = block_void(done);
+    unsafe { surfaceLayoutAfterPresentation(view.inner().cast(), done.as_ptr()) }
 }
 
 /// Calls done after the main page of window presented the rendering update that shows the drawing of the preparation
 /// ticket, or with the failure of the wait.
 pub fn after_drawn(window: Handle, ticket: u64, done: Box<dyn Fn(Result<(), String>)>) {
     unsafe extern "C" {
-        fn surfaceLayoutAfterDrawn(
-            window: *mut c_void,
-            ticket: u64,
-            done: &Block<dyn Fn(*const c_char)>,
-        );
+        fn surfaceLayoutAfterDrawn(window: *mut c_void, ticket: u64, done: *mut c_void);
     }
-    let done = RcBlock::new(move |failure: *const c_char| {
+    let done = block_text(move |failure: *const c_char| {
         if failure.is_null() {
             done(Ok(()));
         } else {
@@ -235,7 +228,7 @@ pub fn after_drawn(window: Handle, ticket: u64, done: Box<dyn Fn(Result<(), Stri
                 .into_owned()));
         }
     });
-    unsafe { surfaceLayoutAfterDrawn(window as *mut c_void, ticket, &done) }
+    unsafe { surfaceLayoutAfterDrawn(window as *mut c_void, ticket, done.as_ptr()) }
 }
 
 /// Makes the block of the main web view. The block crosses main-thread steps in the hands of the caller, so it is a copy
@@ -243,23 +236,19 @@ pub fn after_drawn(window: Handle, ticket: u64, done: Box<dyn Fn(Result<(), Stri
 pub fn main_presentation(view: &PlatformWebview) -> Handle {
     unsafe extern "C" {
         fn surfaceLayoutMainPresentation(view: *mut c_void) -> *mut c_void;
-        fn _Block_copy(block: *const c_void) -> *mut c_void;
+        fn sp_block_copy(block: *mut c_void) -> *mut c_void;
     }
-    unsafe { _Block_copy(surfaceLayoutMainPresentation(view.inner().cast())) as Handle }
+    unsafe { sp_block_copy(surfaceLayoutMainPresentation(view.inner().cast())) as Handle }
 }
 
 /// When the window has no open surface placement transaction, checks the render completion of the block and the visible
 /// app document, and then calls done with the presentation time (ms) of that screen.
 pub fn after_settled(window: Handle, present: Handle, done: Box<dyn Fn(Result<f64, String>)>) {
     unsafe extern "C" {
-        fn _Block_release(block: *const c_void);
-        fn surfaceLayoutAfterSettled(
-            window: *mut c_void,
-            present: *mut c_void,
-            done: &Block<dyn Fn(f64, *const c_char)>,
-        );
+        fn sp_block_release(block: *mut c_void);
+        fn surfaceLayoutAfterSettled(window: *mut c_void, present: *mut c_void, done: *mut c_void);
     }
-    let done = RcBlock::new(move |displayed: f64, error: *const c_char| {
+    let done = block_double_text(move |displayed: f64, error: *const c_char| {
         if error.is_null() {
             done(Ok(displayed));
         } else {
@@ -270,8 +259,8 @@ pub fn after_settled(window: Handle, present: Handle, done: Box<dyn Fn(Result<f6
         }
     });
     unsafe {
-        surfaceLayoutAfterSettled(window as *mut c_void, present as *mut c_void, &done);
-        _Block_release(present as *const c_void);
+        surfaceLayoutAfterSettled(window as *mut c_void, present as *mut c_void, done.as_ptr());
+        sp_block_release(present as *mut c_void);
     }
 }
 
@@ -279,9 +268,9 @@ pub fn after_settled(window: Handle, present: Handle, done: Box<dyn Fn(Result<f6
 /// of a window on no screen.
 pub fn after_refresh(window: Handle, done: Box<dyn Fn(Result<f64, String>)>) {
     unsafe extern "C" {
-        fn surfaceLayoutAfterRefresh(window: *mut c_void, done: &Block<dyn Fn(f64, *const c_char)>);
+        fn surfaceLayoutAfterRefresh(window: *mut c_void, done: *mut c_void);
     }
-    let done = RcBlock::new(move |refreshed: f64, error: *const c_char| {
+    let done = block_double_text(move |refreshed: f64, error: *const c_char| {
         if error.is_null() {
             done(Ok(refreshed));
         } else {
@@ -291,7 +280,7 @@ pub fn after_refresh(window: Handle, done: Box<dyn Fn(Result<f64, String>)>) {
             done(Err(message));
         }
     });
-    unsafe { surfaceLayoutAfterRefresh(window as *mut c_void, &done) }
+    unsafe { surfaceLayoutAfterRefresh(window as *mut c_void, done.as_ptr()) }
 }
 
 pub fn inject_settled_failure() {
