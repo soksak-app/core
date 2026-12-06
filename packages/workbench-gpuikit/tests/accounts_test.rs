@@ -11,7 +11,7 @@ use std::{
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
-    binder::Binder,
+    binder::{Binder, Element, Press},
     host_calls::Calls,
     registry::Changed,
     shell::{Model, Shell},
@@ -128,19 +128,45 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
 
 /// open opens a window of 1200 by 800 whose model loads the plugin agent and whose host is host, reads the snapshot and draws a frame.
 fn open(app: &mut TestAppContext, host: Shared) -> (Entity<Shell>, &mut VisualTestContext) {
+    let (shell, _, cx) = opened(app, host);
+    (shell, cx)
+}
+
+/// opened opens the window of open and returns it with the binder of its elements.
+fn opened(
+    app: &mut TestAppContext,
+    host: Shared,
+) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "agent", "title": "Agent"}]},
     }}});
     let model = Model::declared("main", &environment, &[manifest()]).expect("the declared model");
     let binder = Rc::new(Binder::default());
+    let drawn = binder.clone();
     let calls: Calls = Arc::new(move |name, argument| answer(&host, name, argument));
     let (shell, cx) =
         app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));
     redraw(cx);
-    (shell, cx)
+    (shell, drawn, cx)
+}
+
+/// elements returns the elements of name in the last frame that the frame lays out.
+fn elements(binder: &Binder, name: &str) -> Vec<Element> {
+    binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == name && element.bounds.is_some())
+        .collect()
+}
+
+/// add_press returns the press of the button 추가 of the row 새 계정, None while it is disabled.
+fn add_press(binder: &Binder) -> Option<Press> {
+    let adds = elements(binder, "core.settings-tab.account-add");
+    assert_eq!(adds.len(), 1, "the agents page draws one button 추가");
+    adds[0].press.clone()
 }
 
 /// redraw runs the pending work of the window and draws the next frame.
@@ -520,5 +546,88 @@ fn a_failed_status_run_records_its_row_error_once_when_it_appears() {
         cx.update(|_, cx| shell.read(cx).model().failures.len()),
         0,
         "the row error shows no toast"
+    );
+}
+
+/// The agents page draws one AccountList for the plugin, whose rows draw the accounts and whose row 새 계정 keeps the typed identifier
+/// and the chosen kind through their field commands, enables 추가 only for an identifier of the form that no record holds, and clears
+/// the identifier after a finished add and on another page ([agents](../../../docs/spec/settings.md#agents)).
+#[test]
+fn the_agents_page_draws_the_accounts_and_the_row_new_account_of_the_plugin() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock().expect("the host").records = Some(json!([{"id": "work", "kind": "claude"}]));
+    let (shell, binder, cx) = opened(&mut app, host.clone());
+    agents(&shell, cx);
+    let count = |name: &str| elements(&binder, name).len();
+    assert_eq!(count("core.settings-tab.account"), 1);
+    assert_eq!(count("core.settings-tab.account-state"), 1);
+    assert_eq!(count("core.settings-tab.account-logout"), 1);
+    assert_eq!(count("core.settings-tab.account-remove"), 1);
+    assert_eq!(count("core.settings-tab.account-id"), 1);
+    assert_eq!(count("core.settings-tab.account-kind"), 1);
+    assert!(
+        add_press(&binder).is_none(),
+        "추가 is disabled while the identifier is empty"
+    );
+    let id = |id: &str| json!({"plugin": "agent", "id": id});
+    assert_eq!(
+        run(&shell, cx, "core.settings-tab.account-id", id("Work")),
+        Vec::<String>::new()
+    );
+    assert!(
+        add_press(&binder).is_none(),
+        "추가 is disabled for an identifier outside the form"
+    );
+    assert_eq!(count("core.settings-tab.text-error"), 1);
+    run(&shell, cx, "core.settings-tab.account-id", id("work"));
+    assert!(
+        add_press(&binder).is_none(),
+        "추가 is disabled for a held identifier"
+    );
+    assert_eq!(count("core.settings-tab.text-error"), 1);
+    run(&shell, cx, "core.settings-tab.account-id", id("home"));
+    assert_eq!(count("core.settings-tab.text-error"), 0);
+    assert_eq!(
+        run(
+            &shell,
+            cx,
+            "core.settings-tab.account-kind",
+            json!({"plugin": "agent", "kind": "gemini"})
+        ),
+        ["core.settings-tab.account-kind: account kind gemini is not declared by agent"]
+    );
+    run(
+        &shell,
+        cx,
+        "core.settings-tab.account-kind",
+        json!({"plugin": "agent", "kind": "codex"}),
+    );
+    let press = add_press(&binder).expect("추가 is enabled for a new identifier of the form");
+    cx.update(|window, cx| press(window, cx));
+    redraw(cx);
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.read_workspace(cx)));
+    redraw(cx);
+    assert_eq!(
+        host.lock().expect("the host").records,
+        Some(json!([{"id": "work", "kind": "claude"}, {"id": "home", "kind": "codex"}]))
+    );
+    assert_eq!(count("core.settings-tab.account"), 2);
+    assert!(
+        add_press(&binder).is_none(),
+        "a finished add clears the identifier"
+    );
+    run(&shell, cx, "core.settings-tab.account-id", id("next"));
+    assert!(add_press(&binder).is_some());
+    run(&shell, cx, "core.settings-tab.nav", json!({"page": "look"}));
+    run(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "agents"}),
+    );
+    assert!(
+        add_press(&binder).is_none(),
+        "another page clears the identifier"
     );
 }

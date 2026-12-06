@@ -1792,17 +1792,21 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
             .flex()
             .flex_col()
             .w(px(600.))
-            .child(account_list(binder, &look, accounts))
-            .child(account_new(
+            .child(account_list(
                 binder,
                 &look,
-                Control {
-                    binder: binder.clone(),
-                    name: "account id".into(),
-                    width: 200.,
-                    height: 28.,
-                },
-                form,
+                accounts,
+                account_new(
+                    binder,
+                    &look,
+                    Control {
+                        binder: binder.clone(),
+                        name: "account id".into(),
+                        width: 200.,
+                        height: 28.,
+                    },
+                    form,
+                ),
             ))
             .into_any_element()
     });
@@ -2315,7 +2319,7 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 .child(side_list(binder, &look, "sides", sides))
                 .child(status(binder, &look, lines))
                 .child(plugin_row(binder, &look, plugin))
-                .child(account_list(binder, &look, accounts))
+                .child(account_list(binder, &look, accounts, div()))
                 .into_any_element()
         }),
     });
@@ -2438,7 +2442,7 @@ fn the_kind_value_of_an_account_shows_the_label_of_the_kind_as_its_tooltip(
             )];
             div()
                 .w(px(600.))
-                .child(account_list(binder, &look(), accounts))
+                .child(account_list(binder, &look(), accounts, div()))
                 .into_any_element()
         }),
     });

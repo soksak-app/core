@@ -9,6 +9,7 @@ use gpui_kit::{IntoElement, SharedString};
 use serde_json::{Value, json};
 
 use crate::{
+    accounts::is_account_id,
     binder::Press,
     components::Palette,
     components_controls::{
@@ -16,10 +17,10 @@ use crate::{
         Slider, Text, Toggle, Tone, Variant,
     },
     components_settings::{
-        BackLink, MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, ScopeMark,
-        SettingsPane, ThemeSwatch, foot, look_preview, main_column, menu, page_column, page_head,
-        pane, scope_mark, secret_control, section, settings_row, settings_tab as tab,
-        theme_swatches, wide_row,
+        Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PreviewCard, PreviewLook,
+        PreviewTone, ScopeMark, SettingsPane, ThemeSwatch, account_list, account_new, field_error,
+        foot, look_preview, main_column, menu, page_column, page_head, pane, scope_mark,
+        secret_control, section, settings_row, settings_tab as tab, theme_swatches, wide_row,
     },
     declarations::declarations,
     settings_plugins::is_address,
@@ -706,7 +707,18 @@ fn page_section(
         .map(|items| {
             items
                 .iter()
-                .filter_map(|item| Some((item.get("dependsOn").is_some(), row(item)?)))
+                .flat_map(|item| match text(&item["component"]) {
+                    // The AccountList of the agents page is one list for each plugin that declares accounts
+                    // ([agents](../../../docs/spec/settings.md#agents)).
+                    "AccountList" => account_lists(draw, look, item, draw.model.account_plugins())
+                        .into_iter()
+                        .map(|(sub, row)| (sub, row.into_any_element()))
+                        .collect::<Vec<_>>(),
+                    _ => row(item)
+                        .map(|row| (item.get("dependsOn").is_some(), row))
+                        .into_iter()
+                        .collect(),
+                })
                 .collect()
         })
         .unwrap_or_default();
@@ -765,6 +777,164 @@ fn theme_row(
         theme_swatches(draw.binder, &draw.look, swatches),
         marks,
     ))
+}
+
+/// account_lists draws the AccountList item for each plugin of plugins: a wide row headed by the plugin name that holds the row of
+/// each account in the order of its records and the row 새 계정, whose buttons run the five commands of the item by their position, 1
+/// add, 2 remove, 3 login, 4 login-cancel and 5 logout, each with the plugin ([accounts](../../../docs/spec/plugins.md#accounts),
+/// [account list](../../../docs/spec/settings.md#plugin-page)). Records that the store refuses draw their error in place of the rows;
+/// the read of the page showed it when the page appeared.
+fn account_lists(
+    draw: &Draw,
+    look: &SettingsPane,
+    item: &Value,
+    plugins: Vec<String>,
+) -> Vec<(bool, impl IntoElement)> {
+    let model = draw.model;
+    let command = |position: usize| {
+        item["commands"][position]
+            .as_str()
+            .unwrap_or_else(|| panic!("the AccountList item has no command {}", position + 1))
+    };
+    let (add, remove, login, cancel, logout) =
+        (command(0), command(1), command(2), command(3), command(4));
+    plugins
+        .into_iter()
+        .map(|plugin| {
+            let declared = model
+                .account_plugin(&plugin)
+                .unwrap_or_else(|error| panic!("the account list of {plugin}: {error}"));
+            let (id, kind) = model
+                .new_account(&plugin)
+                .unwrap_or_else(|error| panic!("the row 새 계정 of {plugin}: {error}"));
+            let name = model
+                .plugins
+                .iter()
+                .find(|loaded| loaded.id == plugin)
+                .map_or(plugin.as_str(), |loaded| loaded.name.as_str());
+            let label = |kind: &str| {
+                declared
+                    .kinds
+                    .iter()
+                    .find(|(value, _)| value == kind)
+                    .map_or(kind, |(_, label)| label.as_str())
+                    .to_string()
+            };
+            let rows = match model.account_rows(&plugin) {
+                Ok(rows) => rows
+                    .iter()
+                    .map(|row| {
+                        let id = text(&row["id"]).to_string();
+                        let kind = text(&row["kind"]).to_string();
+                        let press = |command: &str| {
+                            draw.press(command, json!({"plugin": plugin, "id": id}))
+                        };
+                        let mut account = Account::new(
+                            id.clone(),
+                            (kind.clone(), label(&kind)),
+                            row["login"].as_bool(),
+                            press(login),
+                            press(cancel),
+                            press(logout),
+                            press(remove),
+                        );
+                        if row["running"] == true {
+                            account = account.running();
+                        }
+                        if let Some(until) = row["until"].as_str() {
+                            account = account.until(until.to_string());
+                        }
+                        if let Some(source) = row["source"].as_str() {
+                            account = account.source(source.to_string());
+                        }
+                        for usage in row["usage"].as_array().into_iter().flatten() {
+                            let mut line = format!("{} {}%", text(&usage["label"]), usage["used"]);
+                            if let Some(resets) = usage["resets"].as_str() {
+                                line.push_str(&format!(" · {resets} 초기화"));
+                            }
+                            account = account.usage(line);
+                        }
+                        if let Some(error) = row["error"].as_str() {
+                            account = account.error(field_error(
+                                draw.binder,
+                                &draw.look,
+                                error.to_string(),
+                            ));
+                        }
+                        account
+                    })
+                    .collect(),
+                Err(error) => {
+                    return (
+                        false,
+                        wide_row(
+                            look,
+                            name,
+                            "",
+                            field_error(draw.binder, &draw.look, error),
+                            Vec::<Caption>::new(),
+                        )
+                        .into_any_element(),
+                    );
+                }
+            };
+            let field = draw
+                .fields
+                .account_ids
+                .get(&plugin)
+                .unwrap_or_else(|| panic!("the window keeps no identifier field of {plugin}"))
+                .state();
+            let typed = draw.entry(
+                "core.settings-tab.account-id",
+                json!({"plugin": plugin}),
+                "id",
+            );
+            let id_field = Text::new(
+                draw.binder,
+                "core.settings-tab.account-id",
+                field,
+                draw.look,
+            )
+            .key(plugin.clone())
+            .mono()
+            .placeholder("새 계정 식별자")
+            .on_change(typed.clone())
+            .on_submit(typed);
+            let error = model
+                .new_account_error(&plugin)
+                .unwrap_or_else(|error| panic!("the row 새 계정 of {plugin}: {error}"));
+            let form = NewAccount {
+                kinds: declared
+                    .kinds
+                    .iter()
+                    .map(|(value, label)| SelectOption {
+                        value: value.clone().into(),
+                        text: label.clone().into(),
+                        hint: None,
+                    })
+                    .collect(),
+                on_kind: draw.entry(
+                    "core.settings-tab.account-kind",
+                    json!({"plugin": plugin}),
+                    "kind",
+                ),
+                add: (is_account_id(&id) && error.is_none())
+                    .then(|| draw.press(add, json!({"plugin": plugin, "id": id, "kind": kind}))),
+                kind: kind.into(),
+                error: error.map(SharedString::from),
+            };
+            let list = account_list(
+                draw.binder,
+                &draw.look,
+                rows,
+                account_new(draw.binder, &draw.look, id_field, form),
+            );
+            (
+                false,
+                wide_row(look, name, "", list, Vec::<Caption>::new()).into_any_element(),
+            )
+        })
+        .collect()
 }
 
 /// scope_marks returns the scope marks of the row of the setting key of item, whose label is label, while a project is selected

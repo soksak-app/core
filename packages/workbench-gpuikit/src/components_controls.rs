@@ -1230,6 +1230,7 @@ pub struct Text {
     placeholder: Option<SharedString>,
     validate: Option<Validate>,
     submit: Option<Change<SharedString>>,
+    change: Option<Change<SharedString>>,
 }
 
 /// Validate is the function of a Text that gives the message of a typed text that the field does not submit, or none.
@@ -1257,6 +1258,7 @@ impl Text {
             placeholder: None,
             validate: None,
             submit: None,
+            change: None,
         }
     }
 
@@ -1310,6 +1312,13 @@ impl Text {
         self.submit = Some(submit);
         self
     }
+
+    /// on_change sets the handler that each change of the typed text runs with the text, for a field whose text the page keeps as
+    /// it is typed.
+    pub fn on_change(mut self, change: Change<SharedString>) -> Self {
+        self.change = Some(change);
+        self
+    }
 }
 
 impl RenderOnce for Text {
@@ -1331,9 +1340,13 @@ impl RenderOnce for Text {
         });
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).submit.borrow_mut() = submit.clone();
-        if self.validate.is_some() {
-            *events.read(cx).change.borrow_mut() = Some(Rc::new(|_, window, _| window.refresh()));
-        }
+        // A field with a validate function draws its message again at each change of its text.
+        let changed = self.change.clone().filter(|_| !self.disabled);
+        *events.read(cx).change.borrow_mut() = match (self.validate.is_some(), changed) {
+            (_, Some(change)) => Some(change),
+            (true, None) => Some(Rc::new(|_, window, _| window.refresh())),
+            (false, None) => None,
+        };
         let look = self.look;
         let disabled = self.disabled;
         self.state.update(cx, |state, cx| {

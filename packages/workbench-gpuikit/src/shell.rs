@@ -1389,6 +1389,7 @@ impl Model {
                 }
                 self.settings.page = page;
                 self.settings.plugin = None;
+                self.clear_new_ids();
             }
             // A plugin page is opened from 찾아보기 with the back link to 찾아보기, and from every other page with the back link to
             // 설치됨; a null plugin returns to 설치됨 ([page head](../../../docs/spec/settings.md#page-head)).
@@ -1396,6 +1397,7 @@ impl Model {
                 Value::Null => {
                     self.settings.page = "installed".to_string();
                     self.settings.plugin = None;
+                    self.clear_new_ids();
                 }
                 Value::String(plugin) => {
                     if !self
@@ -1414,6 +1416,7 @@ impl Model {
                     }
                     self.settings.page = "plugin".to_string();
                     self.settings.plugin = Some(plugin.clone());
+                    self.clear_new_ids();
                 }
                 plugin => {
                     return Err(format!(
@@ -1427,6 +1430,10 @@ impl Model {
                 }
                 self.settings.page = self.settings.back.clone();
                 self.settings.plugin = None;
+                self.clear_new_ids();
+            }
+            command if accounts::FIELD_COMMANDS.contains(&command) => {
+                return self.account_field(command, params);
             }
             // The project scope exists only while a project is selected; every workbench refuses it with one text
             // ([page head](../../../docs/spec/settings.md#page-head)).
@@ -1581,6 +1588,8 @@ pub struct Fields {
     pub settings_texts: HashMap<String, FieldState>,
     /// settings_secrets holds the masked field of each secret Text item of the settings pages that the tab showed, by its key.
     pub settings_secrets: HashMap<String, FieldState>,
+    /// account_ids holds the identifier field of the row 새 계정 of each plugin that declares accounts, by its plugin.
+    pub account_ids: HashMap<String, FieldState>,
     pub rename: FieldState,
     pub settings_scroll: PaneScroll,
     pub debug_scroll: ScrollHandle,
@@ -1803,6 +1812,7 @@ impl Shell {
                 settings_numbers: HashMap::new(),
                 settings_texts: HashMap::new(),
                 settings_secrets: HashMap::new(),
+                account_ids: HashMap::new(),
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
@@ -1896,14 +1906,7 @@ impl Shell {
 
     /// read_all_accounts reads the state of the accounts of each plugin that declares accounts.
     fn read_all_accounts(&mut self, cx: &mut Context<Self>) {
-        let plugins: Vec<String> = self
-            .model
-            .plugins
-            .iter()
-            .filter(|loaded| loaded.accounts.is_some())
-            .map(|loaded| loaded.id.clone())
-            .collect();
-        for plugin in plugins {
+        for plugin in self.model.account_plugins() {
             self.read_accounts(&plugin, cx);
         }
     }
@@ -1990,8 +1993,12 @@ impl Shell {
                         Ok(Some((plugin, id, read)))
                     },
                     move |model, answer: AccountRead| {
-                        if let Ok(Some((_, id, _))) = &answer {
+                        if let Ok(Some((plugin, id, _))) = &answer {
                             model.answers.insert(place, json!({"id": id}));
+                            // A finished add clears the identifier field of its row 새 계정.
+                            if let Some(fields) = model.accounts.new.get_mut(plugin) {
+                                fields.id.clear();
+                            }
                         }
                         take_account(model, answer)
                     },
@@ -4235,6 +4242,23 @@ impl Render for Shell {
                     .settings_secrets
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
+            }
+            // The identifier field of the row 새 계정 shows the identifier that the model keeps, which a finished add and another
+            // page clear; a typed text is already the kept one and is not set again, so the cursor stays where it is.
+            for plugin in model.account_plugins() {
+                let (id, _) = model
+                    .new_account(&plugin)
+                    .unwrap_or_else(|error| panic!("the row 새 계정 of {plugin}: {error}"));
+                let field = self
+                    .fields
+                    .account_ids
+                    .entry(plugin)
+                    .or_insert_with(|| FieldState::new(window, cx))
+                    .state()
+                    .clone();
+                if field.read(cx).value().as_ref() != id {
+                    field.update(cx, |field, cx| field.set_value(id, window, cx));
+                }
             }
         }
         if std::mem::take(&mut self.find_focus) && screen == Screen::Settings {

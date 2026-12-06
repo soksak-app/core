@@ -96,13 +96,28 @@ pub struct Shown {
 }
 
 /// Accounts holds what the window knows of the accounts beyond their records: the shown state of each account by plugin and id, the
-/// run of each login that runs, and the last run number that the window chose.
+/// run of each login that runs, the last run number that the window chose, and the fields of the row 새 계정 of each plugin.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Accounts {
     pub shown: BTreeMap<(String, String), Shown>,
     pub logins: BTreeMap<(String, String), u64>,
     pub last_run: u64,
+    pub new: BTreeMap<String, NewFields>,
 }
+
+/// NewFields is what the fields of the row 새 계정 of a plugin hold in the settings tab: the typed identifier, and the chosen kind, None
+/// until the person chooses one, while the select shows the first declared kind ([accounts](../../../docs/spec/plugins.md#accounts)).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NewFields {
+    pub id: String,
+    pub kind: Option<String>,
+}
+
+/// FIELD_COMMANDS are the commands of the fields of the row 새 계정.
+pub const FIELD_COMMANDS: [&str; 2] = [
+    "core.settings-tab.account-id",
+    "core.settings-tab.account-kind",
+];
 
 /// AccountOperation is a checked command of an account list with what its host calls need.
 #[derive(Clone, Debug, PartialEq)]
@@ -171,25 +186,100 @@ impl Model {
         if self.screen() != Screen::Settings || self.settings.page != "agents" {
             return Ok(Value::Null);
         }
-        let mut plugins: Vec<&str> = self
-            .plugins
-            .iter()
-            .filter(|loaded| loaded.accounts.is_some())
-            .map(|loaded| loaded.id.as_str())
-            .collect();
-        plugins.sort_unstable();
-        let entries = plugins
+        let entries = self
+            .account_plugins()
             .into_iter()
             .map(|plugin| {
-                let accounts = self
-                    .account_records(plugin)?
-                    .iter()
-                    .map(|record| self.account_entry(plugin, record))
-                    .collect::<Vec<Value>>();
+                let accounts = self.account_rows(&plugin)?;
                 Ok(json!({"plugin": plugin, "accounts": accounts}))
             })
             .collect::<Result<Vec<Value>, String>>()?;
         Ok(json!({"plugins": entries}))
+    }
+
+    /// account_plugins returns the ids of the loaded plugins that declare accounts, in their order.
+    pub fn account_plugins(&self) -> Vec<String> {
+        let mut plugins: Vec<String> = self
+            .plugins
+            .iter()
+            .filter(|loaded| loaded.accounts.is_some())
+            .map(|loaded| loaded.id.clone())
+            .collect();
+        plugins.sort_unstable();
+        plugins
+    }
+
+    /// account_rows returns the entry of each account of plugin in the order of its records, as the status reports it.
+    pub fn account_rows(&self, plugin: &str) -> Result<Vec<Value>, String> {
+        Ok(self
+            .account_records(plugin)?
+            .iter()
+            .map(|record| self.account_entry(plugin, record))
+            .collect())
+    }
+
+    /// account_field runs `core.settings-tab.account-id {plugin, id}`, which keeps the typed identifier of the row 새 계정 of plugin, and
+    /// `core.settings-tab.account-kind {plugin, kind}`, which keeps its chosen kind and refuses a kind that the plugin does not declare.
+    pub fn account_field(&mut self, command: &str, params: &Value) -> Result<Value, String> {
+        let text = |key: &str| {
+            params[key]
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("{command}: the parameter {key} is no text"))
+        };
+        let plugin = text("plugin")?;
+        let declared = self.account_plugin(&plugin)?;
+        match command {
+            "core.settings-tab.account-id" => {
+                let id = text("id")?;
+                self.accounts.new.entry(plugin).or_default().id = id;
+            }
+            "core.settings-tab.account-kind" => {
+                let kind = text("kind")?;
+                if !declared.kinds.iter().any(|(value, _)| *value == kind) {
+                    return Err(format!("account kind {kind} is not declared by {plugin}"));
+                }
+                self.accounts.new.entry(plugin).or_default().kind = Some(kind);
+            }
+            _ => return Err(format!("{command} is no field of the row 새 계정")),
+        }
+        Ok(Value::Null)
+    }
+
+    /// new_account returns the typed identifier of the row 새 계정 of plugin and its kind, the chosen one or the first declared kind,
+    /// which [declared] requires.
+    pub fn new_account(&self, plugin: &str) -> Result<(String, String), String> {
+        let declared = self.account_plugin(plugin)?;
+        let fields = self.accounts.new.get(plugin).cloned().unwrap_or_default();
+        let kind = match fields.kind {
+            Some(kind) => kind,
+            None => declared.kinds[0].0.clone(),
+        };
+        Ok((fields.id, kind))
+    }
+
+    /// new_account_error returns the line under the identifier field of the row 새 계정 of plugin: the form of an identifier for a
+    /// typed text outside it, the held identifier for one that a record holds, and None otherwise.
+    pub fn new_account_error(&self, plugin: &str) -> Result<Option<&'static str>, String> {
+        let (id, _) = self.new_account(plugin)?;
+        if id.is_empty() {
+            return Ok(None);
+        }
+        if !is_account_id(&id) {
+            return Ok(Some(ID_FORM));
+        }
+        let held = self
+            .account_records(plugin)?
+            .iter()
+            .any(|record| record["id"] == id.as_str());
+        Ok(held.then_some(ID_HELD))
+    }
+
+    /// clear_new_ids clears the identifier of the row 새 계정 of each plugin, which a finished add and another page clear.
+    pub fn clear_new_ids(&mut self) {
+        for fields in self.accounts.new.values_mut() {
+            fields.id.clear();
+        }
     }
 
     /// account_entry returns the entry of the account record of plugin in the status.

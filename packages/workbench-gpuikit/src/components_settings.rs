@@ -3423,14 +3423,24 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
     Bound::new(binder.clone(), "core.settings-tab.account", row).role("group")
 }
 
-/// account_list draws the accounts of AccountList, the design's .set-accounts-list: the row of each account one under another
-/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-pub fn account_list(binder: &Rc<Binder>, look: &Look, accounts: Vec<Account>) -> impl IntoElement {
-    div().flex().flex_col().w_full().children(
-        accounts
-            .into_iter()
-            .map(|account| account_row(binder, look, account)),
-    )
+/// account_list draws AccountList, the design's .set-accounts-list: the row of each account one under another, and under them its
+/// last row new, the row 새 계정 that account_new draws ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn account_list(
+    binder: &Rc<Binder>,
+    look: &Look,
+    accounts: Vec<Account>,
+    new: impl IntoElement,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .children(
+            accounts
+                .into_iter()
+                .map(|account| account_row(binder, look, account)),
+        )
+        .child(new)
 }
 
 /// NewAccount is the form of a new account of AccountList: the kinds of the plugin with the chosen one and its handler, the error of

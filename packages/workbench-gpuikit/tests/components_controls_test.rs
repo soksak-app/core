@@ -656,6 +656,38 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     );
 }
 
+/// A Text with a change handler sends each typed change, as the identifier field of the row 새 계정 keeps its text in the settings
+/// tab ([accounts](../../../docs/spec/plugins.md#accounts)); a disabled one sends none.
+#[gpui_kit::test]
+fn a_text_with_a_change_handler_sends_each_typed_change(app: &mut TestAppContext) {
+    let (changed, change) = texts();
+    let (_, inputs, cx) = draw_fields(app, 2, move |binder, inputs| {
+        vec![
+            Text::new(binder, "core.settings-tab.account-id", &inputs[0], look())
+                .key("agent")
+                .on_change(change.clone())
+                .into_any_element(),
+            Text::new(binder, "core.settings-tab.account-id", &inputs[1], look())
+                .key("off")
+                .disabled(true)
+                .on_change(change.clone())
+                .into_any_element(),
+        ]
+    });
+    cx.update(|window, cx| inputs[0].update(cx, |input, cx| input.focus(window, cx)));
+    cx.simulate_input("wo");
+    redraw(cx);
+    assert_eq!(*changed.borrow(), ["w", "wo"]);
+    cx.update(|window, cx| inputs[1].update(cx, |input, cx| input.focus(window, cx)));
+    cx.simulate_input("x");
+    redraw(cx);
+    assert_eq!(
+        *changed.borrow(),
+        ["w", "wo"],
+        "a disabled field sends no change"
+    );
+}
+
 #[gpui_kit::test]
 fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) {
     let (changed, change) = texts();
