@@ -798,7 +798,8 @@ fn group(
 }
 
 /// card draws the content card id with its data at rect in the stage: the frame with the edge line and the radius of the theme, no
-/// line and no radius at the seam, the head with the tabs of the card and its tools, with the space apps button in place of ≡ while
+/// line and no radius at the seam, in the focus color of the ring for the focused card of the shown space while `focusInd` is
+/// `border`, also at the seam ([focus](../../../docs/spec/groups.md#focus)), the head with the tabs of the card and its tools, with the space apps button in place of ≡ while
 /// the card is fullscreen, the body and the status line of its active tab.
 fn card(
     draw: &Draw,
@@ -810,12 +811,14 @@ fn card(
 ) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
-    let border = if seam { px(0.) } else { p.bw };
-    let frame = Frame {
-        border,
-        radius: if seam { px(0.) } else { p.r },
-        color: p.edge,
-    };
+    let focused = draw
+        .model
+        .opened()
+        .and_then(Project::active_space)
+        .and_then(|space| space["layout"]["focusedId"].as_str());
+    let ring = focused == Some(id) && draw.model.applied("focusInd").0 == "border";
+    let frame = Frame::content(&p, seam, ring);
+    let border = frame.border;
     let inner = (rect.size.width - border * 2.).max(px(0.));
     let active = card_data::active_tab(data);
     let active_id = active
@@ -873,42 +876,44 @@ fn card(
     let status = status_text(data);
     card_place(
         draw.binder,
-        id.to_string(),
-        rect,
+        (id.to_string(), rect),
         draw.press("core.card.focus", json!({"card": id})),
-        card_frame(
-            &draw.look,
-            frame,
-            rect.size.width,
-            rect.size.height,
-            [
-                CardHead::new(
-                    draw.binder,
-                    id.to_string(),
-                    draw.look,
-                    p.line,
-                    (inner, d.length("head-h")),
-                    HeadPresses {
-                        tab_list: draw.press("core.card.tab-list", json!({ "card": id })),
-                        space_apps: draw.press("core.space.apps", json!({ "card": id })),
-                        tools: draw.press("core.card.tools", json!({ "card": id })),
-                    },
-                )
-                .tabs(tabs)
-                .overlays(overlays)
-                .tools(tools)
-                .fullscreen(fullscreen)
-                .into_any_element(),
-                card_body().into_any_element(),
-                card_status_row(
-                    draw.binder,
-                    &draw.look,
-                    p.line,
-                    d.length("foot-h"),
-                    status_note(&draw.look, status, p.muted),
-                )
-                .into_any_element(),
-            ],
+        (
+            ring,
+            card_frame(
+                &draw.look,
+                frame,
+                rect.size.width,
+                rect.size.height,
+                [
+                    CardHead::new(
+                        draw.binder,
+                        id.to_string(),
+                        draw.look,
+                        p.line,
+                        (inner, d.length("head-h")),
+                        HeadPresses {
+                            tab_list: draw.press("core.card.tab-list", json!({ "card": id })),
+                            space_apps: draw.press("core.space.apps", json!({ "card": id })),
+                            tools: draw.press("core.card.tools", json!({ "card": id })),
+                        },
+                    )
+                    .tabs(tabs)
+                    .overlays(overlays)
+                    .tools(tools)
+                    .fullscreen(fullscreen)
+                    .into_any_element(),
+                    card_body().into_any_element(),
+                    card_status_row(
+                        draw.binder,
+                        &draw.look,
+                        p.line,
+                        d.length("foot-h"),
+                        status_note(&draw.look, status, p.muted),
+                    )
+                    .into_any_element(),
+                ],
+            ),
         ),
     )
 }

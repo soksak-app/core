@@ -31,8 +31,23 @@ pub struct Frame {
     pub color: Rgba,
 }
 
+impl Frame {
+    /// content returns the frame of a content card in the colors of palette: the border width and the radius of the theme, both 0
+    /// at the seam, in edge, or in the focus color while the card draws the focus ring (ring), as the page colors the border of
+    /// `.card[data-focused=true]` while `focusInd` is `border` ([focus](../../../docs/spec/groups.md#focus)).
+    pub fn content(palette: &Palette, seam: bool, ring: bool) -> Frame {
+        Frame {
+            border: if seam { px(0.) } else { palette.bw },
+            radius: if seam { px(0.) } else { palette.r },
+            color: if ring { palette.focus } else { palette.edge },
+        }
+    }
+}
+
 /// card_frame draws the frame of a content card of width by height, the `.card` of the design: the card fill, the border and the
 /// radius of frame, clipped to the card, with the parts of the card inside in a column: its header, its body and its status line.
+/// At the seam the card has no border of its own, and a frame whose color is not edge, the focus ring, colors the line of the plane
+/// around the card through [group_frame], as the page draws the outline of `.card[data-focused=true]` at the seam.
 pub fn card_frame(
     look: &Look,
     frame: Frame,
@@ -40,17 +55,26 @@ pub fn card_frame(
     height: Pixels,
     parts: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let outline = frame.border == Pixels::ZERO && frame.color != look.palette.edge;
     div()
+        .relative()
         .w(width)
         .h(height)
-        .flex()
-        .flex_col()
-        .overflow_hidden()
-        .bg(look.palette.card)
-        .border(frame.border)
-        .border_color(frame.color)
-        .rounded(frame.radius)
-        .children(parts)
+        .child(
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .overflow_hidden()
+                .bg(look.palette.card)
+                .border(frame.border)
+                .border_color(frame.color)
+                .rounded(frame.radius)
+                .children(parts),
+        )
+        .when(outline, |card| {
+            card.child(group_frame(look, frame, px(0.), px(0.), width, height))
+        })
 }
 
 /// radius_xs returns the small radius of the controls of a card head, the radius of the theme times `r-xs-ratio` in whole points
@@ -1106,13 +1130,14 @@ pub fn stage(
 }
 
 /// card_place draws a content card at its rectangle rect in the stage, the element `core.card` of the key key with the role `group`,
-/// which runs press when a person or the binder presses it; the card, the frame of [card_frame], fills the rectangle.
+/// which runs press when a person or the binder presses it; the card, the frame of [card_frame], fills the rectangle. The element
+/// reports for key `ring`, whether the frame of the card draws the focus ring, as the page marks the focused card with
+/// `data-focused` ([focus](../../../docs/spec/groups.md#focus)).
 pub fn card_place(
     binder: &Rc<Binder>,
-    key: impl Into<SharedString>,
-    rect: Bounds<Pixels>,
+    (key, rect): (impl Into<SharedString>, Bounds<Pixels>),
     press: Press,
-    card: impl IntoElement,
+    (ring, card): (bool, impl IntoElement),
 ) -> impl IntoElement {
     let key: SharedString = key.into();
     let click = press.clone();
@@ -1133,7 +1158,8 @@ pub fn card_place(
                     .child(card),
             )
             .role("group")
-            .on_press(press),
+            .on_press(press)
+            .report(key, json!({ "ring": ring })),
         )
 }
 

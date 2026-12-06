@@ -234,6 +234,27 @@ fn the_focus_mark_of_a_group_frame_fades_by_the_level_of_the_group_card() {
     }
 }
 
+/// The frame of a content card takes the border width and the radius of the theme in edge, and in the focus color while it draws the
+/// focus ring; at the seam it has no border and no radius of its own, and the ring colors the line of the plane around it
+/// ([focus](../../../docs/spec/groups.md#focus)).
+#[test]
+fn the_frame_of_a_content_card_draws_the_focus_ring_in_the_focus_color() {
+    let p = look().palette;
+    for (seam, ring, border, radius, color) in [
+        (false, false, p.bw, p.r, p.edge),
+        (false, true, p.bw, p.r, p.focus),
+        (true, false, px(0.), px(0.), p.edge),
+        (true, true, px(0.), px(0.), p.focus),
+    ] {
+        let frame = Frame::content(&p, seam, ring);
+        assert_eq!(
+            (frame.border, frame.radius, frame.color),
+            (border, radius, color),
+            "the frame of a card at the seam {seam} with the ring {ring}"
+        );
+    }
+}
+
 #[test]
 fn the_header_of_a_group_card_records_its_name_after_the_names_of_the_card_above_it() {
     let tree = draw();
@@ -287,31 +308,36 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
                     px(200.),
                     [card_place(
                         binder,
-                        "a",
-                        Bounds::new(point(px(20.), px(30.)), size(px(100.), px(60.))),
+                        (
+                            "a",
+                            Bounds::new(point(px(20.), px(30.)), size(px(100.), px(60.))),
+                        ),
                         count(100),
-                        card_frame(
-                            &look,
-                            Frame {
-                                border: palette.bw,
-                                radius: px(10.),
-                                color: palette.edge,
-                            },
-                            px(100.),
-                            px(60.),
-                            [
-                                CardHead::new(
-                                    binder,
-                                    "a",
-                                    look,
-                                    palette.edge,
-                                    (px(100.), px(HEAD)),
-                                    presses(&Rc::new(Cell::new(0))),
-                                )
-                                .tabs(tabs)
-                                .into_any_element(),
-                                card_body().into_any_element(),
-                            ],
+                        (
+                            false,
+                            card_frame(
+                                &look,
+                                Frame {
+                                    border: palette.bw,
+                                    radius: px(10.),
+                                    color: palette.edge,
+                                },
+                                px(100.),
+                                px(60.),
+                                [
+                                    CardHead::new(
+                                        binder,
+                                        "a",
+                                        look,
+                                        palette.edge,
+                                        (px(100.), px(HEAD)),
+                                        presses(&Rc::new(Cell::new(0))),
+                                    )
+                                    .tabs(tabs)
+                                    .into_any_element(),
+                                    card_body().into_any_element(),
+                                ],
+                            ),
                         ),
                     )],
                 )

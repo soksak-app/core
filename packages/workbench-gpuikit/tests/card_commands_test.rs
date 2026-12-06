@@ -848,6 +848,63 @@ fn each_group_card_that_holds_the_focused_card_marks_its_frame() {
     );
 }
 
+/// The focused card draws the focus ring and every other card none, while `focusInd` is `border`, also at the seam; the ring follows
+/// `core.card.focus`, and with `focusInd` `corner` no card draws it ([focus](../../../docs/spec/groups.md#focus)).
+#[test]
+fn the_focused_card_draws_the_focus_ring() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(nested()), 1400.);
+    let rings = |binder: &Binder| {
+        ["a", "b", "c", "d"].map(|id| {
+            binder
+                .reported("core.card", id)
+                .unwrap_or_else(|| panic!("the card {id} reported its ring"))["ring"]
+                .clone()
+        })
+    };
+    let (on, off) = (json!(true), json!(false));
+    assert_eq!(
+        rings(&binder),
+        [on.clone(), off.clone(), off.clone(), off.clone()],
+        "a is focused"
+    );
+    perform(&shell, cx, "core.card.focus", json!({"card": "d"}));
+    assert_eq!(
+        rings(&binder),
+        [off.clone(), off.clone(), off.clone(), on.clone()],
+        "d is focused"
+    );
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "gap", "value": 0, "scope": "common"}),
+    );
+    assert_eq!(
+        rings(&binder),
+        [off.clone(), off.clone(), off.clone(), on.clone()],
+        "d is focused at the seam"
+    );
+    perform(&shell, cx, "core.card.focus", json!({"card": null}));
+    assert_eq!(
+        rings(&binder),
+        [off.clone(), off.clone(), off.clone(), off.clone()],
+        "no card is focused"
+    );
+    perform(&shell, cx, "core.card.focus", json!({"card": "b"}));
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "focusInd", "value": "corner", "scope": "common"}),
+    );
+    assert_eq!(
+        rings(&binder),
+        [off.clone(), off.clone(), off.clone(), off],
+        "the focus indicator corner draws no ring"
+    );
+}
+
 // contract: card.add-tab.adds-a-tab
 #[test]
 fn add_tab_adds_a_named_tab_to_the_card_or_a_card_to_the_group() {
