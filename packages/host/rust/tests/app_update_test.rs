@@ -156,6 +156,47 @@ fn the_update_starts_sok_from_a_copy_beside_the_updates_and_checks_the_staged_bu
     }
 }
 
+// contract: app-update.state.no-registry-offers-no-candidate
+#[test]
+fn a_directory_without_a_registry_offers_no_candidate_and_an_info_record() {
+    // The writer of the records belongs to the process, so the read runs in a child process.
+    if let Some(config) = std::env::var_os("SOKSAK_UPDATE_STATE_CHILD") {
+        let config = PathBuf::from(config);
+        soksak_host::application_log::start_standard_error(&config, "check").unwrap();
+        let writer = records::start_writer(&config);
+        let key = format!("darwin-arm64-{}", CORE_HOSTS[0]);
+        let state = read_state(&config, "0.0.8", &key).expect("a directory without a registry");
+        assert_eq!(state.version, "0.0.8");
+        assert!(state.available.is_none(), "a candidate without a registry");
+        writer.flush().unwrap();
+        return;
+    }
+    let config = folder::Folder::new();
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "a_directory_without_a_registry_offers_no_candidate_and_an_info_record",
+            "--nocapture",
+        ])
+        .env("SOKSAK_UPDATE_STATE_CHILD", config.path())
+        .output()
+        .unwrap();
+    child::require_success(&output, config.path());
+    let records: Vec<serde_json::Value> =
+        records::read_events(&records::event_log_path(config.path()))
+            .into_iter()
+            .filter(|event| event["fields"]["where"] == "application update")
+            .collect();
+    assert_eq!(
+        records.len(),
+        1,
+        "the records of the application update {records:?}"
+    );
+    assert_eq!(records[0]["event"], "host.record.info");
+    assert_eq!(records[0]["level"], "info");
+    assert_eq!(records[0]["fields"]["text"], "no registry is configured");
+}
+
 // contract: app-update.apply.records-the-detached-command
 #[test]
 fn the_detached_update_command_keeps_its_errors_and_is_recorded_when_it_starts() {

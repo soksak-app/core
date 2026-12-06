@@ -67,7 +67,7 @@ The candidate is the newest version in `core` that is newer than the version of 
 
 | Host call | Meaning |
 | --- | --- |
-| `appUpdateState()` | Returns `{ version, available }`: `version` is the version of the running core and `available` is `{ version, release: { url, sha256 } }` of the candidate or `null`; it rejects with the error of the index |
+| `appUpdateState()` | Returns `{ version, available }`: `version` is the version of the running core and `available` is `{ version, release: { url, sha256 } }` of the candidate or `null`; it rejects with the error of the index. With no registry configured it reads no index and returns `available` `null`, and stores the info record `application update: no registry is configured`, because an application without a registry has no candidate and that is no error |
 | `appUpdateStage({ version })` | Downloads the release of the candidate `version`, checks its `sha256`, removes `<config-dir>/updates/<version>/`, extracts the zip into it with `ditto -x -k`, checks that it holds one `<name>.app` whose `Contents/Info.plist` `CFBundleShortVersionString` is `version`, and returns `{ bundle }`, the path of that bundle; a failure rejects with a message that names the step |
 | `appUpdateApply({ bundle })` | Copies the `sok` executable of the running application to `<config-dir>/updates/sok`, starts `sok app update --wait <pid> --bundle <bundle> --target <running bundle>` in a new session with the standard error of the application and the event `host.update.start` ([logging](logging.md#entrances)), and quits the application as `host.quit` does, which keeps the persistent services and their sessions running |
 

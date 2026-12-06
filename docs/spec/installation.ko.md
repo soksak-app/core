@@ -67,7 +67,7 @@ Registry index `index.json`은 `format` 4와 다음 목록을 가진다.
 
 | Host 호출 | 뜻 |
 | --- | --- |
-| `appUpdateState()` | `{ version, available }`을 돌려준다. `version`은 실행 중인 core의 version이고, `available`은 후보의 `{ version, release: { url, sha256 } }` 또는 `null`이다. Index의 오류로 거부한다 |
+| `appUpdateState()` | `{ version, available }`을 돌려준다. `version`은 실행 중인 core의 version이고, `available`은 후보의 `{ version, release: { url, sha256 } }` 또는 `null`이다. Index의 오류로 거부한다. Registry가 설정되지 않았으면 index를 읽지 않고 `available` `null`을 돌려주며, info record `application update: no registry is configured`를 남긴다. Registry가 없는 애플리케이션에는 후보가 없고, 그것은 오류가 아니기 때문이다 |
 | `appUpdateStage({ version })` | 후보 `version`의 release를 받고 `sha256`을 검사한다. `<config-dir>/updates/<version>/`을 지운 뒤 `ditto -x -k`로 그 안에 zip을 풀고, `Contents/Info.plist`의 `CFBundleShortVersionString`이 `version`인 `<name>.app` 하나를 담았는지 확인한다. 그리고 그 번들의 경로 `{ bundle }`을 돌려준다. 실패하면 단계를 밝힌 메시지로 거부한다 |
 | `appUpdateApply({ bundle })` | 실행 중인 애플리케이션의 `sok` 실행 파일을 `<config-dir>/updates/sok`에 복사한다. `sok app update --wait <pid> --bundle <bundle> --target <running bundle>`을 새 세션에서 시작하며, 애플리케이션의 표준 오류와 event `host.update.start`([logging](logging.ko.md#입구))를 쓴다. 그 뒤 `host.quit`처럼 애플리케이션을 종료한다. 이 종료는 상주 service와 그 세션을 계속 실행한다 |
 

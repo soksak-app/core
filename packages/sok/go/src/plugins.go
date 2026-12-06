@@ -126,6 +126,12 @@ func readRegistry(configDir string) (*Index, error) {
 	return index, err
 }
 
+// RegistryConfigured tells whether the configuration directory has a registry, the file plugins/registry.json.
+func RegistryConfigured(configDir string) (bool, error) {
+	_, exists, err := readRegistryURL(configDir)
+	return exists, err
+}
+
 // readRegistryURL reads the index address of plugins/registry.json. When the file does not exist, exists is false.
 func readRegistryURL(configDir string) (url string, exists bool, err error) {
 	path := filepath.Join(configDir, RegistryFile)
