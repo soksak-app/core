@@ -214,6 +214,11 @@ impl RenderOnce for Button {
         let press = self.press.filter(|_| !self.disabled);
         let icon_size = d.length("set-menu-icon");
         let hover = (look.hover, look.hover_ink);
+        let text = if self.icon_only {
+            SharedString::default()
+        } else {
+            self.label.clone()
+        };
         let base = ButtonBase::new(element_id(&self.name, &self.key))
             .accessibility_label(self.label.clone())
             .disabled(self.disabled)
@@ -249,20 +254,23 @@ impl RenderOnce for Button {
             });
         Bound::new(self.binder, self.name, base)
             .role("button")
+            .text(text)
             .map_press(press)
     }
 }
 
-/// MapPress gives the binder element the press handler of a control that has one.
+/// MapPress gives the binder element the press handler of a control that has one, and states the control disabled while it has
+/// none.
 trait MapPress {
     fn map_press(self, press: Option<Press>) -> Self;
 }
 
 impl MapPress for Bound {
     fn map_press(self, press: Option<Press>) -> Self {
+        let bound = self.disabled(press.is_none());
         match press {
-            Some(press) => self.on_press(press),
-            None => self,
+            Some(press) => bound.on_press(press),
+            None => bound,
         }
     }
 }
@@ -383,7 +391,7 @@ impl RenderOnce for WorkbenchButton {
                 div()
                     .whitespace_nowrap()
                     .child(self.label.clone())
-                    .test_text(self.label),
+                    .test_text(self.label.clone()),
             )
             .when_some(self.title, |button, title| button.tipped(title, self.look))
             .when_some(press.clone(), |button, press| {
@@ -391,6 +399,7 @@ impl RenderOnce for WorkbenchButton {
             });
         Bound::new(self.binder, self.name, base)
             .role("button")
+            .text(self.label)
             .map_press(press)
     }
 }
@@ -494,6 +503,7 @@ impl RenderOnce for Toggle {
             });
         Bound::new(self.binder, self.name, switch)
             .role("switch")
+            .text("")
             .map_press(press)
     }
 }
@@ -648,13 +658,18 @@ impl RenderOnce for Segmented {
                 .when_some(choice.icon, |segment, icon| {
                     segment.child(Icon::new(icon, icon_size, ink))
                 })
-                .child(div().child(choice.text.clone()).test_text(choice.text))
+                .child(
+                    div()
+                        .child(choice.text.clone())
+                        .test_text(choice.text.clone()),
+                )
                 .when_some(press.clone(), |segment, press| {
                     segment.on_change(move |_, _, window, cx| press(window, cx))
                 });
             group = group.child(
                 Bound::new(self.binder.clone(), self.name.clone(), segment)
                     .role("radio")
+                    .text(choice.text)
                     .map_press(press),
             );
         }
@@ -787,9 +802,11 @@ impl RenderOnce for Badge {
                 let button = ButtonBase::new(element_id(&name, &label))
                     .accessibility_label(label.clone())
                     .on_click(move |_, window, cx| clicked(window, cx));
-                let button = pill(button, measures, color, self.icon, label);
+                let button = pill(button, measures, color, self.icon, label.clone());
                 Bound::new(binder, name, button)
                     .role("button")
+                    .text(label)
+                    .disabled(false)
                     .on_press(press)
                     .into_any_element()
             }
@@ -1031,6 +1048,8 @@ impl RenderOnce for Chip {
                 .on_click(move |_, window, cx| press(window, cx));
             Bound::new(self.binder.clone(), remove.name, x)
                 .role("button")
+                .text("")
+                .disabled(false)
                 .on_press(remove.press)
         });
         let chip = div()
@@ -1054,10 +1073,10 @@ impl RenderOnce for Chip {
                     .line_through()
                     .text_decoration_color(mix(p.fg, d.share("set-miss-line-mix"), transparent()))
             })
-            .child(div().child(self.text.clone()).test_text(self.text))
+            .child(div().child(self.text.clone()).test_text(self.text.clone()))
             .children(self.badges)
             .children(remove);
-        Bound::new(self.binder, self.name, chip)
+        Bound::new(self.binder, self.name, chip).text(self.text)
     }
 }
 
@@ -1422,7 +1441,8 @@ impl RenderOnce for Text {
         .child(Input::new(&self.state));
         let bound = Bound::new(self.binder.clone(), self.name, frame)
             .role("textbox")
-            .focus(&self.state.focus_handle(cx));
+            .focus(&self.state.focus_handle(cx))
+            .disabled(disabled);
         let bound = if disabled {
             bound
         } else {
@@ -1582,6 +1602,7 @@ impl RenderOnce for Search {
         Bound::new(self.binder, self.name, frame)
             .role("textbox")
             .focus(&self.state.focus_handle(cx))
+            .disabled(false)
             .on_value(set_text(
                 &self.state,
                 &events.read(cx).sent.clone(),
@@ -1734,6 +1755,7 @@ impl RenderOnce for Number {
                 .child(mark);
             let face = Bound::new(self.binder.clone(), self.step_name.clone(), face)
                 .role("button")
+                .text(mark)
                 .map_press(press);
             move |button: ButtonBase| {
                 button
@@ -1793,7 +1815,8 @@ impl RenderOnce for Number {
                                         div().size_full().child(Input::new(&self.state)),
                                     )
                                     .role("textbox")
-                                    .focus(&self.state.focus_handle(cx));
+                                    .focus(&self.state.focus_handle(cx))
+                                    .disabled(disabled);
                                     match (disabled, enter.clone()) {
                                         (false, enter) => field.on_value(enter),
                                         (true, _) => field,
@@ -1833,7 +1856,9 @@ impl RenderOnce for Number {
             .when(disabled, |number| {
                 number.opacity(d.number("set-input-disabled-opacity"))
             });
-        let bound = Bound::new(self.binder, self.name, number).role("spinbutton");
+        let bound = Bound::new(self.binder, self.name, number)
+            .role("spinbutton")
+            .disabled(disabled);
         // The value field is the element that holds the focus of the input when the stepper names it, and the box otherwise.
         let bound = match value_field {
             true => bound,
@@ -2077,7 +2102,8 @@ impl RenderOnce for Slider {
         let enter = set_text(&self.input, &field.read(cx).sent.clone(), change.clone());
         let slide = Bound::new(self.binder.clone(), self.name, slider)
             .role("slider")
-            .focus(&focus);
+            .focus(&focus)
+            .disabled(disabled);
         let slide = match change.clone() {
             Some(change) => slide.on_value(Rc::new(
                 move |text: &str, window: &mut Window, cx: &mut App| {
@@ -2113,7 +2139,8 @@ impl RenderOnce for Slider {
             );
         let number_box = Bound::new(self.binder, self.box_name, number_box)
             .role("textbox")
-            .focus(&self.input.focus_handle(cx));
+            .focus(&self.input.focus_handle(cx))
+            .disabled(disabled);
         let number_box = if disabled {
             number_box
         } else {
@@ -2305,17 +2332,20 @@ impl RenderOnce for Select {
             .pl(d.length("set-input-pad"))
             .pr(d.length("space-2"))
             // The value text is the element core.settings-tab.select-value of every Select, as exposure.json declares it.
-            .child(Bound::new(
-                self.binder.clone(),
-                "core.settings-tab.select-value",
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .whitespace_nowrap()
-                    .child(self.options[now].text.clone()),
-            ))
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.settings-tab.select-value",
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .whitespace_nowrap()
+                        .child(self.options[now].text.clone()),
+                )
+                .text(self.options[now].text.clone()),
+            )
             .child(Icon::new(
                 "settings-down",
                 d.length("set-menu-icon"),
@@ -2364,7 +2394,9 @@ impl RenderOnce for Select {
             });
         let face = Bound::new(self.binder.clone(), self.name.clone(), face)
             .role("combobox")
-            .focus(&focus);
+            .focus(&focus)
+            .text(self.options[now].text.clone())
+            .disabled(disabled);
         let face = if disabled {
             face
         } else {
@@ -2442,6 +2474,8 @@ impl RenderOnce for Select {
                     let choose = choose.clone();
                     Bound::new(self.binder.clone(), self.name.clone(), row)
                         .role("option")
+                        .text(option.text.clone())
+                        .disabled(false)
                         .on_press(Rc::new(move |window, cx| choose(index, window, cx)))
                 });
                 let pop = div()

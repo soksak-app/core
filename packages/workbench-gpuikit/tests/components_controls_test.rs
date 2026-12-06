@@ -109,6 +109,11 @@ fn named(binder: &Binder, name: &str) -> Vec<Element> {
         .collect()
 }
 
+/// facts returns the text and the disabled state that the component of element states.
+fn facts(element: &Element) -> (Option<String>, Option<bool>) {
+    (element.facts.text.clone(), element.facts.disabled)
+}
+
 fn size_of(element: &Element) -> (Pixels, Pixels) {
     let bounds = element.bounds.expect("the element has bounds");
     (bounds.size.width, bounds.size.height)
@@ -180,6 +185,13 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
         buttons[3].press.is_none(),
         "a disabled button takes no press"
     );
+    assert_eq!(facts(&buttons[0]), (Some("확인".into()), Some(false)));
+    assert_eq!(
+        facts(&buttons[2]),
+        (Some(String::new()), Some(false)),
+        "an icon button draws no text"
+    );
+    assert_eq!(facts(&buttons[3]), (Some("꺼짐".into()), Some(true)));
 }
 
 /// The workbench button has the measures of `.ui-button` of the page: its label at the control text size in a line of `line-height`,
@@ -235,6 +247,8 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
         buttons[1].press.is_none(),
         "a disabled button takes no press"
     );
+    assert_eq!(facts(&buttons[0]), (Some("탭 추가".into()), Some(false)));
+    assert_eq!(facts(&buttons[1]), (Some("탭 추가".into()), Some(true)));
 }
 
 #[test]
@@ -316,6 +330,8 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
         toggles[2].press.is_none(),
         "a disabled switch takes no press"
     );
+    assert_eq!(facts(&toggles[0]), (Some(String::new()), Some(false)));
+    assert_eq!(facts(&toggles[2]), (Some(String::new()), Some(true)));
     let d = declarations();
     assert_eq!(d.number("set-knob"), sheet("Toggle", "knob-size"));
     assert_eq!(d.number("set-knob-inset"), sheet("Toggle", "knob-inset"));
@@ -462,7 +478,7 @@ fn a_badge_and_a_chip_have_the_heights_of_the_sheet(app: &mut TestAppContext) {
 /// text, as it finds the text of the other components.
 #[gpui_kit::test]
 fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
-    let (_, cx) = draw(app, |binder| {
+    let (binder, cx) = draw(app, |binder| {
         let choices = vec![
             Choice {
                 value: "dark".into(),
@@ -497,6 +513,22 @@ fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
         window.draw(cx).clear(cx);
         test_support::texts(window)
     });
+    // A segmented control without a change handler does not act.
+    let choices = named(&binder, "core.settings-tab.choice");
+    assert_eq!(
+        choices.iter().map(facts).collect::<Vec<_>>(),
+        [
+            (Some("dark".into()), Some(true)),
+            (Some("light".into()), Some(true))
+        ]
+    );
+    assert_eq!(
+        named(&binder, "core.settings-tab.value-chip")[0]
+            .facts
+            .text
+            .as_deref(),
+        Some("agent")
+    );
     for text in ["a caption", "a help caption", "dark", "light", "agent"] {
         assert!(
             texts
@@ -748,6 +780,19 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         steps[2].press.is_none() && steps[3].press.is_none(),
         "the steps of a disabled stepper take no press"
     );
+    assert_eq!(
+        steps.iter().map(facts).collect::<Vec<_>>(),
+        [
+            (Some("−".into()), Some(false)),
+            (Some("+".into()), Some(false)),
+            (Some("−".into()), Some(true)),
+            (Some("+".into()), Some(true))
+        ]
+    );
+    assert_eq!(
+        (boxes[0].facts.disabled, boxes[1].facts.disabled),
+        (Some(false), Some(true))
+    );
     assert!(boxes[1].value.is_none());
     enter(cx, &boxes[0], "40");
     assert_eq!(
@@ -854,6 +899,14 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
     enter(cx, &values[0], "300");
     assert_eq!(*changed.borrow(), ["200", "300"]);
     assert!(ranges[1].value.is_none() && values[1].value.is_none());
+    assert_eq!(
+        (ranges[0].facts.disabled, values[0].facts.disabled),
+        (Some(false), Some(false))
+    );
+    assert_eq!(
+        (ranges[1].facts.disabled, values[1].facts.disabled),
+        (Some(true), Some(true))
+    );
     let d = declarations();
     assert_eq!(d.number("set-range-r"), sheet("Slider", "track-radius"));
     assert_eq!(
@@ -909,6 +962,7 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     let boxes = named(&binder, "core.settings-tab.choice");
     assert_eq!(boxes.len(), 1, "a closed select shows no option");
     assert_eq!(boxes[0].role, Some("combobox"));
+    assert_eq!(facts(&boxes[0]), (Some("ALWAYS".into()), Some(false)));
     assert_eq!(size_of(&boxes[0]).1, px(sheet("Select", "height")));
     press(cx, &boxes[0]);
     redraw(cx);
@@ -917,6 +971,7 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(open.len(), 4);
     let options = &open[1..];
     assert!(options.iter().all(|option| option.role == Some("option")));
+    assert_eq!(facts(&options[0]), (Some("AUTO".into()), Some(false)));
     let trigger = open[0].bounds.unwrap();
     let first = options[0].bounds.unwrap();
     assert_eq!(first.size.height, declarations().length("field-h"));
