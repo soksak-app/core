@@ -199,19 +199,25 @@ function rustFunction(text, signature) {
   return text.slice(start, end < 0 ? undefined : end);
 }
 
+// A name of core in a row `Variant = "name"` of a command table, which a Rust workbench dispatches through the enum of the table
+// (packages/workbench-gpuikit/src/commands.rs).
+const RUST_TABLE_ROW = /\b[A-Z][A-Za-z0-9]* = "(core\.[a-z0-9-]+(?:\.[a-z0-9-]+)*)"/g;
+
 const armNames = (text) => new Set([...text.matchAll(RUST_ARM)].map((match) => match[1] ?? match[2]));
+const tableNames = (text) => [...text.matchAll(RUST_TABLE_ROW)].map((match) => match[1]);
 
 /**
- * The gaps of rule 2 of a Rust workbench: each status that no arm of read_status reads, each command that no other arm runs, and
- * each element name that no Rust source of the workbench package where writes, unless a view bridge source registers the status or
- * the command, with where.
+ * The gaps of rule 2 of a Rust workbench: each status that no arm of read_status reads, each command that no other arm runs and no
+ * row of a command table names, and each element name that no Rust source of the workbench package where writes, unless a view
+ * bridge source registers the status or the command, with where.
  */
 export function rustUnregistered(where, exposes, sources, bridges = []) {
   const statusReaders = sources.map(({ text }) => rustFunction(text, RUST_STATUS_READER));
   const registered = {
     status: new Set([...bridgeNames(bridges, "status"), ...statusReaders.flatMap((text) => [...armNames(text)])]),
     commands: new Set([...bridgeNames(bridges, "commands"),
-      ...sources.flatMap(({ text }, index) => [...armNames(statusReaders[index] ? text.replace(statusReaders[index], "") : text)])]),
+      ...sources.flatMap(({ text }, index) => [...armNames(statusReaders[index] ? text.replace(statusReaders[index], "") : text)]),
+      ...sources.flatMap(({ text }) => tableNames(text))]),
     element: new Set(sources.flatMap(({ text }) => [...text.matchAll(RUST_CORE_NAME)].map((match) => match[1]))),
   };
   const gaps = new Map();

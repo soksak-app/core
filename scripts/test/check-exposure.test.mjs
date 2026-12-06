@@ -148,6 +148,9 @@ test('a Rust workbench registers a status by an arm of read_status, a command by
   'a quoted command outside an arm is not run');
  assert.deepEqual(gaps(rustUnregistered('packages/bench',exposes,rust(source.replace('"core.chrome.left"','"core.chrome.right"')))),[['core.chrome.left','packages/bench']]);
  assert.deepEqual(gaps(rustUnregistered('packages/bench',exposes,rust(source.replace('"core.layout" => Some(layout()),\n','')),['expose.status("core.layout", read);'])),[]);
+ assert.deepEqual(gaps(rustUnregistered('packages/bench',exposes,rust(source.replace('| "core.space.add" => add(),','=> add(),')
+  .concat('named! {\n    ShellCommand, SHELL_COMMANDS {\n        SpaceAdd = "core.space.add",\n    }\n}\n')))),[],
+  'a row of a command table registers its command');
 });
 
 test('a gap of rule 2 fails unless an open item of its workbench lists it, and each row is read with the reader of its language',{timeout:1000},()=>{
