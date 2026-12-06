@@ -6,7 +6,8 @@ import { promisify } from 'node:util';
 import { macosMinimum } from '../../macos-minimum.mjs';
 
 export { applicationArtifact, applicationExecutables, verifyApplicationArtifact } from './artifacts.mjs';
-export { crashReports, listProcesses, openApplication, openDisplaySession, quitApplication, runNativeTests, waitForLockRelease } from './end-to-end.mjs';
+export { crashReports, listProcesses, openApplication, openDisplaySession, quitApplication, removeEndedDisplaySession, runNativeTests, waitForLockRelease }
+  from './end-to-end.mjs';
 export { processExecutable } from './process-executable.mjs';
 export { kernelLog, kernelLogCommand, memoryState } from './signal-end.mjs';
 export { launchdServices as processServices, sampleProcess as processStacks } from '@soksak/window-check/stall-sample.mjs';

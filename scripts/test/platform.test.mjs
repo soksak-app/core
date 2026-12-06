@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { applicationArtifact, applicationExecutables, crashReports, currentSystem, listProcesses, openApplication, openDisplaySession, PlatformOperationNotImplemented,
-  processExecutable, processFolderRoot, processServices, processStacks, quitApplication, releaseKey, releasePlatform, runNativeTests, waitForLockRelease } from '../platform/platform.js';
+  processExecutable, processFolderRoot, processServices, processStacks, quitApplication, releaseKey, releasePlatform, removeEndedDisplaySession, runNativeTests,
+  waitForLockRelease } from '../platform/platform.js';
 import { processExecutable as linuxProcessExecutable } from '../platform/linux/process-executable.mjs';
 
 const notImplemented = (operation, platform) => ({ name: 'PlatformOperationNotImplemented', message: `${operation} is not implemented on ${platform}` });
@@ -23,11 +24,12 @@ const OPERATIONS = [
   ['processStacks', (platform) => processStacks(1, '/work/stacks.txt', { platform })],
   ['processServices', (platform) => processServices(1, { platform })],
   ['openDisplaySession', (platform) => openDisplaySession('/work/session', { platform })],
+  ['removeEndedDisplaySession', (platform) => removeEndedDisplaySession('/work/session', { platform })],
 ];
 
 /** The operations of OPERATIONS that the Linux implementation provides; the others reject on Linux with their named error. */
 const LINUX_OPERATIONS = new Set(['applicationArtifact', 'applicationExecutables', 'quitApplication', 'waitForLockRelease', 'listProcesses',
-  'openDisplaySession']);
+  'openDisplaySession', 'removeEndedDisplaySession']);
 /** The operations of OPERATIONS that `platform` does not implement. */
 const unimplemented = (platform) => OPERATIONS.filter(([operation]) => platform !== 'linux' || !LINUX_OPERATIONS.has(operation));
 
@@ -162,6 +164,7 @@ const calls = {
   processStacks: () => selected.processStacks(1, '/work/stacks.txt'),
   processServices: () => selected.processServices(1),
   openDisplaySession: () => selected.openDisplaySession('/work/session'),
+  removeEndedDisplaySession: () => selected.removeEndedDisplaySession('/work/session'),
 };
 const names = ${JSON.stringify(unimplemented(platform).map(([operation]) => operation))};
 const results = {};

@@ -2,13 +2,16 @@
 // and the files of the display session. The programs that the operations run are injected, so the owners run on any system;
 // `make test-app-start-linux` runs them against Xvfb, dbus-daemon and flock on Linux.
 import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { verifyApplicationArtifact } from '../../../platform/linux/artifacts.mjs';
 import { listProcesses, waitForLockRelease } from '../../../platform/linux/end-to-end.mjs';
-import { boundToRun, busConfiguration, listedEngines, PORTALS_CONF, privilegesGained, sessionVariables, xauthority } from '../../../platform/linux/session.mjs';
+import { boundToRun, busConfiguration, listedEngines, PORTALS_CONF, privilegesGained, sessionSocketFolder, sessionVariables, xauthority }
+  from '../../../platform/linux/session.mjs';
+import { endEndedRuns } from '../../../test-app.mjs';
 
 test('listProcesses lists this process with its parent, executable and arguments', { timeout: 10000 }, async () => {
   const own = (await listProcesses()).find((record) => record.pid === process.pid);
@@ -125,4 +128,31 @@ test('the engines of an answer of GetEnginesByNames are read from the GVariant t
     + "<('IBusEngineDesc', {'note': <'a, b'>}, 'xkb:us::eng', 'English (US)', 'English (US)', 'en', 'GPL', '', 'ibus-keyboard', 'us', uint32 50)>],)\n";
   assert.deepEqual(listedEngines(answer), ['hangul', 'xkb:us::eng']);
   assert.deepEqual(listedEngines('(@av [],)\n'), []);
+});
+
+test('a run removes the socket folder of the session of each earlier run whose runner no longer runs, and keeps that of a run that still runs', { timeout: 10000 }, async (t) => {
+  // A run that SIGKILL ended does not end its display session, so the socket folder of the session stays in the folder of the
+  // temporary folders of the runs; the next run removes it with the services of that run.
+  const base = await mkdtemp(join(tmpdir(), 'soksak-ended-runs-'));
+  const runs = { ended: { pid: 2_000_001, arguments: 'node other.mjs' }, live: { pid: 2_000_002, arguments: 'node scripts/test-app.mjs --script verify' } };
+  const sockets = {};
+  for (const [name, { pid }] of Object.entries(runs)) {
+    await mkdir(join(base, name, 'session'), { recursive: true });
+    await writeFile(join(base, name, 'runner.json'), JSON.stringify({ pid }));
+    sockets[name] = sessionSocketFolder(join(base, name, 'session'));
+    mkdirSync(join(sockets[name], 'keyring'), { recursive: true, mode: 0o700 });
+  }
+  t.after(() => {
+    for (const folder of [base, ...Object.values(sockets)]) rmSync(folder, { recursive: true, force: true });
+  });
+  const current = join(base, 'current');
+  await mkdir(current);
+  const lines = [];
+  await endEndedRuns(base, current, (line) => lines.push(line), async () => Object.values(runs));
+  assert.equal(existsSync(sockets.ended), false, `the socket folder ${sockets.ended} of the ended run remains`);
+  assert.equal(existsSync(sockets.live), true, `the socket folder ${sockets.live} of the running run was removed`);
+  assert.deepEqual(lines, [`removed ${sockets.ended}: the runner ${runs.ended.pid} of its run no longer runs`]);
+  // A run whose session ended removed its socket folder, so a second removal finds none and writes nothing.
+  await endEndedRuns(base, current, (line) => lines.push(line), async () => Object.values(runs));
+  assert.equal(lines.length, 1, lines.join('\n'));
 });

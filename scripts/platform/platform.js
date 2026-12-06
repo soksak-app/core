@@ -101,6 +101,14 @@ export async function openDisplaySession(folder, { platform = process.platform }
   return (await implementation('openDisplaySession', platform))(folder);
 }
 
+/**
+ * Removes what the display session of a run left outside its folder `folder` when the run ended without calling its `end`, such as a
+ * run that SIGKILL ended, and resolves with the removed paths; a session that ended or never opened left nothing.
+ */
+export async function removeEndedDisplaySession(folder, { platform = process.platform } = {}) {
+  return (await implementation('removeEndedDisplaySession', platform))(folder);
+}
+
 /** Resolves with true once no process holds the lock file `lock`, and with false when `seconds` pass first. */
 export async function waitForLockRelease(lock, seconds, { platform = process.platform } = {}) {
   return (await implementation('waitForLockRelease', platform))(lock, seconds);

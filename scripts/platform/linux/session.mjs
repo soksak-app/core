@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdirSync, openSync, closeSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, closeSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
 import { describeEnd } from '../process.mjs';
@@ -47,6 +47,18 @@ export function checkSocketPath(path) {
  */
 export function sessionSocketFolder(folder) {
   return join(processFolderRoot(), `soksak-sockets-${createHash('sha256').update(resolve(folder)).digest('hex').slice(0, 16)}`);
+}
+
+/**
+ * Removes the socket folder of the session folder `folder` of a run that ended without ending its session, such as a run that SIGKILL
+ * ended, and resolves with the removed folders: the socket folder, or none when the session of the run removed it at its end or the
+ * run opened no session.
+ */
+export async function removeEndedDisplaySession(folder) {
+  const sockets = sessionSocketFolder(folder);
+  if (!existsSync(sockets)) return [];
+  rmSync(sockets, { recursive: true });
+  return [sockets];
 }
 
 /**

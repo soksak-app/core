@@ -22,7 +22,7 @@ import { parseArgs } from 'node:util';
 import { connect } from '@soksak/client';
 import { untilFolderState } from '@soksak/window-check/folder-wait.mjs';
 import { applicationArtifact, applicationExecutables, crashReports, listProcesses, openDisplaySession, quitApplication as requestQuit,
-  runNativeTests, verifyApplicationArtifact, waitForLockRelease } from './platform/platform.js';
+  removeEndedDisplaySession, runNativeTests, verifyApplicationArtifact, waitForLockRelease } from './platform/platform.js';
 import { fixturePluginIds } from './fixture-registry.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -51,8 +51,9 @@ export function newConfigRoot(root) {
 /**
  * Ends the persistent services of each earlier run under `base` whose runner no longer runs. A run that a signal ended without its
  * cleanup, such as SIGKILL of its group, leaves its services running with parent 1, because a service outlives its application and
- * exits when its folder is removed (docs/spec/persistent-services.md); this run removes the `services` folder of each configuration
- * folder of such a run and writes each removal. A runner runs while the process table lists its pid with `scripts/test-app.mjs` in
+ * exits when its folder is removed (docs/spec/persistent-services.md), and leaves what its display session placed outside its root;
+ * this run removes the `services` folder of each configuration folder of such a run and what the display session of the `session`
+ * folder of that run left (removeEndedDisplaySession of the platform), and writes each removal. A runner runs while the process table lists its pid with `scripts/test-app.mjs` in
  * its arguments, so a pid that another program reuses ends the run. A root without runner.json names no runner and is refused.
  */
 export async function endEndedRuns(base, current, write, processes = listProcesses) {
@@ -71,6 +72,7 @@ export async function endEndedRuns(base, current, write, processes = listProcess
       rmSync(services, { recursive: true });
       write(`removed ${services}: the runner ${pid} of its run no longer runs`);
     }
+    for (const left of await removeEndedDisplaySession(join(folder, 'session'))) write(`removed ${left}: the runner ${pid} of its run no longer runs`);
   }
 }
 
