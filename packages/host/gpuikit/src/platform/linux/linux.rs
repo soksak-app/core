@@ -2,7 +2,8 @@
 //! backend of GDK, the GLib main context inside the event loop of GPUI, the window operations on the X window of a GPUI window
 //! and the wry web views that a child X window of the GPUI window holds (docs/spec/hosts.md#linux-state). A window of this
 //! implementation is the X window id of a GPUI window, and the window that the host library reads is the GtkWindow that holds
-//! the main web view. The application menu is a menu bar of that GtkWindow, the deep links arrive through the session bus, and
+//! the main web view. The application menu is the menu bar of the native library at the top of the composition window of each
+//! GPUI window, the deep links arrive through the session bus, and
 //! the folder panel and the save panel are file choosers of GTK that are transient for the GPUI window.
 
 use std::cell::RefCell;
@@ -225,7 +226,10 @@ pub fn composition_window(
             .and_then(|container| container.children().last().cloned())
             .ok_or("the composition window holds no box with the composition")?;
         composition.connect_size_allocate(move |_, allocation| inset(f64::from(allocation.y())));
-        menu::add_window(&window)
+        // The library lays out the box with the menu bar when it shows the window, before this handler exists, so the window lays
+        // out the composition again, which reports its place below the bar.
+        composition.queue_resize();
+        Ok::<(), String>(())
     })();
     if let Err(error) = placed {
         // SAFETY: the window is no window of a record yet, so nothing else holds it.
@@ -244,9 +248,6 @@ fn end_composition(window: u32) {
     else {
         return;
     };
-    if let Err(error) = menu::remove_window(&composition) {
-        soksak_host::application_log::log_error("window close", error);
-    }
     // SAFETY: the window ends with its GPUI window, and the host library ended the natives in it before this step.
     unsafe { gtk::prelude::WidgetExtManual::destroy(&composition) };
 }
@@ -289,7 +290,6 @@ pub fn register_main(view: &WebView) -> Result<*mut c_void, String> {
     soksak_host::platform::current()
         .and_then(|platform| platform.set_main_webview(window, webview))
         .map_err(|error| format!("main webview: {error}"))?;
-    menu::add_window(&gtk_window)?;
     follow_keyboard(view, true)?;
     Ok(window as *mut c_void)
 }
@@ -448,16 +448,7 @@ fn window_changed(window: u32, event: &WindowEvent) {
 fn close_webview(view: *mut WebView) {
     placements().remove(&(view as usize));
     // SAFETY: view is a web view that build_webview boxed, and its caller gives it up here.
-    let view = unsafe { Box::from_raw(view) };
-    match gtk_window(&view) {
-        Ok(window) => {
-            if let Err(error) = menu::remove_window(&window) {
-                soksak_host::application_log::log_error("web view close", error);
-            }
-        }
-        Err(error) => soksak_host::application_log::log_error("web view close", error),
-    }
-    drop(view);
+    drop(unsafe { Box::from_raw(view) });
 }
 
 /// The X windows of the GPUI windows that end_window ends, until their GPUI window is removed.

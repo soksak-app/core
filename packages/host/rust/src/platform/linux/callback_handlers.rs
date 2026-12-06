@@ -104,6 +104,7 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     mouse_buttons_changed: fn(usize, c_ulonglong) = super::mouse_buttons::changed;
     appearance_changed: fn(bool) = super::application_appearance::changed;
     deep_link_opened: fn(*mut c_char) = super::dock::deep_link_opened;
+    menu_selected: fn(*mut c_char) = super::menu_bar::selected;
 });
 
 #[cfg(feature = "diagnostics")]

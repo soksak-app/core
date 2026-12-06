@@ -42,7 +42,6 @@ export const PENDING = [
   { file: "packages/host/wailsv3/src/platform/darwin/main_thread.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/gpuikit/Cargo.toml", binding: "gtk", item: "F1798-1-16" },
   { file: "packages/host/gpuikit/Cargo.toml", binding: "gdkx11", item: "F1798-1-16" },
-  { file: "packages/host/gpuikit/Cargo.toml", binding: "muda", item: "F1798-1-16" },
   { file: "packages/host/gpuikit/Cargo.toml", binding: "webkit2gtk", item: "F1798-1-16" },
 ];
 

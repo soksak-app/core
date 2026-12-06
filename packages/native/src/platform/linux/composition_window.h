@@ -11,8 +11,8 @@
 // top-level window with a frame clock of its own, the frame synchronization of GDK is off, because no window manager manages a
 // window inside the GPUI window and answers it, and the GdkWindow is reparented into the X window of GPUI at its top left with the
 // content size of that window, which it follows. The GtkWindow holds a vertical box with the native view of the window
-// (sp_window_native_view of webview_geometry.h); the framework packs its menu bar at the top of the box. The library observes the
-// presses of the workbench of the window and the key downs of its focus proxy (sp_workbench_presses_watch of
+// (sp_window_native_view of webview_geometry.h) and the menu bar of the application at the top of the box (menu_bar.h). The
+// library observes the presses of the workbench of the window and the key downs of its focus proxy (sp_workbench_presses_watch of
 // workbench_presses_linux.h).
 //
 // The keyboard: GPUI owns the focus proxy of its window, an InputOnly child window of the GPUI window of size 1 x 1 at (-1, -1) on

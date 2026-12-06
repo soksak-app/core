@@ -70,6 +70,7 @@ var callbacks = []callback{
 	{"mouse_buttons_changed", mouseButtonsChanged},
 	{"appearance_changed", appearanceChanged},
 	{"deep_link_opened", deepLinkOpened},
+	{"menu_selected", menuSelected},
 }
 
 // table makes the C function of each entry and returns their addresses in the order of the entries. purego keeps each function

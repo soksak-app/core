@@ -11,15 +11,17 @@
 // supports _NET_ACTIVE_WINDOW, sets WM_STATE on the windows that it manages, and activates a window with SetInputFocus and, for the
 // GPUI window, WM_TAKE_FOCUS, both with the time of the request or, for a request without a time or with a time later than the
 // current time of the X server, the time of the activation. The last part destroys the check window of the window manager, so the X
-// server answers the focus requests itself. The library makes the composition window in the top-level window, the check puts a menu
-// bar stand-in above the native view as muda puts the menu bar, and an entry in a surface host stands for a view. After the close
+// server answers the focus requests itself. The library makes the composition window in the top-level window with the menu bar of
+// the library above the native view (menu_bar.h), and an entry in a surface host stands for a view. After the close
 // of the composition window, two container windows that hold an entry each stand for the wry web views of the page workbench in
 // the GPUI window (sp_container_window_keyboard). The keys come from XTEST, as the keys of a person come from the X server.
 #include "composition_window.h"
 #include "host_api_system.h"
 #include "host_api_webview.h"
 #include "input_inject.h"
+#include "host_callbacks.h"
 #include "input_virtual.h"
+#include "menu_bar.h"
 #include "support/event_wait.h"
 #include "support/foreign_window.h"
 #include "support/main_window.h"
@@ -333,16 +335,16 @@ static void activeChanged(GObject *object, GParamSpec *spec, gpointer data) {
     activeChanges++;
 }
 
+#define UNUSED_V(result, name, parameters) static result unused_##name parameters {}
+#define UNUSED_R(result, name, parameters) static result unused_##name parameters { return 0; }
+#define UNUSED(mode, result, name, parameters, arguments) UNUSED_##mode(result, name, parameters)
+SP_HOST_CALLBACKS(UNUSED)
+
+// The quit item of the menu bar delivers its id through the callback menu_selected.
 static int quits;
-static gboolean quit(GtkAccelGroup *group, GObject *acceleratable, guint key, GdkModifierType modifiers, gpointer data) {
-    (void)group;
-    (void)acceleratable;
-    (void)key;
-    (void)modifiers;
-    (void)data;
-    quits++;
+static void menuSelected(char *id) {
+    if (strcmp(id, "quit") == 0) quits++;
     eventWake();
-    return TRUE;
 }
 static bool quitRan(void *count) { return quits >= *(int *)count; }
 
@@ -462,6 +464,15 @@ int main(int argc, char **argv) {
     }
     startManager();
     mainWindowStart(&argc, &argv);
+    sp_host_callbacks callbacks = {
+#define UNUSED_ENTRY(mode, result, name, parameters, arguments) .name = unused_##name,
+        SP_HOST_CALLBACKS(UNUSED_ENTRY)
+    };
+    callbacks.menu_selected = menuSelected;
+    if (sp_host_callbacks_install(&callbacks) != NULL) {
+        fprintf(stderr, "FAIL: the callback table does not install\n");
+        return 1;
+    }
     gpuiKeys = g_string_new(NULL);
     g_unix_fd_add(ConnectionNumber(gpui), G_IO_IN, gpuiReadable, NULL);
     g_unix_fd_add(ConnectionNumber(manager), G_IO_IN, managerReadable, NULL);
@@ -542,16 +553,16 @@ int main(int argc, char **argv) {
     check(GTK_IS_BOX(box) && gtk_widget_get_parent(native) == box && sp_window_composition(window) == native,
           "the composition window holds the native view in a vertical box");
 
-    // A menu bar stand-in at the top of the box, as muda packs its bar, with the key of its item as an accelerator of the window.
-    GtkWidget *bar = gtk_menu_bar_new();
-    GtkWidget *item = gtk_menu_item_new_with_label("Quit");
-    gtk_menu_shell_append(GTK_MENU_SHELL(bar), item);
-    GtkAccelGroup *accelerators = gtk_accel_group_new();
-    gtk_accel_group_connect(accelerators, GDK_KEY_q, GDK_CONTROL_MASK, 0, g_cclosure_new(G_CALLBACK(quit), NULL, NULL));
-    gtk_window_add_accel_group(window, accelerators);
-    gtk_box_pack_start(GTK_BOX(box), bar, FALSE, FALSE, 0);
-    gtk_box_reorder_child(GTK_BOX(box), bar, 0);
-    gtk_widget_show_all(bar);
+    // The menu bar of the library at the top of the box, with the key of its quit item as an accelerator of the window.
+    char *menuFailure = NULL;
+    check(sp_menu_bar_set("[{\"title\":\"Soksak\",\"items\":[{\"title\":\"Quit\",\"id\":\"quit\",\"key\":\"cmd+q\"}]}]",
+              &menuFailure),
+          "the menu bar of the application is set");
+    free(menuFailure);
+    GList *children = gtk_container_get_children(GTK_CONTAINER(box));
+    GtkWidget *bar = children->data;
+    g_list_free(children);
+    check(GTK_IS_MENU_BAR(bar), "the menu bar of the library is the first child of the box of the composition window");
 
     // The view stand-in: an entry in a surface host of the composition.
     void *surface = main_sp_surface_create((uintptr_t)window);

@@ -95,6 +95,7 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | the GPUI host cannot answer a call of the page: the message is no call, names no known method or no open web view, or its arguments do not decode | `error host page call: <error>`, also delivered to the page as the error of the call |
 | the GPUI host on Linux cannot release the parent window of a file panel that no answer released, such as a panel that did not show | `error host panel: <error>` |
 | the GPUI host on Linux cannot bind the keys of the menu as GPUI key bindings, or a key of a menu item runs while no menu is installed | `error host menu: <error>` |
+| the menu bar of the native library delivers the id of a chosen item of the GPUI host on Linux that is not UTF-8 | `error host menu bar: the item <id> has an id that is not UTF-8`; the item runs nothing |
 | the GPUI host cannot create the main web view of a window that it opens | `error host new window: <error>` |
 | the GPUI host cannot observe the resize, move, key and close notifications of a window | `error host frontend: window events: <error>` |
 | the GPUI host cannot start the GPUI application of the system: on Linux DISPLAY names no X11 display or GTK does not start on it | `error host application: <error>`, and the process ends with the status 1 |

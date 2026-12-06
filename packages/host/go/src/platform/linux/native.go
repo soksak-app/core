@@ -239,3 +239,9 @@ func ownedText(text *byte) string {
 func abortArrival(name string) {
 	panic("native callback " + name + " arrived, but the Linux module of the Go host started no operation that delivers it")
 }
+
+// menuSelected receives an item of the menu bar of the library (the callback menu_selected), which only the gpuikit host installs
+// (menu_bar.h); the Go hosts show their menus through their frameworks, so an arrival is a defect of the binding.
+func menuSelected(id *byte) {
+	abortArrival("menu_selected")
+}

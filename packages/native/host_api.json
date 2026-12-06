@@ -274,6 +274,7 @@
     "main_sp_foreign_top_resize",
     "main_sp_foreign_top_set_title",
     "main_sp_foreign_top_title",
+    "main_sp_menu_bar_set",
     "main_sp_webview_ignore_page_focus",
     "main_sp_webview_observe_process_end",
     "main_sp_webview_place",

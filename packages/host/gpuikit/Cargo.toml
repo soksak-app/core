@@ -58,11 +58,10 @@ objc2-foundation = { version = "0.3", features = [
 ] }
 raw-window-handle = "0.6"
 
-# GTK and WebKitGTK are the versions that wry 0.58 builds on, and muda is the menu library of tao and Tauri, on the same GTK.
+# GTK and WebKitGTK are the versions that wry 0.58 builds on.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
 gdkx11 = "0.19"
-muda = "0.22"
 webkit2gtk = "3"
 raw-window-handle = "0.6"
 

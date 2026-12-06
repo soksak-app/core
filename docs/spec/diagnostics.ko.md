@@ -95,6 +95,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | GPUI host가 page의 call에 답할 수 없다: message가 call이 아니거나, 알려진 method나 열린 web view를 이름으로 들지 않거나, 인자가 decode되지 않는다 | `error host page call: <error>`, call의 error로 page에도 전달 |
 | Linux의 GPUI host가 어떤 답도 놓지 않은 file panel, 예를 들어 보이지 않은 panel의 parent window를 놓을 수 없다 | `error host panel: <error>` |
 | Linux의 GPUI host가 menu의 key를 GPUI key binding으로 묶지 못하거나, menu가 설치되지 않은 동안 menu item의 key가 실행된다 | `error host menu: <error>` |
+| native library의 menu bar가 Linux의 GPUI host에서 선택된 item의 id를 UTF-8이 아닌 text로 전달한다 | `error host menu bar: the item <id> has an id that is not UTF-8`. item은 아무것도 실행하지 않는다 |
 | GPUI host가 여는 window의 main web view를 만들 수 없다 | `error host new window: <error>` |
 | GPUI host가 window의 resize, move, key, close notification을 관찰할 수 없다 | `error host frontend: window events: <error>` |
 | GPUI host가 system의 GPUI application을 시작할 수 없다: Linux에서 DISPLAY가 X11 display를 가리키지 않거나 GTK가 그 display에서 시작하지 않는다 | `error host application: <error>`, 그리고 process는 status 1로 끝난다 |

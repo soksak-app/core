@@ -91,6 +91,8 @@ mod unbound {
         dock_new_window();
         mouse_buttons_changed(usize, c_ulonglong);
         appearance_changed(bool);
+        deep_link_opened(*mut c_char);
+        menu_selected(*mut c_char);
     }
 }
 
@@ -155,6 +157,8 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     dock_new_window: fn() = unbound::dock_new_window;
     mouse_buttons_changed: fn(usize, c_ulonglong) = unbound::mouse_buttons_changed;
     appearance_changed: fn(bool) = unbound::appearance_changed;
+    deep_link_opened: fn(*mut c_char) = unbound::deep_link_opened;
+    menu_selected: fn(*mut c_char) = unbound::menu_selected;
 });
 
 #[cfg(feature = "diagnostics")]

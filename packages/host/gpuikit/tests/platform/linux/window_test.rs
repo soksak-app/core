@@ -1466,116 +1466,6 @@ pub fn a_closed_child_web_view_frees_its_gtk_window() -> Result<(), String> {
     })
 }
 
-// The menu bar sits above the web view in the GtkWindow of the main web view; an item of the host runs its call when it is
-// chosen and when the window receives its key.
-// contract: gpuikit.platform.linux-menu-bar-runs-the-host-items
-pub fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), String> {
-    use gtk::prelude::*;
-    use soksak_host::menu::{Menu, MenuItem};
-    use soksak_host_gpuikit::platform::linux;
-    use std::sync::{Arc, Mutex, PoisonError};
-
-    with_child_web_view(|view| {
-        let host_window = linux::register_main(view)?;
-        // SAFETY: register_main returned the address of the GtkWindow that the web view holds while it lives.
-        let window: gtk::Window = unsafe {
-            gtk::glib::translate::from_glib_none(host_window as *mut gtk::ffi::GtkWindow)
-        };
-        let chosen = Arc::new(Mutex::new(Vec::<String>::new()));
-        let sink = Arc::clone(&chosen);
-        linux::menu::set_menu(
-            vec![Menu {
-                id: "file",
-                title: Some("File".to_string()),
-                items: vec![MenuItem::Command {
-                    id: "core.settings.open",
-                    title: "Settings".to_string(),
-                    key: Some("cmd+,"),
-                }],
-            }],
-            // default: a poisoned lock still holds the list, which the test reads after the calls.
-            move |id| {
-                sink.lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .push(id.to_string())
-            },
-        )?;
-        let container = window
-            .child()
-            .and_then(|child| child.downcast::<gtk::Box>().ok())
-            .ok_or("the window holds no box")?;
-        let children = container.children();
-        let bar = children
-            .first()
-            .and_then(|child| child.clone().downcast::<gtk::MenuBar>().ok())
-            .ok_or("the first child of the box is not a menu bar")?;
-        // The registration of the main web view puts it into the window composition, a GtkOverlay that takes its place in the
-        // box (docs/spec/hosts.md#linux-state), so the page is the web view or the overlay that holds it.
-        let web_view = children
-            .iter()
-            .find(|child| {
-                child.is::<webkit2gtk::WebView>()
-                    || (*child)
-                        .clone()
-                        .downcast::<gtk::Overlay>()
-                        .ok()
-                        .and_then(|overlay| overlay.child())
-                        .is_some_and(|inner| inner.is::<webkit2gtk::WebView>())
-            })
-            .ok_or("the box holds no web view and no composition of one")?;
-        // wry lays out the window only when it places the web view, so the menu bar has a place only when the adapter lays
-        // the window out again after it added the bar.
-        let (bar_place, view_place) = (bar.allocation(), web_view.allocation());
-        if bar_place.height() <= 1 || view_place.y() != bar_place.y() + bar_place.height() {
-            return Err(format!(
-                "the menu bar lies at {:?} and the web view at {:?}, not the web view below the bar",
-                (
-                    bar_place.x(),
-                    bar_place.y(),
-                    bar_place.width(),
-                    bar_place.height()
-                ),
-                (
-                    view_place.x(),
-                    view_place.y(),
-                    view_place.width(),
-                    view_place.height()
-                ),
-            ));
-        }
-        let file = bar
-            .children()
-            .first()
-            .and_then(|item| item.clone().downcast::<gtk::MenuItem>().ok())
-            .ok_or("the menu bar holds no menu")?;
-        let item = file
-            .submenu()
-            .and_then(|menu| menu.downcast::<gtk::Menu>().ok())
-            .and_then(|menu| menu.children().first().cloned())
-            .and_then(|item| item.downcast::<gtk::MenuItem>().ok())
-            .ok_or("the File menu holds no item")?;
-        item.activate();
-        let pressed = gtk::accel_groups_activate(
-            &window,
-            *gtk::gdk::keys::constants::comma,
-            gtk::gdk::ModifierType::CONTROL_MASK,
-        );
-        if !pressed {
-            return Err("the window has no accelerator for control and comma".to_string());
-        }
-        let chosen = chosen
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone();
-        if chosen != ["core.settings.open", "core.settings.open"] {
-            return Err(format!(
-                "the menu ran {chosen:?}, expected the settings item twice"
-            ));
-        }
-        Ok(())
-    })
-}
-
 /// The keystrokes that the test dispatches to its window and whether GPUI handled each, in the order of the dispatch.
 type Dispatched = Vec<(&'static str, bool)>;
 
@@ -1944,19 +1834,22 @@ pub fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_th
 
 // A gpuikit window has no main web view, so the library creates the composition window of the GPUI window: a GtkWindow inside the
 // X window of GPUI that holds the menu bar of the application above the composition, and the root of the workbench starts at the
-// height that GTK gives the bar. The close of the GPUI window destroys the composition window before GPUI destroys its X window.
+// height that GTK gives the bar. An item of the host in the bar runs its call when it is chosen and when the composition window
+// receives its key. The close of the GPUI window destroys the composition window before GPUI destroys its X window.
 // contract: gpuikit.platform.linux-composition-window-holds-the-menu-bar
 pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -> Result<(), String>
 {
     use gtk::prelude::*;
     use soksak_host::menu::{Menu, MenuItem};
     use soksak_host_gpuikit::platform::linux;
-    use std::cell::Cell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     unsafe extern "C" {
         fn sp_composition_window_is(window: *mut std::ffi::c_void) -> bool;
     }
+    let chosen = Rc::new(RefCell::new(Vec::<String>::new()));
+    let sink = Rc::clone(&chosen);
     let _watch =
         end_after_limit("a_window_without_a_main_page_holds_the_menu_bar_above_its_composition");
     let weak = Rc::new(std::cell::RefCell::new(
@@ -1974,7 +1867,7 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
                     key: Some("cmd+,"),
                 }],
             }],
-            |_| {},
+            move |id| sink.borrow_mut().push(id.to_string()),
         )?;
         let inset = Rc::new(Cell::new(None::<f64>));
         let reported = Rc::clone(&inset);
@@ -2019,15 +1912,37 @@ pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -
         match inset.get() {
             Some(top)
                 if bar_place.height() > 1
-                    && top == f64::from(bar_place.y() + bar_place.height()) =>
-            {
-                Ok(())
+                    && top == f64::from(bar_place.y() + bar_place.height()) => {}
+            top => {
+                return Err(format!(
+                    "the root of the workbench starts at {top:?}, not below the menu bar at {:?}",
+                    (bar_place.y(), bar_place.height())
+                ));
             }
-            top => Err(format!(
-                "the root of the workbench starts at {top:?}, not below the menu bar at {:?}",
-                (bar_place.y(), bar_place.height())
-            )),
         }
+        let item = bar
+            .children()
+            .first()
+            .and_then(|menu| menu.clone().downcast::<gtk::MenuItem>().ok())
+            .and_then(|menu| menu.submenu())
+            .and_then(|menu| menu.downcast::<gtk::Menu>().ok())
+            .and_then(|menu| menu.children().first().cloned())
+            .and_then(|item| item.downcast::<gtk::MenuItem>().ok())
+            .ok_or("the File menu of the bar holds no item")?;
+        item.activate();
+        let pressed = gtk::accel_groups_activate(
+            &window,
+            *gtk::gdk::keys::constants::comma,
+            gtk::gdk::ModifierType::CONTROL_MASK,
+        );
+        if !pressed {
+            return Err("the composition window has no accelerator for control and comma".to_string());
+        }
+        let ids = chosen.borrow().clone();
+        if ids != ["core.settings.open", "core.settings.open"] {
+            return Err(format!("the menu ran {ids:?}, expected the settings item twice"));
+        }
+        Ok(())
     })?;
     match ended
         .borrow_mut()

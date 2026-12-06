@@ -108,6 +108,8 @@ mod login_shell;
 #[cfg(test)]
 #[path = "login_shell_test.rs"]
 mod login_shell_test;
+#[path = "menu_bar.rs"]
+mod menu_bar;
 #[path = "memory_pressure.rs"]
 mod memory_pressure;
 #[path = "mouse_buttons.rs"]
@@ -172,6 +174,7 @@ mod window_test;
 
 pub use display::{check_display, select_display_backend};
 pub use endpoint::TransferImage;
+pub use menu_bar::set_menu_bar;
 pub use webview::observe_web_process_end;
 
 /// The token kind of the images that Linux presents: a sealed memfd whose descriptor comes with the line of the envelope

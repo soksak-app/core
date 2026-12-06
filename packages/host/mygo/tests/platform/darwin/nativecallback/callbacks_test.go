@@ -209,7 +209,7 @@ func TestNativeCallbacksPreserveTheDeclaredABI(t *testing.T) {
 		"NativeFullscreenDone", "SurfacePressed", "SurfacePoint", "InputDelivered", "InputActivated",
 		"DocumentChanged", "DocumentMessage", "ViewMessage", "ViewEnded", "ViewResponsiveness", "DocumentStream", "CoreRootServe",
 		"DocumentQueried", "DocumentBoxed", "DocumentCaptured", "DocumentEvent", "MemoryPressure", "DockNewWindow", "MouseButtonsChanged",
-		"AppearanceChanged", "DeepLinkOpened", "NativeInputSourceAdopted",
+		"AppearanceChanged", "DeepLinkOpened", "MenuSelected", "NativeInputSourceAdopted",
 		"WindowObjectsCounted", "PageObjectsCounted", "DeliveredNotifications", "InputReferenceReply", "ProcessExitAnswered",
 		"CaptureAnswered",
 	}

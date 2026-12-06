@@ -52,6 +52,7 @@ extern void goHost_dock_new_window(void);
 extern void goHost_mouse_buttons_changed(uintptr_t arg0, unsigned long long arg1);
 extern void goHost_appearance_changed(_Bool arg0);
 extern void goHost_deep_link_opened(char * arg0);
+extern void goHost_menu_selected(char * arg0);
 */
 import "C"
 
@@ -212,6 +213,9 @@ func InstallCallbacks(callbacks abi.Callbacks) error {
 	if callbacks.DeepLinkOpened == nil {
 		return fmt.Errorf("native callback is missing: deep_link_opened")
 	}
+	if callbacks.MenuSelected == nil {
+		return fmt.Errorf("native callback is missing: menu_selected")
+	}
 	var native C.sp_host_callbacks
 	native.native_committed = (*[0]byte)(C.goHost_native_committed)
 	native.native_terminated = (*[0]byte)(C.goHost_native_terminated)
@@ -259,6 +263,7 @@ func InstallCallbacks(callbacks abi.Callbacks) error {
 	native.mouse_buttons_changed = (*[0]byte)(C.goHost_mouse_buttons_changed)
 	native.appearance_changed = (*[0]byte)(C.goHost_appearance_changed)
 	native.deep_link_opened = (*[0]byte)(C.goHost_deep_link_opened)
+	native.menu_selected = (*[0]byte)(C.goHost_menu_selected)
 	if failure := C.sp_host_callbacks_install(&native); failure != nil {
 		return fmt.Errorf("native callback registration: %s", C.GoString(failure))
 	}
@@ -495,4 +500,9 @@ func goHost_appearance_changed(arg0 C.bool) {
 //export goHost_deep_link_opened
 func goHost_deep_link_opened(arg0 *C.char) {
 	callbackHandlers.DeepLinkOpened((*byte)(unsafe.Pointer(arg0)))
+}
+
+//export goHost_menu_selected
+func goHost_menu_selected(arg0 *C.char) {
+	callbackHandlers.MenuSelected((*byte)(unsafe.Pointer(arg0)))
 }

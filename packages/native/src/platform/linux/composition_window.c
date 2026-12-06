@@ -18,6 +18,7 @@
 
 #include "application_log.h"
 #include "input_virtual.h"
+#include "menu_bar.h"
 #include "observe_glib.h"
 #include "webview_geometry.h"
 #include "window_facts_linux.h"
@@ -339,6 +340,7 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_container_add(GTK_CONTAINER(window), box);
     gtk_box_pack_start(GTK_BOX(box), sp_window_native_view(window), TRUE, TRUE, 0);
+    sp_menu_bar_attach(window, GTK_BOX(box));
     gtk_widget_show_all(GTK_WIDGET(window));
     char *presses = NULL;
     if (!sp_workbench_presses_watch(window, focusProxy, &presses)) {

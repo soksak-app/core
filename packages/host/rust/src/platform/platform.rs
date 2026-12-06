@@ -170,6 +170,11 @@ pub use linux::{check_display, select_display_backend};
 #[cfg(target_os = "linux")]
 pub use linux::observe_web_process_end;
 
+// The gpuikit framework adapter shows the application menu through the menu bar of the library, because GPUI shows no menu on Linux
+// (docs/spec/hosts.md#linux-state).
+#[cfg(target_os = "linux")]
+pub use linux::set_menu_bar;
+
 #[cfg(any(windows, test))]
 #[path = "windows/devtools_input.rs"]
 mod devtools_input;
