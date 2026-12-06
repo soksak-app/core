@@ -1,6 +1,8 @@
 //! The crash reports of the system (docs/spec/logging.md#entrances): when the application crashes, the system writes a
-//! report into the folder of the crash reports of the user, and the next start of the host announces each report of the
-//! application once as the event `host.crash.found`.
+//! report into the folder of the crash reports of the user, and the next start of the host announces each report of a run of
+//! its configuration folder once as the event `host.crash.found`. The folder is shared by every instance of the application,
+//! so a report is tied to a run by what the report measures: the process identifier and the launch and capture times of the
+//! process, which contain the moment that the run recorded with its process identifier at its start.
 
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read};
@@ -22,6 +24,104 @@ const CRASH_REPORT_BYTES: u64 = 16 << 20;
 /// The file of the logs folder that lists the announced reports, one path in each line.
 const CRASH_LEDGER_NAME: &str = "crash-found.txt";
 
+/// The number of runs that the run ledger keeps, the newest.
+pub const CRASH_RUN_LIMIT: usize = 64;
+
+/// The file of the logs folder that lists the runs of the configuration folder.
+const CRASH_RUNS_NAME: &str = "crash-runs.txt";
+
+/// The file under the logs folder of `config` that lists the runs of the configuration folder, one run in each line: the
+/// process identifier and the time of the record in microseconds since the epoch.
+pub fn crash_runs_path(config: &Path) -> PathBuf {
+    config.join("logs").join(CRASH_RUNS_NAME)
+}
+
+/// A run of the configuration folder: its process and a moment, in microseconds since the epoch, at which that process ran.
+#[derive(Clone, Copy)]
+struct Run {
+    pid: i64,
+    at_us: i64,
+}
+
+/// Adds the run of the process `pid`, which runs at `at_us` microseconds since the epoch, to the run ledger and keeps the
+/// newest [`CRASH_RUN_LIMIT`] runs.
+pub fn record_crash_run(runs: &Path, pid: i64, at_us: i64) -> Result<(), String> {
+    let mut recorded = read_runs(runs)?;
+    recorded.push(Run { pid, at_us });
+    if recorded.len() > CRASH_RUN_LIMIT {
+        recorded.drain(..recorded.len() - CRASH_RUN_LIMIT);
+    }
+    let text: String = recorded
+        .iter()
+        .map(|run| format!("{} {}\n", run.pid, run.at_us))
+        .collect();
+    std::fs::write(runs, text)
+        .map_err(|error| format!("crash reports: {}: {error}", runs.display()))
+}
+
+/// Reads the run ledger. A missing file lists no run; a line that is not a run is an error that names the file.
+fn read_runs(runs: &Path) -> Result<Vec<Run>, String> {
+    let text = match std::fs::read_to_string(runs) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            // silent: the first start of a configuration folder creates the ledger, so a missing file lists no earlier run.
+            return Ok(Vec::new());
+        }
+        Err(error) => return Err(format!("crash reports: {}: {error}", runs.display())),
+    };
+    let mut recorded = Vec::new();
+    for line in text.lines().filter(|line| !line.is_empty()) {
+        let mut parts = line.split_whitespace();
+        let run = match (parts.next(), parts.next(), parts.next()) {
+            (Some(pid), Some(at), None) => pid.parse().ok().zip(at.parse().ok()),
+            _ => None,
+        };
+        let Some((pid, at_us)) = run else {
+            return Err(format!(
+                "crash reports: {}: the line {line:?} is not a run",
+                runs.display()
+            ));
+        };
+        recorded.push(Run { pid, at_us });
+    }
+    Ok(recorded)
+}
+
+/// The microseconds since the epoch of a time of a report, `2026-12-06 14:22:54.4064 +0900`, or `None` for another form.
+fn report_time_us(text: &str) -> Option<i64> {
+    let (date, rest) = text.split_once(' ')?;
+    let (clock, zone) = rest.split_once(' ')?;
+    let mut day = date.split('-').map(|part| part.parse::<i64>().ok());
+    let (year, month, day_of_month) = (day.next()??, day.next()??, day.next()??);
+    let (whole, fraction) = clock.split_once('.').unwrap_or((clock, ""));
+    let mut time = whole.split(':').map(|part| part.parse::<i64>().ok());
+    let (hour, minute, second) = (time.next()??, time.next()??, time.next()??);
+    if !fraction.chars().all(|digit| digit.is_ascii_digit()) || fraction.len() > 9 {
+        return None;
+    }
+    let micros = format!("{fraction:0<6}")[..6].parse::<i64>().ok()?;
+    let sign = match zone.as_bytes().first()? {
+        b'+' => 1,
+        b'-' => -1,
+        _ => return None,
+    };
+    let offset = zone.get(1..)?;
+    if offset.len() != 4 {
+        return None;
+    }
+    let offset_minutes = offset[..2].parse::<i64>().ok()? * 60 + offset[2..].parse::<i64>().ok()?;
+    // The days since 1970-01-01 of a civil date (the algorithm of Howard Hinnant).
+    let shifted = if month <= 2 { year - 1 } else { year };
+    let era = shifted.div_euclid(400);
+    let year_of_era = shifted - era * 400;
+    let day_of_year =
+        (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + day_of_month - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let days = era * 146097 + day_of_era - 719468;
+    let seconds = days * 86400 + hour * 3600 + minute * 60 + second - sign * offset_minutes * 60;
+    Some(seconds * 1_000_000 + micros)
+}
+
 /// The file under the logs folder of `config` that lists the announced crash reports.
 pub fn crash_ledger_path(config: &Path) -> PathBuf {
     config.join("logs").join(CRASH_LEDGER_NAME)
@@ -34,20 +134,57 @@ struct Header {
     timestamp: String,
 }
 
-/// The body of a report, of which the lookup reads the process identifier.
+/// The body of a report, of which the lookup reads the process identifier and the launch and the capture of the process.
 #[derive(Deserialize)]
 struct Body {
     pid: Option<i64>,
+    #[serde(rename = "procLaunch")]
+    launch: Option<String>,
+    #[serde(rename = "captureTime")]
+    capture: Option<String>,
+}
+
+/// What a report measures of its process: the identifier, the time of the report, and the texts of the launch and the capture.
+struct Report {
+    pid: i64,
+    time: String,
+    launch: Option<String>,
+    capture: Option<String>,
+}
+
+impl Report {
+    /// Whether the report is a crash of one of the runs: the same process identifier, launched at or before the moment of the
+    /// run and captured at or after it, because no other process had that identifier while the process of the run ran. A
+    /// report of the identifier of a run whose times cannot be read is an error.
+    fn crash_of(&self, path: &Path, runs: &[Run]) -> Result<bool, String> {
+        for run in runs.iter().filter(|run| run.pid == self.pid) {
+            let launch = self.launch.as_deref().and_then(report_time_us);
+            let capture = self.capture.as_deref().and_then(report_time_us);
+            let (Some(launch), Some(capture)) = (launch, capture) else {
+                return Err(format!(
+                    "crash report {}: the process {} of a run has no readable procLaunch and captureTime",
+                    path.display(),
+                    self.pid
+                ));
+            };
+            if launch <= run.at_us && run.at_us <= capture {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
 }
 
 /// Stores the event `host.crash.found` (`path`, `pid`, `time`) for each report of the application in `directory` that the ledger
-/// file does not list, and lists it there. A report is a file `<application>-<date>.ips` whose header names the application.
-/// The lookup reads the newest [`CRASH_REPORT_LIMIT`] reports. A report that cannot be read is an error that names the file; it
-/// is listed too, so the error is reported once. A folder that does not exist has no reports. The error joins the failures
-/// with a line feed.
+/// file does not list and that is a crash of a run of the run ledger `runs`, and lists every report it read there. A report is a
+/// file `<application>-<date>.ips` whose header names the application; it is a crash of a run when its `pid` is the process of
+/// the run and its `procLaunch` and `captureTime` contain the moment of the run. The lookup reads the newest
+/// [`CRASH_REPORT_LIMIT`] reports. A report that cannot be read is an error that names the file; it is listed too, so the error
+/// is reported once. A folder that does not exist has no reports. The error joins the failures with a line feed.
 pub fn announce_crash_reports(
     directory: &Path,
     ledger: &Path,
+    runs: &Path,
     application: &str,
 ) -> Result<(), String> {
     let entries = match std::fs::read_dir(directory) {
@@ -61,6 +198,7 @@ pub fn announce_crash_reports(
         }
     };
     let announced = read_ledger(ledger)?;
+    let recorded = read_runs(runs)?;
     let prefix = format!("{application}-");
     let mut names = Vec::new();
     for entry in entries {
@@ -88,13 +226,17 @@ pub fn announce_crash_reports(
         if announced.contains(&path.to_string_lossy().into_owned()) {
             continue;
         }
-        match read_report(&path, application) {
-            Ok(Some((pid, time))) => emit_host(
+        match read_report(&path, application).and_then(|report| {
+            report
+                .map(|report| report.crash_of(&path, &recorded).map(|mine| (report, mine)))
+                .transpose()
+        }) {
+            Ok(Some((report, true))) => emit_host(
                 Level::Warn,
                 "host.crash.found",
-                json!({"path": path.to_string_lossy(), "pid": pid, "time": time}),
+                json!({"path": path.to_string_lossy(), "pid": report.pid, "time": report.time}),
             ),
-            Ok(None) => {}
+            Ok(_) => {}
             Err(error) => failures.push(error),
         }
     }
@@ -125,9 +267,9 @@ fn read_ledger(ledger: &Path) -> Result<HashSet<String>, String> {
     }
 }
 
-/// Reads the process identifier and the time of the report at `path`. A report whose header names another application
-/// returns `None`.
-fn read_report(path: &Path, application: &str) -> Result<Option<(i64, String)>, String> {
+/// Reads the process identifier, the time and the launch and capture times of the report at `path`. A report whose header names
+/// another application returns `None`.
+fn read_report(path: &Path, application: &str) -> Result<Option<Report>, String> {
     let file = std::fs::File::open(path)
         .map_err(|error| format!("crash report {}: {error}", path.display()))?;
     let mut reader = BufReader::new(file.take(CRASH_REPORT_BYTES));
@@ -155,7 +297,12 @@ fn read_report(path: &Path, application: &str) -> Result<Option<(i64, String)>, 
         )
     })?;
     match body.pid {
-        Some(pid) if pid > 0 => Ok(Some((pid, header.timestamp))),
+        Some(pid) if pid > 0 => Ok(Some(Report {
+            pid,
+            time: header.timestamp,
+            launch: body.launch,
+            capture: body.capture,
+        })),
         _ => Err(format!(
             "crash report {}: the body has no pid",
             path.display()
@@ -163,8 +310,9 @@ fn read_report(path: &Path, application: &str) -> Result<Option<(i64, String)>, 
     }
 }
 
-/// Looks up the crash reports of this application in the folder that the system names and announces them. The application is
-/// the name of the executable.
+/// Records the run of this process in the run ledger of `config`, then looks up the crash reports of this application in the
+/// folder that the system names and announces the crashes of the runs of `config`. The application is the name of the
+/// executable.
 pub fn announce_crash_reports_at_start(config: &Path) -> Result<(), String> {
     let directory = crate::platform::current()
         .map_err(|error| format!("crash reports: {error}"))?
@@ -180,5 +328,12 @@ pub fn announce_crash_reports_at_start(config: &Path) -> Result<(), String> {
                 executable.display()
             )
         })?;
-    announce_crash_reports(&directory, &crash_ledger_path(config), application)
+    let runs = crash_runs_path(config);
+    let now_us = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|error| format!("crash reports: {error}"))?
+        .as_micros();
+    let now_us = i64::try_from(now_us).map_err(|error| format!("crash reports: {error}"))?;
+    record_crash_run(&runs, i64::from(std::process::id()), now_us)?;
+    announce_crash_reports(&directory, &crash_ledger_path(config), &runs, application)
 }
