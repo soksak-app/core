@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- gpuikit workbench: the window registers only the core commands that it runs, and a declared core command without a handler answers 1002 (F1798-1-6). Red: `core.window.new` listed as registered. Green: the gpuikit tests pass.
+- Linux native library: the reveal of a window disconnects its handlers at the destroy of the main web view (F1798-252). Red: two `window_reveal_test` cases ended on a GLib critical. Green: `window_reveal_test` passes.
 - Host contract tests: the mygo workbench host-call tests declare the project shown, plugins starter and null reply cases, and the tests of the Wails entrance move to the Wails adapter (F1798-435). Red: the static check reported the three cases missing. Green: it reports none.
 - Test removals: a recursive removal of a path read from a child's output or an app reply accepts only an absolute path inside the folder that the test or the run created (F1798-436). Red: the removal of `.` removed the files of the working folder. Green: 62 tests pass.
 - Linux display run tests: a removal of a session folder accepts only a file path inside a `soksak-display-*` folder, so a failed nested display run no longer empties the current folder (F1798-434). Red: the unit test removed the files of its working folder. Green: `display-run.test.mjs` 8 and `display-session.test.mjs` 5 pass.
