@@ -57,11 +57,13 @@ func runQuitHelper() {
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyProhibited)
 	mygo.App.OnQuit(func() { fmt.Println("quit listener") })
 	mygo.App.WhenReady(func() { go adapter.NewFramework(&support.SceneWorkbench{}).Quit() })
+	ended := func() { fmt.Println("application ended") }
+	adapter.SetMainThread(ended)
 	if err := mygo.App.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "the application did not run:", err)
 		os.Exit(1)
 	}
-	fmt.Println("application ended")
+	ended()
 }
 
 // runApplicationHelper runs the application of the framework adapter with the fixture workbench and a fixture frontend.

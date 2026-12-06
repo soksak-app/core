@@ -2749,22 +2749,6 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1798-351",
-    implementation: [
-      { file: "scripts/candidate-acceptance.mjs", symbol: "export const WITHHELD_APPLICATIONS" },
-      { file: "scripts/candidate-acceptance.mjs", symbol: "export async function releaseTargetProblems" },
-      { file: ".github/workflows/release.yml", symbol: "run: node scripts/candidate-acceptance.mjs targets" },
-    ],
-    tests: [
-      { file: "scripts/test/candidate-acceptance.test.mjs", id: "the release withholds the application of each host whose platform layer declares a start refusal" },
-      { file: "scripts/test/candidate-acceptance.test.mjs", id: "the release targets fail where the withheld applications and the start refusals disagree" },
-      { file: "scripts/test/candidate-acceptance.test.mjs", id: "the release targets fail on a withheld application that names no candidate, states no reason or repeats" },
-      { file: "scripts/test/workflows.test.mjs", id: "release bundles build beside checks and publication waits for every check and build of the run" },
-    ],
-    expected: "The release withholds the application of a host on a platform whose platform layer declares a start refusal, so no Linux mygo application is built or published, and the gate fails when the withheld applications and the start refusals disagree.",
-    levels: ["unit"],
-  },
-  {
     id: "F1798-280",
     implementation: [
       { file: "packages/workbench-mygo/src/statusbar.go", symbol: "workStatusBar = \"core.statusbar\"" },

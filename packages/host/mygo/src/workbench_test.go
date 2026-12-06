@@ -6,13 +6,11 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"testing/fstest"
 
 	"github.com/egoist/mygo/ui"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	adapterplatform "github.com/soksak-app/core/packages/host/mygo/src/platform"
 )
 
 // startRecord is a workbench that records what the window tells it about its start.
@@ -38,21 +36,9 @@ func (w *startRecord) StartFailed(window host.Frontend, err error) {
 }
 
 // A main page whose start fails gets no start document and does not start, so a workbench whose start the host refuses, as one whose
-// window cannot cancel its open layout, is not told that it started (docs/spec/native-host.md#page-start). On a system whose
-// platform layer of the adapter declares a refusal of the start, as Linux (docs/spec/hosts.md#mygo-on-linux), no host starts, and
-// the failed start is that refusal, which the run returns before it shows a window or tells the workbench.
+// window cannot cancel its open layout, is not told that it started (docs/spec/native-host.md#page-start).
 // contract: mygo.framework.failed-start-shows-its-failure
 func TestAWorkbenchWhoseStartFailsIsNotShown(t *testing.T) {
-	if refusal := adapterplatform.StartRefusal(); refusal != nil {
-		workbench := &startRecord{}
-		if err := Run(fstest.MapFS{}, host.Options{ConfigDir: t.TempDir()}, workbench); !errors.Is(err, refusal) {
-			t.Fatalf("the run answered %v, want the refusal %v", err, refusal)
-		}
-		if len(workbench.received) != 0 {
-			t.Fatalf("the workbench received %q, want nothing", workbench.received)
-		}
-		return
-	}
 	// The record of the failure takes its time from the native library, which the first check of the main thread loads.
 	system, err := platform.Current()
 	if err == nil {

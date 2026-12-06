@@ -20,12 +20,11 @@ import (
 // ErrNoWorkbench is the error of a start without a Workbench.
 var ErrNoWorkbench = errors.New("no workbench is installed")
 
-// Run runs the application that draws workbench, with the staged view root under frontend/ of assets.
+// Run runs the application that draws workbench, with the staged view root under frontend/ of assets. On Linux the run does not
+// return once the event loop of the application started (SetMainThread): after the loop it ends the session, ends the process
+// through host.ExitOnFailure when the first window failed to open, and ends it with status 0 otherwise, as the caller of Run does
+// with the error of Run.
 func Run(assets fs.FS, options host.Options, workbench Workbench) error {
-	// The layer of a system on which the mygo framework does not run declares the reason, which the run returns before the host starts.
-	if err := adapterplatform.StartRefusal(); err != nil {
-		return err
-	}
 	if workbench == nil {
 		return ErrNoWorkbench
 	}
@@ -68,11 +67,30 @@ func Run(assets fs.FS, options host.Options, workbench Workbench) error {
 	if err := session.BlockAsyncSignals(); err != nil {
 		return err
 	}
-	err = mygo.App.Run()
+	SetMainThread(func() {
+		session.End()
+		host.ExitOnFailure(openingFailure(nil, opening))
+	})
+	return openingFailure(mygo.App.Run(), opening)
+}
+
+// openingFailure joins err, the error of the run of the application, with opening, the error of the first window.
+func openingFailure(err, opening error) error {
 	if opening != nil {
 		return errors.Join(err, fmt.Errorf("first window: %w", opening))
 	}
 	return err
+}
+
+// SetMainThread gives the application the run loop and the worker query of the main-thread protocol that the layer of the system
+// registered, with exit as the work that follows the event loop (docs/spec/hosts.md#mygo-on-linux). On Linux the run of the
+// application then calls the run loop of the native library on the main thread and does not return: the handlers of mygo run on
+// the worker, and after the event loop exit runs on a goroutine of its own, and the process ends with status 0 when exit returns.
+// It does nothing on a system whose layer registers no main thread.
+func SetMainThread(exit func()) {
+	if functions := adapterplatform.RegisteredMainThread(); functions.RunLoop != 0 {
+		mygo.App.SetLinuxMainThread(functions.RunLoop, functions.WorkerQuery, exit)
+	}
 }
 
 // ConfigureApplication sets what the host owns before the application runs. Launch Services activates an application that it
