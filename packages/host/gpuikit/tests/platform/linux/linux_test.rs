@@ -24,4 +24,3 @@ fn the_error_of_the_native_library_is_its_text_after_the_prefix() {
         "composition window: the native library gave no error text"
     );
 }
-

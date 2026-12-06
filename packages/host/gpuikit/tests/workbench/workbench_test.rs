@@ -65,5 +65,8 @@ fn the_workbench_is_the_one_that_the_application_set() {
     set(Box::new(RefusingWorkbench));
     let first = current().expect("the set workbench is current");
     let second = current().expect("the set workbench stays current");
-    assert!(Rc::ptr_eq(&first, &second), "each read returns the one workbench");
+    assert!(
+        Rc::ptr_eq(&first, &second),
+        "each read returns the one workbench"
+    );
 }

@@ -73,8 +73,11 @@ fn a_background_without_an_open_webview_names_the_missing_webview() {
 // contract: gpuikit.frontend.event-script-delivers-the-event
 #[test]
 fn the_event_script_passes_the_name_and_the_payload_to_the_page_runtime() {
-    let script = event_script("core.\"theme\"", &serde_json::json!({ "mode": ["dark", 2] }))
-        .expect("the name is serialized");
+    let script = event_script(
+        "core.\"theme\"",
+        &serde_json::json!({ "mode": ["dark", 2] }),
+    )
+    .expect("the name is serialized");
     assert_eq!(
         script,
         r#"window.__soksak && window.__soksak.event("core.\"theme\"", {"mode":["dark",2]})"#

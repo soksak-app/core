@@ -9,12 +9,11 @@ fn a_tilde_root_names_the_home_directory() {
     std::fs::create_dir(home.join("work")).unwrap();
     for (root, want) in [("~", home.clone()), ("~/work", home.join("work"))] {
         let resolved = folder(root, &home).unwrap();
-        assert_eq!(
-            resolved.root,
-            want.to_str().unwrap(),
-            "the root {root:?}"
+        assert_eq!(resolved.root, want.to_str().unwrap(), "the root {root:?}");
+        assert!(
+            !resolved.identity.is_empty(),
+            "the root {root:?} has no identity"
         );
-        assert!(!resolved.identity.is_empty(), "the root {root:?} has no identity");
     }
     for root in ["", "  "] {
         assert_eq!(

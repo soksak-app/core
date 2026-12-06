@@ -24,8 +24,8 @@ use soksak_host::workspace::Workspace;
 use soksak_host::{
     account_run, app_update, appearance, clipboard, composition, debug, documents, event_record,
     event_relay, exposure, images, link, menu, motion, notifications, performance, plugins,
-    program_run, project_activity, projects, secret, setup, sidecar_routes, surfaces,
-    theme, windows, workspace,
+    program_run, project_activity, projects, secret, setup, sidecar_routes, surfaces, theme,
+    windows, workspace,
 };
 
 /// HostCall runs one host handler for window with the argument of its call and answers its result as JSON.

@@ -43,5 +43,8 @@ fn each_ready_call_hands_one_event_to_the_dispatch_task() {
     ready(context);
     assert_eq!(readies.try_next().ok(), Some(Some(())));
     assert_eq!(readies.try_next().ok(), Some(Some(())));
-    assert!(readies.try_next().is_err(), "two calls handed more than two events");
+    assert!(
+        readies.try_next().is_err(),
+        "two calls handed more than two events"
+    );
 }

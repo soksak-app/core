@@ -4,7 +4,10 @@ use std::sync::{Arc, Mutex};
 
 use soksak_host::framework::WindowEvent;
 
-use super::{DESTROYED, FOCUSED, MOVED, RESIZED, UNFOCUSED, observed, pixels, report_destroyed, scale, set_scale, top_changed};
+use super::{
+    DESTROYED, FOCUSED, MOVED, RESIZED, UNFOCUSED, observed, pixels, report_destroyed, scale,
+    set_scale, top_changed,
+};
 
 /// A listener that records each event that it receives in events.
 fn recorder(events: &Arc<Mutex<Vec<WindowEvent>>>) -> super::super::super::WindowListener {
@@ -33,7 +36,10 @@ fn a_logical_value_is_a_value_in_pixels_of_the_x_protocol() {
 // contract: gpuikit.linux.foreign-top-reads-the-window-in-pixels
 #[test]
 fn the_scale_of_a_window_is_the_scale_that_gpui_gave() {
-    assert_eq!(scale(0x51), Err("window 81 was not read from GPUI".to_string()));
+    assert_eq!(
+        scale(0x51),
+        Err("window 81 was not read from GPUI".to_string())
+    );
     set_scale(0x51, 1.5);
     assert_eq!(scale(0x51), Ok(1.5));
 }
@@ -44,7 +50,10 @@ fn the_scale_of_a_window_is_the_scale_that_gpui_gave() {
 #[test]
 fn each_change_of_the_library_reaches_the_listeners_of_its_window() {
     let window = 0x52;
-    let (first, second) = (Arc::new(Mutex::new(Vec::new())), Arc::new(Mutex::new(Vec::new())));
+    let (first, second) = (
+        Arc::new(Mutex::new(Vec::new())),
+        Arc::new(Mutex::new(Vec::new())),
+    );
     observed().insert(window, vec![recorder(&first), recorder(&second)]);
     for change in [RESIZED, MOVED, FOCUSED, UNFOCUSED, 99, DESTROYED, RESIZED] {
         top_changed(std::ptr::null_mut(), window, change);
@@ -58,7 +67,10 @@ fn each_change_of_the_library_reaches_the_listeners_of_its_window() {
     ];
     assert_eq!(*first.lock().unwrap(), expected);
     assert_eq!(*second.lock().unwrap(), expected);
-    assert!(!observed().contains_key(&window), "the destroyed window is still observed");
+    assert!(
+        !observed().contains_key(&window),
+        "the destroyed window is still observed"
+    );
 }
 
 // The destruction that the adapter reports before the X window is destroyed reaches the listeners once, so the destruction that

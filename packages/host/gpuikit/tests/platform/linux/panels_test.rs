@@ -24,19 +24,25 @@ fn a_panel_with_a_nul_character_answers_its_error_without_a_panel() {
     choose_folder(0, "Open\0Folder", folder);
     assert_eq!(
         folders.try_recv(),
-        Ok(Err("the title of the folder panel holds a NUL character".to_string()))
+        Ok(Err(
+            "the title of the folder panel holds a NUL character".to_string()
+        ))
     );
     let (name, names) = answer();
     save_file(0, "file\0.txt", None, name);
     assert_eq!(
         names.try_recv(),
-        Ok(Err("the name of the save panel holds a NUL character".to_string()))
+        Ok(Err(
+            "the name of the save panel holds a NUL character".to_string()
+        ))
     );
     let (directory, directories) = answer();
     save_file(0, "file.txt", Some(PathBuf::from("/tmp/a\0b")), directory);
     assert_eq!(
         directories.try_recv(),
-        Ok(Err("the folder of the save panel holds a NUL character".to_string()))
+        Ok(Err(
+            "the folder of the save panel holds a NUL character".to_string()
+        ))
     );
 }
 
@@ -47,9 +53,17 @@ fn the_answer_of_the_library_is_the_chosen_path_a_cancel_or_an_error() {
     let path = CString::new("/home/person/project").expect("the path holds no NUL");
     let error = CString::new("the panel failed").expect("the error holds no NUL");
     let cases = [
-        (path.as_ptr(), std::ptr::null(), Ok(Some(PathBuf::from("/home/person/project")))),
+        (
+            path.as_ptr(),
+            std::ptr::null(),
+            Ok(Some(PathBuf::from("/home/person/project"))),
+        ),
         (std::ptr::null(), std::ptr::null(), Ok(None)),
-        (std::ptr::null(), error.as_ptr(), Err("the panel failed".to_string())),
+        (
+            std::ptr::null(),
+            error.as_ptr(),
+            Err("the panel failed".to_string()),
+        ),
     ];
     for (path, error, expected) in cases {
         let (chosen, receiver) = answer();

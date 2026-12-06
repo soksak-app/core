@@ -109,8 +109,16 @@ fn an_appended_file_is_private_and_keeps_the_mode_of_an_existing_file() {
     std::fs::write(&shared, b"").expect("create existing file");
     std::fs::set_permissions(&shared, std::fs::Permissions::from_mode(0o644))
         .expect("set existing file mode");
-    drop(system.append_log_file(&shared).expect("append existing file"));
-    assert_eq!(mode(&shared), 0o644, "an existing appended file keeps its mode");
+    drop(
+        system
+            .append_log_file(&shared)
+            .expect("append existing file"),
+    );
+    assert_eq!(
+        mode(&shared),
+        0o644,
+        "an existing appended file keeps its mode"
+    );
 }
 
 // The process lock of a configuration directory is created with mode 0600, and an existing lock file keeps its mode.
@@ -120,7 +128,11 @@ fn a_process_lock_file_is_created_private_and_keeps_the_mode_of_an_existing_file
     let folder = Folder::new("process-lock-mode");
     let path = folder.path().join("process.lock");
     let system = platform::current().expect("select platform");
-    drop(system.open_process_lock_file(&path).expect("create process lock"));
+    drop(
+        system
+            .open_process_lock_file(&path)
+            .expect("create process lock"),
+    );
     assert_eq!(mode(&path), 0o600, "a new process lock file is private");
     let shared = folder.path().join("existing.lock");
     std::fs::write(&shared, b"").expect("create existing lock file");

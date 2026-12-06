@@ -13,7 +13,9 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gpui_kit::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, point, px, size};
+use gpui_kit::{
+    Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, point, px, size,
+};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
@@ -223,7 +225,9 @@ fn each_left_release_on_the_workbench_sends_the_decided_call() {
     settle(cx);
     assert_eq!(
         steps(&record),
-        [Step::Focus(json!({"surface": "tab-aaaaaa", "decided": true}))]
+        [Step::Focus(
+            json!({"surface": "tab-aaaaaa", "decided": true})
+        )]
     );
     // A release of another button asks for none.
     cx.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());

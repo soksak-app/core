@@ -11,7 +11,11 @@ fn an_unknown_argument_ends_the_application_with_status_two() {
         .output()
         .expect("the application starts");
     let text = String::from_utf8_lossy(&output.stderr);
-    assert_eq!(output.status.code(), Some(2), "the application wrote {text:?}");
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "the application wrote {text:?}"
+    );
     assert!(
         text.contains("unknown argument --no-such-argument"),
         "the application wrote {text:?}, want the error that names the argument"

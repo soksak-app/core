@@ -42,11 +42,7 @@ pub fn file_drop_text(paths: &[PathBuf], x: f64, y: f64) -> Result<String, Strin
 pub fn take_drops(element: gpui::Div, dropped: Rc<dyn Fn(String)>) -> gpui::Div {
     element.on_drop(move |paths: &gpui::ExternalPaths, window, _| {
         let position = window.mouse_position();
-        match file_drop_text(
-            paths.paths(),
-            f64::from(position.x),
-            f64::from(position.y),
-        ) {
+        match file_drop_text(paths.paths(), f64::from(position.x), f64::from(position.y)) {
             Ok(text) => dropped(text),
             Err(error) => soksak_host::application_log::log_error("file drop", error),
         }

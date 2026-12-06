@@ -8,7 +8,9 @@ use crate::platform::Platform;
 fn the_launch_activation_is_the_activation_of_tauri_on_macos() {
     for ignore_other_apps in [false, true] {
         if let Err(error) = Darwin.launch_activation(tauri::Builder::default(), ignore_other_apps) {
-            panic!("the launch activation that ignores other applications {ignore_other_apps} failed: {error}");
+            panic!(
+                "the launch activation that ignores other applications {ignore_other_apps} failed: {error}"
+            );
         }
     }
 }

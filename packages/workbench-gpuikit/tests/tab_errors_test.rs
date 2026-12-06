@@ -114,7 +114,10 @@ fn errors(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Map<String, Valu
         .iter()
         .map(|tab| {
             (
-                tab["tab"].as_str().expect("the tab of a tab entry").to_string(),
+                tab["tab"]
+                    .as_str()
+                    .expect("the tab of a tab entry")
+                    .to_string(),
                 tab["error"].clone(),
             )
         })
@@ -153,7 +156,9 @@ fn a_view_sets_and_removes_the_error_of_its_tab_until_the_tab_closes() {
     let mut app = TestAppContext::single();
     let (shell, cx, record) = open(&mut app, model());
     let none = |tabs: &[&str]| -> Map<String, Value> {
-        tabs.iter().map(|tab| (tab.to_string(), Value::Null)).collect()
+        tabs.iter()
+            .map(|tab| (tab.to_string(), Value::Null))
+            .collect()
     };
     assert_eq!(errors(&shell, cx), none(&["tab-aaaaaa", "tab-bbbbbb"]));
     let text = "저장하지 못했습니다 · notes.save: disk full";

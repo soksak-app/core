@@ -7,7 +7,11 @@ use super::parse_process_id;
 // contract: diagnostics.process-exit.pid-is-a-positive-32-bit-integer
 #[test]
 fn the_pid_of_a_process_exit_is_a_positive_32_bit_integer() {
-    for (value, want) in [(json!(1), 1), (json!(4242), 4242), (json!(2147483647), i32::MAX)] {
+    for (value, want) in [
+        (json!(1), 1),
+        (json!(4242), 4242),
+        (json!(2147483647), i32::MAX),
+    ] {
         assert_eq!(parse_process_id(Some(&value)), Ok(want), "the pid {value}");
     }
     assert_eq!(
