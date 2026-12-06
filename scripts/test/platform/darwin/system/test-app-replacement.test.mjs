@@ -6,6 +6,8 @@ import { once } from "node:events";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
+// The run waits for the end of a process that is not its child with `sok process wait` of the sok of the step (F1929).
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { endEndedRuns, newConfigRoot, runPlan } from "../../../../test-app.mjs";
 import { MENUS, QUIT_TEST_LIMIT_MS, recorder, workspace } from "../../../fixtures/test-app-run.mjs";
 
@@ -32,7 +34,7 @@ test("a quit whose connection names a replacement waits for the end of the proce
   }, close() {} };
   let exitedBeforeReturn = false;
   replacement.once("exit", () => { exitedBeforeReturn = true; });
-  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir }],
+  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir, sok: builtSok() }],
     { write: () => {}, children: new Map([["app", handle]]), connectClient: async () => quitting, quitLimitMs: QUIT_TEST_LIMIT_MS * 10 });
   assert.deepEqual(failures, [], JSON.stringify(failures));
   assert.equal(exitedBeforeReturn, true, `the quit passed before the process ${replacement.pid} that answered it ended`);
@@ -72,7 +74,7 @@ test("a quit step whose application handle exited follows the replacement that p
   const { lines, write } = recorder();
   // The exit of the replacement is listened for before the quit, because the replacement can end during the run.
   const ended = once(replacement, "exit").then(([code, signal]) => ({ code, signal }));
-  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir }],
+  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir, sok: builtSok() }],
     { write, children: new Map([["app", handle]]), connectClient, quitLimitMs: QUIT_TEST_LIMIT_MS * 10 });
   const end = await Promise.race([ended, new Promise((resolve) => setTimeout(() => resolve(null), 10000))]);
   // The replacement closes normally on the quit request: its exit code is 0, and its close removes the declared records.
@@ -93,7 +95,7 @@ test("a run ends a persistent service that stays after its folder is removed, by
   t.after(() => service.kill("SIGKILL"));
   await once(service, "spawn");
   const serviceEnded = once(service, "exit");
-  const failures = await runPlan([{ name: "persistent services end", phase: "cleanup", kind: "services", directories: [services], platform: "darwin" }],
+  const failures = await runPlan([{ name: "persistent services end", phase: "cleanup", kind: "services", directories: [services], platform: "darwin", sok: builtSok() }],
     { write: () => {}, serviceLimitMs: 5000, serviceFolderLimitMs: 500 });
   assert.deepEqual(failures, [], `the services of the run did not end: ${JSON.stringify(failures)}`);
   const [code] = await serviceEnded;
@@ -111,7 +113,7 @@ test("a run ends the persistent services of its applications before its process 
   await once(service, "spawn");
   // The exit of the service is listened for before the run, because the service exits during the step.
   const serviceEnded = once(service, "exit");
-  const steps = [{ name: "persistent services end", phase: "cleanup", kind: "services", directories: [services], platform: "darwin" },
+  const steps = [{ name: "persistent services end", phase: "cleanup", kind: "services", directories: [services], platform: "darwin", sok: builtSok() },
     { name: "remaining processes", phase: "cleanup", kind: "remaining", paths: [configRoot], platform: "darwin" }];
   const failures = await runPlan(steps, { write: () => {} });
   assert.deepEqual(failures, [], `the services of the run did not end before the audit: ${JSON.stringify(failures)}`);
@@ -123,7 +125,7 @@ test("a run ends the persistent services of its applications before its process 
   const stuck = spawn(process.execPath, ["-e", `process.on("SIGTERM", () => {}); setInterval(() => {}, 1000);`, directory], { stdio: "ignore" });
   t.after(() => stuck.kill("SIGKILL"));
   await once(stuck, "spawn");
-  const stuckFailures = await runPlan([{ name: "persistent services end", phase: "cleanup", kind: "services", directories: [services], platform: "darwin" }],
+  const stuckFailures = await runPlan([{ name: "persistent services end", phase: "cleanup", kind: "services", directories: [services], platform: "darwin", sok: builtSok() }],
     { write: () => {}, serviceLimitMs: 1000, serviceFolderLimitMs: 100 });
   assert.equal(stuckFailures.length, 1, JSON.stringify(stuckFailures));
   assert.match(stuckFailures[0], new RegExp(`^persistent services end: .*${stuck.pid}`));

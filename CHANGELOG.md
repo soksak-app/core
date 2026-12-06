@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1949: The quit and services steps of `test-app-replacement.test.mjs` name the sok that the run waits with, so the test passes again.
 - F1948: The job core-node installs Go, so the tests of the window-check harness, which build the Go `sok`, run in CI.
 - F1947: `make check-host-contracts` lists the Go test sources of the darwin target on any system, so the static check passes on Linux.
 - F1943: The Rust checks of the reload of a window and of the session of the regular and the diagnostic build are in the files that match their Go files, so `check-host-files` passes.

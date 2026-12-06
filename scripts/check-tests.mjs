@@ -332,6 +332,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1949",
+    implementation: [{ file: "scripts/test-app.mjs", symbol: "async function untilServicesEnd(" }],
+    tests: [
+      { file: "scripts/test/platform/darwin/system/test-app-replacement.test.mjs", id: "a quit step whose application handle exited follows the replacement that process.lock names and quits it normally" },
+      { file: "scripts/test/platform/darwin/system/test-app-replacement.test.mjs", id: "a run ends a persistent service that stays after its folder is removed, by the SIGTERM that its service declares" },
+    ],
+    expected: "The quit and services steps of the replacement tests name the sok that the run waits with, so a replacement quits normally and a service ends by its SIGTERM.",
+    levels: ["unit"],
+  },
+  {
     id: "F1948",
     implementation: [{ file: ".github/workflows/ci.yml", symbol: "module: packages/sok/go" }],
     tests: [{ file: "scripts/test/workflows.test.mjs", id: "the core Node gate sets up Go before its package tests, which build the Go sok" }],
