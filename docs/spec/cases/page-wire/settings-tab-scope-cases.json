@@ -583,6 +583,28 @@
     },
     {
       "call": {
+        "name": "setTheme",
+        "payload": "$theme-13"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-13"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -608,6 +630,18 @@
               "fields": {
                 "class": "call",
                 "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-7",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
                 "count": "<measured>"
               }
             }
@@ -677,7 +711,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pb27624dc-cbfb-4c21-bb3b-6b9a6318184e.1",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.1",
       "source": "page"
     },
     "theme-5": {
@@ -730,7 +764,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "pb27624dc-cbfb-4c21-bb3b-6b9a6318184e.2",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.2",
       "source": "page"
     },
     "theme-6": {
@@ -783,7 +817,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "pb27624dc-cbfb-4c21-bb3b-6b9a6318184e.3",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.3",
       "source": "page"
     },
     "theme-7": {
@@ -884,7 +918,7 @@
     },
     "generated-4": {
       "type": "string",
-      "example": "pb27624dc-cbfb-4c21-bb3b-6b9a6318184e.4",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.4",
       "source": "page"
     },
     "theme-9": {
@@ -985,7 +1019,7 @@
     },
     "generated-5": {
       "type": "string",
-      "example": "pb27624dc-cbfb-4c21-bb3b-6b9a6318184e.5",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.5",
       "source": "page"
     },
     "theme-11": {
@@ -1038,7 +1072,7 @@
     },
     "generated-6": {
       "type": "string",
-      "example": "pb27624dc-cbfb-4c21-bb3b-6b9a6318184e.6",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.6",
       "source": "page"
     },
     "theme-12": {
@@ -1091,7 +1125,55 @@
     },
     "generated-7": {
       "type": "string",
-      "example": "b27624dc-cbfb-4c21-bb3b-6b9a6318184e",
+      "example": "e3da9b33-d049-46ed-b0a4-d58921140fbb",
+      "source": "page"
+    },
+    "theme-13": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1115",
+          "--card": "#191c22",
+          "--fg": "#ecedef",
+          "--muted": "#888d96",
+          "--edge": "#363e4a",
+          "--rule": "#242a32",
+          "--rail": "#88c0d0",
+          "--acc-fg": "#111111",
+          "--focus": "#ebcb8b",
+          "--no": "#ff6b6b",
+          "--fail": "#bf61a9",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#22272f",
+          "--line2": "#363e4a",
+          "--bg0": "#0b0c0e",
+          "--bg1": "#13161b",
+          "--bg2": "#191c22",
+          "--line": "#242a32",
+          "--fg2": "#afb4bb",
+          "--fg3": "#888d96",
+          "--acc-soft": "#88c0d02b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-13": {
+      "type": "string",
+      "example": "en",
       "source": "page"
     }
   }
