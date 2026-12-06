@@ -25,8 +25,13 @@ type linux struct{}
 
 func init() { platform.Register(linux{}) }
 
-// ProcessRunning checks with signal 0 whether the process exists. A process of another user (EPERM) is also running.
+// ProcessRunning checks with signal 0 whether the process exists. A process of another user (EPERM) is also running. A pid that
+// is not positive or exceeds the 32-bit pid of the kernel names no single process: kill(2) sends to a process group or to every
+// process for 0 and the negative numbers, and the kernel reads only the lower 32 bits of a larger number.
 func (linux) ProcessRunning(pid int) error {
+	if pid <= 0 || pid > math.MaxInt32 {
+		return fmt.Errorf("process %d is not running: no process has this pid", pid)
+	}
 	if err := syscall.Kill(pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
 		return fmt.Errorf("process %d is not running: %w", pid, err)
 	}

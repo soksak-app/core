@@ -60,6 +60,10 @@ name = "service_process_linux"
 path = "tests/platform/linux/service_process_test.rs"
 
 [[test]]
+name = "process_linux"
+path = "tests/platform/linux/process_test.rs"
+
+[[test]]
 name = "private_files_windows"
 path = "tests/platform/windows/private_files_test.rs"
 
