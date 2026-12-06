@@ -1,5 +1,5 @@
-// The shared cases of the body of a card (docs/spec/cases/empty-card.json, docs/spec/example-model.md#empty-card). EmptyCardBody of
-// packages/workbench-mygo runs the same file, so a case is one statement of the empty state that both workbenches meet.
+// The shared cases of the body of a card (docs/spec/cases/empty-card.json, docs/spec/example-model.md#empty-card). The workbenches of
+// mygo and gpuikit run the same file, so a case is one statement of the empty state that the three workbenches meet.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

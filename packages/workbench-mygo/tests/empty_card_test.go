@@ -1,6 +1,6 @@
 // The empty state of an empty card: its line, its add button and the add menu that the button opens under it
-// (docs/spec/example-model.md#empty-card). emptyCardBody of packages/workbench/card-tools.js runs the same cases
-// (docs/spec/cases/empty-card.json), so a case is one statement of the body that both workbenches meet.
+// (docs/spec/example-model.md#empty-card). The page workbench and the gpuikit workbench run the same cases
+// (docs/spec/cases/empty-card.json), so a case is one statement of the body that the three workbenches meet.
 package workbench_test
 
 import (
