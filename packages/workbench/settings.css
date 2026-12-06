@@ -1983,7 +1983,9 @@
   cursor: default;
 }
 
+/* .bl-cat:hover:not(:disabled) of the design: the text and the edge move toward fg, as the edge of a field under the pointer does. */
 .set-cat:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));
   color: var(--fg);
 }
 
