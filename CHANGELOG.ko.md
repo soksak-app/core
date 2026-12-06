@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1940: mygo workbench의 `TestEntriesAreWrittenToTheHostOnChange`는 F1912 이후 오류 알림이 쓰는 오류 기록을 선언하고 한 번 읽는다.
 - F1939: 계정을 `<user>`로 쓰는 signal 기록 test는 이름을 home 폴더 밖에 두어, home 폴더가 `/home/runner`인 Linux runner에서도 통과한다.
 - F1934: 실패한 `sok registry build`는 원인에 읽은 releases 주소를, 없는 파일이면 그 주소가 나열한 것을 밝힌다(`no release of <repository> holds <file>: <address> listed <n> releases with <m> files`). Go와 Rust 모두 그렇다. `sok-test-app`은 실패한 build에 로컬 releases API의 주소와 파일을 더하고, 통과한 build를 잰다. 실행의 모든 plugin이 version마다 설치 수 1로 한 번 나열되어야 하며, 실행은 각 설치 수를 쓴다.
 - F1931: `sok-test-app`의 check registry는 자기가 pack한 release의 설치 수를 `SOK_GITHUB_API`로 `@soksak/kit/github-stub`의 로컬 releases API에서 읽는다. 그래서 어느 GitHub release도 그 release를 담지 않아도 plugin repository가 창 검사를 실행한다. 이전에는 0.0.61부터 `--index` 없는 모든 실행이 `registry build`에서 `installs: no release of ... holds ...`로 멈췄다. `@soksak/window-check`는 kit release를 담고, `@soksak/log-contract`는 `ajv` 8.20.0을 고정한다.

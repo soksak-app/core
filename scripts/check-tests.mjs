@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1940",
+    implementation: [{ file: "packages/workbench-mygo/src/notice_store.go", symbol: "func (e *ShownErrors) logNotice(" }],
+    tests: [{ file: "packages/workbench-mygo/tests/notice_center_test.go", id: "TestEntriesAreWrittenToTheHostOnChange" }],
+    expected: "An error notice of the mygo workbench is written to the host and writes its error record once, which the test declares.",
+    levels: ["unit"],
+  },
+  {
     id: "F1939",
     implementation: [{ file: "scripts/signal-observation.mjs", symbol: "export function sanitize(text, length = COMMAND_LENGTH) {" }],
     tests: [{ file: "scripts/test/signal-observation.test.mjs", id: "a process whose command holds the name of the account names it <user>" }],
