@@ -10,7 +10,7 @@ use crate::{
     binder::Binder,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        OverlayToggle, card_body, card_frame, card_place, card_status_row, group_card,
+        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status_row, group_card,
         group_focus_color, stage, status_note,
     },
     components_chrome::BarAdd,
@@ -985,7 +985,18 @@ fn card(
     let status = status_text(data);
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
     let content = draw.look.scaled(card_data::card_text_size(data) as f32);
-    // A place of a window sidebar is no content card, so it shows no empty state.
+    // A place of a window sidebar is no content card, so it shows no empty state. The active tab of a plugin with a surface shows its
+    // surface through the native view element of the surface, whose id is the id of the tab.
+    let shown = active
+        .as_ref()
+        .filter(|tab| {
+            let plugin = tab["plugin"].as_str();
+            draw.model
+                .plugins
+                .iter()
+                .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
+        })
+        .map(|_| NativeView::new(draw.surfaces.clone(), active_id.to_string()).into_any_element());
     let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {
@@ -1030,7 +1041,7 @@ fn card(
                     .tools(tools)
                     .fullscreen(fullscreen)
                     .into_any_element(),
-                    card_body(empty).into_any_element(),
+                    card_body(empty.or(shown)).into_any_element(),
                     card_status_row(
                         draw.binder,
                         &draw.look,

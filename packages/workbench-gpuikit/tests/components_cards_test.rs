@@ -8,7 +8,11 @@
 #[path = "support/window.rs"]
 mod window;
 
-use std::{cell::Cell, collections::BTreeSet, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeSet,
+    rc::Rc,
+};
 
 use gpui_kit::{
     Bounds, Context, Hsla, IntoElement, ParentElement, Pixels, Render, Role, ScaledPixels, Styled,
@@ -22,11 +26,12 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_cards::{
         CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        OverlayToggle, card_body, card_frame, card_place, card_status_row, group_focus_color,
-        group_frame, stage, status_note,
+        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status_row,
+        group_focus_color, group_frame, stage, status_note,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
+    surfaces::{FrameLayout, Slot, SurfaceSlots},
 };
 use window::{draw as draw_page, named, redraw};
 
@@ -1241,4 +1246,81 @@ fn the_stage_draws_its_border_in_the_rule_color(app: &mut TestAppContext) {
             "the four sides of the edge of the stage with the share {share:?}: {quads:?}"
         );
     }
+}
+
+/// Seat draws the native view element of the surface `tab-1` at (30, 40), 120 by 60, under a root that holds the slots of the window.
+struct Seat {
+    binder: Rc<Binder>,
+    slots: Rc<SurfaceSlots>,
+}
+
+impl Render for Seat {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone())
+            .surfaces(self.slots.clone())
+            .child(
+                div().absolute().left(px(30.)).top(px(40.)).child(
+                    div()
+                        .w(px(120.))
+                        .h(px(60.))
+                        .child(NativeView::new(self.slots.clone(), "tab-1")),
+                ),
+            )
+    }
+}
+
+/// Placed records the transactions that the frames open and the slots whose surface hosts they place.
+#[derive(Default)]
+struct Placed {
+    opened: Cell<u64>,
+    slots: RefCell<Vec<Slot>>,
+}
+
+impl FrameLayout for Placed {
+    fn open(&self) -> Result<u64, String> {
+        self.opened.set(self.opened.get() + 1);
+        Ok(self.opened.get())
+    }
+
+    fn place(&self, slot: &Slot) -> Result<(), String> {
+        self.slots.borrow_mut().push(slot.clone());
+        Ok(())
+    }
+}
+
+/// The native view element of a surface records the slot of the surface in its prepaint, and the root element commits the frame at
+/// the start of its paint: it opens the layout transaction of the window and places the surface host at the slot in it, in the
+/// frame that draws the card (K3 of [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)).
+#[gpui_kit::test]
+fn the_native_view_element_of_a_surface_places_its_host_in_the_frame(app: &mut TestAppContext) {
+    let binder = Rc::new(Binder::default());
+    let slots = Rc::new(SurfaceSlots::default());
+    let placed = Rc::new(Placed::default());
+    slots.connect(placed.clone());
+    let (_, cx) = app.add_window_view(|_, _| Seat {
+        binder,
+        slots: slots.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let scale = cx.update(|window, _| window.scale_factor());
+    let seat = Slot {
+        surface: "tab-1".into(),
+        bounds: Bounds::new(point(px(30.), px(40.)), size(px(120.), px(60.))),
+        scale,
+    };
+    assert_eq!(
+        placed.opened.get(),
+        1,
+        "the transactions that the frame opened"
+    );
+    assert_eq!(
+        *placed.slots.borrow(),
+        vec![seat.clone()],
+        "the slots that the frame placed"
+    );
+    assert_eq!(
+        slots.take_placement().map(|placement| placement.slots),
+        Some(vec![seat]),
+        "the lines that the frame left to the placement"
+    );
 }

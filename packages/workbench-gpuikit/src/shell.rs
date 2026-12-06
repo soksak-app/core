@@ -50,7 +50,9 @@ use crate::{
     rename::{self, Committed},
     requests, screens, settings_plugins,
     settings_plugins::PluginSetting,
-    settings_sets, settings_tab_view, settings_values, text_size,
+    settings_sets, settings_tab_view, settings_values,
+    surfaces::SurfaceSlots,
+    text_size,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -1411,6 +1413,8 @@ pub struct Fields {
 /// looks of the frame and chrome and of the content at the applied theme, and the shell whose commands the elements run.
 pub struct Draw<'a> {
     pub binder: &'a Rc<Binder>,
+    /// surfaces holds the slots that the native view elements of the window record.
+    pub surfaces: &'a Rc<SurfaceSlots>,
     pub model: &'a Model,
     /// applied is the look that the applied settings give the window.
     pub applied: &'a Applied,
@@ -1496,6 +1500,9 @@ type Removed = (String, Option<Result<(String, Opened), String>>);
 /// Shell is the root view of a window of the workbench.
 pub struct Shell {
     binder: Rc<Binder>,
+    /// surfaces holds the slots that the native view elements of the window record in each frame and the lines of its last placement
+    /// ([native views](../../../docs/spec/hosts.md#native-views)).
+    surfaces: Rc<SurfaceSlots>,
     model: Model,
     fields: Fields,
     calls: Calls,
@@ -1557,6 +1564,7 @@ impl Shell {
         }
         let mut shell = Self {
             binder,
+            surfaces: Rc::default(),
             model,
             calls,
             orders: HashMap::new(),
@@ -1721,6 +1729,11 @@ impl Shell {
         cx.notify();
     }
 
+    /// surfaces returns the slots that the native view elements of the window record.
+    pub fn surfaces(&self) -> &Rc<SurfaceSlots> {
+        &self.surfaces
+    }
+
     /// model returns what the window shows.
     pub fn model(&self) -> &Model {
         &self.model
@@ -1759,9 +1772,15 @@ impl Shell {
             cx.notify();
         }
         let (model, binder, plane) = (&self.model, &self.binder, self.plane);
-        let failures = self
+        let mut failures = self
             .statuses
             .publish(&|name| read_status(model, binder, plane, name));
+        failures.extend(
+            self.surfaces
+                .take_failures()
+                .into_iter()
+                .map(|error| ("surface layout".to_string(), error)),
+        );
         self.send_changes(cx);
         for (id, answer) in std::mem::take(&mut self.replies) {
             self.send_reply(id, &answer, cx);
@@ -2574,7 +2593,7 @@ impl Render for Shell {
             .look()
             .unwrap_or_else(|error| panic!("the applied look: {error}"))
         else {
-            return Root::new(self.binder.clone());
+            return Root::new(self.binder.clone()).surfaces(self.surfaces.clone());
         };
         let screen = match (model.screen(), model.opened()) {
             (Screen::Work, None) => Screen::Home,
@@ -2607,6 +2626,7 @@ impl Render for Shell {
             .unwrap_or_else(|error| panic!("the applied theme: {error}"));
         let draw = Draw {
             binder: &self.binder,
+            surfaces: &self.surfaces,
             model,
             applied: &applied,
             fields: &self.fields,
@@ -2651,6 +2671,8 @@ impl Render for Shell {
             true => root.part(screens::debug(&draw, window, cx)),
             false => root,
         };
-        Root::new(self.binder.clone()).part(root)
+        Root::new(self.binder.clone())
+            .surfaces(self.surfaces.clone())
+            .part(root)
     }
 }

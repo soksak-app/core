@@ -392,6 +392,69 @@ fn opening_a_project_shows_its_tab_its_spaces_and_the_cards_of_its_active_space(
     assert_eq!(count(&binder, "core.statusbar.cards"), 1);
 }
 
+/// The active tab of each card of a plugin with a surface shows that surface through the native view element of the surface, whose
+/// id is the id of the tab, in the body of its card between the head and the status line
+/// ([native views](../../../docs/spec/hosts.md#native-views)).
+#[test]
+fn the_active_tab_of_a_plugin_with_a_surface_records_its_slot_in_the_body_of_its_card() {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>", "surface": {}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    model.projects = vec![project("p", true)];
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model);
+    press(&binder, cx, "core.home.open", 0);
+    let placement = cx
+        .update(|_, cx| shell.read(cx).surfaces().take_placement())
+        .expect("the frame left its slots to the placement");
+    let surfaces: Vec<String> = placement
+        .slots
+        .iter()
+        .map(|slot| slot.surface.to_string())
+        .collect();
+    assert_eq!(
+        surfaces,
+        ["a1", "b1"],
+        "the slots of the active tabs in workbench order"
+    );
+    for (index, slot) in placement.slots.iter().enumerate() {
+        let element = |name: &str| {
+            binder
+                .tree()
+                .into_iter()
+                .filter(|element| element.name == name)
+                .nth(index)
+                .and_then(|element| element.bounds)
+                .unwrap_or_else(|| panic!("the {name} of card {index}"))
+        };
+        let (card, head, status) = (
+            element("core.card"),
+            element("core.card.header"),
+            element("core.card.status"),
+        );
+        assert!(
+            slot.bounds.size.width > gpui_kit::px(0.),
+            "slot {index} has no width"
+        );
+        assert_eq!(
+            slot.bounds.top(),
+            head.bottom(),
+            "slot {index} starts below the head of its card"
+        );
+        assert_eq!(
+            slot.bounds.bottom(),
+            status.top(),
+            "slot {index} ends above the status line"
+        );
+        assert!(
+            slot.bounds.left() >= card.left() && slot.bounds.right() <= card.right(),
+            "slot {index} lies inside its card"
+        );
+    }
+}
+
 #[test]
 fn the_head_of_each_card_reports_its_tools_from_the_layout_of_its_space() {
     let mut app = TestAppContext::single();

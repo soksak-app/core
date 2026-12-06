@@ -1,15 +1,16 @@
 //! The card components of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the
-//! frame, the head with its buttons and the status line of a content card, and the body, the header and the frame of a group card
-//! ([drawing](../../../docs/spec/groups.md#drawing)). Each component takes its measures from the chrome tokens of `workbench.json` and
+//! frame, the head with its buttons and the status line of a content card, the native view element of a surface in the body of a card,
+//! and the body, the header and the frame of a group card ([drawing](../../../docs/spec/groups.md#drawing)). Each component takes its measures from the chrome tokens of `workbench.json` and
 //! its colors from the look; the corner radius, the border width and the colors that follow the radius and the gap settings, the seam
 //! and the focus come from the caller, which reads those settings.
 
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
-    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Toggled, Window,
-    base::Button as ButtonBase, div, prelude::FluentBuilder, px,
+    AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId,
+    InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, RenderOnce, Rgba,
+    SharedString, StatefulInteractiveElement, Style, Styled, Toggled, Window,
+    base::Button as ButtonBase, div, prelude::FluentBuilder, px, relative,
 };
 use serde_json::{Map, Value, json};
 
@@ -21,6 +22,7 @@ use crate::{
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
+    surfaces::{Slot, SurfaceSlots},
 };
 
 /// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the
@@ -1228,6 +1230,79 @@ pub fn card_body(content: Option<AnyElement>) -> impl IntoElement {
         .flex_grow(1.)
         .min_h(px(0.))
         .children(content)
+}
+
+/// NativeView is the native view element of a surface: it fills the box that its parent gives it and records that box as the slot of
+/// the surface in the prepaint of each frame, so the root element places the surface host there in the frame that draws the card
+/// (K3 of [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)). It paints nothing: the window composition with the
+/// surface hosts lies above the GPUI view (K2).
+pub struct NativeView {
+    slots: Rc<SurfaceSlots>,
+    surface: SharedString,
+}
+
+impl NativeView {
+    /// new returns the native view element of the surface surface, whose slot records into slots.
+    pub fn new(slots: Rc<SurfaceSlots>, surface: impl Into<SharedString>) -> Self {
+        Self {
+            slots,
+            surface: surface.into(),
+        }
+    }
+}
+
+impl Element for NativeView {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let mut style = Style::default();
+        style.size.width = relative(1.).into();
+        style.size.height = relative(1.).into();
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        _: &mut App,
+    ) {
+        self.slots.record(Slot {
+            surface: self.surface.clone(),
+            bounds,
+            scale: window.scale_factor(),
+        });
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
 }
 
 /// card_tabs draws the row of the tabs of a card head, `card-tabs-gap` apart, which takes the room that the head leaves and clips the

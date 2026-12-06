@@ -54,6 +54,7 @@ pub mod settings_values;
 pub mod shell;
 pub mod shortcuts;
 pub mod surface_window;
+pub mod surfaces;
 pub mod tab_overlays;
 pub mod text_size;
 pub mod toasts;

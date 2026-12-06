@@ -1,5 +1,5 @@
 //! The elements of the binder ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)): the root element of a window, which
-//! starts the element tree of a frame and commits it, and the binder element, which records an element of a declared element name
+//! starts the element tree and the surface slots of a frame and commits them, and the binder element, which records an element of a declared element name
 //! in that tree. Each element of this file draws its children.
 
 use std::rc::Rc;
@@ -12,13 +12,16 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press, Value},
     declarations::declarations,
+    surfaces::SurfaceSlots,
 };
 
-/// Root is the root element of a window: it fills the window with its children, starts the element tree of the frame when its
-/// prepaint begins and commits that tree when its paint begins. GPUI prepaints the root, the deferred draws, the prompt and the
-/// tooltip before it paints the root (`Window::draw_roots`), so every element of the frame has recorded itself by then.
+/// Root is the root element of a window: it fills the window with its children, starts the element tree and the surface slots of
+/// the frame when its prepaint begins and commits them when its paint begins, where the frame decides its surface lines before GPUI
+/// presents it (K3). GPUI prepaints the root, the deferred draws, the prompt and the tooltip before it paints the root
+/// (`Window::draw_roots`), so every element of the frame has recorded itself by then.
 pub struct Root {
     binder: Rc<Binder>,
+    surfaces: Option<Rc<SurfaceSlots>>,
     children: Vec<AnyElement>,
 }
 
@@ -27,8 +30,16 @@ impl Root {
     pub fn new(binder: Rc<Binder>) -> Self {
         Self {
             binder,
+            surfaces: None,
             children: Vec::new(),
         }
+    }
+
+    /// surfaces makes surfaces the slots that the native view elements of the window record into, which the root begins and
+    /// commits with the element tree.
+    pub fn surfaces(mut self, surfaces: Rc<SurfaceSlots>) -> Self {
+        self.surfaces = Some(surfaces);
+        self
     }
 
     /// part adds part as the next child of the root: a page composes the root through it, because a page names no trait that adds
@@ -81,6 +92,9 @@ impl Element for Root {
         cx: &mut App,
     ) {
         self.binder.begin();
+        if let Some(surfaces) = &self.surfaces {
+            surfaces.begin();
+        }
         content.prepaint(window, cx);
     }
 
@@ -95,6 +109,9 @@ impl Element for Root {
         cx: &mut App,
     ) {
         self.binder.commit();
+        if let Some(surfaces) = &self.surfaces {
+            surfaces.commit();
+        }
         content.paint(window, cx);
     }
 }

@@ -1,0 +1,161 @@
+//! The surfaces of a window of the gpuikit workbench ([native views](../../../docs/spec/hosts.md#native-views), K3 of
+//! [gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)): the native view element of each surface records the slot of
+//! the surface in the prepaint of a frame, and the root element of the window decides at the start of its paint whether the frame
+//! draws other surface lines than the last placement. A frame that does opens the layout transaction of its window when none is open,
+//! sets the frames of the surface hosts that already exist in that transaction before GPUI presents the frame, and leaves its lines
+//! to the placement after the frame, which takes the transaction over.
+
+use std::{
+    cell::{Cell, RefCell},
+    mem,
+    rc::Rc,
+};
+
+use gpui_kit::{Bounds, Pixels, Point, SharedString, Size, px};
+
+/// Slot is the slot of a surface in a frame: the id of the surface, the bounds that GPUI gave its native view element in window
+/// points, which `core.surfaces` states as `declared`, and the scale of the window in that frame, whose device pixels the frame
+/// fits the surface host to.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Slot {
+    pub surface: SharedString,
+    pub bounds: Bounds<Pixels>,
+    pub scale: f32,
+}
+
+impl Slot {
+    /// applied returns the frame of the surface host in window points: each edge of the slot rounded to the nearest device pixel of
+    /// the scale, as GPUI rounds an edge that it paints, so the view and the lines beside it share their device pixels
+    /// ([native workbench](../../../docs/spec/hosts.md#native-workbench)).
+    pub fn applied(&self) -> Bounds<Pixels> {
+        let edge = |value: Pixels| px((f32::from(value) * self.scale).round() / self.scale);
+        let (left, top) = (edge(self.bounds.origin.x), edge(self.bounds.origin.y));
+        let (right, bottom) = (
+            edge(self.bounds.origin.x + self.bounds.size.width),
+            edge(self.bounds.origin.y + self.bounds.size.height),
+        );
+        Bounds {
+            origin: Point { x: left, y: top },
+            size: Size {
+                width: right - left,
+                height: bottom - top,
+            },
+        }
+    }
+
+    /// visible returns whether the slot has a presented area: a slot of zero width or zero height is placed as invisible
+    /// ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+    pub fn visible(&self) -> bool {
+        let applied = self.applied();
+        applied.size.width > px(0.) && applied.size.height > px(0.)
+    }
+}
+
+/// FrameLayout is the host side of the frame of a window: the layout transaction that a frame opens and the frames of the surface
+/// hosts that the frame sets in it. GPUI has no native view element, so the frame sets them, as the native view element of the mygo
+/// framework sets them in its frame (U2 of [native views](../../../docs/spec/hosts.md#native-views)).
+pub trait FrameLayout {
+    /// open opens the layout transaction of the window for the frame that draws, while none is open, and returns its ticket.
+    fn open(&self) -> Result<u64, String>;
+    /// place sets the frame of the surface host of slot to the applied frame of the slot in the open transaction, when the surface
+    /// has a host: a surface that the next placement creates has none yet, and that placement places it.
+    fn place(&self, slot: &Slot) -> Result<(), String>;
+}
+
+/// Placement is what a frame leaves to the placement after it: the slots of the frame in the order of their prepaints, and the
+/// ticket of the layout transaction that the frame opened for it, which the placement takes over, or None when a transaction was
+/// already open.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Placement {
+    pub slots: Vec<Slot>,
+    pub opened: Option<u64>,
+}
+
+/// SurfaceSlots holds the slots of the frame that its window prepaints and the slots of the last placement of the window. A window
+/// holds one, and every native view element of the window records into it on the main thread.
+#[derive(Default)]
+pub struct SurfaceSlots {
+    layout: RefCell<Option<Rc<dyn FrameLayout>>>,
+    frame: RefCell<Vec<Slot>>,
+    /// last holds the slots that the last frame that drew other lines left to its placement, the lines that a placement places.
+    last: RefCell<Vec<Slot>>,
+    /// pending is what the frames left to the placement that has not taken it yet.
+    pending: RefCell<Option<Placement>>,
+    /// preparing is whether a placement took the lines of a frame and has not ended, which keeps the transaction of the window open.
+    preparing: Cell<bool>,
+    failures: RefCell<Vec<String>>,
+}
+
+impl SurfaceSlots {
+    /// connect makes layout the host side of the frames of the window.
+    pub fn connect(&self, layout: Rc<dyn FrameLayout>) {
+        *self.layout.borrow_mut() = Some(layout);
+    }
+
+    /// begin starts the slots of a frame. The root element calls it when its prepaint begins.
+    pub fn begin(&self) {
+        self.frame.borrow_mut().clear();
+    }
+
+    /// record adds the slot of a native view element to the frame.
+    pub fn record(&self, slot: Slot) {
+        self.frame.borrow_mut().push(slot);
+    }
+
+    /// commit decides for the frame whose paint begins. A frame whose slots equal the lines of the last placement changes nothing. A
+    /// frame that draws other lines opens the layout transaction of its window when none is open, sets in it the frame of the
+    /// surface host of each visible slot, before GPUI presents the frame, and leaves its slots to the placement after it. A frame
+    /// whose transaction does not open sets no frame and keeps its lines for the placement; each failure is kept for the window to
+    /// show ([take_failures](Self::take_failures)). The root element calls it when its paint begins.
+    pub fn commit(&self) {
+        let slots = mem::take(&mut *self.frame.borrow_mut());
+        if *self.last.borrow() == slots {
+            return;
+        }
+        let layout = self.layout.borrow().clone();
+        let mut pending = self.pending.borrow_mut();
+        let open = self.preparing.get() || pending.as_ref().is_some_and(|p| p.opened.is_some());
+        let mut opened = pending.as_ref().and_then(|p| p.opened);
+        if let Some(layout) = layout {
+            let began = match open {
+                true => Ok(()),
+                false => layout.open().map(|ticket| opened = Some(ticket)),
+            };
+            match began {
+                Ok(()) => {
+                    for slot in slots.iter().filter(|slot| slot.visible()) {
+                        if let Err(error) = layout.place(slot) {
+                            self.failures
+                                .borrow_mut()
+                                .push(format!("surface {}: {error}", slot.surface));
+                        }
+                    }
+                }
+                Err(error) => self.failures.borrow_mut().push(error),
+            }
+        }
+        *self.last.borrow_mut() = slots.clone();
+        *pending = Some(Placement { slots, opened });
+    }
+
+    /// take_placement returns what the frames left to the placement after them, None when no frame drew other lines since the last
+    /// placement, and counts the placement as preparing until [placement_ended](Self::placement_ended), so the frames meanwhile
+    /// open no transaction.
+    pub fn take_placement(&self) -> Option<Placement> {
+        let placement = self.pending.borrow_mut().take();
+        if placement.is_some() {
+            self.preparing.set(true);
+        }
+        placement
+    }
+
+    /// placement_ended tells that the placement that took the lines ended, so the transaction of the window is closed.
+    pub fn placement_ended(&self) {
+        self.preparing.set(false);
+    }
+
+    /// take_failures returns the failures of the frames since the last call.
+    pub fn take_failures(&self) -> Vec<String> {
+        mem::take(&mut *self.failures.borrow_mut())
+    }
+}
