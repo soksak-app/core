@@ -459,3 +459,32 @@ fn a_space_close_answers_whether_the_space_closed_after_the_questions() {
     assert!(!question(&shell, cx).0);
     assert_eq!(spaces(&shell, cx, "p"), (vec!["s2".into()], "s2".into()));
 }
+
+/// An open in the opening mode `replace` asks about each modified tab of the shown project before the project leaves the window: a
+/// kept tab keeps the shown project and opens nothing, and after the questions the open releases the shown project
+/// ([settings](../../../docs/spec/projects.md#settings)).
+#[test]
+fn an_open_in_the_replace_mode_asks_the_modified_tabs_of_the_shown_project_first() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![
+        project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"]),
+        project("q", &["tab-cccccc"], &["tab-dddddd"]),
+    ];
+    let mut held = model(projects_held, &["tab-bbbbbb"]);
+    held.open = vec!["p".into()];
+    held.common
+        .insert("projectOpening".into(), json!("replace"));
+    let (shell, cx, record) = open(&mut app, held);
+    run(&shell, cx, "core.project.activate", json!({"id": "q"}));
+    assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
+    assert!(called(&record, "projectOpen").is_empty());
+    run(&shell, cx, "core.picker.pick", json!({"index": 1}));
+    assert!(!question(&shell, cx).0);
+    assert!(called(&record, "projectOpen").is_empty());
+    assert_eq!(shown(&shell, cx), ("p".into(), "s1".into()));
+    run(&shell, cx, "core.project.activate", json!({"id": "q"}));
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(called(&record, "projectOpen").len(), 1);
+    assert_eq!(called(&record, "projectRelease"), [json!("p")]);
+    assert_eq!(shown(&shell, cx), ("q".into(), "s1".into()));
+}

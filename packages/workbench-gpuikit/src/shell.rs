@@ -4757,14 +4757,22 @@ impl Shell {
             }
             ShellCommand::ProjectActivate | ShellCommand::HomeOpen => {
                 self.model.opening(params, command).map(|opening| {
-                    self.call_in_order(
-                        "projects",
-                        command,
-                        move |calls| {
-                            open_through(calls, &opening).map(|opened| (opening.id, opened))
-                        },
-                        |model, answer| {
-                            answer.and_then(|(id, opened)| model.take_opened(&id, opened))
+                    let command = command.to_string();
+                    let replaced = opening.before.replaced.clone();
+                    self.settle_replaced(
+                        replaced,
+                        move |shell, cx| {
+                            shell.call_in_order(
+                                "projects",
+                                &command,
+                                move |calls| {
+                                    open_through(calls, &opening).map(|opened| (opening.id, opened))
+                                },
+                                |model, answer| {
+                                    answer.and_then(|(id, opened)| model.take_opened(&id, opened))
+                                },
+                                cx,
+                            )
                         },
                         cx,
                     )
@@ -5888,18 +5896,51 @@ impl Shell {
         let new = self.model.new_project()?;
         let separate = self.model.separate();
         let before = self.model.before();
-        self.call_in_order(
-            "projects",
-            command,
-            move |calls| {
-                choose(calls)?
-                    .map(|folder| add_through(calls, &folder, &new, separate, &before))
-                    .transpose()
+        let command = command.to_string();
+        self.settle_replaced(
+            before.replaced.clone(),
+            move |shell, cx| {
+                shell.call_in_order(
+                    "projects",
+                    &command,
+                    move |calls| {
+                        choose(calls)?
+                            .map(|folder| add_through(calls, &folder, &new, separate, &before))
+                            .transpose()
+                    },
+                    answered,
+                    cx,
+                )
             },
-            answered,
             cx,
         );
         Ok(())
+    }
+
+    /// settle_replaced runs open at once, or, for an open in the opening mode `replace` that replaces the shown project replaced,
+    /// after the questions of the modified tabs of that project ([Shell::settle_modified]): a kept tab keeps the shown project and
+    /// runs nothing ([settings](../../../docs/spec/projects.md#settings)). A request answers after the open.
+    fn settle_replaced(
+        &mut self,
+        replaced: Option<String>,
+        open: impl FnOnce(&mut Shell, &mut Context<Shell>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(replaced) = replaced else {
+            open(self, cx);
+            return;
+        };
+        let end = self.hold(cx);
+        self.settle_modified(
+            Settle::Project(replaced),
+            move |shell, settled, cx| {
+                if settled {
+                    open(shell, cx);
+                }
+                shell.release_after("projects", end, cx);
+            },
+            cx,
+        );
     }
 
     /// check_folders asks the host through `projectFolder` for the folder of each check of round, the folder and the number of its
