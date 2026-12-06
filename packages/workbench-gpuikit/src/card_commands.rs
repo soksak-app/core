@@ -69,6 +69,17 @@ const ADD_ASK: &str = "새 탭에 무엇을 띄울까";
 /// The question of the split menus of a card, which ask the plugin of the tab of a new card.
 const PLACE_ASK: &str = "새 위치에 무엇을 띄울까";
 
+/// TAB is the element name of a tab of a card head, at which the question of a modified tab stands.
+const TAB: &str = "core.card.tab";
+
+/// The question of a close of a tab with changes that are not saved, after the name of the tab.
+const UNSAVED_ASK: &str = "탭에 저장하지 않은 변경이 있습니다";
+
+/// UNSAVED_ANSWERS are the keys and the names of the answers of the question of a modified tab: 저장하지 않고 닫기 closes the tab and
+/// discards its changes, and 닫지 않기 keeps it ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+const UNSAVED_ANSWERS: [(&str, &str); 2] =
+    [("discard", "저장하지 않고 닫기"), ("keep", "닫지 않기")];
+
 /// MENUS are the menus of `core.card.menu`: the menu, the key of its tool in the ⋯ menu, the element name of its tool and the side
 /// that a split of the menu takes. The tool of a group header is named as in [GROUP_MENUS].
 const MENUS: [(&str, &str, &str, Option<&str>); 5] = [
@@ -113,9 +124,11 @@ pub struct LayerGroup {
 /// Pick is what a pick of an item of the layer runs with its key: the plugin of a new tab for the tool of that key in the menu of a
 /// tool, a tool of the ⋯ menu or, for the key `overlay-<index>`, the folded overlay toggle of that index, whose `core.tab.overlay`
 /// params it holds, a tab of the tab list, a tab of the space apps, whose key is `<card>/<tab>`, or the close or the dissolve of the
-/// group card of the close menu of a group.
+/// group card of the close menu of a group, or the answer to the question of the modified tab tab, whose discard closes the card close
+/// when a close of that card asked it, and the tab otherwise.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pick {
+    Unsaved { tab: String, close: Option<String> },
     Plugin(&'static str),
     Tool(Vec<Value>),
     Tab,
@@ -190,7 +203,7 @@ impl Model {
             "core.group.leader" => return self.lead(&text("card")?, plane),
             "core.group.menu" => return self.group_menu(&text("group")?, binder, plane),
             "core.group.dissolve" => return self.dissolve_group(&text("group")?, plane),
-            "core.tab.close" => return self.close_tab(&text("tab")?, plane),
+            "core.tab.close" => return self.close_tab(&text("tab")?, binder, plane),
             "core.card.add-tab" => {
                 return self.add_tab(
                     &text("card")?,
@@ -223,7 +236,7 @@ impl Model {
             "core.card.tab-list" => self.tab_list(&tree, &card, binder),
             "core.space.apps" => self.space_apps(&tree, &card, binder),
             "core.card.fullscreen" => self.toggle_fullscreen(&tree, &card),
-            "core.card.close" => self.close_card(tree, &card),
+            "core.card.close" => self.close_card(tree, &card, binder),
             _ => Err(format!("{command} is no command of the card head")),
         }
     }
@@ -269,6 +282,32 @@ impl Model {
         name: &str,
         id: &str,
     ) -> Option<Bounds<Pixels>> {
+        self.anchor_at(binder, tree, (name, 0), id)
+    }
+
+    /// tab_anchor returns the bounds in the window of the tab tab that the head of the card id of tree drew in the last frame.
+    fn tab_anchor(
+        &self,
+        binder: &Binder,
+        tree: &GroupTree,
+        id: &str,
+        tab: &str,
+    ) -> Option<Bounds<Pixels>> {
+        let index = card_data::tabs_of(&card_data_of(tree, id))
+            .iter()
+            .position(|held| held["id"] == tab)?;
+        self.anchor_at(binder, tree, (TAB, index), id)
+    }
+
+    /// anchor_at returns the bounds of the element of anchor, the name and the index among the elements of that name, that the head
+    /// of the card id of tree drew in the last frame, as [Model::anchor] finds them.
+    fn anchor_at(
+        &self,
+        binder: &Binder,
+        tree: &GroupTree,
+        (name, index): (&str, usize),
+        id: &str,
+    ) -> Option<Bounds<Pixels>> {
         let plane = drawn_plane(binder)?;
         let fullscreen = self.shown_fullscreen(tree);
         let (_, mut rect) = shown_cards(tree, fullscreen.as_deref())
@@ -288,7 +327,8 @@ impl Model {
             .into_iter()
             .filter(|element| element.name == name)
             .filter_map(|element| element.bounds)
-            .find(inside)
+            .filter(inside)
+            .nth(index)
     }
 
     /// picker_anchor returns the bounds of the anchor of the open layer in the last frame, or None when the layer is closed or the
@@ -300,7 +340,10 @@ impl Model {
     ) -> Option<Bounds<Pixels>> {
         let picker = self.picker.as_ref()?;
         let tree = self.plane_tree(plane).ok()?;
-        self.anchor(binder, &tree, picker.anchor, &picker.card)
+        match &picker.pick {
+            Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
+            _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
+        }
     }
 
     /// toggled closes the open layer of the anchor name of the card id and returns whether it was open.
@@ -509,7 +552,13 @@ impl Model {
             .iter()
             .map(|tab| LayerItem {
                 key: tab["id"].as_str().unwrap_or_default().to_string(),
-                name: card_data::tab_name(tab, None, false),
+                name: card_data::tab_name(
+                    tab,
+                    None,
+                    tab["id"]
+                        .as_str()
+                        .is_some_and(|id| self.modified.contains(id)),
+                ),
                 icon: self.tab_icon(tab),
                 mark: String::new(),
                 active: active.as_ref() == Some(&tab["id"]),
@@ -638,14 +687,34 @@ impl Model {
 
     /// close_card runs `core.card.close {card}` on the plane of tree: it closes the card id with every card inside it, stores the
     /// layout, clears the focus that a closed card held, and answers `{closed: true}`. A card that the layout cannot close is refused
-    /// with `card <id> cannot close`.
-    fn close_card(&mut self, mut tree: GroupTree, id: &str) -> Result<Value, String> {
+    /// with `card <id> cannot close`. While a tab inside it is modified, the close asks the question of the first one at that tab
+    /// instead and answers `{closed: false}` ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    fn close_card(
+        &mut self,
+        mut tree: GroupTree,
+        id: &str,
+        binder: &Binder,
+    ) -> Result<Value, String> {
         self.changeable(&tree, id)?;
-        let tabs: Vec<String> = tree
+        let held: Vec<(String, Value)> = tree
             .content_inside(id)
             .iter()
-            .flat_map(|card| card_data::tabs_of(&card_data_of(&tree, card)))
-            .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+            .flat_map(|card| {
+                card_data::tabs_of(&card_data_of(&tree, card))
+                    .into_iter()
+                    .map(|tab| (card.clone(), tab))
+            })
+            .collect();
+        if let Some((card, tab)) = held.iter().find(|(_, tab)| {
+            tab["id"]
+                .as_str()
+                .is_some_and(|tab| self.modified.contains(tab))
+        }) {
+            return self.ask_unsaved(&tree, card, tab, Some(id.to_string()), binder);
+        }
+        let tabs: Vec<String> = held
+            .iter()
+            .filter_map(|(_, tab)| tab["id"].as_str().map(str::to_string))
             .collect();
         let closed = tree
             .close(id)
@@ -653,18 +722,70 @@ impl Model {
         self.store_layout(&tree, &closed)?;
         for tab in tabs {
             self.overlays_open.remove(&tab);
+            self.modified.remove(&tab);
             self.closed_tabs.insert(tab);
         }
         Ok(json!({"closed": true}))
     }
 
+    /// ask_unsaved opens at the tab tab of the card card of tree the question `<name> 탭에 저장하지 않은 변경이 있습니다` with the answers
+    /// 저장하지 않고 닫기 and 닫지 않기, whose discard closes the card close when it is Some and the tab otherwise, and answers
+    /// `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
+    /// frame did not draw is refused, since the question stands at the tab ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    fn ask_unsaved(
+        &mut self,
+        tree: &GroupTree,
+        card: &str,
+        tab: &Value,
+        close: Option<String>,
+        binder: &Binder,
+    ) -> Result<Value, String> {
+        let id = tab["id"].as_str().unwrap_or_default().to_string();
+        let at = self
+            .tab_anchor(binder, tree, card, &id)
+            .ok_or_else(|| format!("tab {id} is not drawn"))?;
+        self.picker = Some(Picker {
+            title: format!("{} {UNSAVED_ASK}", card_data::tab_name(tab, None, false)),
+            items: UNSAVED_ANSWERS
+                .iter()
+                .map(|(key, name)| LayerItem {
+                    key: key.to_string(),
+                    name: name.to_string(),
+                    icon: None,
+                    mark: String::new(),
+                    active: false,
+                    group: None,
+                })
+                .collect(),
+            groups: Vec::new(),
+            card: card.to_string(),
+            anchor: TAB,
+            start: true,
+            opened_at: at,
+            pick: Pick::Unsaved { tab: id, close },
+            focus: None,
+        });
+        Ok(json!({"closed": false}))
+    }
+
+    /// set_modified keeps whether the surface of the tab holds changes that are not saved, as its report `tab.modified` states
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub fn set_modified(&mut self, tab: &str, modified: bool) {
+        match modified {
+            true => self.modified.insert(tab.to_string()),
+            false => self.modified.remove(tab),
+        };
+    }
+
     /// close_tab runs `core.tab.close {tab}` on the shown space of the plane of the size plane: the tab leaves its card, the card
     /// shows its first tab when the tab was shown, and a card that loses its last tab closes when the layout can close it and no
     /// card is fullscreen, and stays as an empty card otherwise. It answers `{closed: true}`; a tab that the shown space does not
-    /// hold is refused.
+    /// hold is refused. A modified tab asks its question instead and answers `{closed: false}`
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) fn close_tab(
         &mut self,
         tab: &str,
+        binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
         let tree = self.plane_tree(plane)?;
@@ -677,6 +798,13 @@ impl Model {
                     .any(|held| held["id"] == tab)
             })
             .ok_or_else(|| format!("no tab {tab} in the shown space"))?;
+        if self.modified.contains(tab) {
+            let held = card_data::tabs_of(&card_data_of(&tree, &card))
+                .into_iter()
+                .find(|held| held["id"] == tab)
+                .ok_or_else(|| format!("no tab {tab} in card {card}"))?;
+            return self.ask_unsaved(&tree, &card, &held, None, binder);
+        }
         let layout = self.shown_layout_mut()?;
         let node = card_node_mut(&mut layout["state"]["root"], &card)
             .ok_or_else(|| format!("card {card} is not in the stored layout"))?;
@@ -684,6 +812,7 @@ impl Model {
         card_data::settle_active_tab(&mut node["data"]);
         let empty = card_data::tabs_of(&node["data"]).is_empty();
         self.overlays_open.remove(tab);
+        self.modified.remove(tab);
         self.closed_tabs.insert(tab.to_string());
         if empty && self.shown_fullscreen(&tree).is_none() {
             let mut tree = self.plane_tree(plane)?;
@@ -928,7 +1057,7 @@ impl Model {
                 }
                 "close" => {
                     let tree = self.plane_tree(plane)?;
-                    self.close_card(tree, card)
+                    self.close_card(tree, card, binder)
                 }
                 // The close item of the tool menu of a folded group header opens the close menu of the group under ⋯, which opened
                 // the tool menu.
@@ -956,10 +1085,23 @@ impl Model {
                 }
             },
             Pick::Tab => self.run("core.tab.select", &json!({"tab": key})),
+            Pick::Unsaved { tab, close } => match key {
+                "discard" => {
+                    self.modified.remove(&tab);
+                    match close {
+                        Some(closed) => {
+                            let tree = self.plane_tree(plane)?;
+                            self.close_card(tree, &closed, binder)
+                        }
+                        None => self.close_tab(&tab, binder, plane),
+                    }
+                }
+                _ => Ok(Value::Null),
+            },
             Pick::Group => match key {
                 "close" => {
                     let tree = self.plane_tree(plane)?;
-                    self.close_card(tree, card)
+                    self.close_card(tree, card, binder)
                 }
                 _ => self.dissolve_group(card, plane),
             },

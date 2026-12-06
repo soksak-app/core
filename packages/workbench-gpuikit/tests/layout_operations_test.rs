@@ -1335,3 +1335,98 @@ fn a_layout_balance_gives_every_card_an_equal_share() {
     );
     assert_eq!(layout(&shell, cx), before);
 }
+
+/// question is the open question of `core.picker`: its title and the keys and names of its items.
+fn question(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    let picker = status(shell, cx, "core.picker");
+    json!({
+        "open": picker["open"],
+        "title": picker["title"],
+        "items": picker["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|item| json!([item["key"], item["name"]]))
+            .collect::<Vec<Value>>(),
+    })
+}
+
+/// modified returns the `modified` that `core.grid` reports for the tab id of the card card.
+fn modified(shell: &Entity<Shell>, cx: &mut VisualTestContext, card: &str, id: &str) -> Value {
+    let grid = status(shell, cx, "core.grid");
+    let card = grid["cards"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|entry| entry["id"] == card)
+        .unwrap_or_else(|| panic!("core.grid reports no card {card}"))
+        .clone();
+    card["tabs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|tab| tab["tab"] == id)
+        .unwrap_or_else(|| panic!("core.grid reports no tab {id}"))["modified"]
+        .clone()
+}
+
+// contract: layout.close.unsaved-tab-answers-at-once
+#[test]
+fn a_layout_close_of_a_modified_tab_asks_and_answers_not_closed_at_once() {
+    let mut app = TestAppContext::single();
+    let mut model = model(layout_of(
+        card("main", &["tab-aaaaaa", "tab-bbbbbb"]),
+        "main",
+        Some("main"),
+    ));
+    model.set_modified("tab-bbbbbb", true);
+    let (shell, cx) = open(&mut app, model);
+    assert_eq!(modified(&shell, cx, "main", "tab-bbbbbb"), json!(true));
+    assert_eq!(modified(&shell, cx, "main", "tab-aaaaaa"), json!(false));
+    let asked = json!({
+        "open": true,
+        "title": "tab tab-bbbbbb 탭에 저장하지 않은 변경이 있습니다",
+        "items": [["discard", "저장하지 않고 닫기"], ["keep", "닫지 않기"]],
+    });
+    let close = json!({"tab": "tab-bbbbbb"});
+    assert_eq!(
+        answer(&shell, cx, "core.layout.close", close.clone()),
+        Ok(json!({"closed": false}))
+    );
+    assert_eq!(question(&shell, cx), asked);
+    assert_eq!(
+        tabs(&layout(&shell, cx), "main"),
+        ["tab-aaaaaa*", "tab-bbbbbb"]
+    );
+    // A second application while the question is open answers at once and shows the same one question.
+    assert_eq!(
+        answer(&shell, cx, "core.layout.close", close.clone()),
+        Ok(json!({"closed": false}))
+    );
+    assert_eq!(question(&shell, cx), asked);
+    // 닫지 않기 keeps the tab with its changes.
+    assert_eq!(
+        answer(&shell, cx, "core.picker.pick", json!({"index": 1})),
+        Ok(Value::Null)
+    );
+    assert_eq!(question(&shell, cx)["open"], false);
+    assert_eq!(
+        tabs(&layout(&shell, cx), "main"),
+        ["tab-aaaaaa*", "tab-bbbbbb"]
+    );
+    assert_eq!(modified(&shell, cx, "main", "tab-bbbbbb"), json!(true));
+    // 저장하지 않고 닫기 closes the tab and discards its changes.
+    assert_eq!(
+        answer(&shell, cx, "core.tab.close", close.clone()),
+        Ok(json!({"closed": false}))
+    );
+    assert_eq!(question(&shell, cx), asked);
+    answer(&shell, cx, "core.picker.pick", json!({"index": 0}))
+        .expect("the pick of 저장하지 않고 닫기");
+    assert_eq!(question(&shell, cx)["open"], false);
+    assert_eq!(tabs(&layout(&shell, cx), "main"), ["tab-aaaaaa*"]);
+    assert_eq!(
+        answer(&shell, cx, "core.layout.close", close),
+        Ok(json!({"closed": true}))
+    );
+}

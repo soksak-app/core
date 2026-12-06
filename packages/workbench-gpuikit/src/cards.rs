@@ -458,7 +458,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                 for (key, value) in [
                     ("label", Value::Null),
                     ("footer", Value::Null),
-                    ("modified", json!(false)),
+                    ("modified", json!(model.modified.contains(tab_id))),
                     ("error", Value::Null),
                     ("program", program),
                     ("overlays", Value::Array(overlays)),
@@ -949,7 +949,7 @@ fn card(
         CardTab::new(
             draw.binder,
             key.clone(),
-            card_data::tab_name(&tab, None, false),
+            card_data::tab_name(&tab, None, draw.model.modified.contains(&key)),
             draw.look,
         )
         .on(key == active_id)

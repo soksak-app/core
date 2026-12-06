@@ -10,6 +10,7 @@ use gpui_kit::{Pixels, Size};
 use serde_json::{Value, json};
 
 use crate::{
+    binder::Binder,
     card_commands::{card_data_of, card_node_mut, same_json},
     layout::{card_data, cuts::unknown_side, groups::GroupTree, tree::is_place},
     plugins::{choose_opener, open_path},
@@ -38,6 +39,7 @@ impl Model {
         &mut self,
         command: &str,
         params: &Value,
+        binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
         // The open names a card and the other operations a tab.
@@ -63,7 +65,7 @@ impl Model {
                     return Ok(json!({"closed": true}));
                 }
                 let (_, tab) = self.layout_tab(&tree, tab)?;
-                self.close_tab(&tab, plane)
+                self.close_tab(&tab, binder, plane)
             }
             // The balance keeps the arrangement and gives every child of every cut an equal share, the resize rule of the card
             // auto-arrange command ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).

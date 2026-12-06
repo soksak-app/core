@@ -335,6 +335,9 @@ pub struct Model {
     /// closed_tabs holds the ids of the tabs that the window closed while it is open, which no new tab takes
     /// ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)).
     pub(crate) closed_tabs: HashSet<String>,
+    /// modified holds the ids of the tabs whose surfaces reported changes that are not saved, which the layout does not store
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) modified: HashSet<String>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -463,6 +466,7 @@ impl Model {
             group_requests: Default::default(),
             dissolved: HashSet::new(),
             closed_tabs: HashSet::new(),
+            modified: HashSet::new(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -3808,7 +3812,8 @@ impl Shell {
             self.model
                 .card_command(command, params, &self.binder, self.plane)
         } else if layout_operations::LAYOUT_COMMANDS.contains(&command) {
-            self.model.layout_command(command, params, self.plane)
+            self.model
+                .layout_command(command, params, &self.binder, self.plane)
         } else if card_moves::MOVE_COMMANDS.contains(&command) {
             self.model.move_command(command, params, self.plane)
         } else if layout_plan::PLAN_COMMANDS.contains(&command) {
