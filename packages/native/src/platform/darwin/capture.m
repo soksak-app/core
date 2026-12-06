@@ -1354,10 +1354,11 @@ static void closeRequests(SPCaptureRecording *recording, NSString *failure) {
 }
 
 // The ends of the capture waits. The host ends the wait of a call by the token of that call (sp_capture_end_wait), from any
-// thread, because each call waits on the thread that made it. The reason of each ended token is kept until its call returns;
-// the host gives every call a new, larger token, so the return of a call forgets the ends of its token and of every earlier
-// token, and an end that comes after its call returned changes no later call. Calls of several tokens can wait at once, so
-// each token keeps the semaphore that its call awaits.
+// thread, because each call waits on the thread that made it. The reason of each ended token is kept until its call returns,
+// and only that call reads it: calls of several tokens can wait at once, so the return of a call forgets the end of its own token
+// and keeps the ends of the other tokens, also of earlier ones whose calls have not read them. The host gives every call a new
+// token, so an end that comes after its call returned stays unread and ends no later call. Each token keeps the semaphore that its
+// call awaits.
 static pthread_mutex_t captureEndLock = PTHREAD_MUTEX_INITIALIZER;
 static NSMutableDictionary<NSNumber *, NSString *> *captureEnds;
 static NSMutableDictionary<NSNumber *, NSValue *> *captureAwaited;
@@ -1387,12 +1388,10 @@ static NSString *awaitCaptureSignal(dispatch_semaphore_t signal, uint64_t token,
     return message;
 }
 
-// Forgets the ends of token and of every earlier token when the call of token returns.
+// Forgets the end of token when the call of token returns.
 static void forgetCaptureEnd(uint64_t token) {
     pthread_mutex_lock(&captureEndLock);
-    for (NSNumber *ended in captureEnds.allKeys) {
-        if (ended.unsignedLongLongValue <= token) [captureEnds removeObjectForKey:ended];
-    }
+    [captureEnds removeObjectForKey:@(token)];
     pthread_mutex_unlock(&captureEndLock);
 }
 

@@ -67,12 +67,13 @@ static bool windowShowsPattern(void *context) {
 
 // The capture calls wait for steps on the main thread, so each runs on a thread of its own while the main thread runs the default
 // main context.
-typedef enum { CALL_OPEN, CALL_START, CALL_STOP } callKind;
+typedef enum { CALL_OPEN, CALL_START, CALL_STOP, CALL_STILL } callKind;
 typedef struct {
     callKind kind;
     long number;
     bool display;
     const char *directory;
+    const char *path;
     double gap;
     double seconds;
     int frames;
@@ -88,6 +89,7 @@ static gpointer runCall(gpointer data) {
     if (call->kind == CALL_OPEN) call->ok = sp_capture_open(call->number, call->display, &call->error);
     if (call->kind == CALL_START)
         call->ok = sp_capture_start(call->directory, call->gap, call->seconds, call->frames, call->token, &call->error);
+    if (call->kind == CALL_STILL) call->ok = sp_capture_still(call->number, call->path, call->token, &call->error);
     if (call->kind == CALL_STOP) {
         call->count = sp_capture_stop(call->after, call->token);
         call->error = strdup(sp_capture_error());
@@ -116,6 +118,12 @@ static captureCall startRecording(const char *directory, double gap, double seco
 static captureCall stopRecording(double after, uint64_t token) {
     captureCall call = { .kind = CALL_STOP, .after = after, .token = token };
     callAndWait(&call, "the stop of a recording");
+    return call;
+}
+
+static captureCall takeStill(long number, const char *path, uint64_t token) {
+    captureCall call = { .kind = CALL_STILL, .number = number, .path = path, .token = token };
+    callAndWait(&call, "a still");
     return call;
 }
 
@@ -502,6 +510,29 @@ int main(int argc, char **argv) {
     free(afterEnded.error);
     gtk_widget_destroy(GTK_WIDGET(unpainted));
 
+    // The end of the token of a start that came before the start waited stays until the start reads it: a still of a larger token
+    // that returns in between keeps it, and the start fails with that end.
+    GtkWindow *later = drawnWindow(0, 300, 120, 90, G_CALLBACK(drawPatternArea));
+    eventWait("the window of the later still shows its drawing", windowShowsPattern, later);
+    GdkFrameClock *laterClock = gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(later)));
+    hidden = g_signal_connect(laterClock, "after-paint", G_CALLBACK(hidePaint), NULL);
+    char *laterFolder = newFolder(root, "later");
+    char *laterStill = g_build_filename(root, "later.png", NULL);
+    opened = openWindow(numberOf(later), false);
+    sp_capture_end_wait(18, "the end of the check");
+    captureCall stillOfLater = takeStill(1, laterStill, 19);
+    check(!stillOfLater.ok && stillOfLater.error != NULL && strcmp(stillOfLater.error, "window 1 is not on screen") == 0,
+        "a still of a larger token returns before the start", stillOfLater.error);
+    free(stillOfLater.error);
+    started = startRecording(laterFolder, 20, 0, 3, 18);
+    check(opened.ok && !started.ok && started.error != NULL
+            && strcmp(started.error, "the first still was not written before the end of the check") == 0,
+        "the end of the token of a start outlasts a still of a larger token that returned before the start", started.error);
+    free(started.error);
+    g_signal_handler_disconnect(laterClock, hidden);
+    gtk_widget_destroy(GTK_WIDGET(later));
+    g_free(laterStill);
+
     // The close of the recorded window ends the recording.
     char *closedFolder = newFolder(root, "closed");
     opened = openWindow(number, false);
@@ -552,6 +583,7 @@ int main(int argc, char **argv) {
     removeFolder(shortFolder);
     removeFolder(endedFolder);
     removeFolder(unpaintedFolder);
+    removeFolder(laterFolder);
     removeFolder(closedFolder);
     removeFolder(displayFolder);
     g_rmdir(root);
@@ -561,6 +593,7 @@ int main(int argc, char **argv) {
     g_free(shortFolder);
     g_free(endedFolder);
     g_free(unpaintedFolder);
+    g_free(laterFolder);
     g_free(closedFolder);
     g_free(displayFolder);
     g_free(root);

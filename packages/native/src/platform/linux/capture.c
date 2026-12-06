@@ -100,7 +100,7 @@ typedef struct {
 static GMutex recordingLock;
 static GCond recordingChanged;
 static const char *endOf(uint64_t token);
-static void forgetEnds(uint64_t token);
+static void forgetEnd(uint64_t token);
 static char *endedWait(const char *missing, const char *end);
 // The requests that wait for a step that the end of their token ends, which sp_capture_end_wait ends by their token. Guarded by
 // recordingLock.
@@ -670,10 +670,10 @@ static xcb_connection_t *prepareWindows(stillRequest *request, bool only, char *
     return connection;
 }
 
-// Forgets the ends of token when its still returns, and returns taken.
+// Forgets the end of token when its still returns, and returns taken.
 static bool stillReturned(uint64_t token, bool taken) {
     g_mutex_lock(&recordingLock);
-    forgetEnds(token);
+    forgetEnd(token);
     g_mutex_unlock(&recordingLock);
     return taken;
 }
@@ -878,16 +878,12 @@ static bool hasError(void) {
 // The end of the wait of token, or NULL. Call it with recordingLock held.
 static const char *endOf(uint64_t token) { return captureEnds != NULL ? g_hash_table_lookup(captureEnds, &token) : NULL; }
 
-// Forgets the ends of token and of every earlier token when the call of token returns: the host gives every call a new, larger
-// token, so an end that comes after its call returned changes no later call. Call it with recordingLock held.
-static void forgetEnds(uint64_t token) {
-    if (captureEnds == NULL) return;
-    GHashTableIter iterator;
-    gpointer key;
-    g_hash_table_iter_init(&iterator, captureEnds);
-    while (g_hash_table_iter_next(&iterator, &key, NULL)) {
-        if (*(uint64_t *)key <= token) g_hash_table_iter_remove(&iterator);
-    }
+// Forgets the end of token when the call of token returns. Only that call reads the end of its token, and calls of several tokens
+// wait at once, so the return of a call keeps the ends of the other tokens, also of earlier ones whose calls have not read them.
+// The host gives every call a new token, so an end that comes after its call returned stays unread and ends no later call. Call it
+// with recordingLock held.
+static void forgetEnd(uint64_t token) {
+    if (captureEnds != NULL) g_hash_table_remove(captureEnds, &token);
 }
 
 void sp_capture_end_wait(uint64_t token, const char *reason) {
@@ -1767,7 +1763,7 @@ long sp_capture_wait_new_window(uint64_t token) {
         else failure = g_strdup("no new window was shown before the hold ended");
     }
     bool held = holdSet;
-    forgetEnds(token);
+    forgetEnd(token);
     g_mutex_unlock(&recordingLock);
     if (failure == NULL) return number;
     setCaptureError(failure);
@@ -1899,7 +1895,7 @@ static char *startError(char *failure) {
 // Ends a start that failed before its recording began: its token is forgotten and its error, a text of GLib, returned.
 static bool refuseStart(uint64_t token, char **error, char *failure) {
     g_mutex_lock(&recordingLock);
-    forgetEnds(token);
+    forgetEnd(token);
     g_mutex_unlock(&recordingLock);
     *error = startError(failure);
     return false;
@@ -2031,7 +2027,7 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     const char *end = NULL;
     while (!r->firstSettled && (end = endOf(token)) == NULL) g_cond_wait(&recordingChanged, &recordingLock);
     char *ended = !r->firstSettled && end != NULL ? endedWait("the first still was not written", end) : NULL;
-    forgetEnds(token);
+    forgetEnd(token);
     char *firstError = ended == NULL && r->rows[0].outcome != STILL_WRITTEN ? g_strdup(r->rows[0].error) : NULL;
     g_mutex_unlock(&recordingLock);
     if (ended == NULL && firstError == NULL && timerFailure == NULL) return true;
@@ -2051,7 +2047,7 @@ int sp_capture_stop(double after, uint64_t token) {
     recording *r = current;
     if (r == NULL) {
         appendError("capture is not running");
-        forgetEnds(token);
+        forgetEnd(token);
         g_mutex_unlock(&recordingLock);
         sp_log_error("capture", "capture is not running");
         return 0;
@@ -2096,7 +2092,7 @@ int sp_capture_stop(double after, uint64_t token) {
         }
     }
     g_mutex_lock(&recordingLock);
-    forgetEnds(token);
+    forgetEnd(token);
     g_mutex_unlock(&recordingLock);
     return finishRecording(r);
 }
