@@ -4,6 +4,13 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-277: mygo module이 Linux native view와 occluded frame patch가 든 mygo fork release 35를 pin한다.
+- F1798-328-6: mygo host가 main-thread protocol로 Linux handler를 worker에서 실행하고, release가 Linux mygo 애플리케이션을 다시 게시한다.
+- F1798-420-2: macOS의 gpuikit host가 deep link와 창 event를 GPUI에서 얻고, GPUI가 계약을 채우지 못하는 menu, panel, 창 조작은 objc2에 남는다.
+- F1798-1-16: native library가 Linux에서 gpuikit menu bar를 만들고, gpuikit host는 더 이상 muda에 의존하지 않는다.
+- F1798-302-11: gpuikit shell이 다음에 그려진 frame 뒤에 command request에 답한다.
+- F1798-1-5: gpuikit workbench가 layout을 보고하고, 균형을 맞추고, plan하고, 적용한다.
+- F1798-1-3: main page 없는 창의 시작이 실패하면 Rust host가 page reload를 이름으로 부른다.
 - F1798-1-5: gpuikit workbench가 card를 옮기고 바꾸고 합치며, boundary를 옮기고 가운데로 둔다.
 - F1798-302-11: main page 없는 gpuikit 창이 GPUI로 frame을 세고, 다음에 표시된 frame 뒤에 input, presentation, drawn 대기에 답한다.
 - F1798-1-5: gpuikit workbench가 application update와 그 release page를 보고한다.
