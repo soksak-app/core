@@ -28,7 +28,7 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
     let (binder, _, cx) = draw(app, (0, 600.), move |binder, _| {
         let p = look.palette;
         vec![
-            StatusBar::new(binder, "core.chrome.bottom", (px(600.), height), p.bw, look)
+            StatusBar::new(binder, "core.statusbar", (px(600.), height), p.bw, look)
                 .child(StatusText::new("core", p.fg2, look).named(binder, "core.statusbar.project"))
                 .child(StatusText::new("·", p.muted, look))
                 .child(StatusSpacer)
@@ -39,7 +39,7 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
                 .into_any_element(),
         ]
     });
-    let bars = named(&binder, "core.chrome.bottom");
+    let bars = named(&binder, "core.statusbar");
     assert_eq!(bars[0].role, Some("group"));
     let bar = bars[0].bounds.unwrap();
     assert_eq!((bar.size.width, bar.size.height), (px(600.), height));
@@ -62,24 +62,4 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
     );
     press(cx, &notices[0]);
     assert_eq!(*seen.borrow(), 1);
-}
-
-#[gpui_kit::test]
-fn an_unnamed_status_bar_is_no_element_and_its_items_are(app: &mut TestAppContext) {
-    let look = frame_look(1.);
-    let height = declarations().length("statusbar-h");
-    let (binder, _, _) = draw(app, (0, 600.), move |binder, _| {
-        let p = look.palette;
-        vec![
-            StatusBar::unnamed((px(600.), height), p.bw, look)
-                .child(StatusText::new("core", p.fg2, look).named(binder, "core.statusbar.project"))
-                .into_any_element(),
-        ]
-    });
-    let names: Vec<_> = binder
-        .tree()
-        .into_iter()
-        .map(|element| element.name.to_string())
-        .collect();
-    assert_eq!(names, ["core.statusbar.project"]);
 }

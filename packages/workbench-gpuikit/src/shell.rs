@@ -1456,6 +1456,9 @@ pub struct Shell {
     /// rename_seeded is whether the rename field holds the name of the rename in progress, which it takes in the first frame of the
     /// rename.
     rename_seeded: bool,
+    /// search_focus is whether the search field of the project home takes the keyboard in the next frame, which
+    /// `core.home.search.focus` and `core.home.import` ask for.
+    search_focus: bool,
 }
 
 /// KeysBound marks an application whose keymap holds the key bindings of the workbench, which the first shell adds: a key binding
@@ -1495,6 +1498,7 @@ impl Shell {
             drawn: None,
             layer_held: None,
             rename_seeded: false,
+            search_focus: false,
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
@@ -1958,6 +1962,16 @@ impl Shell {
                     }
                     Ok(Value::Null)
                 }
+                // The search field of the project home takes the keyboard, where a query or the address of a Git repository is typed
+                // ([project home](../../../docs/spec/projects.md#project-home)).
+                "core.home.search.focus" | "core.home.import" => {
+                    if self.model.screen() != Screen::Home {
+                        return Err("the project home is not shown".to_string());
+                    }
+                    self.search_focus = true;
+                    cx.notify();
+                    Ok(Value::Null)
+                }
                 "core.project.rename" => {
                     let (id, title) = self.model.project_rename(params)?;
                     self.store_title(command, id, title, cx);
@@ -2220,7 +2234,8 @@ impl Render for Shell {
         };
         // The search field takes the focus when the home is shown, so the keys of the home run while it holds the keyboard
         // ([project home](../../../docs/spec/projects.md#project-home)).
-        if screen == Screen::Home && self.drawn != Some(Screen::Home) {
+        let asked = std::mem::take(&mut self.search_focus);
+        if screen == Screen::Home && (self.drawn != Some(Screen::Home) || asked) {
             self.fields.home_search.focus(window, cx);
         }
         self.drawn = Some(screen);

@@ -180,16 +180,21 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
     match model.opened().filter(|_| model.screen() != Screen::Home) {
         None => {
             let open = model.open.len();
-            let mut bar = StatusBar::unnamed((width, height), line, look)
-                .part(
-                    StatusText::new(format!("프로젝트 {}", model.projects.len()), p.muted, look)
+            let mut bar =
+                StatusBar::new(draw.binder, "core.home.status", (width, height), line, look)
+                    .part(
+                        StatusText::new(
+                            format!("프로젝트 {}", model.projects.len()),
+                            p.muted,
+                            look,
+                        )
                         .named(draw.binder, "core.home.status.projects"),
-                )
-                .part(StatusText::new("·", p.muted, look))
-                .part(
-                    StatusText::new(format!("열림 {open}"), p.muted, look)
-                        .named(draw.binder, "core.home.status.open"),
-                );
+                    )
+                    .part(StatusText::new("·", p.muted, look))
+                    .part(
+                        StatusText::new(format!("열림 {open}"), p.muted, look)
+                            .named(draw.binder, "core.home.status.open"),
+                    );
             if model.opened().is_some() {
                 bar = bar.part(
                     StatusButton::new(
@@ -209,7 +214,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
         }
         Some(project) => {
             let cards = crate::cards::card_count(project);
-            StatusBar::unnamed((width, height), line, look)
+            StatusBar::new(draw.binder, "core.statusbar", (width, height), line, look)
                 .part(
                     StatusButton::new(draw.binder, "core.statusbar.home", "홈", p.fg2, look)
                         .on_press(draw.press("core.home.show", json!({}))),

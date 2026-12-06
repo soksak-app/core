@@ -528,10 +528,10 @@ fn a_command_without_a_handler_shows_its_error_as_a_toast_that_closes() {
         0,
         "no toast without an error"
     );
-    press(&binder, cx, "core.home.import", 0);
+    press(&binder, cx, "core.home.status.new", 0);
     let failures = cx.update(|_, cx| shell.read(cx).model().failures.clone());
     assert_eq!(failures.len(), 1);
-    assert_eq!(failures[0].place, "core.home.import");
+    assert_eq!(failures[0].place, "core.window.new");
     assert_eq!(
         count(&binder, "core.notices.close"),
         1,
@@ -604,6 +604,60 @@ fn typing_in_the_home_search_filters_the_home_by_name_and_path() {
         "an empty query keeps every row"
     );
     assert_eq!(count(&binder, "core.home.no-results"), 0);
+}
+
+/// `core.home.search.focus` and `core.home.import` give the keyboard to the search field of the project home, where a query or the
+/// address of a Git repository is typed, and fail while the project home is not shown; the status line of the home is the element
+/// `core.home.status` and the status bar of the work screen the element `core.statusbar`
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn the_search_focus_and_the_import_give_the_keyboard_to_the_home_search() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, workspace());
+    assert_eq!(count(&binder, "core.home.status"), 1);
+    let query =
+        |cx: &mut VisualTestContext| cx.update(|_, cx| shell.read(cx).model().query.clone());
+    for (command, typed) in [
+        ("core.home.search.focus", "zeta"),
+        ("core.home.import", "git@host:repo.git"),
+    ] {
+        cx.update(|window, cx| window.blur(cx));
+        redraw(cx);
+        cx.simulate_input("x");
+        assert_eq!(query(cx), "", "{command}: no field holds the keyboard");
+        perform(&shell, cx, command, json!({}));
+        cx.simulate_input(typed);
+        redraw(cx);
+        assert_eq!(
+            query(cx),
+            typed,
+            "{command}: the search takes the typed text"
+        );
+        type_into(&binder, cx, "core.home.search", "");
+    }
+    assert_eq!(failures(&shell, cx), []);
+    press(&binder, cx, "core.home.open", 0);
+    assert_eq!(count(&binder, "core.home.status"), 0);
+    assert_eq!(
+        count(&binder, "core.statusbar"),
+        1,
+        "the status bar of the work screen"
+    );
+    perform(&shell, cx, "core.home.search.focus", json!({}));
+    perform(&shell, cx, "core.home.import", json!({}));
+    assert_eq!(
+        failures(&shell, cx),
+        [
+            (
+                "core.home.search.focus".to_string(),
+                "the project home is not shown".to_string()
+            ),
+            (
+                "core.home.import".to_string(),
+                "the project home is not shown".to_string()
+            ),
+        ]
+    );
 }
 
 /// switches returns the on state of each window sidebar switch of the last frame from the accessibility tree, in the order of the
