@@ -5,6 +5,7 @@
 
 ## 2026-12-06
 - F1798-1-5: gpuikit workbench가 card를 옮기고 바꾸고 합치며, boundary를 옮기고 가운데로 둔다.
+- F1798-302-11: main page 없는 gpuikit 창이 GPUI로 frame을 세고, 다음에 표시된 frame 뒤에 input, presentation, drawn 대기에 답한다.
 - F1798-1-5: gpuikit workbench가 application update와 그 release page를 보고한다.
 - F1798-1-5: gpuikit workbench가 command로 home search에 focus하고 project를 가져오며, home status bar를 status bar component로 그린다.
 - F1798-422: native binding 검사가 Rust binding crate를 그 package의 framework가 가져오는 operating system에서만 허용하고, Go host의 cgo를 거부한다.

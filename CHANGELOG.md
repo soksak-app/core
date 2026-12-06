@@ -5,6 +5,7 @@
 
 ## 2026-12-06
 - F1798-1-5: The gpuikit workbench moves, exchanges and joins cards and moves and centers the boundaries.
+- F1798-302-11: A gpuikit window without a main page counts its frames through GPUI and answers the input, presentation and drawn waits after the next presented frame.
 - F1798-1-5: The gpuikit workbench reports the application update and its release page.
 - F1798-1-5: The gpuikit workbench focuses the home search and imports a project by command, and draws the home status bar as the status bar component.
 - F1798-422: The native binding check allows a Rust binding crate only on the operating systems where the framework of its package brings it, and refuses cgo in Go hosts.
