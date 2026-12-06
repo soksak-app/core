@@ -14,8 +14,10 @@ import { STALL_AFTER, announceStall, pageProcesses, plannedLength, sampleStall, 
 import { untilEndpoint } from "./endpoint-wait.mjs";
 import { joinedFailure } from "./failure.mjs";
 import { endWatches } from "./folder-wait.mjs";
-import { readEventErrors, sessionEventBoot, sessionEventStart } from "./event-log.mjs";
+import { readEvents, sessionEventBoot, sessionEventStart } from "./event-log.mjs";
+import { judgeNotices, judgeRecords, keepCapture, noticeDeclarations, noticeLine, recordDeclarations } from "./run-gate.mjs";
 import { exitEvidence } from "./host-exit.mjs";
+import { eventLine as eventLineOf } from "./event-log.mjs";
 import { frames as listFrames } from "./frame.mjs";
 import { PROFILE_FILE, readStills, requireNoLostStills, stillCounts } from "./stills.mjs";
 import { policyFile, policyOfSetting, readPolicy, requireStored, untilPolicy } from "./log-policy.mjs";
@@ -276,8 +278,11 @@ function afterSession(t, finish, dispose) {
   finishes.push({ finish, dispose });
 }
 
-export async function open(t, app, { clipboard = false, inactive = false, pasteboard: pasteboardName = null } = {}) {
+export async function open(t, app, { clipboard = false, inactive = false, pasteboard: pasteboardName = null, gate = true } = {}) {
   if (typeof inactive !== "boolean") throw new TypeError("inactive must be a boolean");
+  // The end gate (run-gate.mjs) holds every window check. Only the tests of this harness, whose recorded endpoint cases have no
+  // window, open a session without it; `make check-app-tests` refuses a window check that passes `gate`.
+  if (typeof gate !== "boolean") throw new TypeError("gate must be a boolean");
   if (typeof clipboard !== "boolean") throw new TypeError("clipboard must be a boolean");
   if (pasteboardName !== null && typeof pasteboardName !== "string") throw new TypeError("pasteboard must be the name of a pasteboard or null");
   if (!requiredApps(process.env).includes(app.name)) return null;
@@ -363,6 +368,8 @@ export async function open(t, app, { clipboard = false, inactive = false, pasteb
       };
     }
     await session.markTest("start", t.name);
+    session.gate.enabled = gate;
+    if (gate) await session.gateStart();
     return session;
   } catch (error) {
     try { await finish(); } catch (cleanupError) {
@@ -439,6 +446,13 @@ async function finishSessionAudit(t, session, close, pendingDisposal) {
       failures.push(error);
       t.diagnostic(`cleanup failed: ${error.stack ?? error}`);
     }
+    // The screen and the notices that the body of the check left are read before its cleanups restore the window (run-gate.mjs).
+    try {
+      if (session.gate?.enabled) await session.gateBodyEnd(t);
+    } catch (error) {
+      failures.push(error);
+      t.diagnostic(`cleanup failed: ${error.stack ?? error}`);
+    }
     for (const clean of session.cleanups.reverse()) {
       try {
         await clean();
@@ -451,19 +465,20 @@ async function finishSessionAudit(t, session, close, pendingDisposal) {
     for (const note of session.recordingNotes) t.diagnostic(`recording: ${note}`);
     // The cleanups may start stall samples too, so the samples are awaited after them and before the error audit.
     await settleStallSamples(t, session);
-    // Every error line written to the application log during the check is kept as a diagnostic, and an error that the
-    // check did not declare fails the check. A reload clears the error display of a document, so the log decides. The
-    // log is read after the cleanups so that it includes the errors they cause.
+    // The notices of every window after the cleanups join those that the body left; a notice that the check did not declare
+    // fails it, and the center is cleared so the next check starts without notices (run-gate.mjs).
     try {
-      // The errors of the check are the errors between its start mark and its end mark. An error outside the marks of every
-      // check is not read here: the audit of the run reports it as a finding (docs/operations/examples.md#window-checks).
-      const { errors } = readEventErrors(session.app.configDir, session.eventStart, session.eventBoot);
-      for (const line of errors) t.diagnostic(`application error: ${line}`);
-      const undeclared = errors.filter((line) => !session.expectedErrors.some((pattern) => pattern.test(line)));
-      if (undeclared.length) {
-        throw new Error(`${session.app.name}: the application logged ${undeclared.length} error${undeclared.length === 1 ? "" : "s"} ` +
-          `that the check did not declare:\n${undeclared.join("\n")}`);
-      }
+      if (session.gate?.enabled) await session.gateNotices(t);
+    } catch (error) {
+      failures.push(error);
+      t.diagnostic(`cleanup failed: ${error.stack ?? error}`);
+    }
+    // Every record of level error or warn written to the logs of the application during the check (the host, the workbench, the
+    // native library, the plugins and every sidecar of its configuration folder) is kept as a diagnostic, and a record that the
+    // check did not declare fails the check, as does a declaration that no record matched. A reload clears the error display of a
+    // document, so the log decides. The log is read after the cleanups so that it includes the records they cause.
+    try {
+      await gateRecords(t, session);
     } catch (error) {
       failures.push(error);
       t.diagnostic(`cleanup failed: ${error.stack ?? error}`);
@@ -527,6 +542,42 @@ async function finishSessionAudit(t, session, close, pendingDisposal) {
 }
 
 /**
+ * Judges the records of level error and warn that every process of the configuration folder wrote during the check against
+ * its declarations (expectRecords, and the patterns of expectError for records of level error). A session that open() returned
+ * flushes the event log of the host first, because the writer stores records at its next batch.
+ */
+async function gateRecords(t, session) {
+  if (session.gate?.enabled) {
+    try {
+      await session.flushLog();
+    } catch (error) {
+      t.diagnostic(`${session.app.name}: the event log was not flushed before the record audit: ${error.message}`);
+    }
+  }
+  const { events } = readEvents(session.app.configDir, session.eventStart, session.eventBoot);
+  const { lines } = judgeRecords(events, []);
+  for (const line of lines) t.diagnostic(`application record: ${line}`);
+  // A pattern of expectError declares a record of level error of any event, as the audit of the run reads it; a pattern that no
+  // record of level error matched is missing, as a declaration of expectRecords is.
+  const held = new Set();
+  const legacy = events.filter((event) => {
+    if (event.level !== "error") return true;
+    const line = eventLineOf(event);
+    const patterns = session.expectedErrors.filter((pattern) => { pattern.lastIndex = 0; return pattern.test(line); });
+    for (const pattern of patterns) held.add(pattern);
+    return patterns.length === 0;
+  });
+  const judged = judgeRecords(legacy, session.gate?.records ?? []);
+  const undeclared = judged.undeclared;
+  const missing = [...session.expectedErrors.filter((pattern) => !held.has(pattern) && !session.errorsMayBeAbsent?.has(pattern))
+    .map((pattern) => `error ${pattern}${session.errorReasons?.has(pattern) ? ` (${session.errorReasons.get(pattern)})` : ""}`), ...judged.missing];
+  const failed = [];
+  if (undeclared.length) failed.push(`the application wrote ${undeclared.length} record${undeclared.length === 1 ? "" : "s"} of level error or warn that the check did not declare:`, ...undeclared);
+  if (missing.length) failed.push(`${missing.length} declared record${missing.length === 1 ? "" : "s"} that the application did not write:`, ...missing);
+  if (failed.length) throw new Error(`${session.app.name}: ${failed.join("\n")}`);
+}
+
+/**
  * Waits for every stall sample that the session holds, including a sample that starts while it waits, and reports each as a
  * diagnostic: the line of the recorded threads, or the reason why the host was not sampled. A sample is a record of the
  * check, as a recording is, so a sample that the machine or the sample tool does not finish leaves the result of the check
@@ -559,6 +610,12 @@ export class Session {
     // The location of the application log that the check starts reading and the format of the errors that the check
     // declares it causes. finishSession uses them.
     this.expectedErrors = [];
+    this.errorReasons = new Map();
+    this.errorsMayBeAbsent = new Set();
+    // The declarations of the end gate of the check (run-gate.mjs): the records and the notices that the check causes on purpose,
+    // the text of what the capture at its end must show, the notices that its body left, and whether the gate takes a still itself.
+    // `enabled` is set by open() once the session is prepared, so every check that opens a session passes the gate.
+    this.gate = { enabled: false, records: [], notices: [], shows: null, bodyNotices: [], before: new Map(), capturing: false };
     // The recording folders that existed when the session opened. finishSession judges a folder not in this set as a
     // recording that the check left.
     this.recordingsBefore = [];
@@ -682,12 +739,139 @@ export class Session {
   }
 
   /**
-   * The format of the error lines that this check causes on purpose and that are written to the application log. Those
-   * errors are not a failure of the check.
+   * The format of the error lines that this check causes on purpose and that are written to the application log, with the reason
+   * why the check causes them. Those errors are not a failure of the check; a pattern that no error line of the check matched is,
+   * unless `absent` says why the line may not be written (a race that the check cannot hold, such as a kill that meets no write).
    */
-  expectError(pattern) {
+  expectError(pattern, reason, { absent } = {}) {
+    if (!(pattern instanceof RegExp)) throw new Error("expectError needs a RegExp");
+    if (absent !== undefined && (typeof absent !== "string" || absent.trim().length < 8)) {
+      throw new Error(`expectError ${pattern}: absent must say in at least 8 characters why the line may not be written`);
+    }
+    if (typeof reason !== "string" || reason.trim().length < 8) {
+      throw new Error(`expectError ${pattern} needs a reason of at least 8 characters that says why the check causes it, found ${JSON.stringify(reason)}`);
+    }
     this.expectedErrors.push(pattern);
-    this.appendMark({ kind: "expect_error", pattern: pattern.source, flags: pattern.flags });
+    this.errorReasons.set(pattern, reason);
+    if (absent !== undefined) this.errorsMayBeAbsent.add(pattern);
+    this.appendMark({ kind: "expect_error", pattern: pattern.source, flags: pattern.flags, reason });
+  }
+
+  /**
+   * Declares the records of level error or warn that the check causes on purpose: each `{event, match, reason}` names the event of
+   * the catalog, a RegExp that its line holds and why the check causes it. A record of these levels that no declaration holds fails
+   * the check, and so does a declaration that no record of the check matched (run-gate.mjs).
+   */
+  expectRecords(list) {
+    const declared = recordDeclarations(list);
+    this.gate.records.push(...declared);
+    for (const item of declared) for (const event of item.events) {
+      this.appendMark({ kind: "expect_record", event, pattern: item.match?.source ?? "(?:)", flags: item.match?.flags ?? "", reason: item.reason });
+    }
+  }
+
+  /**
+   * Declares the notices that the check leaves on purpose in `core.notices` of a window: each `{kind, match, reason}`. A notice that
+   * no declaration holds fails the check, and so does a declaration that no notice matched (run-gate.mjs).
+   */
+  expectNotices(list) {
+    this.gate.notices.push(...noticeDeclarations(list));
+  }
+
+  /** States what the capture of each window at the end of the check must show, for the index of the captures of the run. */
+  showsAtEnd(text) {
+    if (typeof text !== "string" || text.trim() === "") throw new Error("showsAtEnd needs the text of what the screen must show");
+    this.gate.shows = text;
+  }
+
+  /** The windows that the application lists now (`windows.list`), whose page is ready. */
+  async gateWindows() {
+    const list = await this.client.request("windows.list");
+    return list.filter((item) => item.ready).map((item) => item.window);
+  }
+
+  /** The evidence folder of the run: SOKSAK_RUN_FOLDER, or the folder `evidence` of the configuration folder outside a run. */
+  evidenceFolder() {
+    return process.env.SOKSAK_RUN_FOLDER || join(this.app.configDir, "evidence");
+  }
+
+  /**
+   * The notices that each window holds when the check starts. They belong to no check: the gate clears the center at the end of each
+   * check, so only the start of the application or the time between two checks leaves one. An entry that the check does not change
+   * is told as a diagnostic at its end and not judged; an entry that it adds or merges into is judged (gateNotices).
+   */
+  async gateStart() {
+    for (const window of await this.gateWindows()) {
+      const { entries } = await this.request("status.get", { window, name: "core.notices" });
+      for (const entry of entries) this.gate.before.set(`${window}\0${entry.id}`, { ...entry, window });
+    }
+  }
+
+  /**
+   * The end of the body of the check: a still of each window kept in the evidence of the run with what it must show, and the
+   * notices of each window, which gateNotices judges with those left after the cleanups.
+   */
+  async gateBodyEnd(t) {
+    const failures = [];
+    const test = this.check ?? t.name;
+    const shows = this.gate.shows ?? `the screen that the check "${test}" leaves: no toast and no notice that it did not declare`;
+    // A window that closed after the list holds no screen and no notice: its read fails only while the application still lists it.
+    const failed = async (window, message, error) => {
+      if (!(await this.gateWindows()).includes(window)) {
+        t.diagnostic(`${this.app.name}: window ${window} closed before the end gate read it: ${error.message}`);
+        return;
+      }
+      failures.push(new Error(`${this.app.name}: ${message}: ${error.message}`, { cause: error }));
+    };
+    for (const window of await this.gateWindows()) {
+      try {
+        this.gate.capturing = true;
+        const { path } = await this.request("diagnostics.capture.still", { window });
+        const kept = keepCapture(this.evidenceFolder(), { source: path, test, app: this.app.name, window, shows, when: "end", own: true });
+        t.diagnostic(`capture ${this.app.name} ${window}: ${kept}`);
+      } catch (error) {
+        await failed(window, `the capture of window ${window} at the end of the check failed`, error);
+      } finally {
+        this.gate.capturing = false;
+      }
+      try {
+        const { entries } = await this.request("status.get", { window, name: "core.notices" });
+        this.gate.bodyNotices.push(...entries.map((entry) => ({ ...entry, window })));
+      } catch (error) {
+        await failed(window, `core.notices of window ${window} could not be read at the end of the check`, error);
+      }
+    }
+    if (failures.length === 1) throw failures[0];
+    if (failures.length) throw joinedFailure(`${failures.length} end-of-check reads failed`, failures);
+  }
+
+  /**
+   * Judges the notices of the check: those that the body left and those that every window holds after the cleanups, each once by
+   * window and id. A notice that the check did not declare and a declaration that no notice matched fail the check. The center of
+   * each window is then cleared, so the next check starts without notices.
+   */
+  async gateNotices(t) {
+    const seen = new Map(this.gate.bodyNotices.map((entry) => [`${entry.window}\0${entry.id}`, entry]));
+    const windows = await this.gateWindows();
+    for (const window of windows) {
+      const { entries } = await this.request("status.get", { window, name: "core.notices" });
+      for (const entry of entries) seen.set(`${window}\0${entry.id}`, { ...entry, window });
+    }
+    const unchanged = (key, entry) => {
+      const before = this.gate.before.get(key);
+      return before !== undefined && before.count === entry.count && before.at === entry.at && before.text === entry.text;
+    };
+    for (const [key, entry] of seen) {
+      if (unchanged(key, entry)) t.diagnostic(`notice ${this.app.name} ${entry.window} from before the check: ${noticeLine(entry)}`);
+    }
+    const entries = [...seen].filter(([key, entry]) => !unchanged(key, entry)).map(([, entry]) => entry);
+    for (const entry of entries) t.diagnostic(`notice ${this.app.name} ${entry.window}: ${noticeLine(entry)}`);
+    for (const window of windows) await this.request("command.run", { window, name: "core.notices.clear-all", params: {} });
+    const { undeclared, missing } = judgeNotices(entries, this.gate.notices);
+    const lines = [];
+    if (undeclared.length) lines.push(`${undeclared.length} notice${undeclared.length === 1 ? "" : "s"} that the check did not declare:`, ...undeclared);
+    if (missing.length) lines.push(`${missing.length} declared notice${missing.length === 1 ? "" : "s"} that no window showed:`, ...missing);
+    if (lines.length) throw new Error(`${this.app.name}: ${lines.join("\n")}`);
   }
 
   /**
@@ -716,6 +900,9 @@ export class Session {
     other.recordings = this.recordings;
     other.recordingNotes = this.recordingNotes;
     other.expectedErrors = this.expectedErrors;
+    other.errorReasons = this.errorReasons;
+    other.errorsMayBeAbsent = this.errorsMayBeAbsent;
+    other.gate = this.gate;
     other.testName = this.testName;
     other.presses = this.presses;
     other.stallSamples = this.stallSamples;
@@ -756,12 +943,22 @@ export class Session {
       if (error instanceof EndpointError) error.message = `${what}: ${error.message}`;
       throw error;
     }).finally(() => this.unanswered.delete(key));
-    return whilePending(answer, what, sample, (text) => this.step(text),
+    const pending = whilePending(answer, what, sample, (text) => this.step(text),
       (started) => {
         this.stallSamples.add(started.then((line) => ({ line }), (error) => ({ error })));
         this.stalls.emit("started", what);
       },
       plannedLength(method, params, this.displayed), this.stallAfter);
+    // A still that the check takes to judge the screen is kept in the evidence of the run with the index of the captures, so a
+    // person reviews what the check judged (run-gate.mjs). The check keeps its own still folder.
+    if (method !== "diagnostics.capture.still" || !this.gate.enabled || this.gate.capturing) return pending;
+    const window = params.window ?? this.window;
+    return pending.then((reply) => {
+      const test = this.check ?? this.testName ?? "check";
+      keepCapture(this.evidenceFolder(), { source: reply.path, test, app: this.app.name, window,
+        shows: `a still that the check "${test}" judges`, when: "judged", own: false });
+      return reply;
+    });
   }
 
   get(name, surface) {

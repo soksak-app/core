@@ -13,8 +13,11 @@ import { fresh, reading } from "./fixture.mjs";
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a layout draw that throws leaves the main page answering`, { timeout: 60000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /surface presentation failed: diagnostic layout fault/, reason: "the check makes the layout draw throw" }]);
     await fresh(s);
-    s.expectError(/surface presentation failed: diagnostic layout fault/);
+    s.expectError(/surface presentation failed: diagnostic layout fault/, "the check makes the layout draw throw");
+    // The web workbenches also write the thrown error of the console of the page.
+    if (app.name !== "mygo") s.expectRecords([{ event: "workbench.console.error", match: /surface presentation failed: diagnostic layout fault/, reason: "the check makes the layout draw throw" }]);
     const offsets = currentEventOffsets(app.configDir);
     assert.equal(await s.request("diagnostics.layout.fail"), null);
     // A resize lays the plane out again, and that draw throws.

@@ -27,7 +27,7 @@ test("a frontmost change to another application during a check does not reject t
   const path = process.env.PATH;
   process.env.PATH = "";
   try {
-    await open(check, { name: "wailsv3", binary: process.execPath, configDir: player.configDir });
+    await open(check, { name: "wailsv3", binary: process.execPath, configDir: player.configDir }, { gate: false });
     assert.equal(afters.length, 1);
     await afters[0]();
   } finally {

@@ -37,6 +37,7 @@ async function closeNotice(s, id) {
 for (const app of Object.values(APPS)) {
   test(`${app.name}: the bell, the three toast forms and both notice center forms show their notices`, { timeout: 300000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "warning", match: /^warning (toast form (deck|line|card)|center form (drawer|popover)) check$/, reason: "the check adds one warning for each toast form and each notice center form" }]);
     await fresh(s);
     s.cleanup(() => s.run("core.settings.set", { patch: { toastStyle: "card", noticeCenterStyle: "popover" }, scope: "common" }));
 

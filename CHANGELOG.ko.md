@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1910: 모든 창 검사는 끝 관문을 지난다. 검사가 `expectRecords`나 `expectError(pattern, reason)`로 선언하지 않은 수준 `error`나 `warn`의 기록, `expectNotices`로 선언하지 않은 창의 알림, 아무것과도 맞지 않은 선언은 검사를 실패시키고, 끝에 각 창의 capture가 색인 `captures.jsonl`과 함께 실행 폴더의 `captures/`에 남는다.
+- F1911: Go host와 Rust host는 실패 없는 view 종료(surface나 창의 닫힘, 다시 불러오기, commit된 document)에서 `host.view.killed`를 `info`로 쓰고, view process나 queue의 종료에서만 `warn`으로 쓴다.
+- F1912: mygo workbench의 알림은 나타나거나 합쳐질 때 로그 한 줄을 쓴다. 오류는 `error`, 다른 종류는 `info`다.
 - F1892: view surface, 곧 탭의 본문이나 sidebar의 section에 대한 press가 workbench 위의 바깥 press처럼 `core.picker.close`로 mygo workbench의 열린 picker를 닫는다. view는 여전히 그 press를 받는다.
 - F1895: 세션 재시작 hook은 tab을 가진 애플리케이션의 `sok`을 실행한다. 명령은 `[ -n "$SOKSAK_CONFIG_DIR" ] || exit 0; [ -x "$SOKSAK_CONFIG_DIR/sok" ] || exec sok role identity --soksak-hook; exec "$SOKSAK_CONFIG_DIR/sok" role identity --soksak-hook`이고 경로를 담지 않으며, Go host와 Rust host는 시작할 때마다 설정 폴더의 `sok`을 자기 번들의 `sok`으로 링크한다. 이전 `sok setup install hook`이 쓴, `sok`의 경로를 가리키는 hook 항목은 `differs`로 보고되고 다음 설치가 바꾸므로, 옮겨지거나 지워진 번들 때문에 모든 session이 `SessionStart:startup hook failed`로 실패하지 않는다. MCP 등록은 등록한 `sok`의 경로를 유지한다.
 - F1871-6: view 가 `runtime.files.watch(paths, listener, {recursive})` 로 file 을 감시한다. Go host 와 Rust host 가 system 이 모든 경로를 잡은 뒤 `{watch}` 를 답하고, 경로 없는 `files.changed {watch}` 를 보내며, view 문서의 끝, surface 의 닫힘, 창의 끝에서 그 문서의 감시를 끝낸다. macOS 에서만 돌렸다.

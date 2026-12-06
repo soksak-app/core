@@ -14,6 +14,7 @@ import { RASTER } from "./raster-probe.mjs";
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a rejected installed plugin manifest is shown and logged and the page starts without that plugin`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /plugin\.json: unknown field sidecars/, reason: "the check starts the application with a plugin manifest that it broke" }]);
     await fresh(s);
     // Changes the manifest of the installed raster probe, the fixture plugin that depends on a sidecar, to the earlier form that
     // lists the sidecar in sidecars instead of dependencies.
@@ -35,7 +36,7 @@ for (const app of Object.values(APPS)) {
     const quoted = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     const pattern = new RegExp(`^error workbench workbench: installed plugin ${RASTER} ${quoted(record.version)} ` +
       `\\(${quoted(packageName)}\\): plugin\\.json: unknown field sidecars`);
-    s.expectError(pattern);
+    s.expectError(pattern, "the check starts the application with a stored file that it broke");
     // The page starts without the refused plugin, so the reload reports ready, and the error display wrote the refusal to the log.
     await s.run("host.window.reload");
     await s.flushLog();
@@ -48,6 +49,7 @@ for (const app of Object.values(APPS)) {
 
   test(`${app.name}: a refused projects.json is shown and logged and the page starts without it`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /projects: format must be \d+, found null/, reason: "the check starts the application with a projects.json that it broke" }]);
     await fresh(s);
     // projects.json of another form is left out of the workspace snapshot of the start document with its error.
     const file = join(s.app.configDir, "projects.json");
@@ -61,7 +63,7 @@ for (const app of Object.values(APPS)) {
     writeFileSync(file, "[]");
 
     const pattern = /^error workbench workbench: .*projects\.json: projects: format must be \d+, found null$/;
-    s.expectError(pattern);
+    s.expectError(pattern, "the check starts the application with a stored file that it broke");
     // The reload resolves when the reloaded page reports ready.
     await s.run("host.window.reload");
     assert.equal(readFileSync(file, "utf8"), "[]", "the start changed the refused projects.json");

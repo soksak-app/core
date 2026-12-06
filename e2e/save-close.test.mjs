@@ -11,6 +11,7 @@ const tabOf = (grid, id) => grid.cards.flatMap((card) => card.tabs ?? []).find((
 for (const app of Object.values(APPS)) {
   test(`${app.name}: save replies that retain modified state keep the native tab open`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /probeclose\.save left the tab modified$/, reason: "the save of the probe leaves the tab modified" }]);
     await fresh(s);
     const card = (await s.get("core.grid")).cards.find((entry) => entry.pane !== null);
     const { tab } = await s.run("core.card.add-tab", { card: card.id, plugin: "probeclose" });
@@ -32,7 +33,7 @@ for (const app of Object.values(APPS)) {
     await s.run("probeclose.prepare", { keepModified: true }, tab);
     await s.until("core.grid", (grid) => tabOf(grid, tab)?.modified === true, "the fixture's modified report did not reach core");
     const refusal = "저장하지 못했습니다 · probeclose.save left the tab modified";
-    s.expectError(/tab error .*: 저장하지 못했습니다 · probeclose\.save left the tab modified$/);
+    s.expectError(/tab error .*: 저장하지 못했습니다 · probeclose\.save left the tab modified$/, "the save of the probe leaves the tab modified");
     await saveAndClose();
     // The picker closes before its asynchronous action. This error is emitted only after core consumes the save reply.
     const refused = await s.until("core.grid", (grid) => tabOf(grid, tab)?.error === refusal,

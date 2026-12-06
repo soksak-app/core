@@ -49,7 +49,7 @@ function context() {
 test("ordinary sessions do not require activation observation", { timeout: 10000 }, async (t) => {
   const { app } = await idle(t, "mygo");
   const check = context();
-  try { await open(check, app); } finally { await check.finish(); }
+  try { await open(check, app, { gate: false, gate: false }); } finally { await check.finish(); }
 });
 
 test("a failing session audit closes every session of the same check and reports every failure", { timeout: 10000 }, async (t) => {
@@ -59,7 +59,7 @@ test("a failing session audit closes every session of the same check and reports
   for (const [index, name] of ["wailsv3", "tauriv2", "mygo"].entries()) {
     const { app, player } = await idle(t, name);
     players.push(player);
-    const session = await open(probe, app);
+    const session = await open(probe, app, { gate: false, gate: false });
     session.cleanup(() => {
       order.push(name);
       if (index < 2) throw new Error(`${name}: owned cleanup failed`);
@@ -83,7 +83,7 @@ test("inactive session snapshots before body and verifies after own cleanup", { 
   const check = context();
   const order = [];
   try {
-    const session = await open(check, app, { inactive: true });
+    const session = await open(check, app, { gate: false, inactive: true });
     session.cleanup(() => { order.push("own cleanup"); });
   } finally { await check.finish(); }
   await closed(player);
@@ -108,7 +108,7 @@ for (const [label, alter] of [
     const { app, player } = await setup(t, "window-check-inactive-preparation", "mygo", { state });
     const check = context();
     try {
-      await assert.rejects(open(check, app, { inactive: true }), /activation|inactive|active|registered|count/i);
+      await assert.rejects(open(check, app, { gate: false, inactive: true }), /activation|inactive|active|registered|count/i);
       await closed(player);
     } finally { await check.finish(); }
   });
@@ -129,7 +129,7 @@ for (const [label, alter, change] of [
     const check = context();
     let finishing = false;
     try {
-      const session = await open(check, app, { inactive: true });
+      const session = await open(check, app, { gate: false, inactive: true });
       if (change) session.cleanup(() => rewriteEndpoint(app.configDir, change()));
       finishing = true;
       await assert.rejects(check.finish(), /activation|inactive|active|registered|endpoint|boot/i);
@@ -143,7 +143,7 @@ test("failed inactive cleanup preserves owned recording evidence", { timeout: 10
   after.activationObservation.count = "1";
   const { app, player } = await observing(t, { before: observed(), after });
   const check = context();
-  const session = await open(check, app, { inactive: true });
+  const session = await open(check, app, { gate: false, inactive: true });
   const recording = join(app.configDir, "logs", "captures", "inactive-failed-recording");
   mkdirSync(recording, { recursive: true });
   writeFileSync(join(recording, "original-frame.bgra"), "original capture bytes");
@@ -162,7 +162,7 @@ for (const failedIndex of [0, 2]) {
     for (const [index, name] of ["wailsv3", "tauriv2", "mygo"].entries()) {
       const { app, player } = await idle(t, name);
       players.push(player);
-      const session = await open(probe, app);
+      const session = await open(probe, app, { gate: false, gate: false });
       const recording = join(app.configDir, "logs", "captures", "owned-recording");
       mkdirSync(recording, { recursive: true });
       writeFileSync(join(recording, "original-frame.bgra"), `${name}: original capture bytes`);
@@ -190,7 +190,7 @@ test("all successful session audits precede disposal and remove only that parent
     const prior = join(app.configDir, "logs", "captures", "prior-recording");
     mkdirSync(prior, { recursive: true });
     writeFileSync(join(prior, "existing.txt"), "prior evidence");
-    const session = await open(probe, app);
+    const session = await open(probe, app, { gate: false, gate: false });
     const recording = join(app.configDir, "logs", "captures", "owned-recording");
     mkdirSync(recording, { recursive: true });
     writeFileSync(join(recording, "original-frame.bgra"), `${name}: original capture bytes`);

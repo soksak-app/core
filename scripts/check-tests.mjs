@@ -169,7 +169,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/chrome_bar_gap_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/chrome_bar_gap_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go"]),
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
   // The start probe that @soksak/window-check ships for the checks of plugin repositories.
@@ -18096,7 +18096,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F292-39",
-    implementation: [{ file: "packages/window-check/app.mjs", symbol: "export async function open(t, app, { clipboard = false, inactive = false, pasteboard: pasteboardName = null } = {})" }],
+    implementation: [{ file: "packages/window-check/app.mjs", symbol: "export async function open(t, app, { clipboard = false, inactive = false, pasteboard: pasteboardName = null, gate = true } = {})" }],
     tests: [
       { file: "packages/window-check/test/session-frontmost.test.mjs", id: "a frontmost change to another application during a check does not reject the check result" },
     ],
@@ -21372,6 +21372,46 @@ const FEATURE_LINKS = [
     ],
     expected: "A push to main runs the checks of ci.yml and releases nothing; a release starts only when a person dispatches release.yml, whose checks, gate, builds and publication are unchanged.",
     levels: ["unit"],
+  },
+  {
+    id: "F1911",
+    implementation: [
+      { file: "packages/host/go/src/view_lifecycle.go", symbol: "func viewEndLevel(caller string) Level {" },
+      { file: "packages/host/rust/src/view_lifecycle.rs", symbol: "pub fn view_end_level(caller: &str) -> Level {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_lifecycle_test.go", id: "TestAViewEndIsStoredAtWarnOnlyForAFailureOfTheView" },
+      { file: "packages/host/rust/src/view_lifecycle_test.rs", id: "a_view_end_is_stored_at_warn_only_for_a_failure_of_the_view" },
+    ],
+    expected: "host.view.killed is stored at warn for the end of the view process or of its queue and at info for an end without a failure, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1912",
+    implementation: [{ file: "packages/workbench-mygo/src/notice_store.go", symbol: "func (e *ShownErrors) logNotice(" }],
+    tests: [{ file: "packages/workbench-mygo/src/notice_log_test.go", id: "TestANoticeWritesOneLogLineWhenItAppearsOrMerges" }],
+    expected: "A notice of the mygo workbench writes one log line when it appears or merges: an error at the level error and another kind at info.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1910",
+    implementation: [
+      { file: "packages/window-check/run-gate.mjs", symbol: "export function judgeRecords" },
+      { file: "packages/window-check/run-gate.mjs", symbol: "export function judgeNotices" },
+      { file: "packages/window-check/run-gate.mjs", symbol: "export function keepCapture" },
+      { file: "packages/window-check/app.mjs", symbol: "  expectRecords(list)" },
+      { file: "scripts/audit-run.mjs", symbol: "export function auditRun" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a record of level error or warn that the check did not declare fails it, and info records are not judged" },
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a declared record passes, and a declaration that no record matched is missing" },
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a notice that the check did not declare fails it, and a declared notice that no window showed is missing" },
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a capture is kept in the evidence folder with its row in the index, and the private still folder is removed" },
+      { file: "scripts/test/audit-run.test.mjs", id: "an error that a test declares with expectRecords by its event and pattern is declared, and another event name is not" },
+      { file: "e2e/run-gate.test.mjs", id: "the end gate holds a check to the records and the notices that it declares" },
+    ],
+    expected: "Every window check fails on a record of level error or warn and on a notice of any window that it did not declare with its reason, and on a declaration that nothing matched, and leaves a capture of each window in the indexed evidence of its run.",
+    levels: ["unit", "application"],
   },
   {
     id: "F1885",

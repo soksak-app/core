@@ -13,7 +13,7 @@ for (const app of MAIN_PAGE_APPS) {
     await fresh(s);
     const first = `/missing-${process.pid}-first.js`;
     const second = `/missing-${process.pid}-second.js`;
-    s.expectError(new RegExp(`^error host page asset: /missing-${process.pid}-(first|second)\\.js: not found$`));
+    s.expectError(new RegExp(`^error host page asset: /missing-${process.pid}-(first|second)\\.js: not found$`), "the check asks for two assets that the page does not ship");
     const before = currentEventOffsets(app.configDir);
     // The page requests each file twice; the host reports a path once.
     for (const path of [first, second, first]) {

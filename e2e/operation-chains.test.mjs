@@ -32,6 +32,12 @@ const NEWER = "99.0.0";
 for (const app of Object.values(APPS)) {
   test(`${app.name}: each operation of the page leaves its complete chain in the log`, { timeout: 240000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /application update 99\.0\.0/, reason: "the chain updates to a release whose download fails" }]);
+    s.expectRecords([
+      { event: "host.binding.call", match: /"error":"-32603: application update 99\.0\.0: .*"name":"app_update_stage"/, reason: "the chain updates to a release whose download fails" },
+      { event: "workbench.call", match: /"error":"-32603: application update 99\.0\.0: .*"name":"appUpdateStage"/, reason: "the chain updates to a release whose download fails" },
+      { event: "workbench.command", match: /"error":"-32000: application update 99\.0\.0: .*"name":"core\.app\.update"/, reason: "the chain updates to a release whose download fails" },
+    ]);
     const chains = declaredChains();
     // The events of the chains are below `error`, which the default policy does not store.
     await fresh(s, { log: EVERY_LEVEL, reads: [...new Set(PERFORMED.flatMap((name) => chains[name]))] });
@@ -136,7 +142,7 @@ for (const app of Object.values(APPS)) {
     await s.run("core.plugins.show-updates");
     await s.until("core.settings-tab", (tab) => tab?.page === "installed", "the settings tab did not show 설치됨");
     since = await tailOf(s);
-    s.expectError(/application update 99\.0\.0: /);
+    s.expectError(/application update 99\.0\.0: /, "the chain updates to a release whose download fails");
     await s.act("core.settings-tab.plugins.app-update", "click");
     await s.until("core.app", (value) => value.operation?.state === "failed", "the update operation did not report its failure");
     await chainOf(s, chains, "update", since, { action: "update", version: NEWER });

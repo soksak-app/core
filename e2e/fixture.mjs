@@ -120,11 +120,26 @@ export const cardSidebar = (s, { plugin = START_PLUGIN, set, sections = probeLis
 export const recordCatalog = (app) => catalogOfConfiguration(app.configDir);
 
 /**
+ * Makes the common sidebar settings of the run those of startSidebars when a common set names a section of a plugin that is not
+ * loaded. The sidebars of environment.json name the plugins of the starter pack, which a check run does not install, and the
+ * restoration of the common settings at the end of each check (keepCommonSettings) would bring them back, so every later check would
+ * show the warning of a missing plugin (docs/spec/plugins.md#missing-plugins). The change is made before the check records the
+ * common values that it restores, so it holds for the run.
+ */
+async function runSidebars(s) {
+  const loaded = new Set((await s.get("core.plugins")).plugins.filter((plugin) => plugin.state === "loaded").map((plugin) => plugin.id));
+  const { common } = await s.get("core.settings");
+  const missing = (common.sets ?? []).some((set) => set.sections.some((section) => !loaded.has(section.split(".")[0])));
+  if (missing) await s.run("core.settings.set", { patch: startSidebars(), scope: "common" });
+}
+
+/**
  * Puts the window in the start state of a check with a START_PLUGIN start tab (start.mjs fresh) and the sidebar settings of
  * startSidebars, which `options.settings` may replace, and returns `{surface, plugin}`. A start state whose sidebar sets name a section
  * of a plugin that is not loaded, which shows the warning of a missing plugin, fails with those sections.
  */
 export async function fresh(s, options = {}) {
+  await runSidebars(s);
   const tab = await start.fresh(s, { ...options, settings: { ...startSidebars(), ...options.settings }, startPlugin: START_PLUGIN,
     startEntries: START_ENTRIES });
   const loaded = new Set((await s.get("core.plugins")).plugins.filter((plugin) => plugin.state === "loaded").map((plugin) => plugin.id));

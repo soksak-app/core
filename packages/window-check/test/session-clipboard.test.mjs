@@ -52,7 +52,7 @@ test("an unrelated session never reads or writes the clipboard", { timeout: 2000
   calls.length = 0;
   const check = context("unrelated");
   const { app } = await setup(t, "wailsv3");
-  try { await open(check, app); } finally { await check.finish(); }
+  try { await open(check, app, { gate: false, gate: false }); } finally { await check.finish(); }
   assert.deepEqual(calls, []);
 });
 
@@ -61,7 +61,7 @@ test("clipboard preparation failure immediately closes connection and releases s
   const { app, player } = await setup(t, "mygo");
   injected = { operation: "read", error: new Error("snapshot preparation failed") };
   try {
-    await assert.rejects(open(check, app, { clipboard: true, pasteboard: board }), /snapshot preparation failed/);
+    await assert.rejects(open(check, app, { gate: false, clipboard: true, pasteboard: board }), /snapshot preparation failed/);
     await closed(player);
     const release = await acquireWindowCheckSlot("mygo");
     release();
@@ -72,7 +72,7 @@ test("clipboard preparation failure immediately closes connection and releases s
 test("endpoint preparation failure immediately releases resources without clipboard ownership", { timeout: 20000 }, async (t) => {
   const check = context("wrong endpoint");
   const { app, player } = await setup(t, "wailsv3", "other");
-  await assert.rejects(open(check, app), /belongs to other/);
+  await assert.rejects(open(check, app, { gate: false, gate: false }), /belongs to other/);
   await closed(player);
   const release = await acquireWindowCheckSlot("wailsv3");
   release();

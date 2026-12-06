@@ -42,15 +42,15 @@ for (const app of Object.values(APPS)) {
     assert.ok(Number.isInteger(killed.pid) && killed.pid > 0, "the service endpoint has no pid");
     // The host logs the lost connection once when it restarts the service, with how the connection ended and the number of
     // requests that waited for it (docs/spec/diagnostics.md).
-    session.expectError(/^error host sidecar @sok-check\/sidecar-rasterprobe: connection lost; restarted \(end: .+, waiting: \d+\)$/);
+    session.expectError(/^error host sidecar @sok-check\/sidecar-rasterprobe: connection lost; restarted \(end: .+, waiting: \d+\)$/, "the check kills the persistent service");
     // A frame that the service sent before it died names an IOSurface that ended with the service, so its presentation fails
     // with notFound in the host, the native region, the view and the status of the surface; a line that the host writes to
     // the closed connection fails with a broken pipe. Both happen only when the kill meets a frame or a write in flight.
-    session.expectError(new RegExp(`^error host image present: surface=${surface} name=raster .* reason=notFound`));
-    session.expectError(/^error native image region: notFound /);
-    session.expectError(new RegExp(`^error workbench surface ${surface} rasterprobe: image raster: .*notFound`));
-    session.expectError(new RegExp(`^error workbench surface status rasterprobe ${surface}: .*native image: notFound$`));
-    session.expectError(/^error host sidecar @sok-check\/sidecar-rasterprobe: write: Broken pipe \(os error 32\)$/);
+    session.expectError(new RegExp(`^error host image present: surface=${surface} name=raster .* reason=notFound`), "the kill of the service meets a frame or a write in flight", { absent: "the kill meets no frame or write in flight" });
+    session.expectError(/^error native image region: notFound /, "the kill of the service meets a frame or a write in flight", { absent: "the kill meets no frame or write in flight" });
+    session.expectError(new RegExp(`^error workbench surface ${surface} rasterprobe: image raster: .*notFound`), "the kill of the service meets a frame or a write in flight", { absent: "the kill meets no frame or write in flight" });
+    session.expectError(new RegExp(`^error workbench surface status rasterprobe ${surface}: .*native image: notFound$`), "the kill of the service meets a frame or a write in flight", { absent: "the kill meets no frame or write in flight" });
+    session.expectError(/^error host sidecar @sok-check\/sidecar-rasterprobe: write: Broken pipe \(os error 32\)$/, "the kill of the service meets a frame or a write in flight", { absent: "the kill meets no frame or write in flight" });
     assert.equal(before.service?.pid, killed.pid, "the session before the kill is not held by the service that the check kills");
     process.kill(killed.pid, "SIGKILL");
 

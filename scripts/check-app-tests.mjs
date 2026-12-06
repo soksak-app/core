@@ -51,6 +51,10 @@ const RULES = [
   // window the virtual key window, not the key window of an application that the system holds as active.
   { what: "the real input of the window server; use input.pointer, input.key and input.text", pattern: /\bCGEventPost\b|\bhid\.mjs\b/, realState: true },
   { what: "the real pointer of the window server", pattern: /\bkeepPointerOutside\s*\(/, realState: true },
+  // Every window check passes the end gate of its session (packages/window-check/run-gate.mjs): its records of level error and
+  // warn, its notices and the captures of its windows. Only the tests of the harness, whose recorded cases have no window, open a
+  // session without it.
+  { what: "a session without the end gate; declare its records and notices with expectRecords and expectNotices", pattern: /\bgate\s*:\s*false\b/, sessionCleanup: true },
   { what: "a wait for the real activation; wait for virtualKey of host.window", pattern: /\.active(\s*===\s*true)?\s*&&\s*\w+\.key\b/, realState: true },
 ];
 

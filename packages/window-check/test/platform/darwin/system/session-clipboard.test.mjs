@@ -67,7 +67,7 @@ test("an explicitly owning session restores clipboard after test cleanup", { tim
   calls.length = 0;
   const check = context("owner");
   const { app } = await setup(t, "tauriv2");
-  const s = await open(check, app, { clipboard: true, pasteboard: board });
+  const s = await open(check, app, { gate: false, clipboard: true, pasteboard: board });
   s.cleanup(() => { unobserved(() => writePasteboard([{ "public.png": Buffer.from("changed").toString("base64") }], board)); });
   check.passed = false; // Restoration is required even when the test body failed.
   await check.finish();
@@ -84,7 +84,7 @@ for (const failRestore of [false, true]) {
     const { app, player } = await setup(t, "tauriv2", "other");
     injected = failRestore ? { operation: "write", error: new Error("clipboard restore failed") } : null;
     try {
-      await assert.rejects(open(check, app, { clipboard: true, pasteboard: board }), (error) => {
+      await assert.rejects(open(check, app, { gate: false, clipboard: true, pasteboard: board }), (error) => {
         if (failRestore) {
           assert.ok(error instanceof AggregateError);
           assert.match(error.errors[0].message, /belongs to other/);

@@ -448,7 +448,13 @@ Terminal view benchmark는 process 및 one-shot layout 증거에 전체 performa
 
 합성 포인터 측정은 활성화하지 않는 네이티브 입력을 쓴다. 맨 앞 애플리케이션은 검사 결과의 기준이 아니므로 검사는 이를 캡처하거나 복원하거나 판정하지 않는다. 명세된 애플리케이션 동작은 자기 창을 활성화할 수 있다. 사람이 앞으로 가져온 다른 애플리케이션은 검사가 일으킨 것이 아니며, 이전 애플리케이션을 활성화하면 사람의 활성화를 빼앗게 된다. 활성화 상태가 필요한 검사는 시험하는 동작의 선언된 status로 이를 확인한다.
 
-창 검사는 실행 중 기록된 모든 애플리케이션 오류로 실패한다. 단, 검사가 그 오류를 일부러 일으키고 `expectError`로 선언한 경우는 예외다. 검사를 통과시키려고 오류를 선언하지 않는다. 검사는 준비가 정한 상태에서 시작하며, 다른 검사를 바꾸는 상태를 남기지 않는다. 남은 상태 때문에 생기는 검사나 host 사이의 차이는 그 상태를 남긴 검사의 결함이다.
+<a id="end-gate"></a>모든 창 검사는 session의 끝 관문(`packages/window-check/run-gate.mjs`)을 통과한다. `open`이 session마다 관문을 켜고, 검사는 이를 뺄 수 없다(`make check-app-tests`는 하네스 자체 시험 밖의 `gate: false`를 거부한다). 검사는 로그가 정상 동작을 보이고 화면이 선언한 것을 담을 때만 통과한다.
+
+- **기록.** 검사의 정리와 host event log flush가 끝난 뒤, 관문은 검사 동안 설정 폴더의 process가 쓴 모든 기록을 읽는다. host, native library, workbench, page와 plugin, `sok`, 모든 sidecar의 기록이다. 수준이 `error`나 `warn`인 기록은 그 줄과 함께 검사를 실패시킨다. 단, 검사가 `expectRecords([{event, match, reason}])`로 선언하면 예외다. 선언은 catalog의 전체 event 이름, 기록의 줄이 담는 RegExp, 검사가 그 기록을 일으키는 이유다. 검사의 어떤 기록과도 맞지 않는 선언도 검사를 실패시킨다. 수준이 `error`인 기록은 `expectError(pattern, reason)`로도 선언할 수 있다. 어떤 event 이름이든 그 줄이 담는 RegExp다. 어떤 error 줄과도 맞지 않은 pattern은 검사를 실패시킨다. 단, 검사가 막을 수 없는 경합처럼 그 줄이 쓰이지 않을 수 있는 이유를 `{absent}`가 밝히면 예외다.
+- **알림.** 관문은 검사 본문이 끝날 때와 정리가 끝난 뒤 모든 창의 `core.notices`를 읽는다. 항목은 검사가 `expectNotices([{kind, match, reason}])`로 선언하지 않으면 검사를 실패시키고, 어떤 항목과도 맞지 않는 선언도 검사를 실패시킨다. 그 뒤 관문은 각 창의 알림 센터를 비워 다음 검사가 알림 없이 시작하게 한다.
+- **캡처.** 본문이 끝날 때 관문은 모든 창의 still을 찍어 run 폴더의 `captures/`에 두고, 사람이 검토하는 색인인 run 폴더의 `captures.jsonl`에 `{test, app, window, path, shows, when}`을 덧붙인다. `shows`는 화면이 보여야 하는 것으로, 검사가 `showsAtEnd(text)`로 준 글이거나, 선언하지 않은 toast와 알림이 없다는 글이다. 검사가 화면을 판정하려고 `diagnostics.capture.still`로 찍은 still도 같은 방식으로 두고 색인하며, `when`은 `judged`다.
+
+관문의 캡처나 읽기가 실패하면 검사가 실패한다. 관문의 어떤 부분도 건너뛰지 않는다. 검사를 통과시키려고 기록이나 알림을 선언하지 않는다. 선언은 검사가 그것을 일으키는 이유를 밝히며, 정상 동작에서 수준 `error`나 `warn`으로 쓰인 기록은 애플리케이션의 결함이다. 검사는 준비가 정한 상태에서 시작하며, 다른 검사를 바꾸는 상태를 남기지 않는다. 남은 상태 때문에 생기는 검사나 host 사이의 차이는 그 상태를 남긴 검사의 결함이다.
 
 시각 관측이 진단이나 검토에 도움이 되면 `diagnostics.capture.still`로 비활성 캡처를, `diagnostics.capture.start/stop`으로 녹화를 한다. 캡처 때문에 창에 포커스하거나 활성화하지 않는다. 캡처와 녹화는 시각 관측일 뿐이며 이미지나 녹화만으로 pass/fail을 판정하지 않는다. 캡처는 원본 해상도(`view_image`의 `detail: "original"`)로 확인한다. 합성 실패를 진단하기 전에 원본 이미지와 측정 픽셀을 비교한다.
 

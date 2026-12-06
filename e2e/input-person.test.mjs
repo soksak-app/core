@@ -19,7 +19,7 @@ for (const app of Object.values(APPS)) {
     // The start state puts the page of the start tab under the centre of the window, whatever an earlier check left there.
     await fresh(s);
     // Each drag after an action of a person is refused on purpose, and a refused input is an error record of the native library.
-    s.expectError(/^error native input inject: \{"kind":"pointer","pointer":"main",.*"phase":2,.*"result":"interrupted"/);
+    s.expectError(/^error native input inject: \{"kind":"pointer","pointer":"main",.*"phase":2,.*"result":"interrupted"/, "the drag after an action of a person is refused");
     // A press of a person reaches only the key window of the application without an activation, so the check makes the window
     // the virtual key window first (docs/spec/exposure.md#virtual-key-window).
     const content = (await s.get("host.window")).content;

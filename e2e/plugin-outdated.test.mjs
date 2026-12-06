@@ -59,6 +59,8 @@ const change = (s, action, plugin = OTHER) =>
 for (const app of Object.values(APPS)) {
   test(`${app.name}: the plugin page shows an outdated persistent service and replaces it`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "warning", match: /이 실행 중이고 설치된 버전은 /, reason: "the check installs a newer service while the older one runs" }]);
+    s.expectRecords([{ event: "host.sidecar.outdated", match: /"name":"@sok-check\/sidecar-rasterprobe"/, reason: "the check installs a newer service while the older one runs" }]);
     // The replacement of the service is a record of the host at the level info.
     await fresh(s, { log: { lifecycle: "info" }, reads: ["host.record.info"] });
     await keepCommonSettings(s);

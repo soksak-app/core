@@ -436,7 +436,7 @@ test("a capture is preserved when the final application error audit fails", asyn
     `${JSON.stringify({ ts_us: 1791000000000001, seq: 2, level: "error", layer: "host", event: "host.test.failed", fields: {} })}\n`);
   await assert.rejects(
     finishSession({ name: "audit failure", passed: true, diagnostic() {} }, s, () => {}),
-    /application logged 1 error/,
+    /application wrote 1 record of level error or warn/,
   );
   assert.equal(existsSync(recording.frames), true, "the recording was removed before the final error audit");
 });
