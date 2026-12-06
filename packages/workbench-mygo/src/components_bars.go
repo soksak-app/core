@@ -4,12 +4,12 @@ package workbench
 
 import "github.com/egoist/mygo/ui"
 
-// statusBar draws the status bar of a window with the label label: a row of width and height whose top line has the width topLine,
-// and children draw its items.
-func (s *Shell) statusBar(c *ui.Context, label string, width, height, topLine float32, children func()) {
+// statusBar draws the status bar of a window as the declared element name, which is also its label: a row of width and height whose
+// top line has the width topLine, and children draw its items.
+func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
 	m := s.metrics
-	ui.Row(c).Size(width, height).Padding(0, m.statusbarPad, 0, m.statusbarPad).AlignItems(ui.Center).Gap(m.statusbarGap).
-		Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(label).Children(children)
+	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Padding(0, m.statusbarPad, 0, m.statusbarPad).AlignItems(ui.Center).Gap(m.statusbarGap).
+		Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
 }
 
 // statusLine is the line of a status bar text: the line box of statusbar-text at the line height line-height, as the page lays out the
