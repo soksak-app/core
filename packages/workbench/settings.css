@@ -1174,7 +1174,8 @@
   white-space: nowrap;
 }
 
-/* Badge tones (docs/spec/settings.md#controls): ok uses ok, acc uses rail, warn uses focus, err uses no, neutral uses muted. */
+/* Badge tones (docs/spec/settings.md#controls), the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc uses rail,
+   warn uses warn, err uses no, neutral uses fg2. */
 .set-badge[data-tone="ok"] {
   --tone: var(--ok);
 }
@@ -1184,7 +1185,7 @@
 }
 
 .set-badge[data-tone="warn"] {
-  --tone: var(--focus);
+  --tone: var(--warn);
 }
 
 .set-badge[data-tone="err"] {
