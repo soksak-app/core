@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- gpuikit workbench: 창은 준비를 보고하고 수정된 tab을 묻는 단계로 닫히며, 제거는 수정된 tab을 묻고, tab view와 overlay는 tab state store에 상태를 보관하며, 바뀐 project folder는 거부되고, group header는 group을 drag하며, diagnostic setting은 host에 전달되고, 거부되거나 제공되지 않는 plugin은 창에서 빠지며, bar, card head, title bar는 element의 text를 명시한다(F1798-1-5, F1798-1-6, F1798-303, F1798-369, F1798-399).
+- 명세: X11 display 절은 framework 버전을 적지 않고, look page의 preview group은 제목이 없으며, release check는 Linux에서 이유와 함께 실패한다(F1798-382, F1798-394, F1798-362).
 - Project home: folder나 저장된 layout을 읽을 수 없는 row는 page, mygo, gpuikit에서 표시되고 오류를 한 번 보인다(F1798-426).
 - Linux capture: still은 요청의 token을 가지고, after-paint wait는 token으로 끝난다(F1798-438, F1798-266). native window test의 X client는 close-on-exec로 시작하므로 WebKit process가 그 pipe를 가지지 않는다(F1798-20-4).
 - gpuikit workbench: window snapshot은 그린 item을 fact와 함께 답하고, 로드된 plugin마다 service를 배치하며, tab overlay는 tab 자리에 보이고, file panel은 main thread 밖에서 기다리며, status `core.rail`을 보고하고, 새 project는 layout field를 저장한다(F1798-1-6, F1798-274, F1798-408, F1798-303).

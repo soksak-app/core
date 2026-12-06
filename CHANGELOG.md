@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- gpuikit workbench: the window reports ready and closes in steps that ask about modified tabs, a removal asks about modified tabs, a tab view and an overlay keep their state in the tab state store, a changed project folder is refused, a group header drags its group, the window sends the diagnostic settings to the host, refused and unserved plugins stay out of the window, and the bars, card heads and title bar state the text of their elements (F1798-1-5, F1798-1-6, F1798-303, F1798-369, F1798-399).
+- Specification: the X11 display section names no framework version, the preview group of the look page has no title, and the release check fails on Linux with its reason (F1798-382, F1798-394, F1798-362).
 - Project home: a row whose folder or stored layout cannot be read is marked and shows its error once in the page, mygo and gpuikit (F1798-426).
 - Linux capture: a still carries the token of its request, and its wait for the after-paint ends with the token (F1798-438, F1798-266); the X client of the native window tests starts close-on-exec, so the WebKit processes hold none of its pipes (F1798-20-4).
 - gpuikit workbench: the window snapshot answers the drawn items with their facts, each loaded plugin places its service, a tab overlay shows in its tab seat, a file panel waits off the main thread, the status `core.rail` is reported, and a new project stores its layout fields (F1798-1-6, F1798-274, F1798-408, F1798-303).
