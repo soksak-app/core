@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench focuses the home search and imports a project by command, and draws the home status bar as the status bar component.
 - F1798-422: The native binding check allows a Rust binding crate only on the operating systems where the framework of its package brings it, and refuses cgo in Go hosts.
 - F1798-1-5: The gpuikit workbench toggles the window sidebars and answers the chrome status.
 - F1798-1-5: The gpuikit workbench answers the appearance status, shows the toasts in their forms, and serves the composition, document, exposure, image, sidecar and view calls through its main caller.

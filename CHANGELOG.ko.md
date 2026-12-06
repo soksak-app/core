@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench가 command로 home search에 focus하고 project를 가져오며, home status bar를 status bar component로 그린다.
 - F1798-422: native binding 검사가 Rust binding crate를 그 package의 framework가 가져오는 operating system에서만 허용하고, Go host의 cgo를 거부한다.
 - F1798-1-5: gpuikit workbench가 창의 sidebar를 켜고 끄며 chrome status에 답한다.
 - F1798-1-5: gpuikit workbench가 appearance status에 답하고, toast를 그 형태로 보이며, main caller로 composition, document, exposure, image, sidecar, view call을 처리한다.
