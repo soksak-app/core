@@ -310,6 +310,16 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1896",
+    implementation: [{ file: "apps/tauriv2/runtime/listener-lifecycle.js", symbol: "export function createSharedListener(register) {" }],
+    tests: [
+      { file: "apps/tauriv2/test/runtime.test.mjs", id: "the end of one surface listener leaves no host listener whose callback the page dropped" },
+      { file: "apps/tauriv2/test/runtime-lifecycle.test.mjs", id: "the listeners of one event share one native listener, which outlives the end of each listener" },
+    ],
+    expected: "The Tauri page runtime shares one native listener of each event among the listeners of the page, so the end of a listener, such as the close of a view tab, leaves no host listener without a callback and writes no console warning.",
+    levels: ["unit"],
+  },
+  {
     id: "F1871-6",
     implementation: [
       { file: "packages/host/go/src/file_watches.go", symbol: "func (h *Host) FilesWatch(ctx context.Context, reqJSON json.RawMessage) (FilesWatchReply, error) {" },

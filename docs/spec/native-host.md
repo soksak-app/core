@@ -92,6 +92,10 @@ Each host decodes every argument of a host call, and of a call that a surface pa
 
 A failed image region call names the call: after its arguments decode, a failure of `imageAttach`, `imageFocus`, `imageCaret`, `imageText`, or `imageDetach` is `<call>: <reason>`, for example `imageDetach: image "view" is not attached`, in both hosts and on both the main page and the surface page path.
 
+## Event listeners
+
+The Tauri page runtime (`apps/tauriv2/runtime`) registers one native listener of each event in a webview and shares it among the listeners of the page. The end of a listener, such as the end of the listeners of a surface when its tab closes, removes it from the listeners of its event and leaves the native listener in place. Tauri drops the callback of a native listener in the page at once and removes the listener in the host only when the host answers the unlisten command, so an event that the host sends in between, such as the last state of a document region of the closed surface, would find no callback and Tauri would write `[TAURI] Couldn't find callback id <id>` to the console of the page, which the main page records as `workbench.console.warn`. The native listeners of a page end when the page unloads (`pagehide`), so a reloaded page holds only its own. A listener that throws stops no other listener of its event, and the runtime dispatches its failure as an error event of the page.
+
 ## macOS implementation
 
 Wails uses application-owned additional `WKWebView` instances. Tauri uses its child-webview API. Both place those views inside their owning project `NSWindow`; settings and menus create no additional OS window. Framework dependencies are unchanged by the current surface and backdrop changes.

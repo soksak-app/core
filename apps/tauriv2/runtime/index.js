@@ -8,7 +8,7 @@ import { settlingCalls } from "@soksak/workbench/host-calls.js";
 import { surfaceCalls } from "@soksak/workbench/surface-calls.js";
 import { createClipboardBridge } from "@soksak/plugin-api";
 import { platformClock } from "@soksak/plugin-api/log-batch.js";
-import { createLifecycleListener } from "./listener-lifecycle.js";
+import { createLifecycleListener, createSharedListener } from "./listener-lifecycle.js";
 
 const COMMAND = {
   workspace: "workspace",
@@ -228,6 +228,16 @@ function hostInvoke() {
   });
 }
 
+/**
+ * The listeners of the events that the host sends to this webview, with one native listener of each event shared by the listeners of
+ * the page (createSharedListener); the native listeners end when the page unloads.
+ */
+function sharedWebviewListener() {
+  const native = createLifecycleListener((event, fn) => window.__TAURI__.event.listen(event, fn,
+    { target: { kind: "Webview", label: window.__TAURI__.webview.getCurrentWebview().label } }));
+  return createSharedListener(native);
+}
+
 export const host = (() => {
   const invoke = hostInvoke();
   const orderedWindowEvents = new Set([
@@ -283,10 +293,10 @@ export const host = (() => {
       throw error;
     });
   };
+  const shared = sharedWebviewListener();
   const listen = createLifecycleListener((event, fn) => orderedWindowEvents.has(event)
     ? registerOrderedListener(event, fn)
-    : window.__TAURI__.event.listen(event, fn,
-      { target: { kind: "Webview", label: window.__TAURI__.webview.getCurrentWebview().label } }));
+    : shared(event, fn));
   // Calls of the main page. Counts them so that every call sent before the page reloads itself receives a reply (docs/spec/native-host.md#page-reload).
   const mainCalls = settlingCalls((name, arg, options) => {
     const command = COMMAND[name];
@@ -365,8 +375,7 @@ function surfaceWire(surface) {
 export const page = (() => {
   const invoke = hostInvoke();
   const wire = surfaceWire(new URLSearchParams(location.search).get("id"));
-  const listen = createLifecycleListener((event, fn) => window.__TAURI__.event.listen(event, fn,
-    { target: { kind: "Webview", label: window.__TAURI__.webview.getCurrentWebview().label } }));
+  const listen = createLifecycleListener(sharedWebviewListener());
   const calls = surfaceCalls({
     send: (name, ...args) => {
       const entry = wire[name];
