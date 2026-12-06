@@ -11,6 +11,10 @@
 #[path = "endpoint_response_test.rs"]
 mod response_tests;
 
+#[cfg(test)]
+#[path = "endpoint_write_closed_test.rs"]
+mod write_closed_tests;
+
 use std::collections::BTreeMap;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::{File, TryLockError};
