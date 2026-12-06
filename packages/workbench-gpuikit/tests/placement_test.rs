@@ -378,3 +378,148 @@ fn a_plugin_that_leaves_the_window_takes_its_service_out_of_the_placement_and_ba
     );
     assert!(again.reloads.is_empty(), "{:?}", again.reloads);
 }
+
+/// lens returns the manifest of the plugin lens, which declares the tab overlay lens.gui over the tabs of the category terminal and
+/// registers the status lens.state.
+fn lens() -> Value {
+    json!({
+        "id": "lens", "name": "Lens",
+        "tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "gui.html"}}],
+        "exposes": {"status": [{"name": "lens.state"}]},
+    })
+}
+
+/// overlay_model returns the window of model whose plugins are notes and lens, with the tab a1 storing the overlay lens.gui.
+fn overlay_model() -> Model {
+    let mut model = model();
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    model.plugins = Model::declared("main", &environment, &[notes(), lens()])
+        .expect("the declared model")
+        .plugins;
+    first_tab(&mut model)["overlay"] = json!("lens.gui");
+    model
+}
+
+/// first_tab returns the stored tab a1 of model.
+fn first_tab(model: &mut Model) -> &mut Value {
+    &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]
+        ["tabs"][0]
+}
+
+/// entry returns the entry of the surface id in the request of placed.
+fn entry(placed: &Built, id: &str) -> Value {
+    placed.request["surfaces"]
+        .as_array()
+        .expect("the surfaces of the request")
+        .iter()
+        .find(|surface| surface["id"] == id)
+        .cloned()
+        .unwrap_or_else(|| panic!("no surface {id} in {}", placed.request))
+}
+
+// contract: tab-overlay.shows-over-tab
+#[test]
+fn a_tab_overlay_takes_the_seat_of_its_tab_which_stays_invisible_and_keeps_its_view_when_hidden() {
+    let mut model = overlay_model();
+    let tab = first_tab(&mut model).clone();
+    assert_eq!(model.seat_of(&tab), "overlay/a1/lens.gui", "the seat of a1");
+    let first = built(&model, &lines(&[("a1", 0.)]), &Held::default());
+    let shown = built(&model, &lines(&[("overlay/a1/lens.gui", 0.)]), &first.held);
+    let composition = json!({"kind": "view", "page": "gui.html"});
+    assert_eq!(
+        shown.declares,
+        vec![
+            json!({"surface": "overlay/a1/lens.gui", "plugin": "lens", "composition": composition})
+        ],
+        "the overlay is a surface of the plugin that declares it"
+    );
+    let overlay = entry(&shown, "overlay/a1/lens.gui");
+    assert_eq!(
+        (
+            overlay["visible"].clone(),
+            overlay["x"].clone(),
+            overlay["plugin"].clone()
+        ),
+        (json!(true), json!(0.), json!("lens")),
+        "the overlay takes the seat: {overlay}"
+    );
+    assert_eq!(
+        overlay["start"]["params"],
+        json!({"tab": "a1"}),
+        "the params of an overlay name its tab"
+    );
+    assert_eq!(overlay["start"]["origin"], json!({"directory": "/work"}));
+    assert_eq!(
+        (
+            overlay["start"]["section"].clone(),
+            overlay["start"]["dialog"].clone()
+        ),
+        (Value::Null, Value::Null)
+    );
+    assert_eq!(
+        shown.request["declarations"][0]["status"]
+            .as_array()
+            .expect("the statuses")
+            .last(),
+        Some(&json!({"name": "lens.state"})),
+        "the overlay carries the declarations of its plugin"
+    );
+    let tab = entry(&shown, "a1");
+    assert_eq!(tab["visible"], json!(false), "the tab stays invisible");
+    assert_eq!(
+        tab["x"],
+        json!(0.),
+        "the tab keeps the frame of its last placement"
+    );
+    let hidden = built(&model, &lines(&[("a1", 0.)]), &shown.held);
+    assert!(hidden.declares.is_empty(), "{:?}", hidden.declares);
+    assert_eq!(
+        entry(&hidden, "overlay/a1/lens.gui")["visible"],
+        json!(false),
+        "a hidden overlay keeps its view"
+    );
+    let lens = model.plugins.pop().expect("the plugin lens");
+    let left = built(&model, &lines(&[("a1", 0.)]), &hidden.held);
+    assert!(
+        !left.request["surfaces"]
+            .as_array()
+            .expect("the surfaces")
+            .iter()
+            .any(|surface| surface["id"] == "overlay/a1/lens.gui"),
+        "the overlay leaves with its plugin: {}",
+        left.request
+    );
+    let tab = first_tab(&mut model).clone();
+    assert_eq!(
+        model.seat_of(&tab),
+        "a1",
+        "a stored overlay that no loaded plugin declares shows the tab"
+    );
+    model.plugins.push(lens);
+    model.open.clear();
+    let closed = built(&model, &lines(&[]), &shown.held);
+    assert_eq!(
+        closed.request["surfaces"],
+        json!([]),
+        "an overlay whose tab no space holds leaves the window"
+    );
+}
+
+/// The overlay of a tab whose origin is refused does not start, and the refusal of the tab, which the tab already showed, does not
+/// show again for its overlay.
+#[test]
+fn the_overlay_of_a_refused_tab_stays_out_of_the_placement_without_a_second_refusal() {
+    let model = overlay_model();
+    let first = built(&model, &lines(&[("b1", 600.)]), &Held::default());
+    assert_eq!(first.refusals.len(), 1, "{:?}", first.refusals);
+    assert_eq!(
+        build(
+            &model,
+            &lines(&[("overlay/b1/lens.gui", 600.)]),
+            &first.held
+        ),
+        Ok(None),
+        "the overlay adds no surface and no refusal"
+    );
+}

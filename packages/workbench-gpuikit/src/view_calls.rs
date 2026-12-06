@@ -125,7 +125,8 @@ pub fn modified(params: &Value) -> Result<bool, String> {
 
 /// not_served returns the refusal of the view call command of the view of surface when the kind of the surface presents nothing:
 /// a service refuses the calls that present, `tab.*`, `surface.menu` and `runtime.dialog.open`, with `view call <command> is not
-/// served to a service` ([services](../../../docs/spec/plugins.md#services)), and None for every other call.
+/// served to a service` ([services](../../../docs/spec/plugins.md#services)), a tab overlay refuses them with `view call <command> is
+/// not served to a tab overlay` ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)), and None for every other call.
 pub fn not_served(surface: &str, command: &str) -> Option<String> {
     let presents = command.starts_with("tab.")
         || command == "surface.menu"
@@ -134,6 +135,9 @@ pub fn not_served(surface: &str, command: &str) -> Option<String> {
         SurfaceKind::Service if presents => {
             Some(format!("view call {command} is not served to a service"))
         }
+        SurfaceKind::Overlay if presents => Some(format!(
+            "view call {command} is not served to a tab overlay"
+        )),
         _ => None,
     }
 }

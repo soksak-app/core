@@ -76,7 +76,7 @@ pub fn forwarded(answer: Result<Value, String>) -> Result<Value, Refusal> {
 
 /// surfaces_status returns the status `core.surfaces` of the window whose placement held holds and whose views registered the
 /// entries of model ([plugin processes](../../../docs/spec/exposure.md#plugin-processes)): each surface of the placement in its
-/// order as a surface of a view composition, with its kind, `tab` or `service`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
+/// order as a surface of a view composition, with its kind, `tab`, `service` or `overlay`, its plugin, whether it is visible and dimmed, its declared frame, the bounds
 /// of its slot, and its applied frame, the frame of the request, both in window points, the entries that it registered as
 /// `<kind> <name>` in sorted order, and the phase `ready`, because the host holds the composition of each surface of the
 /// placement. A surface of another space keeps the frames of its last slot while it stays in the placement as invisible.
@@ -155,7 +155,8 @@ impl Model {
     /// ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)). A request names an entry of the views when a view
     /// registered its name of its kind or the declarations of the start values of a view of a loaded plugin hold it. A request with
     /// the text `surface` goes to that surface and is refused with 1002 when that surface did not register the name; a request
-    /// without `surface` goes to the service of the plugin that declares the name, then to the active tab of the focused card, then
+    /// without `surface` goes to the service of the plugin that declares the name, then to the overlay that the active tab of the
+    /// focused card shows, then to that tab, then
     /// to the first surface of visible that registered the name, then to the latest registration of a surface that is no service,
     /// and is refused with 1002 when none of them registered it. A `surface` of another type is
     /// left to the window, which refuses it. visible holds the surfaces that the window shows, in the order of the placement.
@@ -198,8 +199,9 @@ impl Model {
                 .serving(kind, name)
                 .filter(|service| owners.contains(&service.as_str()))
                 .or(self
-                    .focused_tab()?
-                    .filter(|focused| owners.contains(&focused.as_str())))
+                    .focused_seat()?
+                    .into_iter()
+                    .find(|focused| owners.contains(&focused.as_str())))
                 .or_else(|| {
                     visible
                         .iter()
@@ -238,11 +240,9 @@ impl Model {
     /// views_declare returns whether the declarations of the start values of a view of a loaded plugin hold name of kind.
     fn views_declare(&self, kind: &str, name: &str) -> Result<bool, Refusal> {
         let member = member_of(kind);
-        for plugin in self
-            .plugins
-            .iter()
-            .filter(|plugin| plugin.surface || plugin.service.is_some())
-        {
+        for plugin in self.plugins.iter().filter(|plugin| {
+            plugin.surface || plugin.service.is_some() || !plugin.overlays.is_empty()
+        }) {
             let declarations = declarations_of(plugin).map_err(|message| Refusal {
                 code: FAILED,
                 message,
@@ -254,17 +254,18 @@ impl Model {
         Ok(false)
     }
 
-    /// focused_tab returns the id of the active tab of the focused card of the active space of the shown project, None while the
-    /// window shows no project or the space has no focused card.
-    fn focused_tab(&self) -> Result<Option<String>, Refusal> {
+    /// focused_seat returns the surfaces of the seat of the active tab of the focused card of the active space of the shown project,
+    /// the overlay that the tab shows before the tab, or only the tab, and none while the window shows no project or the space has
+    /// no focused card ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    fn focused_seat(&self) -> Result<Vec<String>, Refusal> {
         let Some(project) = self.opened() else {
-            return Ok(None);
+            return Ok(Vec::new());
         };
         let Some(space) = project.active_space() else {
-            return Ok(None);
+            return Ok(Vec::new());
         };
         let Some(focused) = space["layout"]["focusedId"].as_str() else {
-            return Ok(None);
+            return Ok(Vec::new());
         };
         let root = read_state(&space["layout"]["state"]).map_err(|error| Refusal {
             code: FAILED,
@@ -275,6 +276,15 @@ impl Model {
             .into_iter()
             .find(|card| card.id == focused)
             .and_then(|card| active_tab(card.data.as_ref()?))
-            .and_then(|tab| tab["id"].as_str().map(str::to_string)))
+            .and_then(|tab| {
+                let id = tab["id"].as_str()?.to_string();
+                let seat = self.seat_of(&tab);
+                Some(match seat == id {
+                    true => vec![id],
+                    false => vec![seat, id],
+                })
+            })
+            // default: a focused card without an active tab has no seat.
+            .unwrap_or_default())
     }
 }

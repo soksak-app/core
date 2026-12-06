@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value};
 
 /// TabOverlay is a tab overlay that a loaded plugin declares in `tabOverlays`: its id in the plugin, the label of its toggle, the
-/// plugin category of the tabs that it matches and the program names that it limits them to, or None for every tab of the category
+/// plugin category of the tabs that it matches and the program names that it limits them to, or None for every tab of the category,
+/// the view composition whose page draws it and the form of its overlay state, None for an overlay that keeps none
 /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabOverlay {
@@ -15,6 +16,16 @@ pub struct TabOverlay {
     pub label: String,
     pub category: String,
     pub apps: Option<Vec<String>>,
+    pub composition: Value,
+    pub state: Option<OverlayState>,
+}
+
+/// OverlayState is the `state` of a tab overlay: the format of its overlay state and the most bytes of its JSON text
+/// ([overlay state](../../../docs/spec/plugins.md#overlay-state)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OverlayState {
+    pub format: u64,
+    pub max_bytes: u64,
 }
 
 /// LoadedPlugin is a plugin that the window loaded: its id, its display name, its description and dependencies, whether it has a surface, the mark and the icon, SVG
@@ -292,7 +303,8 @@ impl LoadedPlugin {
 
 impl TabOverlay {
     /// read returns the tab overlay of the entry overlay of `tabOverlays` of the plugin plugin, and fails for an entry whose id,
-    /// label or category is no text or whose apps are no list of texts, naming the plugin. The installer checks the rest of the
+    /// label or category is no text, whose apps are no list of texts, whose composition is no view composition or whose state is not
+    /// `{format, maxBytes}` with positive integers, naming the plugin. The installer checks the rest of the
     /// declaration ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
     fn read(plugin: &str, overlay: &Value) -> Result<Self, String> {
         let text = |value: &Value, name: &str| {
@@ -314,11 +326,35 @@ impl TabOverlay {
                 ));
             }
         };
+        let id = text(&overlay["id"], "id")?;
+        let composition = overlay
+            .get("composition")
+            .filter(|composition| composition["kind"] == "view")
+            .cloned()
+            .ok_or_else(|| {
+                format!("plugin {plugin}: tab overlay {id} requires a view composition")
+            })?;
+        let state = match overlay.get("state") {
+            // default: state is optional; an overlay without it keeps no overlay state.
+            None => None,
+            Some(state) => match (state["format"].as_u64(), state["maxBytes"].as_u64()) {
+                (Some(format), Some(max_bytes)) if format > 0 && max_bytes > 0 => {
+                    Some(OverlayState { format, max_bytes })
+                }
+                _ => {
+                    return Err(format!(
+                        "plugin {plugin}: tab overlay {id} state must be {{format, maxBytes}} with positive integers"
+                    ));
+                }
+            },
+        };
         Ok(Self {
-            id: text(&overlay["id"], "id")?,
             label: text(&overlay["label"], "label")?,
             category: text(&overlay["on"]["category"], "category")?,
+            id,
             apps,
+            composition,
+            state,
         })
     }
 

@@ -349,6 +349,79 @@ fn the_surfaces_status_lists_a_service_as_a_surface_that_is_not_visible() {
     );
 }
 
+/// overlay_model returns the window of model with the focused card a and the entries entries, whose plugin lens declares the tab
+/// overlay lens.gui and the status lens.state, and whose tab a1 shows lens.gui.
+fn overlay_model(entries: &[(&str, &str, &str)]) -> Model {
+    let notes = json!({
+        "id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}},
+        "exposes": {"status": [{"name": "notes.state"}]},
+    });
+    let lens = json!({
+        "id": "lens", "name": "Lens",
+        "tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "gui.html"}}],
+        "exposes": {"status": [{"name": "lens.state"}]},
+    });
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut window = model(Some("a"), entries);
+    window.plugins = Model::declared("main", &environment, &[notes, lens])
+        .expect("the declared model")
+        .plugins;
+    window.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]
+        ["tabs"][0]["overlay"] = json!("lens.gui");
+    window
+}
+
+/// An entry that the view of a tab overlay registers is an entry of the overlay surface of the plugin that declares the overlay:
+/// `core.surfaces` lists it in the `exposes` of the overlay with the kind `overlay`, and a request without surface goes to the
+/// overlay that the active tab of the focused card shows before the tab ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+// contract: tab-overlay.registers-its-entries
+#[test]
+fn a_tab_overlay_registers_its_entries_as_a_surface_of_its_plugin() {
+    let overlay = "overlay/a1/lens.gui";
+    let entries = [
+        (overlay, "status", "lens.state"),
+        (overlay, "status", "notes.state"),
+        ("a1", "status", "notes.state"),
+    ];
+    let window = overlay_model(&entries);
+    let held = Held {
+        surfaces: vec![
+            json!({"id": overlay, "x": 0., "y": 40., "w": 100., "h": 50., "visible": true, "dim": false, "plugin": "lens",
+                "composition": {"kind": "view", "page": "gui.html"}, "programs": {}}),
+        ],
+        ..Held::default()
+    };
+    assert_eq!(
+        surfaces_status(&window, &held),
+        json!([{"surface": overlay, "plugin": "lens", "kind": "overlay", "sidebar": null, "dialog": null,
+            "composition": "view", "state": "loaded", "visible": true, "dim": false, "declared": null,
+            "applied": {"x": 0., "y": 40., "w": 100., "h": 50.}, "placeholder": null,
+            "exposes": ["status lens.state", "status notes.state"],
+            "status": {"phase": "ready", "error": null}}])
+    );
+    assert_eq!(
+        window.forward_target("status.get", &json!({"name": "lens.state"}), &[]),
+        Ok(Some(overlay.to_string())),
+        "a name that only the plugin of the overlay declares"
+    );
+    assert_eq!(
+        window.forward_target("status.get", &json!({"name": "notes.state"}), &[]),
+        Ok(Some(overlay.to_string())),
+        "the shown overlay comes before its tab"
+    );
+    assert_eq!(
+        overlay_model(&entries[2..]).forward_target(
+            "status.get",
+            &json!({"name": "notes.state"}),
+            &[]
+        ),
+        Ok(Some("a1".to_string())),
+        "an overlay that did not register the name leaves it to the tab"
+    );
+}
+
 /// The forward of a request is the origin of the forward, and its answer is the result or the refusal of the view.
 #[test]
 fn a_forward_answers_the_result_or_the_refusal_of_the_view() {

@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use crate::{
     layout::{card_data, tree::is_place},
+    placement::{declared_overlay, overlay_id},
     plugins::LoadedPlugin,
     shell::Model,
 };
@@ -99,6 +100,17 @@ impl Model {
             .collect()
     }
 
+    /// seat_of returns the surface that the seat of the stored tab tab shows: the surface `overlay/<tab id>/<overlay>` of the overlay
+    /// that the tab stores as its member `overlay` when a loaded plugin declares it, and the tab itself otherwise, also for a stored
+    /// overlay that no loaded plugin declares ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    pub fn seat_of(&self, tab: &Value) -> String {
+        let id = tab["id"].as_str().unwrap_or_default();
+        match tab["overlay"].as_str() {
+            Some(name) if declared_overlay(self, name).is_some() => overlay_id(id, name),
+            _ => id.to_string(),
+        }
+    }
+
     /// head_overlays returns the overlays whose toggles the head of a card with the card data data draws: the id of its shown tab and
     /// the overlays of that tab, or None while the card shows no tab of a loaded plugin
     /// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
@@ -140,7 +152,7 @@ impl Model {
             "tab": id,
             "overlay": overlay,
             "shown": shown,
-            "surface": format!("overlay/{id}/{overlay}"),
+            "surface": overlay_id(&id, &overlay),
         });
         if shown {
             let open = self.overlays_open.entry(id.clone()).or_default();

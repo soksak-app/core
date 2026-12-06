@@ -986,7 +986,8 @@ fn card(
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
     let content = draw.look.scaled(card_data::card_text_size(data) as f32);
     // A place of a window sidebar is no content card, so it shows no empty state. The active tab of a plugin with a surface shows its
-    // surface through the native view element of the surface, whose id is the id of the tab.
+    // surface through the native view element of the surface, whose id is the id of the tab, or the id of the tab overlay that the
+    // tab shows in its seat ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
     let shown = active
         .as_ref()
         .filter(|tab| {
@@ -996,7 +997,9 @@ fn card(
                 .iter()
                 .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
         })
-        .map(|_| NativeView::new(draw.surfaces.clone(), active_id.to_string()).into_any_element());
+        .map(|tab| {
+            NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
+        });
     let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {

@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 use crate::{
     declarations::declarations,
     layout::state::read_state,
-    plugins::LoadedPlugin,
+    plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project},
     surfaces::Placement,
 };
@@ -51,20 +51,28 @@ pub struct Built {
 /// ([services](../../../docs/spec/plugins.md#services)).
 pub const SERVICE: &str = "service/";
 
-/// SurfaceKind is the kind of a view surface of a window, which its id tells: a tab, or the service of a plugin.
+/// OVERLAY is the start of the id of a tab overlay surface, `overlay/<tab id>/<overlay>`
+/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+pub const OVERLAY: &str = "overlay/";
+
+/// SurfaceKind is the kind of a view surface of a window, which its id tells: a tab, the service of a plugin, or a tab overlay.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SurfaceKind {
     Tab,
     Service,
+    Overlay,
 }
 
 impl SurfaceKind {
-    /// of returns the kind of the surface id: a service for an id that starts with `service/`, which no tab id has, and a tab
-    /// otherwise.
+    /// of returns the kind of the surface id: a service for an id that starts with `service/`, a tab overlay for an id that starts
+    /// with `overlay/`, which no tab id has, and a tab otherwise.
     pub fn of(id: &str) -> Self {
-        match id.starts_with(SERVICE) {
-            true => Self::Service,
-            false => Self::Tab,
+        if id.starts_with(SERVICE) {
+            Self::Service
+        } else if id.starts_with(OVERLAY) {
+            Self::Overlay
+        } else {
+            Self::Tab
         }
     }
 
@@ -73,6 +81,7 @@ impl SurfaceKind {
         match self {
             Self::Tab => "tab",
             Self::Service => "service",
+            Self::Overlay => "overlay",
         }
     }
 }
@@ -80,6 +89,32 @@ impl SurfaceKind {
 /// service_id returns the id of the service surface of plugin in the window named window.
 pub fn service_id(window: &str, plugin: &str) -> String {
     format!("{SERVICE}{window}/{plugin}")
+}
+
+/// overlay_id returns the id of the surface of the tab overlay overlay over the tab tab.
+pub fn overlay_id(tab: &str, overlay: &str) -> String {
+    format!("{OVERLAY}{tab}/{overlay}")
+}
+
+/// overlay_of returns the tab id and the overlay name of the tab overlay surface id, None for an id of another kind. A tab id holds
+/// no `/`, so the first `/` after the start ends it.
+pub fn overlay_of(id: &str) -> Option<(&str, &str)> {
+    id.strip_prefix(OVERLAY)?.split_once('/')
+}
+
+/// declared_overlay returns the plugin that declares the overlay named name among the loaded plugins of model and its declaration,
+/// None for a name that no loaded plugin declares.
+pub fn declared_overlay<'a>(
+    model: &'a Model,
+    name: &str,
+) -> Option<(&'a LoadedPlugin, &'a TabOverlay)> {
+    model.plugins.iter().find_map(|plugin| {
+        plugin
+            .overlays
+            .iter()
+            .find(|overlay| overlay.name(&plugin.id) == name)
+            .map(|overlay| (plugin, overlay))
+    })
 }
 
 /// held_service returns the id of the service of the plugin plugin that held states that the host holds in the window named window,
@@ -244,11 +279,80 @@ fn origin_of(tab: &Value, id: &str, plugin: &str) -> Result<Value, String> {
     }
 }
 
+/// View is the view of a slot of a tab or of a tab overlay: the plugin whose page draws it, its composition, and the `params` and
+/// the `origin` of its start values.
+struct View<'a> {
+    plugin: &'a LoadedPlugin,
+    composition: &'a Value,
+    params: Value,
+    origin: Value,
+}
+
+/// Refused is why a slot has no view: an error that fails the placement, or the refusal of the origin of its tab, which leaves the
+/// slot out of the request.
+enum Refused {
+    Placement(String),
+    Origin(String),
+}
+
+/// view_of returns the view of the slot id over the stored tab tab of the shown space. A tab takes the view composition of its
+/// plugin and its own `params`; a tab overlay `overlay/<tab id>/<overlay>` takes the composition of the overlay of the plugin that
+/// declares it and the `params` `{tab: <tab id>}`. Both take the origin of the tab ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+fn view_of<'a>(model: &'a Model, id: &str, tab: &Value) -> Result<View<'a>, Refused> {
+    let tab_plugin = tab["plugin"].as_str().unwrap_or_default();
+    if let Some((tab_id, name)) = overlay_of(id) {
+        let (plugin, overlay) = declared_overlay(model, name).ok_or_else(|| {
+            Refused::Placement(format!(
+                "surface {id}: no loaded plugin declares the tab overlay {name}"
+            ))
+        })?;
+        return Ok(View {
+            plugin,
+            composition: &overlay.composition,
+            params: json!({"tab": tab_id}),
+            origin: origin_of(tab, tab_id, tab_plugin).map_err(Refused::Origin)?,
+        });
+    }
+    let plugin = model
+        .plugins
+        .iter()
+        .find(|plugin| plugin.surface && plugin.id == tab_plugin)
+        .ok_or_else(|| {
+            Refused::Placement(format!("surface {id}: plugin {tab_plugin} has no surface"))
+        })?;
+    let composition = plugin
+        .composition
+        .as_ref()
+        .filter(|composition| composition["kind"] == "view")
+        .ok_or_else(|| {
+            Refused::Placement(format!(
+                "plugin {tab_plugin}: surface.composition is {}, not a view composition",
+                plugin.composition.clone().unwrap_or(Value::Null)
+            ))
+        })?;
+    Ok(View {
+        plugin,
+        composition,
+        params: tab.get("params").cloned().unwrap_or(Value::Null),
+        origin: origin_of(tab, id, tab_plugin).map_err(Refused::Origin)?,
+    })
+}
+
+/// kept returns whether the host keeps the held surface id as invisible: a tab that a space of the window still holds, and a tab
+/// overlay whose tab a space of the window still holds and whose overlay a loaded plugin declares, so a hidden overlay keeps its view
+/// until its tab closes or its plugin leaves ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+fn kept(model: &Model, id: &str) -> bool {
+    match overlay_of(id) {
+        Some((tab, name)) => held_tab(model, tab) && declared_overlay(model, name).is_some(),
+        None => held_tab(model, id),
+    }
+}
+
 /// build returns the placement of the lines of placement in the window that model shows, with what held states that the host holds,
 /// or None when the request would repeat the last request with the same start values, which is not sent. Each slot is the surface of
-/// a tab of the shown space: a view tab whose origin is refused stays out of the request, with its refusal when held holds no
-/// refusal of the same text for it; each other surface that
-/// the host holds and whose tab a space of the window still holds stays in the request as invisible, so the host keeps its view.
+/// a tab of the shown space or of the tab overlay that such a tab shows in its seat: a view tab whose origin is refused stays out of
+/// the request, with its refusal when held holds no refusal of the same text for it, and so does its overlay; each other surface
+/// that the host holds and that `kept` keeps stays in the request as invisible, so the host keeps its view.
 /// The service of each loaded plugin with `service` follows them with a seat of no area that is never visible, and a service that
 /// the host holds with other start values, such as the start values of another project, is a reload of the placement. A
 /// slot of no tab of the shown space, a plugin without a view composition and a `viewProcess` that is not `plugin` or `view` fail
@@ -268,38 +372,27 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         let project = model
             .opened()
             .ok_or_else(|| format!("surface {id} is drawn while the window shows no project"))?;
-        let (card, tab) = shown_tab(project, &id)?.ok_or_else(|| {
+        let tab_id = overlay_of(&id).map_or(id.as_str(), |(tab, _)| tab);
+        let (card, tab) = shown_tab(project, tab_id)?.ok_or_else(|| {
             format!(
                 "surface {id} is no tab of the shown space of {}",
                 project.id
             )
         })?;
-        let plugin_id = tab["plugin"].as_str().unwrap_or_default();
-        let plugin = model
-            .plugins
-            .iter()
-            .find(|plugin| plugin.surface && plugin.id == plugin_id)
-            .ok_or_else(|| format!("surface {id}: plugin {plugin_id} has no surface"))?;
-        let composition = plugin
-            .composition
-            .as_ref()
-            .filter(|composition| composition["kind"] == "view")
-            .ok_or_else(|| {
-                format!(
-                    "plugin {plugin_id}: surface.composition is {}, not a view composition",
-                    plugin.composition.clone().unwrap_or(Value::Null)
-                )
-            })?;
-        let origin = match origin_of(&tab, &id, plugin_id) {
-            Ok(origin) => origin,
-            Err(refusal) => {
-                if held.refused.get(&id) != Some(&refusal) {
+        let view = match view_of(model, &id, &tab) {
+            Ok(view) => view,
+            Err(Refused::Placement(error)) => return Err(error),
+            // The refusal of the origin of a tab is held by the tab, so the overlay of the same tab does not show it again.
+            Err(Refused::Origin(refusal)) => {
+                if held.refused.get(tab_id) != Some(&refusal) {
                     refusals.push(refusal.clone());
                 }
-                next.refused.insert(id, refusal);
+                next.refused.insert(tab_id.to_string(), refusal);
                 continue;
             }
         };
+        let (plugin, composition) = (view.plugin, view.composition);
+        let plugin_id = plugin.id.as_str();
         let focused = project
             .active_space()
             .and_then(|space| space["layout"]["focusedId"].as_str());
@@ -328,8 +421,8 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             }),
         );
         let start = json!({
-            "params": tab.get("params").cloned().unwrap_or(Value::Null),
-            "origin": origin,
+            "params": view.params,
+            "origin": view.origin,
             "project": {"id": project.id, "root": project.root},
             "declarations": declarations_of(plugin)?,
             "diagnostics": null,
@@ -350,7 +443,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
     }
     for retained in &held.surfaces {
         let id = retained["id"].as_str().unwrap_or_default();
-        if next.declared.contains(id) || !held_tab(model, id) {
+        if next.declared.contains(id) || !kept(model, id) {
             continue;
         }
         let mut entry = retained.clone();

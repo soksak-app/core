@@ -260,6 +260,51 @@ fn a_service_is_refused_the_calls_that_present_and_registers_its_commands_and_st
     }
 }
 
+/// A tab overlay is refused the calls that present a tab, `tab.*` with `tab.state.*`, `surface.menu` and `runtime.dialog.open`, and
+/// registers its elements as a tab does ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+#[test]
+fn a_tab_overlay_is_refused_the_calls_that_present_a_tab_and_registers_its_elements() {
+    let overlay = "overlay/a1/lens.gui";
+    for command in [
+        "tab.title",
+        "tab.params",
+        "tab.state.read",
+        "tab.state.write",
+        "surface.menu",
+        "runtime.dialog.open",
+    ] {
+        assert_eq!(
+            not_served(overlay, command),
+            Some(format!(
+                "view call {command} is not served to a tab overlay"
+            )),
+            "{command}"
+        );
+    }
+    for command in [
+        "core.layout.open",
+        "runtime.native.call",
+        "overlay.state.read",
+    ] {
+        assert_eq!(not_served(overlay, command), None, "{command}");
+    }
+    let declarations = json!({"status": [], "commands": [], "element": [{"name": "lens.view"}]});
+    let mut element = call(
+        "runtime.native.call",
+        json!({"name": "registered", "payload": {"kind": "element", "name": "lens.view"}}),
+    );
+    element.surface = overlay.to_string();
+    assert_eq!(
+        registration(&element, &declarations),
+        Ok(Registration {
+            surface: overlay.to_string(),
+            generation: 3,
+            kind: "element".to_string(),
+            name: "lens.view".to_string(),
+        })
+    );
+}
+
 /// A view replies to a request of the exposure and sends a value of its status through `runtime.native.call`; each becomes the
 /// argument of its host call with the surface of the view ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
 #[test]

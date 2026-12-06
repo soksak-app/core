@@ -424,8 +424,8 @@ fn a_tab_that_no_overlay_matches_stores_no_overlays() {
     );
 }
 
-/// open opens a window of 1200 by 800 whose shell shows model and whose host answers the appearance dark and every other call with
-/// null, draws a frame and returns the binder, the shell and the window.
+/// open opens a window of 1200 by 800 whose shell shows model and whose host answers the appearance dark, each preparation
+/// `syncSurfaces` with its ticket and every other call with null, draws a frame and returns the binder, the shell and the window.
 fn open(
     app: &mut TestAppContext,
     model: Model,
@@ -438,6 +438,9 @@ fn open(
             let calls = Arc::new(|name: &str, _| match name {
                 "appearance" => Ok(json!({"mode": "dark"})),
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+                "syncSurfaces" => Ok(
+                    json!({"ticket": 4, "placements": [], "chrome": {"controls": null, "row": 38}}),
+                ),
                 _ => Ok(Value::Null),
             });
             Shell::new(binder, model, calls, window, cx)
