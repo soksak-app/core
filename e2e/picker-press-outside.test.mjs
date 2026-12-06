@@ -46,4 +46,30 @@ for (const app of Object.values(APPS)) {
     await s.pointer(point.x, point.y, "up");
     await s.until("core.picker", (picker) => !picker.open, "a press on the view surface did not close the add picker");
   });
+
+  // A view of a window that is not the key window takes a press without the keyboard leaving the picker, so only the press that the
+  // host passes as surface-pressed can close the picker there. A second window takes the key from the first, whose view is pressed.
+  test(`${app.name}: a press on a view surface of a window that is not the key window closes the add picker`, { timeout: 90000 }, async (t) => {
+    const s = await open(t, app);
+    await fresh(s);
+    const { card } = await inputProbeTab(s);
+    await s.presented();
+    await s.run("core.window.new");
+    const two = await s.windows(2, "the second window was not created");
+    const other = s.on(two.find((item) => item.window !== s.window).window);
+    await s.until("host.window", (state) => !state.key && !state.virtualKey, "the first window stayed the key window");
+    const grid = await s.get("core.grid");
+    const held = grid.cards.find((item) => item.id === card);
+    const point = { x: grid.plane.x + held.x + 48, y: grid.plane.y + held.y + held.h - 96 };
+    await s.run("core.card.menu", { card, menu: "add" });
+    await s.until("core.picker", (picker) => picker.open, "the add picker did not open");
+    const owner = await s.run("host.hit", point);
+    if (owner.kind === "workbench") throw new Error(`the point ${point.x},${point.y} of the view belongs to the workbench`);
+    await s.pointer(point.x, point.y, "down");
+    await s.pointer(point.x, point.y, "up");
+    await s.until("host.window", (state) => !state.key, "the press made the first window the key window");
+    await s.until("core.picker", (picker) => !picker.open, "a press on the view surface of a window that is not the key window did not close the add picker");
+    await other.close();
+    await s.windows(1, "the second window did not close");
+  });
 }
