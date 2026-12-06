@@ -5393,7 +5393,8 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/group-tree.js", symbol: "drawnDividers(dividers, gripLength) {" },
       { file: "packages/workbench/plane.js", symbol: "updateDivider: (el, divider) => {" },
-      { file: "packages/workbench-mygo/src/components.go", symbol: "if float32(length) < m.gripLength {" },
+      { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func DrawnDividers" },
+      { file: "packages/workbench-mygo/src/components.go", symbol: "if !divider.Grip {" },
     ],
     tests: [
       { file: "packages/workbench/test/group-drawn.test.mjs", id: "a divider draws its grip only on a drawn stretch that holds the grip" },
@@ -6544,7 +6545,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) splitRect" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) keepLines" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) closeCell" },
-      { file: "packages/workbench-mygo/src/group_cards.go", symbol: "func clearOfHeads" },
+      { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func ClearOfHeads" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) levelSplit" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) headStep" },
       { file: "packages/workbench-mygo/src/layout/groups.go", symbol: "func (t *GroupTree) CenterBoundary" },
