@@ -148,12 +148,6 @@ func (s *Shell) textCaption() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.textCaptionAtBase / s.metrics.textBase
 }
 
-// spanWidth is the width of span on one line.
-func spanWidth(c *ui.Context, span ui.Span) float32 {
-	width, _ := c.MeasureText(0, span) // silent: the second result is the height, which a width does not read.
-	return width
-}
-
 // tabEllipsis is the mark that ends a cut name.
 const tabEllipsis = "…"
 
@@ -170,7 +164,7 @@ func (s *Shell) chromePercent(name string) float32 {
 
 // chLength is the chrome value name, a number of ch, at the font size: a figure of a form font is about .6 of its size wide.
 func (s *Shell) chLength(c *ui.Context, name string, size float32) float32 {
-	return float32(s.options.Declared.ChromeNumber(name, "ch")) * spanWidth(c, ui.Span{Text: "0", Size: size, Font: s.fontFamily()})
+	return float32(s.options.Declared.ChromeNumber(name, "ch")) * textWidth(c, "0", size, s.fontFamily())
 }
 
 // sectionTracking is the chrome value section-tracking, the spacing of a section name as a share of its font size.

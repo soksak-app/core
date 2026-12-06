@@ -688,7 +688,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-11-3",
     expected: "The mygo shell draws each toast once, in its overlay.",
-    implementation: [{ file: "packages/workbench-mygo/src/shell.go", symbol: "ui.Overlay(c, func() { s.drawErrorToasts(c, width) })" }],
+    implementation: [{ file: "packages/workbench-mygo/src/shell.go", symbol: "overlayLayer(c, func() { s.drawErrorToasts(c, width) })" }],
     tests: [
       { file: "packages/workbench-mygo/tests/errors_screen_test.go", id: "TestApplicationToastMovesIntoTheActiveNativeModal" },
       { file: "packages/workbench-mygo/tests/notice_path_test.go", id: "TestTheCardFormShowsThreeToastsAndCountsTheRest" },
@@ -2088,7 +2088,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
     ],
-    expected: "The page file of the plain controls sets no look: the text field is drawn by PlainControls.field, and the check of page files passes for plain_controls.go.",
+    expected: "The plain controls set no look outside their component file: the text field is drawn by PlainControls.field in components_controls.go, which also holds the look of the plain controls.",
     levels: ["unit"],
   },
   {
@@ -2141,7 +2141,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func styleSectionTab(" },
       { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func styleFoldHover(" },
-      { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func drawSectionTab(" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func drawSectionTab(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
@@ -2501,7 +2501,7 @@ const FEATURE_LINKS = [
   {
     id: "F1217-18-9-17-1",
     implementation: [
-      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "metrics.SectionTabText, metrics.TabBg = s.options.TabText(), s.options.TabBg()" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/sidebar_section_tab_colour_test.go", id: "TestTheUnselectedSectionTabLabelIsDrawnInFg2" },
@@ -5955,7 +5955,7 @@ const FEATURE_LINKS = [
     id: "F970",
     implementation: [
       { file: "packages/workbench/group-look.js", symbol: "export function groupLook(colors, level, { seam, fade })" },
-      { file: "packages/workbench-mygo/src/declarations.go", symbol: "func (p Palette) GroupLook(level int, fade float64) GroupLook {" },
+      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "func (p Palette) GroupLook(level int, fade float64) GroupLook {" },
       { file: "packages/workbench/workbench.json", symbol: "\"group-fill-fade\": \".6\"," },
     ],
     tests: [
@@ -5972,7 +5972,7 @@ const FEATURE_LINKS = [
     id: "F937-17",
     implementation: [
       { file: "packages/workbench/group-look.js", symbol: "line: seam ? colors.rule : colors.edge" },
-      { file: "packages/workbench-mygo/src/declarations.go", symbol: "return GroupLook{Head: p.Card, Line: line, Body: body}" },
+      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "return GroupLook{Head: p.Card, Line: line, Body: body}" },
     ],
     tests: [
       { file: "packages/workbench/test/group-look.test.mjs", id: "group look: ${kase.name}" },
@@ -6467,7 +6467,7 @@ const FEATURE_LINKS = [
   {
     id: "F937-15",
     implementation: [
-      { file: "packages/workbench-mygo/src/group_cards.go", symbol: "func (s *Shell) frameColor(id string) ui.Color" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) frameColor(id string) ui.Color" },
       { file: "packages/workbench/group-cards.js", symbol: "function markHeldFocus(el, d)" },
       { file: "packages/workbench/group-tree.js", symbol: "focusDistance(id, focused) {" },
     ],
@@ -19643,7 +19643,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "func invalidSetting(err error) error {" },
       { file: "e2e/debug-timeline-files.mjs", symbol: "export function expectedTimeline(seqs, start, tail, pageRows) {" },
       { file: "packages/workbench-mygo/src/shell_debug.go", symbol: "Start map[string]int64 `json:\"start\"`" },
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "color = s.palette.Focus" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "color = s.palette.Focus" },
       { file: "packages/host/go/src/windows.go", symbol: "// An element retains the surface host and the web view of the view page, so it leaves before they close and hands" },
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "(s.surfaces.titlebar == 0 || s.surfaces.row == s.surfaces.titlebar)" },
       { file: "packages/host/go/src/start.go", symbol: "_, _, _, err := startParts(snapshot, snapshotErr, titlebar, func() (Chrome, error) { return Chrome{}, nil })" },

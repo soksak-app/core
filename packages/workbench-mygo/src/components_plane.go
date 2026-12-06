@@ -5,6 +5,7 @@ package workbench
 
 import (
 	"github.com/egoist/mygo/ui"
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // planeUnder paints what lies under the cards of the plane: the solid stretches of the boundary lines.
@@ -73,4 +74,31 @@ func (s *Shell) drawRules(p *ui.Painter, stage ui.Rect, inset float32, rules []p
 		}
 		p.Fill(ruleRect(rule, s.plane.Width(), s.plane.Height(), stage, inset, s.palette.StagePad()), color, 0)
 	}
+}
+
+// dividerGrip is the bar that a divider shows at its center, in the coordinates of the plane.
+type dividerGrip struct {
+	rect  ui.Rect
+	color ui.Color
+}
+
+// outlinePath returns the path of an outline, with each point of the plane placed in the stage by at.
+func outlinePath(outline layout.Outline, at func(x, y float64) (float32, float32)) ui.Path {
+	var path ui.Path
+	for _, step := range OutlineDrawSteps(outline) {
+		x, y := at(step.X, step.Y)
+		switch step.Op {
+		case DrawMove:
+			path.MoveTo(x, y)
+		case DrawLine:
+			path.LineTo(x, y)
+		case DrawCube:
+			c1x, c1y := at(step.C1X, step.C1Y)
+			c2x, c2y := at(step.C2X, step.C2Y)
+			path.CubeTo(c1x, c1y, c2x, c2y, x, y)
+		case DrawClose:
+			path.Close()
+		}
+	}
+	return path
 }

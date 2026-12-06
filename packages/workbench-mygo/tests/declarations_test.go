@@ -141,7 +141,7 @@ func TestEveryChromeNameThatASourceReadsIsDeclared(t *testing.T) {
 		for _, match := range closure.FindAllSubmatch(text, -1) {
 			name := string(match[2])
 			switch base := filepath.Base(source); {
-			case base == "plain_controls.go" && string(match[1]) == "metric":
+			case base == "components_controls.go" && string(match[1]) == "metric":
 				plain(name)
 			// The declaration reader reads its chrome metrics through a metric closure, which returns an error for a name that is not
 			// declared and draws nothing. The name is checked against the same lookup, Metric, which the closure uses.
@@ -152,7 +152,7 @@ func TestEveryChromeNameThatASourceReadsIsDeclared(t *testing.T) {
 				}
 			case base == "picker.go":
 				chrome("picker-" + name)
-			case base == "settings_draw.go" || base == "components_settings.go" || base == "shell_debug.go" || base == "plain_controls.go":
+			case base == "settings_draw.go" || base == "components_settings.go" || base == "shell_debug.go" || base == "components_controls.go":
 				chrome(name)
 			default:
 				t.Errorf("%s reads %s through a closure that this test does not know", source, name)

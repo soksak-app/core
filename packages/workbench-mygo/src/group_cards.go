@@ -2,7 +2,6 @@ package workbench
 
 import (
 	"fmt"
-	"math"
 	"slices"
 	"strconv"
 
@@ -89,16 +88,6 @@ func (s *Shell) groupFocus(id string) *int {
 		}
 	}
 	return nil
-}
-
-// frameColor is the color of the frame line of the group card id: the focus color mixed into edge by group-focus-fade to the power of
-// the levels up to the focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
-func (s *Shell) frameColor(id string) ui.Color {
-	d := s.groupFocus(id)
-	if d == nil || s.settings.Value("focusInd") == "corner" {
-		return s.palette.Edge
-	}
-	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
 }
 
 // headRects are the drawn headers of the shown group cards, in the coordinates of the plane.
@@ -257,7 +246,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	m := s.metrics
 	tools := s.groupHeadTools(id)
 	size, family := s.tabText()
-	nameWidth := spanWidth(c, ui.Span{Text: name, Size: size, Font: family}) + 2*m.tabPadX
+	nameWidth := textWidth(c, name, size, family) + 2*m.tabPadX
 	// The icon of the activity of the group card stands before its name, so the name takes its width and the gap of the header with it
 	// (docs/spec/activity.md#drawing).
 	// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a group header reads only those of the group cards.
@@ -309,7 +298,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			label := s.binder.Press(c, "core.group.name", "core.card.focus", id, focusParam{})
 			// The name stands at the start of the place of the tab strip, where the first tab of a content card stands; a button centres its
 			// content otherwise (docs/spec/groups.md#headers).
-			label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, m.tabPadX, 0, nameStart).Label(name).Tooltip(name)
+			groupNameLabel(label, m.tabPadX, nameStart, name)
 			s.renameOnDoubleClick(label, target)
 			// The name grows over the room that the buttons leave, so a press on the header outside its buttons drags the group card. The
 			// buttons take their own presses, so only the name starts the drag, and its release ends it.

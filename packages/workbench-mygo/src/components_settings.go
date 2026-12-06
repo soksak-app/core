@@ -1922,3 +1922,22 @@ func (s *Shell) settingsInput(field ui.Element, pane settingsPane) ui.Element {
 	return field.Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.inputR).Background(s.palette.Bg).TextColor(s.palette.Fg).
 		PlaceholderColor(s.palette.Muted)
 }
+
+// designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of
+// packages/workbench/icons.js.
+func (s *Shell) designIcon(name string) *ui.SVG {
+	return s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons[name])
+}
+
+// badgeColor returns the theme token of a badge tone; an unknown tone is rejected by the caller that builds the badge.
+func (s *Shell) badgeColor(tone string) ui.Color {
+	switch tone {
+	case "ok", "acc":
+		return s.palette.Rail
+	case "warn":
+		return s.palette.Focus
+	case "err":
+		return s.palette.No
+	}
+	return s.palette.Muted
+}

@@ -61,3 +61,50 @@ func drawToastScroll(c *ui.Context, s *Shell, children func()) {
 func drawErrorText(c *ui.Context, text string) ui.Element {
 	return ui.Text(c, text).Wrap().TextColor(c.Theme().Danger).Role(ui.RoleStatus).Label(text)
 }
+
+// toastMeasure measures the text of the toasts in the font of the theme at the line height of the workbench, in the locale and the
+// direction of the window.
+type toastMeasure struct {
+	c    *ui.Context
+	font ui.Font
+}
+
+// newToastMeasure returns the measure of the toasts of c at lineHeight.
+func newToastMeasure(c *ui.Context, lineHeight float32) toastMeasure {
+	theme := c.Theme()
+	return toastMeasure{c: c, font: ui.Font{Family: theme.Font, Size: theme.FontSize, Lang: c.Locale(), LineHeight: lineHeight}}
+}
+
+// line is the width and the height of text on one line.
+func (t toastMeasure) line(text string) (float32, float32) {
+	return ui.ShapeText(text, t.font, 0).Size()
+}
+
+// lineAt is the width and the height of text on one line at the font size size.
+func (t toastMeasure) lineAt(text string, size float32) (float32, float32) {
+	font := t.font
+	font.Size = size
+	return ui.ShapeText(text, font, 0).Size()
+}
+
+// block is the height of text that wraps at width, keeping the words of Korean text whole.
+func (t toastMeasure) block(text string, width float32) float32 {
+	_, height := ui.ShapeRichTextWith([]ui.Span{{Text: text}}, t.font, ui.TextShape{Direction: t.c.Direction(), KeepAll: true, Width: width}).Size()
+	return height
+}
+
+// toastCloseButton dresses the close control of a toast: width by height with padX at each side, its mark centred, the pointer cursor and
+// its name 닫기.
+func toastCloseButton(close ui.Element, width, height, padX float32) {
+	close.Size(width, height).Shrink(0).PaddingX(padX).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer)
+}
+
+// toastStack lays out the toasts in popup as a column gap apart, which passes the pointer through outside the toasts: at the end of the
+// window for the card and the deck forms, and at the center for the line form.
+func toastStack(popup ui.Element, line bool, gap float32, children func()) {
+	align := ui.End
+	if line {
+		align = ui.Center
+	}
+	popup.PassThrough().Column().AlignItems(align).Gap(gap).Children(children)
+}

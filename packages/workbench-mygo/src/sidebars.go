@@ -64,17 +64,15 @@ type SidebarChoice struct {
 type SidebarsOptions struct {
 	// Look returns the width of a line and the size of a caption at the settings of the window.
 	Look func() (float32, float32)
-	// Order is the background of the order badge of a head and its text size at the size setting.
-	Order func() (ui.Color, float32)
-	// HeadText returns the sizes of the name and of the layout word of a window sidebar head; HeadColors their colors (fg2 and fg3).
-	HeadText   func() (float32, float32)
-	HeadColors func() (ui.Color, ui.Color)
-	// SectionCap returns the size of the caption of a section in a list sidebar and its color (fg3).
-	SectionCap func() (float32, ui.Color)
-	// TabText is the label color of an unselected section tab of a tabs sidebar (fg2).
-	TabText func() ui.Color
-	// TabBg is the background of a section tab chip of a tabs sidebar (bg4).
-	TabBg    func() ui.Color
+	// OrderText is the text size of the order badge of a head at the size setting.
+	OrderText func() float32
+	// HeadText returns the sizes of the name and of the layout word of a window sidebar head.
+	HeadText func() (float32, float32)
+	// SectionCapText returns the size of the caption of a section in a list sidebar.
+	SectionCapText func() float32
+	// Palette returns the palette of the window, whose tokens color the heads, the captions, the tabs, the warnings and the rail mark
+	// (sidebarColors).
+	Palette  func() Palette
 	Declared *Declarations
 	Registry *Registry
 	Binder   *Binder
@@ -84,8 +82,6 @@ type SidebarsOptions struct {
 	Installed []byte
 	// Plugin returns the state of a plugin whose section is missing, for the line of the plugin. Nil reports no catalog and no install.
 	Plugin func(id string) PluginLine
-	// Warn returns the color of a warning line.
-	Warn func() ui.Color
 	// Notices is the notice store that holds the warning of each missing plugin of a sidebar (docs/spec/notifications.md#sidebar-notice).
 	Notices *ShownErrors
 	// Changed runs after a command changed a choice, so the space stores it and a frame shows it.
@@ -94,8 +90,6 @@ type SidebarsOptions struct {
 	Seat func(c *ui.Context, seat SidebarSeat)
 	// Progress returns the state of the section surface id.
 	Progress func(id string) SectionProgress
-	// Rail returns the rail color of the current theme.
-	Rail func() ui.Color
 }
 
 // SectionProgress is the state of a section surface that core.sidebars reports.
@@ -590,14 +584,9 @@ func (s *Sidebars) Hide(c *ui.Context, frame SidebarFrame) {
 func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
-	metrics.OrderBg, metrics.OrderText = s.options.Order()
+	metrics.OrderText, metrics.SectionCapText = s.options.OrderText(), s.options.SectionCapText()
 	metrics.HeadText, metrics.HeadDesc = s.options.HeadText()
-	metrics.HeadNameColor, metrics.HeadDescColor = s.options.HeadColors()
-	metrics.SectionCapText, metrics.SectionCapColor = s.options.SectionCap()
-	metrics.SectionTabText, metrics.TabBg = s.options.TabText(), s.options.TabBg()
-	if s.options.Warn != nil {
-		metrics.Warn = s.options.Warn()
-	}
+	sidebarColors(&metrics, s.options.Palette())
 	return metrics
 }
 
@@ -694,9 +683,6 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 		if drawn.frame.Sidebar == frame.Sidebar {
 			drawn.rect = set
 		}
-	}
-	if s.options.Rail != nil {
-		frame.Rail = s.options.Rail()
 	}
 	DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {

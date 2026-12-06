@@ -98,3 +98,13 @@ func (s *Shell) drawStageEdge(c *ui.Context, x, y, width, height float32) {
 	}
 	ui.Box(c).Absolute().Left(x).Top(y).Size(width, height).BorderWidth(border, border, border, border).BorderColor(s.palette.Rule).Radius(radius).PassThrough()
 }
+
+// overlayLayer draws children in a layer over the window, above the workbench and its native views.
+func overlayLayer(c *ui.Context, children func()) {
+	ui.Overlay(c, children)
+}
+
+// surfaceRoom keeps the room of a native view that stands behind a dialog, width by height, and draws nothing in it.
+func surfaceRoom(c *ui.Context, width, height float32) {
+	ui.Spacer(c).Size(width, height)
+}

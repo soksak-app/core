@@ -1498,8 +1498,7 @@ func (s *SettingsStore) pageTheme() (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	rail := declared.AccentForeground(ui.Hex(colors["rail"]))
-	computed["--acc-fg"] = fmt.Sprintf("#%02x%02x%02x", rail.R, rail.G, rail.B)
+	computed["--acc-fg"] = declared.AccentForegroundText(colors["rail"])
 	// --half-gap is half the gap setting, and half the border width at the seam (halfGap of packages/workbench/settings.js).
 	gap, _ := values["gap"].(float64) // silent: the settings store checks the type of the value.
 	gap /= 2

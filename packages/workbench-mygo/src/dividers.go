@@ -74,12 +74,6 @@ func (s *Shell) items(dividers []layout.DrawnDivider) []string {
 	return out
 }
 
-// dividerGrip is the bar that a divider shows at its center, in the coordinates of the plane.
-type dividerGrip struct {
-	rect  ui.Rect
-	color ui.Color
-}
-
 // ruleEdge is how near the edge of the plane a rule stands to be at that edge.
 const ruleEdge = 0.5
 

@@ -4,6 +4,7 @@
 package workbench
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 
@@ -277,7 +278,7 @@ func styleSectionTab(tab ui.Element, selected bool, frame SidebarFrame, metrics 
 	tab.Shrink(0).Padding(metrics.TabPadY, metrics.TabPadX).Radius(metrics.TabRadius).Background(metrics.TabBg)
 	weight := int(metrics.SectionHeadWeight)
 	if selected {
-		tab.Background(faded(frame.Rail, metrics.ChipOnMix)).InsetShadow(0, 0, 0, metrics.TabRingW, faded(frame.Rail, metrics.TabRingMix))
+		tab.Background(faded(metrics.Rail, metrics.ChipOnMix)).InsetShadow(0, 0, 0, metrics.TabRingW, faded(metrics.Rail, metrics.TabRingMix))
 		weight = 600
 	}
 	if tab.Hovered() && !selected {
@@ -374,4 +375,168 @@ func (s *Shell) drawGripDots(box ui.Element, side layout.Side) {
 			p.Fill(ui.Rect{X: r.X + (r.W-m.gripDot)/2 + at*dx, Y: r.Y + (r.H-m.gripDot)/2 + at*dy, W: m.gripDot, H: m.gripDot}, color, m.gripDot/2)
 		}
 	})
+}
+
+// foldIcons holds the parsed icon of a fold control by its path and stroke.
+var foldIcons = map[string]*ui.SVG{}
+
+// foldIcon is the glyph of the path d at the icon stroke of the chrome, as the other buttons of a card have it.
+func foldIcon(d string, stroke float32) *ui.SVG {
+	key := fmt.Sprintf("%s %g", d, stroke)
+	icon, ok := foldIcons[key]
+	if !ok {
+		icon = ui.MustParseSVG([]byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"><path d="%s"/></svg>`, stroke, d)))
+		foldIcons[key] = icon
+	}
+	return icon
+}
+
+// strokeIcon is the stroke icon of the shapes of body.
+func strokeIcon(body string) *ui.SVG {
+	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#888" ` +
+		`stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` + body + `</svg>`))
+}
+
+// SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
+type SidebarMetrics struct {
+	// OrderMin, OrderPad and OrderRadius are the minimum box, the side padding and the corner radius of the order badge of a head, and
+	// OrderText its text size at the size setting. OrderWeight and OrderFont are its weight and its font stack, and OrderBg its background
+	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	OrderMin, OrderPad, OrderRadius, OrderText float32
+	OrderWeight                                int
+	// HeadText and HeadDesc are the sizes of the name and of the layout word of a head; HeadWeight and HeadFont their weight and font stack;
+	// HeadNameColor and HeadDescColor their colors (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	HeadText, HeadDesc           float32
+	HeadWeight                   int
+	HeadFont                     string
+	HeadNameColor, HeadDescColor ui.Color
+	// SectionCapText is the size of the caption of a section, SectionCapWeight and SectionCapFont its weight and font stack, and
+	// SectionCapColor its color (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	SectionCapText float32
+	// SectionCapTop and SectionCapBottom are the margins of the caption above and below its line, and SectionCapLine the line
+	// height of its text as a share of its size (the design .sb-sec: margin 6px 0 2px in the body line height 1.5).
+	SectionCapTop, SectionCapBottom, SectionCapLine float32
+	SectionCapWeight                                int
+	SectionCapFont                                  string
+	SectionCapColor                                 ui.Color
+	// SectionTabText is the label color of an unselected section tab (fg2).
+	SectionTabText ui.Color
+	// The tabs of a tabs set are chips in a row that wraps, the design .sb-tabs and .sb-tab (docs/design/settings-projects-plugins.html): TabText is the size of the
+	// text of a chip in the font stack TabFont, TabPadY and TabPadX its padding, TabRadius its radius and TabBg its background; TabGap
+	// is the gap between the chips, TabsMb the margin below the row, and TabMissOpacity the opacity of the chip of a missing section.
+	TabText, TabPadY, TabPadX, TabRadius, TabGap, TabsMb, TabMissOpacity float32
+	// TabRingW and TabRingMix are the width and the accent share of the ring of the selected chip, an inset shadow that takes no room
+	// (set-tab-ring-w and set-tab-ring-mix).
+	TabRingW, TabRingMix float32
+	TabFont              string
+	TabBg                ui.Color
+	OrderFont            string
+	OrderBg              ui.Color
+	HeadH                float32
+	// SidebarHeadGap is the gap between the items of the head of a window sidebar, the design .sb-h metric sidebar-head-gap; the head is
+	// HeadH high, the head of a card (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	SidebarHeadGap float32
+	FootH          float32
+	SectionMinH    float32
+	// SectionHeadGap, SectionHeadPad and SectionHeadText are the gap, the side padding and the text size of a section header.
+	SectionHeadGap  float32
+	SectionHeadPad  float32
+	SectionHeadText float32
+	// SectionHeadWeight and SectionHeadFont are the weight and the font stack of the name of a section, which the page draws in the font of
+	// the system whatever font the settings choose.
+	SectionHeadWeight float32
+	SectionHeadFont   string
+	// SectionHeadLine is the line height of the name of a section, the ratio of the chrome metrics that every text of the workbench has.
+	SectionHeadLine float32
+	// ChipOnMix is the share of the accent that the selected tab of a `tabs` set takes as its background (the design .c-seg-b.on).
+	ChipOnMix float32
+	// SectionHeadMix and SectionHeadHoverMix are the shares of the text color over the card in a section band, and in a band under
+	// the pointer.
+	SectionHeadMix      float32
+	SectionHeadHoverMix float32
+	// StatusGap and StatusPad are the gap and the side padding of a status line. BorderWidth and StatusText follow the settings of the
+	// window: the width of a line and the size of a caption.
+	StatusGap, StatusPad, BorderWidth, StatusText float32
+	// CardHeadGap and CardHeadPad are the gap and the side padding of a card header, which the head of a window sidebar takes.
+	CardHeadGap, CardHeadPad float32
+	// Warn is the color of a warning in a status line, and Rail the color of the selected tab of a tabs set, its background at ChipOnMix
+	// and its ring at TabRingMix.
+	Warn, Rail ui.Color
+	// FoldButton and FoldIcon are the sizes of the fold control of a status line and of its icon.
+	FoldButton float32
+	FoldIcon   float32
+	// IconStroke is the stroke of its icon, FoldRadiusRatio the share of the theme radius in its corners, and FoldHoverMix the share
+	// of the text color in its background under the pointer.
+	IconStroke, FoldRadiusRatio, FoldHoverMix float32
+}
+
+// tabStripHeight is the height of the row of the chips of a tabs set of the width: the rows that the chips fill when they wrap at the
+// width, the tab gap apart. The body of the selected section starts below it, so the height is computed before the row is drawn.
+func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width float32) float32 {
+	rows, x := float32(1), float32(0)
+	for _, id := range frame.Order {
+		name, weight := id, int(metrics.SectionHeadWeight)
+		if section, ok := sectionOf(frame, id); ok {
+			name = section.Name
+			if section.ID == frame.Tab {
+				weight = 600
+			}
+		}
+		chip := spanWidth(c, ui.Span{Text: name, Size: metrics.TabText, Font: metrics.TabFont, Weight: weight}) + 2*metrics.TabPadX
+		switch {
+		case x == 0:
+			x = chip
+		case x+metrics.TabGap+chip > width:
+			rows, x = rows+1, chip
+		default:
+			x += metrics.TabGap + chip
+		}
+	}
+	return rows*tabChipHeight(metrics) + (rows-1)*metrics.TabGap
+}
+
+// drawSectionTab draws the tab of section. Selected tells that the tab is chosen and paints the accent color, which the plain
+// background replaces: the selected tab differs in its text color and its rail mark.
+func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics, theme *ui.Theme) {
+	selected := section.ID == frame.Tab
+	color := metrics.SectionTabText
+	if selected {
+		color = theme.Text
+	}
+	tab := binder.Press(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section), sectionParam{frame.Sidebar, section.ID}).
+		Role(ui.RoleTab).Selected(selected)
+	weight := styleSectionTab(tab, selected, frame, metrics, theme)
+	tab.Children(func() {
+		setTabLabel(c, section.Name, color, weight, metrics)
+	})
+}
+
+// ButtonLook is the look of a Button of the component set (.set-btn) in one variant and size: the edge, the fill and the label color, the
+// layer that the pointer over it lays on the fill and the label color under the pointer (a zero color changes nothing), and its lengths.
+// A zero Height leaves the height to the padding.
+type ButtonLook struct {
+	Edge, Fill, Ink, Hover, HoverInk              ui.Color
+	Border, Radius, PadY, PadX, Height, Gap, Text float32
+	Weight                                        float32
+}
+
+// sidebarColors sets the colors of metrics from the tokens of palette: the order badge acc-soft, the name and the layout word of a head
+// fg2 and fg3, the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
+// the rail (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func sidebarColors(metrics *SidebarMetrics, palette Palette) {
+	metrics.OrderBg, metrics.HeadNameColor, metrics.HeadDescColor = palette.AccSoft, palette.Fg2, palette.Fg3
+	metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4
+	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
+}
+
+// gripCursor is the cursor over the grip of side: the pointer over a folded side, which a press opens, and otherwise the resize cursor
+// across the side, east-west for a left or right side and north-south for a top or bottom side.
+func gripCursor(side layout.Side, collapsed bool) ui.Cursor {
+	switch {
+	case collapsed:
+		return ui.CursorPointer
+	case side == "top" || side == "bottom":
+		return ui.CursorResizeNS
+	}
+	return ui.CursorResizeEW
 }

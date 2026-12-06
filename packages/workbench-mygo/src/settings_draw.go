@@ -293,12 +293,6 @@ func (s *Shell) settingsText(name string) float32 {
 // settingsTabInFront tells whether the settings tab is in front. The chrome of the window draws the tab only while this is true.
 func (s *Shell) settingsTabInFront() bool { return s.settingsTab.open && s.settingsTab.front }
 
-// designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of
-// packages/workbench/icons.js.
-func (s *Shell) designIcon(name string) *ui.SVG {
-	return s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons[name])
-}
-
 // keepReveal ends the reveal of a group when a person scrolled the pane since the last draw. The reveal writes its offset in the
 // frame that it moves the pane, and the ui records that offset in the ScrollState (Revealed, RevealX, RevealY); a reveal that moved
 // nothing leaves the offset of the last draw. A change of the offset that neither left is the scroll of a person, which is what the
@@ -351,27 +345,4 @@ type sliderDrag struct {
 // stepperTargets is the value that the minus and the plus of a stepper set: the value one step lower or higher, held within the bounds.
 func stepperTargets(value, step, lo, hi float64) (down, up float64) {
 	return math.Max(lo, value-step), math.Min(hi, value+step)
-}
-
-// badgeColor returns the theme token of a badge tone; an unknown tone is rejected by the caller that builds the badge.
-func (s *Shell) badgeColor(tone string) ui.Color {
-	switch tone {
-	case "ok", "acc":
-		return s.palette.Rail
-	case "warn":
-		return s.palette.Focus
-	case "err":
-		return s.palette.No
-	}
-	return s.palette.Muted
-}
-
-// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
-func over(base, top ui.Color) ui.Color {
-	if base.A == 0 {
-		return top
-	}
-	opaque := top
-	opaque.A = base.A
-	return mixed(opaque, base, float32(top.A)/255)
 }

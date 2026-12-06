@@ -513,7 +513,7 @@ func (s *Shell) standSurface(c *ui.Context, surface *heldSurface, box layout.Rec
 			width, height := float32(box.W), float32(box.H)
 			if s.dialogOpen() {
 				// A hole paints only outside a blurred element, so the view stands over the blurred workbench in the same place.
-				ui.Spacer(c).Size(width, height)
+				surfaceRoom(c, width, height)
 				s.surfaces.behindDialog = append(s.surfaces.behindDialog, viewBehindDialog{view, key, box, width, height})
 				return
 			}

@@ -3,6 +3,7 @@
 package workbench
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/egoist/mygo/ui"
@@ -62,7 +63,7 @@ func tabPillLook(palette Palette, on bool, chipSelMix, radius float32) tabPillSt
 
 // tabPill applies the look of a card tab to its button el: the radius, and the fill when the tab is on.
 func tabPill(el ui.Element, look tabPillStyle) ui.Element {
-	el.Radius(look.radius)
+	el.AlignItems(ui.Center).Radius(look.radius)
 	if look.filled {
 		el.Background(look.fill)
 	}
@@ -333,4 +334,107 @@ func headButton(el ui.Element, look headButtonStyle) ui.Element {
 		el.Background(look.fill)
 	}
 	return el
+}
+
+// cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
+// (.chrome and .status of packages/workbench/app.css).
+func (s *Shell) cardLine() ui.Color {
+	if s.palette.Seam() {
+		return s.palette.Rule
+	}
+	return s.palette.Edge
+}
+
+// cardTabColor is the text colour of a card tab: fg while the tab is on, otherwise fg2 (docs/design/settings-projects-plugins.html, .card-h color fg2).
+func (s *Shell) cardTabColor(on bool) ui.Color {
+	if on {
+		return s.palette.Fg
+	}
+	return s.palette.Fg2
+}
+
+// headButton draws a button of a card head with an icon. A pressed switch is drawn in the focus color, also under the pointer
+// (.chrome__act[aria-pressed=true] of packages/workbench/app.css).
+func (s *Shell) headButton(c *ui.Context, name, command, item string, params any, title string, icon *ui.SVG, enabled, pressed bool) ui.Element {
+	button := s.binder.Press(c, name, command, item, params)
+	s.anchored(name+"/"+item, button)
+	s.dressHeadButton(button, title, !enabled)
+	color := s.headIconColor(button)
+	if pressed {
+		color = s.palette.Focus
+	}
+	button.Children(func() {
+		s.iconMark(c, icon, color)
+	})
+	return button
+}
+
+// dressHeadButton gives a button its size, its title and its hover, or the look of a button that waits.
+func (s *Shell) dressHeadButton(button ui.Element, title string, disabled bool) {
+	button.Size(s.metrics.cardButton, s.metrics.cardButton).Center().Label(title).Tooltip(title)
+	if disabled {
+		headButton(button, headButtonLook(s.palette, false, s.metrics.insetMix, s.radiusSmall()))
+		button.Disabled(true).Opacity(s.metrics.disabledOpacity).Cursor(ui.CursorNotAllowed)
+		return
+	}
+	button.Cursor(ui.CursorPointer)
+	headButton(button, headButtonLook(s.palette, button.Hovered(), s.metrics.insetMix, s.radiusSmall()))
+}
+
+// headIconColor is the color of the icon of a button of a head.
+func (s *Shell) headIconColor(button ui.Element) ui.Color {
+	if button.Hovered() {
+		return s.palette.Fg
+	}
+	return s.palette.Muted
+}
+
+// headIcon returns the declared icon name of a 16 point viewBox, drawn in strokes or, with filled, in the text color.
+func (s *Shell) headIcon(name string, filled bool) *ui.SVG {
+	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
+	if filled {
+		paint = `fill="currentColor" stroke="none"`
+	}
+	return s.declaredIcon("0 0 16 16", paint, s.headIconElements(name))
+}
+
+// panelIcon returns the declared icon of a side of a card, on the 24 point viewBox of the icon table of the page.
+func (s *Shell) panelIcon(side layout.Side) *ui.SVG {
+	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
+	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["panel-"+string(side)])
+}
+
+// declaredIcon parses the SVG elements of a declared icon once.
+func (s *Shell) declaredIcon(box, paint, elements string) *ui.SVG {
+	key := box + paint + elements
+	if icon, ok := s.icons[key]; ok {
+		return icon
+	}
+	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + box + `" ` + paint + ` stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
+	if err != nil {
+		s.fail(fmt.Errorf("icon %s: %w", elements, err))
+	}
+	s.icons[key] = icon
+	return icon
+}
+
+// frameColor is the color of the frame line of the group card id: the focus color mixed into edge by group-focus-fade to the power of
+// the levels up to the focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
+func (s *Shell) frameColor(id string) ui.Color {
+	d := s.groupFocus(id)
+	if d == nil || s.settings.Value("focusInd") == "corner" {
+		return s.palette.Edge
+	}
+	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
+}
+
+// glideStrip scrolls the tab strip of a card to the left offset to in a smooth glide.
+func glideStrip(state *ui.ScrollState, to float32) {
+	state.ScrollTo(to, 0, ui.Smooth)
+}
+
+// groupNameLabel lays out the name button of a group header: it keeps the focus where it is, grows over the room that the head buttons
+// leave, and stands its name at the start, padX from the end and start from the start, centred across (docs/spec/groups.md#headers).
+func groupNameLabel(label ui.Element, padX, start float32, name string) {
+	label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, padX, 0, start).Label(name).Tooltip(name)
 }

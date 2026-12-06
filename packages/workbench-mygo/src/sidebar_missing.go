@@ -2,8 +2,6 @@ package workbench
 
 import (
 	"fmt"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // The sections of a set whose plugin is not loaded (docs/spec/plugins.md#missing-plugins). The sidebar draws none of them. The warning of each
@@ -133,15 +131,6 @@ type missingNotices struct {
 // (docs/spec/notifications.md#sidebar-notice).
 func missingOrigin(sidebar, plugin string) string {
 	return "missing-plugin:" + sidebar + ":" + plugin
-}
-
-// ButtonLook is the look of a Button of the component set (.set-btn) in one variant and size: the edge, the fill and the label color, the
-// layer that the pointer over it lays on the fill and the label color under the pointer (a zero color changes nothing), and its lengths.
-// A zero Height leaves the height to the padding.
-type ButtonLook struct {
-	Edge, Fill, Ink, Hover, HoverInk              ui.Color
-	Border, Radius, PadY, PadX, Height, Gap, Text float32
-	Weight                                        float32
 }
 
 // reconcile shows the warning of each line of the sidebar and withdraws the notice of each origin of the sidebar that has no line now. The

@@ -140,7 +140,7 @@ type metrics struct {
 	// The square, the corner radius, and the saturation and lightness of the hue of a mark (docs/design/settings-projects-plugins.html, .p-ic and pIcon).
 	markSize, markRadius, markSaturation, markLightness float32
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
-	markFg    ui.Color
+	markFg    string
 	setTextSm float32
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
@@ -329,7 +329,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-icon-stroke", &m.homeIconStroke)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
-	m.markFg = ui.Hex(declared.ChromeValue("mark-fg"))
+	m.markFg = declared.ChromeValue("mark-fg")
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
 	// The activity icon and its gap are lengths in em of the text size of their holder, as the page declares them.
@@ -681,7 +681,7 @@ type Shell struct {
 	settingsActor string
 
 	picker picker
-	icons  map[string]*ui.SVG
+	icons  iconCache
 	// backgroundTold is the value that the host last received of the background of a dialog.
 	backgroundTold bool
 	// windowSidebars holds the widths of the fixed sidebars of the shown space, which outlive their columns.
@@ -803,7 +803,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		return nil, fmt.Errorf("environment declaration: %w", err)
 	}
 	s := &Shell{closedTabs: map[string]bool{}, overlaysOpen: map[string][]string{}, dissolved: map[string]bool{}, groupRequests: map[string]map[string]map[string]string{}, asked: map[string]bool{}, windowProjects: map[string]bool{}, savedGeometry: map[string]json.RawMessage{}, cardReads: map[string]cardRead{}, options: options, metrics: read, palette: palette, registry: NewRegistry(options.Declared), calls: options.Calls,
-		grid: environment.Workspace.Grid, focus: environment.Workspace.Focus, browsing: true, home: newHomeState(), strips: map[string]*stripPlace{}, icons: map[string]*ui.SVG{}, heads: map[string]layout.HeadFit{}}
+		grid: environment.Workspace.Grid, focus: environment.Workspace.Focus, browsing: true, home: newHomeState(), strips: map[string]*stripPlace{}, icons: iconCache{}, heads: map[string]layout.HeadFit{}}
 	// Every frame that the shell asks for passes this count: a command answers after the frame that its run asked for.
 	invalidate := options.Invalidate
 	s.options.Invalidate = func() {
@@ -903,16 +903,13 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		return ToastState{Toasts: s.errors.ToastStatuses(), ListOpen: s.errors.toastListOpen}
 	})
 	s.sidebars, err = NewSidebars(SidebarsOptions{Declared: options.Declared, Registry: s.registry, Binder: s.binder,
-		Look:        func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
-		Order:       func() (ui.Color, float32) { return s.palette.AccSoft, s.textOrder() },
-		HeadText:    func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
-		HeadColors:  func() (ui.Color, ui.Color) { return s.palette.Fg2, s.palette.Fg3 },
-		SectionCap:  func() (float32, ui.Color) { return s.textSidebarSection(), s.palette.Fg3 },
-		TabText:     func() ui.Color { return s.palette.Fg2 },
-		TabBg:       func() ui.Color { return s.palette.Bg4 },
-		Environment: options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
-		Progress: s.sectionProgress, Rail: func() ui.Color { return s.palette.Rail }, Warn: func() ui.Color { return s.palette.Focus },
-		Plugin: s.missingPluginLine, Notices: s.errors})
+		Look:           func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
+		OrderText:      s.textOrder,
+		HeadText:       func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
+		SectionCapText: s.textSidebarSection,
+		Palette:        func() Palette { return s.palette },
+		Environment:    options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
+		Progress: s.sectionProgress, Plugin: s.missingPluginLine, Notices: s.errors})
 	if err != nil {
 		return nil, err
 	}
@@ -1391,8 +1388,8 @@ func (s *Shell) View(c *ui.Context) {
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {
-		ui.Overlay(c, func() { s.drawErrorToasts(c, width) })
-		ui.Overlay(c, func() { s.drawNoticeCenter(c, width, height) })
+		overlayLayer(c, func() { s.drawErrorToasts(c, width) })
+		overlayLayer(c, func() { s.drawNoticeCenter(c, width, height) })
 	}
 	s.drawPicker(c, width, height)
 	s.drawSettingsTabHost(c, width, height)

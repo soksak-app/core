@@ -1266,7 +1266,7 @@ func (s *Shell) drawDebug(c *ui.Context, width float32) {
 	if !d.open {
 		return
 	}
-	ui.Overlay(c, func() {
+	overlayLayer(c, func() {
 		target := d.tail
 		DrawDebugView(c, s.binder, s.debugScreen(), s.errors).Children(func() {
 			s.drawErrorToasts(c, width)

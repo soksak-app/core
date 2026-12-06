@@ -39,13 +39,6 @@ type pickerItem struct {
 	Group string
 }
 
-// pickerGroup is a heading of a grouped layer: its name, its tree depth, and its map of the plane.
-type pickerGroup struct {
-	ID, Name string
-	Depth    int
-	Map      *ui.SVG
-}
-
 // picker is the open layer. An anchored layer stands below the element of anchor, on its start with start and on its end
 // otherwise, and a layer without an anchor stands at x and y of the window.
 type picker struct {
@@ -430,22 +423,6 @@ func (s *Shell) openSpaceApps(id string) error {
 	return nil
 }
 
-// planeMap is the icon of a group heading: the cards of the plane, with the card own filled.
-func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMetrics) *ui.SVG {
-	var elements strings.Builder
-	sx, sy := pickerMapWidth/s.plane.Width(), pickerMapHeight/s.plane.Height()
-	for _, card := range cards {
-		rect, _ := s.plane.Rect(card.ID) // silent: the card comes from the slices of this plane.
-		fill := "none"
-		if card.ID == own {
-			fill = "currentColor"
-		}
-		fmt.Fprintf(&elements, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx=".6" fill="%s"/>`, rect.X*sx, rect.Y*sy, rect.W*sx, rect.H*sy, fill)
-	}
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, metrics.groupStroke)
-	return s.declaredIcon(fmt.Sprintf("0 0 %d %d", pickerMapWidth, pickerMapHeight), paint, elements.String())
-}
-
 // showFullscreen moves the full screen to a card and shows its tab.
 func (s *Shell) showFullscreen(card, tab string) error {
 	data, err := s.cardData(card)
@@ -653,10 +630,6 @@ func (s *Shell) dialogBlur() float32 {
 	return float32(s.options.Declared.ChromeNumber("scrim-blur", "px"))
 }
 
-func (s *Shell) dialogScrim() ui.Color {
-	return ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "px")))
-}
-
 // dialogOpen tells whether a dialog stands over the workbench, which blurs its drawing: the debug view or a dialog surface. A
 // menu has no background, and the settings tab is a tab of the window, not a dialog (docs/spec/settings.md).
 func (s *Shell) dialogOpen() bool {
@@ -804,23 +777,6 @@ func (s *Shell) registerPicker() {
 		}
 		return screenStatus{Screen: screen, Modal: s.modalName()}
 	})
-}
-
-// pickerIcon returns the icon of the SVG elements of an item, or nil for an item without one. An icon that does not parse shows
-// its error, since the manifest reader of the plugin holds the form of these elements.
-func (s *Shell) pickerIcon(elements string) *ui.SVG {
-	if elements == "" {
-		return nil
-	}
-	if icon, ok := s.icons[elements]; ok {
-		return icon
-	}
-	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
-	if err != nil {
-		s.fail(fmt.Errorf("icon %s: %w", elements, err))
-	}
-	s.icons[elements] = icon
-	return icon
 }
 
 // pickerGroupOf returns the heading of a grouped layer.

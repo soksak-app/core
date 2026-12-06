@@ -261,14 +261,14 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	tabs := data.TabList()
 	active := data.ActiveTab()
 	size, family := s.tabText()
-	mark := spanWidth(c, ui.Span{Text: tabCloseMark, Size: size, Font: family})
+	mark := textWidth(c, tabCloseMark, size, family)
 	chrome := 2*m.tabPadX + m.tabGap + mark + 2*m.tabXPad
 	widths := make([]float64, len(tabs))
 	// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; the tab widths read only those of the tabs.
 	tabActivities, _, _, _ := s.shownActivities()
 	activeWidth, activeLeft, left := 0.0, 0.0, 0.0
 	for i, tab := range tabs {
-		measured := spanWidth(c, ui.Span{Text: s.tabName(tab), Size: size, Font: family})
+		measured := textWidth(c, s.tabName(tab), size, family)
 		spare := chrome
 		if tabActivities[tab.ID] != "" {
 			icon, gap := s.activityMark(size)
@@ -417,15 +417,6 @@ func (s *Shell) drawKeptTools(c *ui.Context, id string, kept []headTool) {
 	}
 }
 
-// cardLine is the color of the lines below the head of a card and above its foot: the rule of the plane when the cards share one line
-// (.chrome and .status of packages/workbench/app.css).
-func (s *Shell) cardLine() ui.Color {
-	if s.palette.Seam() {
-		return s.palette.Rule
-	}
-	return s.palette.Edge
-}
-
 // drawAbsentTabs draws the elements of tabs that the head does not show.
 func (s *Shell) drawAbsentTabs(c *ui.Context, tabs []layout.Tab) {
 	for _, tab := range tabs {
@@ -519,16 +510,16 @@ func (s *Shell) stripState(id string, active *layout.Tab, left, width, whole, st
 		if place.aim {
 			// The last frame laid out the content that this tab needs, so the glide can reach it now.
 			place.aim = false
-			place.state.ScrollTo(to, 0, ui.Smooth)
+			glideStrip(place.state, to)
 		}
 	case known && place.target.tab != target.tab && target.tab != "":
 		// A chosen tab: the strip glides there. A new tab lengthens the content in this frame, so the glide takes its place again in the next.
-		place.state.ScrollTo(to, 0, ui.Smooth)
+		glideStrip(place.state, to)
 		if place.aim = place.state.MaxX < to; place.aim {
 			s.options.Invalidate()
 		}
 	case place.state.Scrolling():
-		place.state.ScrollTo(to, 0, ui.Smooth)
+		glideStrip(place.state, to)
 	default:
 		place.state.X = to
 	}
@@ -544,14 +535,6 @@ func (s *Shell) forgetStrips() {
 		}
 		place.drawn = false
 	}
-}
-
-// cardTabColor is the text colour of a card tab: fg while the tab is on, otherwise fg2 (docs/design/settings-projects-plugins.html, .card-h color fg2).
-func (s *Shell) cardTabColor(on bool) ui.Color {
-	if on {
-		return s.palette.Fg
-	}
-	return s.palette.Fg2
 }
 
 // tabText is the size and the font of the text of a tab: the mono font at the declared size of card-tab-at-base (docs/design/settings-projects-plugins.html, .card-h).
@@ -596,7 +579,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 	name := s.tabName(tab)
 	line := lineBox(size, m.lineHeight)
 	family := s.fontFamily()
-	mark := spanWidth(c, ui.Span{Text: tabCloseMark, Size: size, Font: family})
+	mark := textWidth(c, tabCloseMark, size, family)
 	holder := tabHolder(c, tab.ID)
 	color := s.cardTabColor(on)
 	if holder.Hovered() {
@@ -610,7 +593,7 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		// key still stops here. A control does not hold a control, so the notice and the close button stand over the room it keeps for them.
 		pill := s.binder.Press(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
 		pill.KeepFocus()
-		tabPill(pill.AlignItems(ui.Center).PaddingY(m.tabPadY).Label(name).Tooltip(name), tabPillLook(s.palette, on, m.chipSelMix, s.radiusSmall()))
+		tabPill(pill.PaddingY(m.tabPadY).Label(name).Tooltip(name), tabPillLook(s.palette, on, m.chipSelMix, s.radiusSmall()))
 		s.tabContextMenu(pill, tab.ID)
 		pill.HandleInput(s.tabInput(card, tab.ID))
 		s.tabBoxes[tab.ID] = pill.Bounds()
@@ -788,51 +771,6 @@ func (s *Shell) pairWidth(tools []headTool) float32 {
 	return 0
 }
 
-// headButton draws a button of a card head with an icon. A pressed switch is drawn in the focus color, also under the pointer
-// (.chrome__act[aria-pressed=true] of packages/workbench/app.css).
-func (s *Shell) headButton(c *ui.Context, name, command, item string, params any, title string, icon *ui.SVG, enabled, pressed bool) ui.Element {
-	button := s.binder.Press(c, name, command, item, params)
-	s.anchored(name+"/"+item, button)
-	s.dressHeadButton(button, title, !enabled)
-	color := s.headIconColor(button)
-	if pressed {
-		color = s.palette.Focus
-	}
-	button.Children(func() {
-		s.iconMark(c, icon, color)
-	})
-	return button
-}
-
-// dressHeadButton gives a button its size, its title and its hover, or the look of a button that waits.
-func (s *Shell) dressHeadButton(button ui.Element, title string, disabled bool) {
-	button.Size(s.metrics.cardButton, s.metrics.cardButton).Center().Label(title).Tooltip(title)
-	if disabled {
-		headButton(button, headButtonLook(s.palette, false, s.metrics.insetMix, s.radiusSmall()))
-		button.Disabled(true).Opacity(s.metrics.disabledOpacity).Cursor(ui.CursorNotAllowed)
-		return
-	}
-	button.Cursor(ui.CursorPointer)
-	headButton(button, headButtonLook(s.palette, button.Hovered(), s.metrics.insetMix, s.radiusSmall()))
-}
-
-// headIconColor is the color of the icon of a button of a head.
-func (s *Shell) headIconColor(button ui.Element) ui.Color {
-	if button.Hovered() {
-		return s.palette.Fg
-	}
-	return s.palette.Muted
-}
-
-// headIcon returns the declared icon name of a 16 point viewBox, drawn in strokes or, with filled, in the text color.
-func (s *Shell) headIcon(name string, filled bool) *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
-	if filled {
-		paint = `fill="currentColor" stroke="none"`
-	}
-	return s.declaredIcon("0 0 16 16", paint, s.headIconElements(name))
-}
-
 // HeadToolIcon returns the SVG elements that the head button status of the card or group card id draws, so that a test reads the icon of
 // a button that the element tree names but does not describe.
 func (s *Shell) HeadToolIcon(id, status string) (string, error) {
@@ -852,40 +790,6 @@ func (s *Shell) HeadToolIcon(id, status string) (string, error) {
 func (s *Shell) headIconElements(name string) string {
 	half := fmt.Sprintf(`fill="currentColor" stroke="none" opacity="%g"`, s.metrics.cardActHalfOpacity)
 	return strings.ReplaceAll(s.options.Declared.Icons[name], `class="half"`, half)
-}
-
-// panelIcon returns the declared icon of a side of a card, on the 24 point viewBox of the icon table of the page.
-func (s *Shell) panelIcon(side layout.Side) *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["panel-"+string(side)])
-}
-
-// declaredIcon parses the SVG elements of a declared icon once.
-func (s *Shell) declaredIcon(box, paint, elements string) *ui.SVG {
-	key := box + paint + elements
-	if icon, ok := s.icons[key]; ok {
-		return icon
-	}
-	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="` + box + `" ` + paint + ` stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
-	if err != nil {
-		s.fail(fmt.Errorf("icon %s: %w", elements, err))
-	}
-	s.icons[key] = icon
-	return icon
-}
-
-// faded is color at share of its opacity, as color-mix with transparent.
-func faded(color ui.Color, share float32) ui.Color {
-	color.A = uint8(math.Round(float64(color.A) * float64(share)))
-	return color
-}
-
-// mixed is a color with share of color and the rest of base, as color-mix in srgb.
-func mixed(color, base ui.Color, share float32) ui.Color {
-	blend := func(a, b uint8) uint8 {
-		return uint8(math.Round(float64(a)*float64(share) + float64(b)*float64(1-share)))
-	}
-	return ui.Color{R: blend(color.R, base.R), G: blend(color.G, base.G), B: blend(color.B, base.B), A: blend(color.A, base.A)}
 }
 
 // drawSurfaceStatus draws the state of the surface of the active tab at the start of the status row of the card, as setSurfaceStatus of

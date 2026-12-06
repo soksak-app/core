@@ -233,7 +233,7 @@ func (s *Shell) drawMark(c *ui.Context, id, name string) {
 		break
 	}
 	ui.Box(c).Size(m.markSize, m.markSize).Radius(m.markRadius).Background(markColor(id, m.markSaturation, m.markLightness)).Center().Children(func() {
-		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(m.setTextSm).TextColor(m.markFg)
+		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(m.setTextSm).TextColor(ui.Hex(m.markFg))
 	})
 }
 

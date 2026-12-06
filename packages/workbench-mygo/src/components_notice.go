@@ -1,6 +1,10 @@
 package workbench
 
-import "github.com/egoist/mygo/ui"
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // The components of the notice center and of the notice mark of a tab (F1290-13). Each one draws one object of the center, and the page
 // functions of notice_center_draw.go and tab_notifications.go compose them. The metrics and colors of the shell are read here.
@@ -185,4 +189,45 @@ func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children
 	}
 	pad := m.noticeItemPad
 	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(children)
+}
+
+// noticeGlyph is the declared icon of a kind. A kind without a declared icon is reported as an error and draws no icon.
+func (s *Shell) noticeGlyph(kind string) *ui.SVG {
+	paint := s.noticeIconPaint()
+	name, err := noticeGlyphName(kind, s.options.Declared.Icons)
+	if err != nil {
+		s.fail(err)
+		return s.declaredIcon("0 0 24 24", paint, "")
+	}
+	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons[name])
+}
+
+// noticeIcon draws the icon of a notice kind at size. A progress ring turns with the frames of its window, which the Loop of the element
+// keeps coming while the ring is drawn, so a ring that is not drawn does not turn; the period is the time of one turn, not a frame time.
+func (s *Shell) noticeIcon(c *ui.Context, kind string, size float32, color ui.Color) ui.Element {
+	icon := noticeGlyphIcon(c, s, kind, size, color)
+	if noticeTurns(kind, effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion)) {
+		icon.Rotate(icon.Loop("notice-ring", time.Second, ui.Linear) * 360)
+	}
+	return icon
+}
+
+// noticeKindColor is the color of a kind's icon: the error token for an error, the accent for info and progress.
+func (s *Shell) noticeKindColor(kind string) ui.Color {
+	switch kind {
+	case "error":
+		return s.palette.No
+	case "success":
+		return s.palette.Ok
+	case "warning":
+		return s.palette.Warn
+	case "info", "progress":
+		return s.palette.Focus
+	}
+	return s.palette.Muted
+}
+
+// noticeCloseButton dresses the close control of a card notice: a square of size with the pointer cursor, its name 닫기, and its icon.
+func noticeCloseButton(close ui.Element, size float32, icon func()) {
+	close.Size(size, size).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(icon)
 }

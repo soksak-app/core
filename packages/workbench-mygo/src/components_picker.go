@@ -1,7 +1,11 @@
 package workbench
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/egoist/mygo/ui"
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // drawPickerLayer draws the popover of the open layer of width by height at its anchor, or at its position when the anchor is not drawn,
@@ -130,3 +134,50 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metric
 		})
 	})
 }
+
+// pickerGroup is a heading of a grouped layer: its name, its tree depth, and its map of the plane.
+type pickerGroup struct {
+	ID, Name string
+	Depth    int
+	Map      *ui.SVG
+}
+
+// planeMap is the icon of a group heading: the cards of the plane, with the card own filled.
+func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMetrics) *ui.SVG {
+	var elements strings.Builder
+	sx, sy := pickerMapWidth/s.plane.Width(), pickerMapHeight/s.plane.Height()
+	for _, card := range cards {
+		rect, _ := s.plane.Rect(card.ID) // silent: the card comes from the slices of this plane.
+		fill := "none"
+		if card.ID == own {
+			fill = "currentColor"
+		}
+		fmt.Fprintf(&elements, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx=".6" fill="%s"/>`, rect.X*sx, rect.Y*sy, rect.W*sx, rect.H*sy, fill)
+	}
+	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, metrics.groupStroke)
+	return s.declaredIcon(fmt.Sprintf("0 0 %d %d", pickerMapWidth, pickerMapHeight), paint, elements.String())
+}
+
+func (s *Shell) dialogScrim() ui.Color {
+	return ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "px")))
+}
+
+// pickerIcon returns the icon of the SVG elements of an item, or nil for an item without one. An icon that does not parse shows
+// its error, since the manifest reader of the plugin holds the form of these elements.
+func (s *Shell) pickerIcon(elements string) *ui.SVG {
+	if elements == "" {
+		return nil
+	}
+	if icon, ok := s.icons[elements]; ok {
+		return icon
+	}
+	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
+	if err != nil {
+		s.fail(fmt.Errorf("icon %s: %w", elements, err))
+	}
+	s.icons[elements] = icon
+	return icon
+}
+
+// iconCache holds each parsed icon by the text that it was parsed from, so a frame parses an icon once.
+type iconCache map[string]*ui.SVG

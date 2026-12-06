@@ -353,7 +353,7 @@ func (s *Shell) overlayTogglesWidth(c *ui.Context, overlays []tabOverlayStatus) 
 
 // overlayToggleWidth is the width of the toggle of overlay: its label, the padding space-2 and the border on each side.
 func (s *Shell) overlayToggleWidth(c *ui.Context, overlay tabOverlayStatus) float32 {
-	return spanWidth(c, ui.Span{Text: overlay.Label, Size: s.textSmall(), Font: s.fontFamily()}) + 2*s.metrics.space2 + 2*s.palette.BorderWidth
+	return textWidth(c, overlay.Label, s.textSmall(), s.fontFamily()) + 2*s.metrics.space2 + 2*s.palette.BorderWidth
 }
 
 // drawOverlayToggles draws the toggles of overlays of the shown tab in the head of its card, each running core.tab.overlay with its tab, its

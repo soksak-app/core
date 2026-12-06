@@ -57,24 +57,6 @@ type barTab struct {
 	project bool
 }
 
-// barTabColors returns the text color and the fill of a tab.
-func (s *Shell) barTabColors(tab barTab, hovered bool) (ui.Color, ui.Color) {
-	m := s.metrics
-	if tab.on {
-		if tab.tint != "" {
-			return s.palette.Fg, faded(ui.Hex(tab.tint), m.projectTabMix)
-		}
-		if !tab.project {
-			return s.palette.Fg, s.palette.AccSoft
-		}
-		return s.palette.Fg, faded(s.palette.Rail, m.chipOnMix)
-	}
-	if hovered {
-		return s.palette.Fg3, faded(s.palette.Fg, m.chipHoverMix)
-	}
-	return s.palette.Fg3, ui.Transparent
-}
-
 // renameOnDoubleClick begins the rename of a tab when the release of a double click lands on it, as dblclick of a page follows that
 // release. The second press stays on the tab until then, and a press that leaves the tab begins nothing.
 func (s *Shell) renameOnDoubleClick(name ui.Element, target renameTarget) {
