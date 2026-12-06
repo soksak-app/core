@@ -1075,3 +1075,186 @@ fn a_layout_open_of_a_path_chooses_the_plugin_that_opens_its_extension() {
         );
     }
 }
+
+// contract: layout.move.into-a-card-once
+#[test]
+fn a_layout_move_into_a_card_moves_the_tab_once() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            cut(
+                "x",
+                vec![
+                    kid(
+                        0.5,
+                        card_of(
+                            "a",
+                            vec![
+                                tab_with("tab-aaaaaa", "notes", Value::Null),
+                                tab_with("tab-bbbbbb", "notes", json!({"path": "s.md"})),
+                            ],
+                        ),
+                    ),
+                    kid(0.5, card("b", &["tab-cccccc"])),
+                ],
+            ),
+            "a",
+            Some("a"),
+        )),
+    );
+    assert_eq!(
+        twice(
+            &shell,
+            cx,
+            "core.layout.move",
+            json!({"tab": "tab-bbbbbb", "card": "b"})
+        ),
+        json!({"card": "b", "tab": "tab-bbbbbb"})
+    );
+    let after = layout(&shell, cx);
+    assert_eq!(tabs(&after, "b"), ["tab-cccccc", "tab-bbbbbb*"]);
+    assert_eq!(tabs(&after, "a"), ["tab-aaaaaa*"]);
+    assert_eq!(after["focusedId"], "b");
+    assert_eq!(
+        params_of(&after, "b", "tab-bbbbbb"),
+        json!({"path": "s.md"})
+    );
+    // A tab that its card already holds is selected and moves nowhere.
+    assert_eq!(
+        twice(
+            &shell,
+            cx,
+            "core.layout.move",
+            json!({"tab": "tab-cccccc", "card": "b"})
+        ),
+        json!({"card": "b", "tab": "tab-cccccc"})
+    );
+    assert_eq!(
+        tabs(&layout(&shell, cx), "b"),
+        ["tab-cccccc*", "tab-bbbbbb"]
+    );
+    // The only tab of a card moves into another card, and its card closes.
+    assert_eq!(
+        twice(
+            &shell,
+            cx,
+            "core.layout.move",
+            json!({"tab": "tab-aaaaaa", "card": "b"})
+        ),
+        json!({"card": "b", "tab": "tab-aaaaaa"})
+    );
+    let after = layout(&shell, cx);
+    assert_eq!(shape(&after), "b");
+    assert_eq!(
+        tabs(&after, "b"),
+        ["tab-cccccc", "tab-bbbbbb", "tab-aaaaaa*"]
+    );
+}
+
+// contract: layout.move.beside-a-card-once
+#[test]
+fn a_layout_move_with_a_side_moves_the_tab_once() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            card_of(
+                "main",
+                vec![
+                    tab_with("tab-aaaaaa", "notes", Value::Null),
+                    tab_with("tab-bbbbbb", "plain", Value::Null),
+                ],
+            ),
+            "main",
+            Some("main"),
+        )),
+    );
+    let moved = twice(
+        &shell,
+        cx,
+        "core.layout.move",
+        json!({"tab": "tab-bbbbbb", "card": "main", "side": "right"}),
+    );
+    let born = text(&moved, "card");
+    assert_eq!(moved["tab"], "tab-bbbbbb");
+    assert_ne!(born, "main");
+    let after = layout(&shell, cx);
+    assert_eq!(shape(&after), format!("row[main 0.5, {born} 0.5]"));
+    assert_eq!(after["focusedId"], born.as_str());
+    assert_eq!(tabs(&after, &born), ["tab-bbbbbb*"]);
+    // The only tab of a card moves the card: its identifier stays, and the card stands toward the side.
+    assert_eq!(
+        twice(
+            &shell,
+            cx,
+            "core.layout.move",
+            json!({"tab": "tab-aaaaaa", "card": born, "side": "bottom"}),
+        ),
+        json!({"card": "main", "tab": "tab-aaaaaa"})
+    );
+    assert_eq!(
+        shape(&layout(&shell, cx)),
+        format!("column[{born} 0.5, main 0.5]")
+    );
+}
+
+// contract: layout.move.refusal-changes-nothing
+#[test]
+fn a_refused_layout_move_changes_nothing() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            cut(
+                "x",
+                vec![
+                    kid(0.5, card("a", &["tab-aaaaaa"])),
+                    kid(0.5, card("b", &["tab-bbbbbb"])),
+                ],
+            ),
+            "a",
+            Some("a"),
+        )),
+    );
+    let before = layout(&shell, cx);
+    for (params, refusal) in [
+        (
+            json!({"tab": "tab-zzzzzz", "card": "b"}),
+            "tab tab-zzzzzz is not in the layout of window main",
+        ),
+        (
+            json!({"tab": "tab-ffffff", "card": "b"}),
+            "tab tab-ffffff is in space s2, which is not active",
+        ),
+        (
+            json!({"tab": "tab-aaaaaa", "card": "nothing"}),
+            "card nothing is not in the layout of window main",
+        ),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, "core.layout.move", params.clone()),
+            Err(refusal.to_string())
+        );
+        assert_eq!(
+            layout(&shell, cx),
+            before,
+            "the refused move {params} changed the layout"
+        );
+    }
+    // The only tab of a toward a side of a names the vacated slot of a, which changes nothing.
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layout.move",
+            json!({"tab": "tab-aaaaaa", "card": "a", "side": "right"})
+        ),
+        Ok(json!({"card": "a", "tab": "tab-aaaaaa"}))
+    );
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "the move of the only tab of a beside a changed the layout"
+    );
+}

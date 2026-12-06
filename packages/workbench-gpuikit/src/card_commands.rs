@@ -840,7 +840,11 @@ impl Model {
 
     /// store_layout writes the layout of tree into the active space of the shown project, and clears its focus when one of closed,
     /// the cards that a close ended, held it.
-    fn store_layout(&mut self, tree: &GroupTree, closed: &[String]) -> Result<(), String> {
+    pub(crate) fn store_layout(
+        &mut self,
+        tree: &GroupTree,
+        closed: &[String],
+    ) -> Result<(), String> {
         let stored = tree.stored();
         let layout = self.shown_layout_mut()?;
         for key in ["state", "leader", "lastCard"] {
@@ -1228,7 +1232,7 @@ impl Model {
     }
 
     /// fill_card stores tab as the only and active tab of the new content card id of the shown layout.
-    fn fill_card(&mut self, id: &str, tab: Value) -> Result<(), String> {
+    pub(crate) fn fill_card(&mut self, id: &str, tab: Value) -> Result<(), String> {
         let layout = self.shown_layout_mut()?;
         let node = card_node_mut(&mut layout["state"]["root"], id)
             .ok_or_else(|| format!("card {id} is not in the stored layout"))?;

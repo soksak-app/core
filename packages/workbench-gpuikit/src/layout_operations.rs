@@ -1,7 +1,7 @@
 //! The layout operations of a window on its shown space ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)):
 //! `core.layout.open` selects the first equal tab of a plugin in a card or its neighbour, or adds one to the card, or splits the card
 //! with it, `core.layout.select` makes a tab active and focuses its card, and `core.layout.close` closes a tab as the close control of
-//! the tab does. `current` names the focused card, or the active tab of the focused card, at each application, and a card or a tab outside
+//! the tab does, and `core.layout.move` moves a tab with its id and params into a card or beside it. `current` names the focused card, or the active tab of the focused card, at each application, and a card or a tab outside
 //! the shown space fails with the space that holds it. Each operation decides and changes the layout in one update of the window,
 //! so the window applies them one at a time.
 
@@ -16,8 +16,9 @@ use crate::{
 };
 
 /// LAYOUT_COMMANDS are the commands that [Model::layout_command] runs.
-pub const LAYOUT_COMMANDS: [&str; 3] = [
+pub const LAYOUT_COMMANDS: [&str; 4] = [
     "core.layout.open",
+    "core.layout.move",
     "core.layout.select",
     "core.layout.close",
 ];
@@ -45,6 +46,7 @@ impl Model {
         };
         match command {
             "core.layout.open" => self.open_layout_tab(params, plane),
+            "core.layout.move" => self.move_layout_tab(tab()?, params, plane),
             "core.layout.select" => {
                 let tree = self.plane_tree(plane)?;
                 let (card, tab) = self.layout_tab(&tree, tab()?)?;
@@ -155,6 +157,103 @@ impl Model {
             (Some(side), _) => self.split_card(&card, side, &plugin, wanted.as_ref(), plane),
             (None, _) => self.added_tab(&card, &plugin, wanted.as_ref(), plane),
         }
+    }
+
+    /// move_layout_tab runs `core.layout.move {tab, card, side}` on the shown space of the plane of the size plane: the target is the
+    /// card, or with side its neighbour toward side, and a target that holds the tab, a group card holding the tabs of the cards
+    /// inside it, selects it and changes nothing else. Otherwise the tab joins the card as its last tab, as a drop on its centre does,
+    /// or the card splits toward side into a new card that holds the tab, as a drop on that edge does; the only tab of a card moves its
+    /// card, whose id stays, and a card that the tab leaves without tabs closes. The answer names the card that holds the tab, which is
+    /// focused. A move that the layout refuses fails with `tab <id> cannot move to the <side> of <card>`.
+    fn move_layout_tab(
+        &mut self,
+        tab: &str,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let side = params.get("side").and_then(Value::as_str);
+        if let Some(side) = side.filter(|side| !SIDES.contains(side)) {
+            return Err(unknown_side(side));
+        }
+        let card = params["card"]
+            .as_str()
+            .ok_or_else(|| "core.layout.move: the parameter card is no text".to_string())?;
+        let mut tree = self.plane_tree(plane)?;
+        let (from, tab) = self.layout_tab(&tree, tab)?;
+        let card = self.layout_card(&tree, card)?;
+        self.changeable(&tree, &card)?;
+        let target = match side {
+            Some(side) => tree.neighbour(&card, side),
+            None => Some(card.clone()),
+        };
+        let holds = target.is_some_and(|target| {
+            target == from
+                || (tree.is_group(&target) && tree.content_inside(&target).contains(&from))
+        });
+        if holds {
+            self.show_layout_tab(&tree, &from, &tab)?;
+            return Ok(json!({"card": from, "tab": tab}));
+        }
+        let refused = |_| {
+            format!(
+                "tab {tab} cannot move to the {} of {card}",
+                side.unwrap_or("centre")
+            )
+        };
+        let source = card_data::tabs_of(&card_data_of(&tree, &from));
+        let moving = source
+            .iter()
+            .find(|held| held["id"] == tab.as_str())
+            .cloned()
+            .ok_or_else(|| format!("card {from} holds no tab {tab}"))?;
+        let holder = match side {
+            None if !tree.is_group(&card) => {
+                let layout = self.shown_layout_mut()?;
+                let root = &mut layout["state"]["root"];
+                let node = card_node_mut(root, &from)
+                    .ok_or_else(|| format!("card {from} is not in the stored layout"))?;
+                card_data::remove_tab(&mut node["data"], &tab);
+                card_data::settle_active_tab(&mut node["data"]);
+                let node = card_node_mut(root, &card)
+                    .ok_or_else(|| format!("card {card} is not in the stored layout"))?;
+                card_data::append_tab(&mut node["data"], moving);
+                // A card that its only tab left closes when the layout can close it, and stays as an empty card otherwise.
+                if source.len() == 1 {
+                    let mut tree = self.plane_tree(plane)?;
+                    if let Ok(closed) = tree.close(&from) {
+                        self.store_layout(&tree, &closed)?;
+                    }
+                }
+                card
+            }
+            _ if source.len() == 1 => {
+                let before = tree.stored();
+                tree.move_card(&from, std::slice::from_ref(&card), side.unwrap_or("centre"))
+                    .map_err(refused)?;
+                // A card that already stands where the move puts it, such as its vacated slot, stays and nothing is stored.
+                if tree.stored() != before {
+                    self.store_layout(&tree, &[])?;
+                }
+                from
+            }
+            _ => {
+                let born = match side {
+                    Some(side) => tree.split(&card, side),
+                    None => tree.add(&card),
+                }
+                .map_err(refused)?;
+                self.store_layout(&tree, &[])?;
+                self.fill_card(&born, moving)?;
+                let layout = self.shown_layout_mut()?;
+                let node = card_node_mut(&mut layout["state"]["root"], &from)
+                    .ok_or_else(|| format!("card {from} is not in the stored layout"))?;
+                card_data::remove_tab(&mut node["data"], &tab);
+                card_data::settle_active_tab(&mut node["data"]);
+                born
+            }
+        };
+        self.shown_layout_mut()?["focusedId"] = json!(holder);
+        Ok(json!({"card": holder, "tab": tab}))
     }
 
     /// added_tab adds a tab of plugin with params to the card id, as `core.card.add-tab` does, and answers the card that holds it,
