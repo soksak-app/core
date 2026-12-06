@@ -874,6 +874,14 @@ impl Platform for Linux {
         capture::RECORDING.end_wait(token, reason);
     }
     #[cfg(feature = "diagnostics")]
+    fn capture_begin_wait(&self, token: u64) {
+        capture::RECORDING.begin_wait(token);
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_finish_wait(&self, token: u64) {
+        capture::RECORDING.finish_wait(token);
+    }
+    #[cfg(feature = "diagnostics")]
     fn capture_hold_new_window(&self) -> Result<(), String> {
         capture::RECORDING.hold_new_window()
     }

@@ -74,6 +74,8 @@ func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 		t.Fatalf("a still on the main thread answered %v", onMain)
 	}
 	fresh := shownTestWindow(t, 120, 40).number()
+	capture.CaptureBeginWait(3)
+	defer capture.CaptureFinishWait(3)
 	capture.CaptureEndWait(3, "the end of the check")
 	const ended = "still capture failed: still capture did not answer before the end of the check"
 	if err := capture.CaptureStill(fresh, filepath.Join(folder, "ended.png"), 3); err == nil || err.Error() != ended {

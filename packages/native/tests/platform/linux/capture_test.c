@@ -349,6 +349,7 @@ int main(int argc, char **argv) {
     cairo_destroy(cr);
     windowShows freshShown = { fresh, freshPattern };
     waitFrames("the window that no still took shows its drawing", GTK_WIDGET(fresh), windowEquals, &freshShown);
+    sp_capture_begin_wait(stillTokens + 1);
     sp_capture_end_wait(stillTokens + 1, "the end of the check");
     checkStillFails(numberOf(fresh), path, "still capture did not answer before the end of the check",
         "the end of its token ends the wait of a still for the frame of a window that it redirected");

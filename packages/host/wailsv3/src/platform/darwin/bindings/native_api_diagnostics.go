@@ -15,6 +15,7 @@ import (
 
 func DiagnosticFunctions() abi.DiagnosticFunctions {
 	return abi.DiagnosticFunctions{
+		BeginCaptureWait: func(a0 uint64) { C.beginCaptureWait(C.uint64_t(a0)) },
 		CountPageObjects: func(a0 unsafe.Pointer, a1 bool, a2 uintptr) { C.countPageObjects(a0, C.bool(a1), C.uintptr_t(a2)) },
 		CountWhen: func(a0 *abi.SpWindowObjects, a1 uintptr) {
 			C.countWhen((*C.sp_window_objects)(unsafe.Pointer(a0)), C.uintptr_t(a1))
@@ -24,6 +25,7 @@ func DiagnosticFunctions() abi.DiagnosticFunctions {
 		EndExitWait:             func(a0 uintptr) { C.endExitWait(C.uintptr_t(a0)) },
 		EndInputReferenceWait:   func(a0 uintptr, a1 *byte) { C.endInputReferenceWait(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1))) },
 		EndInputSourceSelection: func(a0 uintptr, a1 *byte) { C.endInputSourceSelection(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1))) },
+		FinishCaptureWait:       func(a0 uint64) { C.finishCaptureWait(C.uint64_t(a0)) },
 		InputReference: func(a0 uintptr, a1 *byte, a2 *byte, a3 uintptr) {
 			C.inputReference(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), C.uintptr_t(a3))
 		},

@@ -33,6 +33,10 @@ func (implementation) CaptureStop(float64, uint64) (int, error) {
 // CaptureEndWait has no wait to end: this platform records no window, and its still capture ends by its own limit.
 func (implementation) CaptureEndWait(uint64, string) {}
 
+// CaptureBeginWait and CaptureFinishWait keep no token, because no wait of this platform ends by one.
+func (implementation) CaptureBeginWait(uint64)  {}
+func (implementation) CaptureFinishWait(uint64) {}
+
 func (implementation) CaptureHoldNewWindow() error {
 	return unsupported("the recording of a new window")
 }

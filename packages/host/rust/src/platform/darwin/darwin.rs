@@ -854,6 +854,14 @@ impl Platform for Darwin {
         capture::end_wait(token, reason);
     }
     #[cfg(feature = "diagnostics")]
+    fn capture_begin_wait(&self, token: u64) {
+        capture::begin_wait(token);
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_finish_wait(&self, token: u64) {
+        capture::finish_wait(token);
+    }
+    #[cfg(feature = "diagnostics")]
     fn capture_hold_new_window(&self) -> Result<(), String> {
         capture::hold_new_window()
     }

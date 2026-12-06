@@ -491,13 +491,15 @@ int main(int argc, char **argv) {
     free(stopped.error);
 
     // The end of the token of the start ends its wait for the frame that draws a window that it redirects for the first time, also
-    // an end that came before the start waited: the start fails with that end and leaves no recording.
+    // an end that came after the wait of the token began and before the start waited: the start fails with that end and leaves no
+    // recording.
     GtkWindow *unpainted = drawnWindow(0, 300, 120, 90, G_CALLBACK(drawPatternArea));
     eventWait("the unpainted window shows its drawing", windowShowsPattern, unpainted);
     GdkFrameClock *unpaintedClock = gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(unpainted)));
     gulong hidden = g_signal_connect(unpaintedClock, "after-paint", G_CALLBACK(hidePaint), NULL);
     char *unpaintedFolder = newFolder(root, "unpainted");
     opened = openWindow(numberOf(unpainted), false);
+    sp_capture_begin_wait(17);
     sp_capture_end_wait(17, "the end of the check");
     started = startRecording(unpaintedFolder, 20, 0, 3, 17);
     check(opened.ok && !started.ok && started.error != NULL
@@ -510,8 +512,8 @@ int main(int argc, char **argv) {
     free(afterEnded.error);
     gtk_widget_destroy(GTK_WIDGET(unpainted));
 
-    // The end of the token of a start that came before the start waited stays until the start reads it: a still of a larger token
-    // that returns in between keeps it, and the start fails with that end.
+    // The end of the token of a start that came after its wait began and before the start waited stays until the start reads it: a
+    // still of a larger token that returns in between keeps it, and the start fails with that end.
     GtkWindow *later = drawnWindow(0, 300, 120, 90, G_CALLBACK(drawPatternArea));
     eventWait("the window of the later still shows its drawing", windowShowsPattern, later);
     GdkFrameClock *laterClock = gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(later)));
@@ -519,6 +521,7 @@ int main(int argc, char **argv) {
     char *laterFolder = newFolder(root, "later");
     char *laterStill = g_build_filename(root, "later.png", NULL);
     opened = openWindow(numberOf(later), false);
+    sp_capture_begin_wait(18);
     sp_capture_end_wait(18, "the end of the check");
     captureCall stillOfLater = takeStill(1, laterStill, 19);
     check(!stillOfLater.ok && stillOfLater.error != NULL && strcmp(stillOfLater.error, "window 1 is not on screen") == 0,
@@ -531,7 +534,6 @@ int main(int argc, char **argv) {
     free(started.error);
     g_signal_handler_disconnect(laterClock, hidden);
     gtk_widget_destroy(GTK_WIDGET(later));
-    g_free(laterStill);
 
     // The close of the recorded window ends the recording.
     char *closedFolder = newFolder(root, "closed");
@@ -576,6 +578,22 @@ int main(int argc, char **argv) {
     g_free(sizes);
     g_free(frame);
     g_free(framePath);
+
+    // An end that comes after its still or its stop returned finds no live token and is dropped, so the library keeps no token of a
+    // call that returned however many such ends come.
+    for (uint64_t token = 100; token < 140; token += 2) {
+        captureCall lateStill = takeStill(1, laterStill, token);
+        check(!lateStill.ok, "a still of a window that is not on screen returns", lateStill.error);
+        free(lateStill.error);
+        sp_capture_end_wait(token, "the end of the check");
+        captureCall lateStop = stopRecording(0, token + 1);
+        free(lateStop.error);
+        sp_capture_end_wait(token + 1, "the end of the check");
+    }
+    char *liveTokens = g_strdup_printf("%zu live tokens", sp_capture_test_live_tokens());
+    check(sp_capture_test_live_tokens() == 0, "the library keeps no token of a returned call after its late end", liveTokens);
+    g_free(liveTokens);
+    g_free(laterStill);
 
     removeFolder(folder);
     removeFolder(pacedFolder);

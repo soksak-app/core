@@ -42,6 +42,7 @@ pub fn a_still_off_the_main_thread_writes_the_image_of_the_window() -> Result<()
         other => return Err(format!("a still on the main thread answered {other:?}")),
     }
     let fresh = TestWindow::shown(120, 40);
+    platform.capture_begin_wait(3);
     platform.capture_end_wait(3, "the end of the check");
     let (sender, answer) = mpsc::channel();
     let (number, target) = (

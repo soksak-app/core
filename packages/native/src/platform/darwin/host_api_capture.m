@@ -103,6 +103,8 @@ void scheduleCaptureStill(long windowNumber, const char *path, uint64_t token, u
     });
 }
 void endCaptureWait(uint64_t token, const char *reason) { sp_capture_end_wait(token, reason); }
+void beginCaptureWait(uint64_t token) { sp_capture_begin_wait(token); }
+void finishCaptureWait(uint64_t token) { sp_capture_finish_wait(token); }
 void main_surfaceLayoutTraceStart(void) { hostRunOnMain(^{ surfaceLayoutTraceStart(); }); }
 size_t main_surfaceLayoutTraceStop(double *out, size_t capacity) {
     return ON_MAIN(size_t, surfaceLayoutTraceStop(out, capacity));

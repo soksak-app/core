@@ -195,6 +195,7 @@
     "windowFileDrop"
   ],
   "diagnostics": [
+    "beginCaptureWait",
     "countPageObjects",
     "countWhen",
     "endCaptureWait",
@@ -202,6 +203,7 @@
     "endExitWait",
     "endInputReferenceWait",
     "endInputSourceSelection",
+    "finishCaptureWait",
     "inputReference",
     "inputSourceIdentifierRole",
     "inputSourceRoleIdentifier",

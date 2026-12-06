@@ -415,6 +415,7 @@ int main(void) { @autoreleasepool {
     if (sp_capture_open(pending.windowNumber, false, &operationError)) {
         dispatch_semaphore_t held = dispatch_semaphore_create(0);
         dispatch_async(captureWriter, ^{ dispatch_semaphore_wait(held, DISPATCH_TIME_FOREVER); });
+        sp_capture_begin_wait(24);
         sp_capture_end_wait(24, "the endpoint connection of the request closed");
         __block bool startReturned = false, started = true;
         __block char *startError = NULL;
@@ -550,6 +551,7 @@ int main(void) { @autoreleasepool {
         sp_run_until("a still fails to be written", ^BOOL { return hasCaptureError(); });
         check([errorText() containsString:@"not written"],
             [NSString stringWithFormat:@"the controlled file-write failure is observable before stop (%@)", errorText()]);
+        sp_capture_begin_wait(41);
         sp_capture_end_wait(41, "the fixture ended the stop");
         sp_capture_stop(sp_capture_clock() + 3600000, 41);
         check(!recordingActive(), @"a stop error retires the current recording");

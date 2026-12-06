@@ -17,6 +17,8 @@ unsafe extern "C" {
     fn sp_capture_error() -> *const c_char;
     fn sp_capture_stop(after: f64, token: u64) -> c_int;
     fn sp_capture_end_wait(token: u64, reason: *const c_char);
+    fn sp_capture_begin_wait(token: u64);
+    fn sp_capture_finish_wait(token: u64);
     fn sp_capture_hold_new_window(error: *mut *mut c_char) -> bool;
     fn sp_capture_wait_new_window(token: u64) -> c_long;
     fn sp_capture_release_new_window();
@@ -262,6 +264,16 @@ pub fn end_wait(token: u64, reason: &str) {
             text.as_ref().map_or(std::ptr::null(), |text| text.as_ptr()),
         )
     };
+}
+
+/// Makes token take an end before its capture call starts.
+pub fn begin_wait(token: u64) {
+    unsafe { sp_capture_begin_wait(token) };
+}
+
+/// Ends token once its capture call returned, so the library keeps no token of a returned call.
+pub fn finish_wait(token: u64) {
+    unsafe { sp_capture_finish_wait(token) };
 }
 
 /// Takes one still image of the window with the window number and its child windows without giving it focus and writes

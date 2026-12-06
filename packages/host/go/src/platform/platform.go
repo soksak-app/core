@@ -338,8 +338,13 @@ type Capturer interface {
 	CaptureStill(windowNumber int, path string, token uint64) error
 	// CaptureEndWait ends the wait of the operation of token with reason, from any thread; the waiting operation does not hold
 	// the UI thread. An end that comes before the operation waits ends it when it waits; an end for an operation that returned
-	// changes nothing.
+	// changes nothing and is dropped.
 	CaptureEndWait(token uint64, reason string)
+	// CaptureBeginWait makes token take an end before its operation starts; call it before the end of the wait can come.
+	// CaptureFinishWait ends token once its operation returned, also when the operation never reached the library, so the
+	// library keeps no token of an operation that returned.
+	CaptureBeginWait(token uint64)
+	CaptureFinishWait(token uint64)
 }
 
 // NewWindowCapturer is the recording of a new window from its first still (docs/spec/endpoint.md, diagnostics.capture.start

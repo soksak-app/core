@@ -41,9 +41,19 @@ void sp_capture_release_new_window(void);
 // by sp_capture_end_wait of token.
 bool sp_capture_start(const char *directory, double gap, double seconds, int frames, uint64_t token, char **error);
 const char *sp_capture_error(void);
-// Ends the wait of the call of token with reason, from any thread: the call fails with its error `... before <reason>`. An
-// end that comes before the call of token waits ends that call when it waits; an end for a call that returned changes nothing.
+// Ends the wait of the call of token with reason, from any thread: the call fails with its error `... before <reason>`. A token
+// lives from the first of sp_capture_begin_wait and the start of its call until its call returns or sp_capture_finish_wait, and
+// only a live token takes an end: an end that comes before the call of token waits ends that call when it waits, and an end for
+// a token that does not live is dropped with an info record `capture wait` in the application log. The first end of a token
+// stays its end.
 void sp_capture_end_wait(uint64_t token, const char *reason);
+// sp_capture_begin_wait makes token live before its call starts, so an end that comes first reaches the call; the host calls it
+// before it registers the end of the wait. sp_capture_finish_wait ends token when the operation of the host returns, also when
+// its call never started.
+void sp_capture_begin_wait(uint64_t token);
+void sp_capture_finish_wait(uint64_t token);
+// The number of live tokens, for the checks of the capture waits.
+size_t sp_capture_test_live_tokens(void);
 // Stops the recording and returns the number of written frames. With after above 0 (ms on the clock of sp_capture_clock), the
 // recording continues until a still requested at or after after has completed; a plan that ends before such a request is an
 // error of the stop. With after 0 it requests no later still. It then waits for every still already requested, writes

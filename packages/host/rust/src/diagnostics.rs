@@ -101,7 +101,11 @@ impl PlatformCapture {
         await_capture(
             &self.window,
             &self.connection,
-            move |token, reason| platform.capture_end_wait(token, reason),
+            NativeWaitEnd {
+                begin: |token| platform.capture_begin_wait(token),
+                end: move |token, reason| platform.capture_end_wait(token, reason),
+                finish: |token| platform.capture_finish_wait(token),
+            },
             call,
         )
     }
@@ -112,16 +116,32 @@ impl PlatformCapture {
     }
 }
 
+/// The functions of the library that take the end of the wait of a capture token: `begin` makes the token take an end before
+/// its operation starts, `end` ends its wait with a reason, and `finish` ends the token once its operation returned.
+struct NativeWaitEnd<B, E, F> {
+    begin: B,
+    end: E,
+    finish: F,
+}
+
 /// Runs the capture operation call with a new token. No limit ends its wait: the first of the close of connection, the
-/// close of window and the end of its page ends it through `end_wait`, given the token and the reason of that end, and the
-/// operation then fails with that reason. `end_wait` runs once at most, and not after the operation returned.
+/// close of window and the end of its page ends it through `ends.end`, given the token and the reason of that end, and the
+/// operation then fails with that reason. `ends.end` runs once at most, and not after the operation returned. The token
+/// begins before an end can come and finishes after the operation returned, so the library keeps no token of a returned
+/// operation.
 fn await_capture<T>(
     window: &str,
     connection: &crate::endpoint::ConnectionEnd,
-    end_wait: impl Fn(u64, &'static str) + Send + Sync + 'static,
+    ends: NativeWaitEnd<
+        impl FnOnce(u64),
+        impl Fn(u64, &'static str) + Send + Sync + 'static,
+        impl FnOnce(u64),
+    >,
     call: impl FnOnce(u64) -> T,
 ) -> T {
     let token = CAPTURE_TOKENS.fetch_add(1, Ordering::Relaxed) + 1;
+    (ends.begin)(token);
+    let end_wait = ends.end;
     let id = NATIVE_WAIT_IDS.fetch_add(1, Ordering::Relaxed);
     let pending = Arc::new(AtomicBool::new(true));
     let end = {
@@ -149,6 +169,7 @@ fn await_capture<T>(
     {
         waits.remove(&id);
     }
+    (ends.finish)(token);
     value
 }
 

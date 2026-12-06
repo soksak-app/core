@@ -1049,12 +1049,16 @@ fn test_capture_wait(
         super::await_capture(
             label,
             &connection,
-            move |token, reason| {
-                ended
-                    .lock()
-                    .unwrap()
-                    .send((token, reason))
-                    .expect("the capture operation receives its end");
+            super::NativeWaitEnd {
+                begin: |_| {},
+                end: move |token, reason| {
+                    ended
+                        .lock()
+                        .unwrap()
+                        .send((token, reason))
+                        .expect("the capture operation receives its end");
+                },
+                finish: |_| {},
             },
             move |token| {
                 started.send(token).unwrap();
@@ -1101,23 +1105,40 @@ fn a_capture_wait_ends_with_its_window_and_its_page() {
     }
 }
 
+// The token of the operation begins before the operation and finishes after it returned, so the library keeps no token of
+// it.
 // contract: diagnostics.native-wait.ends-by-its-event-or-its-end
 #[test]
 fn an_answered_capture_operation_takes_back_its_ends() {
     let connection = crate::endpoint::ConnectionEnd::open();
     let ends = Arc::new(Mutex::new(Vec::new()));
     let recorded = ends.clone();
+    let steps = Mutex::new(Vec::new());
     let mut answered = 0;
     let value = super::await_capture(
         "capture-wait-answered",
         &connection,
-        move |token, reason| recorded.lock().unwrap().push((token, reason)),
+        super::NativeWaitEnd {
+            begin: |token| steps.lock().unwrap().push(format!("begin {token}")),
+            end: move |token, reason| recorded.lock().unwrap().push((token, reason)),
+            finish: |token| steps.lock().unwrap().push(format!("finish {token}")),
+        },
         |token| {
+            steps.lock().unwrap().push(format!("call {token}"));
             answered = token;
             "answered"
         },
     );
     assert_eq!(value, "answered");
+    assert_eq!(
+        *steps.lock().unwrap(),
+        [
+            format!("begin {answered}"),
+            format!("call {answered}"),
+            format!("finish {answered}")
+        ],
+        "the token did not begin before the operation and finish after it"
+    );
     // The connection runs its ends in its close and the window in end_native_waits, so an end left behind is recorded
     // when they return.
     connection.close();
@@ -1130,7 +1151,11 @@ fn an_answered_capture_operation_takes_back_its_ends() {
     let later = super::await_capture(
         "capture-wait-answered",
         &crate::endpoint::ConnectionEnd::open(),
-        |_, _| {},
+        super::NativeWaitEnd {
+            begin: |_| {},
+            end: |_, _| {},
+            finish: |_| {},
+        },
         |token| token,
     );
     assert!(

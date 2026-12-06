@@ -192,6 +192,8 @@ void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) {
     scheduleRecordingCall((recordingCall){ .kind = RECORDING_STOP, .after = after, .token = token, .context = context });
 }
 void endCaptureWait(uint64_t token, const char *reason) { sp_capture_end_wait(token, reason); }
+void beginCaptureWait(uint64_t token) { sp_capture_begin_wait(token); }
+void finishCaptureWait(uint64_t token) { sp_capture_finish_wait(token); }
 
 // The layout trace and the settle state of the layout transactions (surface_layout.h), which belong to the main thread.
 static void traceStartOnMain(void *context) {

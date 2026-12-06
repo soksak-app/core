@@ -37,6 +37,8 @@ unsafe extern "C" {
     fn scheduleCaptureWaitNewWindow(token: u64, context: usize);
     fn releaseCaptureNewWindow();
     fn endCaptureWait(token: u64, reason: *const c_char);
+    fn beginCaptureWait(token: u64);
+    fn finishCaptureWait(token: u64);
     fn free(pointer: *mut c_void);
     fn sp_capture_missed() -> c_int;
     fn sp_capture_late() -> c_int;
@@ -131,6 +133,8 @@ pub struct Recording {
     schedule_wait_new_window: unsafe extern "C" fn(u64, usize),
     release_new_window: unsafe extern "C" fn(),
     end_wait: unsafe extern "C" fn(u64, *const c_char),
+    begin_wait: unsafe extern "C" fn(u64),
+    finish_wait: unsafe extern "C" fn(u64),
     free: unsafe extern "C" fn(*mut c_void),
     missed: unsafe extern "C" fn() -> c_int,
     late: unsafe extern "C" fn() -> c_int,
@@ -147,6 +151,8 @@ pub static RECORDING: Recording = Recording {
     schedule_wait_new_window: scheduleCaptureWaitNewWindow,
     release_new_window: releaseCaptureNewWindow,
     end_wait: endCaptureWait,
+    begin_wait: beginCaptureWait,
+    finish_wait: finishCaptureWait,
     free,
     missed: sp_capture_missed,
     late: sp_capture_late,
@@ -264,6 +270,18 @@ impl Recording {
                 text.as_ref().map_or(std::ptr::null(), |text| text.as_ptr()),
             )
         };
+    }
+
+    /// Makes token take an end before its capture call starts.
+    pub fn begin_wait(&self, token: u64) {
+        // SAFETY: the library guards its tokens with its own lock.
+        unsafe { (self.begin_wait)(token) }
+    }
+
+    /// Ends token once its capture call returned, so the library keeps no token of a returned call.
+    pub fn finish_wait(&self, token: u64) {
+        // SAFETY: the library guards its tokens with its own lock.
+        unsafe { (self.finish_wait)(token) }
     }
 
     /// The number of planned stills of the recording stopped last without a written frame.

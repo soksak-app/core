@@ -31,6 +31,8 @@ var (
 	scheduleCaptureWaitNewWindow func(token uint64, context uintptr)
 	releaseCaptureNewWindow      func()
 	endCaptureWait               func(token uint64, reason *byte)
+	beginCaptureWait             func(token uint64)
+	finishCaptureWait            func(token uint64)
 	captureMissed                func() int32
 	captureLate                  func() int32
 	captureLongestGap            func() float64
@@ -53,6 +55,8 @@ func init() {
 	bind("scheduleCaptureWaitNewWindow", &scheduleCaptureWaitNewWindow)
 	bind("releaseCaptureNewWindow", &releaseCaptureNewWindow)
 	bind("endCaptureWait", &endCaptureWait)
+	bind("beginCaptureWait", &beginCaptureWait)
+	bind("finishCaptureWait", &finishCaptureWait)
 	bind("sp_capture_missed", &captureMissed)
 	bind("sp_capture_late", &captureLate)
 	bind("sp_capture_longest_gap", &captureLongestGap)
@@ -261,6 +265,12 @@ func (implementation) CaptureEndWait(token uint64, reason string) {
 	text := append([]byte(reason), 0)
 	endCaptureWait(token, &text[0])
 }
+
+// CaptureBeginWait makes token take an end before its call starts (beginCaptureWait).
+func (implementation) CaptureBeginWait(token uint64) { beginCaptureWait(token) }
+
+// CaptureFinishWait ends token after its operation returned (finishCaptureWait).
+func (implementation) CaptureFinishWait(token uint64) { finishCaptureWait(token) }
 
 // CaptureMissed is the number of planned stills of the recording stopped last without a written frame.
 func (implementation) CaptureMissed() int { return int(captureMissed()) }

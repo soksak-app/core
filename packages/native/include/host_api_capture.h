@@ -21,8 +21,11 @@ void scheduleCaptureStill(long windowNumber, const char *path, uint64_t token, u
 bool main_sp_capture_hold_new_window(char **error);
 void scheduleCaptureWaitNewWindow(uint64_t token, uintptr_t context);
 void releaseCaptureNewWindow(void);
-// Ends the wait of the capture call of token from any thread.
+// Ends the wait of the capture call of token from any thread; beginCaptureWait makes token live before its call and
+// finishCaptureWait ends it after the operation of the host (sp_capture_begin_wait, capture.h).
 void endCaptureWait(uint64_t token, const char *reason);
+void beginCaptureWait(uint64_t token);
+void finishCaptureWait(uint64_t token);
 void main_surfaceLayoutTraceStart(void);
 size_t main_surfaceLayoutTraceStop(double *out, size_t capacity);
 uint64_t main_surfaceLayoutTraceRequested(void);

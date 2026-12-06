@@ -1257,8 +1257,15 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn capture_stop(&self, after: f64, token: u64) -> Result<i32, String>;
     #[cfg(feature = "diagnostics")]
     /// Ends the wait of the capture operation of token with reason, from any thread. An end that comes before the
-    /// operation waits ends it when it waits; an end for an operation that returned changes nothing.
+    /// operation waits ends it when it waits; an end for an operation that returned changes nothing and is dropped.
     fn capture_end_wait(&self, token: u64, reason: &str);
+    #[cfg(feature = "diagnostics")]
+    /// Makes token take an end before its operation starts; call it before the end of the wait can come.
+    fn capture_begin_wait(&self, token: u64);
+    #[cfg(feature = "diagnostics")]
+    /// Ends token once its operation returned, also when the operation never reached the library, so the library keeps no
+    /// token of an operation that returned.
+    fn capture_finish_wait(&self, token: u64);
     #[cfg(feature = "diagnostics")]
     /// Holds the next show of a window that is not on screen, for the recording of a new window from its first frame
     /// (docs/spec/endpoint.md, diagnostics.capture.start newWindow); the start of the recording of that window puts it on

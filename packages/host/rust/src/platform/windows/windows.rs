@@ -720,6 +720,10 @@ impl Platform for Windows {
     // This platform records no window, and its still capture ends by its own limit, so no capture wait waits for an end.
     fn capture_end_wait(&self, _token: u64, _reason: &str) {}
     #[cfg(feature = "diagnostics")]
+    fn capture_begin_wait(&self, _token: u64) {}
+    #[cfg(feature = "diagnostics")]
+    fn capture_finish_wait(&self, _token: u64) {}
+    #[cfg(feature = "diagnostics")]
     fn capture_missed(&self) -> Result<i32, String> {
         unsupported::capture_missed()
     }

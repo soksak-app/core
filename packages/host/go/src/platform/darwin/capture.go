@@ -127,6 +127,12 @@ func (implementation) CaptureEndWait(token uint64, reason string) {
 	diagnosticNative.EndCaptureWait(token, text)
 }
 
+// CaptureBeginWait makes token take an end before its call starts.
+func (implementation) CaptureBeginWait(token uint64) { diagnosticNative.BeginCaptureWait(token) }
+
+// CaptureFinishWait ends token after its operation returned.
+func (implementation) CaptureFinishWait(token uint64) { diagnosticNative.FinishCaptureWait(token) }
+
 func (implementation) CaptureMissed() int { return int(diagnosticNative.SpCaptureMissed()) }
 
 func (implementation) CaptureLate() int { return int(diagnosticNative.SpCaptureLate()) }

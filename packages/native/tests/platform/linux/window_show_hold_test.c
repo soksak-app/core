@@ -216,6 +216,7 @@ int main(int argc, char **argv) {
     free(error);
     error = NULL;
     uint64_t endedToken = token++;
+    sp_capture_begin_wait(endedToken);
     sp_capture_end_wait(endedToken, "the end of the test request");
     captureCall ended = offMain((captureCall){ .kind = CALL_WAIT, .token = endedToken }, "the ended wait for a held window");
     check(ended.result < 0 && ended.error != NULL &&
@@ -292,6 +293,7 @@ int main(int argc, char **argv) {
     free(unseenOpen.error);
     gulong hidden = g_signal_connect(unseen, "map-event", G_CALLBACK(hideMap), NULL);
     uint64_t unseenToken = token++;
+    sp_capture_begin_wait(unseenToken);
     sp_capture_end_wait(unseenToken, "the end of the test request");
     folder = g_dir_make_tmp("window-show-hold-test-XXXXXX", NULL);
     captureCall unseenStart = offMain((captureCall){ .kind = CALL_START, .directory = folder, .token = unseenToken },

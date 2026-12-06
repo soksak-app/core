@@ -5,6 +5,7 @@ package host
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 
@@ -151,11 +152,20 @@ func TestAProcessExitAnswerNamesTheEndOfItsWait(t *testing.T) {
 	}
 }
 
-// captureEnds is a capture device whose operations wait until CaptureEndWait ends the wait of their token.
+// captureEnds is a capture device whose operations wait until CaptureEndWait ends the wait of their token. It records the begin
+// and the finish of each token in steps.
 type captureEnds struct {
 	platform.Capturer
-	mu   sync.Mutex
-	ends map[uint64]chan string
+	mu    sync.Mutex
+	ends  map[uint64]chan string
+	steps []string
+}
+
+// step records one step of a token.
+func (f *captureEnds) step(text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.steps = append(f.steps, text)
 }
 
 // ended receives the reason of the end of the wait of token.
@@ -172,6 +182,9 @@ func (f *captureEnds) ended(token uint64) chan string {
 }
 
 func (f *captureEnds) CaptureEndWait(token uint64, reason string) { f.ended(token) <- reason }
+
+func (f *captureEnds) CaptureBeginWait(token uint64)  { f.step(fmt.Sprintf("begin %d", token)) }
+func (f *captureEnds) CaptureFinishWait(token uint64) { f.step(fmt.Sprintf("finish %d", token)) }
 
 // testCaptureWait starts an operation of device on window s and connection c that waits for the end of its token, and
 // returns the reason that ended it on result once started closed.
@@ -252,6 +265,7 @@ func TestAStillEndsWithItsConnectionItsWindowAndItsPage(t *testing.T) {
 	}
 }
 
+// The token of the operation begins before the operation and finishes after it returned, so the library keeps no token of it.
 // contract: diagnostics.native-wait.ends-by-its-event-or-its-end
 func TestAnAnsweredCaptureOperationTakesBackItsEnds(t *testing.T) {
 	s := &Surfaces{name: "capture-wait-answered"}
@@ -260,9 +274,14 @@ func TestAnAnsweredCaptureOperationTakesBackItsEnds(t *testing.T) {
 	var answered uint64
 	if got := awaitCapture(platformCapture{Capturer: device, window: s, connection: c}, func(token uint64) string {
 		answered = token
+		device.step(fmt.Sprintf("call %d", token))
 		return "answered"
 	}); got != "answered" {
 		t.Fatalf("the answered operation returned %q", got)
+	}
+	want := []string{fmt.Sprintf("begin %d", answered), fmt.Sprintf("call %d", answered), fmt.Sprintf("finish %d", answered)}
+	if !slices.Equal(device.steps, want) {
+		t.Fatalf("the token of the operation took the steps %q, want %q", device.steps, want)
 	}
 	// The connection runs its ends in its close and the window runs them in endNativeWaits, so an end left behind is
 	// already in the channel when they return.

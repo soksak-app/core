@@ -706,6 +706,9 @@ var captureTokens atomic.Uint64
 // operation then fails with the reason of that end.
 func awaitCapture[T any](c platformCapture, call func(token uint64) T) T {
 	token := captureTokens.Add(1)
+	// The token takes an end before the end can come, and the library keeps no token once the operation returned.
+	c.CaptureBeginWait(token)
+	defer c.CaptureFinishWait(token)
 	w := &nativeWait{ended: func(reason string) { c.CaptureEndWait(token, reason) }}
 	if c.window != nil {
 		defer registerNativeWait(c.window, w)()
