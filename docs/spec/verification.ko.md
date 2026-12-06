@@ -156,6 +156,16 @@ macOS는 root가 아닌 process에게 다른 사용자 process의 CPU time을 �
 
 다른 두 형태는 채택하지 않았다. 표를 읽는 core의 Node addon이나 shared library는 process를 읽는 모든 package에 native build, staging, 배포를 더하는데, system library 호출에는 그것이 필요 없다. 표를 출력하는 helper executable은 표를 다시 읽는 subprocess이며, 이 규칙이 없애는 결함 그 자체다.
 
+## User namespaces
+
+Linux에는 모든 system에 있는 read-only volume이 없으므로, case `cli.setup.refuses-a-read-only-volume`([host contract](host-contract.ko.md))의 Linux test인 `packages/sok/go/tests/platform/linux/setup_test.go`와 `packages/sok/rust/tests/platform/linux/setup_test.rs`는 volume을 직접 만든다. 각 test는 test binary를 자기 user namespace와 mount namespace의 child로 다시 실행하고, child는 그 안에서 자기 user를 namespace의 root로 mapping하고 tmpfs를 mount한 뒤 read-only로 remount한다. test는 권한 없이 실행되므로, `CAP_SYS_ADMIN`이 없는 process가 user namespace를 만들고 그 안에서 mount하도록 허용하는 kernel이 필요하다(user_namespaces(7)). kernel의 세 setting이 이를 거부한다.
+
+- `user.max_user_namespaces`(`/proc/sys/user/max_user_namespaces`)가 0이면 `CAP_SYS_ADMIN`이 있는 process에도 모든 user namespace를 거부한다.
+- `kernel.apparmor_restrict_unprivileged_userns`(`/proc/sys/kernel/apparmor_restrict_unprivileged_userns`)가 1이면(Ubuntu 23.10부터의 기본값), AppArmor는 `CAP_SYS_ADMIN`이 없는 unconfined process가 만든 user namespace를 profile `unprivileged_userns`로 confine한다. 이 profile은 namespace 안의 capability를 거부하므로 tmpfs mount가 `EPERM`으로 실패한다. test binary는 어떤 AppArmor profile도 지정하지 않는 경로에 build되므로 unconfined로 실행된다.
+- Debian kernel의 setting인 `kernel.unprivileged_userns_clone`(`/proc/sys/kernel/unprivileged_userns_clone`)이 0이면 `CAP_SYS_ADMIN`이 없는 process에 user namespace를 거부한다.
+
+AppArmor가 없거나 Debian의 setting이 없는 kernel처럼 setting이 없는 kernel은 그 setting으로 거부되지 않는다. Linux test target의 display run([Linux 시스템 패키지](../operations/examples.ko.md#linux-시스템-패키지))은 display를 시작하기 전에 `/proc/sys`에서 세 setting을 읽고, 뒤의 두 setting 중 하나가 제한할 때는 자기 process의 effective capability를 `/proc/self/status`에서 읽는다. display run이 시작하는 test는 이 capability를 유지한다. display run은 test의 mount 오류 대신, user namespace를 거부하는 setting마다 한 줄로 실패한다. 예: `display-run: the setting kernel.apparmor_restrict_unprivileged_userns is 1, so AppArmor confines a user namespace that a process without CAP_SYS_ADMIN creates with the profile unprivileged_userns, which denies the mount that the Linux tests of a read-only volume need: set it to 0 (docs/spec/verification.md#user-namespaces)`. file이 10진수를 담지 않은 setting이나 16진수 `CapEff` 줄이 없는 status는 그 file과 찾은 내용으로 실행을 실패시킨다. 검사는 어떤 setting도 바꾸지 않는다. host가 user namespace를 허용할지는 test를 실행하는 사람이 정한다. 건너뛴 case는 case의 증거가 아니므로, test는 거부하는 host에서 건너뛰지 않는다.
+
 ## 앱 인수 검증
 
 창 검사는 frontmost application을 저장하거나 복원하거나 판정하지 않는다. 명세된 애플리케이션 동작은 자기 창을 활성화할 수 있고, 검사 중 사람이 앞으로 가져온 다른 애플리케이션은 검사가 일으킨 것이 아니며, 이전 애플리케이션을 활성화하면 그 사람에게서 활성화를 빼앗기 때문이다. 활성화 상태가 필요한 검사는 시험하는 동작의 선언된 status로 이를 확인한다.

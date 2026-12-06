@@ -4,7 +4,8 @@
 // process. No handler of the run answers SIGKILL; the kernel then sends SIGTERM to the display, the bus and the Secret Service, whose
 // parent death signal the session sets (boundToRun of session.mjs), and the services of the bus exit after the bus. Before it starts
 // the display, the run judges the system packages of the Linux test targets (system-packages.mjs) and fails with each missing command
-// and session bus service and its Debian package. The run creates its session folder `soksak-display-*` in the folder of the
+// and session bus service and its Debian package, and with each setting of the kernel that refuses the user namespaces of the
+// read-only volume tests (docs/spec/verification.md#user-namespaces). The run creates its session folder `soksak-display-*` in the folder of the
 // temporary folders of the runs (linux.mjs) and is the only process that removes it: the folder holds the X authority file, the
 // keyring and the IBus files that the processes of the session read while the command runs, so a removal by another process ends
 // the display and the services under the command. A run whose command or session failed first copies the logs of the session into
@@ -23,7 +24,7 @@ import { pathToFileURL } from 'node:url';
 import { describeEnd } from '../process.mjs';
 import { processFolderRoot } from './linux.mjs';
 import { openDisplaySession } from './session.mjs';
-import { DECLARATION, missingSystemPackages, readDeclaration } from './system-packages.mjs';
+import { DECLARATION, missingSystemPackages, readDeclaration, refusedUserNamespaces } from './system-packages.mjs';
 
 /** The signals that end the command and then the session. */
 export const ENDING_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
@@ -104,9 +105,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   }
   let missing;
   try {
-    missing = missingSystemPackages(readDeclaration(DECLARATION), process.env);
+    missing = [...missingSystemPackages(readDeclaration(DECLARATION), process.env), ...refusedUserNamespaces('/proc')];
   } catch (error) {
-    missing = [`cannot judge the system packages: ${error.message}`];
+    missing = [`cannot judge the system packages and the settings of the kernel: ${error.message}`];
   }
   if (missing.length > 0) {
     for (const line of missing) process.stderr.write(`display-run: ${line}\n`);

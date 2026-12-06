@@ -78,7 +78,9 @@ fn the_setup_record_is_in_the_xdg_configuration_folder() {
 // The judgement with which `sok mcp install` refuses the registered sok. Linux has no read-only volume on every system, so the test
 // builds one: a child process of the test runs in its own user and mount namespace, mounts a tmpfs on a folder of the test, writes
 // the sok, remounts the tmpfs read-only, which statvfs reports as RDONLY, and prints the judgement. The mount ends with the
-// namespace when the child exits. The volume of the temporary folder of the test is accepted.
+// namespace when the child exits. The volume of the temporary folder of the test is accepted. The test needs a user namespace that
+// a process without privilege may create, and the display run of the Linux test targets names each setting of the kernel that
+// refuses it before the test runs (docs/spec/verification.md#user-namespaces).
 // contract: cli.setup.refuses-a-read-only-volume
 #[test]
 fn refuses_a_sok_on_a_read_only_volume() {

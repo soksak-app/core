@@ -1,12 +1,14 @@
 // The check of the system packages of the Linux test targets: it finds each declared command through the PATH that it gets and
 // each declared session bus service through the service files of the folders of the session bus, and names each missing one with
-// its Debian package. The folders of PATH and of the services are folders of the test with real files.
+// its Debian package. It reads the settings of the kernel that refuse the user namespaces of the read-only volume tests from the
+// procfs folder that it gets, and names each refusing one. The folders of PATH, of the services and of procfs are folders of the
+// test with real files.
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { DECLARATION, missingIbusEngines, missingSystemPackages, readDeclaration, serviceFolders } from '../../../platform/linux/system-packages.mjs';
+import { DECLARATION, missingIbusEngines, missingSystemPackages, readDeclaration, refusedUserNamespaces, serviceFolders } from '../../../platform/linux/system-packages.mjs';
 
 /** A folder of the test that the test removes at its end. */
 function folder(t) {
@@ -96,4 +98,52 @@ test('each IBus engine that the daemon does not list is named with its package',
     'the IBus engine mozc-jp is not installed: install the Debian package ibus-mozc',
   ]);
   assert.deepEqual(missingIbusEngines(declaration, new Set(['mozc-jp', 'hangul', 'xkb:us::eng'])), []);
+});
+
+/**
+ * Writes a procfs folder of the test under `root`: `self/status` with the effective capabilities `capEff`, and each setting of
+ * `settings`, a path under `sys` and its value, as the kernel writes it, with a newline.
+ */
+function proc(root, capEff, settings) {
+  file(join(root, 'self'), 'status', `Name:\tnode\nCapInh:\t0000000000000000\nCapEff:\t${capEff}\nCapBnd:\t000001ffffffffff\n`, 0o644);
+  for (const [path, value] of Object.entries(settings)) {
+    const setting = join(root, 'sys', path);
+    file(dirname(setting), setting.slice(dirname(setting).length + 1), `${value}\n`, 0o644);
+  }
+  return root;
+}
+
+/** The effective capabilities of a process without privileges and of a process with CAP_SYS_ADMIN, bit 21. */
+const UNPRIVILEGED = '0000000000000000';
+const SYS_ADMIN = '0000000000200000';
+
+const REFUSALS = {
+  limit: 'the setting user.max_user_namespaces is 0, so the kernel creates no user namespace, which the Linux tests of a read-only volume need: set it above 0 (docs/spec/verification.md#user-namespaces)',
+  apparmor: 'the setting kernel.apparmor_restrict_unprivileged_userns is 1, so AppArmor confines a user namespace that a process without CAP_SYS_ADMIN creates with the profile unprivileged_userns, which denies the mount that the Linux tests of a read-only volume need: set it to 0 (docs/spec/verification.md#user-namespaces)',
+  debian: 'the setting kernel.unprivileged_userns_clone is 0, so the kernel creates no user namespace for a process without CAP_SYS_ADMIN, which the Linux tests of a read-only volume need: set it to 1 (docs/spec/verification.md#user-namespaces)',
+};
+
+test('each setting of the kernel that refuses the user namespaces of the read-only volume tests is named', (t) => {
+  const refusing = { 'user/max_user_namespaces': 0, 'kernel/apparmor_restrict_unprivileged_userns': 1, 'kernel/unprivileged_userns_clone': 0 };
+  assert.deepEqual(refusedUserNamespaces(proc(folder(t), UNPRIVILEGED, refusing)), [REFUSALS.limit, REFUSALS.apparmor, REFUSALS.debian]);
+  // CAP_SYS_ADMIN passes the AppArmor restriction and the setting of the Debian kernels, and no capability passes a limit of 0.
+  assert.deepEqual(refusedUserNamespaces(proc(folder(t), SYS_ADMIN, refusing)), [REFUSALS.limit]);
+  const allowing = { 'user/max_user_namespaces': 63000, 'kernel/apparmor_restrict_unprivileged_userns': 0, 'kernel/unprivileged_userns_clone': 1 };
+  assert.deepEqual(refusedUserNamespaces(proc(folder(t), UNPRIVILEGED, allowing)), []);
+});
+
+test('a setting that the kernel does not have refuses nothing', (t) => {
+  // A kernel without AppArmor and without the setting of the Debian kernels has only the limit of the user namespaces.
+  assert.deepEqual(refusedUserNamespaces(proc(folder(t), UNPRIVILEGED, { 'user/max_user_namespaces': 15000 })), []);
+});
+
+test('a setting or a status that is not the form of the kernel is refused with the file and what it found', (t) => {
+  const setting = proc(folder(t), UNPRIVILEGED, { 'user/max_user_namespaces': 'many' });
+  assert.throws(() => refusedUserNamespaces(setting), { message: `${join(setting, 'sys/user/max_user_namespaces')}: the setting is no number: "many\\n"` });
+  const capabilities = proc(folder(t), 'xyz', { 'user/max_user_namespaces': 15000, 'kernel/apparmor_restrict_unprivileged_userns': 1 });
+  assert.throws(() => refusedUserNamespaces(capabilities), { message: `${join(capabilities, 'self/status')}: CapEff is no hexadecimal number: "xyz"` });
+  const status = folder(t);
+  file(join(status, 'self'), 'status', 'Name:\tnode\n', 0o644);
+  file(join(status, 'sys', 'kernel'), 'unprivileged_userns_clone', '0\n', 0o644);
+  assert.throws(() => refusedUserNamespaces(status), { message: `${join(status, 'self/status')}: the status has no CapEff line` });
 });
