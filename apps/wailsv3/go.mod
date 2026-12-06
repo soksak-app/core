@@ -21,7 +21,7 @@ require (
 	golang.org/x/sys v0.46.0 // indirect
 )
 
-// The fork release v3.1.0-soksak.1 is built on tag v3.1.0 and adds what
+// The fork release v3.1.0-soksak.3 is built on tag v3.1.0 and adds what
 // v3.1.0 lacks. On macOS it runs no Go code on the main thread, rejects
 // callbacks from retired windows while preserving window event routing,
 // gives a window and its web view the size that it was asked for, lets
@@ -32,8 +32,12 @@ require (
 // Pages evaluate an event only while they listen to it, and a transport
 // error is recorded once. On Windows it passes a handle as the integer
 // that it is, copies memory of the system without a Go pointer to it,
-// frees the branding string and sends single instance data with its
-// exact byte count. The tests of the fork build and leave no
-// application behind. The replacement is removed when a Wails release
-// carries these changes.
-replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3 v3.1.0-soksak.1
+// frees the branding string, sends single instance data with its exact
+// byte count, lets the application decide the show of a window and
+// gives the WebView2 of a window to the application. In the cgo GTK 3
+// backend on Linux it runs the callbacks into Go on a main-thread
+// worker, forwards the toolkit calls of Go to the main thread and
+// refuses the purego GTK 3 build. The tests of the fork build and leave
+// no application behind. The replacement is removed when a Wails
+// release carries these changes.
+replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3 v3.1.0-soksak.3
