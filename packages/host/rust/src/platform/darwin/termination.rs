@@ -1,6 +1,8 @@
 //! Termination signals. The first signal requests a normal termination, and the signals after it end the process with
 //! the default action.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use block2::{Block, RcBlock};
 use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
 use signal_hook::iterator::Signals;
@@ -50,9 +52,16 @@ pub fn quit_event_type() -> i32 {
     unsafe { sp_quit_request_event_type() }
 }
 
-/// Installs the termination request handler of the operating system (quit_request.h). The name of the sender is borrowed
-/// for the call, so it is copied before quit runs.
+/// Whether the termination request handler of the process is installed.
+static QUIT_REQUEST_INSTALLED: AtomicBool = AtomicBool::new(false);
+
+/// Installs the one termination request handler of the operating system (quit_request.h). A second installation is refused before
+/// the library is called, so the handler of the installed request stays. The name of the sender is borrowed for the call, so it is
+/// copied before quit runs.
 pub fn on_quit_request(quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
+    if QUIT_REQUEST_INSTALLED.swap(true, Ordering::SeqCst) {
+        return Err("the quit request handler is already installed".into());
+    }
     unsafe extern "C" {
         fn sp_quit_request_install(request: &Block<dyn Fn(i32, *const std::ffi::c_char)>) -> bool;
     }
@@ -69,6 +78,7 @@ pub fn on_quit_request(quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
     if unsafe { sp_quit_request_install(&request) } {
         Ok(())
     } else {
+        QUIT_REQUEST_INSTALLED.store(false, Ordering::SeqCst);
         Err("failed to register the quit request handler".into())
     }
 }

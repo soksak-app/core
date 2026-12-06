@@ -51,6 +51,9 @@ mod process_footprint_test;
 #[path = "shapes_test.rs"]
 mod shapes_test;
 #[cfg(target_os = "linux")]
+#[path = "termination_test.rs"]
+mod termination_test;
+#[cfg(target_os = "linux")]
 #[path = "ui_queue_test.rs"]
 mod ui_queue_test;
 #[cfg(target_os = "linux")]
@@ -344,6 +347,24 @@ fn main_loop_tests() -> Vec<MainTest> {
     ]
 }
 
+/// The tests of the observers of the process: the termination signals and the quit request.
+#[cfg(target_os = "linux")]
+fn process_tests() -> Vec<MainTest> {
+    vec![
+        (
+            "a_termination_signal_reaches_its_function_with_its_sender",
+            || {
+                on_display(
+                    termination_test::a_termination_signal_reaches_its_function_with_its_sender,
+                )
+            },
+        ),
+        ("the_quit_request_installs_once", || {
+            on_display(termination_test::the_quit_request_installs_once)
+        }),
+    ]
+}
+
 /// The tests of the target in a diagnostic build.
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 fn tests() -> Vec<MainTest> {
@@ -356,6 +377,7 @@ fn tests() -> Vec<MainTest> {
         input_tests(),
         webview_tests(),
         service_tests(),
+        process_tests(),
     ]
     .concat()
 }
@@ -369,6 +391,7 @@ fn tests() -> Vec<MainTest> {
         input_tests(),
         webview_tests(),
         service_tests(),
+        process_tests(),
     ]
     .concat()
 }
