@@ -5,6 +5,7 @@
 
 ## 2026-12-06
 - F1871-6: A view watches files through `runtime.files.watch(paths, listener, {recursive})`: the Go host and the Rust host answer `{watch}` after the system holds every path, post `files.changed {watch}` with no path, and end the watches of a view document at its end, the close of its surface and the end of its window. Run on macOS only.
+- F1871-3: The file watch candidates ran the cases on Linux (arm64, kernel 6.18), and the cases chose the Linux backends: fsnotify with its inotify backend for the Go library, and the INotifyWatcher of `notify` 9.0.0 for the Rust library, which no longer asks for the open of a file. Both libraries pass the 18 cases on Linux; no inotify code of core was needed. The candidate runs ignore an access that writes nothing, because `notify` 8.2.1 reported each read of the runner without end.
 - F1886: A push to main runs only the checks of `ci.yml`; a person starts a release with `gh workflow run release.yml -R soksak-app/core --ref main`, and the run releases an untagged version only after every check and build passes.
 - F1871-5: The Go host and the Rust host watch the policy file and the plugin folders through the file watch library of their language, and the Rust host kqueue watcher of one file is removed; a `plugins/` folder removed and created again is watched again. Run on macOS only.
 - F1871-8: The file watch libraries answer the paths whose system watch they hold (`Held` in Go, `held` in Rust), and the case the-held-paths-are-one-system-watch-per-path holds it; the cases are 18. Run on macOS only.

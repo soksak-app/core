@@ -34,12 +34,10 @@
 
 각 언어의 각 platform backend 는 contract case 가 고른다. fsnotify 나 현재의 `notify` 같은 library, core 가 쓰는 fork, core 의 code 등 각 후보는 실제 file 조작으로 같은 case 를 돌리고, case 마다 결과를 기록한다. library 는 통과하는 부분에 쓰고, core 의 code 는 어떤 후보도 통과하지 못한 case 만 맡으며, 각각 library 가 실패한 case 이름으로 밝힌다. fork 는 case 가 보여 준 upstream 결함이 있을 때만 남는다. 어떤 code 도 한 backend 의 의미를 가정하지 않는다. case 는 계약이 약속하는 event 를 적고, 각 backend 는 그것을 지키거나 선택되지 않는다. 어떤 backend 도 polling 하지 않고, 어떤 backend 도 C 를 쓰지 않는다.
 
-| 언어 | macOS |
-| --- | --- |
-| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.1 의 fsnotify, kqueue |
-| Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) |
-
-Linux backend 는 Linux 후보 실행이 정하며, 아직 어떤 case 도 고르지 않았다. 후보: fsnotify upstream 과 fork(Go), `notify` 9.0.0 INotifyWatcher 와 core 의 inotify code(Rust), files sidecar 의 inotify watcher. 그때까지 Linux 에서 Go package 는 fsnotify 를, Rust crate 는 `notify` 9.0.0 INotifyWatcher 를 돌리며, 둘 다 case 가 고른 것이 아니다.
+| 언어 | macOS | Linux |
+| --- | --- | --- |
+| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.1 의 fsnotify, kqueue | fsnotify, inotify(fork 의 inotify code 는 1.10.1 의 것과 같다) |
+| Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) | `notify` 9.0.0 의 INotifyWatcher(`src/platform/linux/inotify.rs`) |
 
 macOS 에서 case 는 다음과 같이 골랐다.
 
@@ -47,6 +45,14 @@ macOS 에서 case 는 다음과 같이 골랐다.
 - Go: fsnotify 는 홀로 감시하는 folder, 열린 file 에 덧붙이기, atomic replace 의 case 를 통과한다. fsnotify 1.10.1 은 folder 가 알린 직후 지워진 file 의 이름을 잃어서, 나중에 같은 이름으로 만든 file 이 event 를 주지 않는다(`a-file-created-and-removed-at-once-many-times` 와 `delete-and-create-again-in-a-watched-folder` 가 library 를 거쳐서도, 홀로도 매번 실패했다). fork 는 등록을 직렬화하고 등록 때 link count 가 0 인 file 을 놓아서 그 case 를 통과한다. fork 는 fsnotify release 가 그 변경을 담을 때까지 남는다.
 - Rust: 어떤 Rust library 도 kqueue case 를 통과하지 못한다. `notify` 9.0.0 과 8.2.1 의 KqueueWatcher 는 홀로 감시하는 folder 의 file 쓰기에 event 를 주지 않고(`write-to-a-file-of-a-folder-that-is-watched-alone`) 곧바로 만들고 지운 file 의 이름을 잃으며(`a-file-created-and-removed-at-once-many-times`), Rust host 의 file 하나 kqueue watcher 는 folder 를 감시하지 않는다. crate 는 자체 kqueue code 를 가진다. 이 code 는 fsnotify 처럼 잡은 folder 를 그 file 과 함께 등록하고, 등록마다 자기 token 을 싣는다.
 - 두 library 는 계약의 나머지를 system watch 위에서 맡는다. 어떤 후보도 그것을 갖지 않기 때문이다. recursive watch 의 folder recursion, 가장 가까운 존재하는 folder 를 통한 없는 경로의 감시, folder 를 통한 file 의 감시, 같은 경로와 recursion 의 같은 watch, system watch 의 reference count, 절대 경로가 아니거나 정리되지 않은 경로의 거부, 그리고 descriptor limit 올리기다. kqueue backend 는 감시하는 folder 와 file 마다 descriptor 를 잡고, `notify` 의 KqueueWatcher 는 application 의 limit 에서 `a-recursive-watch-of-a-large-tree` 를 실패한다.
+
+
+Linux 에서 case 는 다음과 같이 골랐다. 각 후보는 홀로 library 로서, 각 library 는 자기 backend 위에서 arm64 Linux 6.18 kernel 과 ext4 의 case folder 로 돌았다. 18 case 중 통과 수: fsnotify 1.10.1 upstream 5, fork 5, `notify` 8.2.1 의 INotifyWatcher 8, 9.0.0 의 것 9, Go library 18, Rust library 18 이며, 두 번의 실행에서 같았다.
+
+- Go: fsnotify 는 홀로 감시하는 folder, 감시하는 file 의 열린 file 에 덧붙이기, folder 안에서 지우고 다시 만들기, 곧바로 만들고 지운 file, 덧붙이기를 보는 watch 옆의 새 watch 의 case 를 통과한다. fork 는 kqueue backend 만 바꾸므로 Linux 에서 upstream 과 fork 는 같은 code 이고 case 마다 같은 결과를 냈다. Go package 는 macOS 를 위해 fork 를 두고 Linux 에서는 그 inotify code 를 돌린다.
+- Rust: `notify` 9.0.0 의 INotifyWatcher 는 fsnotify 가 통과하는 홀로 감시하는 folder 의 case 를 모두 통과하고, 자기 recursion 으로 하위 folder 의 덧붙이기, rename, 답 직후의 쓰기도 통과한다. 8.2.1 은 하나만 빼고 같은 case 를 통과한다. recursive watch 의 unwatch 가 다른 watch 가 잡은 그 아래 folder 의 watch 까지 지운다(`two-watches-that-share-a-path-then-one-unwatch`). crate 는 9.0.0 으로 감시하고 자체 inotify code 를 두지 않는다. library 가 실패하는 case 가 남지 않았기 때문이다. crate 는 `notify` 에 file 의 open 을 요청하지 않는다. 두 version 모두 기본으로 open 마다 알리고, event 마다 case folder 를 읽는 runner 의 reader 는 읽을 때마다 event 를 만들었다. 첫 실행에서 8.2.1 의 INotifyWatcher 는 `a-new-watch-keeps-the-events-of-a-watch-that-exists` 에서 그런 event 를 끝없이 읽고 다음 watch 에 답하지 않았으므로, 후보 실행은 library 처럼 아무것도 쓰지 않는 access 를 모두 무시한다.
+- 두 library 는 Linux 에서도 macOS 처럼 file 을 그 folder 를 통해 감시한다. file 의 inotify watch 는 inode 를 따르므로, atomic replace 나 file 을 지우고 다시 만들면 이미 없는 file 에 남는다(`atomic-replace-of-a-watched-file`, `delete-and-create-again-of-a-watched-file`, 모든 후보가 실패).
+- inotify 는 감시하는 folder 마다 descriptor 를 잡지 않으므로, Linux 에서 descriptor limit 은 recursive watch 를 막지 않는다. 후보는 `a-recursive-watch-of-a-large-tree` 를 recursion 이 없어서(fsnotify), 그리고 unwatch 뒤의 descriptor 가 첫 watch 전보다 적어서(`notify`) 실패하고, 두 library 는 통과한다.
 
 ## Cases
 

@@ -1,5 +1,5 @@
-//! The file watch library on Linux: the inotify watch of folders through notify and the raise of the descriptor limit. No case
-//! has chosen the backend yet (docs/spec/file-watch.md#backends).
+//! The file watch library on Linux: the inotify watch of folders through notify, which the cases chose
+//! (docs/spec/file-watch.md#backends), and the raise of the descriptor limit.
 
 use std::sync::mpsc::Sender;
 

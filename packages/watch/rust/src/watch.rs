@@ -9,8 +9,9 @@
 //!   recursive watch holds every folder below its path, and a folder created or moved into it.
 //! - missing-file-appears-several-levels-deep and missing-folder-appears-several-levels-deep: a missing path is watched through its
 //!   nearest existing folder and taken over when it appears.
-//! - delete-and-create-again-of-a-watched-file and delete-and-create-again-of-a-recursive-folder: a file is watched through its
-//!   folder, and a removed path is watched again through its nearest existing folder.
+//! - delete-and-create-again-of-a-watched-file, delete-and-create-again-of-a-recursive-folder and, on Linux,
+//!   atomic-replace-of-a-watched-file: a file is watched through its folder, and a removed path is watched again through its nearest
+//!   existing folder.
 //! - two-watches-of-the-same-paths-then-one-unwatch and two-watches-that-share-a-path-then-one-unwatch: the same paths and
 //!   recursion give one watch, and the system watch of a path is counted by reference.
 //! - the-held-paths-are-one-system-watch-per-path: the watcher answers the paths whose system watch it holds, which no backend

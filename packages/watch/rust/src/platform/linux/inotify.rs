@@ -1,13 +1,15 @@
-//! The system watch of folders on Linux through the INotifyWatcher of notify 9.0.0. No case has chosen this backend yet: the
-//! candidate runs on Linux (F1871-3) choose between it and inotify code of core, and it has not run on Linux. It watches each held folder alone: it
-//! reports the entries of the folder, the writes of the files directly in it, and the removal or move of the folder itself. Its
+//! The system watch of folders on Linux through the INotifyWatcher of notify 9.0.0, which the cases chose
+//! (docs/spec/file-watch.md#backends): it passes every case of a folder watched alone, and the library holds the rest of the
+//! contract above it, so the crate has no inotify code of its own. It watches each held folder alone: it reports the entries of the
+//! folder, the writes of the files directly in it, and the removal or move of the folder itself. It asks for no open and no read
+//! close, which change nothing: a reader that reads the folder at each event would otherwise wake the watcher at each read. Its
 //! handler runs on the event thread of notify, which also serves each watch and unwatch, so the handler only sends the events on.
 
 use std::path::Path;
 use std::sync::mpsc::Sender;
 
 use notify::event::{AccessKind, AccessMode, EventKind, ModifyKind, RenameMode};
-use notify::{Config, INotifyWatcher, RecursiveMode, Watcher};
+use notify::{Config, EventKindMask, INotifyWatcher, RecursiveMode, Watcher};
 
 use super::super::{Op, System, SystemError, SystemEvent};
 
@@ -25,7 +27,7 @@ pub(crate) fn start(events: Sender<SystemEvent>) -> Result<Box<dyn System>, Stri
                 }
             }
         },
-        Config::default(),
+        Config::default().with_event_kinds(EventKindMask::CORE | EventKindMask::ACCESS_CLOSE),
     )
     .map_err(|error| format!("inotify: {error}"))?;
     Ok(Box::new(Inotify { watcher }))

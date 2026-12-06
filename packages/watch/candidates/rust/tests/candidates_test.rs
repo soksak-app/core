@@ -41,7 +41,13 @@ macro_rules! notify_backend {
     ($module:ident, $notify:ident) => {
         pub mod $module {
             use super::*;
+            use $notify::event::{AccessKind, AccessMode, EventKind};
             use $notify::{RecursiveMode, Watcher};
+
+            /// An access that writes nothing: an open, or the close of a file that was not open for writing.
+            fn is_read(kind: &EventKind) -> bool {
+                matches!(kind, EventKind::Access(access) if *access != AccessKind::Close(AccessMode::Write))
+            }
 
             pub struct NotifyBackend<W: Watcher> {
                 watcher: Mutex<Option<W>>,
@@ -55,6 +61,9 @@ macro_rules! notify_backend {
                 let events = table.clone();
                 let watcher = W::new(
                     move |result: $notify::Result<$notify::Event>| match result {
+                        // An open or a read close is no change, as the library reads it: the INotifyWatcher reports each open of a
+                        // file, and the read of the case folder at each event would report itself again without end.
+                        Ok(event) if is_read(&event.kind) => {}
                         Ok(event) => {
                             for path in &event.paths {
                                 for key in matching(&events, path) {

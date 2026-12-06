@@ -1,17 +1,21 @@
 // Package watch is the file watch library of core in Go (docs/spec/file-watch.md): a watcher holds watches of absolute paths,
 // recursive or not, and calls a function with the watch whose paths changed.
 //
-// fsnotify watches each path: its kqueue backend on macOS passes the cases of a folder that is watched alone, an append to an open file and an atomic replace (docs/spec/cases/file-watch/cases.json). On Linux fsnotify runs its inotify
-// backend, which no case has chosen yet: the candidate runs on Linux (F1871-3) choose the Linux backend. fsnotify has no
+// fsnotify watches each path: its kqueue backend on macOS passes the cases of a folder that is watched alone, an append to an open
+// file and an atomic replace (docs/spec/cases/file-watch/cases.json), and its inotify backend on Linux passes the cases of a folder
+// that is watched alone and an append to an open file; the cases chose fsnotify on both (docs/spec/file-watch.md#backends). The fork
+// changes only the kqueue backend, so Linux runs the inotify code of fsnotify 1.10.1. fsnotify has no
 // recursive watch, no watch of a missing path, no watch that follows a removed and created path, and one watch of a path for every
 // caller, so this package holds the rest of the contract, each part named by the cases that fsnotify fails:
 //
-//   - append-to-an-open-file-in-a-subfolder, rename-into-and-out-of-a-watched-folder and a-recursive-watch-of-a-large-tree: a
-//     recursive watch watches every folder below its path, and a folder created or moved into it.
+//   - append-to-an-open-file-in-a-subfolder, rename-into-and-out-of-a-watched-folder, a-recursive-watch-of-a-large-tree and, on
+//     Linux, a-write-right-after-the-answer-is-seen: a recursive watch watches every folder below its path, and a folder created or
+//     moved into it.
 //   - missing-file-appears-several-levels-deep and missing-folder-appears-several-levels-deep: a missing path is watched through its
 //     nearest existing folder and taken over when it appears.
-//   - delete-and-create-again-of-a-watched-file and delete-and-create-again-of-a-recursive-folder: a file is watched through its
-//     folder, and a removed path is watched again through its nearest existing folder.
+//   - delete-and-create-again-of-a-watched-file, delete-and-create-again-of-a-recursive-folder and, on Linux,
+//     atomic-replace-of-a-watched-file: a file is watched through its folder, and a removed path is watched again through its nearest
+//     existing folder.
 //   - two-watches-of-the-same-paths-then-one-unwatch and two-watches-that-share-a-path-then-one-unwatch: the same paths and
 //     recursion give one watch, and the system watch of a path is counted by reference.
 //   - the-held-paths-are-one-system-watch-per-path: the watcher answers the paths whose system watch it holds, which no backend

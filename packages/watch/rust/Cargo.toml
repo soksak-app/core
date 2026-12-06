@@ -17,8 +17,7 @@ path = "tests/cases_test.rs"
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
 
-# notify 9.0.0 INotifyWatcher runs on Linux, but no case has chosen it yet: the candidate runs on Linux (F1871-3) choose the
-# Linux backend (docs/spec/file-watch.md#backends).
+# The INotifyWatcher of notify 9.0.0 is the Linux backend that the cases chose (docs/spec/file-watch.md#backends).
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 notify = { version = "9.0.0", default-features = false }
