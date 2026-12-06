@@ -46,7 +46,8 @@ type stateMember struct {
 var (
 	stateFilePath = regexp.MustCompile(`^logs/state-[^/]+\.json$`)
 	identifier    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
-	stateHosts    = []string{"wailsv3", "tauriv2", "mygo"}
+	// stateHosts are the hosts that a state file names: the application names of the framework adapters (docs/spec/hosts.md).
+	stateHosts = []string{"wailsv3", "tauriv2", "mygo", "gpuikit"}
 	// versionMembers are the members of `versions` of a state file: the core version, the version of the operating system and
 	// the installed plugins.
 	versionMembers = []string{"core", "os", "installed"}

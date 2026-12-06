@@ -277,7 +277,7 @@ func TestAStateFileThatBreaksItsFormIsRefusedByName(t *testing.T) {
 		{"{}", true, file + ": the text was cut at the read limit, so the state cannot be read"},
 		{"[1]", false, file + ": not a state object: [1]"},
 		{`{"host":"mygo"}`, false, file + ": time must be a string, found undefined"},
-		{`{"time":"t","host":"other"}`, false, file + `: host "other" is not one of wailsv3, tauriv2, mygo`},
+		{`{"time":"t","host":"other"}`, false, file + `: host "other" is not one of wailsv3, tauriv2, mygo, gpuikit`},
 		{`{"time":"t","host":"mygo","versions":[]}`, false, file + ": versions must be an object, found []"},
 		{`{"time":"t","host":"mygo","versions":{"core":"1","macos":"26.1","installed":{}}}`, false,
 			file + `: versions must have exactly the members core, os and installed, found ["core","macos","installed"]`},
@@ -292,6 +292,13 @@ func TestAStateFileThatBreaksItsFormIsRefusedByName(t *testing.T) {
 	}
 	if _, err := workbench.ParseDebugState(file, "{"+good+"}", false); err != nil {
 		t.Fatal(err)
+	}
+	// A state file of each host is read, the gpuikit host among them.
+	for _, host := range []string{"wailsv3", "tauriv2", "mygo", "gpuikit"} {
+		text := strings.Replace("{"+good+"}", `"host":"mygo"`, `"host":"`+host+`"`, 1)
+		if _, err := workbench.ParseDebugState(file, text, false); err != nil {
+			t.Errorf("a state file of the host %s fails with %v", host, err)
+		}
 	}
 	if _, err := workbench.ParseDebugState(file, "nope", false); err == nil || !strings.HasPrefix(err.Error(), file+": not JSON: ") {
 		t.Fatalf("text that is no JSON fails with %v", err)
