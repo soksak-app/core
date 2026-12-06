@@ -20,7 +20,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 #include <xcb/xcb.h>
 
@@ -89,6 +88,18 @@ static void otherClient(int commands, int answers) {
     }
     xcb_disconnect(connection);
     _exit(0);
+}
+
+// Sends command to the other client and reads its answer; a failure ends the check with what the client did not do.
+static void otherCommand(GSubprocess *other, char command, const char *failure) {
+    GError *error = NULL;
+    char answer;
+    gsize answered = 0;
+    if (!g_output_stream_write_all(g_subprocess_get_stdin_pipe(other), &command, 1, NULL, NULL, &error) ||
+        !g_input_stream_read_all(g_subprocess_get_stdout_pipe(other), &answer, 1, &answered, NULL, &error) || answered != 1) {
+        fprintf(stderr, "FAIL: the client of the other process %s: %s\n", failure, error ? error->message : "the pipe ended");
+        exit(1);
+    }
 }
 
 // The installed worker runs each task on the calling thread and records that a task of the worker runs.
@@ -269,28 +280,21 @@ static void occlusionCases(void) {
         "the occlusion of a window is observed", NULL);
     check(record.changes == 0, "the start of the observation calls no change", NULL);
 
-    char *arguments[] = {"/proc/self/exe", "--other-client", NULL};
-    GPid other = 0;
-    int command = -1, answers = -1;
+    // GSubprocess opens the ends of the pipes of the check close-on-exec, so a WebKit process that starts while the client runs
+    // holds no end of the command pipe, and the client reads the end of its commands when the check closes its end.
     GError *spawnError = NULL;
-    if (!g_spawn_async_with_pipes(NULL, arguments, NULL, G_SPAWN_DO_NOT_REAP_CHILD, NULL, NULL, &other, &command, &answers, NULL,
-            &spawnError)) {
+    GSubprocess *other = g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE, &spawnError,
+        "/proc/self/exe", "--other-client", NULL);
+    if (other == NULL) {
         fprintf(stderr, "FAIL: the client of the other process does not start: %s\n", spawnError->message);
         exit(1);
     }
-    char answer;
-    if (write(command, "m", 1) != 1 || read(answers, &answer, 1) != 1) {
-        fprintf(stderr, "FAIL: the client of the other process maps no window\n");
-        exit(1);
-    }
+    otherCommand(other, 'm', "maps no window");
     changeWait covered = {&record, 1};
     eventWait("the change of a window that another process covers", changed, &covered);
     check(record.changes == 1 && !record.onScreen, "a window of another process that covers the window calls the change off screen",
         NULL);
-    if (write(command, "u", 1) != 1 || read(answers, &answer, 1) != 1) {
-        fprintf(stderr, "FAIL: the client of the other process unmaps no window\n");
-        exit(1);
-    }
+    otherCommand(other, 'u', "unmaps no window");
     changeWait uncovered = {&record, 2};
     eventWait("the change of a window that no window covers again", changed, &uncovered);
     check(record.changes == 2 && record.onScreen, "the unmap of the cover calls the change on screen", NULL);
@@ -319,13 +323,12 @@ static void occlusionCases(void) {
     check(!main_sp_window_observe_occlusion(0, occlusionChanged, occlusionReleased, &refused) && refused.releases == 0,
         "no window is refused, and the context stays with the caller", NULL);
 
-    close(command);
-    int status = 0;
-    if (waitpid(other, &status, 0) != other || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        fprintf(stderr, "FAIL: the client of the other process ended with status %d\n", status);
-        failures++;
-    }
-    close(answers);
+    GError *endError = NULL;
+    check(g_output_stream_close(g_subprocess_get_stdin_pipe(other), NULL, &endError) &&
+              g_subprocess_wait_check(other, NULL, &endError),
+        "the client of the other process ends at the end of its commands", endError ? endError->message : NULL);
+    g_clear_error(&endError);
+    g_object_unref(other);
 }
 
 // The changes and the release of a scale observation of the check.

@@ -21,7 +21,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 #include <xcb/xcb.h>
 
@@ -183,6 +182,18 @@ int main(int argc, char **argv) {
         "an override-redirect window is ordered among the override-redirect windows", NULL);
     check(!sp_window_order_in(rows, 5, 9, 5, &order), "a window that the rows do not hold has no order", NULL);
 
+    // The other client runs in a process of this executable that GLib starts before GTK, with only its pipes to the check, so the
+    // web and network processes of every web view of the check start while it runs. g_spawn_async_with_pipes returns the ends of
+    // the check without close-on-exec, so each WebKit process that starts later would hold the end of the command pipe, the client
+    // would read no end of its commands, and the wait for the client would not end; GSubprocess opens the ends close-on-exec.
+    GError *spawnError = NULL;
+    GSubprocess *other = g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE, &spawnError,
+        "/proc/self/exe", "--other-client", NULL);
+    if (other == NULL) {
+        fprintf(stderr, "FAIL: the client of the other process does not start: %s\n", spawnError->message);
+        return 1;
+    }
+
     mainWindowStart(&argc, &argv);
     mainWindow paged = mainWindowCreate(0, 0, 320, 240, "<body style=\"margin:0;background:rgb(20,120,200)\"></body>");
     const char *registration = NULL;
@@ -259,20 +270,12 @@ int main(int argc, char **argv) {
         text);
     g_free(text);
 
-    // The other client runs in a process of this executable that GLib starts, with only its pipes to the check.
-    char *arguments[] = { "/proc/self/exe", "--other-client", NULL };
-    GPid other = 0;
-    int command = -1, answers = -1;
-    GError *spawnError = NULL;
-    if (!g_spawn_async_with_pipes(NULL, arguments, NULL, G_SPAWN_DO_NOT_REAP_CHILD, NULL, NULL, &other, &command, &answers, NULL,
-            &spawnError)) {
-        fprintf(stderr, "FAIL: the client of the other process does not start: %s\n", spawnError->message);
-        return 1;
-    }
-
     char answer;
-    if (write(command, "w", 1) != 1 || read(answers, &answer, 1) != 1) {
-        fprintf(stderr, "FAIL: the client of the other process maps no window\n");
+    gsize answered = 0;
+    if (!g_output_stream_write_all(g_subprocess_get_stdin_pipe(other), "w", 1, NULL, NULL, &spawnError) ||
+        !g_input_stream_read_all(g_subprocess_get_stdout_pipe(other), &answer, 1, &answered, NULL, &spawnError) || answered != 1) {
+        fprintf(stderr, "FAIL: the client of the other process maps no window: %s\n",
+            spawnError ? spawnError->message : "the pipe ended");
         return 1;
     }
     state = facts(paged.window, parser);
@@ -319,17 +322,15 @@ int main(int argc, char **argv) {
     free(error);
     sp_facts_free(finished);
 
-    close(command);
-    int status = 0;
-    if (waitpid(other, &status, 0) != other || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        fprintf(stderr, "FAIL: the client of the other process ended with status %d\n", status);
-        failures++;
-    }
-    close(answers);
+    GError *endError = NULL;
+    check(g_output_stream_close(g_subprocess_get_stdin_pipe(other), NULL, &endError) &&
+              g_subprocess_wait_check(other, NULL, &endError),
+        "the client of the other process ends at the end of its commands", endError ? endError->message : NULL);
+    g_clear_error(&endError);
+    g_object_unref(other);
 
     // A document region is a web view of the window that is not the app DOM: its row has document true, and documentWebviews
-    // counts it while appDomWebviews counts the main web view. The case runs after the other client ended: the WebKit processes
-    // of the web context of the region inherit the end of its command pipe, so the client would read no end of the pipe.
+    // counts it while appDomWebviews counts the main web view.
     mainWindow composed = mainWindowCreate(0, 0, 320, 240, "<body style=\"margin:0\"></body>");
     char *composition = nativeWindowSetMainWebview((uintptr_t)composed.window);
     if (composition != NULL) {
