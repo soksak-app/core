@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-6: The gpuikit workbench serves the project data of its views through `runtime.data.*`.
 - F1798-1-5: The gpuikit debug timeline follows the event files.
 - F1798-1-16: The gpuikit host keeps its wry main page on macOS only; on Linux each GPUI window holds the composition window of the native library.
 - F1798-1-5: The gpuikit settings tab lists the installed plugins and opens the page of a plugin with its settings.
