@@ -87,6 +87,8 @@ pub struct Declarations {
     settings_menu: Vec<Value>,
     /// surface_document holds, by kind, the entries of `exposure.json` that a surface document registers, in the order of the file.
     surface_document: Map<String, Value>,
+    /// entries holds, by kind, every entry of `exposure.json` in the order of the file.
+    entries: Map<String, Value>,
 }
 
 /// declarations returns the declarations of the embedded copies.
@@ -155,6 +157,7 @@ impl Declarations {
             HashMap<String, Map<String, Value>>,
         );
         let mut surface_document = Map::new();
+        let mut entries_of = Map::new();
         let mut names = |kind: &str| -> Result<Names, String> {
             let entries = list("exposure.json", &mut exposes, kind)?;
             let mut names = HashSet::new();
@@ -189,6 +192,7 @@ impl Declarations {
                     return Err(format!("exposure.json declares {kind} {name} twice"));
                 }
             }
+            entries_of.insert(kind.to_string(), Value::Array(entries.clone()));
             surface_document.insert(kind.to_string(), Value::Array(entries));
             Ok((names, many, params))
         };
@@ -299,6 +303,7 @@ impl Declarations {
             settings_pages,
             settings_menu: list("workbench.json", &mut workbench, "settingsMenu")?,
             surface_document,
+            entries: entries_of,
         };
         declared.shape_defaults()?;
         Ok(declared)
@@ -374,6 +379,14 @@ impl Declarations {
 
     pub fn is_element(&self, name: &str) -> bool {
         self.elements.contains(name)
+    }
+
+    /// entries returns every declared entry of the kind kind (`status`, `commands` or `element`) in the order of `exposure.json`.
+    pub fn entries(&self, kind: &str) -> &[Value] {
+        self.entries
+            .get(kind)
+            .and_then(Value::as_array)
+            .map_or(&[], Vec::as_slice)
     }
 
     /// surface_document returns the declared entries of the kind kind (`status`, `commands` or `element`) that the view bridge

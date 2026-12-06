@@ -1290,6 +1290,81 @@ fn the_surfaces_status_lists_the_views_and_an_element_rectangle_of_a_view_is_in_
     );
 }
 
+/// The window answers `exposure.list` with the declared entries of core and of its plugins: a status that it serves, an element
+/// that the last frame drew and each core command are registered, and an entry of a surface document or of a plugin is registered
+/// once a view registered it ([methods](../../../docs/spec/exposure.md#methods)).
+#[test]
+fn the_window_lists_its_declared_entries_with_their_registration() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let listed = |shell: &Entity<Shell>, cx: &mut VisualTestContext, id: u64| -> Value {
+        deliver(
+            shell,
+            cx,
+            json!({"id": id, "method": "exposure.list", "params": {}}),
+        );
+        let (_, reply) = sent(&host).pop().expect("the reply of exposure.list");
+        assert_eq!(reply["id"], json!(id), "{reply}");
+        reply["result"].clone()
+    };
+    let registered = |listed: &Value, member: &str, name: &str| -> Value {
+        listed[member]
+            .as_array()
+            .expect("the entries")
+            .iter()
+            .find(|entry| entry["name"] == name)
+            .unwrap_or_else(|| panic!("no {member} {name} in {listed}"))["registered"]
+            .clone()
+    };
+    let before = listed(&shell, cx, 1);
+    for (member, name, answer) in [
+        ("status", "core.grid", true),
+        ("status", "core.surfaces", true),
+        ("status", "core.surface.document", false),
+        ("status", "notes.state", false),
+        ("commands", "core.home.open", true),
+        ("commands", "notes.save", false),
+        ("element", "core.card", true),
+        ("element", "core.home.search", false),
+        ("element", "core.modal.close", false),
+    ] {
+        assert_eq!(
+            registered(&before, member, name),
+            json!(answer),
+            "{member} {name}"
+        );
+    }
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.native.call",
+            json!({"name": "registered", "payload": {"kind": "status", "name": "notes.state"}})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        registered(&listed(&shell, cx, 2), "status", "notes.state"),
+        json!(true)
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 3, "method": "exposure.list", "params": {"owner": "core"}}),
+    );
+    assert_eq!(
+        sent(&host).pop(),
+        Some((
+            "exposureReply".to_string(),
+            json!({"id": 3, "error": {"code": INVALID_PARAMS,
+                "message": "exposure.list of a window takes no params, not {\"owner\":\"core\"}"}})
+        ))
+    );
+}
+
 /// The active tab of each card of a plugin with a surface shows that surface through the native view element of the surface, whose
 /// id is the id of the tab, in the body of its card between the head and the status line
 /// ([native views](../../../docs/spec/hosts.md#native-views)).

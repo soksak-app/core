@@ -38,6 +38,7 @@ use crate::{
     debug, debug_timeline,
     declarations::declarations,
     events,
+    exposure_list,
     home_folders::HomeFolders,
     home_page,
     host_calls::Calls,
@@ -2649,6 +2650,11 @@ impl Shell {
                 return;
             }
         }
+        if request.method == "exposure.list" {
+            let answer = self.exposure_list(&request.params);
+            self.send_reply(request.id, &answer, cx);
+            return;
+        }
         if matches!(request.method.as_str(), "element.rect" | "element.act") {
             let binder = self.binder.clone();
             let shell = cx.entity().downgrade();
@@ -2689,6 +2695,30 @@ impl Shell {
         };
         self.send_changes(cx);
         self.send_reply(request.id, &answer, cx);
+    }
+
+    /// exposure_list answers the request `exposure.list` that the host sends to the window, whose params are empty
+    /// ([methods](../../../docs/spec/exposure.md#methods)): a core status is registered when the window serves it, a core element when
+    /// the last frame drew an element of its name, and every core command, because the window runs each one, and one that it does not
+    /// run yet fails with its name as a failed handler does.
+    fn exposure_list(&self, params: &Value) -> Result<Value, Refusal> {
+        if params.as_object().is_none_or(|members| !members.is_empty()) {
+            return Err(Refusal {
+                code: registry::INVALID_PARAMS,
+                message: format!("exposure.list of a window takes no params, not {params}"),
+            });
+        }
+        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let drawn = binder.tree();
+        exposure_list::list(model, &|kind, name| match kind {
+            "status" => read_status(model, binder, plane, held, name).is_some(),
+            "element" => drawn.iter().any(|element| element.name == name),
+            _ => true,
+        })
+        .map_err(|message| Refusal {
+            code: registry::FAILED,
+            message,
+        })
     }
 
     /// run_request runs command with params for the request `command.run` id and answers it after the next frame that the window
