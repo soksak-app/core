@@ -86,6 +86,7 @@ impl App {
         let calls = window_calls(window.clone());
         let binder = Rc::new(Binder::default());
         let shell = cx.new(|cx| Shell::new(binder, model, calls, gpui_window, cx));
+        shell.update(cx, |shell, cx| shell.read_workspace(cx));
         self.shells
             .borrow_mut()
             .insert(window.label().to_string(), shell.clone());
@@ -136,6 +137,10 @@ impl App {
             }
             "project-clone" => {
                 shell.clone_line(payload, cx);
+                Ok(())
+            }
+            "workspace-changed" => {
+                shell.read_workspace(cx);
                 Ok(())
             }
             "project-activity" => {

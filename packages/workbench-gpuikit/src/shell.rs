@@ -262,6 +262,11 @@ pub struct Model {
     /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen),
     /// [card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
     pub fullscreen: Option<String>,
+    /// plugin_data holds the plugin keys of the workspace snapshot by plugin id, or the error with which the host refused
+    /// `plugin-data.json` ([plugin data](../../../docs/spec/plugins.md#plugin-data)).
+    pub plugin_data: Result<Map<String, Value>, String>,
+    /// snapshot_errors are the errors of the last workspace snapshot, which the window showed once.
+    pub snapshot_errors: Vec<String>,
     /// pressed is the place that the pointer pressed last, which is the text size scope, or None until a press
     /// ([scope](../../../docs/spec/text-size.md#scope)).
     pub pressed: Option<text_size::Pressed>,
@@ -381,6 +386,8 @@ impl Model {
             background_programs: HashMap::new(),
             activities: Activities::default(),
             fullscreen: None,
+            plugin_data: Ok(Map::new()),
+            snapshot_errors: Vec::new(),
             pressed: None,
             picker: None,
             group_requests: Default::default(),
@@ -1578,6 +1585,19 @@ impl Shell {
         );
         shell.read_app_update(cx);
         shell
+    }
+
+    /// read_workspace reads the workspace snapshot through `workspace {kind: snapshot}`, one read after the other, and the model
+    /// takes it. The window reads it when it starts and at each `workspace-changed` of the host
+    /// ([persistence](../../../docs/spec/projects.md#persistence)).
+    pub fn read_workspace(&mut self, cx: &mut Context<Self>) {
+        self.call_in_order(
+            "workspace-read",
+            "workspace",
+            |calls| calls("workspace", json!({"kind": "snapshot"})),
+            |model, answer| answer.and_then(|snapshot| model.take_snapshot(&snapshot)),
+            cx,
+        );
     }
 
     /// read_app_update reads the candidate of the application update through `appUpdateState` and, for a candidate, the installed

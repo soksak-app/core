@@ -55,3 +55,4 @@ pub mod shortcuts;
 pub mod tab_overlays;
 pub mod text_size;
 pub mod toasts;
+pub mod workspace_snapshot;
