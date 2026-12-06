@@ -1,6 +1,6 @@
 //! The layout operations of a window on its shown space ([acting on a layout](../../../docs/spec/cli.md#acting-on-a-layout)):
 //! `core.layout.open` selects the first equal tab of a plugin in a card or its neighbour, or adds one to the card, or splits the card
-//! with it, `core.layout.select` makes a tab active and focuses its card, and `core.layout.close` closes a tab as the close control of
+//! with it, `core.file.open` opens a file of the project in the plugin that opens its extension, `core.layout.select` makes a tab active and focuses its card, and `core.layout.close` closes a tab as the close control of
 //! the tab does, `core.layout.move` moves a tab with its id and params into a card or beside it, and `core.layout.balance` gives every
 //! child of every cut an equal share. `current` names the focused card, or the active tab of the focused card, at each application, and a card or a tab outside
 //! the shown space fails with the space that holds it. Each operation decides and changes the layout in one update of the window,
@@ -18,8 +18,9 @@ use crate::{
 };
 
 /// LAYOUT_COMMANDS are the commands that [Model::layout_command] runs.
-pub const LAYOUT_COMMANDS: [&str; 5] = [
+pub const LAYOUT_COMMANDS: [&str; 6] = [
     "core.layout.open",
+    "core.file.open",
     "core.layout.move",
     "core.layout.select",
     "core.layout.close",
@@ -50,6 +51,7 @@ impl Model {
         };
         match command {
             "core.layout.open" => self.open_layout_tab(params, plane),
+            "core.file.open" => self.open_file(params, plane),
             "core.layout.move" => self.move_layout_tab(tab()?, params, plane),
             "core.layout.select" => {
                 let tree = self.plane_tree(plane)?;
@@ -194,6 +196,51 @@ impl Model {
             (Some(side), _) => self.split_card(&card, side, &plugin, wanted.as_ref(), plane),
             (None, _) => self.added_tab(&card, &plugin, wanted.as_ref(), plane),
         }
+    }
+
+    /// open_file runs `core.file.open {path, card}` on the shown space of the plane of the size plane: the file path, in the normal
+    /// form of the path of a tab, opens in the plugin whose `surface.opens` declares its extension. The first tab of that plugin with
+    /// the params `{path}` among the content cards of the space in workbench order becomes active and its card focused; otherwise a
+    /// tab with those params joins card, or the focused card without card. The answer is `{card, tab}`. A window that shows no
+    /// project refuses it with `this window shows no project` ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    fn open_file(&mut self, params: &Value, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+        if self.screen() == Screen::Home || self.opened().is_none() {
+            return Err("this window shows no project".to_string());
+        }
+        let path = params["path"]
+            .as_str()
+            .ok_or_else(|| "core.file.open: the parameter path is no text".to_string())?;
+        let file = open_path(path)?;
+        let plugin = choose_opener(&self.plugins, &file)?;
+        // default: a tab stored without params has the params null.
+        let wanted = self
+            .surface_plugin(&plugin)?
+            .tab_params(Some(&json!({ "path": file })))?
+            .unwrap_or(Value::Null);
+        let tree = self.plane_tree(plane)?;
+        for target in tree.cards().into_iter().filter(|card| !tree.is_group(card)) {
+            let found = card_data::tabs_of(&card_data_of(&tree, &target))
+                .into_iter()
+                .find(|tab| {
+                    tab["plugin"] == plugin.as_str()
+                        && same_json(tab.get("params").unwrap_or(&Value::Null), &wanted)
+                });
+            if let Some(tab) = found.and_then(|tab| tab["id"].as_str().map(str::to_string)) {
+                self.show_layout_tab(&tree, &target, &tab)?;
+                return Ok(json!({"card": target, "tab": tab}));
+            }
+        }
+        let card = match params.get("card") {
+            // default: an open without card adds the tab to the focused card.
+            None => CURRENT,
+            Some(card) => card
+                .as_str()
+                .ok_or_else(|| format!("core.file.open: the card {card} is no card id"))?,
+        };
+        let card = self.layout_card(&tree, card)?;
+        self.changeable(&tree, &card)?;
+        let wanted = (!wanted.is_null()).then_some(wanted);
+        self.added_tab(&card, &plugin, wanted.as_ref(), plane)
     }
 
     /// move_layout_tab runs `core.layout.move {tab, card, side}` on the shown space of the plane of the size plane: the target is the

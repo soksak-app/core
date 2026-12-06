@@ -1430,3 +1430,107 @@ fn a_layout_close_of_a_modified_tab_asks_and_answers_not_closed_at_once() {
         Ok(json!({"closed": true}))
     );
 }
+
+/// `core.file.open {path, card}` opens the file in the plugin whose `surface.opens` declares its extension: it activates the tab of
+/// that plugin with the same path in any card of the space and otherwise adds a tab with `{path}` to card, or to the focused card
+/// without card, and refuses a file that no plugin opens and a path outside the project root
+/// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)). The view-wire cases `layout-probe-fixture-open-tab` and
+/// `layout-probe-fixture-open-section` answer `{tab}` for the open and `no plugin opens notes/b.unknown` for an unknown extension.
+#[test]
+fn a_file_open_activates_the_tab_of_the_file_in_the_space_or_adds_one() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(
+        &mut app,
+        model(layout_of(
+            cut(
+                "x",
+                vec![
+                    kid(
+                        0.5,
+                        card_of("main", vec![tab_with("tab-aaaaaa", "plain", Value::Null)]),
+                    ),
+                    kid(
+                        0.5,
+                        card_of(
+                            "other",
+                            vec![
+                                tab_with("tab-bbbbbb", "plain", Value::Null),
+                                tab_with("tab-cccccc", "notes", json!({"path": "notes/b.md"})),
+                            ],
+                        ),
+                    ),
+                ],
+            ),
+            "main",
+            Some("main"),
+        )),
+    );
+    // The tab of the file in another card of the space becomes active and its card focused.
+    assert_eq!(
+        twice(
+            &shell,
+            cx,
+            "core.file.open",
+            json!({"path": "./notes//b.md"})
+        ),
+        json!({"card": "other", "tab": "tab-cccccc"})
+    );
+    let after = layout(&shell, cx);
+    assert_eq!(tabs(&after, "other"), ["tab-bbbbbb", "tab-cccccc*"]);
+    assert_eq!(after["focusedId"], "other");
+    // A file without a tab joins the focused card, or the card that the command names.
+    let focused = twice(&shell, cx, "core.file.open", json!({"path": "a.md"}));
+    assert_eq!(focused["card"], "other");
+    assert_eq!(
+        params_of(&layout(&shell, cx), "other", &text(&focused, "tab")),
+        json!({"path": "a.md"})
+    );
+    let named = twice(
+        &shell,
+        cx,
+        "core.file.open",
+        json!({"path": "c.md", "card": "main"}),
+    );
+    assert_eq!(named["card"], "main");
+    let after = layout(&shell, cx);
+    assert_eq!(
+        tabs(&after, "main"),
+        [
+            "tab-aaaaaa".to_string(),
+            format!("{}*", text(&named, "tab"))
+        ]
+    );
+    for (path, refusal) in [
+        ("notes/b.unknown", "no plugin opens notes/b.unknown"),
+        ("README", "no plugin opens README"),
+        (
+            "../x.md",
+            "path must be relative to the project root: ../x.md",
+        ),
+        ("/x.md", "path must be relative to the project root: /x.md"),
+    ] {
+        assert_eq!(
+            answer(&shell, cx, "core.file.open", json!({"path": path})),
+            Err(refusal.to_string())
+        );
+        assert_eq!(layout(&shell, cx), after, "the refused open of {path}");
+    }
+}
+
+/// A window that shows no project refuses `core.file.open` with `this window shows no project`
+/// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+#[test]
+fn a_file_open_needs_a_shown_project() {
+    let mut app = TestAppContext::single();
+    let mut shown = model(layout_of(
+        card("main", &["tab-aaaaaa"]),
+        "main",
+        Some("main"),
+    ));
+    shown.shown = None;
+    let (shell, cx) = open(&mut app, shown);
+    assert_eq!(
+        answer(&shell, cx, "core.file.open", json!({"path": "a.md"})),
+        Err("this window shows no project".to_string())
+    );
+}
