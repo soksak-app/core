@@ -4409,3 +4409,60 @@ fn a_service_is_placed_without_a_tab_follows_the_shown_project_and_reloads_on_it
         ]
     );
 }
+
+/// `core.tab.reload {tab}` restarts the view of an open tab through the host call `viewReload {surface: tab}` and answers `{tab}`,
+/// and refuses a tab without a view record with an error that names it
+/// ([tab memory](../../../docs/spec/exposure.md#tab-memory), [view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_tab_reload_restarts_the_view_of_the_tab() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    let core = json!({"kind": "core"});
+    let run = |id: u64, tab: &str| json!({"id": id, "method": "command.run", "params": {"name": "core.tab.reload", "params": {"tab": tab}, "caller": core}});
+    for (id, tab) in [(1, "a1"), (2, "zz")] {
+        deliver(&shell, cx, run(id, tab));
+        redraw(cx);
+        cx.run_until_parked();
+    }
+    let reloads: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "viewReload")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(reloads, [json!({"surface": "a1"})]);
+    assert_eq!(
+        sent(&host),
+        [
+            (
+                "exposureReply".to_string(),
+                json!({"id": 1, "result": {"tab": "a1"}})
+            ),
+            (
+                "exposureReply".to_string(),
+                json!({"id": 2, "error": {"code": FAILED, "message": "tab zz has no view"}})
+            ),
+        ]
+    );
+}

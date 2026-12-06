@@ -4291,6 +4291,33 @@ impl Shell {
                     },
                 )
             }
+            // The view of a tab restarts through the host, which ends it without a failure and creates it again from its record,
+            // and the command answers the tab when the host took the reload; a tab that the last placement did not place has no
+            // view record ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+            ShellCommand::TabReload => {
+                let tab = params["tab"].as_str().ok_or_else(|| {
+                    format!(
+                        "{command}: the parameter tab is {}, not a text",
+                        params["tab"]
+                    )
+                })?;
+                if self.surface_plugin(tab).is_none() {
+                    return Err(format!("tab {tab} has no view"));
+                }
+                let (surface, answer) = (tab.to_string(), json!({ "tab": tab }));
+                self.call_in_order(
+                    view_calls::ORDER,
+                    command,
+                    move |calls| calls("viewReload", json!({ "surface": surface })),
+                    move |model, reloaded| {
+                        reloaded.map(|_| {
+                            model.answers.insert("core.tab.reload".into(), answer);
+                        })
+                    },
+                    cx,
+                );
+                Ok(())
+            }
             ShellCommand::SecretSet | ShellCommand::SecretClear => {
                 self.write_secret(command, params, cx)
             }
