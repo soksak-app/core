@@ -2738,6 +2738,30 @@ fn a_drag_of_a_group_header_moves_the_group_card_at_the_release() {
         1,
         "the drop preview is not drawn"
     );
+    // The preview records itself as the shape drop with its rectangle in the window and the line of the drop preview, which the
+    // host repeats over the surface hosts ([shapes](../../../docs/spec/hosts.md#platform-interface)).
+    let shapes = shell.read_with(cx, |shell, _| shell.surfaces().shapes());
+    let number = |key: &str| {
+        dragged["preview"][key]
+            .as_f64()
+            .expect("a preview rectangle")
+    };
+    let corner = plane_point(&grid, number("x"), number("y"));
+    assert_eq!(
+        shapes
+            .iter()
+            .map(|shape| (shape.id.to_string(), shape.bounds, shape.line_width))
+            .collect::<Vec<_>>(),
+        vec![(
+            "drop".to_string(),
+            Bounds {
+                origin: corner,
+                size: size(px(number("w") as f32), px(number("h") as f32)),
+            },
+            declarations().length("drop-border"),
+        )],
+        "the frame records the drop preview as its shape"
+    );
     cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
     redraw(cx);
     assert_eq!(status(&shell, cx, "core.drag"), Value::Null);
@@ -2745,6 +2769,11 @@ fn a_drag_of_a_group_header_moves_the_group_card_at_the_release() {
         drawn(&binder, "core.drop"),
         0,
         "the drop preview stays after the release"
+    );
+    assert_eq!(
+        shell.read_with(cx, |shell, _| shell.surfaces().shapes()),
+        vec![],
+        "the shape stays after the release"
     );
     let grid = status(&shell, cx, "core.grid");
     let (moved, _, _, _) = rect(&grid, "card-3");

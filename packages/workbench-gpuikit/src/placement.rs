@@ -12,7 +12,7 @@ use crate::{
     layout::{spaces::space_tabs, state::read_state},
     plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project},
-    surfaces::Placement,
+    surfaces::{Placement, Shape},
 };
 
 /// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
@@ -584,7 +584,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         next.declared.insert(id);
         surfaces.push(entry);
     }
-    let layout = json!({
+    let mut layout = json!({
         "settled": true,
         "overlays": [],
         "surfaces": next.surfaces,
@@ -594,6 +594,11 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
             "height": f64::from(f32::from(placement.viewport.height)),
         },
     });
+    // The shapes of the frame, which the host applies with the placements; the member is absent while the window shows no shape
+    // ([shapes](../../../docs/spec/hosts.md#platform-interface)).
+    if !placement.shapes.is_empty() {
+        layout["shapes"] = placement.shapes.iter().map(wire_shape).collect();
+    }
     if !sent && declares.is_empty() && held.last.as_ref() == Some(&layout) {
         return Ok(None);
     }
@@ -608,6 +613,25 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         held: next,
         reloads,
     }))
+}
+
+/// wire_shape returns shape as the layout request carries it: `{id, rect, radius, lineWidth, fill, line}` with `rect` its applied
+/// rectangle in window points, the coordinates of the surface rectangles.
+fn wire_shape(shape: &Shape) -> Value {
+    let rect = shape.applied();
+    json!({
+        "id": shape.id.as_ref(),
+        "rect": {
+            "x": f64::from(f32::from(rect.origin.x)),
+            "y": f64::from(f32::from(rect.origin.y)),
+            "w": f64::from(f32::from(rect.size.width)),
+            "h": f64::from(f32::from(rect.size.height)),
+        },
+        "radius": f64::from(f32::from(shape.radius)),
+        "lineWidth": f64::from(f32::from(shape.line_width)),
+        "fill": shape.fill,
+        "line": shape.line,
+    })
 }
 
 /// wire_start returns the start values start as the request carries them: their declarations as the index of the equal entry of

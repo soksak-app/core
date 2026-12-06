@@ -280,7 +280,10 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 .and_then(|dragging| dragging.preview());
             if let Some(preview) = preview {
                 let rect = at(preview.x, preview.y, preview.w, preview.h);
-                parts.push(drop_preview(draw.binder, &draw.look, rect, seam).into_any_element());
+                parts.push(
+                    drop_preview(draw.binder, draw.surfaces, &draw.look, rect, seam)
+                        .into_any_element(),
+                );
             }
         }
     }

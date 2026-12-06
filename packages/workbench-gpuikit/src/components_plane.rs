@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     App, Bounds, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement,
-    Pixels, SharedString, Styled, Window, div, prelude::FluentBuilder,
+    Pixels, Rgba, SharedString, Styled, Window, canvas, div, prelude::FluentBuilder,
 };
 
 use crate::{
@@ -16,6 +16,7 @@ use crate::{
     components::{Look, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
+    surfaces::{Shape, SurfaceSlots},
 };
 
 /// plane_element draws the element of the plane at inset in the stage, width by height, named `core.plane` with the role `group`.
@@ -57,9 +58,12 @@ pub fn rule(look: &Look, rect: Bounds<Pixels>, crossing: bool) -> impl IntoEleme
 /// drop_preview draws the drop preview at its rectangle rect in the stage, the element `core.drop`: the focus color at the share
 /// `drop-mix` as its fill, a border of `drop-border` in the focus color and the radius of a card, and at the seam no radius and a
 /// border of the theme border width, the shape of the seam. It takes no pointer, so the drag goes on over it
-/// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
+/// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)). The preview stands below the surfaces, so it records
+/// itself in each frame into surfaces as the shape `drop` with the bounds and the look that it draws, which the host repeats over
+/// the surface hosts ([shapes](../../../docs/spec/hosts.md#platform-interface)).
 pub fn drop_preview(
     binder: &Rc<Binder>,
+    surfaces: &Rc<SurfaceSlots>,
     look: &Look,
     rect: Bounds<Pixels>,
     seam: bool,
@@ -70,21 +74,59 @@ pub fn drop_preview(
         true => (p.bw, Pixels::ZERO),
         false => (declared.length("drop-border"), p.r),
     };
+    let fill = mix(p.focus, declared.share("drop-mix"), transparent());
+    let surfaces = surfaces.clone();
+    let line = p.focus;
     div()
         .absolute()
         .left(rect.origin.x)
         .top(rect.origin.y)
+        .w(rect.size.width)
+        .h(rect.size.height)
         .child(Bound::new(
             binder.clone(),
             "core.drop",
             div()
                 .w(rect.size.width)
                 .h(rect.size.height)
-                .bg(mix(p.focus, declared.share("drop-mix"), transparent()))
+                .bg(fill)
                 .border(border)
-                .border_color(p.focus)
+                .border_color(line)
                 .rounded(radius),
         ))
+        // The canvas fills the box of the preview, border included, and records it in its prepaint as the native view element
+        // records its slot; it paints nothing.
+        .child(
+            canvas(
+                move |bounds, window, _| {
+                    surfaces.record_shape(Shape {
+                        id: "drop".into(),
+                        bounds,
+                        scale: window.scale_factor(),
+                        radius,
+                        line_width: border,
+                        fill: srgb(fill),
+                        line: srgb(line),
+                    });
+                },
+                |_, (), _, _| {},
+            )
+            .absolute()
+            .left_0()
+            .top_0()
+            .size_full(),
+        )
+}
+
+/// srgb returns color as a shape carries it: sRGB `[r, g, b, a]` with the channels from 0 to 255 and the alpha from 0 to 1.
+fn srgb(color: Rgba) -> [f64; 4] {
+    let channel = |value: f32| f64::from((value * 255.).round());
+    [
+        channel(color.r),
+        channel(color.g),
+        channel(color.b),
+        f64::from(color.a),
+    ]
 }
 
 /// focus_mark draws the focus mark around rect in the stage, in the focus color: two arms at each of the four corners, each

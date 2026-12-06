@@ -6,7 +6,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{Bounds, Pixels, point, px, size};
-use soksak_workbench_gpuikit::surfaces::{FrameLayout, Placement, Slot, SurfaceSlots};
+use soksak_workbench_gpuikit::surfaces::{FrameLayout, Placement, Shape, Slot, SurfaceSlots};
 
 /// Host records the transactions that the frames open and the frames that they set, and refuses an open while refusing holds.
 #[derive(Default)]
@@ -86,6 +86,7 @@ fn a_frame_that_draws_other_lines_opens_the_transaction_and_places_its_surfaces(
         slots.take_placement(),
         Some(Placement {
             slots: drawn.to_vec(),
+            shapes: vec![],
             row: px(ROW),
             viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: Some(1),
@@ -119,6 +120,63 @@ fn a_frame_with_the_lines_of_the_last_placement_opens_nothing() {
     );
 }
 
+/// drop returns the shape drop of the drop preview at x in a window of scale 2.
+fn drop(x: f32) -> Shape {
+    Shape {
+        id: "drop".into(),
+        bounds: Bounds {
+            origin: point(px(x), px(20.)),
+            size: size(px(300.), px(200.)),
+        },
+        scale: 2.,
+        radius: px(6.),
+        line_width: px(2.),
+        fill: [51., 102., 204., 0.2],
+        line: [51., 102., 204., 1.],
+    }
+}
+
+#[test]
+fn a_frame_that_draws_other_shapes_over_the_same_slots_leaves_them_to_the_placement() {
+    let (slots, host) = connected();
+    let drawn = [slot("a", 10., 20., 100., 50.)];
+    frame(&slots, &drawn);
+    assert!(slots.take_placement().is_some());
+    slots.placement_ended();
+    for x in [10., 40.] {
+        slots.drawn(px(ROW), size(px(VIEWPORT.0), px(VIEWPORT.1)));
+        slots.begin();
+        slots.record(drawn[0].clone());
+        slots.record_shape(drop(x));
+        slots.commit();
+        assert_eq!(
+            slots.take_placement(),
+            Some(Placement {
+                slots: drawn.to_vec(),
+                shapes: vec![drop(x)],
+                row: px(ROW),
+                viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
+                opened: Some(*host.opened.borrow()),
+            }),
+            "a frame of other shapes leaves its lines with its shapes to the placement"
+        );
+        slots.placement_ended();
+    }
+    // The shape leaves with the frame that no longer draws it, and the lines of the last placement carry no shape.
+    frame(&slots, &drawn);
+    assert_eq!(
+        slots.take_placement().map(|placement| placement.shapes),
+        Some(vec![]),
+        "the frame without the shape leaves no shape"
+    );
+    slots.placement_ended();
+    assert_eq!(
+        slots.take_lines().shapes,
+        vec![],
+        "the lines of the last placement"
+    );
+}
+
 #[test]
 fn a_frame_while_a_transaction_is_open_opens_no_other() {
     let (slots, host) = connected();
@@ -146,6 +204,7 @@ fn a_frame_while_a_transaction_is_open_opens_no_other() {
         slots.take_placement(),
         Some(Placement {
             slots: vec![slot("a", 0., 0., 140., 50.)],
+            shapes: vec![],
             row: px(ROW),
             viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: None,
@@ -185,6 +244,7 @@ fn a_frame_whose_transaction_does_not_open_sets_no_frame_and_keeps_its_lines() {
         slots.take_placement(),
         Some(Placement {
             slots: drawn.to_vec(),
+            shapes: vec![],
             row: px(ROW),
             viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: None,

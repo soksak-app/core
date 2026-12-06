@@ -8,7 +8,7 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
     placement::{Built, Held, build, services_pending},
     shell::{Model, Project},
-    surfaces::{Placement, Slot},
+    surfaces::{Placement, Shape, Slot},
 };
 
 /// notes returns the manifest of the plugin notes, a view whose page declares one status and one command.
@@ -71,6 +71,7 @@ fn lines(surfaces: &[(&str, f32)]) -> Placement {
                 scale: 2.,
             })
             .collect(),
+        shapes: vec![],
         row: px(38.),
         viewport: size(px(1200.), px(800.)),
         opened: Some(3),
@@ -136,6 +137,44 @@ fn the_first_placement_declares_the_compositions_and_sends_the_start_values() {
             }],
         }),
         "the request with its declaration table"
+    );
+}
+
+#[test]
+fn a_placement_carries_the_shapes_of_its_frame_and_leaves_the_member_out_without_one() {
+    let model = model();
+    let mut drawn = lines(&[("a1", 0.)]);
+    drawn.shapes = vec![Shape {
+        id: "drop".into(),
+        bounds: gpui_kit::Bounds {
+            origin: point(px(10.2), px(20.3)),
+            size: size(px(300.), px(200.)),
+        },
+        scale: 2.,
+        radius: px(6.),
+        line_width: px(2.),
+        fill: [51., 102., 204., 0.25],
+        line: [51., 102., 204., 1.],
+    }];
+    let placed = built(&model, &drawn, &Held::default());
+    assert_eq!(
+        placed.request["shapes"],
+        json!([{
+            "id": "drop",
+            "rect": {"x": 10., "y": 20.5, "w": 300., "h": 200.},
+            "radius": 6.,
+            "lineWidth": 2.,
+            "fill": [51., 102., 204., 0.25],
+            "line": [51., 102., 204., 1.],
+        }]),
+        "the request carries each shape in the coordinates of the surface rectangles, snapped to device pixels"
+    );
+    drawn.shapes.clear();
+    let cleared = built(&model, &drawn, &placed.held);
+    assert_eq!(
+        cleared.request.get("shapes"),
+        None,
+        "a request of a frame without a shape has no member shapes"
     );
 }
 
