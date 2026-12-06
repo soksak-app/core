@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench가 `core.layout.open`으로 tab을 연다.
 - F1798-1-3: Rust host가 main page 없는 창의 surface를 native view element로 보여 주고, 그 workbench와 title bar를 시작한다.
 - F1798-1-5: gpuikit workbench가 layout command로 tab을 선택하고 닫는다.
 - F1798-9-4: 네 application이 make target으로 Linux에서 빌드된다.
