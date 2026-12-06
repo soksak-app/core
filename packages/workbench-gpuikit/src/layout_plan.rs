@@ -1,0 +1,1421 @@
+//! The plan and the apply of a whole arrangement of the shown space ([planning an arrangement](../../../docs/spec/cli.md#planning-an-arrangement)):
+//! `core.layout.plan` answers whether a tree of splits, groups and cards, or the most even grid of a count of cards, can be built in
+//! the plane of the active space and what it would be, and `core.layout.apply` builds it in one command. The plan builds the
+//! arrangement on a copy of the stored layout with the content cards of the space replaced by the tree and every cut evened, the
+//! `even` of the layout library, and reads the drawn rectangle of each card; the apply builds the same layout with the identifiers
+//! that the plan resolved, so it draws the frames of its plan. A tab of the window reports no unsaved changes, since the window
+//! shows no surface of a tab, so `close: true` closes every tab of the plane that the tree does not hold.
+
+use std::collections::HashSet;
+
+use gpui_kit::{Bounds, Pixels};
+use serde_json::{Value, json};
+
+use crate::{
+    card_commands::{card_data_of, same_json},
+    cards::layout_tree,
+    layout::{
+        card_data,
+        groups::{GroupTree, card_number, level_ids},
+        outline::Rect,
+        state::{Axis, Card, Node, read_state},
+        tree::is_place,
+    },
+    shell::Model,
+};
+
+/// PLAN_COMMANDS are the commands that [Model::plan_command] runs.
+pub const PLAN_COMMANDS: [&str; 2] = ["core.layout.plan", "core.layout.apply"];
+
+/// EDGE is the part of the extent of the plane within which two edges are one edge in reading order.
+const EDGE: f64 = 1e-6;
+
+/// Entry is an entry of a card of a tree: an existing tab by its id, or a tab of a plugin with its checked params, null for none.
+#[derive(Clone, Debug)]
+enum Entry {
+    Tab(String),
+    New { plugin: String, params: Value },
+}
+
+/// Shape is a node of a tree: a split of at least two children along an axis, a group of a split with its name, or a card of its
+/// entries with the index of the active one.
+#[derive(Clone, Debug)]
+enum Shape {
+    Split {
+        axis: Axis,
+        children: Vec<Shape>,
+    },
+    Group {
+        name: Option<String>,
+        tree: Box<Shape>,
+    },
+    Card {
+        entries: Vec<Entry>,
+        active: usize,
+    },
+}
+
+impl Shape {
+    /// cards returns the cards of the shape in the order of the tree.
+    fn cards(&self) -> Vec<(&Vec<Entry>, usize)> {
+        match self {
+            Shape::Split { children, .. } => children.iter().flat_map(Shape::cards).collect(),
+            Shape::Group { tree, .. } => tree.cards(),
+            Shape::Card { entries, active } => vec![(entries, *active)],
+        }
+    }
+
+    /// entries_mut returns the entries of the cards of the shape in the order of the tree.
+    fn entries_mut(&mut self) -> Vec<&mut Vec<Entry>> {
+        match self {
+            Shape::Split { children, .. } => {
+                children.iter_mut().flat_map(Shape::entries_mut).collect()
+            }
+            Shape::Group { tree, .. } => tree.entries_mut(),
+            Shape::Card { entries, .. } => vec![entries],
+        }
+    }
+
+    /// groups returns, for each group of the shape in the order of the tree, the indices of its cards in the order of the tree and
+    /// the number of groups that hold it.
+    fn groups(&self) -> Vec<(Vec<usize>, usize)> {
+        fn visit(
+            shape: &Shape,
+            depth: usize,
+            next: &mut usize,
+            out: &mut Vec<(Vec<usize>, usize)>,
+        ) -> Vec<usize> {
+            match shape {
+                Shape::Card { .. } => {
+                    *next += 1;
+                    vec![*next - 1]
+                }
+                Shape::Split { children, .. } => children
+                    .iter()
+                    .flat_map(|child| visit(child, depth, next, out))
+                    .collect(),
+                Shape::Group { tree, .. } => {
+                    let at = out.len();
+                    out.push((Vec::new(), depth));
+                    let inside = visit(tree, depth + 1, next, out);
+                    out[at].0 = inside.clone();
+                    inside
+                }
+            }
+        }
+        let mut out = Vec::new();
+        visit(self, 0, &mut 0, &mut out);
+        out
+    }
+}
+
+/// read_shape reads the tree of a request, and refuses a node of another form with the reason of a plan.
+fn read_shape(value: &Value) -> Result<Shape, String> {
+    let node = value
+        .as_object()
+        .ok_or_else(|| format!("tree node {value} is not an object"))?;
+    if let Some(direction) = node.get("direction") {
+        let axis = match direction.as_str() {
+            Some("row") => Axis::X,
+            Some("column") => Axis::Y,
+            _ => return Err(format!("tree.direction must be row or column: {direction}")),
+        };
+        let children = node
+            .get("children")
+            .and_then(Value::as_array)
+            .filter(|children| children.len() >= 2)
+            .ok_or("tree.children must hold at least two nodes")?;
+        let children = children
+            .iter()
+            .map(read_shape)
+            .collect::<Result<Vec<_>, _>>()?;
+        if children
+            .iter()
+            .any(|child| matches!(child, Shape::Split { axis: inner, .. } if *inner == axis))
+        {
+            return Err("tree.children holds a split of the direction of its split".to_string());
+        }
+        return Ok(Shape::Split { axis, children });
+    }
+    if let Some(group) = node.get("group") {
+        let group = group
+            .as_object()
+            .ok_or_else(|| format!("tree.group must be an object: {group}"))?;
+        let name = match group.get("name") {
+            None => None,
+            Some(Value::String(name)) => {
+                let name = name.trim();
+                if !(1..=40).contains(&name.chars().count()) {
+                    return Err(format!("group name must be 1 to 40 characters: {name}"));
+                }
+                Some(name.to_string())
+            }
+            Some(other) => return Err(format!("group name must be 1 to 40 characters: {other}")),
+        };
+        let tree = read_shape(node.get("tree").unwrap_or(&Value::Null))?;
+        if !matches!(tree, Shape::Split { .. }) {
+            return Err("a group of the tree holds at least two cards".to_string());
+        }
+        return Ok(Shape::Group {
+            name,
+            tree: Box::new(tree),
+        });
+    }
+    let tabs = node
+        .get("tabs")
+        .and_then(Value::as_array)
+        .filter(|tabs| !tabs.is_empty())
+        .ok_or_else(|| format!("tree node {value} is no split {{direction, children}}, group {{group, tree}} or card {{tabs}}"))?;
+    let entries = tabs
+        .iter()
+        .map(|entry| match (entry.get("tab"), entry.get("plugin")) {
+            (Some(Value::String(tab)), None) => Ok(Entry::Tab(tab.clone())),
+            (None, Some(Value::String(plugin))) => Ok(Entry::New {
+                plugin: plugin.clone(),
+                params: entry.get("params").cloned().unwrap_or(Value::Null),
+            }),
+            _ => Err(format!(
+                "tree.tabs entry {entry} is no {{tab}} or {{plugin, params}}"
+            )),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let active = match node.get("active") {
+        None => 0,
+        Some(active) => active
+            .as_u64()
+            .map(|active| active as usize)
+            .filter(|active| *active < entries.len())
+            .ok_or_else(|| format!("tree.active {active} is not the index of an entry"))?,
+    };
+    Ok(Shape::Card { entries, active })
+}
+
+/// grid_shape returns the shape of a grid of the rows of cards, each row of its count of cards: a grid of one row is a split row of
+/// its cards, a grid of more rows a split column of its rows, and a row of one card is that card.
+fn grid_shape(rows: &[usize], mut card: impl FnMut() -> Shape) -> Shape {
+    let mut lines: Vec<Shape> = rows
+        .iter()
+        .map(|count| {
+            let mut cards: Vec<Shape> = (0..*count).map(|_| card()).collect();
+            match cards.len() {
+                1 => cards.remove(0),
+                _ => Shape::Split {
+                    axis: Axis::X,
+                    children: cards,
+                },
+            }
+        })
+        .collect();
+    match lines.len() {
+        1 => lines.remove(0),
+        _ => Shape::Split {
+            axis: Axis::Y,
+            children: lines,
+        },
+    }
+}
+
+/// even_rows returns the rows of count cards in r rows: count / r rounded down or up, the larger rows first.
+fn even_rows(count: usize, r: usize) -> Vec<usize> {
+    (0..r)
+        .map(|row| count / r + usize::from(row < count % r))
+        .collect()
+}
+
+/// Space is the plane of the shown space that a plan reads: its stored layout and tree, the drawn plane, its content cards in
+/// reading order with their tabs, and the sizes of its grid.
+struct Space {
+    layout: Value,
+    tree: GroupTree,
+    origin: (f64, f64),
+    gap: f32,
+    plane: gpui_kit::Size<Pixels>,
+    cards: Vec<(String, Vec<Value>)>,
+}
+
+impl Space {
+    /// tabs returns the tabs of the plane in reading order with the card that holds each.
+    fn tabs(&self) -> Vec<(&str, &Value)> {
+        self.cards
+            .iter()
+            .flat_map(|(card, tabs)| tabs.iter().map(move |tab| (card.as_str(), tab)))
+            .collect()
+    }
+
+    fn minimum(&self) -> (f64, f64) {
+        (self.tree.grid().min_width(), self.tree.grid().min_height())
+    }
+
+    fn size(&self) -> (f64, f64) {
+        (self.tree.grid().width(), self.tree.grid().height())
+    }
+}
+
+/// Built is an arrangement on the plane: the tree of its stored layout and the ids of the cards of its shape in the order of the
+/// shape.
+struct Built {
+    tree: GroupTree,
+    cards: Vec<String>,
+}
+
+impl Built {
+    /// rects returns the drawn rectangle of each card of the shape in the order of the shape.
+    fn rects(&self) -> Vec<Rect> {
+        self.cards
+            .iter()
+            .map(|id| {
+                self.tree.rect(id).unwrap_or(Rect {
+                    x: 0.,
+                    y: 0.,
+                    w: 0.,
+                    h: 0.,
+                })
+            })
+            .collect()
+    }
+}
+
+/// Ids gives the ids of the cards and the group cards of a built shape: the card that a card of the shape keeps, or a new id.
+#[derive(Default)]
+struct Ids {
+    cards: Vec<Option<String>>,
+    groups: Vec<Option<String>>,
+    last: u64,
+}
+
+impl Ids {
+    /// fresh returns the ids of a plan, in which every card and group card takes a new id after the `lastCard` of layout.
+    fn fresh(layout: &Value) -> Self {
+        Self {
+            last: last_card(layout),
+            ..Self::default()
+        }
+    }
+
+    /// kept returns the ids of an apply of resolved: each kept card and group card keeps its id, the new cards take the ids after
+    /// the `lastCard` of layout in reading order, and then the new group cards in the order of the tree.
+    fn kept(layout: &Value, resolved: &Resolved) -> Self {
+        let mut ids = Self {
+            cards: resolved.cards.clone(),
+            groups: resolved.groups.clone(),
+            last: last_card(layout),
+        };
+        for &at in &resolved.order {
+            if ids.cards[at].is_none() {
+                ids.cards[at] = Some(ids.issue());
+            }
+        }
+        for at in 0..ids.groups.len() {
+            if ids.groups[at].is_none() {
+                ids.groups[at] = Some(ids.issue());
+            }
+        }
+        ids
+    }
+
+    fn issue(&mut self) -> String {
+        self.last += 1;
+        format!("card-{}", self.last)
+    }
+}
+
+/// Resolved is a tree whose entries are resolved against the plane: for each card of the shape in the order of the shape its
+/// entries, the tab that each existing entry names or takes, and the card that it keeps; for each group the group card that it
+/// keeps and its name; the tabs of the plane that it keeps at the end of its first card or closes; and the reading order of its cards.
+struct Resolved {
+    shape: Shape,
+    tabs: Vec<Vec<Option<String>>>,
+    cards: Vec<Option<String>>,
+    groups: Vec<Option<String>>,
+    names: Vec<String>,
+    kept: Vec<String>,
+    closed: Vec<String>,
+    order: Vec<usize>,
+}
+
+/// Plan is the answer of a plan: whether it is feasible, its resolved tree when its tree resolves, the rectangle of each card of the
+/// shape in the order of the shape, the reason and the plane that it needs, and the proposal.
+struct Plan {
+    resolved: Option<Resolved>,
+    rects: Option<Vec<Rect>>,
+    reason: Option<String>,
+    needed: Option<(f64, f64)>,
+    proposal: Value,
+}
+
+impl Model {
+    /// plan_command runs `core.layout.plan` or `core.layout.apply` with params on the shown space, whose plane the last frame drew at
+    /// the bounds plane in the window.
+    pub fn plan_command(
+        &mut self,
+        command: &str,
+        params: &Value,
+        plane: Option<Bounds<Pixels>>,
+    ) -> Result<Value, String> {
+        let close = params["close"].as_bool().unwrap_or(false);
+        let space = self.plan_space(plane)?;
+        match command {
+            "core.layout.plan" => {
+                let shape = request_shape(self, &space, params);
+                let shape = match shape {
+                    Ok(shape) => shape,
+                    Err(Refusal::Command(error)) => return Err(error),
+                    Err(Refusal::Plan(reason)) => return Ok(refused_answer(&space, &reason)),
+                };
+                let plan = self.plan(&space, shape, close, true);
+                Ok(plan_answer(&space, &plan))
+            }
+            "core.layout.apply" => {
+                let tree = params.get("tree").unwrap_or(&Value::Null);
+                let shape = self.checked_shape(&space, tree)?;
+                let plan = self.plan(&space, shape, close, false);
+                if let Some(reason) = plan.reason {
+                    return Err(reason);
+                }
+                let resolved = plan.resolved.ok_or("a feasible plan resolves its tree")?;
+                self.apply(&space, resolved, plane)
+            }
+            _ => Err(format!("{command} is no plan command")),
+        }
+    }
+
+    /// plan_space reads the shown space on the plane of the bounds plane, and refuses a window that shows no plane.
+    fn plan_space(&self, plane: Option<Bounds<Pixels>>) -> Result<Space, String> {
+        let bounds = plane.ok_or("no project is shown")?;
+        let tree = self.plane_tree(Some(bounds.size))?;
+        let layout = self
+            .opened()
+            .and_then(|project| project.active_space())
+            .map(|space| space["layout"].clone())
+            .ok_or("no project is shown")?;
+        let gap = self.look()?.ok_or("no project is shown")?.gap;
+        let content: Vec<String> = tree
+            .cards()
+            .into_iter()
+            .filter(|id| !tree.is_group(id) && !is_place(id))
+            .collect();
+        let rects: Vec<Rect> = content
+            .iter()
+            .map(|id| {
+                tree.rect(id).unwrap_or(Rect {
+                    x: 0.,
+                    y: 0.,
+                    w: 0.,
+                    h: 0.,
+                })
+            })
+            .collect();
+        let extent = tree.grid().width().max(tree.grid().height());
+        let cards = reading_order(&rects, extent)
+            .into_iter()
+            .map(|at| {
+                (
+                    content[at].clone(),
+                    card_data::tabs_of(&card_data_of(&tree, &content[at])),
+                )
+            })
+            .collect();
+        let number = |pixels: Pixels| f64::from(f32::from(pixels));
+        Ok(Space {
+            layout,
+            tree,
+            origin: (number(bounds.origin.x), number(bounds.origin.y)),
+            gap,
+            plane: bounds.size,
+            cards,
+        })
+    }
+
+    /// checked_shape reads the tree of a request and checks its entries against the plane and the plugins: a refusal is the reason
+    /// of its plan.
+    fn checked_shape(&self, space: &Space, tree: &Value) -> Result<Shape, String> {
+        if let Some(reason) = self.fullscreen_reason(space) {
+            return Err(reason);
+        }
+        let mut shape = read_shape(tree)?;
+        let held: HashSet<&str> = space
+            .tabs()
+            .iter()
+            .filter_map(|(_, tab)| tab["id"].as_str())
+            .collect();
+        let mut named = HashSet::new();
+        for entries in shape.entries_mut() {
+            for entry in entries.iter_mut() {
+                match entry {
+                    Entry::Tab(id) => {
+                        if !held.contains(id.as_str()) {
+                            return Err(format!("tab {id} is not a tab of the active space"));
+                        }
+                        if !named.insert(id.clone()) {
+                            return Err(format!("tab {id} stands twice in the tree"));
+                        }
+                    }
+                    Entry::New { plugin, params } => {
+                        let checked = self.surface_plugin(plugin)?.tab_params(Some(&*params))?;
+                        *params = checked.unwrap_or(Value::Null);
+                    }
+                }
+            }
+        }
+        Ok(shape)
+    }
+
+    /// fullscreen_reason returns the reason of every plan while a card of the space is fullscreen.
+    fn fullscreen_reason(&self, space: &Space) -> Option<String> {
+        self.shown_fullscreen(&space.tree).map(|shown| {
+            format!("the layout does not change while card {shown} is fullscreen; restore the arrangement first")
+        })
+    }
+
+    /// plan plans shape on space: it builds the shape, resolves its entries in the reading order of its cards and judges every
+    /// card by the minimum; with proposing it proposes the nearest arrangement that fits a plan that does not.
+    fn plan(&self, space: &Space, shape: Shape, close: bool, proposing: bool) -> Plan {
+        let built = build(space, &shape, &Ids::fresh(&space.layout), &[], &[]);
+        let built = match built {
+            Ok(built) => built,
+            Err(reason) => {
+                return Plan {
+                    resolved: None,
+                    rects: None,
+                    reason: Some(reason),
+                    needed: None,
+                    proposal: Value::Null,
+                };
+            }
+        };
+        let rects = built.rects();
+        let (width, height) = space.size();
+        let extent = width.max(height);
+        let extended = rects.iter().all(|rect| rect.w > 0. && rect.h > 0.);
+        let order = match extended {
+            true => reading_order(&rects, extent),
+            false => (0..rects.len()).collect(),
+        };
+        let resolved = resolve(space, shape, order, close);
+        let (minimum_width, minimum_height) = space.minimum();
+        let mut plan = Plan {
+            resolved: None,
+            rects: None,
+            reason: None,
+            needed: None,
+            proposal: Value::Null,
+        };
+        if !extended {
+            plan.reason = Some(format!(
+                "the cards of the tree have no extent in the plane of {} × {} points",
+                width.round(),
+                height.round()
+            ));
+        } else {
+            let below = resolved.order.iter().position(|&at| {
+                rects[at].w < minimum_width - EDGE * extent
+                    || rects[at].h < minimum_height - EDGE * extent
+            });
+            if let Some(place) = below {
+                let rect = rects[resolved.order[place]];
+                let needed = needed_plane(
+                    &rects,
+                    (width, height),
+                    (minimum_width, minimum_height),
+                    extent,
+                );
+                plan.reason = Some(format!(
+                    "card {} of the tree would be {} × {} points, below the minimum {} × {} points; the tree needs a plane of {} × {} points and the plane is {} × {} points",
+                    place + 1,
+                    rect.w.round(),
+                    rect.h.round(),
+                    minimum_width.round(),
+                    minimum_height.round(),
+                    needed.0,
+                    needed.1,
+                    width.round(),
+                    height.round()
+                ));
+                plan.needed = Some(needed);
+            }
+            plan.rects = Some(rects);
+        }
+        if plan.reason.is_some() && proposing {
+            plan.proposal = self.proposal(space, &resolved);
+        }
+        plan.resolved = Some(resolved);
+        plan
+    }
+
+    /// proposal returns the nearest arrangement that can be built of the resolved tree: the most even grid of the same number of cards,
+    /// each taking the entries of one card in reading order, or the most even grid of the largest number of cards that fits, whose
+    /// last card takes the entries of the rest; null when no grid of one card fits.
+    fn proposal(&self, space: &Space, resolved: &Resolved) -> Value {
+        let entries = resolved_entries(resolved);
+        let fitting = |count: usize| most_even(space, count, true).ok().flatten();
+        let total = entries.len();
+        let (count, rows) = match fitting(total) {
+            Some(rows) => (total, rows),
+            None => {
+                let Some(rows) = fitting(1) else {
+                    return Value::Null;
+                };
+                // A grid of one card fewer in the same rows has cards at least as large, so the counts that fit end at one count.
+                let (mut low, mut high, mut found) = (1, total, rows);
+                while high - low > 1 {
+                    let middle = (low + high) / 2;
+                    match fitting(middle) {
+                        Some(rows) => {
+                            low = middle;
+                            found = rows;
+                        }
+                        None => high = middle,
+                    }
+                }
+                (low, found)
+            }
+        };
+        let mut groups: Vec<(Vec<Entry>, usize)> = entries.into_iter().take(count).collect();
+        let rest: Vec<Entry> = resolved_entries(resolved)
+            .into_iter()
+            .skip(count)
+            .flat_map(|(entries, _)| entries)
+            .collect();
+        if let Some(last) = groups.last_mut() {
+            last.0.extend(rest);
+        }
+        let mut cards = groups.into_iter();
+        let shape = grid_shape(&rows, || {
+            let (entries, active) = cards.next().unwrap_or_default();
+            Shape::Card { entries, active }
+        });
+        let plan = self.plan(space, shape, false, false);
+        match plan.resolved {
+            Some(resolved) => {
+                json!({"tree": tree_value(&resolved), "cards": cards_value(space, &resolved, plan.rects.as_deref())})
+            }
+            None => Value::Null,
+        }
+    }
+
+    /// apply builds the resolved tree in the shown space: it keeps the cards and the group cards that the tree keeps, moves the
+    /// existing tabs into their cards, opens the new tabs, closes the tabs of `closed`, evens every cut, focuses the first content
+    /// card in workbench order, and answers the tree, the cards, the kept and the closed tabs.
+    fn apply(
+        &mut self,
+        space: &Space,
+        resolved: Resolved,
+        plane: Option<Bounds<Pixels>>,
+    ) -> Result<Value, String> {
+        let mut named = match space.layout.get("named") {
+            // default: a layout that stores no tab counter has named no tab.
+            None => 0,
+            Some(named) => named
+                .as_u64()
+                .ok_or_else(|| format!("layout stores named {named}, which is not a count"))?,
+        };
+        let mut issued: Vec<String> = Vec::new();
+        let mut tabs: Vec<Vec<Value>> = Vec::new();
+        let held: Vec<(&str, &Value)> = space.tabs();
+        let cards = resolved.shape.cards();
+        for (at, (entries, _)) in cards.iter().enumerate() {
+            let mut objects = Vec::new();
+            for (place, entry) in entries.iter().enumerate() {
+                match (&resolved.tabs[at][place], entry) {
+                    (Some(id), _) => objects.push(
+                        held.iter()
+                            .find(|(_, tab)| tab["id"] == id.as_str())
+                            .map(|(_, tab)| (*tab).clone())
+                            .ok_or_else(|| format!("tab {id} is not a tab of the active space"))?,
+                    ),
+                    (None, Entry::New { plugin, params }) => {
+                        let tab = loop {
+                            let tab = self.issue_tab(
+                                plugin,
+                                Some(params).filter(|params| !params.is_null()),
+                                named,
+                            )?;
+                            let id = tab["id"].as_str().unwrap_or_default().to_string();
+                            if !issued.contains(&id) {
+                                issued.push(id);
+                                break tab;
+                            }
+                        };
+                        named += 1;
+                        objects.push(tab);
+                    }
+                    (None, Entry::Tab(id)) => {
+                        return Err(format!("tab {id} is not a tab of the active space"));
+                    }
+                }
+            }
+            tabs.push(objects);
+        }
+        let datas: Vec<Value> = cards
+            .iter()
+            .enumerate()
+            .map(|(at, (_, active))| {
+                let mut data = match &resolved.cards[at] {
+                    Some(kept) => card_data_of(&space.tree, kept),
+                    None => json!({}),
+                };
+                data["tabs"] = Value::from(tabs[at].clone());
+                data["activeId"] = tabs[at][*active]["id"].clone();
+                data
+            })
+            .collect();
+        let built = build(
+            space,
+            &resolved.shape,
+            &Ids::kept(&space.layout, &resolved),
+            &datas,
+            &resolved.names,
+        )?;
+        let focused = built
+            .tree
+            .cards()
+            .into_iter()
+            .find(|id| !built.tree.is_group(id) && !is_place(id));
+        let layout = self.shown_layout_mut()?;
+        let stored = built.tree.stored();
+        for key in ["state", "leader", "lastCard"] {
+            layout[key] = stored[key].clone();
+        }
+        layout["named"] = json!(named);
+        layout["focusedId"] = json!(focused);
+        for tab in &resolved.closed {
+            self.overlays_open.remove(tab);
+            self.closed_tabs.insert(tab.clone());
+        }
+        let after = self.plan_space(plane)?;
+        let tree = tree_value(&resolved_with(&resolved, &tabs));
+        let shape = self.checked_shape(&after, &tree)?;
+        let plan = self.plan(&after, shape, false, false);
+        let applied = plan.resolved.ok_or("an applied tree resolves")?;
+        Ok(json!({
+            "tree": tree_value(&applied),
+            "cards": cards_value(&after, &applied, plan.rects.as_deref()),
+            "kept": resolved.kept,
+            "closed": resolved.closed,
+        }))
+    }
+}
+
+/// Refusal is a refusal of a request of a plan: of the request itself, which fails the command, or of its tree, which is the reason
+/// of a plan that is not feasible.
+enum Refusal {
+    Command(String),
+    Plan(String),
+}
+
+/// request_shape reads the shape of a request of `core.layout.plan`: its tree, or the most even grid of count cards of plugin with
+/// params.
+fn request_shape(model: &Model, space: &Space, params: &Value) -> Result<Shape, Refusal> {
+    let tree = params.get("tree");
+    let counted = ["count", "plugin", "params"]
+        .iter()
+        .any(|key| params.get(*key).is_some());
+    match (tree, counted) {
+        (Some(_), true) => {
+            return Err(Refusal::Command(
+                "core.layout.plan takes tree or count with plugin, not both".to_string(),
+            ));
+        }
+        (Some(tree), false) => return model.checked_shape(space, tree).map_err(Refusal::Plan),
+        (None, _) if params.get("count").is_none() || params.get("plugin").is_none() => {
+            return Err(Refusal::Command(
+                "core.layout.plan needs tree, or count with plugin".to_string(),
+            ));
+        }
+        (None, _) => {}
+    }
+    let count = params["count"]
+        .as_f64()
+        .filter(|count| count.fract() == 0. && *count >= 1.)
+        .ok_or_else(|| Refusal::Command("count must be a whole number of at least 1".to_string()))?
+        as usize;
+    let plugin = params["plugin"]
+        .as_str()
+        .ok_or_else(|| Refusal::Command("plugin must be a plugin id".to_string()))?;
+    let entry =
+        json!({"plugin": plugin, "params": params.get("params").cloned().unwrap_or(Value::Null)});
+    let card = || Shape::Card {
+        entries: vec![Entry::New {
+            plugin: plugin.to_string(),
+            params: entry["params"].clone(),
+        }],
+        active: 0,
+    };
+    if let Some(reason) = model.fullscreen_reason(space) {
+        return Err(Refusal::Plan(reason));
+    }
+    let rows = match most_even(space, count, false) {
+        Ok(rows) => rows.unwrap_or_else(|| vec![count]),
+        Err(reason) => return Err(Refusal::Plan(reason)),
+    };
+    let shape = grid_shape(&rows, card);
+    // The entries of the grid are checked as the entries of a tree.
+    let tree = tree_value(&Resolved {
+        tabs: shape
+            .cards()
+            .iter()
+            .map(|(entries, _)| vec![None; entries.len()])
+            .collect(),
+        cards: Vec::new(),
+        groups: Vec::new(),
+        names: Vec::new(),
+        kept: Vec::new(),
+        closed: Vec::new(),
+        order: Vec::new(),
+        shape,
+    });
+    model.checked_shape(space, &tree).map_err(Refusal::Plan)
+}
+
+/// Scored is a grid of rows with the mean absolute logarithm of the ratio of the width and the height of its cards.
+type Scored = (f64, Vec<usize>);
+
+/// most_even returns the rows of the most even grid of count cards on the plane of space: of the grids of r rows for r from 1 to
+/// count, the grid whose every card has at least the minimum size and whose cards are nearest to a square, by the mean absolute
+/// logarithm of the ratio of their width and height, and of two such grids the one of fewer rows; the search ends at the first grid
+/// whose cards are lower than the minimum. Without a grid that fits it returns None with fitting, and otherwise the grid nearest to a
+/// square of the grids that the search built.
+fn most_even(space: &Space, count: usize, fitting: bool) -> Result<Option<Vec<usize>>, String> {
+    let (minimum_width, minimum_height) = space.minimum();
+    let extent = space.size().0.max(space.size().1);
+    let (mut best_fit, mut best_any): (Option<Scored>, Option<Scored>) = (None, None);
+    for r in 1..=count {
+        let rows = even_rows(count, r);
+        let shape = grid_shape(&rows, || Shape::Card {
+            entries: Vec::new(),
+            active: 0,
+        });
+        let built = build(space, &shape, &Ids::fresh(&space.layout), &[], &[])?;
+        let rects = built.rects();
+        let square = rects
+            .iter()
+            .map(|rect| match rect.w > 0. && rect.h > 0. {
+                true => (rect.w / rect.h).ln().abs(),
+                false => f64::INFINITY,
+            })
+            .sum::<f64>()
+            / rects.len() as f64;
+        let fits = rects.iter().all(|rect| {
+            rect.w >= minimum_width - EDGE * extent && rect.h >= minimum_height - EDGE * extent
+        });
+        if best_any.as_ref().is_none_or(|(best, _)| square < *best) {
+            best_any = Some((square, rows.clone()));
+        }
+        if fits && best_fit.as_ref().is_none_or(|(best, _)| square < *best) {
+            best_fit = Some((square, rows));
+        }
+        if rects
+            .iter()
+            .any(|rect| rect.h < minimum_height - EDGE * extent)
+        {
+            break;
+        }
+    }
+    Ok(match (best_fit, fitting) {
+        (Some((_, rows)), _) => Some(rows),
+        (None, true) => None,
+        (None, false) => best_any.map(|(_, rows)| rows),
+    })
+}
+
+/// needed_plane returns the plane at which every card of rects meets the minimum, rounded up to whole points: for each card the plane
+/// less the number of cards that share each axis with it times what the card lacks, the largest over the cards.
+fn needed_plane(
+    rects: &[Rect],
+    (width, height): (f64, f64),
+    (minimum_width, minimum_height): (f64, f64),
+    extent: f64,
+) -> (f64, f64) {
+    let overlap =
+        |a0: f64, a1: f64, b0: f64, b1: f64| a0 < b1 - EDGE * extent && b0 < a1 - EDGE * extent;
+    let mut needed = (f64::MIN, f64::MIN);
+    for rect in rects {
+        let across = rects
+            .iter()
+            .filter(|other| overlap(rect.y, rect.y + rect.h, other.y, other.y + other.h))
+            .count() as f64;
+        let down = rects
+            .iter()
+            .filter(|other| overlap(rect.x, rect.x + rect.w, other.x, other.x + other.w))
+            .count() as f64;
+        needed.0 = needed.0.max(width + across * (minimum_width - rect.w));
+        needed.1 = needed.1.max(height + down * (minimum_height - rect.h));
+    }
+    (needed.0.ceil(), needed.1.ceil())
+}
+
+/// reading_order returns the indices of rects by the top and then the left edge, edges within a millionth of extent being one edge.
+fn reading_order(rects: &[Rect], extent: f64) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..rects.len()).collect();
+    let one = EDGE * extent;
+    order.sort_by(|&a, &b| {
+        let (ra, rb) = (rects[a], rects[b]);
+        if (ra.y - rb.y).abs() > one {
+            return ra.y.total_cmp(&rb.y);
+        }
+        if (ra.x - rb.x).abs() > one {
+            return ra.x.total_cmp(&rb.x);
+        }
+        a.cmp(&b)
+    });
+    order
+}
+
+/// last_card returns the stored `lastCard` of a layout, 0 for a layout that the tree of its space refused, which reads none.
+fn last_card(layout: &Value) -> u64 {
+    // default: the tree of the space read the layout, whose lastCard is a count.
+    layout["lastCard"].as_u64().unwrap_or_default()
+}
+
+/// resolve resolves the entries of shape against the plane of space in order, the reading order of its cards: an entry of a plugin
+/// takes the first tab of the plane of the plugin with equal params that no entry names and no earlier entry takes, a card keeps the
+/// card of the plane that holds its first existing tab, the first card without an existing tab keeps the first card of the plane that
+/// no card keeps, the tabs of the plane that no entry names or takes close with close or stay at the end of the first card, and a
+/// group keeps the group card of the plane that holds the card that its first card keeps.
+fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> Resolved {
+    let cards = shape.cards();
+    let named: HashSet<String> = cards
+        .iter()
+        .flat_map(|(entries, _)| entries.iter())
+        .filter_map(|entry| match entry {
+            Entry::Tab(id) => Some(id.clone()),
+            Entry::New { .. } => None,
+        })
+        .collect();
+    let plane = space.tabs();
+    let mut taken: HashSet<String> = HashSet::new();
+    let mut tabs: Vec<Vec<Option<String>>> = cards
+        .iter()
+        .map(|(entries, _)| vec![None; entries.len()])
+        .collect();
+    for &at in &order {
+        for (place, entry) in cards[at].0.iter().enumerate() {
+            tabs[at][place] = match entry {
+                Entry::Tab(id) => Some(id.clone()),
+                Entry::New { plugin, params } => plane
+                    .iter()
+                    .find(|(_, tab)| {
+                        let id = tab["id"].as_str().unwrap_or_default();
+                        tab["plugin"] == plugin.as_str()
+                            && same_json(tab.get("params").unwrap_or(&Value::Null), params)
+                            && !named.contains(id)
+                            && !taken.contains(id)
+                    })
+                    .and_then(|(_, tab)| tab["id"].as_str())
+                    .map(|id| {
+                        taken.insert(id.to_string());
+                        id.to_string()
+                    }),
+            };
+        }
+    }
+    let holder = |tab: &str| {
+        plane
+            .iter()
+            .find(|(_, held)| held["id"] == tab)
+            .map(|(card, _)| card.to_string())
+    };
+    let mut kept_cards: Vec<Option<String>> = vec![None; cards.len()];
+    for &at in &order {
+        let first = tabs[at].iter().flatten().next().and_then(|tab| holder(tab));
+        if let Some(card) = first.filter(|card| !kept_cards.contains(&Some(card.clone()))) {
+            kept_cards[at] = Some(card);
+        }
+    }
+    if let Some(&at) = order
+        .iter()
+        .find(|&&at| tabs[at].iter().all(Option::is_none))
+    {
+        kept_cards[at] = space
+            .cards
+            .iter()
+            .map(|(card, _)| card.clone())
+            .find(|card| !kept_cards.contains(&Some(card.clone())));
+    }
+    let used: HashSet<&String> = tabs.iter().flatten().flatten().collect();
+    let left: Vec<String> = plane
+        .iter()
+        .filter_map(|(_, tab)| tab["id"].as_str().map(str::to_string))
+        .filter(|id| !used.contains(id))
+        .collect();
+    let (kept, closed) = match close {
+        true => (Vec::new(), left),
+        false => (left, Vec::new()),
+    };
+    if let Some(&first) = order.first() {
+        let mut entries = shape.entries_mut();
+        for id in &kept {
+            entries[first].push(Entry::Tab(id.clone()));
+            tabs[first].push(Some(id.clone()));
+        }
+    }
+    let shape_groups = shape.groups();
+    let rank = |card: usize| {
+        order
+            .iter()
+            .position(|&at| at == card)
+            .unwrap_or(usize::MAX)
+    };
+    let mut by_first: Vec<usize> = (0..shape_groups.len()).collect();
+    by_first.sort_by_key(|&group| {
+        let first = shape_groups[group]
+            .0
+            .iter()
+            .map(|&card| rank(card))
+            .min()
+            .unwrap_or(usize::MAX);
+        (first, shape_groups[group].1)
+    });
+    let mut groups: Vec<Option<String>> = vec![None; shape_groups.len()];
+    for &group in &by_first {
+        let (members, depth) = &shape_groups[group];
+        let Some(first) = members.iter().copied().min_by_key(|&card| rank(card)) else {
+            continue;
+        };
+        let path = kept_cards[first]
+            .as_ref()
+            .and_then(|card| space.tree.groups(card))
+            .unwrap_or_default();
+        let candidate = path.get(*depth).or(path.last()).cloned();
+        if let Some(candidate) =
+            candidate.filter(|candidate| !groups.contains(&Some(candidate.clone())))
+        {
+            groups[group] = Some(candidate);
+        }
+    }
+    // A kept group card keeps its name; a new group card takes its name, or the smallest `그룹 <n>` that no group of the space has,
+    // numbered in reading order of its first card.
+    let wanted = group_names(&shape);
+    let mut names: Vec<String> = vec![String::new(); shape_groups.len()];
+    let mut taken_names: Vec<String> = groups
+        .iter()
+        .flatten()
+        .filter_map(|group| space.tree.name(group))
+        .collect();
+    for &group in &by_first {
+        names[group] = match (&groups[group], &wanted[group]) {
+            (Some(kept), _) => space.tree.name(kept).unwrap_or_default(),
+            (None, Some(name)) => name.clone(),
+            (None, None) => (1..)
+                .map(|n| format!("그룹 {n}"))
+                .find(|name| !taken_names.contains(name))
+                .unwrap_or_default(),
+        };
+        taken_names.push(names[group].clone());
+    }
+    Resolved {
+        shape,
+        tabs,
+        cards: kept_cards,
+        groups,
+        names,
+        kept,
+        closed,
+        order,
+    }
+}
+
+/// group_names returns the name of each group of shape in the order of the tree, None for a group without a name.
+fn group_names(shape: &Shape) -> Vec<Option<String>> {
+    match shape {
+        Shape::Split { children, .. } => children.iter().flat_map(group_names).collect(),
+        Shape::Group { name, tree } => std::iter::once(name.clone())
+            .chain(group_names(tree))
+            .collect(),
+        Shape::Card { .. } => Vec::new(),
+    }
+}
+
+/// resolved_entries returns the entries of each card of resolved in reading order with the index of its active entry, each existing
+/// tab an entry {tab}.
+fn resolved_entries(resolved: &Resolved) -> Vec<(Vec<Entry>, usize)> {
+    let cards = resolved.shape.cards();
+    resolved
+        .order
+        .iter()
+        .map(|&at| {
+            let entries = cards[at]
+                .0
+                .iter()
+                .zip(&resolved.tabs[at])
+                .map(|(entry, tab)| match tab {
+                    Some(id) => Entry::Tab(id.clone()),
+                    None => entry.clone(),
+                })
+                .collect();
+            (entries, cards[at].1)
+        })
+        .collect()
+}
+
+/// resolved_with returns resolved whose new entries are the tabs that the apply opened for them.
+fn resolved_with(resolved: &Resolved, tabs: &[Vec<Value>]) -> Resolved {
+    Resolved {
+        shape: resolved.shape.clone(),
+        tabs: tabs
+            .iter()
+            .map(|objects| {
+                objects
+                    .iter()
+                    .map(|tab| tab["id"].as_str().map(str::to_string))
+                    .collect()
+            })
+            .collect(),
+        cards: resolved.cards.clone(),
+        groups: resolved.groups.clone(),
+        names: resolved.names.clone(),
+        kept: Vec::new(),
+        closed: Vec::new(),
+        order: resolved.order.clone(),
+    }
+}
+
+/// tree_value returns the tree of resolved in the form of a request: an entry {tab} for each existing tab, an entry
+/// {plugin, params} for each new tab, and each group with the name that the apply gives it.
+fn tree_value(resolved: &Resolved) -> Value {
+    fn visit(shape: &Shape, resolved: &Resolved, card: &mut usize, group: &mut usize) -> Value {
+        match shape {
+            Shape::Split { axis, children } => json!({
+                "direction": match axis { Axis::X => "row", Axis::Y => "column" },
+                "children": children.iter().map(|child| visit(child, resolved, card, group)).collect::<Vec<_>>(),
+            }),
+            Shape::Group { tree, .. } => {
+                let name = resolved.names.get(*group).cloned().unwrap_or_default();
+                *group += 1;
+                json!({"group": {"name": name}, "tree": visit(tree, resolved, card, group)})
+            }
+            Shape::Card { entries, active } => {
+                let tabs: Vec<Value> = entries
+                    .iter()
+                    .zip(&resolved.tabs[*card])
+                    .map(|(entry, tab)| match (tab, entry) {
+                        (Some(id), _) => json!({"tab": id}),
+                        (None, Entry::New { plugin, params }) => {
+                            json!({"plugin": plugin, "params": params})
+                        }
+                        (None, Entry::Tab(id)) => json!({"tab": id}),
+                    })
+                    .collect();
+                *card += 1;
+                json!({"tabs": tabs, "active": active})
+            }
+        }
+    }
+    visit(&resolved.shape, resolved, &mut 0, &mut 0)
+}
+
+/// cards_value returns the cards of resolved in reading order, each `{card, frame, tabs, active, group}` with its frame in the window,
+/// and none without rects.
+fn cards_value(space: &Space, resolved: &Resolved, rects: Option<&[Rect]>) -> Value {
+    let Some(rects) = rects else {
+        return json!([]);
+    };
+    let cards = resolved.shape.cards();
+    let groups = resolved.shape.groups();
+    let plane = space.tabs();
+    let cards: Vec<Value> = resolved
+        .order
+        .iter()
+        .map(|&at| {
+            let (entries, active) = &cards[at];
+            let tabs: Vec<Value> = entries
+                .iter()
+                .zip(&resolved.tabs[at])
+                .map(|(entry, tab)| match (tab, entry) {
+                    (Some(id), _) => {
+                        let held = plane.iter().find(|(_, held)| held["id"] == id.as_str()).map(|(_, held)| *held);
+                        json!({
+                            "tab": id,
+                            "plugin": held.map_or(Value::Null, |held| held["plugin"].clone()),
+                            "params": held.and_then(|held| held.get("params").cloned()).unwrap_or(Value::Null),
+                        })
+                    }
+                    (None, Entry::New { plugin, params }) => json!({"tab": null, "plugin": plugin, "params": params}),
+                    (None, Entry::Tab(id)) => json!({"tab": id, "plugin": null, "params": null}),
+                })
+                .collect();
+            // The innermost group of the tree that holds the card names its group card.
+            let group = groups
+                .iter()
+                .enumerate()
+                .filter(|(_, (members, _))| members.contains(&at))
+                .max_by_key(|(_, (_, depth))| *depth)
+                .and_then(|(group, _)| resolved.groups[group].clone());
+            let rect = rects[at];
+            json!({
+                "card": resolved.cards[at],
+                "frame": {"x": rect.x + space.origin.0, "y": rect.y + space.origin.1, "width": rect.w, "height": rect.h},
+                "tabs": tabs,
+                "active": active,
+                "group": group,
+            })
+        })
+        .collect();
+    Value::from(cards)
+}
+
+/// plan_answer returns the answer of `core.layout.plan` for plan on space.
+fn plan_answer(space: &Space, plan: &Plan) -> Value {
+    let (width, height) = space.size();
+    let (minimum_width, minimum_height) = space.minimum();
+    let mut answer = json!({
+        "feasible": plan.reason.is_none(),
+        "tree": null,
+        "cards": [],
+        "plane": {"width": width, "height": height},
+        "minimum": {"width": minimum_width, "height": minimum_height},
+        "kept": [],
+        "closed": [],
+        "reason": plan.reason,
+        "needed": plan.needed.map(|(width, height)| json!({"width": width, "height": height})),
+        "proposal": plan.proposal,
+    });
+    if let Some(resolved) = &plan.resolved {
+        answer["tree"] = tree_value(resolved);
+        answer["cards"] = cards_value(space, resolved, plan.rects.as_deref());
+        answer["kept"] = json!(resolved.kept);
+        answer["closed"] = json!(resolved.closed);
+    }
+    answer
+}
+
+/// refused_answer returns the answer of a plan whose tree the space refuses with reason.
+fn refused_answer(space: &Space, reason: &str) -> Value {
+    plan_answer(
+        space,
+        &Plan {
+            resolved: None,
+            rects: None,
+            reason: Some(reason.to_string()),
+            needed: None,
+            proposal: Value::Null,
+        },
+    )
+}
+
+/// build builds shape on the plane of space: the content cards of the stored layout are replaced by the tree of shape, whose cards
+/// and group cards take the ids of ids or new ids, the data datas and the names names, and every cut is evened.
+fn build(
+    space: &Space,
+    shape: &Shape,
+    ids: &Ids,
+    datas: &[Value],
+    names: &[String],
+) -> Result<Built, String> {
+    let mut last = ids.last;
+    let mut cards = Vec::new();
+    let mut groups = Vec::new();
+    let content = node_of(shape, ids, datas, names, &mut last, &mut cards, &mut groups)?;
+    let root = read_state(&space.layout["state"])?;
+    let root = canonical(replace_content(&root, &content)?);
+    let members = level_ids(&root);
+    let stored_leader = space.layout["leader"]
+        .as_str()
+        .filter(|leader| members.iter().any(|member| member == leader));
+    let first = cards.first().and_then(|first: &String| {
+        members
+            .iter()
+            .find(|member| *member == first || node_holds(&root, member, first))
+    });
+    let leader = stored_leader
+        .map(str::to_string)
+        .or(first.cloned())
+        .or_else(|| members.iter().find(|id| !is_place(id)).cloned());
+    let mut layout = space.layout.clone();
+    layout["state"] = json!({"root": root.to_json()});
+    layout["leader"] = json!(leader);
+    let highest = cards
+        .iter()
+        .chain(&groups)
+        .filter_map(|id| card_number(id))
+        .max()
+        .unwrap_or_default();
+    layout["lastCard"] = json!(last.max(highest).max(1));
+    let mut tree = layout_tree(&layout, space.gap, space.plane)?;
+    tree.balance(false)?;
+    Ok(Built { tree, cards })
+}
+
+/// node_holds returns whether the box member of root holds the card id.
+fn node_holds(root: &Node, member: &str, id: &str) -> bool {
+    fn find<'a>(node: &'a Node, id: &str) -> Option<&'a Node> {
+        match node {
+            Node::Box { id: own, inner, .. } => {
+                if own == id {
+                    Some(node)
+                } else {
+                    find(inner, id)
+                }
+            }
+            Node::Cut { kids, .. } => kids.iter().find_map(|(_, kid)| find(kid, id)),
+            Node::Card(_) => None,
+        }
+    }
+    find(root, member).is_some_and(|node| node.cards().iter().any(|card| card.id == id))
+}
+
+/// node_of returns the node of shape: a card takes the id that ids keeps for it or a new id and its data, a group a box of its tree
+/// with its name and the first of its members as its leader, and a split a cut of equal shares.
+fn node_of(
+    shape: &Shape,
+    ids: &Ids,
+    datas: &[Value],
+    names: &[String],
+    last: &mut u64,
+    cards: &mut Vec<String>,
+    groups: &mut Vec<String>,
+) -> Result<Node, String> {
+    match shape {
+        Shape::Card { .. } => {
+            let at = cards.len();
+            let id = match ids.cards.get(at).cloned().flatten() {
+                Some(id) => id,
+                None => {
+                    *last += 1;
+                    format!("card-{last}")
+                }
+            };
+            cards.push(id.clone());
+            Ok(Node::Card(Card {
+                id,
+                data: datas.get(at).cloned(),
+                fixed: false,
+                width: None,
+                height: None,
+            }))
+        }
+        Shape::Split { axis, children } => {
+            let share = 1.0 / children.len() as f64;
+            let kids = children
+                .iter()
+                .map(|child| {
+                    node_of(child, ids, datas, names, last, cards, groups).map(|node| (share, node))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(Node::Cut { axis: *axis, kids })
+        }
+        Shape::Group { tree, .. } => {
+            let at = groups.len();
+            let id = match ids.groups.get(at).cloned().flatten() {
+                Some(id) => id,
+                None => {
+                    *last += 1;
+                    format!("card-{last}")
+                }
+            };
+            groups.push(id.clone());
+            let inner = node_of(tree, ids, datas, names, last, cards, groups)?;
+            let leader = level_ids(&inner).into_iter().next().unwrap_or_default();
+            // A group of a plan without a name takes a placeholder, since the stored form names every group card.
+            let name = names
+                .get(at)
+                .cloned()
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| "그룹".to_string());
+            Ok(Node::Box {
+                id,
+                data: Some(json!({"name": name, "leader": leader})),
+                inner: Box::new(inner),
+            })
+        }
+    }
+}
+
+/// has_place returns whether node holds a window sidebar.
+fn has_place(node: &Node) -> bool {
+    node.cards().iter().any(|card| is_place(&card.id))
+}
+
+/// replace_content returns root with its content cards replaced by content: the content of a cut beside window sidebars takes the
+/// place and the shares of the kids that hold no window sidebar, so every window sidebar keeps its span.
+fn replace_content(root: &Node, content: &Node) -> Result<Node, String> {
+    if !has_place(root) {
+        return Ok(content.clone());
+    }
+    let Node::Cut { axis, kids } = root else {
+        return Ok(root.clone());
+    };
+    let pure: Vec<usize> = (0..kids.len())
+        .filter(|&at| !has_place(&kids[at].1))
+        .collect();
+    if pure.is_empty() {
+        let mut placed = false;
+        let mut out = Vec::new();
+        for (share, kid) in kids {
+            let holds = kid.cards().iter().any(|card| !is_place(&card.id));
+            match holds && !placed {
+                true => {
+                    placed = true;
+                    out.push((*share, replace_content(kid, content)?));
+                }
+                false if holds => {
+                    return Err(
+                        "the layout holds content cards on two sides of a window sidebar"
+                            .to_string(),
+                    );
+                }
+                false => out.push((*share, kid.clone())),
+            }
+        }
+        return Ok(Node::Cut {
+            axis: *axis,
+            kids: out,
+        });
+    }
+    if pure.windows(2).any(|pair| pair[1] != pair[0] + 1) {
+        return Err("the layout holds content cards on two sides of a window sidebar".to_string());
+    }
+    let share: f64 = pure.iter().map(|&at| kids[at].0).sum();
+    let mut out = Vec::new();
+    for (at, (kid_share, kid)) in kids.iter().enumerate() {
+        if at == pure[0] {
+            out.push((share, content.clone()));
+        } else if !pure.contains(&at) {
+            out.push((*kid_share, kid.clone()));
+        }
+    }
+    Ok(Node::Cut {
+        axis: *axis,
+        kids: out,
+    })
+}
+
+/// canonical returns node in the canonical form of the layout library: a cut of one kid is that kid, and a kid that is a cut of the
+/// axis of its cut gives its kids to that cut with their shares of its share.
+fn canonical(node: Node) -> Node {
+    match node {
+        Node::Cut { axis, kids } => {
+            let mut out: Vec<(f64, Node)> = Vec::new();
+            for (share, kid) in kids {
+                match canonical(kid) {
+                    Node::Cut {
+                        axis: inner,
+                        kids: inside,
+                    } if inner == axis => {
+                        out.extend(inside.into_iter().map(|(part, kid)| (share * part, kid)));
+                    }
+                    kid => out.push((share, kid)),
+                }
+            }
+            match out.len() {
+                1 => out.remove(0).1,
+                _ => Node::Cut { axis, kids: out },
+            }
+        }
+        Node::Box { id, data, inner } => Node::Box {
+            id,
+            data,
+            inner: Box::new(canonical(*inner)),
+        },
+        card => card,
+    }
+}
+
+impl Model {
+    /// issue_tab returns a new tab of plugin with params whose title counts named tabs before it.
+    fn issue_tab(&self, plugin: &str, params: Option<&Value>, named: u64) -> Result<Value, String> {
+        let mut tab = self.new_tab(plugin, params)?;
+        tab["title"] = json!(format!("탭 {}", named + 1));
+        Ok(tab)
+    }
+}

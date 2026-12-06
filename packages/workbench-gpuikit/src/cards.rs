@@ -345,20 +345,26 @@ pub fn space_tree(
     gap: f32,
     plane: Size<Pixels>,
 ) -> Option<Result<GroupTree, String>> {
-    project.active_space().map(|space| {
-        let d = declarations();
-        GroupTree::read(
-            &space["layout"],
-            &json!({
-                "gap": gap, "minWidth": d.card_minimum_width()?,
-                "width": f32::from(plane.width), "height": f32::from(plane.height),
-            }),
-            GroupOptions {
-                head: f64::from(f32::from(d.length("head-h"))),
-                seam: gap == 0.,
-            },
-        )
-    })
+    project
+        .active_space()
+        .map(|space| layout_tree(&space["layout"], gap, plane))
+}
+
+/// layout_tree returns the group tree of the stored layout of a space on a plane of the size plane, with the gap setting gap and the
+/// minimum card width of the declaration.
+pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<GroupTree, String> {
+    let d = declarations();
+    GroupTree::read(
+        layout,
+        &json!({
+            "gap": gap, "minWidth": d.card_minimum_width()?,
+            "width": f32::from(plane.width), "height": f32::from(plane.height),
+        }),
+        GroupOptions {
+            head: f64::from(f32::from(d.length("head-h"))),
+            seam: gap == 0.,
+        },
+    )
 }
 
 /// grid returns the value of the status `core.grid` of the window that shows model and whose elements record into binder, with

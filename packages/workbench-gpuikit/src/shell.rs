@@ -37,7 +37,7 @@ use crate::{
     home_page,
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
-    layout_operations, modals,
+    layout_operations, layout_plan, modals,
     plugins::LoadedPlugin,
     program_state::ProgramState,
     projects::{
@@ -2140,6 +2140,10 @@ impl Shell {
             self.model.layout_command(command, params, self.plane)
         } else if card_moves::MOVE_COMMANDS.contains(&command) {
             self.model.move_command(command, params, self.plane)
+        } else if layout_plan::PLAN_COMMANDS.contains(&command) {
+            // A plan answers the frames of its cards in the window, so it reads the place of the plane that the last frame drew.
+            self.model
+                .plan_command(command, params, cards::drawn_plane(&self.binder))
         } else if modals::MODAL_COMMANDS.contains(&command) {
             self.model.modal_command(command, params, self.plane)
         } else if rename::RENAME_COMMANDS.contains(&command) {

@@ -1177,7 +1177,7 @@ impl Model {
     /// an id that no space of the workspace holds and no tab that the window closed held, the title `탭 <n>` with the number after the
     /// tab counter `named` of the shown layout, the origin without a directory, since the window holds no report of a source tab, and no
     /// agent role ([tab origin](../../../docs/spec/projects.md#tab-origin)). The counter changes when the layout takes the tab.
-    fn new_tab(&self, plugin: &str, params: Option<&Value>) -> Result<Value, String> {
+    pub(crate) fn new_tab(&self, plugin: &str, params: Option<&Value>) -> Result<Value, String> {
         let checked = self.surface_plugin(plugin)?.tab_params(params)?;
         let mut held = Vec::new();
         for project in &self.projects {
