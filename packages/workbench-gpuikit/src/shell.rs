@@ -3618,7 +3618,13 @@ impl Shell {
                 let name = request.params["name"].as_str().unwrap_or_default();
                 match request.method.as_str() {
                     "command.run" if view_commands::delivered(name) => {
-                        self.run_view_request(request, &surface, cx)
+                        let id = request.id;
+                        self.run_view_request(
+                            request,
+                            &surface,
+                            move |shell, answer, cx| shell.send_reply(id, &answer, cx),
+                            cx,
+                        )
                     }
                     _ => self.forward_request(request, &surface, cx),
                 }
@@ -4352,15 +4358,44 @@ impl Shell {
         .detach();
     }
 
-    /// deliver_request delivers request, which the host forwarded to the view of surface, to that view through the host call
-    /// `viewEvent` with the event `exposure-request` and `{id, surface, method, params}` while the view subscribed to the event,
-    /// and refuses it through `exposureReply` with the surface while the view did not, so the request ends with that refusal.
+    /// deliver_request delivers request, which the host forwarded to the view of surface, to that view. A request `command.run` of
+    /// a command that the view registered with `runtime.command.register` goes to the view as `viewRequest`, and the reply of the
+    /// view answers it through `exposureReply` with the surface ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
+    /// view exposure). Every other request goes through the host call `viewEvent` with the event `exposure-request` and
+    /// `{id, surface, method, params}` while the view subscribed to the event, and is refused through `exposureReply` with the
+    /// surface while the view did not, so the request ends with that refusal.
     fn deliver_request(
         &mut self,
         request: requests::Request,
         surface: String,
         cx: &mut Context<Self>,
     ) {
+        let name = request.params["name"].as_str().unwrap_or_default();
+        if request.method == "command.run"
+            && view_commands::delivered(name)
+            && self.model.registrations.iter().any(|entry| {
+                entry.surface == surface && entry.kind == "command" && entry.name == name
+            })
+        {
+            let id = request.id;
+            let replied = surface.clone();
+            self.run_view_request(
+                request,
+                &surface,
+                move |shell, answer, cx| {
+                    let reply = view_exposure::reply(id, &replied, &answer);
+                    shell.call_in_order(
+                        view_calls::ORDER,
+                        "exposure request",
+                        move |calls| calls("exposureReply", reply),
+                        |_, sent| sent.map(drop),
+                        cx,
+                    );
+                },
+                cx,
+            );
+            return;
+        }
         let subscribed = self
             .request_watches
             .iter()
@@ -4433,31 +4468,25 @@ impl Shell {
         Ok(())
     }
 
-    /// view_ended takes payload, the value of the event `view-process-ended` `{surface, generation}`: the entries and the follows of
-    /// the documents of that view up to that generation end, and the restarted view registers them again.
     /// run_view_request runs request, an exposure request `command.run` of a command that the view of surface registered, as a request of
-    /// that view, and answers the exposure request with the reply of the view.
+    /// that view, and gives the reply of the view to done, which answers the exposure request.
     fn run_view_request(
         &mut self,
         request: requests::Request,
         surface: &str,
+        done: impl FnOnce(&mut Shell, Result<Value, Refusal>, &mut Context<Shell>) + 'static,
         cx: &mut Context<Self>,
     ) {
         let params = &request.params;
         let run = view_commands::Request {
-            // default: command_run checked the name, and a command.run without params runs its command with null.
+            // default: the caller found the name among the commands that the view registered, and a command.run without params
+            // runs its command with null.
             command: params["name"].as_str().unwrap_or_default().to_string(),
             params: params.get("params").cloned().unwrap_or(Value::Null),
             caller: params["caller"].clone(),
             cids: params.get("cids").cloned(),
         };
-        let id = request.id;
-        self.request_view(
-            surface,
-            run,
-            move |shell, answer, cx| shell.send_reply(id, &answer, cx),
-            cx,
-        );
+        self.request_view(surface, run, done, cx);
     }
 
     /// request_view delivers request to the view of surface that registered its command, through the host call `viewRequest`, and
@@ -4569,6 +4598,8 @@ impl Shell {
         Ok(())
     }
 
+    /// view_ended takes payload, the value of the event `view-process-ended` `{surface, generation}`: the entries and the follows of
+    /// the documents of that view up to that generation end, and the restarted view registers them again.
     pub fn view_ended(&mut self, payload: &Value, cx: &mut Context<Self>) {
         let (Some(surface), Some(generation)) =
             (payload["surface"].as_str(), payload["generation"].as_u64())

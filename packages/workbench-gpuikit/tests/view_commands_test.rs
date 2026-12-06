@@ -398,3 +398,80 @@ fn a_request_ends_with_the_error_of_the_view_or_the_end_of_the_view() {
         )
     );
 }
+
+/// A request `command.run` that the host forwarded to [SURFACE] for a command that its view registered with
+/// `runtime.command.register` reaches the view as `viewRequest` and not as the event `exposure-request`, also while the view
+/// subscribes to that event, and the window answers it through `exposureReply` with `{id, surface, result}` or
+/// `{id, surface, error}` from the reply of the view ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces),
+/// view exposure).
+#[test]
+fn a_forwarded_request_of_a_registered_command_reaches_the_view_as_a_view_request() {
+    let run = |id: u64| {
+        json!({"id": id, "method": "command.run", "surface": SURFACE,
+            "params": {"name": "probeclose.save", "params": {"to": "disk"}, "caller": {"kind": "outside"}}})
+    };
+    let forwarded = |record: &Record, id: u64| {
+        called(record, "exposureReply")
+            .into_iter()
+            .find_map(|text| {
+                let reply: Value = serde_json::from_str(text.as_str()?).ok()?;
+                (reply["id"] == json!(id) && reply["surface"] == SURFACE).then_some(reply)
+            })
+    };
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app, Value::Null);
+    for (id, command, name) in [
+        (1, "runtime.native.on", "exposure-request"),
+        (2, "runtime.command.register", "probeclose.save"),
+    ] {
+        assert_eq!(
+            view_call(&shell, cx, &record, 1, id, command, &json!({"name": name})),
+            Ok(Value::Null)
+        );
+    }
+    request(&shell, cx, run(11));
+    assert_eq!(called(&record, "viewEvent"), Vec::<Value>::new());
+    let sent = called(&record, "viewRequest")
+        .pop()
+        .expect("the viewRequest of the forwarded request 11");
+    assert_eq!(
+        (
+            &sent["surface"],
+            &sent["generation"],
+            &sent["command"],
+            &sent["params"],
+            &sent["caller"]
+        ),
+        (
+            &json!(SURFACE),
+            &json!(1),
+            &json!("probeclose.save"),
+            &json!({"to": "disk"}),
+            &json!({"kind": "outside"})
+        ),
+    );
+    assert_eq!(forwarded(&record, 11), None);
+    reply(&shell, cx, &sent["id"], "result", json!({"saves": 1}));
+    assert_eq!(
+        forwarded(&record, 11),
+        Some(json!({"id": 11, "surface": SURFACE, "result": {"saves": 1}}))
+    );
+    request(&shell, cx, run(12));
+    let sent = called(&record, "viewRequest")
+        .pop()
+        .expect("the viewRequest of the forwarded request 12");
+    reply(
+        &shell,
+        cx,
+        &sent["id"],
+        "error",
+        json!({"code": -32000, "message": "disk full"}),
+    );
+    assert_eq!(
+        forwarded(&record, 12),
+        Some(
+            json!({"id": 12, "surface": SURFACE, "error": {"code": -32000, "message": "disk full"}})
+        )
+    );
+    assert_eq!(answered(&record, 11), None);
+}

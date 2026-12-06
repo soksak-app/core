@@ -153,8 +153,25 @@ pub fn in_window(rect: Value, origin: (f64, f64)) -> Result<Value, String> {
 /// refusal returns the argument of the host call `exposureReply` that answers the request id, which the host forwarded to the view
 /// of surface, with the failure message.
 pub fn refusal(id: u64, surface: &str, message: &str) -> Value {
-    let reply =
-        json!({"id": id, "surface": surface, "error": {"code": FAILED, "message": message}});
+    reply(
+        id,
+        surface,
+        &Err(Refusal {
+            code: FAILED,
+            message: message.to_string(),
+        }),
+    )
+}
+
+/// reply returns the argument of the host call `exposureReply` that answers the request id, which the host forwarded to the view
+/// of surface, with answer: the text of `{id, surface, result}` or of `{id, surface, error: {code, message}}`.
+pub fn reply(id: u64, surface: &str, answer: &Result<Value, Refusal>) -> Value {
+    let reply = match answer {
+        Ok(result) => json!({"id": id, "surface": surface, "result": result}),
+        Err(refusal) => {
+            json!({"id": id, "surface": surface, "error": {"code": refusal.code, "message": refusal.message}})
+        }
+    };
     Value::String(reply.to_string())
 }
 
