@@ -104,6 +104,7 @@ named! {
         SessionInput = "core.session.input",
         SessionSubmit = "core.session.submit",
         SessionRead = "core.session.read",
+        ProjectsFlush = "core.projects.flush",
     }
 }
 

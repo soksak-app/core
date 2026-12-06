@@ -126,7 +126,10 @@ impl App {
             .read(cx)
             .surfaces()
             .connect(Rc::new(WindowLayout(window.clone())));
-        shell.update(cx, |shell, cx| shell.read_workspace(cx));
+        shell.update(cx, |shell, cx| {
+            shell.read_workspace(cx);
+            shell.window_ready(cx);
+        });
         self.shells
             .borrow_mut()
             .insert(window.label().to_string(), shell.clone());
@@ -201,6 +204,10 @@ impl App {
             }
             "project-remove-request" => {
                 shell.remove_request(payload, cx);
+                Ok(())
+            }
+            "window-responder" => {
+                shell.window_responder(payload, cx);
                 Ok(())
             }
             "window-active" => {

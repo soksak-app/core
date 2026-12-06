@@ -69,7 +69,7 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_exposure, window_snapshot,
+    view_exposure, window_ready, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -367,6 +367,9 @@ pub struct Model {
     /// settled is the tab whose question of a removal the last pick answered with 저장하지 않고 닫기, which the removal takes before
     /// its next question ([modified tabs](crate::modified_tabs)).
     pub(crate) settled: Option<String>,
+    /// responder is the first responder of the window that the last event `window-responder` gave, `{owner, surface, document}`,
+    /// or None before the first one ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+    pub responder: Option<Value>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -505,6 +508,7 @@ impl Model {
             closed_tabs: HashSet::new(),
             modified: HashSet::new(),
             settled: None,
+            responder: None,
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -1881,6 +1885,10 @@ pub struct Shell {
     /// services_failed is whether the last placement of the services alone failed, after which the services wait for the next frame
     /// that draws other lines.
     services_failed: bool,
+    /// last_placement is the end of the last placement that ended, Ok before the first one.
+    last_placement: Result<(), String>,
+    /// placement_waits holds the requests `workbench.placement.last` that wait for the end of the running placement.
+    placement_waits: Vec<u64>,
     model: Model,
     fields: Fields,
     calls: Calls,
@@ -1972,6 +1980,8 @@ impl Shell {
             held: Held::default(),
             placing: false,
             services_failed: false,
+            last_placement: Ok(()),
+            placement_waits: Vec::new(),
             model,
             calls,
             orders: HashMap::new(),
@@ -2732,6 +2742,7 @@ impl Shell {
                 .update(cx, |shell, cx| {
                     shell.placing = false;
                     shell.surfaces.placement_ended();
+                    shell.last_placement = placed.clone();
                     match placed {
                         Ok(()) => {
                             if let Some(held) = held {
@@ -2750,6 +2761,12 @@ impl Shell {
                         }
                     }
                     shell.place(cx);
+                    // A placement that the end of this one started is the last placement of each request that waits.
+                    if !shell.placing {
+                        for id in std::mem::take(&mut shell.placement_waits) {
+                            shell.placement_last(id, cx);
+                        }
+                    }
                     cx.notify();
                 })
                 // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
@@ -2911,6 +2928,10 @@ impl Shell {
                 self.send_reply(request.id, &Err(refusal), cx);
                 return;
             }
+        }
+        if request.method == "workbench.placement.last" {
+            self.placement_last(request.id, cx);
+            return;
         }
         if request.method == "exposure.list" {
             let answer = self.exposure_list(&request.params);
@@ -4363,6 +4384,10 @@ impl Shell {
                 }
                 Ok(())
             }
+            ShellCommand::ProjectsFlush => {
+                self.store_geometry(command, cx);
+                Ok(())
+            }
             ShellCommand::AppRelease => self.model.app.release().map(|page| {
                 self.call_in_order(
                     "app-update",
@@ -4765,6 +4790,72 @@ impl Shell {
             (settling.done)(self, settled, cx);
             cx.notify();
         }
+    }
+
+    /// window_ready reports the window ready with the host call `windowReady` after the registry read that the window started, as a
+    /// main page reports ready after it read the registry at its start ([workbench](../../../docs/spec/hosts.md#workbench)): the host
+    /// then sends the window its close questions, its first responder and the record of the project activities.
+    pub fn window_ready(&mut self, cx: &mut Context<Self>) {
+        self.call_in_order(
+            "workspace-read",
+            "window",
+            |calls| calls("windowReady", Value::Null),
+            |_, ready| ready.map(drop),
+            cx,
+        );
+    }
+
+    /// window_responder keeps the first responder of the window that the event `window-responder` gave, and shows the error of a value
+    /// of another form at the place `window responder` ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+    pub fn window_responder(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.take_responder(payload) {
+            self.model.fail("window responder", error);
+            cx.notify();
+        }
+    }
+
+    /// store_geometry stores the normal geometry of the window as the geometry of the shown project in the order of the layout writes,
+    /// after the writes of the layout before it, as `core.projects.flush` and the close of the window save it; a window that shows no
+    /// project stores none ([persistence](../../../docs/spec/projects.md#persistence)).
+    fn store_geometry(&mut self, place: &str, cx: &mut Context<Self>) {
+        let Some((id, stored)) = self.model.shown_geometry() else {
+            return;
+        };
+        self.call_in_order(
+            "layout",
+            place,
+            move |calls| {
+                window_ready::store_geometry_through(calls, &id, &stored)
+                    .map(|geometry| (id, geometry))
+            },
+            |model, stored| {
+                stored.map(|(id, geometry)| {
+                    if let Some(geometry) = geometry {
+                        model.take_geometry(&id, geometry);
+                    }
+                })
+            },
+            cx,
+        );
+    }
+
+    /// placement_last answers the request `workbench.placement.last` id when the placement that the window runs or holds has ended,
+    /// with the failure of that placement, and at once while none runs
+    /// ([host commands](../../../docs/spec/exposure.md#host-entries)).
+    fn placement_last(&mut self, id: u64, cx: &mut Context<Self>) {
+        if self.placing {
+            self.placement_waits.push(id);
+            return;
+        }
+        let answer = self
+            .last_placement
+            .clone()
+            .map(|()| Value::Null)
+            .map_err(|message| Refusal {
+                code: registry::FAILED,
+                message,
+            });
+        self.send_reply(id, &answer, cx);
     }
 
     /// remove_request answers the event `project-remove-request` of the host, in which another window asks whether the project
