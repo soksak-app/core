@@ -1211,25 +1211,31 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
     );
     let platform = platform::current()?;
     let owner = native_owner(&window)?;
-    let main = root_view(&window).ok_or("the main webview is gone")?;
-    let main = crate::exposure::with_view(&main, move |view| platform.view_id(view))?;
-    platform.set_main_webview(owner, main)?;
-    show_new_window(&NewWindow {
-        platform,
-        owner,
-        window: &window,
-    })?;
-    // The native view lies over the DOM, so the page handles a dropped file relative to the DOM element at that point.
-    let dropped = window.clone();
-    // The page interprets the content and reports errors (core.drop).
-    platform.file_drop(
-        main,
-        Box::new(move |json| {
-            if let Err(error) = emit_window(&dropped, "files-dropped", json) {
-                log_error("files-dropped", error);
-            }
-        }),
+    let main = main_webview(&window, platform)?;
+    if let Some(main) = main {
+        platform.set_main_webview(owner, main)?;
+    }
+    show_new_window(
+        &NewWindow {
+            platform,
+            owner,
+            window: &window,
+        },
+        main.is_some(),
     )?;
+    if let Some(main) = main {
+        // The native view lies over the DOM, so the page handles a dropped file relative to the DOM element at that point.
+        let dropped = window.clone();
+        // The page interprets the content and reports errors (core.drop).
+        platform.file_drop(
+            main,
+            Box::new(move |json| {
+                if let Err(error) = emit_window(&dropped, "files-dropped", json) {
+                    log_error("files-dropped", error);
+                }
+            }),
+        )?;
+    }
     // The page combines the first responder with the focus of its documents in core.focus.
     let responding = window.clone();
     // The close of the window ends the observation in a later main-thread step, when AppKit may have released the window, so
@@ -1535,10 +1541,27 @@ impl NewWindowShow for NewWindow<'_> {
 /// display of the frontmost window of this application first (packages/native/src/platform/darwin/window_reveal.h). The window is shown after
 /// its first screen is presented (docs/spec/native-host.md#page-start): it is created hidden, put on the screen transparent,
 /// and becomes opaque when the first screen is presented.
-pub fn show_new_window(window: &impl NewWindowShow) -> Result<(), String> {
+/// A window without a main page loads no page, so it shows without the reveal after a load.
+pub fn show_new_window(window: &impl NewWindowShow, main_page: bool) -> Result<(), String> {
     window.place()?;
-    window.reveal()?;
+    if main_page {
+        window.reveal()?;
+    }
     window.show()
+}
+
+/// Returns the native address of the main web view of window, or None for a window of a framework without a main page, which
+/// draws its workbench in native UI and has no main web view to register, to reveal after a load or to receive dropped files
+/// (docs/spec/hosts.md#gpui-framework). A window of a framework with a main page whose main web view is gone is an error.
+pub(crate) fn main_webview(
+    window: &Window,
+    platform: &'static dyn platform::Platform,
+) -> Result<Option<Handle>, String> {
+    if !window.app_handle().framework().main_page() {
+        return Ok(None);
+    }
+    let main = root_view(window).ok_or("the main webview is gone")?;
+    crate::exposure::with_view(&main, move |view| platform.view_id(view)).map(Some)
 }
 
 /// Shows the window that owns a project opened from another window. The window comes in front of the other windows of
@@ -2594,6 +2617,10 @@ mod ends_test;
 #[cfg(test)]
 #[path = "windows_facts_test.rs"]
 mod facts_test;
+
+#[cfg(test)]
+#[path = "windows_main_page_test.rs"]
+mod main_page_test;
 
 #[cfg(test)]
 #[path = "../tests/project_data_order/project_data_order_test.rs"]
