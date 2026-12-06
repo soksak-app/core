@@ -136,5 +136,5 @@ extern "C" fn run_on_main(task: &Block<dyn Fn()>) {
 }
 
 #[cfg(test)]
-#[path = "native_startup_test.rs"]
-mod native_startup_test;
+#[path = "native_test.rs"]
+mod native_test;
