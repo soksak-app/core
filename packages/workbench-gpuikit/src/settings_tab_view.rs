@@ -29,7 +29,7 @@ use crate::{
     plugin_state,
     settings_plugins::is_address,
     settings_search::SearchResults,
-    shell::{Draw, InstalledPlugin, Model},
+    shell::{Confirm, Draw, InstalledPlugin, Model},
 };
 
 /// settings_tab draws the settings tab with the page of the model in its pane.
@@ -1058,7 +1058,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
             for section in set_sections(draw, set) {
                 card = card.section(section.0, section.1);
             }
-            if model.settings.confirming.as_deref() == Some(id.as_str()) {
+            if model.settings.confirm == Some(Confirm::Set(id.clone())) {
                 let answer = |answer: &str| {
                     draw.press(
                         "core.settings-tab.confirm",

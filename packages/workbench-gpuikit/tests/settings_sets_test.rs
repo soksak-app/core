@@ -19,7 +19,7 @@ use soksak_workbench_gpuikit::{
     commands::ModelCommand,
     host_calls::Calls,
     registry,
-    shell::{Model, Project, Shell},
+    shell::{Confirm, Model, Project, Shell},
 };
 
 /// Host records the settings writes of the window, the arguments of its calls `workspace` of the kind settings.
@@ -244,9 +244,12 @@ fn the_editor_and_the_confirmation_follow_their_commands() {
         Err("core.settings-tab.confirm: set set-1 has no open confirmation".to_string())
     );
     assert_eq!(model.confirm_set(&confirm("ask")), Ok(None));
-    assert_eq!(model.settings.confirming.as_deref(), Some("set-1"));
+    assert_eq!(
+        model.settings.confirm,
+        Some(Confirm::Set("set-1".to_string()))
+    );
     assert_eq!(model.confirm_set(&confirm("no")), Ok(None));
-    assert_eq!(model.settings.confirming, None);
+    assert_eq!(model.settings.confirm, None);
     assert_eq!(model.confirm_set(&confirm("ask")), Ok(None));
     assert_eq!(
         model.confirm_set(&confirm("yes")),

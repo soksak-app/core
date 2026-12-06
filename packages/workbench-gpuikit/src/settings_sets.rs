@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 use crate::{
     layout::spaces::space_card_sets,
     plugins::{LoadedPlugin, is_plugin_id},
-    shell::{Model, SettingChange},
+    shell::{Confirm, Model, SettingChange},
 };
 
 /// NEW_SET_TITLE is the title of a set that `core.settings.sets.create` adds.
@@ -528,19 +528,19 @@ impl Model {
         if answer == Some("ask") {
             self.shown_set(id)
                 .ok_or_else(|| format!("{COMMAND}: no set {id}"))?;
-            self.settings.confirming = Some(id.to_string());
+            self.settings.confirm = Some(Confirm::Set(id.to_string()));
             return Ok(None);
         }
-        if self.settings.confirming.as_deref() != Some(id) {
+        if self.settings.confirm != Some(Confirm::Set(id.to_string())) {
             return Err(format!("{COMMAND}: set {id} has no open confirmation"));
         }
         match answer {
             Some("no") => {
-                self.settings.confirming = None;
+                self.settings.confirm = None;
                 Ok(None)
             }
             Some("yes") => {
-                self.settings.confirming = None;
+                self.settings.confirm = None;
                 Ok(Some(id.to_string()))
             }
             _ => Err(format!(

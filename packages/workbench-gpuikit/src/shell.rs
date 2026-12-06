@@ -119,12 +119,21 @@ pub struct SettingsTab {
     /// editing is the set whose editor the set list shows, or None
     /// ([set editor](../../../docs/spec/settings.md#set-editor)).
     pub editing: Option<String>,
-    /// confirming is the set whose row shows the confirmation of its removal, or None
-    /// ([set editor](../../../docs/spec/settings.md#set-editor)).
-    pub confirming: Option<String>,
+    /// confirm is the open confirmation of a removal, or None; the settings tab has at most one
+    /// ([status](../../../docs/spec/settings.md#status)).
+    pub confirm: Option<Confirm>,
     /// find is the text of the menu search as typed; a text that is not blank shows the search result
     /// ([search](../../../docs/spec/settings.md#search)).
     pub find: String,
+}
+
+/// Confirm is the open confirmation of the settings tab, the status `confirm` `{kind, id}`: the set whose row shows the confirmation
+/// of its removal ([set editor](../../../docs/spec/settings.md#set-editor)), or the plugin whose page shows the confirmation of its
+/// removal ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Confirm {
+    Set(String),
+    Plugin(String),
 }
 
 /// InstalledPlugin is an installed plugin of the menu of the settings tab: its id, its name and whether it is enabled.
@@ -554,7 +563,7 @@ impl Model {
                 back: "installed".to_string(),
                 filter: "all".to_string(),
                 editing: None,
-                confirming: None,
+                confirm: None,
                 find: String::new(),
             },
             // A random prefix of the notice ids keeps the ids of this window apart from those that notices.json keeps.
