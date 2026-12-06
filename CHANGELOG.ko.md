@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-414: host가 crash report를 보관할 때만 `crash-found.txt`를 쓴다.
+- F1798-415: e2e runner가 끝난 run의 session socket folder를 지운다.
 - F1798-413: Linux e2e session이 socket을 임시 folder root 아래 짧은 folder에 두고, 한도를 넘는 socket 경로를 거부한다.
 - F1798-410: Wails application이 Linux Xvfb에서 build되고 시작하며, `make test-app-start-linux`가 그것을 검사하고, display session이 run의 pnpm home을 유지한다.
 - F1798-1-11: Linux에서 gpuikit의 menu key는 menu item을 실행하는 GPUI key binding이다.

@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-414: The hosts write `crash-found.txt` only when they keep a crash report.
+- F1798-415: The e2e runner removes the socket folder of the session of an ended run.
 - F1798-413: The Linux e2e session places its sockets in a short folder under the temporary folder root and refuses a socket path over the limit.
 - F1798-410: The Wails application builds and starts on Linux under Xvfb, `make test-app-start-linux` checks it, and the display session keeps the pnpm home of the run.
 - F1798-1-11: On Linux the menu keys of gpuikit are GPUI key bindings that run the items of the menu.
