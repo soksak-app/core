@@ -1624,3 +1624,7 @@ pub type OutputEnd = Box<dyn Fn() + Send + Sync>;
 
 /// What `native_event_wake` returns.
 pub type NativeEventWait = Box<dyn FnMut() -> Result<(), String> + Send>;
+
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "platform_test.rs"]
+mod platform_test;
