@@ -43,5 +43,6 @@ fn main() {
         the_framework_receives_the_launcher_actions_and_the_deep_links_through_the_session_bus,
         the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel,
         the_save_panel_answers_the_chosen_path_and_none_for_a_cancel,
+        a_window_without_a_main_page_holds_the_menu_bar_above_its_composition,
     ]);
 }

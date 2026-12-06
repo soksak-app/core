@@ -13,17 +13,19 @@ pub mod service;
 #[cfg(not(feature = "test-seam"))]
 mod service;
 mod transaction_frames;
+mod workbench;
 
 use std::sync::Arc;
 
 pub use framework::Framework;
 pub use frontend::Frontend;
-use gpui::{App, Styled as _};
+use gpui::{App, ParentElement as _, Styled as _};
 use gpui_kit as gpui;
 pub use menu::{Modifier, menu_key};
 use soksak_host::assets::Assets;
 use soksak_host::framework::{AppHandle, BlockingBody, BlockingTask};
 use soksak_host::{RunEvent, Setup};
+pub use workbench::Workbench;
 
 /// The application of the adapter.
 pub(crate) fn app() -> AppHandle {
@@ -228,9 +230,16 @@ pub(crate) const BOOTSTRAP: &str = r#"
 })();
 "#;
 
-/// The root view of a GPUI window of the host: the wry web view of the record covers the window, and GPUI draws
-/// the background of the window behind it.
-pub(crate) struct Shell;
+/// The root view of a GPUI window of the host. A window with a main page holds no content: the wry web view of the record covers
+/// the window, and GPUI draws the background of the window behind it. A window without a main page holds the view of its workbench
+/// below the menu bar of the window, at the top inset at which the composition of the window starts (K2).
+#[derive(Default)]
+pub(crate) struct Shell {
+    /// The view of the workbench of the window, which `Workbench::build` gave.
+    pub(crate) content: Option<gpui::AnyView>,
+    /// The height of the menu bar of the window above the workbench, in window points.
+    pub(crate) top: f32,
+}
 
 impl gpui::Render for Shell {
     fn render(
@@ -238,15 +247,19 @@ impl gpui::Render for Shell {
         _window: &mut gpui::Window,
         _cx: &mut gpui::Context<Self>,
     ) -> impl gpui::IntoElement {
-        gpui::div().size_full()
+        gpui::div()
+            .size_full()
+            .pt(gpui::px(self.top))
+            .children(self.content.clone())
     }
 }
 
 /// Creates the application and runs it until it exits.
 ///
 /// frontend is the staged workbench page, which the app scheme serves. The wry web views of the host carry the
-/// soksak scheme of the start documents and the app scheme of the page files.
-pub fn run(frontend: Arc<dyn Assets>) {
+/// soksak scheme of the start documents and the app scheme of the page files. workbench draws the workbench of each window
+/// without a main page.
+pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
     soksak_host::start_process();
     soksak_host::prepare_platform();
     RUNTIME.get_or_init(|| {
@@ -269,6 +282,7 @@ pub fn run(frontend: Arc<dyn Assets>) {
         }
     };
     application.run(move |cx: &mut App| {
+        workbench::set(workbench);
         service::start(cx);
         report_setup(soksak_host::startup::exit_on_failure(
             "main context",

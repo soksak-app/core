@@ -8353,9 +8353,12 @@ dependencies = [
 name = "sok-gpuikit"
 version = "0.0.76"
 dependencies = [
+ "gpui-kit",
  "pkg-config",
+ "serde_json",
  "soksak-host",
  "soksak-host-gpuikit",
+ "soksak-workbench-gpuikit",
 ]
 
 [[package]]

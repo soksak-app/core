@@ -72,6 +72,10 @@ pub(crate) struct Record {
     host_window: Mutex<*mut c_void>,
     webviews: Mutex<HashMap<String, Webview>>,
     closing: Mutex<Option<Closing>>,
+    /// The GPUI window of the record with its root view, which open_window fills.
+    root: Mutex<Option<gpui_kit::WindowHandle<crate::Shell>>>,
+    /// Whether the host showed the window, after which the workbench of a window without a main page starts.
+    shown: std::sync::atomic::AtomicBool,
 }
 
 unsafe impl Send for Record {}
@@ -85,7 +89,24 @@ impl Record {
             host_window: Mutex::new(std::ptr::null_mut()),
             webviews: Mutex::new(HashMap::new()),
             closing: Mutex::new(None),
+            root: Mutex::new(None),
+            shown: std::sync::atomic::AtomicBool::new(false),
         }
+    }
+
+    /// The label of the window.
+    pub(crate) fn label(&self) -> &str {
+        &self.label
+    }
+
+    /// The GPUI window of the record with its root view, which open_window filled.
+    pub(crate) fn root(&self) -> Option<gpui_kit::WindowHandle<crate::Shell>> {
+        *locked(&self.root, "root")
+    }
+
+    /// Fills the GPUI window of the record.
+    pub(crate) fn set_root(&self, root: gpui_kit::WindowHandle<crate::Shell>) {
+        *locked(&self.root, "root") = Some(root);
     }
 
     /// The native window of the record, which open_window filled.
@@ -363,6 +384,8 @@ impl port::Frontend for Frontend {
             .map_err(port::Error::from)
     }
 
+    /// Shows the window. The host shows a window after it holds the window, so the first show starts the workbench of a window
+    /// without a main page.
     fn show(&self) -> port::Result<()> {
         let window = self.record.host_window() as usize;
         service::on_main(move || {
@@ -373,7 +396,16 @@ impl port::Frontend for Frontend {
                 soksak_host::application_log::log_error("window show", error);
             }
         })
-        .map_err(port::Error::from)
+        .map_err(port::Error::from)?;
+        let first = !self
+            .record
+            .shown
+            .swap(true, std::sync::atomic::Ordering::SeqCst);
+        if first && !platform().main_page() {
+            // The window shows no frame of an earlier workbench.
+            start_held(Arc::clone(&self.record), false);
+        }
+        Ok(())
     }
 
     fn focus(&self) -> port::Result<()> {
@@ -438,8 +470,22 @@ impl port::Frontend for Frontend {
         self.record.webview_labels()
     }
 
-    /// Each page listens with the entry of its own web view.
+    /// Each page listens with the entry of its own web view. A window without a main page delivers the event to its workbench, and
+    /// the reload request of a main page starts its workbench again, because a workbench without a page has nothing to read again.
     fn emit(&self, name: &str, payload: serde_json::Value) -> port::Result<()> {
+        if !platform().main_page() {
+            if name == "page-reload" {
+                return self.start_workbench();
+            }
+            let name = name.to_string();
+            return with_workbench(
+                Arc::clone(&self.record),
+                "workbench event",
+                move |workbench, window, gpui_window, cx| {
+                    workbench.emit(window, &name, payload, gpui_window, cx)
+                },
+            );
+        }
         let label = self.record.label.clone();
         let script = event_script(name, &payload)?;
         with_webview_value(&self.record, &label, move |view| evaluate(view, &script))
@@ -515,13 +561,56 @@ impl port::Frontend for Frontend {
             .map_err(port::Error::from)
     }
 
-    /// Reloads the main page.
+    /// Reloads the main page. A window without a main page ends its workbench and builds it again, and a window that the host
+    /// showed starts the new workbench at once, while it shows the last frame of the previous one.
     fn start_workbench(&self) -> port::Result<()> {
-        self.reload(&self.record.label)
+        if platform().main_page() {
+            return self.reload(&self.record.label);
+        }
+        let record = Arc::clone(&self.record);
+        service::post(Box::new(move |cx: &mut gpui_kit::App| {
+            let app = crate::app();
+            let ended = match (crate::workbench::current(), record.root()) {
+                (Ok(workbench), Some(handle)) => {
+                    let window = app.window_of(Arc::new(Frontend::new(Arc::clone(&record))));
+                    handle
+                        .update(cx, |_, gpui_window, cx| {
+                            workbench.close(&window, gpui_window, cx)
+                        })
+                        .map_err(|_| {
+                            "the window ended before its workbench started again".to_string()
+                        })
+                }
+                (Err(error), _) => Err(error),
+                (_, None) => Err(format!("window {} has no root", record.label)),
+            };
+            let built = ended.and_then(|()| {
+                crate::framework::build_workbench(&app, &record, cx)
+                    .map_err(|error| error.to_string())
+            });
+            match built {
+                Ok(()) if record.shown.load(std::sync::atomic::Ordering::SeqCst) => {
+                    start_held(record, true)
+                }
+                Ok(()) => {}
+                Err(error) => soksak_host::application_log::log_error("workbench start", error),
+            }
+        }))
+        .map_err(port::Error::from)
     }
 
-    /// Runs script in the main page.
+    /// Runs script in the main page, or delivers it to the workbench of a window without a main page.
     fn call_workbench(&self, script: &str) -> port::Result<()> {
+        if !platform().main_page() {
+            let script = script.to_string();
+            return with_workbench(
+                Arc::clone(&self.record),
+                "workbench call",
+                move |workbench, window, gpui_window, cx| {
+                    workbench.call(window, &script, gpui_window, cx)
+                },
+            );
+        }
         self.eval(&self.record.label, script)
     }
 
@@ -640,6 +729,66 @@ impl Frontend {
             .map_err(port::Error::from)?
             .map_err(port::Error::from)
     }
+}
+
+/// Runs work with the workbench of the window of record in a step of the main thread. A failure of the step is logged at place.
+fn with_workbench(
+    record: Arc<Record>,
+    place: &'static str,
+    work: impl FnOnce(&dyn crate::Workbench, &port::Window, &mut gpui_kit::Window, &mut gpui_kit::App)
+    + Send
+    + 'static,
+) -> port::Result<()> {
+    service::post(Box::new(move |cx: &mut gpui_kit::App| {
+        let workbench = match crate::workbench::current() {
+            Ok(workbench) => workbench,
+            Err(error) => return soksak_host::application_log::log_error(place, error),
+        };
+        let Some(handle) = record.root() else {
+            return soksak_host::application_log::log_error(
+                place,
+                format!("window {} has no root", record.label),
+            );
+        };
+        let window = crate::app().window_of(Arc::new(Frontend::new(Arc::clone(&record))));
+        // default: a window that ended has no workbench that takes the work, and its close ended the workbench.
+        let _ = handle.update(cx, |_, gpui_window, cx| {
+            work(&*workbench, &window, gpui_window, cx)
+        });
+    }))
+    .map_err(port::Error::from)
+}
+
+/// Gives the workbench that the window of record built its start on a thread of its own, because the start waits for steps of the
+/// main thread, and then tells the workbench that the host answers its calls, as `startHeld` of the mygo framework adapter does. A
+/// start that the host refused ends as the failure of that start, as a main page whose start document failed; a start whose window
+/// closed meanwhile names no window and ends without a failure. shown tells whether the window shows the last frame of an earlier
+/// workbench.
+fn start_held(record: Arc<Record>, shown: bool) {
+    soksak_host::routine::spawn_named("workbench-start", move || {
+        let window = crate::app().window_of(Arc::new(Frontend::new(Arc::clone(&record))));
+        let delivered = match soksak_host::start::start_workbench(&window, shown) {
+            Err(error) if error == soksak_host::start::NO_WINDOW => return,
+            Err(error) => {
+                soksak_host::application_log::log_error("workbench start", error.clone());
+                with_workbench(
+                    record,
+                    "workbench start",
+                    move |workbench, window, gpui_window, cx| {
+                        workbench.start_failed(window, error, gpui_window, cx)
+                    },
+                )
+            }
+            Ok(()) => with_workbench(
+                record,
+                "workbench start",
+                |workbench, window, gpui_window, cx| workbench.shown(window, gpui_window, cx),
+            ),
+        };
+        if let Err(error) = delivered {
+            soksak_host::application_log::log_error("workbench start", error);
+        }
+    });
 }
 
 /// Removes the web view from the record that holds it.

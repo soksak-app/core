@@ -16,6 +16,10 @@ pkg-config = "0.3"
 [dependencies]
 soksak-host-gpuikit = { workspace = true }
 soksak-host = { workspace = true }
+# The workbench of each window, which the application gives the framework adapter (src/main.rs).
+soksak-workbench-gpuikit = { path = "../../packages/workbench-gpuikit" }
+gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11"] }
+serde_json = "1"
 
 [lints]
 workspace = true

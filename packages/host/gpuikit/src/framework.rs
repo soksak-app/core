@@ -52,9 +52,10 @@ impl port::Framework for Framework {
         "GPUI"
     }
 
-    /// Each window of the adapter shows the workbench in its main wry web view (docs/spec/hosts.md#gpui-framework).
+    /// A window of the adapter shows the workbench in a main wry web view only where the platform has no window composition without
+    /// one yet; elsewhere GPUI draws the workbench of the application (docs/spec/hosts.md#gpui-framework).
     fn main_page(&self) -> bool {
-        true
+        crate::platform::current().main_page()
     }
 
     /// On the main thread the task runs before post returns, because the library waits there for the result of the
@@ -209,7 +210,8 @@ fn main_window_options() -> WindowOptions {
     }
 }
 
-/// Opens one window of the host: the GPUI window, its main wry web view and the record of the port.
+/// Opens one window of the host: the GPUI window, its main wry web view or its window composition with the workbench of the
+/// application, and the record of the port.
 fn open_window(
     app: &AppHandle,
     options: WindowOptions,
@@ -243,10 +245,69 @@ fn open_window(
                 window_background: gpui::WindowBackgroundAppearance::Opaque,
                 ..Default::default()
             },
-            |_, cx| cx.new(|_| crate::Shell),
+            |_, cx| cx.new(|_| crate::Shell::default()),
         )
         .map_err(|error| port::Error::from(format!("open window: {error}")))?;
     let record = Arc::new(Record::new(options.label.clone()));
+    record.set_root(handle);
+    if crate::platform::current().main_page() {
+        open_main_page(app, &options, handle, &record, cx)?;
+    } else {
+        open_composition(handle, &record, cx)?;
+    }
+    frontend::register(options.label.clone(), Arc::clone(&record));
+    if !crate::platform::current().main_page() {
+        build_workbench(app, &record, cx)?;
+    }
+    handle
+        .update(cx, |_shell, window, cx| {
+            window.on_window_should_close(cx, {
+                let record = Arc::clone(&record);
+                let app = app.clone();
+                move |window, cx| {
+                    if record.closing_kept() {
+                        return false;
+                    }
+                    if !crate::platform::current().main_page() {
+                        let port_window =
+                            app.window_of(Arc::new(Frontend::new(Arc::clone(&record))));
+                        match crate::workbench::current() {
+                            Ok(workbench) => workbench.close(&port_window, window, cx),
+                            Err(error) => {
+                                soksak_host::application_log::log_error("window close", error)
+                            }
+                        }
+                    }
+                    let views = {
+                        let record = Arc::clone(&record);
+                        Box::new(move || record.take_webviews())
+                    };
+                    let remove = Box::new(move || {
+                        let removed = service::post(Box::new(move |cx: &mut App| {
+                            // default: a window that already ended needs no removal.
+                            let _ = handle.update(cx, |_, window, _| window.remove_window());
+                        }));
+                        if let Err(error) = removed {
+                            soksak_host::application_log::log_error("window close", error);
+                        }
+                    });
+                    crate::platform::current().end_window(record.window_handle(), views, remove)
+                }
+            });
+        })
+        .map_err(|_| port::Error::from("the window ended before it opened"))?;
+    Ok(Arc::new(Frontend::new(record)))
+}
+
+/// Creates the main wry web view of the GPUI window handle at the address of options and fills record with it, its native window
+/// and the window of the main web view.
+fn open_main_page(
+    app: &AppHandle,
+    options: &WindowOptions,
+    handle: gpui::WindowHandle<crate::Shell>,
+    record: &Record,
+    cx: &mut App,
+) -> port::Result<()> {
     let created = handle
         .update(cx, |_shell, window, _cx| {
             let platform = crate::platform::current();
@@ -282,34 +343,68 @@ fn open_window(
     record.set_window(window);
     record.set_host_window(host_window);
     record.add_webview(options.label.clone(), view);
-    frontend::register(options.label.clone(), Arc::clone(&record));
-    handle
-        .update(cx, |_shell, window, cx| {
-            window.on_window_should_close(cx, {
-                let record = Arc::clone(&record);
-                move |_, _| {
-                    if record.closing_kept() {
-                        return false;
-                    }
-                    let views = {
-                        let record = Arc::clone(&record);
-                        Box::new(move || record.take_webviews())
-                    };
-                    let remove = Box::new(move || {
-                        let removed = service::post(Box::new(move |cx: &mut App| {
-                            // default: a window that already ended needs no removal.
-                            let _ = handle.update(cx, |_, window, _| window.remove_window());
-                        }));
-                        if let Err(error) = removed {
-                            soksak_host::application_log::log_error("window close", error);
-                        }
-                    });
-                    crate::platform::current().end_window(record.window_handle(), views, remove)
+    Ok(())
+}
+
+/// Creates the window composition of the GPUI window handle and fills record with its native window and the window of the
+/// composition. The root of the window takes the height of the menu bar above the composition as its top inset.
+fn open_composition(
+    handle: gpui::WindowHandle<crate::Shell>,
+    record: &Record,
+    cx: &mut App,
+) -> port::Result<()> {
+    let inset = Box::new(move |top: f64| {
+        let placed = service::post(Box::new(move |cx: &mut App| {
+            // default: a window that ended has no root to place.
+            let _ = handle.update(cx, |shell, _, cx| {
+                if shell.top != top as f32 {
+                    shell.top = top as f32;
+                    cx.notify();
                 }
             });
+        }));
+        if let Err(error) = placed {
+            soksak_host::application_log::log_error("composition window", error);
+        }
+    });
+    let created = handle
+        .update(cx, |_shell, window, _cx| {
+            let platform = crate::platform::current();
+            platform
+                .native_window(window)
+                .and_then(|native| Ok((native, platform.composition_window(window, inset)?)))
         })
         .map_err(|_| port::Error::from("the window ended before it opened"))?;
-    Ok(Arc::new(Frontend::new(record)))
+    let (window, host_window) = created.map_err(|error| {
+        soksak_host::application_log::log_error("new window", error.clone());
+        port::Error::from("the window composition of the window could not be created")
+    })?;
+    record.set_window(window);
+    record.set_host_window(host_window);
+    Ok(())
+}
+
+/// Builds the workbench of the window of record and makes its view the content of the root of the window. Call it on the main
+/// thread.
+pub(crate) fn build_workbench(
+    app: &AppHandle,
+    record: &Arc<Record>,
+    cx: &mut App,
+) -> port::Result<()> {
+    let workbench = crate::workbench::current().map_err(port::Error::from)?;
+    let handle = record
+        .root()
+        .ok_or_else(|| port::Error::from(format!("window {} has no root", record.label())))?;
+    let port_window = app.window_of(Arc::new(Frontend::new(Arc::clone(record))));
+    handle
+        .update(cx, |shell, window, cx| {
+            let view = workbench.build(&port_window, window, cx)?;
+            shell.content = Some(view);
+            cx.notify();
+            Ok(())
+        })
+        .map_err(|_| port::Error::from("the window ended before its workbench was built"))?
+        .map_err(|error: String| port::Error::from(format!("workbench build: {error}")))
 }
 
 /// The page address at which the main web view of a window loads url, the address of the window relative to the page files.

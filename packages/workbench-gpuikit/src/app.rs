@@ -1,0 +1,149 @@
+//! The workbench of the gpuikit application: one shell for each window, which the application connects to the host through the
+//! `Workbench` interface of the framework adapter ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)), as `App` of
+//! `packages/workbench-mygo/src/app.go` connects the mygo workbench.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui_kit::{AnyView, App as GpuiApp, AppContext as _, Entity, Window as GpuiWindow};
+use serde_json::Value;
+use soksak_host::framework::Window;
+
+use crate::binder::Binder;
+use crate::host_calls::window_calls;
+use crate::shell::{Model, Shell};
+
+/// The manifests of the installed plugins that the workbench of a window loads, which the application reads for the window.
+pub type Installed = Box<dyn Fn(&Window) -> Result<Vec<Value>, String>>;
+
+/// EVENTS_LEFT are the events of the host that a window of the workbench leaves, because nothing it draws reads them, as the mygo
+/// workbench leaves them (`eventsLeft` of `packages/workbench-mygo/src/app.go`).
+pub const EVENTS_LEFT: &[&str] = &[
+    "diagnostics-tick",
+    "diagnostics-unlistened",
+    "document-event",
+    "document-message",
+    "document-state",
+    "document-stream",
+    "exit-request",
+    "exposure-registered",
+    "image-event",
+    "log-policy",
+    "memory-pressure",
+    "modal-content",
+    "modal-position",
+    "modal-rendered",
+    "motion",
+    "overlay-pick",
+    "page-ready",
+    "plugins-changed",
+    "project-activate",
+    "run-began",
+    "run-ended",
+    "sidecar-failure",
+    "sidecar-message",
+    "sidecars-changed",
+    "surface-input",
+    "surface-pressed",
+    "theme",
+    "view-call",
+    "view-process-ended",
+    "view-reply",
+    "view-stopped",
+    "window-active",
+];
+
+/// App is the workbench of the application.
+pub struct App {
+    /// environment is the environment declaration of the application.
+    environment: Value,
+    installed: Installed,
+    shells: RefCell<HashMap<String, Entity<Shell>>>,
+}
+
+impl App {
+    /// new returns the workbench of the application with the environment declaration environment, whose windows load the plugins
+    /// that installed reads.
+    pub fn new(environment: Value, installed: Installed) -> Self {
+        Self {
+            environment,
+            installed,
+            shells: RefCell::default(),
+        }
+    }
+
+    /// build builds the shell of window and returns its view. It fails when the installed plugins cannot be read or the model of the
+    /// window refuses the environment declaration or a manifest.
+    pub fn build(
+        &self,
+        window: &Window,
+        gpui_window: &mut GpuiWindow,
+        cx: &mut GpuiApp,
+    ) -> Result<AnyView, String> {
+        let manifests = (self.installed)(window)?;
+        let model = Model::declared(window.label(), &self.environment, &manifests)?;
+        let calls = window_calls(window.clone());
+        let binder = Rc::new(Binder::default());
+        let shell = cx.new(|cx| Shell::new(binder, model, calls, gpui_window, cx));
+        self.shells
+            .borrow_mut()
+            .insert(window.label().to_string(), shell.clone());
+        Ok(shell.into())
+    }
+
+    /// shell returns the shell of window.
+    fn shell(&self, window: &Window) -> Option<Entity<Shell>> {
+        self.shells.borrow().get(window.label()).cloned()
+    }
+
+    /// start_failed shows the error with which the host refused the start of window.
+    pub fn start_failed(&self, window: &Window, error: String, cx: &mut GpuiApp) {
+        if let Some(shell) = self.shell(window) {
+            shell.update(cx, |shell, cx| shell.start_failed(error, cx));
+        }
+    }
+
+    /// close ends the shell of window, which draws no more.
+    pub fn close(&self, window: &Window) {
+        self.shells.borrow_mut().remove(window.label());
+    }
+
+    /// emit delivers the event name with payload to the shell of window. An event that the shell does not read and that no window
+    /// leaves is an error of the event.
+    pub fn emit(
+        &self,
+        window: &Window,
+        name: &str,
+        payload: &Value,
+        gpui_window: &mut GpuiWindow,
+        cx: &mut GpuiApp,
+    ) -> Result<(), String> {
+        let Some(shell) = self.shell(window) else {
+            return Err(format!(
+                "the event {name} arrived for window {}, which has no workbench",
+                window.label()
+            ));
+        };
+        shell.update(cx, |shell, cx| match name {
+            "exposure-request" => {
+                shell.exposure_request(payload, gpui_window, cx);
+                Ok(())
+            }
+            "appearance" => {
+                shell.appearance(payload, cx);
+                Ok(())
+            }
+            "project-clone" => {
+                shell.clone_line(payload, cx);
+                Ok(())
+            }
+            "project-activity" => {
+                shell.project_activity(payload, cx);
+                Ok(())
+            }
+            _ if EVENTS_LEFT.contains(&name) || name.starts_with("notification-") => Ok(()),
+            _ => Err(format!("the gpuikit workbench reads no event {name}")),
+        })
+    }
+}

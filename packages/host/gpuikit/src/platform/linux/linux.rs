@@ -13,7 +13,7 @@ use std::sync::{Mutex, OnceLock};
 
 use gpui_kit as gpui;
 use gtk::glib::object::ObjectType as _;
-use gtk::prelude::{Cast as _, ObjectExt as _, WidgetExt as _};
+use gtk::prelude::{BinExt as _, Cast as _, ContainerExt as _, ObjectExt as _, WidgetExt as _};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle, XlibWindowHandle};
 use soksak_host::framework::{
     AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
@@ -161,7 +161,94 @@ unsafe extern "C" {
         named: bool,
         error: *mut *mut std::ffi::c_char,
     ) -> bool;
+    fn sp_composition_window_focus_proxy(
+        gpui: std::ffi::c_ulong,
+        proxy: *mut std::ffi::c_ulong,
+        error: *mut *mut std::ffi::c_char,
+    ) -> bool;
+    fn sp_composition_window_create(
+        gpui: std::ffi::c_ulong,
+        proxy: std::ffi::c_ulong,
+        error: *mut *mut std::ffi::c_char,
+    ) -> *mut gtk::ffi::GtkWindow;
     fn free(pointer: *mut c_void);
+}
+
+/// The text of the error that a function of the native library wrote, which this call frees, after prefix; a call that wrote none
+/// names that.
+fn native_error(prefix: &str, error: *mut std::ffi::c_char) -> String {
+    if error.is_null() {
+        return format!("{prefix}: the native library gave no error text");
+    }
+    // SAFETY: the library gives a NUL-terminated text that it allocated with malloc, which is freed once here.
+    let text = unsafe { std::ffi::CStr::from_ptr(error) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { free(error.cast()) };
+    format!("{prefix}: {text}")
+}
+
+thread_local! {
+    /// The composition window of each GPUI window by the X window id of the GPUI window, which the adapter holds until the GPUI
+    /// window ends (`end_window`).
+    static COMPOSITIONS: RefCell<HashMap<u32, gtk::Window>> = RefCell::new(HashMap::new());
+}
+
+/// Creates the composition window of the GPUI window parent through the native library and returns it, the GtkWindow that the host
+/// library reads as the window of the GPUI window (docs/spec/hosts.md#gpuikit-decisions, K2). The library reads the focus proxy that
+/// GPUI names in `_GPUI_FOCUS_PROXY`, and a GPUI window without one fails the creation. The menu bar of the application goes to the
+/// top of the box of the composition window, and inset receives the height at which GTK places the composition below the bar each
+/// time GTK lays out the window, which the root of the workbench takes as its top inset, so the window points of the workbench and
+/// of the composition agree.
+pub fn composition_window(
+    parent: &ParentWindow,
+    inset: Box<dyn Fn(f64)>,
+) -> Result<*mut c_void, String> {
+    let gpui = std::ffi::c_ulong::from(parent.0);
+    let mut proxy = 0;
+    let mut error = std::ptr::null_mut();
+    // SAFETY: the library writes the proxy or the error.
+    if !unsafe { sp_composition_window_focus_proxy(gpui, &mut proxy, &mut error) } {
+        return Err(native_error("composition window", error));
+    }
+    // SAFETY: the library writes the error when it returns no window.
+    let created = unsafe { sp_composition_window_create(gpui, proxy, &mut error) };
+    if created.is_null() {
+        return Err(native_error("composition window", error));
+    }
+    // SAFETY: GTK holds the new top-level window until its destruction, and the adapter holds a reference of its own.
+    let window: gtk::Window = unsafe { gtk::glib::translate::from_glib_none(created) };
+    let placed = (|| {
+        let composition = window
+            .child()
+            .and_then(|child| child.downcast::<gtk::Box>().ok())
+            .and_then(|container| container.children().last().cloned())
+            .ok_or("the composition window holds no box with the composition")?;
+        composition.connect_size_allocate(move |_, allocation| inset(f64::from(allocation.y())));
+        menu::add_window(&window)
+    })();
+    if let Err(error) = placed {
+        // SAFETY: the window is no window of a record yet, so nothing else holds it.
+        unsafe { gtk::prelude::WidgetExtManual::destroy(&window) };
+        return Err(format!("composition window: {error}"));
+    }
+    COMPOSITIONS.with(|compositions| compositions.borrow_mut().insert(parent.0, window));
+    Ok(created.cast())
+}
+
+/// Destroys the composition window of the GPUI window whose X window is window, before GPUI destroys its X window, under which GDK
+/// would lose the X window of the composition window.
+fn end_composition(window: u32) {
+    let Some(composition) =
+        COMPOSITIONS.with(|compositions| compositions.borrow_mut().remove(&window))
+    else {
+        return;
+    };
+    if let Err(error) = menu::remove_window(&composition) {
+        soksak_host::application_log::log_error("window close", error);
+    }
+    // SAFETY: the window ends with its GPUI window, and the host library ended the natives in it before this step.
+    unsafe { gtk::prelude::WidgetExtManual::destroy(&composition) };
 }
 
 /// Makes the GtkWindow of view take the keyboard of its GPUI window whenever a widget in it takes the focus, and at once when
@@ -409,6 +496,7 @@ pub fn end_window(
         for view in views {
             close_webview(view as *mut WebView);
         }
+        end_composition(window);
         match gtk::gdk::Display::default() {
             Some(display) => display.sync(),
             None => soksak_host::application_log::log_error("window close", "GDK has no display"),
@@ -458,6 +546,19 @@ impl Platform for Linux {
 
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         parent_window(window).map(|parent| parent.0 as usize as *mut c_void)
+    }
+
+    /// A window on Linux holds the composition window of the native library and no main web view (K2).
+    fn main_page(&self) -> bool {
+        false
+    }
+
+    fn composition_window(
+        &self,
+        window: &gpui::Window,
+        inset: Box<dyn Fn(f64)>,
+    ) -> Result<*mut c_void, String> {
+        composition_window(&parent_window(window)?, inset)
     }
 
     fn title(&self, window: *mut c_void) -> Result<String, String> {

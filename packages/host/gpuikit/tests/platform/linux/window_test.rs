@@ -1941,3 +1941,100 @@ pub fn the_framework_receives_the_launcher_actions_and_the_deep_links_through_th
     }
     Ok(())
 }
+
+// A gpuikit window has no main web view, so the library creates the composition window of the GPUI window: a GtkWindow inside the
+// X window of GPUI that holds the menu bar of the application above the composition, and the root of the workbench starts at the
+// height that GTK gives the bar. The close of the GPUI window destroys the composition window before GPUI destroys its X window.
+// contract: gpuikit.platform.linux-composition-window-holds-the-menu-bar
+pub fn a_window_without_a_main_page_holds_the_menu_bar_above_its_composition() -> Result<(), String>
+{
+    use gtk::prelude::*;
+    use soksak_host::menu::{Menu, MenuItem};
+    use soksak_host_gpuikit::platform::linux;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    unsafe extern "C" {
+        fn sp_composition_window_is(window: *mut std::ffi::c_void) -> bool;
+    }
+    let _watch =
+        end_after_limit("a_window_without_a_main_page_holds_the_menu_bar_above_its_composition");
+    let weak = Rc::new(std::cell::RefCell::new(
+        None::<gtk::glib::WeakRef<gtk::Window>>,
+    ));
+    let ended = Rc::clone(&weak);
+    with_window_views_task(move |parent, _, executor| async move {
+        linux::menu::set_menu(
+            vec![Menu {
+                id: "file",
+                title: Some("File".to_string()),
+                items: vec![MenuItem::Command {
+                    id: "core.settings.open",
+                    title: "Settings".to_string(),
+                    key: Some("cmd+,"),
+                }],
+            }],
+            |_| {},
+        )?;
+        let inset = Rc::new(Cell::new(None::<f64>));
+        let reported = Rc::clone(&inset);
+        let created =
+            linux::composition_window(&parent, Box::new(move |top| reported.set(Some(top))))?;
+        // SAFETY: the adapter holds the composition window until the GPUI window ends, after this task.
+        if !unsafe { sp_composition_window_is(created) } {
+            return Err(
+                "the window of the GPUI window is no composition window of the library".to_string(),
+            );
+        }
+        // SAFETY: the composition window lives until the end of the GPUI window, after this task.
+        let window: gtk::Window =
+            unsafe { gtk::glib::translate::from_glib_none(created as *mut gtk::ffi::GtkWindow) };
+        *weak.borrow_mut() = Some(window.downgrade());
+        let children = window
+            .child()
+            .and_then(|child| child.downcast::<gtk::Box>().ok())
+            .ok_or("the composition window holds no box")?
+            .children();
+        let bar = children
+            .first()
+            .and_then(|child| child.clone().downcast::<gtk::MenuBar>().ok())
+            .ok_or("the first child of the box of the composition window is not a menu bar")?;
+        if children.len() != 2
+            || children
+                .iter()
+                .any(|child| child.is::<webkit2gtk::WebView>())
+        {
+            return Err(format!(
+                "the box holds {} children, not the bar and the composition",
+                children.len()
+            ));
+        }
+        let step = std::time::Duration::from_millis(10);
+        let mut waited = std::time::Duration::ZERO;
+        while inset.get().is_none_or(|top| top < 1.0) && waited < LIMIT {
+            executor.timer(step).await;
+            waited += step;
+        }
+        let bar_place = bar.allocation();
+        match inset.get() {
+            Some(top)
+                if bar_place.height() > 1
+                    && top == f64::from(bar_place.y() + bar_place.height()) =>
+            {
+                Ok(())
+            }
+            top => Err(format!(
+                "the root of the workbench starts at {top:?}, not below the menu bar at {:?}",
+                (bar_place.y(), bar_place.height())
+            )),
+        }
+    })?;
+    match ended
+        .borrow_mut()
+        .take()
+        .and_then(|window| window.upgrade())
+    {
+        None => Ok(()),
+        Some(_) => Err("the composition window outlives the end of its GPUI window".to_string()),
+    }
+}

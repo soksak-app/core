@@ -31,6 +31,17 @@ pub(crate) trait Platform: Send + Sync {
     fn wake_main_context(&self);
     /// The native window of a GPUI window, whose content view holds the web views of the host.
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String>;
+    /// Whether a window of the system shows the page workbench in a main web view (`main_webview`); a window without one holds the
+    /// window composition of the native library (`composition_window`) and draws the workbench in GPUI.
+    fn main_page(&self) -> bool;
+    /// Creates the window composition of the native library for a GPUI window without a main web view and returns the window that
+    /// the host library reads as the window of the GPUI window. inset receives the height below the menu bar of the window at which
+    /// the composition starts, each time it changes, which the root of the workbench takes as its top inset.
+    fn composition_window(
+        &self,
+        window: &gpui::Window,
+        inset: Box<dyn Fn(f64)>,
+    ) -> Result<*mut c_void, String>;
     fn title(&self, window: *mut c_void) -> Result<String, String>;
     fn set_title(&self, window: *mut c_void, title: &str) -> Result<(), String>;
     /// Makes the window the key window and activates the application.

@@ -1,0 +1,90 @@
+//! The workbench of the application builds one shell for each window from the environment declaration and the installed plugins, and
+//! delivers the events of the host to the shell of their window ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+
+use std::sync::Arc;
+
+use gpui_kit::{Context, IntoElement, Render, TestAppContext, VisualTestContext};
+use serde_json::{Value, json};
+use soksak_host::framework::{Manager, Window};
+use soksak_host::windows::{WindowData, Windows, register_records};
+use soksak_host_test_support::test_framework::{FixtureFrontend, application};
+use soksak_workbench_gpuikit::app::{App, EVENTS_LEFT};
+
+/// window returns the window main of an application of the test framework, registered with the records of a new window.
+fn window() -> Window {
+    let app = application();
+    app.manage(Windows::default());
+    register_records(
+        &app.state::<Windows>(),
+        "main",
+        Arc::new(WindowData::default()),
+    );
+    app.window_of(Arc::new(FixtureFrontend::named("main")))
+}
+
+/// environment returns an environment declaration whose new space holds the card main with one tab of notes.
+fn environment() -> Value {
+    json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}})
+}
+
+/// Blank is the root view of the window of a test, which draws nothing.
+struct Blank;
+
+impl Render for Blank {
+    fn render(&mut self, _: &mut gpui_kit::Window, _: &mut Context<Self>) -> impl IntoElement {
+        gpui_kit::div()
+    }
+}
+
+/// open returns a GPUI window of the test platform.
+fn open(app: &mut TestAppContext) -> &mut VisualTestContext {
+    app.update(gpui_kit::init);
+    let (_, cx) = app.add_window_view(|_, _| Blank);
+    cx
+}
+
+#[test]
+fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
+    let mut app = TestAppContext::single();
+    let cx = open(&mut app);
+    let workbench = App::new(environment(), Box::new(|_| Ok(Vec::new())));
+    let host = window();
+    let built = cx.update(|window, cx| workbench.build(&host, window, cx).map(drop));
+    assert_eq!(built, Ok(()));
+    let emit = |cx: &mut VisualTestContext, name: &str, payload: Value| {
+        cx.update(|window, cx| workbench.emit(&host, name, &payload, window, cx))
+    };
+    assert_eq!(emit(cx, "appearance", json!({"mode": "dark"})), Ok(()));
+    assert_eq!(emit(cx, EVENTS_LEFT[0], Value::Null), Ok(()));
+    assert_eq!(emit(cx, "notification-shown", Value::Null), Ok(()));
+    assert_eq!(
+        emit(cx, "unheard", Value::Null),
+        Err("the gpuikit workbench reads no event unheard".to_string())
+    );
+    workbench.close(&host);
+    assert_eq!(
+        emit(cx, "appearance", json!({"mode": "dark"})),
+        Err("the event appearance arrived for window main, which has no workbench".to_string())
+    );
+}
+
+#[test]
+fn a_window_whose_installed_plugins_cannot_be_read_builds_no_workbench() {
+    let mut app = TestAppContext::single();
+    let cx = open(&mut app);
+    let workbench = App::new(
+        environment(),
+        Box::new(|_| Err("installed.json is not valid JSON".to_string())),
+    );
+    let host = window();
+    let built = cx.update(|window, cx| workbench.build(&host, window, cx).map(drop));
+    assert_eq!(built, Err("installed.json is not valid JSON".to_string()));
+    let refused = App::new(json!({}), Box::new(|_| Ok(Vec::new())));
+    let built = cx.update(|window, cx| refused.build(&host, window, cx).map(drop));
+    assert_eq!(
+        built,
+        Err("environment.json: workspace.grid is null, not an object".to_string())
+    );
+}

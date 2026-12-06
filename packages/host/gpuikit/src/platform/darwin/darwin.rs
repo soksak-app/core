@@ -569,6 +569,23 @@ impl Platform for Darwin {
         ns_window_of(window)
     }
 
+    /// A window on macOS still shows the page workbench in its main web view, until the composition of K2 above the content view of
+    /// GPUI replaces it (docs/spec/hosts.md#gpuikit-decisions).
+    fn main_page(&self) -> bool {
+        true
+    }
+
+    fn composition_window(
+        &self,
+        _window: &gpui::Window,
+        _inset: Box<dyn Fn(f64)>,
+    ) -> Result<*mut c_void, String> {
+        Err(
+            "the window composition without a main web view is not implemented on darwin"
+                .to_string(),
+        )
+    }
+
     fn title(&self, window: *mut c_void) -> Result<String, String> {
         let mut title = std::ptr::null_mut();
         native("window title", |failure| unsafe {

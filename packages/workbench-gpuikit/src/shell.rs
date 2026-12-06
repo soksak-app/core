@@ -1485,6 +1485,13 @@ impl Shell {
         cx.notify();
     }
 
+    /// start_failed shows error, with which the host refused the start of the workbench of the window, as an error of the window, as
+    /// a main page shows the failure of its start document ([page start](../../../docs/spec/native-host.md#page-start)).
+    pub fn start_failed(&mut self, error: String, cx: &mut Context<Self>) {
+        self.model.fail("start", error);
+        cx.notify();
+    }
+
     /// model returns what the window shows.
     pub fn model(&self) -> &Model {
         &self.model
