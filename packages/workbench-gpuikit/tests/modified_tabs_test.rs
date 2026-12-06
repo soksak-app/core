@@ -1,0 +1,324 @@
+//! The questions of the modified tabs before a removal ([tab reports](../../../docs/spec/plugins.md#tab-reports)): the window asks one
+//! modified tab at a time, those of the shown space first, and shows the project and the space of each tab before its question;
+//! 저장하지 않고 닫기 goes on to the next tab and the removal runs after the last one, and 닫지 않기 and closing the layer end the
+//! removal with every tab kept ([settings](../../../docs/spec/projects.md#settings)).
+
+use std::{
+    cell::Cell,
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    host_calls::Calls,
+    modified_tabs::Settle,
+    registry::Changed,
+    shell::{Model, Project, Shell},
+};
+
+/// Record holds the host calls of the window, each with its argument.
+type Record = Arc<Mutex<Vec<(String, Value)>>>;
+
+/// card returns the stored card node id with a tab of notes for each of tabs, the first active.
+fn card(id: &str, tabs: &[&str]) -> Value {
+    json!({
+        "card": id,
+        "data": {
+            "activeId": tabs[0],
+            "tabs": tabs
+                .iter()
+                .map(|tab| json!({"id": tab, "plugin": "notes", "title": format!("tab {tab}"), "origin": {"directory": null}}))
+                .collect::<Vec<Value>>(),
+        },
+    })
+}
+
+/// layout_of is the stored layout of the one card root.
+fn layout_of(root: Value) -> Value {
+    let leader = root["card"].clone();
+    json!({"state": {"root": root}, "leader": leader, "lastCard": 1, "focusedId": leader})
+}
+
+/// project returns the project id whose active space s1 holds the card main with the tabs first, and whose space s2 holds the card
+/// far with the tabs second.
+fn project(id: &str, first: &[&str], second: &[&str]) -> Project {
+    Project {
+        id: id.into(),
+        title: format!("project {id}"),
+        root: format!("/projects/{id}"),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({
+            "activeSpaceId": "s1",
+            "spaces": [
+                {"id": "s1", "title": "space 1", "layout": layout_of(card("main", first))},
+                {"id": "s2", "title": "space 2", "layout": layout_of(card("far", second))},
+            ],
+        }),
+    }
+}
+
+/// model returns the model of the window main that holds the projects as project tabs and shows the first, with the tabs modified
+/// reported as modified.
+fn model(projects: Vec<Project>, modified: &[&str]) -> Model {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let manifests = [
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+    ];
+    let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
+    model.open = projects.iter().map(|project| project.id.clone()).collect();
+    model.shown = Some(projects[0].id.clone());
+    model.projects = projects;
+    for tab in modified {
+        model.set_modified(tab, true);
+    }
+    model
+}
+
+/// open opens a window of 1200 by 800 whose shell shows model, records each host call into the returned record, and draws a frame.
+/// The host owns each open project in this window, allows each removal that it asks, and answers every other call with null.
+fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext, Record) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let record: Record = Arc::default();
+    let into = record.clone();
+    let calls: Calls = Arc::new(move |name, argument| {
+        into.lock()
+            .expect("the record of the calls")
+            .push((name.to_string(), argument.clone()));
+        match name {
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "projectOpen" => Ok(json!({"local": true, "staged": false})),
+            "projectRemoveAsk" => Ok(json!(true)),
+            _ => Ok(Value::Null),
+        }
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    settle(cx);
+    (shell, cx, record)
+}
+
+/// settle draws frames until the questions and the calls of the window have run: a pick shows the next space in one frame and asks
+/// at its tab after the frame that draws it.
+fn settle(cx: &mut VisualTestContext) {
+    for _ in 0..4 {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.refresh();
+            window.draw(cx).clear(cx)
+        });
+    }
+    cx.run_until_parked();
+}
+
+/// run runs command with params as a press of the window does and draws the frames that follow it.
+fn run(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
+    let answered =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
+    if let Err(error) = answered {
+        panic!("{command} {params}: {error}");
+    }
+    settle(cx);
+}
+
+/// question returns the open state and the title of the selection layer of the window, which `core.picker` reports.
+fn question(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> (bool, Value) {
+    let changed: Changed = Rc::new(|_, _| {});
+    let picker = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.picker"}), &changed)
+            })
+        })
+        .expect("the status core.picker");
+    (picker["open"] == true, picker["title"].clone())
+}
+
+/// asked returns the title of the question of the tab id.
+fn asked(id: &str) -> (bool, Value) {
+    (
+        true,
+        json!(format!("tab {id} 탭에 저장하지 않은 변경이 있습니다")),
+    )
+}
+
+/// shown returns the shown project and its active space.
+fn shown(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> (String, String) {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        let project = model.opened().expect("the shown project");
+        (
+            project.id.clone(),
+            project.record["activeSpaceId"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+        )
+    })
+}
+
+/// called returns the arguments of the host calls name in their order.
+fn called(record: &Record, name: &str) -> Vec<Value> {
+    record
+        .lock()
+        .expect("the record of the calls")
+        .iter()
+        .filter(|(called, _)| called == name)
+        .map(|(_, argument)| argument.clone())
+        .collect()
+}
+
+/// projects returns the ids of the projects of the window.
+fn projects(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+    cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .projects
+            .iter()
+            .map(|project| project.id.clone())
+            .collect()
+    })
+}
+
+#[test]
+fn a_removal_asks_each_modified_tab_in_its_space_and_removes_the_project_after_the_last() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+    let (shell, cx, record) = open(
+        &mut app,
+        model(projects_held, &["tab-bbbbbb", "tab-ffffff"]),
+    );
+    run(&shell, cx, "core.home.remove", json!({"project": "p"}));
+    assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
+    assert_eq!(shown(&shell, cx), ("p".into(), "s1".into()));
+    assert!(called(&record, "projectRemoveAsk").is_empty());
+    // 저장하지 않고 닫기 shows the space of the next modified tab and asks at that tab.
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(question(&shell, cx), asked("tab-ffffff"));
+    assert_eq!(shown(&shell, cx), ("p".into(), "s2".into()));
+    assert!(called(&record, "projectRemoveAsk").is_empty());
+    // The answer about the last tab runs the removal.
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert!(!question(&shell, cx).0);
+    assert_eq!(called(&record, "projectRemoveAsk"), [json!("p")]);
+    assert_eq!(
+        called(&record, "workspace").last(),
+        Some(&json!({"kind": "remove", "id": "p"}))
+    );
+    assert!(projects(&shell, cx).is_empty());
+}
+
+#[test]
+fn a_kept_tab_and_a_closed_layer_end_the_removal_and_keep_every_tab() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+    let (shell, cx, record) = open(
+        &mut app,
+        model(projects_held, &["tab-bbbbbb", "tab-ffffff"]),
+    );
+    run(&shell, cx, "core.home.remove", json!({"project": "p"}));
+    assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
+    // 닫지 않기 ends the removal: no other tab is asked and the project stays.
+    run(&shell, cx, "core.picker.pick", json!({"index": 1}));
+    assert!(!question(&shell, cx).0);
+    assert_eq!(shown(&shell, cx), ("p".into(), "s1".into()));
+    // Closing the layer ends it in the same way, also at a later tab of the sequence.
+    run(&shell, cx, "core.home.remove", json!({"project": "p"}));
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(question(&shell, cx), asked("tab-ffffff"));
+    run(&shell, cx, "core.picker.close", json!({}));
+    assert!(!question(&shell, cx).0);
+    assert!(called(&record, "projectRemoveAsk").is_empty());
+    assert_eq!(projects(&shell, cx), ["p"]);
+    let modified = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        ["tab-bbbbbb", "tab-ffffff"].map(|tab| model.is_modified(tab))
+    });
+    assert_eq!(modified, [true, true]);
+}
+
+#[test]
+fn a_removal_of_a_project_tab_that_the_window_does_not_show_shows_it_for_its_questions() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![
+        project("p", &["tab-aaaaaa"], &["tab-bbbbbb"]),
+        project("q", &["tab-cccccc"], &["tab-dddddd"]),
+    ];
+    let (shell, cx, record) = open(&mut app, model(projects_held, &["tab-dddddd"]));
+    run(&shell, cx, "core.home.remove", json!({"project": "q"}));
+    assert_eq!(question(&shell, cx), asked("tab-dddddd"));
+    assert_eq!(shown(&shell, cx), ("q".into(), "s2".into()));
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(called(&record, "projectRemoveAsk"), [json!("q")]);
+    // The window showed the removed project, so it opens the project that it still holds.
+    assert_eq!(projects(&shell, cx), ["p"]);
+    assert_eq!(shown(&shell, cx), ("p".into(), "s1".into()));
+}
+
+#[test]
+fn a_removal_that_another_window_asks_answers_after_the_questions() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+    let (shell, cx, record) = open(&mut app, model(projects_held, &["tab-bbbbbb"]));
+    let ask = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.remove_request(&json!("p"), cx)));
+        settle(cx);
+    };
+    ask(&shell, cx);
+    assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
+    assert!(called(&record, "projectRemoveAnswer").is_empty());
+    run(&shell, cx, "core.picker.pick", json!({"index": 1}));
+    ask(&shell, cx);
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(
+        called(&record, "projectRemoveAnswer"),
+        [
+            json!({"id": "p", "allowed": false}),
+            json!({"id": "p", "allowed": true}),
+        ]
+    );
+}
+
+#[test]
+fn a_settle_of_a_space_asks_only_the_tabs_of_that_space() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+    let (shell, cx, _) = open(&mut app, model(projects_held, &["tab-ffffff"]));
+    let settle_space = |shell: &Entity<Shell>, cx: &mut VisualTestContext, space: &str| {
+        let settled: Rc<Cell<Option<bool>>> = Rc::default();
+        let into = settled.clone();
+        let scope = Settle::Space {
+            project: "p".into(),
+            space: space.into(),
+        };
+        cx.update(|_, cx| {
+            shell.update(cx, |shell, cx| {
+                shell.settle_modified(scope, move |_, settled, _| into.set(Some(settled)), cx)
+            })
+        });
+        settled
+    };
+    // The shown space s1 holds no modified tab, so its settle ends at once without a question.
+    let settled = settle_space(&shell, cx, "s1");
+    assert_eq!(settled.get(), Some(true));
+    settle(cx);
+    assert!(!question(&shell, cx).0);
+    // The space s2 holds one; its settle shows s2, asks and ends with the answer.
+    let settled = settle_space(&shell, cx, "s2");
+    settle(cx);
+    assert_eq!(question(&shell, cx), asked("tab-ffffff"));
+    assert_eq!(shown(&shell, cx), ("p".into(), "s2".into()));
+    assert_eq!(settled.get(), None);
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(settled.get(), Some(true));
+    assert!(!question(&shell, cx).0);
+}

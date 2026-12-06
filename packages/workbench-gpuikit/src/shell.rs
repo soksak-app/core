@@ -6,7 +6,7 @@
 
 use std::{
     cell::RefCell,
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet, VecDeque},
     ffi::OsStr,
     path::Path,
     rc::Rc,
@@ -46,6 +46,7 @@ use crate::{
     home_page,
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
+    modified_tabs::{Settle, Unsettled},
     owned_sessions,
     placement::{self, Held},
     plugin_counts::PluginCounts,
@@ -363,6 +364,9 @@ pub struct Model {
     /// modified holds the ids of the tabs whose surfaces reported changes that are not saved, which the layout does not store
     /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) modified: HashSet<String>,
+    /// settled is the tab whose question of a removal the last pick answered with 저장하지 않고 닫기, which the removal takes before
+    /// its next question ([modified tabs](crate::modified_tabs)).
+    pub(crate) settled: Option<String>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -500,6 +504,7 @@ impl Model {
             dissolved: HashSet::new(),
             closed_tabs: HashSet::new(),
             modified: HashSet::new(),
+            settled: None,
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
@@ -1386,6 +1391,7 @@ impl Model {
             if let Ok(tabs) = space_tab_ids(&project.record) {
                 for tab in tabs {
                     self.overlays_open.remove(&tab);
+                    self.modified.remove(&tab);
                 }
             }
         }
@@ -1842,6 +1848,26 @@ impl Draw<'_> {
 /// of the next project that the window holds, with that project id.
 type Removed = (String, Option<Result<(String, Opened), String>>);
 
+/// Settling is a running settle of the modified tabs of an operation ([Shell::settle_modified]): the tabs that it still asks about,
+/// its step and what runs when it ends.
+struct Settling {
+    queue: VecDeque<Unsettled>,
+    step: SettleStep,
+    done: SettleDone,
+}
+
+/// SettleDone is what runs when a settle ends, with whether every tab was answered so that the operation proceeds.
+type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
+
+/// SettleStep is what a settle waits for: the open of the project of its next tab, the frame that draws the space of the tab, or
+/// the answer to the question of the tab.
+#[derive(Clone)]
+enum SettleStep {
+    Opening,
+    Showing(Unsettled),
+    Asked(Unsettled),
+}
+
 /// Shell is the root view of a window of the workbench.
 pub struct Shell {
     binder: Rc<Binder>,
@@ -1910,6 +1936,8 @@ pub struct Shell {
     /// root_focus is the focus of the root of the window, which holds the keyboard while no element holds it, so the keys of the
     /// window reach it.
     root_focus: FocusHandle,
+    /// settling is the settle of the modified tabs of an operation that asks, or None.
+    settling: Option<Settling>,
 }
 
 /// KeysBound marks an application whose keymap holds the key bindings of the workbench, which the first shell adds: a key binding
@@ -1964,6 +1992,7 @@ impl Shell {
             find_focus: false,
             folder_checks: Vec::new(),
             root_focus: cx.focus_handle(),
+            settling: None,
             fields: Fields {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
@@ -2570,6 +2599,7 @@ impl Shell {
             self.model.picker = None;
             cx.notify();
         }
+        self.settle_frame(cx);
         let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
         let mut failures = self
             .statuses
@@ -4593,10 +4623,196 @@ impl Shell {
         cx.notify();
     }
 
-    /// remove_project removes the project id from the registry through the host calls of command, and takes it out of the window
-    /// when the host removed it; a kept tab keeps it. A window that showed the project then opens the first other project that it
+    /// settle_modified asks about each modified tab of scope before an operation proceeds, one tab at a time
+    /// ([modified tabs](crate::modified_tabs)), and runs done with true when every tab was answered with 저장하지 않고 닫기, at once for a
+    /// scope without a modified tab, and with false when a tab was kept or the questions failed. A project tab that the window does
+    /// not show opens through the host as `core.project.activate` opens it. A settle that starts while another asks ends the other
+    /// with false, as a new question replaces the open one. A failure shows its error at the place `tabs`.
+    pub fn settle_modified(
+        &mut self,
+        scope: Settle,
+        done: impl FnOnce(&mut Shell, bool, &mut Context<Shell>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.end_settling(false, cx);
+        match self.model.unsettled(&scope) {
+            Ok(queue) => {
+                self.settling = Some(Settling {
+                    queue: queue.into(),
+                    step: SettleStep::Opening,
+                    done: Box::new(done),
+                });
+                self.settle_next(cx);
+            }
+            Err(error) => {
+                self.model.fail("tabs", error);
+                done(self, false, cx);
+                cx.notify();
+            }
+        }
+    }
+
+    /// settle_next asks about the next tab of the running settle that is still modified, after the window shows its project and its
+    /// space, and ends the settle with true after the last one.
+    fn settle_next(&mut self, cx: &mut Context<Self>) {
+        let next = loop {
+            let Some(settling) = self.settling.as_mut() else {
+                return;
+            };
+            match settling.queue.pop_front() {
+                None => break None,
+                Some(at) if self.model.still_unsettled(&at) => break Some(at),
+                Some(_) => {}
+            }
+        };
+        let Some(at) = next else {
+            self.end_settling(true, cx);
+            return;
+        };
+        if self.model.shown.as_deref() == Some(at.project.as_str()) {
+            self.settle_show(at, cx);
+            return;
+        }
+        let opening = self
+            .model
+            .project(&at.project)
+            .ok_or_else(|| format!("no project {}", at.project))
+            .and_then(|project| Opening::of(project, false));
+        match opening {
+            Ok(opening) => self.then_in_order(
+                "projects",
+                move |calls| open_through(calls, &opening).map(|opened| (opening.id, opened)),
+                move |shell, answer, cx| match answer
+                    .and_then(|(id, opened)| shell.model.take_opened(&id, opened))
+                {
+                    Ok(()) => shell.settle_show(at, cx),
+                    Err(error) => {
+                        shell.model.fail("tabs", error);
+                        shell.end_settling(false, cx);
+                    }
+                },
+                cx,
+            ),
+            Err(error) => {
+                self.model.fail("tabs", error);
+                self.end_settling(false, cx);
+            }
+        }
+    }
+
+    /// settle_show shows the space of at, whose project the window shows, and leaves the question to the frame that draws it.
+    fn settle_show(&mut self, at: Unsettled, cx: &mut Context<Self>) {
+        let before = self.model.layout_write();
+        let shown = self.model.show_unsettled(&at);
+        self.write_layout(before, "tabs", cx);
+        match shown {
+            Ok(()) => {
+                if let Some(settling) = self.settling.as_mut() {
+                    settling.step = SettleStep::Showing(at);
+                }
+            }
+            Err(error) => {
+                self.model.fail("tabs", error);
+                self.end_settling(false, cx);
+            }
+        }
+        cx.notify();
+    }
+
+    /// settle_frame takes the step of the running settle after a frame: it asks at the tab that the frame drew, and goes on or ends
+    /// with the answer to the open question.
+    fn settle_frame(&mut self, cx: &mut Context<Self>) {
+        let Some(step) = self.settling.as_ref().map(|settling| settling.step.clone()) else {
+            return;
+        };
+        match step {
+            SettleStep::Opening => {}
+            SettleStep::Showing(at) => {
+                if !self.model.unsettled_shown(&at) {
+                    return;
+                }
+                match self.model.ask_settle(&at, &self.binder, self.plane) {
+                    Ok(true) => {
+                        if let Some(settling) = self.settling.as_mut() {
+                            settling.step = SettleStep::Asked(at);
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(error) => {
+                        self.model.fail("tabs", error);
+                        self.end_settling(false, cx);
+                    }
+                }
+                cx.notify();
+            }
+            SettleStep::Asked(at) => match self.model.settle_answer(&at.tab) {
+                None => {}
+                Some(true) => {
+                    if let Some(settling) = self.settling.as_mut() {
+                        settling.step = SettleStep::Opening;
+                    }
+                    self.settle_next(cx);
+                }
+                Some(false) => self.end_settling(false, cx),
+            },
+        }
+    }
+
+    /// end_settling ends the running settle, closes its open question and runs its done with settled.
+    fn end_settling(&mut self, settled: bool, cx: &mut Context<Self>) {
+        if let Some(settling) = self.settling.take() {
+            self.model.end_settle();
+            (settling.done)(self, settled, cx);
+            cx.notify();
+        }
+    }
+
+    /// remove_request answers the event `project-remove-request` of the host, in which another window asks whether the project
+    /// that this window holds may be removed: the window asks about each modified tab of the project and answers
+    /// `projectRemoveAnswer {id, allowed}`, allowed false for a kept tab ([settings](../../../docs/spec/projects.md#settings)).
+    pub fn remove_request(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        const PLACE: &str = "project-remove-request";
+        let Some(id) = payload.as_str().map(str::to_string) else {
+            self.model
+                .fail(PLACE, format!("the project {payload} is no text"));
+            cx.notify();
+            return;
+        };
+        self.settle_modified(
+            Settle::Project(id.clone()),
+            move |shell, allowed, cx| {
+                shell.call_in_order(
+                    "projects",
+                    PLACE,
+                    move |calls| {
+                        calls("projectRemoveAnswer", json!({"id": id, "allowed": allowed}))
+                    },
+                    |_, answered| answered.map(drop),
+                    cx,
+                )
+            },
+            cx,
+        );
+    }
+
+    /// remove_project removes the project id from the registry through the host calls of command after the questions of its modified
+    /// tabs ([Shell::settle_modified]), and takes it out of the window when the host removed it; a kept tab keeps it. A window that showed the project then opens the first other project that it
     /// holds as a project tab, or shows the project home without one ([settings](../../../docs/spec/projects.md#settings)).
     fn remove_project(&mut self, command: &str, id: String, cx: &mut Context<Self>) {
+        let command = command.to_string();
+        self.settle_modified(
+            Settle::Project(id.clone()),
+            move |shell, settled, cx| {
+                if settled {
+                    shell.remove_settled(&command, id, cx);
+                }
+            },
+            cx,
+        );
+    }
+
+    /// remove_settled removes the project id, whose modified tabs were answered, as remove_project states.
+    fn remove_settled(&mut self, command: &str, id: String, cx: &mut Context<Self>) {
         let model = &self.model;
         // The window holds the next project as a project tab already, so its open asks for no separate window.
         let next = (model.shown.as_deref() == Some(id.as_str()))
@@ -4835,9 +5051,35 @@ impl Shell {
         answered: impl FnOnce(&mut Model, T) -> Result<bool, String> + 'static,
         cx: &mut Context<Self>,
     ) {
+        let command = command.to_string();
+        self.then_in_order(
+            order,
+            work,
+            move |shell, answer, cx| {
+                let changed = answered(&mut shell.model, answer).unwrap_or_else(|error| {
+                    shell.model.fail(&command, error);
+                    true
+                });
+                shell.tell_following(cx);
+                if changed {
+                    cx.notify();
+                }
+            },
+            cx,
+        );
+    }
+
+    /// then_in_order runs work on a thread of the background in the order order, after the last call of that order, and gives its
+    /// answer to answered with the shell on the thread of the window.
+    fn then_in_order<T: Send + 'static>(
+        &mut self,
+        order: &'static str,
+        work: impl FnOnce(&Calls) -> T + Send + 'static,
+        answered: impl FnOnce(&mut Shell, T, &mut Context<Shell>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
         let previous = self.orders.remove(order);
         let calls = self.calls.clone();
-        let command = command.to_string();
         let task = cx.spawn(async move |shell, cx| {
             if let Some(previous) = previous {
                 previous.await;
@@ -4847,16 +5089,7 @@ impl Shell {
                 .spawn(async move { work(&calls) })
                 .await;
             shell
-                .update(cx, |shell, cx| {
-                    let changed = answered(&mut shell.model, answer).unwrap_or_else(|error| {
-                        shell.model.fail(&command, error);
-                        true
-                    });
-                    shell.tell_following(cx);
-                    if changed {
-                        cx.notify();
-                    }
-                })
+                .update(cx, |shell, cx| answered(shell, answer, cx))
                 // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
                 // call of an ended workbench states nothing.
                 .unwrap_or_default();

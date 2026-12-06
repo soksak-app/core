@@ -125,16 +125,24 @@ pub struct LayerGroup {
 /// Pick is what a pick of an item of the layer runs with its key: the plugin of a new tab for the tool of that key in the menu of a
 /// tool, a tool of the ⋯ menu or, for the key `overlay-<index>`, the folded overlay toggle of that index, whose `core.tab.overlay`
 /// params it holds, a tab of the tab list, a tab of the space apps, whose key is `<card>/<tab>`, or the close or the dissolve of the
-/// group card of the close menu of a group, or the answer to the question of the modified tab tab, whose discard closes the card close
-/// when a close of that card asked it, and the tab otherwise.
+/// group card of the close menu of a group, or the answer to the question of the modified tab tab, whose discard runs then.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pick {
-    Unsaved { tab: String, close: Option<String> },
+    Unsaved { tab: String, then: Unsaved },
     Plugin(&'static str),
     Tool(Vec<Value>),
     Tab,
     SpaceTab,
     Group,
+}
+
+/// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
+/// the next question of a removal ([modified tabs](crate::modified_tabs)), which closes nothing itself.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Unsaved {
+    Tab,
+    Card(String),
+    Settle,
 }
 
 /// Picker is the open selection layer of a window: its question, its items and headings, the card whose head opened it, the
@@ -711,7 +719,7 @@ impl Model {
                 .as_str()
                 .is_some_and(|tab| self.modified.contains(tab))
         }) {
-            return self.ask_unsaved(&tree, card, tab, Some(id.to_string()), binder);
+            return self.ask_unsaved(&tree, card, tab, Unsaved::Card(id.to_string()), binder);
         }
         let tabs: Vec<String> = held
             .iter()
@@ -730,15 +738,14 @@ impl Model {
     }
 
     /// ask_unsaved opens at the tab tab of the card card of tree the question `<name> 탭에 저장하지 않은 변경이 있습니다` with the answers
-    /// 저장하지 않고 닫기 and 닫지 않기, whose discard closes the card close when it is Some and the tab otherwise, and answers
-    /// `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
+    /// 저장하지 않고 닫기 and 닫지 않기, whose discard runs then, and answers `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
     /// frame did not draw is refused, since the question stands at the tab ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
-    fn ask_unsaved(
+    pub(crate) fn ask_unsaved(
         &mut self,
         tree: &GroupTree,
         card: &str,
         tab: &Value,
-        close: Option<String>,
+        then: Unsaved,
         binder: &Binder,
     ) -> Result<Value, String> {
         let id = tab["id"].as_str().unwrap_or_default().to_string();
@@ -763,7 +770,7 @@ impl Model {
             anchor: TAB,
             start: true,
             opened_at: at,
-            pick: Pick::Unsaved { tab: id, close },
+            pick: Pick::Unsaved { tab: id, then },
             focus: None,
         });
         Ok(json!({"closed": false}))
@@ -804,7 +811,7 @@ impl Model {
                 .into_iter()
                 .find(|held| held["id"] == tab)
                 .ok_or_else(|| format!("no tab {tab} in card {card}"))?;
-            return self.ask_unsaved(&tree, &card, &held, None, binder);
+            return self.ask_unsaved(&tree, &card, &held, Unsaved::Tab, binder);
         }
         let layout = self.shown_layout_mut()?;
         let node = card_node_mut(&mut layout["state"]["root"], &card)
@@ -1086,16 +1093,20 @@ impl Model {
                 }
             },
             Pick::Tab => self.run(ModelCommand::TabSelect, &json!({"tab": key})),
-            Pick::Unsaved { tab, close } => match key {
-                "discard" => {
+            Pick::Unsaved { tab, then } => match (key, then) {
+                // The removal that asked goes on to its next question, and closes the tab with the others when it proceeds.
+                ("discard", Unsaved::Settle) => {
+                    self.settled = Some(tab);
+                    Ok(Value::Null)
+                }
+                ("discard", Unsaved::Card(closed)) => {
                     self.modified.remove(&tab);
-                    match close {
-                        Some(closed) => {
-                            let tree = self.plane_tree(plane)?;
-                            self.close_card(tree, &closed, binder)
-                        }
-                        None => self.close_tab(&tab, binder, plane),
-                    }
+                    let tree = self.plane_tree(plane)?;
+                    self.close_card(tree, &closed, binder)
+                }
+                ("discard", Unsaved::Tab) => {
+                    self.modified.remove(&tab);
+                    self.close_tab(&tab, binder, plane)
                 }
                 _ => Ok(Value::Null),
             },

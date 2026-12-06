@@ -199,6 +199,10 @@ impl App {
                 shell.debug_log_changed(payload, cx);
                 Ok(())
             }
+            "project-remove-request" => {
+                shell.remove_request(payload, cx);
+                Ok(())
+            }
             "window-active" => {
                 shell.window_active(cx);
                 Ok(())
