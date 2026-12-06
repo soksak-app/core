@@ -1561,6 +1561,8 @@ pub struct Fields {
     pub settings_numbers: HashMap<String, FieldState>,
     /// settings_texts holds the field of each Text item of the settings pages that the tab showed, by its key.
     pub settings_texts: HashMap<String, FieldState>,
+    /// settings_secrets holds the masked field of each secret Text item of the settings pages that the tab showed, by its key.
+    pub settings_secrets: HashMap<String, FieldState>,
     pub rename: FieldState,
     pub settings_scroll: PaneScroll,
     pub debug_scroll: ScrollHandle,
@@ -1778,6 +1780,7 @@ impl Shell {
                 settings_find: FieldState::new(window, cx),
                 settings_numbers: HashMap::new(),
                 settings_texts: HashMap::new(),
+                settings_secrets: HashMap::new(),
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
@@ -2942,8 +2945,9 @@ impl Shell {
                 &key.place(),
                 move |calls| calls("secretGet", argument),
                 move |model, read| {
-                    let read = read.inspect_err(|_| {
+                    let read = read.inspect_err(|error| {
                         model.secrets.states.remove(&name);
+                        model.secrets.failed(error);
                     })?;
                     model.secrets.states.insert(name, !read.is_null());
                     Ok(())
@@ -2985,7 +2989,7 @@ impl Shell {
             &key.place(),
             move |calls| calls(call, argument),
             move |model, answer| {
-                answer?;
+                answer.inspect_err(|error| model.secrets.failed(error))?;
                 model.secrets.states.insert(name, set);
                 Ok(())
             },
@@ -3955,9 +3959,15 @@ impl Render for Shell {
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
             }
-            for key in settings_tab_view::text_keys(model) {
+            for key in settings_tab_view::text_keys(model, false) {
                 self.fields
                     .settings_texts
+                    .entry(key)
+                    .or_insert_with(|| FieldState::new(window, cx));
+            }
+            for key in settings_tab_view::text_keys(model, true) {
+                self.fields
+                    .settings_secrets
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
             }

@@ -1223,6 +1223,7 @@ pub struct Text {
     state: Entity<InputState>,
     look: Look,
     mono: bool,
+    masked: bool,
     invalid: bool,
     disabled: bool,
     value: Option<SharedString>,
@@ -1249,6 +1250,7 @@ impl Text {
             state: state.clone(),
             look,
             mono: false,
+            masked: false,
             invalid: false,
             disabled: false,
             value: None,
@@ -1283,6 +1285,12 @@ impl Text {
 
     pub fn mono(mut self) -> Self {
         self.mono = true;
+        self
+    }
+
+    /// masked draws each typed character as a mask, as the field of a secret does.
+    pub fn masked(mut self) -> Self {
+        self.masked = true;
         self
     }
 
@@ -1332,7 +1340,16 @@ impl RenderOnce for Text {
             state.set_editor_style(editor_style(&look));
             state.set_disabled(disabled, cx);
         });
-        // The placeholder of a field is set once, when its state is made, because a set notifies the field and draws it again.
+        // The mask and the placeholder of a field are set once, when its state is made, because a set notifies the field and draws
+        // it again.
+        if self.masked {
+            let state = self.state.clone();
+            window.use_keyed_state(
+                element_id(&self.name, &format!("{}/masked", self.key).into()),
+                cx,
+                move |window, cx| state.update(cx, |state, cx| state.set_masked(true, window, cx)),
+            );
+        }
         if let Some(placeholder) = self.placeholder.clone() {
             let state = self.state.clone();
             window.use_keyed_state(

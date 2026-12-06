@@ -1811,6 +1811,27 @@ pub fn setup_status_rows(
     rows
 }
 
+/// secret_control draws the control of a secret row in one line, space-2 apart: the masked field, which takes the rest of the line,
+/// the badge of the stored state while it is known, and the buttons set and clear
+/// ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+pub fn secret_control(
+    field: impl IntoElement,
+    state: Option<impl IntoElement>,
+    set: impl IntoElement,
+    clear: impl IntoElement,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(chrome().length("space-2"))
+        .child(div().flex_1().min_w_0().child(field))
+        .children(state)
+        .child(set)
+        .child(clear)
+}
+
 /// field_error draws the error line of a field whose message the page computes, the design's .set-help--err: the element
 /// core.settings-tab.text-error with the role alert, space-1 under the field, holding the icon badge-warn and the message at
 /// set-text-help in the no color, space-1 apart ([controls](../../../docs/spec/settings.md#controls)).

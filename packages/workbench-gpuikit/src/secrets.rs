@@ -71,13 +71,23 @@ pub fn secret_value(key: &SecretKey, params: &Value) -> Result<String, String> {
 }
 
 /// Secrets holds the stored state of each secret key by its name, true while the keychain holds a value, for each key that a read
-/// or a command of the window found; a key whose read failed has no state.
+/// or a command of the window found; a key whose read failed has no state. unsupported is the refusal `not implemented on <os>` of a
+/// platform without a keychain, once a keychain call answered it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Secrets {
     pub states: BTreeMap<String, bool>,
+    pub unsupported: Option<String>,
 }
 
 impl Secrets {
+    /// failed records error, the failure of a keychain call: the refusal of a platform without a keychain makes the secrets
+    /// unsupported.
+    pub fn failed(&mut self, error: &str) {
+        if error.starts_with("not implemented on ") {
+            self.unsupported = Some(error.to_string());
+        }
+    }
+
     /// status returns the status `core.settings.secret`: `set` or `unset` by the name of each key with a state.
     pub fn status(&self) -> Value {
         Value::Object(Map::from_iter(self.states.iter().map(|(name, set)| {

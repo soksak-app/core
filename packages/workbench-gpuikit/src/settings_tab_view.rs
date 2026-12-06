@@ -12,13 +12,14 @@ use crate::{
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Caption, Choice, Folder, Number, Search, Segmented, Select, SelectOption, Slider,
-        Text, Toggle, Tone,
+        Badge, Button, Caption, Choice, Folder, Number, Search, Segmented, Select, SelectOption,
+        Slider, Text, Toggle, Tone, Variant,
     },
     components_settings::{
         BackLink, MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, ScopeMark,
         SettingsPane, ThemeSwatch, foot, look_preview, main_column, menu, page_column, page_head,
-        pane, scope_mark, section, settings_row, settings_tab as tab, theme_swatches, wide_row,
+        pane, scope_mark, secret_control, section, settings_row, settings_tab as tab,
+        theme_swatches, wide_row,
     },
     declarations::declarations,
     settings_plugins::is_address,
@@ -237,15 +238,15 @@ pub fn number_keys(model: &Model) -> Vec<String> {
         .collect()
 }
 
-/// text_keys returns the setting key of each Text item of kind text or address of the page that the settings tab of model shows,
-/// whose fields the window keeps.
-pub fn text_keys(model: &Model) -> Vec<String> {
+/// text_keys returns the setting key of each Text item of the page that the settings tab of model shows, whose fields the window
+/// keeps: those of kind secret when secret is true, and those of kind text or address otherwise.
+pub fn text_keys(model: &Model, secret: bool) -> Vec<String> {
     let shown = shown_page(model);
     shown
         .sections
         .iter()
         .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
-        .filter(|item| item["component"] == "Text" && item["kind"] != "secret")
+        .filter(|item| item["component"] == "Text" && (item["kind"] == "secret") == secret)
         .filter_map(|item| {
             item["key"]
                 .as_str()
@@ -555,6 +556,68 @@ fn page_section(
                 }
                 text.into_any_element()
             }
+            // A Text of kind secret is the masked field, always empty, the badge of the stored state while it is known and the
+            // buttons 설정 and 지우기; Enter in the field and 설정 send the typed text once and empty the field. On a platform without
+            // a keychain the field and both buttons are disabled ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+            "Text" => {
+                let plugin = prefix.trim_end_matches('.').to_string();
+                let item_key = text(&item["key"]).to_string();
+                let off = disabled || draw.model.secrets.unsupported.is_some();
+                let field = draw.fields.settings_secrets.get(&key)?.state().clone();
+                let entered = draw.entry(
+                    "core.settings.secret.set",
+                    json!({"plugin": plugin, "key": item_key}),
+                    "value",
+                );
+                let send = {
+                    let field = field.clone();
+                    Rc::new(
+                        move |window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                            let typed = field.read(cx).value();
+                            field.update(cx, |field, cx| field.set_value("", window, cx));
+                            entered(typed, window, cx);
+                        },
+                    )
+                };
+                let submit = send.clone();
+                let masked = Text::new(draw.binder, "core.settings-tab.secret", &field, draw.look)
+                    .key(key.clone())
+                    .masked()
+                    .disabled(off)
+                    .on_submit(Rc::new(move |_, window, cx| submit(window, cx)));
+                let state = draw.model.secrets.states.get(&key).map(|set| {
+                    match set {
+                        true => Badge::new("설정됨", Tone::Ok, draw.look),
+                        false => Badge::new("설정 안 됨", Tone::Neutral, draw.look),
+                    }
+                    .named(draw.binder, "core.settings-tab.secret-state")
+                });
+                let set = Button::new(
+                    draw.binder,
+                    "core.settings-tab.secret-set",
+                    "설정",
+                    draw.look,
+                )
+                .key(key.clone())
+                .variant(Variant::Primary)
+                .small()
+                .disabled(off)
+                .on_press(send);
+                let clear = Button::new(
+                    draw.binder,
+                    "core.settings-tab.secret-clear",
+                    "지우기",
+                    draw.look,
+                )
+                .key(key.clone())
+                .small()
+                .disabled(off)
+                .on_press(draw.press(
+                    "core.settings.secret.clear",
+                    json!({"plugin": plugin, "key": item_key}),
+                ));
+                secret_control(masked, state, set, clear).into_any_element()
+            }
             "Number" | "Slider" => {
                 let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
                 let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;
@@ -605,6 +668,12 @@ fn page_section(
             _ => return None,
         };
         let marks = scope_marks(draw, item, &key, name);
+        // On a platform without a keychain the description line of a secret row shows the refusal `not implemented on <os>` in
+        // place of the declared description ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+        let description = match (&draw.model.secrets.unsupported, item["kind"].as_str()) {
+            (Some(reason), Some("secret")) => reason.as_str(),
+            _ => description,
+        };
         Some(settings_row(look, name, description, control, marks).into_any_element())
     };
     // A section of the LookPreview is the preview of the design, its own box without a title or rows ([look](../../../docs/spec/settings.md#look)).
