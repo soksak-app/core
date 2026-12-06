@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-398: Shift+Tab closes a picker layer on the page, in mygo and in gpuikit, as Tab does.
+- F1798-395: Enter and Space pick the focused item of a gpuikit picker layer.
 - F1798-391: `core.settings-tab.scope` refuses the project scope without a selected project with `no project is selected` on the page, in mygo and in gpuikit.
 - F1798-392: The gpuikit settings tab draws the scope marks of a project value, checked by the shared tab scope cases.
 - F1798-393: The gpuikit settings tab draws the diagnostic switch, which runs `core.settings.debug`.
