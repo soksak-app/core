@@ -5,9 +5,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, ParentElement, Pixels, Render, Style, Styled, TestAppContext, Window,
-    div, point, px, size,
+    AnyElement, App, Bounds, Context, Element, ElementId, FontWeight, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, Render, Style, Styled,
+    TestAppContext, Window, div, point, px, size,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Facts, Press, Value},
@@ -285,7 +285,8 @@ fn the_binder_element_records_the_name_index_bounds_role_and_handlers_of_each_el
     );
 }
 
-/// Stated draws one bound tab whose component states each of its facts.
+/// Stated draws two bound tabs in a column whose font size is 15: the first states its text, that it is disabled and its params
+/// and draws its own font and corner radii, and the second draws neither.
 struct Stated {
     binder: Rc<Binder>,
 }
@@ -293,38 +294,60 @@ struct Stated {
 impl Render for Stated {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         Root::new(self.binder.clone()).child(
-            Bound::new(
-                self.binder.clone(),
-                "core.card.tab",
-                div().w(px(30.)).h(px(10.)),
-            )
-            .role("tab")
-            .text("열기")
-            .disabled(true)
-            .font(13., 600)
-            .radius([6., 6., 0., 0.])
-            .params(serde_json::json!({"card": "a"})),
+            div()
+                .text_size(px(15.))
+                .child(
+                    Bound::new(
+                        self.binder.clone(),
+                        "core.card.tab",
+                        div()
+                            .w(px(30.))
+                            .h(px(10.))
+                            .text_size(px(13.))
+                            .font_weight(FontWeight(600.))
+                            .rounded_t(px(6.)),
+                    )
+                    .role("tab")
+                    .text("열기")
+                    .disabled(true)
+                    .params(serde_json::json!({"card": "a"})),
+                )
+                .child(Bound::new(
+                    self.binder.clone(),
+                    "core.card.tab",
+                    div().w(px(30.)).h(px(10.)),
+                )),
         )
     }
 }
 
-/// The binder element records the facts that the component of its element states, which the items of a window snapshot carry.
+/// The binder element records the facts that the component of its element states, and the font and the corner radii that GPUI
+/// draws the element with: its own font over the font that it inherits, and no radius where it draws none.
 #[test]
-fn the_binder_element_records_the_facts_that_its_component_states() {
+fn the_binder_element_records_the_facts_of_its_element() {
     let binder = Rc::new(Binder::default());
     let mut app = TestAppContext::single();
     let (_, cx) = app.add_window_view(|_, _| Stated {
         binder: binder.clone(),
     });
     cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree = binder.tree();
     assert_eq!(
-        binder.tree()[0].facts,
+        tree[0].facts,
         Facts {
             text: Some("열기".into()),
             disabled: Some(true),
             font: Some((13., 600)),
             radius: Some([6., 6., 0., 0.]),
             params: Some(serde_json::json!({"card": "a"})),
+        }
+    );
+    assert_eq!(
+        tree[1].facts,
+        Facts {
+            font: Some((15., 400)),
+            radius: Some([0., 0., 0., 0.]),
+            ..Facts::default()
         }
     );
 }

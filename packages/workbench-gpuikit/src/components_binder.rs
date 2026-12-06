@@ -6,7 +6,8 @@ use std::rc::Rc;
 
 use gpui_kit::{
     AnyElement, App, Bounds, Display, Element, ElementId, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, ParentElement, Pixels, SharedString, Style, Styled, Window, div,
+    IntoElement, LayoutId, ParentElement, Pixels, Refineable, SharedString, Style, StyleRefinement,
+    Styled, Window, div,
 };
 
 use crate::{
@@ -122,7 +123,8 @@ impl Element for Root {
 /// that its component keeps out of the layout, such as a tab that its head hides, is recorded without bounds and draws nothing, so
 /// neither the pointer nor the keyboard stops at it, and it records its parts out of the layout after itself, such as the close
 /// control of a hidden tab. A component can report a value for the object that the element shows, which the binder keeps with the
-/// tree of the frame.
+/// tree of the frame. It records the facts of the element ([Facts]): the text, whether it is disabled and the params that the component
+/// states, and the font and the corner radii that GPUI draws the element with, which it reads from the style of the element.
 pub struct Bound {
     binder: Rc<Binder>,
     name: SharedString,
@@ -134,12 +136,18 @@ pub struct Bound {
     parts: Vec<Bound>,
     report: Option<(SharedString, serde_json::Value)>,
     facts: Facts,
+    style: StyleRefinement,
 }
 
 impl Bound {
     /// new returns the binder element of child, whose element name is name. A name that the declaration does not hold stops the
     /// build with the name, as the binder of the mygo workbench refuses it.
-    pub fn new(binder: Rc<Binder>, name: impl Into<SharedString>, child: impl IntoElement) -> Self {
+    pub fn new(
+        binder: Rc<Binder>,
+        name: impl Into<SharedString>,
+        mut child: impl IntoElement + Styled,
+    ) -> Self {
+        let style = child.style().clone();
         Self {
             binder,
             name: declared(name.into()),
@@ -151,6 +159,7 @@ impl Bound {
             parts: Vec::new(),
             report: None,
             facts: Facts::default(),
+            style,
         }
     }
 
@@ -167,6 +176,7 @@ impl Bound {
             parts: Vec::new(),
             report: None,
             facts: Facts::default(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -224,18 +234,6 @@ impl Bound {
         self
     }
 
-    /// font states the font size in points and the font weight of the text of the element ([Facts]).
-    pub fn font(mut self, size: f32, weight: u16) -> Self {
-        self.facts.font = Some((size, weight));
-        self
-    }
-
-    /// radius states the corner radii of the element from the top left clockwise ([Facts]).
-    pub fn radius(mut self, radius: [f32; 4]) -> Self {
-        self.facts.radius = Some(radius);
-        self
-    }
-
     /// params states the params with which the element runs its command ([Facts]).
     pub fn params(mut self, params: serde_json::Value) -> Self {
         self.facts.params = Some(params);
@@ -247,6 +245,30 @@ impl Bound {
     pub fn report(mut self, key: impl Into<SharedString>, value: serde_json::Value) -> Self {
         self.report = Some((key.into(), value));
         self
+    }
+
+    /// drawn sets the font and the corner radii of the facts to those that GPUI draws the element with in window: the font of its
+    /// style over the font that it inherits, as the element itself computes it, and the corner radii of its style in points.
+    fn drawn(&mut self, window: &Window) {
+        let mut style = Style::default();
+        style.refine(&self.style);
+        let mut text = window.text_style();
+        text.refine(&style.text);
+        let rem = window.rem_size();
+        let corners = style.corner_radii.to_pixels(rem);
+        self.facts.font = Some((
+            f32::from(text.font_size.to_pixels(rem)),
+            text.font_weight.0.round() as u16,
+        ));
+        self.facts.radius = Some(
+            [
+                corners.top_left,
+                corners.top_right,
+                corners.bottom_right,
+                corners.bottom_left,
+            ]
+            .map(f32::from),
+        );
     }
 
     /// record adds the element with bounds and then its parts out of the layout to the tree of the frame, and its report to the
@@ -310,6 +332,9 @@ impl Element for Bound {
         window: &mut Window,
         cx: &mut App,
     ) {
+        if child.is_some() {
+            self.drawn(window);
+        }
         self.record(child.as_ref().map(|_| bounds));
         if let Some(child) = child {
             let dialog = self.role == Some("dialog");

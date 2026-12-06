@@ -1323,12 +1323,21 @@ fn special_text(
     size: Pixels,
     color: gpui_kit::Rgba,
 ) -> impl IntoElement {
+    special_line(base, text.clone(), size, color).test_text(text)
+}
+
+/// special_line is the box of [special_text] before it records its text, which a binder element wraps.
+fn special_line(
+    base: gpui_kit::Div,
+    text: SharedString,
+    size: Pixels,
+    color: gpui_kit::Rgba,
+) -> gpui_kit::Div {
     base.min_w(px(0.))
         .truncate()
         .text_size(size)
         .text_color(color)
-        .child(text.clone())
-        .test_text(text)
+        .child(text)
 }
 
 /// move_buttons draws the buttons ↑ and ↓ of a row of an Order, the small ghost icon buttons core.settings-tab.order with the icons
@@ -2666,7 +2675,7 @@ fn plugin_row_lines(
         Some(press) => Bound::new(
             binder.clone(),
             "core.settings-tab.browse-row",
-            special_text(
+            special_line(
                 div().cursor_pointer().font_weight(FontWeight::SEMIBOLD),
                 name.clone(),
                 d.length("set-text"),
@@ -2675,6 +2684,8 @@ fn plugin_row_lines(
         )
         .role("button")
         .on_press(press)
+        .text(name.clone())
+        .test_text(name.clone())
         .into_any_element(),
         None => special_text(
             div().font_weight(FontWeight(550.)),
@@ -2703,11 +2714,20 @@ fn plugin_row_lines(
                 .children(badges),
         )
         .when_some(about, |head, about| {
-            head.child(Bound::new(
-                binder.clone(),
-                "core.settings-tab.plugins.about",
-                special_text(div(), about, look.text("text-caption-at-base"), p.muted),
-            ))
+            head.child(
+                Bound::new(
+                    binder.clone(),
+                    "core.settings-tab.plugins.about",
+                    special_line(
+                        div(),
+                        about.clone(),
+                        look.text("text-caption-at-base"),
+                        p.muted,
+                    ),
+                )
+                .text(about.clone())
+                .test_text(about),
+            )
         })
         .when_some(meta, |head, meta| {
             head.child(special_text(
@@ -2762,12 +2782,9 @@ fn plugin_row_lines(
         None => line.into_any_element(),
     }];
     lines.extend(notices.into_iter().map(|notice| {
-        Bound::new(
-            binder.clone(),
-            "core.settings-tab.plugins.incompatible",
-            controls::Caption::new(notice, *look),
-        )
-        .into_any_element()
+        controls::Caption::new(notice, *look)
+            .bound(binder, "core.settings-tab.plugins.incompatible")
+            .into_any_element()
     }));
     lines
 }
@@ -3384,11 +3401,10 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
             row.child(controls::Caption::new(format!("{until}까지"), *look))
         })
         .when_some(account.source, |row, source| {
-            row.child(Bound::new(
-                binder.clone(),
-                "core.settings-tab.account-source",
-                controls::Caption::new(source, *look),
-            ))
+            row.child(
+                controls::Caption::new(source, *look)
+                    .bound(binder, "core.settings-tab.account-source"),
+            )
         })
         .children(account.error)
         .children(

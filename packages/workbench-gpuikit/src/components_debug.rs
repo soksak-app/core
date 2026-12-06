@@ -5,7 +5,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{
-    App, BoxShadow, FontWeight, Hsla, Image, ImageFormat, ImageSource, InteractiveElement,
+    App, BoxShadow, Div, FontWeight, Hsla, Image, ImageFormat, ImageSource, InteractiveElement,
     IntoElement, ParentElement, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement,
     Styled, Window,
     base::{Dialog, Progress, Scrollbar, TestTextExt},
@@ -536,7 +536,7 @@ pub fn debug_image(
 
 /// line draws a text of a file, a state or a row: at the small text size with the line height of the text, wrapping at any place, in
 /// the color color, bold when bold holds.
-fn line(style: &DebugStyle, text: SharedString, color: Hsla, bold: bool) -> impl IntoElement {
+fn line(style: &DebugStyle, text: SharedString, color: Hsla, bold: bool) -> Div {
     div()
         .w_full()
         .min_w(px(0.))
@@ -544,8 +544,7 @@ fn line(style: &DebugStyle, text: SharedString, color: Hsla, bold: bool) -> impl
         .line_height(relative(style.line_height))
         .text_color(color)
         .when(bold, |line| line.font_weight(FontWeight::SEMIBOLD))
-        .child(text.clone())
-        .test_text(text)
+        .child(text)
 }
 
 /// debug_file_text draws the text of a shown file, the element core.debug.text, in the text color.
@@ -554,11 +553,13 @@ pub fn debug_file_text(
     style: &DebugStyle,
     text: impl Into<SharedString>,
 ) -> impl IntoElement {
+    let text = text.into();
     Bound::new(
         binder.clone(),
         "core.debug.text",
-        line(style, text.into(), style.fg, false),
+        line(style, text.clone(), style.fg, false),
     )
+    .test_text(text)
 }
 
 /// debug_line draws one line of a state file or of a difference, the element of the name name, in the text color.
@@ -568,11 +569,13 @@ pub fn debug_line(
     name: impl Into<SharedString>,
     text: impl Into<SharedString>,
 ) -> impl IntoElement {
+    let text = text.into();
     Bound::new(
         binder.clone(),
         name,
-        line(style, text.into(), style.fg, false),
+        line(style, text.clone(), style.fg, false),
     )
+    .test_text(text)
 }
 
 /// debug_group draws a group column of the view, the element of the name name with the role group, that holds lines.
@@ -719,7 +722,7 @@ pub fn debug_timeline_row(
                 .flex_grow(1.)
                 .flex_basis(px(0.))
                 .min_w(px(0.))
-                .child(line(style, row.line, color, row.selected)),
+                .child(line(style, row.line.clone(), color, row.selected).test_text(row.line)),
         ))
 }
 

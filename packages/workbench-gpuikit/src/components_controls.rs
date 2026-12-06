@@ -804,12 +804,13 @@ impl RenderOnce for Badge {
 }
 
 /// Caption is one line of muted help text at the frame caption size; the help form is the help text of a set card in fg3 at the chrome
-/// size set-text-help.
+/// size set-text-help. A bound caption is the element of its name, whose text is the caption.
 #[derive(IntoElement)]
 pub struct Caption {
     text: SharedString,
     look: Look,
     help: bool,
+    bound: Option<(Rc<Binder>, SharedString)>,
 }
 
 impl Caption {
@@ -818,12 +819,19 @@ impl Caption {
             text: text.into(),
             look,
             help: false,
+            bound: None,
         }
     }
 
     /// help makes the caption the help caption.
     pub fn help(mut self) -> Self {
         self.help = true;
+        self
+    }
+
+    /// bound makes the caption the element of the name name in the element tree of binder.
+    pub fn bound(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.bound = Some((binder.clone(), name.into()));
         self
     }
 }
@@ -836,11 +844,17 @@ impl RenderOnce for Caption {
         } else {
             (self.look.text("text-caption-at-base"), p.muted)
         };
-        div()
+        let line = div()
             .text_size(size)
             .text_color(color)
-            .child(self.text.clone())
-            .test_text(self.text)
+            .child(self.text.clone());
+        match self.bound {
+            Some((binder, name)) => Bound::new(binder, name, line)
+                .text(self.text.clone())
+                .test_text(self.text)
+                .into_any_element(),
+            None => line.test_text(self.text).into_any_element(),
+        }
     }
 }
 

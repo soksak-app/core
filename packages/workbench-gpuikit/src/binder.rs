@@ -38,10 +38,12 @@ pub struct Element {
     pub facts: Facts,
 }
 
-/// Facts are what the component of an element states about it for the items of a window snapshot
+/// Facts are what the items of a window snapshot hold about an element
 /// ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)): its text, whether it is disabled, its font size in points and
-/// its font weight, its four corner radii from the top left clockwise and the params of its command. A fact that the component does
-/// not state is None, and an item leaves it out, because the binder cannot read it from the element that the component draws.
+/// its font weight, its four corner radii from the top left clockwise and the params of its command. The binder element reads the
+/// font and the corner radii from the style that GPUI draws the element with; the text, the disabled state and the params are
+/// facts that the binder cannot read from that element, so the component states them. A fact that is not known is None, and an
+/// item leaves it out.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     pub text: Option<String>,

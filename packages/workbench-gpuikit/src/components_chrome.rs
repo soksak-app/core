@@ -53,7 +53,7 @@ fn pressed(
 fn bound(
     binder: Rc<Binder>,
     name: SharedString,
-    element: impl IntoElement,
+    element: impl IntoElement + Styled,
     press: Option<Press>,
 ) -> Bound {
     let bound = Bound::new(binder, name, element).role("button");
