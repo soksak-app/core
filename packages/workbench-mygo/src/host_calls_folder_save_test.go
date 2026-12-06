@@ -8,7 +8,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 )
 
-// contract: native-host.folder-save.is-a-host-call-of-mygo
+// contract: native-host.folder-save.refuses-a-name-that-is-not-a-path-element
 func TestHostCallsAnswerFolderSaveWithTheNameRefusal(t *testing.T) {
 	call, ok := hostCalls(&host.Host{})["folderSave"]
 	if !ok {
