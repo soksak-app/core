@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Project home: folder나 저장된 layout을 읽을 수 없는 row는 page, mygo, gpuikit에서 표시되고 오류를 한 번 보인다(F1798-426).
+- Linux capture: still은 요청의 token을 가지고, after-paint wait는 token으로 끝난다(F1798-438, F1798-266). native window test의 X client는 close-on-exec로 시작하므로 WebKit process가 그 pipe를 가지지 않는다(F1798-20-4).
+- gpuikit workbench: window snapshot은 그린 item을 fact와 함께 답하고, 로드된 plugin마다 service를 배치하며, tab overlay는 tab 자리에 보이고, file panel은 main thread 밖에서 기다리며, status `core.rail`을 보고하고, 새 project는 layout field를 저장한다(F1798-1-6, F1798-274, F1798-408, F1798-303).
+- Groups 명세: layout 문장의 command와 close menu의 `core.picker` 보고를 명시한다(F1798-373, F1798-377).
 - gpuikit workbench: plugin command는 plugin 순서로 한 번에 한 작업씩 실행하고, owned session은 plugin의 persistent sidecar를 거쳐 실행하며 status `core.sessions`를 보고한다(F1798-1-5). exposure check는 Rust command table을 읽는다(F1798-1-6).
 - Linux native library: 주입된 event는 X server 시각을 가지고(F1798-283), input test는 눌린 button과 비활성 창으로 가는 key를 다룬다(F1798-20-6).
 - Workbench case: group 이름 바꾸기 case를 page, mygo, gpuikit이 공유한다(F1798-368).

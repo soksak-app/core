@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- Project home: a row whose folder or stored layout cannot be read is marked and shows its error once in the page, mygo and gpuikit (F1798-426).
+- Linux capture: a still carries the token of its request, and its wait for the after-paint ends with the token (F1798-438, F1798-266); the X client of the native window tests starts close-on-exec, so the WebKit processes hold none of its pipes (F1798-20-4).
+- gpuikit workbench: the window snapshot answers the drawn items with their facts, each loaded plugin places its service, a tab overlay shows in its tab seat, a file panel waits off the main thread, the status `core.rail` is reported, and a new project stores its layout fields (F1798-1-6, F1798-274, F1798-408, F1798-303).
+- Groups specification: the commands of the layout texts and the `core.picker` report of the close menu are stated (F1798-373, F1798-377).
 - gpuikit workbench: the plugin commands run on the plugin order with one operation at a time, and the owned sessions run through the persistent sidecar of their plugin with the status `core.sessions` (F1798-1-5); the exposure check reads the command tables of Rust (F1798-1-6).
 - Linux native library: injected events carry the time of the X server (F1798-283), and the input tests cover a held button and a key into an inactive window (F1798-20-6).
 - Workbench cases: the group rename case is shared by the page, mygo and gpuikit (F1798-368).
