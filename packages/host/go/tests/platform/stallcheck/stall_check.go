@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -97,8 +98,16 @@ func CheckStallWatch(native Native, options StallCheckOptions) (StallCheck, erro
 	waited := make(chan int, 1)
 	waitArmed := false
 	resumed := make(chan struct{}, 1)
+	// injectArmed is set once the recorder runs, and a heartbeat that reads a run loop that does not wait starts the fault injection.
+	var injectArmed atomic.Bool
 	stop := options.Start(func() (time.Duration, time.Duration) {
 		now, answered := options.Heartbeat()
+		// The fault injection starts at the first heartbeat after the start of the recorder that reads a run loop that does not
+		// wait: the watch waits for the run loop to wake when it starts, and a send into a wait that began before the recorder
+		// shows no wait whose wake it caused. Each wait that the watch finds after that heartbeat began after it.
+		if options.SendInWait && now != answered && injectArmed.CompareAndSwap(true, false) {
+			native.SetSendInNextWait(true)
+		}
 		beatsLock.Lock()
 		defer beatsLock.Unlock()
 		beats = append(beats, stallBeat{now, now - answered, time.Now()})
@@ -128,13 +137,13 @@ func CheckStallWatch(native Native, options StallCheckOptions) (StallCheck, erro
 	defer native.SetSendInNextWait(false)
 	before := native.ReadStallCounts()
 	native.StartRunLoopRecorder()
+	injectArmed.Store(true)
 	recording := true
 	defer func() {
 		if recording {
 			native.StopRunLoopRecorder()
 		}
 	}()
-	native.SetSendInNextWait(options.SendInWait)
 	// A step that does not end in time for the next beat wakes the watch, and the heartbeats go on while it runs. A short step
 	// does not stall.
 	if err := options.Step(600 * time.Millisecond); err != nil {
