@@ -4677,6 +4677,7 @@ fn read_status(
 ) -> Option<Result<Value, String>> {
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
+        "core.rail" => Some(cards::rail(model, binder, plane)),
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),
         "core.activity" => Some(model.activity_state()),

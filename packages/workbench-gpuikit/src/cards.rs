@@ -367,6 +367,28 @@ pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<Grou
     )
 }
 
+/// rail returns the value of the status `core.rail` of the window that shows model and whose elements record into binder, with the
+/// plane of the size plane that the window drew last: null while `core.grid` is null, and otherwise the rail outline `path` and its
+/// `groups`, which join a content card with the fixed window sidebars that its plugin overrides
+/// ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)), and `focusMark`,
+/// the rectangle of the focus mark of the focused content card in plane points that the last frame drew, or null without one
+/// ([focus](../../../docs/spec/groups.md#focus)). The gpuikit workbench applies no plugin override of a window sidebar, so no card
+/// joins one: the path is empty and the list of the groups is empty.
+pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+    let grid = grid(model, binder, plane)?;
+    let Some(cards) = grid["cards"].as_array() else {
+        return Ok(Value::Null);
+    };
+    let mark = cards
+        .iter()
+        .filter_map(|card| card["id"].as_str())
+        .filter_map(|id| binder.reported("core.card", id))
+        .map(|report| report["mark"].clone())
+        .find(|mark| !mark.is_null())
+        .unwrap_or(Value::Null);
+    Ok(json!({"path": "", "groups": [], "focusMark": mark}))
+}
+
 /// grid returns the value of the status `core.grid` of the window that shows model and whose elements record into binder, with
 /// the plane of the size plane that the window drew last ([status and queries](../../../docs/spec/groups.md#status-and-queries)):
 /// null while the window shows no project, has drawn no plane or its project has no space. It reports the plane in the window,

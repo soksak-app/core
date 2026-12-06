@@ -945,8 +945,8 @@ fn lying_in(binder: &Binder, name: &str, outer: Bounds<Pixels>) -> Vec<Bounds<Pi
 
 /// With `focusInd` `corner` the focused card draws the focus mark around its body, outside it on every side by `focus-mark-t`, and
 /// every other card none; the mark follows `core.card.focus`, and with `focusInd` `border` no card draws it. Each card reports the
-/// rectangle of its mark in plane points in `mark`, as `core.rail` reports `focusMark`
-/// ([focus](../../../docs/spec/groups.md#focus)).
+/// rectangle of its mark in plane points in `mark`, and `core.rail` reports the mark of the focused card as `focusMark`, with no rail
+/// path and no rail group, since no card joins a window sidebar ([focus](../../../docs/spec/groups.md#focus)).
 #[test]
 fn the_focused_card_draws_the_focus_mark_with_the_focus_indicator_corner() {
     let mut app = TestAppContext::single();
@@ -963,6 +963,11 @@ fn the_focused_card_draws_the_focus_mark_with_the_focus_indicator_corner() {
         marks(&binder),
         [Value::Null, Value::Null, Value::Null, Value::Null],
         "the focus indicator border draws no mark"
+    );
+    assert_eq!(
+        status(&shell, cx, "core.rail"),
+        json!({"path": "", "groups": [], "focusMark": null}),
+        "core.rail reports a focus mark that no card draws"
     );
     perform(
         &shell,
@@ -998,6 +1003,15 @@ fn the_focused_card_draws_the_focus_mark_with_the_focus_indicator_corner() {
             ("h", f32::from(foot.origin.y) - body_top + 2. * out),
         ];
         let got = marks(&binder);
+        let focused = ["a", "b", "c", "d"]
+            .iter()
+            .position(|each| *each == id)
+            .expect("a card of the layout");
+        assert_eq!(
+            status(&shell, cx, "core.rail")["focusMark"],
+            got[focused],
+            "core.rail reports another focus mark than the card {id} draws"
+        );
         for (index, each) in ["a", "b", "c", "d"].into_iter().enumerate() {
             if each != id {
                 assert_eq!(
