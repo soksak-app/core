@@ -325,6 +325,7 @@ fn run_outline(_: &CaseFile, case: &Case) -> Result<(), String> {
     )
 }
 
+// contract: layout.tree.one-tree-per-arrangement
 fn run_tree(_: &CaseFile, case: &Case) -> Result<(), String> {
     let root = state::read_state(&case.fields["layout"])?;
     let tree = tree::content_tree(&root);

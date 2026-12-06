@@ -35,6 +35,7 @@ use crate::{
     home_page,
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
+    layout_operations,
     plugins::LoadedPlugin,
     program_state::ProgramState,
     projects::{
@@ -1869,11 +1870,13 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Result<Value, String> {
         let before = self.model.layout_write();
-        let answer = match card_commands::CARD_COMMANDS.contains(&command) {
-            true => self
-                .model
-                .card_command(command, params, &self.binder, self.plane),
-            false => self.model.run(command, params),
+        let answer = if card_commands::CARD_COMMANDS.contains(&command) {
+            self.model
+                .card_command(command, params, &self.binder, self.plane)
+        } else if layout_operations::LAYOUT_COMMANDS.contains(&command) {
+            self.model.layout_command(command, params, self.plane)
+        } else {
+            self.model.run(command, params)
         }?;
         // A tab that the command took out of the window ends its program state and the error of its value.
         self.model.forget_left_programs();

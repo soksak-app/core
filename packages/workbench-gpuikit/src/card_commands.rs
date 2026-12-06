@@ -224,7 +224,7 @@ impl Model {
 
     /// plane_tree returns the group tree of the shown space on the plane of the size plane, or `no project is shown` while the
     /// project home stands in front, the window shows no project or the window has drawn no plane.
-    fn plane_tree(&self, plane: Option<Size<Pixels>>) -> Result<GroupTree, String> {
+    pub(crate) fn plane_tree(&self, plane: Option<Size<Pixels>>) -> Result<GroupTree, String> {
         let none = || "no project is shown".to_string();
         if self.screen() == Screen::Home {
             return Err(none());
@@ -239,12 +239,12 @@ impl Model {
     }
 
     /// shown_fullscreen returns the fullscreen card or group card when it is one of tree.
-    fn shown_fullscreen(&self, tree: &GroupTree) -> Option<String> {
+    pub(crate) fn shown_fullscreen(&self, tree: &GroupTree) -> Option<String> {
         self.fullscreen.clone().filter(|id| tree.holds(id))
     }
 
     /// changeable refuses a change of the layout of the card id while a card of tree is fullscreen.
-    fn changeable(&self, tree: &GroupTree, id: &str) -> Result<(), String> {
+    pub(crate) fn changeable(&self, tree: &GroupTree, id: &str) -> Result<(), String> {
         match self.shown_fullscreen(tree) {
             Some(shown) => Err(format!(
                 "card {id}: the layout does not change while card {shown} is fullscreen; restore the arrangement first"
@@ -656,7 +656,11 @@ impl Model {
     /// shows its first tab when the tab was shown, and a card that loses its last tab closes when the layout can close it and no
     /// card is fullscreen, and stays as an empty card otherwise. It answers `{closed: true}`; a tab that the shown space does not
     /// hold is refused.
-    fn close_tab(&mut self, tab: &str, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+    pub(crate) fn close_tab(
+        &mut self,
+        tab: &str,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
         let tree = self.plane_tree(plane)?;
         let card = tree
             .cards()
@@ -780,7 +784,15 @@ impl Model {
 
     /// out_of_layout returns the refusal of the card id that the shown space does not hold: the other space of the shown project
     /// that holds it, or the layout of the window.
-    fn out_of_layout(&self, id: &str) -> String {
+    pub(crate) fn out_of_layout(&self, id: &str) -> String {
+        self.outside("card", id, &|root| {
+            node_ids(root).iter().any(|held| held == id)
+        })
+    }
+
+    /// outside returns the refusal of the kind `card` or `tab` with the id id that the shown space does not hold: the other space of
+    /// the shown project whose stored root holds tells, or the layout of the window.
+    pub(crate) fn outside(&self, kind: &str, id: &str, holds: &dyn Fn(&Value) -> bool) -> String {
         let elsewhere = self.opened().and_then(|project| {
             let record = &project.record;
             record["spaces"]
@@ -788,17 +800,17 @@ impl Model {
                 .into_iter()
                 .flatten()
                 .filter(|space| space["id"] != record["activeSpaceId"])
-                .find(|space| node_ids(&space["layout"]["state"]["root"]).contains(&id.to_string()))
+                .find(|space| holds(&space["layout"]["state"]["root"]))
                 .map(|space| space["id"].as_str().unwrap_or_default().to_string())
         });
         match elsewhere {
-            Some(space) => format!("card {id} is in space {space}, which is not active"),
-            None => format!("card {id} is not in the layout of window {}", self.window),
+            Some(space) => format!("{kind} {id} is in space {space}, which is not active"),
+            None => format!("{kind} {id} is not in the layout of window {}", self.window),
         }
     }
 
     /// shown_layout_mut returns the stored layout of the active space of the shown project.
-    fn shown_layout_mut(&mut self) -> Result<&mut Value, String> {
+    pub(crate) fn shown_layout_mut(&mut self) -> Result<&mut Value, String> {
         let shown = self.shown.clone();
         let project = self
             .projects
@@ -964,7 +976,7 @@ impl Model {
     /// into the group card id at the right edge of its rectangle and focuses that card, and answers `{tab}`. A card that is no card of
     /// the plane, a fullscreen layout, an unknown plugin and params that the plugin does not declare are refused in the order of the
     /// page ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
-    fn add_tab(
+    pub(crate) fn add_tab(
         &mut self,
         id: &str,
         plugin: &str,
@@ -1003,7 +1015,7 @@ impl Model {
     /// it, focuses the new card and answers `{card, tab}`. A card that is no card of the plane, a fullscreen layout, an unknown plugin,
     /// an unknown side and a split that the layout refuses are refused in the order of the page
     /// ([splitting](../../../docs/spec/groups.md#splitting)).
-    fn split_card(
+    pub(crate) fn split_card(
         &mut self,
         id: &str,
         side: &str,
@@ -1143,7 +1155,7 @@ impl Model {
     }
 
     /// surface_plugin returns the loaded plugin id with a surface, or `unknown plugin <id>`: a plugin without a surface has no tab.
-    fn surface_plugin(&self, id: &str) -> Result<&LoadedPlugin, String> {
+    pub(crate) fn surface_plugin(&self, id: &str) -> Result<&LoadedPlugin, String> {
         self.plugins
             .iter()
             .find(|plugin| plugin.id == id && plugin.surface)
@@ -1423,7 +1435,7 @@ fn pane_card(tree: &GroupTree, id: &str) -> Result<(), String> {
 }
 
 /// card_data_of returns the data of the content card id of tree, null for a card without data.
-fn card_data_of(tree: &GroupTree, id: &str) -> Value {
+pub(crate) fn card_data_of(tree: &GroupTree, id: &str) -> Value {
     tree.grid()
         .card(id)
         .and_then(|cell| cell.data.clone())
@@ -1474,7 +1486,7 @@ fn node_ids(node: &Value) -> Vec<String> {
 }
 
 /// card_node_mut returns the stored card node id under node.
-fn card_node_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
+pub(crate) fn card_node_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
     if node["card"] == id {
         return Some(node);
     }
