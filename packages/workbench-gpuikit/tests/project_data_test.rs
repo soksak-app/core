@@ -107,6 +107,30 @@ fn a_read_that_a_write_outran_keeps_the_write() {
     );
 }
 
+/// A snapshot that holds a value of a key that another window wrote reports that key once, so the window sends the event `data` to
+/// the views that follow it, and a snapshot that holds the values that the window holds reports nothing
+/// ([project data](../../../docs/spec/plugins.md#project-data)).
+#[test]
+fn a_value_that_another_window_wrote_is_reported_once() {
+    let mut model = model(json!({"a": 0}));
+    model
+        .take_snapshot(&snapshot(json!({"a": 5})))
+        .expect("the snapshot");
+    assert_eq!(
+        model.data_stored,
+        [("p".to_string(), "notes".to_string(), "note".to_string())]
+    );
+    model.data_stored.clear();
+    model
+        .take_snapshot(&snapshot(json!({"a": 5})))
+        .expect("the snapshot");
+    assert_eq!(
+        model.data_stored,
+        [],
+        "a snapshot of the values that the window holds reports no key"
+    );
+}
+
 // contract: project-data.replace.read-value-is-its-base
 #[test]
 fn the_value_that_a_read_answers_is_its_own_base() {

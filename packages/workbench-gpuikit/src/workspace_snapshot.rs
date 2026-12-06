@@ -7,7 +7,7 @@
 use serde_json::Value;
 
 use crate::{
-    project_data::Write,
+    project_data::{Write, same},
     projects::read_project,
     shell::{Model, Project},
 };
@@ -24,7 +24,9 @@ impl Model {
     /// form changes nothing. It returns whether the snapshot changed what the window holds, so that a snapshot that changes nothing
     /// draws nothing. From the first snapshot on, the window tells the host the diagnostic settings that it holds. A write of the
     /// project data that the store has not answered stays in the record of its project, since the read can stand before it, and the
-    /// host answers the write with `workspace-changed` again ([project data](../../../docs/spec/plugins.md#project-data)).
+    /// host answers the write with `workspace-changed` again; each key of the project data of a project that the window holds whose
+    /// stored value the snapshot changes, which another window wrote, goes to `data_stored`, so the views that follow it read it
+    /// again ([project data](../../../docs/spec/plugins.md#project-data)).
     pub fn take_snapshot(&mut self, snapshot: &Value) -> Result<bool, String> {
         let form = || format!("the workspace snapshot has another form: {snapshot}");
         let records = snapshot["projects"].as_array().ok_or_else(form)?;
@@ -81,6 +83,15 @@ impl Model {
                 hold_write(project, write)?;
             }
         }
+        for project in &projects {
+            if let Some(old) = self.projects.iter().find(|old| old.id == project.id) {
+                self.data_stored.extend(
+                    changed_keys(&old.record, &project.record)
+                        .into_iter()
+                        .map(|(plugin, key)| (project.id.clone(), plugin, key)),
+                );
+            }
+        }
         let stored = |id: &String| projects.iter().any(|project| &project.id == id);
         let held = self.open.len();
         self.open.retain(stored);
@@ -110,6 +121,45 @@ impl Model {
         self.settings_read();
         Ok(changed)
     }
+}
+
+/// changed_keys returns the plugin and the key of each entry of the project data whose stored value in the record new differs from the
+/// value in the record old as a JSON value, an entry that only one of them holds included, in the order of the plugins and the keys.
+fn changed_keys(old: &Value, new: &Value) -> Vec<(String, String)> {
+    let entries = |record: &Value| -> Vec<(String, String, Value)> {
+        record["plugins"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .flat_map(|(plugin, keys)| {
+                keys.as_object()
+                    .into_iter()
+                    .flatten()
+                    .map(move |(key, entry)| (plugin.clone(), key.clone(), entry.clone()))
+            })
+            .collect()
+    };
+    let (old, new) = (entries(old), entries(new));
+    let value = |entries: &[(String, String, Value)], plugin: &str, key: &str| {
+        entries
+            .iter()
+            .find(|(p, k, _)| p == plugin && k == key)
+            .map(|(_, _, entry)| entry.clone())
+    };
+    let mut keys: Vec<(String, String)> = old
+        .iter()
+        .chain(new.iter())
+        .map(|(plugin, key, _)| (plugin.clone(), key.clone()))
+        .collect();
+    keys.sort();
+    keys.dedup();
+    keys.retain(
+        |(plugin, key)| match (value(&old, plugin, key), value(&new, plugin, key)) {
+            (Some(a), Some(b)) => !same(&a, &b),
+            _ => true,
+        },
+    );
+    keys
 }
 
 /// hold_write puts the entry of write, which the store has not answered, as its key of the project data of its plugin into the stored
