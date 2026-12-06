@@ -45,6 +45,7 @@ pub mod host_calls;
 pub mod layout;
 pub mod layout_operations;
 pub mod layout_plan;
+pub mod memory_saver;
 pub mod modals;
 pub mod modified_tabs;
 pub mod notices;

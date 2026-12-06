@@ -84,6 +84,15 @@ impl TabStates {
         Ok(())
     }
 
+    /// kept returns whether the entry of key holds the mark `kept` of `core.tab.keep`, and refuses a read before the store is open
+    /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub fn kept(&self, key: &str) -> Result<bool, String> {
+        Ok(self
+            .opened()?
+            .get(key)
+            .is_some_and(|entry| entry["kept"] == Value::Bool(true)))
+    }
+
     /// has_pending returns whether an entry changed since its last write.
     pub fn has_pending(&self) -> bool {
         !self.pending.is_empty()

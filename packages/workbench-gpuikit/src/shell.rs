@@ -325,6 +325,8 @@ pub struct Model {
     /// stopped_views holds by surface id the reason of each view surface in the failed state, whose view stopped
     /// ([view stopped](crate::view_stopped)).
     pub(crate) stopped_views: BTreeMap<String, String>,
+    /// memory is the state of the memory saver of the window ([memory saver](crate::memory_saver)).
+    pub(crate) memory: crate::memory_saver::MemorySaver,
     /// programs holds the program state of each tab that has one, by tab id
     /// ([program state](../../../docs/spec/program-state.md)).
     pub(crate) programs: HashMap<String, ProgramState>,
@@ -553,6 +555,7 @@ impl Model {
             overlays_open: HashMap::new(),
             tab_states: crate::tab_state::TabStates::default(),
             stopped_views: BTreeMap::new(),
+            memory: crate::memory_saver::MemorySaver::default(),
             programs: HashMap::new(),
             background_programs: HashMap::new(),
             activities: Activities::default(),
@@ -3739,6 +3742,13 @@ impl Shell {
                     Value::Null
                 })
                 .map_err(view_calls::failed),
+            // The view reports work in progress, which protects its tab from the memory saver
+            // ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+            Route::TabKeep => self
+                .model
+                .tab_keep(&call.surface, &call.params)
+                .map(|()| Value::Null)
+                .map_err(view_calls::failed),
             Route::TabFocus => focus::reported(&call.params)
                 .map(|focus| {
                     self.model
@@ -4038,6 +4048,8 @@ impl Shell {
         self.model
             .registrations
             .retain(|entry| entry.surface != surface || entry.generation > generation);
+        // The ended page disposed its surface, which ends its protection keep:busy.
+        self.model.forget_busy(|busy| busy != surface);
         self.data_watches
             .retain(|(watched, held, _)| watched != surface || *held > generation);
         self.request_watches
@@ -4197,6 +4209,8 @@ impl Shell {
         self.model
             .keep_view_focus(|surface| placed.contains(surface));
         self.model.forget_left_stopped(&placed);
+        // The protection keep:busy ends when the surface is disposed.
+        self.model.forget_busy(|surface| placed.contains(surface));
     }
 
     /// view_stopped applies the event `view-stopped` of the host to the surface that it names (`Model::view_stopped`) and draws the

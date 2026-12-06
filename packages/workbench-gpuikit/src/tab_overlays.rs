@@ -296,7 +296,7 @@ fn active_space(record: &Value) -> Result<&Value, String> {
 }
 
 /// cards_of returns the card nodes that hold card data under node, in workbench order.
-fn cards_of(node: &Value) -> Vec<&Value> {
+pub(crate) fn cards_of(node: &Value) -> Vec<&Value> {
     if node.get("data").is_some() {
         return vec![node];
     }
