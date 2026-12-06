@@ -200,7 +200,7 @@ fn the_release_page_is_the_tag_page_of_a_published_release_file() {
     );
     assert_eq!(release_page("file:///releases/soksak-2.0.0.zip"), None);
     assert_eq!(
-        release_page("https://github.com/soksak-app/core/archive/v2.0.0.zip"),
+        release_page("https://github.com/soksak-app/core/blob/v2.0.0/soksak-2.0.0.zip"),
         None
     );
 }
