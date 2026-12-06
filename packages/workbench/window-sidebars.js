@@ -125,6 +125,25 @@ function planeToken(grid) {
   return `${grid.cards.length}|${grid.lines("x")}|${grid.lines("y")}|${grid.width}x${grid.height}`;
 }
 
+/** The px below which a drawn size counts as smaller than the size it was given: the shares of the layout are floating point. */
+const DRAWN_SIZE_TOLERANCE = 1e-6;
+
+/**
+ * Inserts the card init at the boundary line on axis and keeps it only when the plane draws it at its size on axis
+ * (docs/spec/external-sidebars.md#fixed-placement-and-persistence). insertAt of the layout keeps every other card at the layout's
+ * minimum by drawing the inserted card smaller than its size, so an insertion that it accepts does not by itself hold the size; one
+ * that draws the card smaller is undone by putting the state before it back. Returns whether the card stands at its size.
+ */
+function insertsAt(grid, axis, line, init) {
+  const before = grid.toJSON();
+  const id = grid.insertAt(axis, line, init);
+  if (id === null) return false;
+  const drawn = grid.rect(id);
+  if ((axis === "x" ? drawn.w : drawn.h) >= init.size - DRAWN_SIZE_TOLERANCE) return true;
+  grid.replace(before);
+  return false;
+}
+
 /**
  * The largest whole px size below wanted and from minimum up that an insertion at the boundary holds with every card above the
  * layout's minimum (docs/spec/external-sidebars.md#fixed-placement-and-persistence), found in steps of 1 px by asking the insertion
@@ -134,7 +153,7 @@ function planeToken(grid) {
 function fittingSize(grid, axis, line, minimum, wanted) {
   const restore = grid.toJSON();
   const holds = (size) => {
-    if (grid.insertAt(axis, line, { size }) === null) return false;
+    if (!insertsAt(grid, axis, line, { size })) return false;
     grid.replace(restore);
     return true;
   };
@@ -249,9 +268,9 @@ export function arrangeWindowSidebars(grid, order, sides, records, initialWidth,
     // default: a sidebar without a saved size starts with the initial size on its axis.
     const saved = records[side]?.[sizeKey(side)] ?? initialWidth;
     let size = saved;
-    if (grid.insertAt(axis, line, { id: side, data: null, size }) === null) {
+    if (!insertsAt(grid, axis, line, { id: side, data: null, size })) {
       size = fittingSize(grid, axis, line, minWidth, saved);
-      if (size <= 0 || grid.insertAt(axis, line, { id: side, data: null, size }) === null) {
+      if (size <= 0 || !insertsAt(grid, axis, line, { id: side, data: null, size })) {
         // The plane holds no size for this sidebar, so the others still stand and the refusal names it.
         unplaceable.unshift(side);
         continue;
