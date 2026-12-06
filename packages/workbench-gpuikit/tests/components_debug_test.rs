@@ -9,7 +9,7 @@ use gpui_kit::{
     TestAppContext, VisualTestContext, Window, base::test_support, div, px, size,
 };
 use soksak_workbench_gpuikit::{
-    binder::{Binder, Element as Recorded, Press},
+    binder::{Binder, Element as Recorded, Facts, Press},
     components::{Look, Palette},
     components_binder::Root,
     components_debug::{
@@ -84,8 +84,15 @@ impl Element for Control {
         _: &mut Window,
         _: &mut App,
     ) {
-        self.binder
-            .record(self.name.into(), Some(bounds), None, None, None, None);
+        self.binder.record(
+            self.name.into(),
+            Some(bounds),
+            None,
+            None,
+            None,
+            None,
+            Facts::default(),
+        );
     }
 
     fn paint(

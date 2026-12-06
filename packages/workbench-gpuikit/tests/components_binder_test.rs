@@ -10,7 +10,7 @@ use gpui_kit::{
     div, point, px, size,
 };
 use soksak_workbench_gpuikit::{
-    binder::{Binder, Press, Value},
+    binder::{Binder, Facts, Press, Value},
     components_binder::{Bound, Root},
 };
 
@@ -56,8 +56,15 @@ impl Element for Probe {
         _: &mut Window,
         _: &mut App,
     ) {
-        self.binder
-            .record("core.card".into(), Some(bounds), None, None, None, None);
+        self.binder.record(
+            "core.card".into(),
+            Some(bounds),
+            None,
+            None,
+            None,
+            None,
+            Facts::default(),
+        );
     }
 
     fn paint(
@@ -154,7 +161,15 @@ fn the_root_commits_the_tree_of_the_frame_when_its_paint_begins() {
 fn a_frame_that_was_prepainted_and_not_painted_leaves_no_element_in_the_next_tree() {
     let binder = Rc::new(Binder::default());
     let seen = Rc::new(RefCell::new(Vec::new()));
-    binder.record("core.card".into(), None, None, None, None, None);
+    binder.record(
+        "core.card".into(),
+        None,
+        None,
+        None,
+        None,
+        None,
+        Facts::default(),
+    );
     let mut app = TestAppContext::single();
     let (_, cx) = app.add_window_view(|_, _| Page {
         binder: binder.clone(),
@@ -267,5 +282,49 @@ fn the_binder_element_records_the_name_index_bounds_role_and_handlers_of_each_el
                 true
             ),
         ]
+    );
+}
+
+/// Stated draws one bound tab whose component states each of its facts.
+struct Stated {
+    binder: Rc<Binder>,
+}
+
+impl Render for Stated {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            Bound::new(
+                self.binder.clone(),
+                "core.card.tab",
+                div().w(px(30.)).h(px(10.)),
+            )
+            .role("tab")
+            .text("열기")
+            .disabled(true)
+            .font(13., 600)
+            .radius([6., 6., 0., 0.])
+            .params(serde_json::json!({"card": "a"})),
+        )
+    }
+}
+
+/// The binder element records the facts that the component of its element states, which the items of a window snapshot carry.
+#[test]
+fn the_binder_element_records_the_facts_that_its_component_states() {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Stated {
+        binder: binder.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    assert_eq!(
+        binder.tree()[0].facts,
+        Facts {
+            text: Some("열기".into()),
+            disabled: Some(true),
+            font: Some((13., 600)),
+            radius: Some([6., 6., 0., 0.]),
+            params: Some(serde_json::json!({"card": "a"})),
+        }
     );
 }

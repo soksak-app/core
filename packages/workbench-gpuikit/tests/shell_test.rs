@@ -16,7 +16,7 @@ use soksak_host::{
     workspace,
 };
 use soksak_workbench_gpuikit::{
-    binder::Binder,
+    binder::{Binder, Facts},
     declarations::declarations,
     host_calls::{Calls, HOST_CALLS},
     registry::{
@@ -360,7 +360,15 @@ fn a_frame_of_the_shell_commits_the_tree_of_that_frame() {
     let mut app = TestAppContext::single();
     let (binder, _, cx) = open(&mut app, declared());
     binder.begin();
-    binder.record("core.card.tab".into(), None, None, None, None, None);
+    binder.record(
+        "core.card.tab".into(),
+        None,
+        None,
+        None,
+        None,
+        None,
+        Facts::default(),
+    );
     binder.commit();
     redraw(cx);
     assert_eq!(

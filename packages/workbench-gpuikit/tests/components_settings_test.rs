@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
-    binder::{Binder, Element as Recorded},
+    binder::{Binder, Element as Recorded, Facts},
     components::{Palette, read_font_families},
     components_binder::Root,
     components_settings::{
@@ -96,6 +96,7 @@ impl Element for Control {
             None,
             None,
             None,
+            Facts::default(),
         );
     }
 

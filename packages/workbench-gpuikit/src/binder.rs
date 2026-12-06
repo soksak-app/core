@@ -35,6 +35,58 @@ pub struct Element {
     pub press: Option<Press>,
     pub value: Option<Value>,
     pub inert: bool,
+    pub facts: Facts,
+}
+
+/// Facts are what the component of an element states about it for the items of a window snapshot
+/// ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)): its text, whether it is disabled, its font size in points and
+/// its font weight, its four corner radii from the top left clockwise and the params of its command. A fact that the component does
+/// not state is None, and an item leaves it out, because the binder cannot read it from the element that the component draws.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Facts {
+    pub text: Option<String>,
+    pub disabled: Option<bool>,
+    pub font: Option<(f32, u16)>,
+    pub radius: Option<[f32; 4]>,
+    pub params: Option<serde_json::Value>,
+}
+
+/// TEXT_LENGTH is the number of Unicode scalar values to which the text of an item is cut.
+const TEXT_LENGTH: usize = 120;
+
+/// item_text returns text with each run of white space, the class `\s` of a JavaScript regular expression, joined into one space and
+/// cut to its first [TEXT_LENGTH] Unicode scalar values, as a page reads the text content of an element. The class differs from
+/// [char::is_whitespace], which holds U+0085 and not U+FEFF, so the class is written out.
+fn item_text(text: &str) -> String {
+    let space = |c: char| {
+        matches!(
+            c,
+            '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'
+                ..='\u{200a}'
+                    | '\u{2028}'
+                    | '\u{2029}'
+                    | '\u{202f}'
+                    | '\u{205f}'
+                    | '\u{3000}'
+                    | '\u{feff}'
+        )
+    };
+    let mut joined = String::new();
+    let mut in_space = false;
+    for c in text.chars() {
+        match (space(c), in_space) {
+            (true, true) => {}
+            (true, false) => {
+                joined.push(' ');
+                in_space = true;
+            }
+            (false, _) => {
+                joined.push(c);
+                in_space = false;
+            }
+        }
+    }
+    joined.chars().take(TEXT_LENGTH).collect()
 }
 
 /// Recorded is an element of the frame with whether it lies in a dialog: the dialog element itself or an element that GPUI
@@ -90,7 +142,8 @@ impl Binder {
             .map(|report| report.value.clone())
     }
 
-    /// record adds an element to the tree of the frame, with the next index of its name.
+    /// record adds an element to the tree of the frame, with the next index of its name and the facts that its component states.
+    #[allow(clippy::too_many_arguments)]
     pub fn record(
         &self,
         name: SharedString,
@@ -99,6 +152,7 @@ impl Binder {
         command: Option<SharedString>,
         press: Option<Press>,
         value: Option<Value>,
+        facts: Facts,
     ) {
         let mut frame = self.frame.borrow_mut();
         let index = frame
@@ -116,6 +170,10 @@ impl Binder {
                 press,
                 value,
                 inert: false,
+                facts: Facts {
+                    text: facts.text.as_deref().map(item_text),
+                    ..facts
+                },
             },
             in_dialog,
         });

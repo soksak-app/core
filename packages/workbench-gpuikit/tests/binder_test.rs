@@ -2,7 +2,7 @@
 //! ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), [exposure](../../../docs/spec/exposure.md)).
 
 use gpui_kit::{Bounds, point, px, size};
-use soksak_workbench_gpuikit::binder::Binder;
+use soksak_workbench_gpuikit::binder::{Binder, Facts};
 
 #[test]
 fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
@@ -15,6 +15,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
         None,
         None,
         None,
+        Facts::default(),
     );
     binder.record(
         "core.debug.save-all".into(),
@@ -23,6 +24,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
         None,
         None,
         None,
+        Facts::default(),
     );
     binder.record(
         "core.card.tab".into(),
@@ -31,6 +33,7 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
         None,
         None,
         None,
+        Facts::default(),
     );
     binder.commit();
     let tree: Vec<_> = binder
@@ -52,10 +55,26 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
 fn the_tree_of_the_last_frame_stays_until_the_next_commit() {
     let binder = Binder::default();
     binder.begin();
-    binder.record("core.card.tab".into(), None, None, None, None, None);
+    binder.record(
+        "core.card.tab".into(),
+        None,
+        None,
+        None,
+        None,
+        None,
+        Facts::default(),
+    );
     binder.commit();
     binder.begin();
-    binder.record("core.debug.save-all".into(), None, None, None, None, None);
+    binder.record(
+        "core.debug.save-all".into(),
+        None,
+        None,
+        None,
+        None,
+        None,
+        Facts::default(),
+    );
     assert_eq!(
         binder
             .tree()
@@ -83,7 +102,15 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
     let inert = |dialog: Option<Bounds<_>>| {
         let binder = Binder::default();
         binder.begin();
-        binder.record("core.card.tab".into(), laid, None, None, None, None);
+        binder.record(
+            "core.card.tab".into(),
+            laid,
+            None,
+            None,
+            None,
+            None,
+            Facts::default(),
+        );
         binder.record(
             "core.debug.card".into(),
             dialog,
@@ -91,11 +118,28 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
             None,
             None,
             None,
+            Facts::default(),
         );
         binder.open_dialog();
-        binder.record("core.debug.close".into(), laid, None, None, None, None);
+        binder.record(
+            "core.debug.close".into(),
+            laid,
+            None,
+            None,
+            None,
+            None,
+            Facts::default(),
+        );
         binder.close_dialog();
-        binder.record("core.debug.scrim".into(), laid, None, None, None, None);
+        binder.record(
+            "core.debug.scrim".into(),
+            laid,
+            None,
+            None,
+            None,
+            None,
+            Facts::default(),
+        );
         binder.commit();
         binder
             .tree()
@@ -120,4 +164,44 @@ fn an_open_dialog_makes_each_element_outside_it_inert() {
 #[should_panic(expected = "close_dialog ran without an open dialog")]
 fn a_dialog_that_closes_without_opening_stops_the_frame() {
     Binder::default().close_dialog();
+}
+
+/// A component states the facts of its element: its text with each run of white space joined into one space and cut to its first
+/// 120 Unicode scalar values, whether it is disabled, its font size and weight, its corner radii and the params of its command; a
+/// fact that the component does not state stays unknown ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)).
+#[test]
+fn an_element_keeps_the_facts_that_its_component_states() {
+    let binder = Binder::default();
+    binder.begin();
+    let facts = Facts {
+        text: Some(format!(" 열기\n\t{}", "가".repeat(130))),
+        disabled: Some(true),
+        font: Some((13., 600)),
+        radius: Some([6., 6., 0., 0.]),
+        params: Some(serde_json::json!({"card": "a"})),
+    };
+    binder.record("core.card.tab".into(), None, None, None, None, None, facts);
+    binder.record(
+        "core.debug.save-all".into(),
+        None,
+        None,
+        None,
+        None,
+        None,
+        Facts::default(),
+    );
+    binder.commit();
+    let tree = binder.tree();
+    let text = tree[0].facts.text.clone().expect("the text");
+    assert!(text.starts_with(" 열기 가"), "{text}");
+    assert_eq!(text.chars().count(), 120);
+    assert_eq!(
+        (
+            tree[0].facts.disabled,
+            tree[0].facts.font,
+            tree[0].facts.radius
+        ),
+        (Some(true), Some((13., 600)), Some([6., 6., 0., 0.]))
+    );
+    assert_eq!(tree[1].facts, Facts::default());
 }

@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 
 use crate::{
-    binder::{Binder, Press, Value},
+    binder::{Binder, Facts, Press, Value},
     declarations::declarations,
     surfaces::SurfaceSlots,
 };
@@ -133,6 +133,7 @@ pub struct Bound {
     child: Option<AnyElement>,
     parts: Vec<Bound>,
     report: Option<(SharedString, serde_json::Value)>,
+    facts: Facts,
 }
 
 impl Bound {
@@ -149,6 +150,7 @@ impl Bound {
             child: Some(child.into_any_element()),
             parts: Vec::new(),
             report: None,
+            facts: Facts::default(),
         }
     }
 
@@ -164,6 +166,7 @@ impl Bound {
             child: None,
             parts: Vec::new(),
             report: None,
+            facts: Facts::default(),
         }
     }
 
@@ -209,6 +212,36 @@ impl Bound {
         self
     }
 
+    /// text states the text that the element shows ([Facts]).
+    pub fn text(mut self, text: impl Into<String>) -> Self {
+        self.facts.text = Some(text.into());
+        self
+    }
+
+    /// disabled states whether the element is disabled and takes no action ([Facts]).
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.facts.disabled = Some(disabled);
+        self
+    }
+
+    /// font states the font size in points and the font weight of the text of the element ([Facts]).
+    pub fn font(mut self, size: f32, weight: u16) -> Self {
+        self.facts.font = Some((size, weight));
+        self
+    }
+
+    /// radius states the corner radii of the element from the top left clockwise ([Facts]).
+    pub fn radius(mut self, radius: [f32; 4]) -> Self {
+        self.facts.radius = Some(radius);
+        self
+    }
+
+    /// params states the params with which the element runs its command ([Facts]).
+    pub fn params(mut self, params: serde_json::Value) -> Self {
+        self.facts.params = Some(params);
+        self
+    }
+
     /// report gives the value that the component reports for the object key that the element shows, which the binder keeps with
     /// the tree of the frame ([Binder::reported]).
     pub fn report(mut self, key: impl Into<SharedString>, value: serde_json::Value) -> Self {
@@ -226,6 +259,7 @@ impl Bound {
             self.command.clone(),
             self.press.clone(),
             self.value.clone(),
+            self.facts.clone(),
         );
         if let Some((key, value)) = self.report.take() {
             self.binder.report(self.name.clone(), key, value);
