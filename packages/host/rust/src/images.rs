@@ -1775,7 +1775,10 @@ pub fn image_call_error(call: &str, error: String) -> String {
 }
 
 pub fn attach(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_attach(&crate::exposure::main_window(webview, "surface operations")?, request)
+    workbench_attach(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+    )
 }
 
 /// The attach of [attach] for the main caller of window.
@@ -1864,15 +1867,16 @@ fn seat_background(
 
 /// Makes the image region the first responder and sends the focus event.
 pub fn focus(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_focus(&crate::exposure::main_window(webview, "surface operations")?, request)
+    workbench_focus(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+    )
 }
 
 /// The focus of [focus] for the main caller of window.
 pub fn workbench_focus(window: &crate::framework::Window, request: Request) -> Result<(), String> {
     let platform = platform::current()?;
-    with_image(window, &request, move |handle| {
-        platform.focus_image(handle)
-    })?;
+    with_image(window, &request, move |handle| platform.focus_image(handle))?;
     exposure::window_changed(window);
     Ok(())
 }
@@ -1886,7 +1890,14 @@ pub fn caret(
     w: f64,
     h: f64,
 ) -> Result<(), String> {
-    workbench_caret(&crate::exposure::main_window(webview, "surface operations")?, request, x, y, w, h)
+    workbench_caret(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+        x,
+        y,
+        w,
+        h,
+    )
 }
 
 /// The caret of [caret] for the main caller of window.
@@ -1907,7 +1918,11 @@ pub fn workbench_caret(
 
 /// Stores the string that is shown as the accessibility value.
 pub fn text(webview: &Webview, request: Request, text: String) -> Result<(), String> {
-    workbench_text(&crate::exposure::main_window(webview, "surface operations")?, request, text)
+    workbench_text(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+        text,
+    )
 }
 
 /// The text of [text] for the main caller of window.
@@ -1925,7 +1940,10 @@ pub fn workbench_text(
 
 /// Closes an image region.
 pub fn detach(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_detach(&crate::exposure::main_window(webview, "surface operations")?, request)
+    workbench_detach(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+    )
 }
 
 /// The detach of [detach] for the main caller of window.

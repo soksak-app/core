@@ -553,7 +553,10 @@ pub fn declare(webview: &Webview, request: CompositionDeclareRequest) -> Result<
 }
 
 /// The declaration of [declare] for the workbench of window.
-pub fn workbench_declare(window: &Window, request: CompositionDeclareRequest) -> Result<(), String> {
+pub fn workbench_declare(
+    window: &Window,
+    request: CompositionDeclareRequest,
+) -> Result<(), String> {
     if request.surface.is_empty() {
         return Err("composition declaration requires a surface".into());
     }

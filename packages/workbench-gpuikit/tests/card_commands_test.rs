@@ -1517,7 +1517,11 @@ fn group_create_refuses_the_drawn_minimum_before_the_request_and_the_plugin() {
         ),
         Err("core.group.create: request must be a string of 1 to 128 characters".to_string())
     );
-    assert_eq!(layout(&shell, cx), before, "a refused group changes no layout");
+    assert_eq!(
+        layout(&shell, cx),
+        before,
+        "a refused group changes no layout"
+    );
 }
 
 // contract: group.create.groups-the-card-with-a-new-card

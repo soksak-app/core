@@ -10,14 +10,14 @@ use futures::executor::block_on;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json, value::RawValue};
 use soksak_host::arguments::decode;
+use soksak_host::event_log::EventLog;
 use soksak_host::file_place::{self, FolderSaveRequest};
 use soksak_host::framework::{Manager, Window};
+use soksak_host::plugins::Plugins;
 use soksak_host::projects::{CloneProject, CreateProject};
+use soksak_host::setup::Setups;
 use soksak_host::shapes::ShapeRequest;
 use soksak_host::sidecars::{RetainedSurface, SidecarSessionsRequest, WindowSidecars};
-use soksak_host::event_log::EventLog;
-use soksak_host::plugins::Plugins;
-use soksak_host::setup::Setups;
 use soksak_host::surfaces::{CancelRequest, FocusRequest, PresentRequest, SyncRequest};
 use soksak_host::theme::Theme;
 use soksak_host::windows::{OpenProject, ProjectShown, Windows};
@@ -25,8 +25,8 @@ use soksak_host::workspace::Workspace;
 use soksak_host::{
     account_run, app_update, appearance, clipboard, composition, debug, documents, event_record,
     event_relay, exposure, images, link, menu, motion, notifications, performance, plugins,
-    program_run, project_activity, projects, secret, setup, shapes, sidecar_routes, surfaces, theme,
-    windows, workspace,
+    program_run, project_activity, projects, secret, setup, shapes, sidecar_routes, surfaces,
+    theme, windows, workspace,
 };
 
 /// HostCall runs one host handler for window with the argument of its call and answers its result as JSON.
@@ -283,7 +283,8 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     }),
     ("clipboardPersistPNG", |window, argument| {
         let request: clipboard::PersistRequest = take("request", &argument)?;
-        clipboard::persist_png(window.app_handle(), request.data).map(|path| json!({ "path": path }))
+        clipboard::persist_png(window.app_handle(), request.data)
+            .map(|path| json!({ "path": path }))
     }),
     ("debugFiles", |window, _| {
         debug::list(&workspace_directory(window)).map(|files| json!(files))
@@ -341,7 +342,10 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     }),
     ("pluginsRun", |window, argument| {
         let request: plugins::RunRequest = take("request", &argument)?;
-        window.state::<Plugins>().run(request).map(|result| json!(result))
+        window
+            .state::<Plugins>()
+            .run(request)
+            .map(|result| json!(result))
     }),
     ("pluginsUseRegistry", |window, argument| {
         let request: plugins::RegistryRequest = take("request", &argument)?;
@@ -349,18 +353,27 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     }),
     ("pluginsStarter", |window, argument| {
         let request: plugins::StarterRequest = take("request", &argument)?;
-        window.state::<Plugins>().set_starter(request).map(|job| json!(job))
+        window
+            .state::<Plugins>()
+            .set_starter(request)
+            .map(|job| json!(job))
     }),
     ("setupState", |window, _| {
         window.state::<Setups>().state().map(|parts| json!(parts))
     }),
     ("setupInstall", |window, argument| {
         let request: setup::InstallRequest = take("request", &argument)?;
-        window.state::<Setups>().install(request).map(|parts| json!(parts))
+        window
+            .state::<Setups>()
+            .install(request)
+            .map(|parts| json!(parts))
     }),
     ("setupChange", |window, argument| {
         let request: setup::ChangeRequest = take("request", &argument)?;
-        window.state::<Setups>().change(request).map(|parts| json!(parts))
+        window
+            .state::<Setups>()
+            .change(request)
+            .map(|parts| json!(parts))
     }),
     ("windowReady", |window, _| {
         windows::window_ready(window).map(|()| Value::Null)
@@ -378,9 +391,7 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     // The workbench is the main caller of its window, so the secret calls, which the host serves to the main page only, run for it.
     ("secretSet", |_, argument| {
         let request: SecretRequest = take("request", &argument)?;
-        let value = request
-            .value
-            .ok_or("argument request.value is missing")?;
+        let value = request.value.ok_or("argument request.value is missing")?;
         secret::set(&request.plugin, &request.key, &value).map(|()| Value::Null)
     }),
     ("secretGet", |_, argument| {
@@ -396,7 +407,13 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
         let data = windows::window_data(window)?;
         data.images.pending_detach_error(&request.surface)?;
         let sidecars = window.state::<WindowSidecars>();
-        let SendRequest { sidecar, surface, body, cids, answer } = request;
+        let SendRequest {
+            sidecar,
+            surface,
+            body,
+            cids,
+            answer,
+        } = request;
         // default: an absent answer member means that the caller waits for no reply.
         if answer.unwrap_or(false) {
             let reply = documents::window_sidecar_send_answered(
@@ -502,7 +519,8 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
         documents::workbench_view_reply(window, take("request", &argument)?).map(|()| Value::Null)
     }),
     ("viewEvent", |window, argument| {
-        documents::workbench_view_event(window, take("request", &argument)?).map(|posted| json!(posted))
+        documents::workbench_view_event(window, take("request", &argument)?)
+            .map(|posted| json!(posted))
     }),
     ("viewSidecarRoute", |window, argument| {
         let request: sidecar_routes::ViewSidecarRouteRequest = take("request", &argument)?;
@@ -531,16 +549,20 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     ("viewSourceOrigins", |window, _| {
         let task_window = window.clone();
         exposure::on_main(window, move || {
-            Ok(windows::window_data(&task_window)?.view_source_origins.snapshot())
+            Ok(windows::window_data(&task_window)?
+                .view_source_origins
+                .snapshot())
         })
         .map(|snapshot| json!(snapshot))
     }),
     ("sidecarListen", |window, argument| {
         let request: sidecar_routes::SidecarListenRequest = take("request", &argument)?;
         let request = request.check()?;
-        windows::window_data(window)?
-            .sidecar_routes
-            .listen(&request.sidecar, &request.id, request.on);
+        windows::window_data(window)?.sidecar_routes.listen(
+            &request.sidecar,
+            &request.id,
+            request.on,
+        );
         Ok(Value::Null)
     }),
 ];

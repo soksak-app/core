@@ -2359,18 +2359,16 @@ fn post_theme(window: &Window, surface: &str) -> Result<(), String> {
 /// ready document, as for the theme (docs/spec/native-surfaces.md#view-surfaces).
 /// Posts a command request of the main page to the view of request.surface (docs/spec/native-surfaces.md#view-surfaces).
 pub fn view_request(webview: &Webview, request: ViewRequest) -> Result<Value, String> {
-    workbench_view_request(&crate::exposure::main_window(webview, "view request")?, request)
+    workbench_view_request(
+        &crate::exposure::main_window(webview, "view request")?,
+        request,
+    )
 }
 
 /// The command request of [view_request] from the workbench of window.
 pub fn workbench_view_request(window: &Window, request: ViewRequest) -> Result<Value, String> {
     let message = view_request_message(&request)?;
-    let posted = post_for_view_generation(
-        window,
-        &request.surface,
-        request.generation,
-        message,
-    )?;
+    let posted = post_for_view_generation(window, &request.surface, request.generation, message)?;
     Ok(view_request_disposition(request.generation, posted))
 }
 
@@ -2393,14 +2391,7 @@ pub fn workbench_view_reply(window: &Window, reply: ViewReply) -> Result<(), Str
     dispatch_view_reply(
         &reply,
         &window_name,
-        || {
-            post_for_view_generation(
-                window,
-                &reply.surface,
-                reply.generation,
-                message,
-            )
-        },
+        || post_for_view_generation(window, &reply.surface, reply.generation, message),
         || {
             window_data(window)?.documents.views().answer_call(
                 &reply.surface,
@@ -2447,12 +2438,7 @@ pub fn view_event(webview: &Webview, event: ViewEventRequest) -> Result<bool, St
 /// The event of [view_event] from the workbench of window.
 pub fn workbench_view_event(window: &Window, event: ViewEventRequest) -> Result<bool, String> {
     let message = view_event_message(&event)?;
-    post_for_view_generation(
-        window,
-        &event.surface,
-        event.generation,
-        message,
-    )
+    post_for_view_generation(window, &event.surface, event.generation, message)
 }
 
 /// Posts only while the exact native view generation is current. The check and post run in one main-thread task.
@@ -2598,7 +2584,10 @@ fn owner(window: &Window, request: &Request) -> Result<(Key, Window), String> {
 /// name, creates the region and registers it in one task of the main thread, where a close of the surface and a reload of its
 /// page also run, so neither finds a name of the attach or a region without a name (docs/spec/native-surfaces.md#region-lifetime).
 pub fn attach(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_attach(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_attach(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The attach of [attach] for the main caller of window.
@@ -2931,7 +2920,10 @@ fn with_document<T: Send + 'static>(
 
 /// Sends a JSON message to the current plugin document of a region.
 pub fn post(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_post(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_post(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The post of [post] for the main caller of window.
@@ -2953,7 +2945,10 @@ pub fn workbench_post(window: &Window, request: Request) -> Result<(), String> {
 }
 
 pub fn load(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_load(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_load(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The load of [load] for the main caller of window.
@@ -2973,7 +2968,10 @@ pub fn workbench_load(window: &Window, request: Request) -> Result<(), String> {
 
 /// Sets the page zoom of a document as the text scale.
 pub fn zoom(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_zoom(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_zoom(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The zoom of [zoom] for the main caller of window.
@@ -3122,7 +3120,10 @@ fn capture_payload(surface: &str, document: &str, id: &str, reply: &str) -> Valu
 /// Asks a document region for its media, capture and form state (docs/spec/plugins.md#memory-saver). The reply of native
 /// arrives later on the main thread, and this call waits for it outside the main thread.
 pub fn query(webview: &Webview, request: Request) -> Result<Report, String> {
-    workbench_query(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_query(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The query of [query] for the main caller of window.
@@ -3158,7 +3159,10 @@ pub struct BoxRequest {
 /// Measures the elements of a document region that match the selector (docs/spec/native-surfaces.md#box-query). The reply of native
 /// arrives later on the main thread, and this call waits for it outside the main thread.
 pub fn boxes(webview: &Webview, request: BoxRequest) -> Result<Boxes, String> {
-    workbench_boxes(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_boxes(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The box query of [boxes] for the main caller of window.
@@ -3191,7 +3195,10 @@ pub fn workbench_boxes(window: &Window, request: BoxRequest) -> Result<Boxes, St
 
 /// Returns the interactionState of a document region as base64, empty when the web view yields none.
 pub fn interaction_state(webview: &Webview, request: Request) -> Result<String, String> {
-    workbench_interaction_state(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_interaction_state(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The interactionState of [interaction_state] for the main caller of window.
@@ -3229,7 +3236,10 @@ pub fn go_action(request: &Request) -> Result<(i32, i32), String> {
 
 /// Runs history navigation, opening a history entry, reload and stop, and returns whether it ran.
 pub fn go(webview: &Webview, request: Request) -> Result<bool, String> {
-    workbench_go(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_go(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The navigation of [go] for the main caller of window.
@@ -3242,7 +3252,10 @@ pub fn workbench_go(window: &Window, request: Request) -> Result<bool, String> {
 }
 
 pub fn detach(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_detach(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_detach(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The detach of [detach] for the main caller of window.
@@ -3505,7 +3518,10 @@ fn deliver_stream(window: &Window, platform: &'static dyn Platform, key: &Key, v
 /// Subscribes to a stream of a document region and returns the handle. The first message of a requests subscription is the request log,
 /// and the subscription receives it before the entries that follow it.
 pub fn subscribe(webview: &Webview, request: Request) -> Result<Subscription, String> {
-    workbench_subscribe(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_subscribe(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The subscription of [subscribe] for the main caller of window.
@@ -3534,7 +3550,10 @@ pub fn workbench_subscribe(window: &Window, request: Request) -> Result<Subscrip
 
 /// Ends a subscription of a document region. The last removal of the elements stream turns its collection off.
 pub fn unsubscribe(webview: &Webview, request: Request) -> Result<(), String> {
-    workbench_unsubscribe(&crate::exposure::main_window(webview, SURFACE_OPERATIONS)?, request)
+    workbench_unsubscribe(
+        &crate::exposure::main_window(webview, SURFACE_OPERATIONS)?,
+        request,
+    )
 }
 
 /// The end of a subscription of [unsubscribe] for the main caller of window.
