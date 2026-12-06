@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench answers the space of a surface.
 - F1798-420-2: The Rust language host library makes the native blocks with block2, and the native library no longer holds block constructors.
 - F1798-1-22: The gpuikit home counts the enabled and the installed plugins.
 - F1798-1-23: The gpuikit window reads the workspace snapshot at its start and on each workspace change.
