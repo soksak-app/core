@@ -1,7 +1,9 @@
 // The stall watch of Linux (stall_watch.h). The main thread of a Linux host runs the default GLib main context, and each iteration
 // of the context calls its poll function, with the timeout 0 when a source is ready and with a timeout that may wait otherwise. The
 // watch installs a poll function through the entrance (sp_observe_main_poll) that calls the earlier one: each call is an answer,
-// because the main thread runs it, a poll that may wait is a wait of the context, and its return is a wake. The heartbeat therefore
+// because the main thread runs it, or, where a watch thread polls for a framework without a GLib loop (main_context.h), starts it
+// after the main thread dispatched the sources of the last wait; a poll that may wait is a wait of the context, and its return is a
+// wake. The heartbeat therefore
 // sends nothing to the main thread: the answer of a turn is the next poll of the context, which the main thread reaches after the
 // sources that it dispatches, as a block that it ran would be answered, and an idle context is never woken by the watch.
 //

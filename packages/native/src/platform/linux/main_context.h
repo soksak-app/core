@@ -7,7 +7,9 @@
 // callbacks there, and GPUI runs its own calloop loop on the main thread and keeps its loop handle private (`loop_handle` of the
 // X11 client of gpui-pre-linux 0.3.15 is `pub(crate)`, and `LinuxPlatform::run` takes the loop out of the platform), so no GLib
 // file descriptor can be a source of that loop. The library therefore runs the iterations step by step: a watch thread of the
-// library waits in g_poll on the file descriptors and the timeout that g_main_context_query gave, calls ready when the wait
+// library waits through the poll function of the context (g_main_context_get_poll_func), as g_main_context_iteration does, so an
+// observer of that function such as the stall watch sees each wait, on the file descriptors and the timeout that
+// g_main_context_query gave, calls ready when the wait
 // ends, and the framework then runs sp_main_context_dispatch on the main thread, which checks and dispatches the sources and
 // hands the next wait to the watch thread. The watch thread waits on the file descriptors of the sources; it neither repeats a
 // wait on a timer nor reads a source itself.

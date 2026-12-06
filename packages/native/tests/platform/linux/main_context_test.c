@@ -3,10 +3,13 @@
 // The main thread waits for each ready call on a queue, as the event loop of the framework waits for its own events, and runs
 // sp_main_context_dispatch after each. A source that another thread attaches and a source that the main thread attaches outside a
 // dispatch followed by sp_main_context_wake both run their callbacks on the main thread; each ready call comes in a task of the
-// worker; a later start, as of a second application of the framework in the process, takes the ready calls with its own context;
-// a dispatch without a ready call is refused with an error.
+// worker; the watch thread polls through the poll function of the context, so the stall watch counts its waits and wakes; a later
+// start, as of a second application of the framework in the process, takes the ready calls with its own context; a dispatch without
+// a ready call is refused with an error.
 #include "main_context.h"
 #include "main_thread_linux.h"
+#include "observe.h"
+#include "stall_watch.h"
 #include "x11_display.h"
 
 #include <gdk/gdkx.h>
@@ -98,6 +101,24 @@ int main(void) {
     check(mainSourceRan, "a source that the main thread attaches outside a dispatch runs after the wake");
 
     check(g_atomic_int_get(&readyOutsideWorker) == 0, "each ready call comes in a task of the worker");
+
+    // The first heartbeat of the stall watch installs its poll function on the default main context (sp_observe_main_poll) and
+    // wakes the wait that polls through the earlier one. The watch thread polls through the poll function of the context, so the
+    // watch counts the waits of the context. Each wake ends a wait, which the main thread dispatches; a wait whose timeout is 0,
+    // because a source was ready, is no wait of the context, so the check wakes the context until a counted wait ended.
+    uint64_t now = 0, answered = 0;
+    sp_stall_heartbeat(&now, &answered);
+    bool counted = false, dispatched = true;
+    for (int wake = 0; wake < 100 && dispatched && !counted; wake++) {
+        g_async_queue_pop(readies);
+        dispatched = main_sp_main_context_dispatch(&error) && !error;
+        free(error);
+        error = NULL;
+        counted = sp_observe_count("stall_watch.waits") > 0 && sp_observe_count("stall_watch.wakes") > 0;
+        if (!counted) main_sp_main_context_wake();
+    }
+    check(dispatched, "each dispatch after a wake of the stall watch succeeds");
+    check(counted, "the stall watch counts the waits and the wakes of the main context");
 
     // A later start replaces the ready call and its context; the earlier context receives no further ready call. The wait that
     // the last dispatch handed to the watch thread may end before the start, so the new context then receives its ready call at

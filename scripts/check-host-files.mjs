@@ -969,6 +969,12 @@ export const LINUX_INDIRECT_CALLS = [
     ],
   },
   {
+    reason: "the watch thread of the GLib main context polls through the poll function of the default main context, which is g_poll or the poll function of observe.c that wraps it (sp_observe_main_poll), as g_main_context_iteration polls; no host installs a poll function",
+    calls: [
+      "main_context.c watch poll",
+    ],
+  },
+  {
     reason: "the main queue runs the steps that the layer enqueues with sp_ui_enqueue: the capture steps of capture.c, and nativeUIRun of host_api_ui_queue.c, which runs the host callback in a task of hostRunOnWorker",
     calls: [
       "capture.c onMain step",

@@ -64,7 +64,10 @@ static gpointer watch(gpointer data) {
         g_mutex_lock(&state->lock);
         while (state->stage != WAITING) g_cond_wait(&state->handed, &state->lock);
         g_mutex_unlock(&state->lock);
-        if (g_poll(state->fds, (guint)state->count, state->timeout) < 0 && errno != EINTR) {
+        // The poll function of the context, which an observer such as the stall watch replaces (sp_observe_main_poll), polls as
+        // g_main_context_iteration polls; the context reads it under its own lock, so a replacement applies from the next wait.
+        GPollFunc poll = g_main_context_get_poll_func(g_main_context_default());
+        if (poll(state->fds, (guint)state->count, state->timeout) < 0 && errno != EINTR) {
             char *text = g_strdup_printf("poll: %s", g_strerror(errno));
             sp_log_error("glib main context", text);
             g_free(text);
