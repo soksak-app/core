@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-17: The gpuikit window runs the workbench keys of shortcuts.json by their conditions.
+- F1798-1-5: The gpuikit debug view records, lists, views and saves the debug files.
 - F1798-1-6: The native library gives the window overlays to a window without a main page.
 - F1798-1-5: The gpuikit window reads its states again when it becomes the key window, and draws again only for a change.
 - F1798-1-5: The gpuikit workbench runs the accounts of a plugin.
