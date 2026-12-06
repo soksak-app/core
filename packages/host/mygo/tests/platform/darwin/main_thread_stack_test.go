@@ -15,6 +15,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	sampler "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	"github.com/soksak-app/core/packages/host/go/tests/platform/stallcheck"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"
 )
 
@@ -69,8 +70,8 @@ func onMain(system platform.Platform, work func() error) error {
 
 // stallCheck runs the stall check of the test support package with the stall watch of the host and the heartbeat of the platform.
 // The support package cannot import the Go language host library, whose tests import it, so the watch is passed in.
-func stallCheck(t *testing.T, system platform.Platform, sendInWait bool) (sampler.StallCheck, error) {
-	return sampler.CheckStallWatch(sampler.StallCheckOptions{
+func stallCheck(t *testing.T, system platform.Platform, sendInWait bool) (stallcheck.StallCheck, error) {
+	return stallcheck.CheckStallWatch(sampler.Native{}, stallcheck.StallCheckOptions{
 		Start: func(heartbeat func() (time.Duration, time.Duration), emit func(string)) func() {
 			return host.StartStallWatch(host.StallWatchOptions{
 				Heartbeat:  heartbeat,
