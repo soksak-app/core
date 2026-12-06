@@ -18,13 +18,14 @@ use soksak_workbench_gpuikit::{
     shell::{Model, Shell},
 };
 
-/// Host is the keychain of the host of a test by `<plugin>/<key>`, the calls of the window to it in order, and whether the
-/// platform of the host has no keychain.
+/// Host is the keychain of the host of a test by `<plugin>/<key>`, the calls of the window to it in order, whether the platform of
+/// the host has no keychain, and the replies of the window to view calls.
 #[derive(Default)]
 struct Host {
     keychain: BTreeMap<String, String>,
     calls: Vec<String>,
     unsupported: bool,
+    replies: Vec<Value>,
 }
 
 type Shared = Arc<Mutex<Host>>;
@@ -59,6 +60,10 @@ fn manifest() -> Value {
 /// for the key broken, and fail with `not implemented on windows` on a host without a keychain.
 fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     let mut host = host.lock().map_err(|error| error.to_string())?;
+    if name == "viewReply" {
+        host.replies.push(argument);
+        return Ok(Value::Null);
+    }
     if !name.starts_with("secret") {
         return Ok(Value::Null);
     }
@@ -357,4 +362,99 @@ fn a_platform_without_a_keychain_disables_the_secret_rows() {
             .all(|button| button.press.is_none())
     );
     assert!(named(&binder, "core.settings-tab.secret-state").is_empty());
+}
+
+/// view_call sends the view call command with params from a view of plugin, runs the window until it rests and returns the result or
+/// the error message of the reply of that call.
+fn view_call(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    host: &Shared,
+    (plugin, id): (&str, u64),
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let call = json!({"surface": "v1", "plugin": plugin, "generation": 1, "id": id, "command": command, "params": params});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+    redraw(cx);
+    redraw(cx);
+    let reply = host
+        .lock()
+        .expect("the host")
+        .replies
+        .iter()
+        .find(|reply| reply["id"] == json!(id))
+        .cloned()
+        .unwrap_or_else(|| panic!("no reply to the view call {id} {command}"));
+    match reply.get("error") {
+        Some(error) => Err(error["message"].as_str().expect("a message").to_string()),
+        None => Ok(reply["result"].clone()),
+    }
+}
+
+/// core.settings.secret.read answers the value only to its consumer: a view of notes reads the stored value of token and null for
+/// spare, which has none, and another plugin and the workbench itself are refused with `secret <plugin>.<key> is read by <consumer>
+/// only`; a write whose keychain call fails answers the error that the window shows at the place of the key.
+#[test]
+fn only_the_consumer_reads_a_secret() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock()
+        .expect("the host")
+        .keychain
+        .insert("notes/token".to_string(), "s3cret".to_string());
+    let (shell, _, cx) = open(&mut app, host.clone());
+    let read = |key: &str| json!({"plugin": "notes", "key": key});
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            ("notes", 1),
+            "core.settings.secret.read",
+            read("token")
+        ),
+        Ok(json!("s3cret"))
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            ("notes", 2),
+            "core.settings.secret.read",
+            read("spare")
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            ("other", 3),
+            "core.settings.secret.read",
+            read("token")
+        ),
+        Err("secret notes.token is read by notes only".to_string())
+    );
+    assert_eq!(
+        run(&shell, cx, "core.settings.secret.read", read("token")),
+        ["core.settings.secret.read: secret notes.token is read by notes only"]
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            ("notes", 4),
+            "core.settings.secret.set",
+            json!({"plugin": "notes", "key": "broken", "value": "x"})
+        ),
+        Err("locked".to_string())
+    );
+    assert_eq!(
+        status(&shell, cx),
+        json!({"notes.token": "set", "notes.spare": "unset"})
+    );
 }

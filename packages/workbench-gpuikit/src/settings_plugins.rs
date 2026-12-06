@@ -34,8 +34,9 @@ pub enum Form {
     Folder,
     /// Plugin is the form of an item with a category: the id of a loaded plugin of the category.
     Plugin(String),
-    /// Secret is the form of a Text of kind secret, whose value the keychain holds and no settings file stores.
-    Secret,
+    /// Secret is the form of a Text of kind secret, whose value the keychain holds and no settings file stores, with its consumer,
+    /// the one plugin that may read the value.
+    Secret(String),
 }
 
 /// PluginSetting is a setting that a loaded plugin declares: its key `<plugin id>.<key>`, its form and its default, the value of the
@@ -90,7 +91,7 @@ impl PluginSetting {
             Form::Plugin(_) if !text.is_some_and(is_plugin_id) => {
                 "plugin value must be a plugin id".to_string()
             }
-            Form::Secret => "secret value is never stored in the settings files".to_string(),
+            Form::Secret(_) => "secret value is never stored in the settings files".to_string(),
             _ => return Ok(()),
         };
         Err(format!("Invalid setting {key}: {refusal}"))
@@ -181,7 +182,13 @@ fn form(plugin: &str, key: &str, item: &Map<String, Value>) -> Result<Option<For
             Form::Integer(bound("min")?, bound("max")?)
         }
         Some("Text") => match item.get("kind").and_then(Value::as_str) {
-            Some("secret") => Form::Secret,
+            Some("secret") => Form::Secret(
+                item.get("consumer")
+                    .and_then(Value::as_str)
+                    .filter(|consumer| is_plugin_id(consumer))
+                    .ok_or_else(|| fails("consumer is not a plugin id"))?
+                    .to_string(),
+            ),
             Some("address") => Form::Address,
             _ => Form::Text(
                 item.get("maxLength")
@@ -303,7 +310,7 @@ pub fn declared(
         match (&setting.form, &setting.default) {
             // A setting of the form Plugin without a value asks the person to choose a plugin, and a secret has no default; check
             // refuses an environment value of a secret, because the settings files hold no secret (docs/spec/settings.md#secret-settings).
-            (Form::Plugin(_), Value::Null) | (Form::Secret, Value::Null) => {}
+            (Form::Plugin(_), Value::Null) | (Form::Secret(_), Value::Null) => {}
             (_, default) => setting.check(default)?,
         }
     }

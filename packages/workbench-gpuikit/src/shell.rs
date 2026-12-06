@@ -304,6 +304,9 @@ pub struct Model {
     pub accounts: accounts::Accounts,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
+    /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
+    /// such as `secret <plugin>.<key>`, until its request answers with the error of that place.
+    pub request_places: HashMap<String, String>,
     /// view_replies holds the answers of the view calls that the store answered, which the shell sends after the next frame.
     pub view_replies: Vec<(Call, Result<Value, Refusal>)>,
     /// data_stored holds the project, the plugin and the key of each write of the project data that the store accepted, whose event
@@ -441,6 +444,7 @@ impl Model {
             snapshot_errors: Vec::new(),
             accounts: Default::default(),
             answers: HashMap::new(),
+            request_places: HashMap::new(),
             view_replies: Vec::new(),
             data_stored: Vec::new(),
             registrations: Vec::new(),
@@ -2516,7 +2520,14 @@ impl Shell {
         if request.method == "command.run" {
             match registry::command_run(&request.params) {
                 Ok((command, params)) => {
-                    self.run_request(Asker::Request(request.id), command, params, cx)
+                    // A forwarded request of a process of a surface names that surface in its caller, whose plugin made it.
+                    let caller = match &request.params["caller"] {
+                        caller if caller["kind"] == "surface" => caller["surface"]
+                            .as_str()
+                            .and_then(|surface| self.surface_plugin(surface)),
+                        _ => None,
+                    };
+                    self.run_request(Asker::Request(request.id), caller, command, params, cx)
                 }
                 Err(refusal) => self.send_reply(request.id, &Err(refusal), cx),
             }
@@ -2538,17 +2549,32 @@ impl Shell {
     /// draws, which the statuses of that frame precede, so a request after the answer reads the elements and the statuses of what the
     /// command changed ([registration](../../../docs/spec/exposure.md#registration)). A command that calls the host answers once
     /// every host call that the window started before it ended, with the first failure that the window showed for the command since
-    /// it started.
+    /// it started. caller is the plugin that made the request, through a view call or a process of its surface, or none for any other
+    /// caller ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)); only `core.settings.secret.read`
+    /// reads it.
     fn run_request(
         &mut self,
         asker: Asker,
+        caller: Option<String>,
         command: String,
         params: Value,
         cx: &mut Context<Self>,
     ) {
         let shown = self.model.next_failure;
         self.model.answers.remove(&command);
-        let started = self.start(&command, &params, cx);
+        self.model.request_places.remove(&command);
+        let started = match command.as_str() {
+            "core.settings.secret.read" => self
+                .read_secret(caller.as_deref(), &params, cx)
+                .map(|()| None),
+            _ => self.start(&command, &params, cx),
+        };
+        // default: a command whose errors show at its own name answers with the first error of its name.
+        let place = self
+            .model
+            .request_places
+            .remove(&command)
+            .unwrap_or_else(|| command.clone());
         let Ok(None) = started else {
             let answer = started
                 .map(Option::unwrap_or_default)
@@ -2572,7 +2598,7 @@ impl Shell {
                         .model
                         .failures
                         .iter()
-                        .find(|failure| failure.id > shown && failure.place == command);
+                        .find(|failure| failure.id > shown && failure.place == place);
                     let answer = match failed {
                         Some(failure) => Err(Refusal {
                             code: registry::FAILED,
@@ -2662,7 +2688,8 @@ impl Shell {
                     Err(view_calls::failed(refusal))
                 } else {
                     let (command, params) = (call.command.clone(), call.params.clone());
-                    self.run_request(Asker::View(call), command, params, cx);
+                    let caller = Some(call.plugin.clone());
+                    self.run_request(Asker::View(call), caller, command, params, cx);
                     return;
                 }
             }
@@ -2957,6 +2984,39 @@ impl Shell {
         }
     }
 
+    /// read_secret runs `core.settings.secret.read {plugin, key}` for caller, the plugin that asked, or none for any other caller: it
+    /// refuses a caller that is not the consumer of the key, reads the value with the host call `secretGet` in the order of the
+    /// secret calls, records the stored state of the key and answers the value, or null for a key without a stored value; a failed
+    /// read shows its error at the place of the key. The value is not kept.
+    fn read_secret(
+        &mut self,
+        caller: Option<&str>,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        const COMMAND: &str = "core.settings.secret.read";
+        let key = secrets::secret_key(&self.model.plugin_settings, params)?;
+        secrets::check_reader(&key, caller)?;
+        let argument = json!({"plugin": key.plugin, "key": key.key});
+        let name = key.name();
+        self.model
+            .request_places
+            .insert(COMMAND.to_string(), key.place());
+        self.call_in_order(
+            "secrets",
+            &key.place(),
+            move |calls| calls("secretGet", argument),
+            move |model, read| {
+                let read = read.inspect_err(|error| model.secrets.failed(error))?;
+                model.secrets.states.insert(name, !read.is_null());
+                model.answers.insert(COMMAND.to_string(), read);
+                Ok(())
+            },
+            cx,
+        );
+        Ok(())
+    }
+
     /// write_secret runs `core.settings.secret.set {plugin, key, value}` with the host call `secretSet`, or
     /// `core.settings.secret.clear {plugin, key}` with `secretDelete`, in the order of the secret calls, and records the stored state
     /// of the key; a key that is not a declared secret and a value that is not a text are refused before the keychain is called, and a
@@ -2984,6 +3044,9 @@ impl Shell {
             ),
         };
         let name = key.name();
+        self.model
+            .request_places
+            .insert(command.to_string(), key.place());
         self.call_in_order(
             "secrets",
             &key.place(),
@@ -3097,6 +3160,8 @@ impl Shell {
             "core.settings.secret.set" | "core.settings.secret.clear" => {
                 self.write_secret(command, params, cx)
             }
+            // A command that the workbench runs itself, a press or a key, has no plugin as its caller.
+            "core.settings.secret.read" => self.read_secret(None, params, cx),
             "core.project.activate" | "core.home.open" => {
                 self.model.opening(params, command).map(|opening| {
                     self.call_in_order(

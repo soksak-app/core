@@ -8,11 +8,12 @@ use serde_json::{Map, Value};
 
 use crate::settings_plugins::{Form, PluginSetting};
 
-/// SecretKey is a declared secret setting: its plugin and its key.
+/// SecretKey is a declared secret setting: its plugin, its key and its consumer, the one plugin that may read its value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SecretKey {
     pub plugin: String,
     pub key: String,
+    pub consumer: String,
 }
 
 impl SecretKey {
@@ -31,12 +32,15 @@ impl SecretKey {
 pub fn declared_keys(settings: &[PluginSetting]) -> Vec<SecretKey> {
     settings
         .iter()
-        .filter(|setting| setting.form == Form::Secret)
         .filter_map(|setting| {
+            let Form::Secret(consumer) = &setting.form else {
+                return None;
+            };
             let (plugin, key) = setting.key.split_once('.')?;
             Some(SecretKey {
                 plugin: plugin.to_string(),
                 key: key.to_string(),
+                consumer: consumer.clone(),
             })
         })
         .collect()
@@ -51,14 +55,20 @@ pub fn secret_key(settings: &[PluginSetting], params: &Value) -> Result<SecretKe
             .map(str::to_string)
             .ok_or_else(|| format!("secret: {name} is {}, not a text", params[name]))
     };
-    let key = SecretKey {
-        plugin: text("plugin")?,
-        key: text("key")?,
-    };
-    if !declared_keys(settings).contains(&key) {
-        return Err(format!("{} is not a declared secret setting", key.place()));
+    let (plugin, key) = (text("plugin")?, text("key")?);
+    declared_keys(settings)
+        .into_iter()
+        .find(|declared| declared.plugin == plugin && declared.key == key)
+        .ok_or_else(|| format!("secret {plugin}.{key} is not a declared secret setting"))
+}
+
+/// check_reader refuses caller, the plugin that asks for the value of key, or none for a caller that is no plugin, unless it is the
+/// consumer of key: `secret <plugin>.<key> is read by <consumer> only`.
+pub fn check_reader(key: &SecretKey, caller: Option<&str>) -> Result<(), String> {
+    match caller == Some(key.consumer.as_str()) {
+        true => Ok(()),
+        false => Err(format!("{} is read by {} only", key.place(), key.consumer)),
     }
-    Ok(key)
 }
 
 /// secret_value returns the text `value` of params for key, and refuses another value with `secret <plugin>.<key>: the value is not
