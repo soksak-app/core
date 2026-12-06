@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -103,6 +104,10 @@ func noteElementNames(nodes []ui.ElementNode) {
 		noteElementNames(node.Children)
 	}
 }
+
+// An init function runs on the main thread, and the lock keeps the main goroutine there, so TestMain starts the main-thread protocol of
+// the native library on the main thread, which the protocol requires on Linux (main_thread_linux.go of the host test platform).
+func init() { runtime.LockOSThread() }
 
 // TestMain judges the element names after a whole run of the package. A run of chosen tests shows only what they show, and a listing
 // of the tests runs none, so neither is judged. The judgment needs every test, which no test of its own can have. The test runner runs
