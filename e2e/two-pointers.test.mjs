@@ -79,7 +79,7 @@ for (const app of Object.values(APPS)) {
     await page(s, left);
     await gesture(first, second);
     const window = await s.get("host.window");
-    assert.equal(window.active, false, "the application became active");
+    if (window.active !== false) assert.fail(`the application became active; ${await s.foregroundChanges()}`);
   });
 
   test(`${app.name}: two pointers press and drag at once in two windows`, { timeout: 120000 }, async (t) => {
@@ -119,7 +119,7 @@ for (const app of Object.values(APPS)) {
     await gesture({ s, surface: here, at: hereAt, name: "first", sign: 1 },
       { s: other, surface: there, at: thereAt, name: "second", sign: -1 });
     for (const session of [s, other]) {
-      assert.equal((await session.get("host.window")).active, false, "the application became active");
+      if ((await session.get("host.window")).active !== false) assert.fail(`the application became active; ${await session.foregroundChanges()}`);
     }
   });
 }

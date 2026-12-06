@@ -1,0 +1,13 @@
+{
+  "name": "window-check-inactive-foreground",
+  "description": "An inactive session that reads an active application flushes the event log of the host, so its failure names the activations and the deactivations of the application that the log holds.",
+  "replay": false,
+  "reason": "The case reads the activation state of the application, which a replay would not leave unchanged.",
+  "variables": {"state": {"type": "object", "example": {"active": true, "activationObservation": {"registered": true, "count": "1"}}}},
+  "steps": [
+    {"send": {"jsonrpc": "2.0", "id": 1, "method": "status.get", "params": {"window": "main", "name": "host.window"}}},
+    {"reply": {"jsonrpc": "2.0", "id": 1, "result": "$state"}},
+    {"send": {"jsonrpc": "2.0", "id": 2, "method": "diagnostics.log.flush", "params": {"window": "main"}}},
+    {"reply": {"jsonrpc": "2.0", "id": 2, "result": null}}
+  ]
+}

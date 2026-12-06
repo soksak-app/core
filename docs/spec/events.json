@@ -5554,7 +5554,7 @@
           "previous_bundle"
         ]
       },
-      "description": "The application became active: `previous_pid` and `previous_bundle` name the application that the workspace activated last before it, which was frontmost when this one became active, or 0 and the empty text before the workspace activated another application."
+      "description": "The application became active: `previous_pid` and `previous_bundle` name the application that the workspace activated last before it, which was frontmost when this one became active, or 0 and the empty text before the workspace activated another application. It passes every gate (docs/spec/logging.md#policy)."
     },
     "native.app.deactivated": {
       "layer": "native",
@@ -5582,7 +5582,7 @@
           "frontmost_bundle"
         ]
       },
-      "description": "The application resigned active. The frontmost process snapshot names the app that receives key events at the native deactivation callback, when available; it does not establish why focus changed."
+      "description": "The application resigned active. The frontmost process snapshot names the app that receives key events at the native deactivation callback, when available; it does not establish why focus changed. It passes every gate (docs/spec/logging.md#policy)."
     },
     "native.app.hidden": {
       "layer": "native",

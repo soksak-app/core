@@ -92,7 +92,7 @@ test("hidden view statuses notify through every inactive host session", { timeou
         assert.ok(surfaces.some(item => item.surface === surface && !item.visible), "the status change uncovered the raster probe");
         const host = await session.get("host.window");
         assert.ok(nonDrawing(host, surface), "the status change enabled native drawing");
-        assert.equal(host.active, false, "the status observation activated the application");
+        if (host.active !== false) assert.fail(`the status observation activated the application; ${await session.foregroundChanges()}`);
         child.diagnostic(`${app.name}: admitted hidden status watch delivered rows ${count}; native drawing remained off`);
       } catch (error) {
         failure = error;

@@ -692,6 +692,7 @@ fn invalid_json_closes_connection() {
 | `log.error.line-form` | 헬퍼로 쓴 호스트 오류는 애플리케이션 로그의 기록 `<time> error host <where>: <text>`다. | all |
 | `log.transcript.line-reaches-the-application-log` | 창의 진단 기록 줄은 `info host transcript <window>: <line>`으로도 쓰고, Wails host는 진단 기록이 싣는 오류를 `error host <operation> <window>: <error>`로도 써서, 진단 기록을 요청한 연결이 없어도 그 줄이 남는다. | all |
 | `log.page.clock-anchor-passes-default-policy` | Writer는 기본 lifecycle/error 정책에서 view page의 `page.log.clock`과 workbench의 `workbench.log.clock` 시각 metadata를 저장하고 일반 lifecycle/info event는 계속 거부한다. | all |
+| `log.native-activity-passes-every-gate` | Writer는 기본 lifecycle/error 정책을 포함한 모든 정책에서 각 native.app.activated와 native.app.deactivated event(lifecycle/info)를 저장하고, native.app.hidden은 정책을 따른다. | all |
 | `log.workbench.fixture-step-passes-default-policy` | Writer는 기본 lifecycle/error 정책에서 각 workbench.fixture.step event(lifecycle/info)를 저장하며, 진단 시험 표지와 같다. | all |
 | `log.info.record-form` | `LogInfo`(Go)나 `log_info`(Rust)로 쓴 호스트 관측은 애플리케이션 로그의 기록 `<time> info host <where>: <text>`다. | all |
 | `log.record.one-line` | 기록은 한 줄이다. 본문의 줄바꿈은 두 글자 `\n`으로 쓰고, 시각을 뺀 항목은 `<level> <layer> <where>: <text>`다. | all |

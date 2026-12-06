@@ -20,7 +20,7 @@ for (const app of Object.values(APPS)) {
     const card = (await s.get("core.grid")).cards.find(item => item.tabs.some(tab => tab.tab === probe.surface));
     assert.ok(space && card, "the fixture view has no active space or owning card");
     const initialWindow = await s.get("host.window");
-    assert.equal(initialWindow.active, false, "the inactive input check requires a background application");
+    if (initialWindow.active !== false) assert.fail(`the inactive input check requires a background application; ${await s.foregroundChanges()}`);
     const clickField = async () => {
       // A press alone does not give page focus in an inactive application: the move before it makes the window the virtual key
       // window, as a person's pointer over the window does (docs/spec/exposure.md#virtual-key-window).

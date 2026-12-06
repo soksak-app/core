@@ -491,7 +491,9 @@ fn check_writer(
 /// unsent batch; `host.test.start`/`host.test.end`, whose flushed positions delimit a diagnostic window check under every
 /// selected policy; `workbench.fixture.step`, the steps of the fixture of a window check; and `host.clone.start`,
 /// `host.clone.line` and `host.clone.end`, the records of a clone of the import form, which a diagnostic build keeps so that the
-/// event log holds every clone.
+/// event log holds every clone; and `native.app.activated` and `native.app.deactivated`, the only record of which application
+/// took the front from the application and when, which a window check that needs the application in the background names in its
+/// failure.
 pub fn passes_every_gate(event: &str) -> bool {
     matches!(
         event,
@@ -508,6 +510,8 @@ pub fn passes_every_gate(event: &str) -> bool {
             | "host.view.killed"
             | "host.test.start"
             | "host.test.end"
+            | "native.app.activated"
+            | "native.app.deactivated"
             | "workbench.log.clock"
             | "page.log.clock"
             | "workbench.fixture.step"

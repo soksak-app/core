@@ -91,7 +91,7 @@ void sp_observe_activity(void) {
                 NSDictionary *fields;
                 if (activation) {
                     fields = @{@"previous_pid": @(previousPid), @"previous_bundle": previousBundle ?: @""};
-                } else if (deactivation && sp_event_gate(SP_CLASS_LIFECYCLE, SP_EVENT_INFO)) {
+                } else if (deactivation) {
                     NSRunningApplication *frontmost = NSWorkspace.sharedWorkspace.frontmostApplication;
                     fields = @{
                         @"frontmost_pid": frontmost ? @(frontmost.processIdentifier) : NSNull.null,

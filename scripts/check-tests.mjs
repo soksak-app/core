@@ -309,6 +309,23 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1950",
+    implementation: [
+      { file: "native/darwin/src/event_ring.m", symbol: "static bool passesEveryGate(const char *name) {" },
+      { file: "packages/sok/go/src/log_policy.go", symbol: "func PassesEveryGate(event string) bool {" },
+      { file: "packages/sok/rust/src/event_log.rs", symbol: "pub fn passes_every_gate(event: &str) -> bool {" },
+      { file: "packages/window-check/app.mjs", symbol: "async foregroundChanges() {" },
+    ],
+    tests: [
+      { file: "native/darwin/tests/event_ring_test.m", id: "the default policy stores native.app.activated and native.app.deactivated at info" },
+      { file: "packages/sok/go/tests/log_policy_test.go", id: "TestTheActivityOfTheApplicationPassesEveryGate" },
+      { file: "packages/sok/rust/tests/log_policy_test.rs", id: "the_activity_of_the_application_passes_every_gate" },
+      { file: "packages/window-check/test/session-inactive.test.mjs", id: "an inactive preparation that reads an active application names its activations and deactivations" },
+    ],
+    expected: "The activation and the deactivation of the application are stored under every policy with the time and the application that was or became frontmost, and a window check that needs the application in the background names them in its failure.",
+    levels: ["unit", "native"],
+  },
+  {
     id: "F1951",
     implementation: [{ file: "packages/window-check/app.mjs", symbol: 'if (session.testName === t.name) await session.markTest("end",' }],
     tests: [{ file: "packages/window-check/test/session-inactive.test.mjs", id: "a session whose preparation failed before its start mark marks no end in a run" }],

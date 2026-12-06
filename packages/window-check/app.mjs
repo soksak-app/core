@@ -379,7 +379,9 @@ export async function open(t, app, { clipboard = false, inactive = false, pasteb
       session.verifyInactive = async () => {
         const after = await inactiveObservation(session);
         if (after.pid !== baseline.pid || after.started !== baseline.started) throw new Error(`${app.name}: inactive endpoint boot changed`);
-        if (after.count !== baseline.count) throw new Error(`${app.name}: activation count changed from ${baseline.count} to ${after.count}`);
+        if (after.count !== baseline.count) {
+          throw new Error(`${app.name}: activation count changed from ${baseline.count} to ${after.count}; ${await session.foregroundChanges()}`);
+        }
         t.diagnostic(`${app.name}: inactive proof pid=${after.pid} started=${after.started} activation count ${baseline.count}→${after.count}, registered=true active=false`);
       };
     }
@@ -408,7 +410,9 @@ async function inactiveObservation(session) {
     throw new Error(`${session.app.name}: inactive endpoint boot differs from its connection`);
   }
   const observation = state?.activationObservation;
-  if (state?.active !== false) throw new Error(`${session.app.name}: inactive proof requires active:false`);
+  if (state?.active !== false) {
+    throw new Error(`${session.app.name}: inactive proof requires active:false; ${await session.foregroundChanges()}`);
+  }
   if (observation?.registered !== true) throw new Error(`${session.app.name}: activation observation is not registered`);
   const count = observation.count;
   if (typeof count !== "string" || !/^(0|[1-9][0-9]*)$/.test(count) || BigInt(count) > 18_446_744_073_709_551_615n) {
@@ -1216,6 +1220,27 @@ export class Session {
     if (name === undefined) throw new Error(`${this.app.name}: the ${record.kind} declaration comes before the start mark of the test`);
     const ts_us = Math.round((performance.timeOrigin + performance.now()) * 1000);
     appendFileSync(join(folder, "marks.jsonl"), `${JSON.stringify({ run, app: this.app.name, config: this.app.configDir, name, ...record, ts_us })}\n`);
+  }
+
+  /**
+   * The activations and deactivations of the application that the host log of this process holds, as one text for the failure of
+   * a check that needs the application in the background: when it became active and which application was frontmost before, and
+   * when it resigned and which application took the front. The two events pass every gate (docs/spec/logging.md#policy), so a
+   * person who switched applications is told apart from a defect of the application. The log is flushed first; a failure to flush
+   * or read is named in the text instead of hiding the failure of the check.
+   */
+  async foregroundChanges() {
+    try { await this.flushLog(); } catch (error) { return `the event log was not flushed: ${error.message}`; }
+    let events;
+    try { ({ events } = readEvents(this.app.configDir, {}, sessionEventBoot(this.app.configDir, this.client.endpoint.pid))); } catch (error) { return `the event log was not read: ${error.message}`; }
+    const at = (event) => new Date(event.ts_us / 1000).toISOString();
+    const app = (pid, bundle) => `${bundle || "no application"}${pid ? ` (pid ${pid})` : ""}`;
+    const lines = events.filter((event) => event.event === "native.app.activated" || event.event === "native.app.deactivated").map((event) =>
+      event.event === "native.app.activated"
+        ? `became active at ${at(event)} while ${app(event.fields?.previous_pid, event.fields?.previous_bundle)} was frontmost`
+        : `resigned active at ${at(event)} to ${app(event.fields?.frontmost_pid, event.fields?.frontmost_bundle)}`);
+    if (lines.length === 0) return "the host log of this process holds no activation or deactivation of the application";
+    return `the application ${lines.slice(-4).join(", then ")}`;
   }
 
   /** Waits until the records the application wrote so far are in its event log. */
