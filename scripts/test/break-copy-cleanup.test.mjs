@@ -18,7 +18,6 @@ test("a break copy left by a killed run is removed by the next copy", { timeout:
   let output = "";
   run.stdout.on("data", (chunk) => { output += chunk; });
   run.stderr.on("data", (chunk) => { output += chunk; });
-  let next;
   try {
     // The run prints START after it has made its copy.
     while (!output.includes("START ")) {
@@ -31,13 +30,14 @@ test("a break copy left by a killed run is removed by the next copy", { timeout:
     process.kill(-run.pid, "SIGKILL");
     await once(run, "exit");
     // The next copy is made by another process, which removes the copy of the killed run.
-    next = spawnSync(process.execPath, ["--input-type=module", "-e",
+    const next = spawnSync(process.execPath, ["--input-type=module", "-e",
       `const { copyWorkspace } = await import(${JSON.stringify(pathToFileURL(join(packageRoot, "scripts/workspace-copy.mjs")).href)});` +
-      "process.stdout.write(copyWorkspace('soksak-breaks-').top);"], { encoding: "utf8" });
+      "copyWorkspace('soksak-breaks-');"], { encoding: "utf8" });
     assert.equal(next.status, 0, next.stderr);
     assert.equal(existsSync(join(tmpdir(), created[0])), false, `the copy ${created[0]} of the killed run remains`);
   } finally {
+    // The copies of the killed run and of the next copy are the copies that the test found in the temporary folder, so no removal
+    // takes a path from the output of a process.
     for (const name of copies().filter((name) => !before.has(name))) rmSync(join(tmpdir(), name), { recursive: true, force: true });
-    if (next?.stdout) rmSync(next.stdout, { recursive: true, force: true });
   }
 });

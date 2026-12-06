@@ -3,11 +3,12 @@
 // fixture (e2e/fixtures/layout-probe): the list set (alpha, fill, follow) on the left of its card and the tabs set (alpha, beta)
 // on the right, beside the document region of its tab. An image is an observation and no result of a check; the check fails when
 // a section does not mount or reports an error, or the document does not report the color scheme of the mode.
-import { copyFileSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
+import { copyFileSync, mkdirSync, realpathSync, rmSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
+import { pathInside } from "../../scripts/temporary-folder.mjs";
 import { cardSidebar, fresh } from "../fixture.mjs";
 import { fileURLToPath } from "node:url";
 
@@ -40,7 +41,9 @@ for (const app of Object.values(APPS))
         `the document region did not report the ${mode} color scheme`, { surface });
       await s.presented();
       const { path } = await s.request("diagnostics.capture.still", {});
-      s.cleanup(() => rmSync(dirname(path), { recursive: true, force: true }));
+      // The still lies in a folder of the capture folder of the application, and a reply with an empty or relative path is refused.
+      const still = pathInside(realpathSync(dirname(path)), realpathSync(join(s.app.configDir, "logs", "captures")));
+      s.cleanup(() => rmSync(still, { recursive: true, force: true }));
       copyFileSync(path, join(OUTPUT, `${app.name}-${mode}.png`));
       unlinkSync(path);
       t.diagnostic(`still ${join(OUTPUT, `${app.name}-${mode}.png`)}`);

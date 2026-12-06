@@ -10,6 +10,8 @@ import test from "node:test";
 import { EVENT_PREFIX } from "../test-event-reporter.mjs";
 import { processes, usageFields } from "@soksak/window-check/platform/platform.mjs";
 import { killGroup, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
+import { processFolderRoot } from "../platform/platform.js";
+import { pathInside } from "../temporary-folder.mjs";
 import { eventWatchdog, runTests } from "../test-runner.mjs";
 import { unlockFolder } from "./fixtures/read-only-folder.mjs";
 
@@ -771,12 +773,15 @@ test("a test process that passes and leaves an entry in its temporary folder fai
 // A temporary folder that the runner cannot remove names what it still holds, so the process that wrote into it is found from the entries.
 test("a temporary folder that the runner cannot remove fails the test and names the entries that it holds", async (t) => {
   const out = mkdtempSync(join(tmpdir(), "runner-temporary-"));
-  t.after(() => {
+  t.after(async () => {
     const made = readFileSync(join(out, "made"), "utf8");
-    unlockFolder(made, 0o700);
-    // The folder of the run, which holds the folder of the test that holds the locked folder.
-    rmSync(dirname(dirname(made)), { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
+    // The folder of the run, which holds the folder of the test that holds the locked folder. A process that ended before it wrote
+    // its folder names none, and the folder of the folder of an empty path is the current folder, so pathInside refuses a folder
+    // outside the folder of the temporary folders of the runs.
+    const run = pathInside(dirname(dirname(made)), await processFolderRoot());
+    unlockFolder(made, 0o700);
+    rmSync(run, { recursive: true, force: true });
   });
   // The folder of the run holds the folder of the test, so the run also fails to remove its own folder and rejects after the report
   // with the error of that removal, which names the folder; the error code is the one of the system and of the lock (ENOTEMPTY on

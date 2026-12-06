@@ -3,11 +3,12 @@
 // are observations for inspection at original resolution (docs/operations/examples.md#window-check-operation); the check fails when a
 // host does not show the page, reports an error, or differs from another host in a width or a height by more than 0.5.
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
+import { copyFileSync, mkdirSync, realpathSync, rmSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 
 import { APPS, open, requiresAll } from "@soksak/window-check/app.mjs";
+import { pathInside } from "../scripts/temporary-folder.mjs";
 import { fresh } from "./fixture.mjs";
 import { fileURLToPath } from "node:url";
 
@@ -104,7 +105,9 @@ for (const app of Object.values(APPS))
       assert.ok(Object.keys(sizes).length > 0, `${app.name} draws no element of the component sheet in ${mode}`);
       byMode.set(mode, sizes);
       const { path } = await s.request("diagnostics.capture.still", {});
-      s.cleanup(() => rmSync(dirname(path), { recursive: true, force: true }));
+      // The still lies in a folder of the capture folder of the application, and a reply with an empty or relative path is refused.
+      const still = pathInside(realpathSync(dirname(path)), realpathSync(join(s.app.configDir, "logs", "captures")));
+      s.cleanup(() => rmSync(still, { recursive: true, force: true }));
       copyFileSync(path, join(OUTPUT, `${app.name}-${mode}.png`));
       unlinkSync(path);
       t.diagnostic(`still ${join(OUTPUT, `${app.name}-${mode}.png`)}`);
