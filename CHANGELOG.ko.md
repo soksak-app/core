@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench는 secret을 그 consumer plugin에만 읽어 주고, 실패한 secret 요청은 그 오류로 답한다.
 - F1798-1-5: gpuikit settings tab은 설정의 secret 행을 그리고 keychain이 없는 platform에서 그것을 비활성으로 둔다.
 - F1798-1-5: gpuikit workbench는 account 시각을 jiff로 읽고 더 이상 chrono에 의존하지 않는다.
 - F1798-1-6: gpuikit workbench는 view의 선언된 entry를 host에 등록하고 view가 끝나면 그것을 잊는다.
