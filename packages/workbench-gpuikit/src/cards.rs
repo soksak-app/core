@@ -123,11 +123,20 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
 /// cross a group header ([drawing](../../../docs/spec/groups.md#drawing)); a fullscreen card stands alone across the plane, and a
 /// fullscreen group card with the cards inside it, without rules
 /// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). While `focusInd` is `corner`, the focus mark of the
-/// focused content card that shows a tab stands over every card ([focus](../../../docs/spec/groups.md#focus)).
+/// focused content card that shows a tab stands over every card ([focus](../../../docs/spec/groups.md#focus)). The stage draws its line
+/// in rule with the radius and half the gap, none at the seam, where it starts on the bottom line of the space bar and is that much
+/// higher ([values](../../../docs/spec/settings.md#values)).
 fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
     let p = draw.palette();
     let gap = draw.applied.gap;
     let seam = gap == 0.;
+    let edge = Frame {
+        border: p.bw,
+        radius: if seam { px(0.) } else { p.r + px(gap / 2.) },
+        color: p.rule,
+    };
+    let share = if seam { p.bw } else { px(0.) };
+    let height = height + share;
     let inset = draw.applied.stage_inset(&p);
     let plane = Size {
         width: (width - px(2. * inset)).max(px(0.)),
@@ -221,7 +230,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             );
         }
     }
-    stage(width, height, parts)
+    stage(edge, share, width, height, parts)
 }
 
 /// focus_mark_rect returns the rectangle of the focus mark of the content card at rect whose frame has the border width border: the

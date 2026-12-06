@@ -1114,8 +1114,14 @@ pub fn group_frame(
 }
 
 /// stage draws the stage of the shown space, width by height: the box that holds the plane at its inset and every card and rule of
-/// the plane at its rectangle in the stage, each of which stands out of the flow of the stage.
+/// the plane at its rectangle in the stage, each of which stands out of the flow of the stage. Below them it draws the line of edge
+/// along its outer edge, as `.stage` of the page draws its border `--bw` in rule with the radius `--r-rail`, so the inset of the stage
+/// holds the line. The stage starts share above its place in the flow, which height includes: at the seam share is the border width,
+/// so the stage draws its top line over the bottom line of the space bar and the edge of the plane is one line
+/// ([values](../../../docs/spec/settings.md#values)).
 pub fn stage(
+    edge: Frame,
+    share: Pixels,
     width: Pixels,
     height: Pixels,
     parts: impl IntoIterator<Item = impl IntoElement>,
@@ -1123,9 +1129,20 @@ pub fn stage(
     div()
         .relative()
         .flex_shrink_0()
+        .mt(-share)
         .w(width)
         .h(height)
         .overflow_hidden()
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+                .border(edge.border)
+                .border_color(edge.color)
+                .rounded(edge.radius),
+        )
         .children(parts)
 }
 

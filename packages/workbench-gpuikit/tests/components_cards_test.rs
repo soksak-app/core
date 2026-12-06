@@ -11,8 +11,8 @@ mod window;
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 
 use gpui_kit::{
-    Bounds, Context, IntoElement, ParentElement, Pixels, Render, Role, Styled, TestAppContext,
-    VisualTestContext, Window, base::test_support, div, point, px, size,
+    Bounds, Context, Hsla, IntoElement, ParentElement, Pixels, Render, Role, ScaledPixels, Styled,
+    TestAppContext, VisualTestContext, Window, base::test_support, div, point, px, size,
 };
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
@@ -304,6 +304,12 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
             });
             vec![
                 stage(
+                    Frame {
+                        border: palette.bw,
+                        radius: px(0.),
+                        color: palette.rule,
+                    },
+                    px(0.),
                     px(300.),
                     px(200.),
                     [card_place(
@@ -1164,4 +1170,75 @@ fn an_overlay_toggle_shows_what_a_press_shows_as_its_tooltip(app: &mut TestAppCo
         ],
         "the shown overlay GUI and the hidden overlay Log"
     );
+}
+
+/// The stage draws its line around the plane: the border width of the theme in the token rule with the radius of its edge, as
+/// `.stage` of the page draws `--bw solid var(--rule)` with the radius `--r-rail`, along the outer edge of the stage, so the inset of
+/// the plane holds it. At the seam the stage starts its share above its place, on the bottom line of the bar above it
+/// ([values](../../../docs/spec/settings.md#values)).
+#[gpui_kit::test]
+fn the_stage_draws_its_border_in_the_rule_color(app: &mut TestAppContext) {
+    const BAR: f32 = 10.;
+    let p = look().palette;
+    for (radius, share) in [(px(14.), px(0.)), (px(0.), p.bw)] {
+        let edge = Frame {
+            border: p.bw,
+            radius,
+            color: p.rule,
+        };
+        let (_, _, cx) = draw_page(app, (0, 400.), move |_, _| {
+            vec![
+                div().h(px(BAR)).into_any_element(),
+                stage(edge, share, px(300.), px(200.), [div()]).into_any_element(),
+            ]
+        });
+        let (scale, quads) = cx.update(|window, _| (window.scale_factor(), window.painted_quads()));
+        let border = f32::from(p.bw) * scale;
+        let top = (BAR - f32::from(share)) * scale;
+        let (width, height) = (300. * scale, 200. * scale);
+        let at = |bounds: Bounds<ScaledPixels>| {
+            (
+                bounds.origin.x.0,
+                bounds.origin.y.0,
+                bounds.size.width.0,
+                bounds.size.height.0,
+            )
+        };
+        let rule: Hsla = p.rule.into();
+        let lined = quads.iter().find(|quad| {
+            let widths = quad.border_widths;
+            [widths.top, widths.right, widths.bottom, widths.left]
+                .iter()
+                .all(|width| width.0 == border)
+        });
+        if let Some(drawn) = lined {
+            assert_eq!(at(drawn.bounds), (0., top, width, height));
+            assert_eq!(drawn.border_color, rule);
+            assert_eq!(drawn.corner_radii.top_left.0, f32::from(radius) * scale);
+            continue;
+        }
+        // GPUI paints a square border as four quads of the color of the line, each the whole box clipped to one side of the
+        // line width: the top and the bottom side across the box, the left and the right side between them.
+        assert_eq!(
+            radius,
+            px(0.),
+            "the stage with the radius {radius:?} draws no border: {quads:?}"
+        );
+        let mut sides: Vec<_> = quads
+            .iter()
+            .filter(|quad| quad.border_color == rule && at(quad.bounds) == (0., top, width, height))
+            .map(|quad| at(quad.content_mask.bounds))
+            .collect();
+        sides.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        assert_eq!(
+            sides,
+            [
+                (0., top, width, border),
+                (0., top + border, border, height - 2. * border),
+                (0., top + height - border, width, border),
+                (width - border, top + border, border, height - 2. * border),
+            ],
+            "the four sides of the edge of the stage with the share {share:?}: {quads:?}"
+        );
+    }
 }
