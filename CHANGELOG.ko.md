@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-9-4: 네 application이 make target으로 Linux에서 빌드된다.
 - F1798-418: 정적 audit이 각 platform test를 그 platform에서만 세고, tauriv2와 gpuikit이 각 contract case의 Linux test를 갖는다.
 - F1798-1-3: Rust host가 main page 없는 창을 등록하고, 그 창의 page process, page diagnostic, modal hold, object 수에 main page 없이 답한다.
 - F1798-11-13: 실행의 program 조회가 `execvp`가 넘기는 오류에서만 다음 후보로 넘어가고 그 밖의 오류는 모두 보고한다.
