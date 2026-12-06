@@ -36,6 +36,25 @@ func TestPluginFolderCountFollowsAFolderAddedOrRemoved(t *testing.T) {
 	expectCount(t, counts, 0)
 }
 
+// contract: plugins.folders.count-follows-a-folder-added-or-removed
+func TestPluginFolderCountFollowsThePluginsFolderRemovedAndCreatedAgain(t *testing.T) {
+	config := t.TempDir()
+	plugins, _ := support.NewPlugins(t, config)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	counts := make(chan int, 8)
+	if err := plugins.WatchFolders(ctx, func(count int) { counts <- count }); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(config, "plugins")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(config, "plugins", "probe"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	expectCount(t, counts, 1)
+}
+
 func expectCount(t *testing.T, counts <-chan int, want int) {
 	t.Helper()
 	select {

@@ -806,13 +806,6 @@ impl Platform for Windows {
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
         unsupported::set_native_event_policy(levels)
     }
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String> {
-        unsupported::watch_file(path, changed)
-    }
     fn monotonic_ns(&self) -> Result<u64, String> {
         unsupported::monotonic_ns()
     }

@@ -1367,13 +1367,6 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// lifecycle, input, call, io, frame, the number of the least severe level that is stored (0 error, 1 warn, 2 info, 3 debug, 4
     /// trace) or -1 for none. A value outside -1 to 4 is an error.
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String>;
-    /// Calls `changed` after the file at `path` was created, written, replaced, renamed or removed, on a thread of the watch,
-    /// through the file system events of the operating system. The result stops the watch and waits until it ended.
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String>;
     /// Reads the monotonic clock of the records in nanoseconds (the clock of `mono_ns`, docs/spec/logging.md#event).
     fn monotonic_ns(&self) -> Result<u64, String>;
     /// Gives the native layer the boot identifier of the run, which its correlation identifiers `<boot>.<n>` start with.

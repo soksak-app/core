@@ -176,7 +176,6 @@ pub fn start_log_policy(
         .policy_path()
         .ok_or_else(|| "the event writer has no policy file".to_string())?
         .to_path_buf();
-    let system = crate::platform::current()?;
     // What the previous load found; a notification that leaves it as it was is a repeat of one that led to a read.
     let last = Arc::new(Mutex::new(String::new()));
     let load = {
@@ -249,11 +248,61 @@ pub fn start_log_policy(
             crate::routine::spawn_named("log-policy-load", move || load());
         })
     };
-    let stop = system
-        .watch_file(&path, notify)
-        .map_err(|error| format!("watch {}: {error}", path.display()))?;
+    let stop = watch_policy_file(&path, notify)?;
     load();
     Ok(LogPolicyWatch { stop: Some(stop) })
+}
+
+/// Calls `notify` after the file at `path` was created, written, replaced, renamed or removed. The file watch library watches the
+/// file through its folder and answers after the system holds it, so a write in place right after the creation of the file
+/// notifies too (docs/spec/file-watch.md). An error of the watch is reported as an error record of the place `log policy`. The
+/// result stops the watch and returns after the last call of `notify`.
+fn watch_policy_file(
+    path: &std::path::Path,
+    notify: Arc<dyn Fn() + Send + Sync>,
+) -> Result<Box<dyn FnOnce() + Send>, String> {
+    // The watcher is held here and taken out by the stop, so a call of `notify` reads the held paths of a watcher that the stop has
+    // not closed yet, and the stop closes it outside the lock.
+    let held: Arc<Mutex<Option<soksak_watch::Watcher>>> = Arc::new(Mutex::new(None));
+    #[cfg(feature = "diagnostics")]
+    let observed = Arc::clone(&held);
+    let watcher = soksak_watch::Watcher::new(
+        move |_| {
+            #[cfg(feature = "diagnostics")]
+            {
+                // default: a lock that a panicking thread poisoned still holds the watcher, which is only read; the panic hook
+                // records the panic.
+                let watcher = observed.lock().unwrap_or_else(PoisonError::into_inner);
+                if let Some(watcher) = watcher.as_ref() {
+                    match watcher.held() {
+                        Ok(paths) => crate::log_policy_watch_hook::observe(&paths),
+                        Err(error) => crate::application_log::log_error("log policy", error),
+                    }
+                }
+            }
+            notify();
+        },
+        |error| crate::application_log::log_error("log policy", error),
+    )
+    .map_err(|error| format!("watch {}: {error}", path.display()))?;
+    watcher
+        .watch(&[path.to_path_buf()], false)
+        .map_err(|error| format!("watch {}: {error}", path.display()))?;
+    // default: a lock that a panicking thread poisoned still holds the slot of the watcher, which is only set.
+    *held.lock().unwrap_or_else(PoisonError::into_inner) = Some(watcher);
+    let path = path.to_path_buf();
+    Ok(Box::new(move || {
+        // default: a lock that a panicking thread poisoned still holds the watcher, which is taken out to be closed.
+        let watcher = held.lock().unwrap_or_else(PoisonError::into_inner).take();
+        if let Some(watcher) = watcher
+            && let Err(error) = watcher.close()
+        {
+            crate::application_log::log_error(
+                "log policy",
+                format!("watch {}: close: {error}", path.display()),
+            );
+        }
+    }))
 }
 
 #[cfg(test)]

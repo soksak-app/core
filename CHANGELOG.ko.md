@@ -5,6 +5,7 @@
 
 ## 2026-12-06
 - F1886: main push는 `ci.yml`의 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/core --ref main`으로 release를 시작하고, 그 run은 모든 검사와 build가 통과한 뒤에만 tag가 없는 version을 release한다.
+- F1871-5: Go host 와 Rust host 가 각 언어의 file watch library 로 policy file 과 plugin folder 를 감시하고, Rust host 의 file 하나 kqueue watcher 를 지운다. 지웠다가 다시 만든 `plugins/` folder 를 다시 감시한다. macOS 에서만 돌렸다.
 - F1871-8: file watch library 가 자기가 system watch 를 잡은 경로를 답하고(Go 의 `Held`, Rust 의 `held`), case the-held-paths-are-one-system-watch-per-path 가 그것을 지킨다. case 는 18개다. macOS 에서만 돌렸다.
 - F1871-7: `make measure-watch-candidates` 가 그것이 도는 platform 의 후보(packages/watch/candidates, go.sum, go.fork.sum, Cargo.lock 으로 고정)와 두 library 에 대해 file watch case 를 돌리고 build/watch-candidates/<platform>/table-<platform>.md 를 쓴다. 각 언어의 case runner 는 그 library 안으로 옮겼다(packages/watch/go/cases, crate 의 feature `cases`). macOS 에서만 돌렸다.
 - F1871-4: core 의 file watch library 는 fork 의 fsnotify 위의 Go package packages/watch/go 와, macOS 에서 자체 kqueue code 위의 Rust crate packages/watch/rust 다. 둘 다 macOS 에서 17개 case 를 통과한다. Linux 에서는 둘 다 아직 case 가 고르지 않은 backend(fsnotify, notify 의 inotify watcher)를 돌리며, 거기서 돈 적이 없다. 둘 다 docs/spec/hosts.md 의 language table 의 쌍(W 행)이며, contract case `file-watch.library.passes-the-cases` 로 `make test-hosts` 에서 각 host 와 함께 돈다. 아직 어떤 host 도 쓰지 않는다.

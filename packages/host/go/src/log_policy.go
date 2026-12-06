@@ -15,11 +15,10 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/fsnotify/fsnotify"
-
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	watch "github.com/soksak-app/core/packages/watch/go/src"
 )
 
 // Class is the class of an event; the catalog declares it for each event name.
@@ -241,57 +240,31 @@ func LogPolicyAnnouncer(log *EventLog, emit func(name string, payload any)) func
 // logPolicyWatchHook is the function that SetLogPolicyWatchHook of a diagnostic build declares; a release build has no setter.
 var logPolicyWatchHook atomic.Pointer[func(watched []string)]
 
-// watchPolicyFile calls changed after the file at path was created, written, replaced, renamed or removed. fsnotify watches the
-// folder of the file and every file in it, so a write in place and an entry that a rename or a removal changes both notify. A
-// notification can follow another that already led to a read, so the reader of changed compares what it reads with what it holds.
-// An error of the watch is reported as an error record of the place `log policy`. The result stops the watch and waits until its
-// goroutine ended.
+// watchPolicyFile calls changed after the file at path was created, written, replaced, renamed or removed. The file watch library
+// watches the file through its folder and answers after the system holds it, so a write in place right after the creation of the
+// file notifies too (docs/spec/file-watch.md). A notification can follow another that already led to a read, so the reader of
+// changed compares what it reads with what it holds. An error of the watch is reported as an error record of the place
+// `log policy`. The result stops the watch and returns after the last call of changed.
 func watchPolicyFile(path string, changed func()) (func(), error) {
-	watcher, err := fsnotify.NewWatcher()
+	var watcher *watch.Watcher
+	watcher, err := watch.New(routine.Go, func(watch.Watch) {
+		if hook := logPolicyWatchHook.Load(); hook != nil && *hook != nil {
+			(*hook)(watcher.Held())
+		}
+		changed()
+	}, func(err error) { LogError("log policy", fmt.Errorf("watch %s: %w", path, err)) })
 	if err != nil {
 		return nil, fmt.Errorf("watch %s: %w", path, err)
 	}
-	if err := watcher.Add(filepath.Dir(path)); err != nil {
+	if _, err := watcher.Watch([]string{path}, false); err != nil {
 		if closeErr := watcher.Close(); closeErr != nil {
 			LogError("log policy", fmt.Errorf("watch %s: close: %w", path, closeErr))
 		}
 		return nil, fmt.Errorf("watch %s: %w", path, err)
 	}
-	name := filepath.Base(path)
-	done := make(chan struct{})
-	routine.Go("log-policy-watch", func() {
-		defer close(done)
-		for {
-			select {
-			case event, open := <-watcher.Events:
-				if !open {
-					return
-				}
-				if filepath.Base(event.Name) == name {
-					// The kqueue backend of fsnotify sends the Create of a new file before it watches the file
-					// (sendCreateIfNew of backend_kqueue.go), so a write in place between the two has no notification.
-					// The watch of the file is added here before the read starts: the read sees every earlier write,
-					// and a later write notifies. Adding a watched path again renews its registration.
-					if err := watcher.Add(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-						LogError("log policy", fmt.Errorf("watch %s: %w", path, err))
-					}
-					if hook := logPolicyWatchHook.Load(); hook != nil && *hook != nil {
-						(*hook)(watcher.WatchList())
-					}
-					changed()
-				}
-			case err, open := <-watcher.Errors:
-				if !open {
-					return
-				}
-				LogError("log policy", fmt.Errorf("watch %s: %w", path, err))
-			}
-		}
-	})
 	return func() {
 		if err := watcher.Close(); err != nil {
 			LogError("log policy", fmt.Errorf("watch %s: close: %w", path, err))
 		}
-		<-done
 	}, nil
 }

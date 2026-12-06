@@ -12,9 +12,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/fsnotify/fsnotify"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	watch "github.com/soksak-app/core/packages/watch/go/src"
 )
 
 // PluginsRunRequest is the argument of the pluginsRun call (docs/spec/installation.md#plugin-operations-in-the-application).
@@ -111,52 +111,48 @@ func (p *Plugins) WatchFolders(ctx context.Context, changed func(int)) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("watch %s: %w", dir, err)
 	}
-	watcher, err := fsnotify.NewWatcher()
+	// last is the count that changed received; the watch is answered before the first read, so a change between the two is read.
+	var mu sync.Mutex
+	last := -1
+	watcher, err := watch.New(routine.Go, func(watch.Watch) {
+		count, err := sok.PluginFolders(p.configDir)
+		if err != nil {
+			LogError("plugin folders", err)
+			return
+		}
+		mu.Lock()
+		differs := last >= 0 && count != last
+		last = count
+		mu.Unlock()
+		if differs {
+			changed(count)
+		}
+	}, func(err error) { LogError("plugin folders", fmt.Errorf("watch %s: %w", dir, err)) })
 	if err != nil {
 		return fmt.Errorf("watch %s: %w", dir, err)
 	}
-	if err := watcher.Add(dir); err != nil {
+	if _, err := watcher.Watch([]string{dir}, false); err != nil {
 		if closeErr := watcher.Close(); closeErr != nil {
 			LogError("plugin folders", fmt.Errorf("watch %s: close: %w", dir, closeErr))
 		}
 		return fmt.Errorf("watch %s: %w", dir, err)
 	}
-	last, err := sok.PluginFolders(p.configDir)
+	count, err := sok.PluginFolders(p.configDir)
 	if err != nil {
 		if closeErr := watcher.Close(); closeErr != nil {
 			LogError("plugin folders", fmt.Errorf("watch %s: close: %w", dir, closeErr))
 		}
 		return err
 	}
+	mu.Lock()
+	if last < 0 {
+		last = count
+	}
+	mu.Unlock()
 	routine.Go("plugin-folders-watch", func() {
-		defer func() {
-			if err := watcher.Close(); err != nil {
-				LogError("plugin folders", fmt.Errorf("watch %s: close: %w", dir, err))
-			}
-		}()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case _, open := <-watcher.Events:
-				if !open {
-					return
-				}
-				count, err := sok.PluginFolders(p.configDir)
-				if err != nil {
-					LogError("plugin folders", err)
-					continue
-				}
-				if count != last {
-					last = count
-					changed(count)
-				}
-			case err, open := <-watcher.Errors:
-				if !open {
-					return
-				}
-				LogError("plugin folders", fmt.Errorf("watch %s: %w", dir, err))
-			}
+		<-ctx.Done()
+		if err := watcher.Close(); err != nil {
+			LogError("plugin folders", fmt.Errorf("watch %s: close: %w", dir, err))
 		}
 	})
 	return nil

@@ -141,7 +141,22 @@ impl Plugins {
                 Err(error) => crate::application_log::log_error("plugin folders", error),
             },
         );
-        crate::platform::current()?.watch_file(&folder, notify)
+        let watcher = soksak_watch::Watcher::new(
+            move |_| notify(),
+            |error| crate::application_log::log_error("plugin folders", error),
+        )
+        .map_err(|error| format!("watch {}: {error}", folder.display()))?;
+        watcher
+            .watch(std::slice::from_ref(&folder), false)
+            .map_err(|error| format!("watch {}: {error}", folder.display()))?;
+        Ok(Box::new(move || {
+            if let Err(error) = watcher.close() {
+                crate::application_log::log_error(
+                    "plugin folders",
+                    format!("watch {}: close: {error}", folder.display()),
+                );
+            }
+        }))
     }
 
     /// Returns the registry address, the checked index, the installation state, the failures of the update at start and the

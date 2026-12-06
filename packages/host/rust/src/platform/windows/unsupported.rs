@@ -641,13 +641,6 @@ pub fn set_native_event_policy(_levels: [i8; 5]) -> Result<(), String> {
     missing("native event policy")
 }
 
-pub fn watch_file(
-    _path: &std::path::Path,
-    _changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-) -> Result<Box<dyn FnOnce() + Send>, String> {
-    missing("file watch")
-}
-
 pub fn monotonic_ns() -> Result<u64, String> {
     missing("monotonic clock")
 }

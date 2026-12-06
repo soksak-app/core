@@ -75,8 +75,6 @@ mod bundle_location;
 mod connection_activity;
 #[path = "events.rs"]
 mod events;
-#[path = "file_watch.rs"]
-mod file_watch;
 #[path = "login_shell.rs"]
 mod login_shell;
 #[cfg(test)]
@@ -997,13 +995,6 @@ impl Platform for Darwin {
     }
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
         events::set_policy(levels)
-    }
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String> {
-        file_watch::watch_file(path, changed)
     }
     fn monotonic_ns(&self) -> Result<u64, String> {
         events::monotonic_ns()
