@@ -1,7 +1,10 @@
 // The input registration of a WebKitGTK web view (webview_input.h).
+#define _GNU_SOURCE
 #include "webview_input.h"
 #include "webview_dialogs.h"
 
+#include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -172,20 +175,34 @@ static void receiptReceived(WebKitUserContentManager *manager, WebKitJavascriptR
     g_free(type);
 }
 
+// Returns a new text that the caller of webviewInputRegister frees with free.
+static char *refusalText(const char *format, ...) G_GNUC_PRINTF(1, 2);
+static char *refusalText(const char *format, ...) {
+    va_list arguments;
+    va_start(arguments, format);
+    char *text = NULL;
+    if (vasprintf(&text, format, arguments) < 0) {
+        fprintf(stderr, "error: webview input: no memory for an error text\n");
+        abort();
+    }
+    va_end(arguments);
+    return text;
+}
+
 char *webviewInputRegister(WebKitWebView *view) {
-    if (!WEBKIT_IS_WEB_VIEW(view)) return g_strdup("the input registration needs a web view");
+    if (!WEBKIT_IS_WEB_VIEW(view)) return strdup("the input registration needs a web view");
     viewInput *state = stateOf(view);
-    if (state->ended) return g_strdup_printf("the input registration of the web view ended: %s", state->endText);
+    if (state->ended) return refusalText("the input registration of the web view ended: %s", state->endText);
     if (state->manager) return NULL;
     WebKitUserContentManager *manager = webkit_web_view_get_user_content_manager(view);
-    if (!manager) return g_strdup("the web view has no user content manager");
+    if (!manager) return strdup("the web view has no user content manager");
     if (g_object_get_data(G_OBJECT(manager), MANAGER_KEY)) {
-        return g_strdup("the user content manager of the web view serves another registered web view, and a script message of "
+        return strdup("the user content manager of the web view serves another registered web view, and a script message of "
                         "WebKitGTK names no web view");
     }
     if (!webkit_user_content_manager_register_script_message_handler_in_world(manager, RECEIPT_HANDLER,
             SP_WEBVIEW_INPUT_WORLD)) {
-        return g_strdup("the user content manager has a script message handler " RECEIPT_HANDLER " already");
+        return strdup("the user content manager has a script message handler " RECEIPT_HANDLER " already");
     }
     state->manager = g_object_ref(manager);
     g_object_set_data(G_OBJECT(manager), MANAGER_KEY, view);

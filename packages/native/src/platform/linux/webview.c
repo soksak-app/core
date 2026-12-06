@@ -1,6 +1,7 @@
 // The main web view of a window, the native web views of the host, the dialogs of its pages and the observer of the layout transactions (host_api_webview.h,
 // host_api_window.h, host_api_layout.h). The window handle is the GtkWindow of the framework, and each function runs its body on the thread that
 // runs the default GLib main context through hostRunOnMain (main_thread_linux.h).
+#define _GNU_SOURCE
 #include "host_api_layout.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
@@ -16,6 +17,7 @@
 #include "window_facts.h"
 #include "window_facts_linux.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -63,8 +65,12 @@ static char *registerMain(GtkWindow *window, WebKitWebView *main) {
     // the document received it (docs/spec/exposure.md#methods).
     char *refused = webviewInputRegister(main);
     if (refused) {
-        char *text = g_strdup_printf("the main web view takes no input registration: %s", refused);
-        g_free(refused);
+        char *text = NULL;
+        if (asprintf(&text, "the main web view takes no input registration: %s", refused) < 0) {
+            fprintf(stderr, "error: main web view: no memory for an error text\n");
+            abort();
+        }
+        free(refused);
         return text;
     }
     if (!sp_window_register_main(window, main, &failure)) return strdup(failure);
@@ -446,7 +452,7 @@ static const char *createNative(nativeCall *call) {
     char *pageFocus = NULL;
     const char *failure = NULL;
     if (refused) {
-        g_free(refused);
+        free(refused);
         failure = "the native web view takes no input registration";
     } else if (!sp_webview_ignore_page_focus(view, &pageFocus)) {
         free(pageFocus);
