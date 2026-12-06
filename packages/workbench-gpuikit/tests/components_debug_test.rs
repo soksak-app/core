@@ -198,7 +198,7 @@ fn press(cx: &mut VisualTestContext, drawn: &Drawn, name: &str) {
 }
 
 #[test]
-fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it() {
+fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_not() {
     let closed = Rc::new(RefCell::new(0));
     let close = counted(&closed);
     window(
@@ -267,6 +267,8 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it() {
             assert!(
                 drawn.text("debug").origin.x >= place.origin.x + metric("set-card-head-pad-start")
             );
+            // The view takes Enter as the modal layer and runs nothing for it; Escape runs close.
+            cx.simulate_keystrokes("enter");
             cx.simulate_keystrokes("escape");
         },
     );

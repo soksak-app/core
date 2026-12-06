@@ -143,7 +143,8 @@ impl DebugStyle {
 /// card core.debug.card with the role dialog, set-card-top below the top of the window in its middle, dbg-card-w wide and at most
 /// set-card-max-h of the window high, on the card color with the edge line, the corner of the card and its shadow. The card holds the
 /// head and the pane. gpui_base::Dialog keeps the focus inside the view, and Escape runs close as the close control does
-/// ([debug view](../../../docs/spec/debug.md)).
+/// ([debug view](../../../docs/spec/debug.md)). The view has no confirm action, so Enter, which the primitive binds to its confirm
+/// and which closes it by default, closes nothing; the view keeps the key as the modal layer, so no row of the window under it runs.
 #[allow(clippy::too_many_arguments)]
 pub fn debug_view(
     window: &mut Window,
@@ -200,6 +201,7 @@ pub fn debug_view(
         .focus_handle(focus)
         .accessibility_label(label)
         .close_on_backdrop_press(false)
+        .on_ok(|_, _, _| false)
         .on_close(move |_, window, cx| close(window, cx))
         .flex_col()
         .justify_start()

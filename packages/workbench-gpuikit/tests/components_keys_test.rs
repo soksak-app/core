@@ -5,8 +5,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    AnyElement, AppContext, Context, Entity, FocusHandle, IntoElement, Render, TestAppContext,
-    VisualTestContext, Window, base::input::InputState, px,
+    AnyElement, App, AppContext, Context, Div, Entity, FocusHandle, IntoElement, Render,
+    ScrollHandle, TestAppContext, VisualTestContext, Window, base::input::InputState, div, px,
 };
 use soksak_workbench_gpuikit::{
     binder::Binder,
@@ -14,6 +14,7 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_chrome::WindowRoot,
     components_controls::{Number, Search, Select, SelectOption, Text},
+    components_debug::{DebugStyle, debug_head, debug_pane, debug_view},
     declarations::declarations,
     platform::MAC_KEYS,
     shortcuts::keystroke,
@@ -30,6 +31,8 @@ enum Control {
     Number,
     /// Select is a closed select, the key context `Select`.
     Select,
+    /// Dialog is the debug view, the key context `Dialog`, a layer above the window that holds the focus inside it.
+    Dialog,
 }
 
 fn look() -> Look {
@@ -40,7 +43,13 @@ fn look() -> Look {
 }
 
 /// draw returns the element of control over input.
-fn draw(control: Control, binder: &Rc<Binder>, input: &Entity<InputState>) -> AnyElement {
+fn draw(
+    control: Control,
+    binder: &Rc<Binder>,
+    input: &Entity<InputState>,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     match control {
         Control::Text => Text::new(binder, "core.settings-tab.text", input, look())
             .key("name")
@@ -74,6 +83,14 @@ fn draw(control: Control, binder: &Rc<Binder>, input: &Entity<InputState>) -> An
         )
         .key("pick")
         .into_any_element(),
+        Control::Dialog => {
+            let style = DebugStyle::declared("midnight", "dark", 13.).expect("the debug style");
+            let head = debug_head(&style, "debug", div());
+            let scroll = ScrollHandle::new();
+            let pane = debug_pane(&style, &scroll, false, None::<Div>, div());
+            debug_view(window, cx, binder, &style, "debug", Rc::new(|_, _| {}), head, pane)
+                .into_any_element()
+        }
     }
 }
 
@@ -87,7 +104,7 @@ struct Page {
 }
 
 impl Render for Page {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let reached = self.reached.clone();
         let look = FrameLook {
             palette: look().palette,
@@ -101,7 +118,7 @@ impl Render for Page {
                     reached.borrow_mut().push(pressed.key.clone());
                     true
                 })
-                .part(draw(self.control, &self.binder, &self.input)),
+                .part(draw(self.control, &self.binder, &self.input, window, cx)),
         )
     }
 }
@@ -136,6 +153,8 @@ fn reaches(app: &mut TestAppContext, control: Control, key: &str) -> bool {
             cx.update(|window, cx| window.draw(cx).clear(cx));
             cx.simulate_keystrokes("escape");
         }
+        // The view gives its layer the keyboard when it is drawn.
+        Control::Dialog => {}
         _ => {
             let input = cx.update(|_, cx| page.read(cx).input.clone());
             cx.update(|window, cx| input.update(cx, |input, cx| input.focus(window, cx)));
@@ -165,9 +184,9 @@ const EDITS: [&str; 6] = [
 const HOME_ROWS: &str = "the row holds only on the project home or in the menu layer, which hold none of these controls";
 
 /// KEPT holds each key of a row that a control takes, other than the same edit, with the commands of the rows of the key and the
-/// reason that the row runs all the same: the row does not hold while the control has the keyboard, the control is the place of the
-/// row, or the control takes the key first as the focused element.
-const KEPT: [(Control, &str, &[&str], &str); 10] = [
+/// reason that the control keeps it: the row does not hold while the control has the keyboard, the control is the place of the
+/// row, the control takes the key first as the focused element, or the control is a modal layer over the window.
+const KEPT: [(Control, &str, &[&str], &str); 12] = [
     (
         Control::Text,
         "cmd+Backspace",
@@ -235,6 +254,25 @@ const KEPT: [(Control, &str, &[&str], &str); 10] = [
         ],
         "the search field takes Escape to empty its query as the focused element, before the rows of the window",
     ),
+    (
+        Control::Dialog,
+        "Escape",
+        &[
+            "core.home.search",
+            "core.rename.cancel",
+            "core.picker.close",
+            "core.toasts.list",
+            "core.notices.toggle",
+            "core.modal.dismiss",
+        ],
+        "the debug view is the modal layer above the window, and Escape closes the topmost layer before a row of the window under it",
+    ),
+    (
+        Control::Dialog,
+        "Enter",
+        &["core.rename.commit", "core.home.open"],
+        "the debug view is the modal layer above the window and keeps Enter, so no row of the window under it runs",
+    ),
 ];
 
 /// Each key of the rows of the workbench and of the native menu, pressed in each control, reaches the root of the window, unless the
@@ -263,6 +301,7 @@ fn each_key_reaches_the_root_or_runs_the_same_edit_from_each_control() {
             Control::Search,
             Control::Number,
             Control::Select,
+            Control::Dialog,
         ] {
             if reaches(&mut app, control, &key) {
                 continue;
