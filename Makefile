@@ -519,13 +519,13 @@ check-host-debug: check-cargo build-native build-native-tests build-native-mygo 
 	@$(CARGO_ENV) $(CARGO) check --locked --tests -p soksak-sok -p soksak-host -p soksak-host-tauriv2 -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
 	@$(CARGO_ENV) $(CARGO) check --locked --tests -p soksak-sok -p soksak-host-gpuikit -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
 	@echo "PASS: Rust hosts in the debug configuration"
-	@echo "START: Go hosts go vet -tags \"$(WAILS_DEBUG_TAGS)\""
-	@$(GO_ENV) go vet -C apps/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" ./src/...
+	@echo "START: Go hosts go vet -tags \"$(WAILS_DEBUG_APP_TAGS)\" and \"$(WAILS_DEBUG_TAGS)\""
+	@$(WAILS_GO_ENV) go vet -C apps/wailsv3 -tags "$(WAILS_DEBUG_APP_TAGS)" ./src/...
 	@CGO_ENABLED=0 $(call go-env) go vet -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" ./src/...
-	@$(GO_ENV) go vet -C packages/host/go -tags "$(WAILS_DEBUG_TAGS)" ./src/...
-	@$(GO_ENV) go vet -C packages/host/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" ./src/...
+	@$(WAILS_GO_ENV) go vet -C packages/host/go -tags "$(WAILS_DEBUG_APP_TAGS)" ./src/...
+	@$(WAILS_GO_ENV) go vet -C packages/host/wailsv3 -tags "$(WAILS_DEBUG_APP_TAGS)" ./src/...
 	@CGO_ENABLED=0 $(call go-env) go vet -C packages/host/mygo -tags "$(WAILS_DEBUG_TAGS)" ./src/...
-	@$(GO_ENV) go vet -C packages/sok/go -tags "$(WAILS_DEBUG_TAGS)" ./src/...
+	@$(WAILS_GO_ENV) go vet -C packages/sok/go -tags "$(WAILS_DEBUG_TAGS)" ./src/...
 	@echo "PASS: Go hosts in the debug configuration"
 
 # Checks that the file structures of the two native hosts and the two native apps differ only in the allowed ways.
@@ -626,6 +626,11 @@ go-env       = CGO_CFLAGS="$(GO_CFLAGS)$(if $(1), $(1))"
 GO_ENV       = $(call go-env)
 GO_LINK      = $(addprefix -r ,$(patsubst %/,%,$(dir $(shell PKG_CONFIG_PATH='$(PKG_CONFIG_PATH)' pkg-config --variable=shared_library soksak-linux))))
 GO_INTERNAL_LINK = $(GO_LINK)
+# The Wails application and the sok command line of its folder build without cgo, and the Wails application with the build tags
+# purego and gtk3 of the purego GTK 3 backend of the Wails fork (build-wailsv3 below); check-host-debug compiles the Go modules
+# of both in the same configuration.
+WAILS_GO_ENV = CGO_ENABLED=0 $(GO_ENV)
+WAILS_DEBUG_APP_TAGS = purego gtk3 $(WAILS_DEBUG_TAGS)
 else
 # go build puts CGO_CFLAGS into the cache key but not the contents of the static libraries that cgo links.
 # Putting the library hash into CGO_CFLAGS recompiles and relinks the cgo packages when a library changes.
@@ -636,6 +641,9 @@ GO_ENV       = $(call go-env,-DSOKSAK_DARWIN_LIBRARY=$$(shasum -a 256 packages/n
 GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)
 # The cgo-free Go linker does not read MACOSX_DEPLOYMENT_TARGET.
 GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)
+# The Wails application and the sok command line of its bundle build with cgo and the debug tags alone (build-wailsv3 below).
+WAILS_GO_ENV = $(GO_ENV)
+WAILS_DEBUG_APP_TAGS = $(WAILS_DEBUG_TAGS)
 endif
 CARGO_ENV    = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)
 
@@ -946,7 +954,7 @@ build-tauriv2-release: check-cargo build-native build
 # (docs/spec/hosts.md#main-thread-of-the-wails-host).
 build-wailsv3: build-native copy-frontend-wailsv3
 	@$(call folder-prepare,$(WAILS_DEBUG_BUNDLE),wailsv3)
-	@CGO_ENABLED=0 go build -C apps/wailsv3 -tags "purego gtk3 $(WAILS_DEBUG_TAGS)" -ldflags "$(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_DEBUG_BUNDLE))/sok-wailsv3 ./src
+	@CGO_ENABLED=0 go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_APP_TAGS)" -ldflags "$(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_DEBUG_BUNDLE))/sok-wailsv3 ./src
 	@$(call sok-wailsv3,$(call staging,$(WAILS_DEBUG_BUNDLE)),debug)
 	@$(call folder-install,$(WAILS_DEBUG_BUNDLE))
 

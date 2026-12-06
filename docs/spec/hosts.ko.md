@@ -410,7 +410,7 @@ Windows에서 두 호스트는 디렉터리 식별(`platform/windows/identity.*`
 
 `make check-host-files`는 `make check-windows-build`를 실행하며, 이 target은 Go language host library와 Wails framework adapter의 source를 기본 build와 diagnostics build에서 `windows/arm64`용으로 vet한다. `make check-windows-rust`는 Rust host library를 기본 build와 diagnostics build에서 `x86_64-pc-windows-msvc`용으로 검사한다.
 
-`make check-host-files`는 `make check-host-debug`도 실행하며, 이 target은 네 host와 네 앱의 source와 test를 debug 앱의 feature와 tag로 macOS용으로 컴파일한다. `make build-tauriv2`, `make build-wailsv3`, `make build-mygo`, `make build-gpuikit`, 이 check는 그 구성을 Makefile의 정의 하나에서 읽는다.
+`make check-host-files`는 `make check-host-debug`도 실행하며, 이 target은 네 host와 네 앱의 source와 test를 실행하는 system용으로, 그 system의 debug 앱의 feature, tag, cgo 설정으로 컴파일한다. Linux에서 Wails application, Go host library, sok command line은 cgo 없이 컴파일하며, Wails application과 Go host library는 build tag `purego`와 `gtk3`로도 컴파일한다([Wails host의 main thread](#wails-host의-main-thread)). `make build-tauriv2`, `make build-wailsv3`, `make build-mygo`, `make build-gpuikit`, 이 check는 그 구성을 Makefile의 정의 하나에서 읽는다.
 
 ## Wails host의 main thread
 

@@ -409,7 +409,7 @@ On Windows both language host libraries implement directory identity (`platform/
 
 `make check-host-files` runs `make check-windows-build`, which vets the sources of the Go language host library and of the Wails framework adapter for `windows/arm64` in the default and the diagnostics build. `make check-windows-rust` checks the Rust host library for `x86_64-pc-windows-msvc` in the default and the diagnostics build.
 
-`make check-host-files` also runs `make check-host-debug`, which compiles the sources and the tests of the four hosts and the four apps for macOS with the features and the tags of the debug apps. `make build-tauriv2`, `make build-wailsv3`, `make build-mygo`, `make build-gpuikit`, and this check read that configuration from one definition in the Makefile.
+`make check-host-files` also runs `make check-host-debug`, which compiles the sources and the tests of the four hosts and the four apps for the system that runs it with the features, the tags and the cgo setting of the debug apps of that system: on Linux the Wails application, the Go host library and the sok command line compile without cgo, and the Wails application and the Go host library with the build tags `purego` and `gtk3` as well ([main thread of the Wails host](#main-thread-of-the-wails-host)). `make build-tauriv2`, `make build-wailsv3`, `make build-mygo`, `make build-gpuikit`, and this check read that configuration from one definition in the Makefile.
 
 ## Main thread of the Wails host
 
