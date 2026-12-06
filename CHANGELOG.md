@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- gpuikit workbench: the view call `tab.modified` sets the modified state of the tab of the view (F1798-1-6).
+- Linux native library: the main web view is registered only after every step succeeds (F1798-253), and the refusal texts of the input registration are made with the allocator that their callers free (F1798-254).
+- mygo tests on Linux: the menu test shows its window first (F1798-425), the frame test needs no command buffers (F1798-424), and the routine tests lock their main goroutine to the main thread (F1798-27).
 - gpuikit workbench: the window registers only the core commands that it runs, and a declared core command without a handler answers 1002 (F1798-1-6). Red: `core.window.new` listed as registered. Green: the gpuikit tests pass.
 - Linux native library: the reveal of a window disconnects its handlers at the destroy of the main web view (F1798-252). Red: two `window_reveal_test` cases ended on a GLib critical. Green: `window_reveal_test` passes.
 - Host contract tests: the mygo workbench host-call tests declare the project shown, plugins starter and null reply cases, and the tests of the Wails entrance move to the Wails adapter (F1798-435). Red: the static check reported the three cases missing. Green: it reports none.

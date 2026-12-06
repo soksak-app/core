@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- gpuikit workbench: view call `tab.modified`가 view의 tab의 modified 상태를 정한다(F1798-1-6).
+- Linux native library: main web view는 모든 단계가 성공한 뒤에만 등록되고(F1798-253), input 등록의 거부 text는 caller가 해제하는 allocator로 만든다(F1798-254).
+- Linux의 mygo test: menu test는 창을 먼저 보이고(F1798-425), frame test는 command buffer를 요구하지 않으며(F1798-424), routine test는 main goroutine을 main thread에 고정한다(F1798-27).
 - gpuikit workbench: 창은 자신이 실행하는 core command만 등록하고, handler가 없는 선언된 core command는 1002로 답한다(F1798-1-6). Red: `core.window.new`가 등록된 것으로 나왔다. Green: gpuikit test가 통과한다.
 - Linux native library: 창의 reveal은 main web view의 destroy에서 handler를 끊는다(F1798-252). Red: `window_reveal_test` case 2개가 GLib critical로 끝났다. Green: `window_reveal_test`가 통과한다.
 - Host contract test: mygo workbench host-call test가 project shown, plugins starter, null reply case를 선언하고, Wails entrance의 test는 Wails adapter로 옮긴다(F1798-435). Red: static check가 세 case가 없다고 보고했다. Green: 아무것도 보고하지 않는다.
