@@ -97,8 +97,9 @@ pub struct AppUpdates {
 
 impl AppUpdates {
     /// take takes the read of the candidate and of the plugins that judge it: a failed read, or plugins that cannot be judged, is the
-    /// error of the status, and a failed read leaves no candidate.
-    pub fn take(&mut self, read: Result<(Candidate, Option<Plugins>), String>) {
+    /// error of the status, and a failed read leaves no candidate. It returns whether the read changed what the window holds.
+    pub fn take(&mut self, read: Result<(Candidate, Option<Plugins>), String>) -> bool {
+        let held = self.clone();
         let judged = read.map(|(candidate, plugins)| {
             let judged = match (&candidate.available, plugins) {
                 (Some((version, _)), Some(plugins)) => incompatible(&plugins, version),
@@ -111,6 +112,7 @@ impl AppUpdates {
             Ok((candidate, Err(error))) => (Some(candidate), Vec::new(), Some(error)),
             Err(error) => (None, Vec::new(), Some(error)),
         };
+        *self != held
     }
 
     /// step takes the end of a step of `core.app.update`: the state of the next step, or the error of the failed step, which the

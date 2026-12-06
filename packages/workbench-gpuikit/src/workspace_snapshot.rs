@@ -19,8 +19,9 @@ impl Model {
     /// take_snapshot takes the workspace snapshot snapshot: the projects of the registry in its order, the common settings and the
     /// plugin keys. A project that the window holds keeps the spaces, the active space and the named counter that the window holds;
     /// a project that the registry no longer holds leaves the project tabs, and the window shows the project home when it was the
-    /// shown one. Each error of the snapshot shows once, until a snapshot without it. A snapshot of another form changes nothing.
-    pub fn take_snapshot(&mut self, snapshot: &Value) -> Result<(), String> {
+    /// shown one. Each error of the snapshot shows once, until a snapshot without it. A snapshot of another form changes nothing. It
+    /// returns whether the snapshot changed what the window holds, so that a snapshot that changes nothing draws nothing.
+    pub fn take_snapshot(&mut self, snapshot: &Value) -> Result<bool, String> {
         let form = || format!("the workspace snapshot has another form: {snapshot}");
         let records = snapshot["projects"].as_array().ok_or_else(form)?;
         let common = snapshot["common"].as_object().ok_or_else(form)?.clone();
@@ -69,19 +70,25 @@ impl Model {
             }
         }
         let stored = |id: &String| projects.iter().any(|project| &project.id == id);
+        let held = self.open.len();
         self.open.retain(stored);
+        let mut changed = self.open.len() != held;
         if self.shown.as_ref().is_some_and(|shown| !stored(shown)) {
             self.shown = None;
+            changed = true;
         }
+        changed |=
+            self.projects != projects || self.common != common || self.plugin_data != plugin_data;
         self.projects = projects;
         self.common = common;
         self.plugin_data = plugin_data;
         for error in &errors {
             if !self.snapshot_errors.contains(error) {
                 self.fail("workspace", error.clone());
+                changed = true;
             }
         }
         self.snapshot_errors = errors;
-        Ok(())
+        Ok(changed)
     }
 }

@@ -61,6 +61,8 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
     assert_eq!(emit(cx, "notification-shown", Value::Null), Ok(()));
     // The window reads the workspace snapshot again at each change of the store.
     assert_eq!(emit(cx, "workspace-changed", Value::Null), Ok(()));
+    // The window reads what changes without an event again when it becomes the key window.
+    assert_eq!(emit(cx, "window-active", Value::Null), Ok(()));
     assert_eq!(
         emit(cx, "unheard", Value::Null),
         Err("the gpuikit workbench reads no event unheard".to_string())

@@ -304,13 +304,19 @@ impl Model {
     }
 
     /// take_account_state keeps the result of a `status` run of the account id of plugin: the state that it read, or its failure,
-    /// which the row shows until a run reads the state.
-    pub fn take_account_state(&mut self, plugin: &str, id: &str, read: Result<Value, String>) {
+    /// which the row shows until a run reads the state. It returns whether the result changed what the row shows.
+    pub fn take_account_state(
+        &mut self,
+        plugin: &str,
+        id: &str,
+        read: Result<Value, String>,
+    ) -> bool {
         let shown = self
             .accounts
             .shown
             .entry((plugin.to_string(), id.to_string()))
             .or_default();
+        let held = (shown.state.clone(), shown.error.clone());
         match read {
             Ok(state) => {
                 shown.state = Some(state);
@@ -318,6 +324,7 @@ impl Model {
             }
             Err(error) => shown.error = Some(error),
         }
+        (shown.state.clone(), shown.error.clone()) != held
     }
 
     /// end_login ends the running login of the account id of plugin.

@@ -4,6 +4,7 @@
 //! ([application update](../../../docs/spec/installation.md#application-update)).
 
 use std::{
+    cell::Cell,
     collections::HashMap,
     rc::Rc,
     sync::{Arc, Mutex},
@@ -365,4 +366,55 @@ fn a_failed_stage_is_the_failed_operation_of_core_app() {
         [("core.app.update".to_string(), "no space".to_string())]
     );
     assert_eq!(host.made("appUpdateApply"), []);
+}
+
+/// active delivers `window-active` to the window of shell, as the host does when the window becomes the key window, and runs the
+/// pending work without drawing a frame.
+fn active(shell: &Entity<Shell>, cx: &mut VisualTestContext) {
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.window_active(cx)));
+    cx.run_until_parked();
+}
+
+/// The window reads the plugin counts and the candidate again each time it becomes the key window, because the registry sends no
+/// change event; a read that finds the counts, the candidate or the failure that the window already holds notifies no view, so a
+/// change of the key window redraws no window for it.
+#[test]
+fn the_key_window_reads_the_candidate_again_and_redraws_only_for_a_change() {
+    let mut app = TestAppContext::single();
+    let host = Host::listing(None);
+    let (shell, cx) = open(&mut app, &host);
+    let notified = Rc::new(Cell::new(0));
+    let _observed = cx.update(|_, cx| {
+        let notified = notified.clone();
+        cx.observe(&shell, move |_, _| notified.set(notified.get() + 1))
+    });
+    active(&shell, cx);
+    assert_eq!(
+        host.made("appUpdateState").len(),
+        2,
+        "the start and the key window"
+    );
+    assert_eq!(
+        host.made("pluginsState").len(),
+        2,
+        "the plugin counts of the start and of the key window"
+    );
+    assert_eq!(
+        notified.get(),
+        0,
+        "the same candidate and plugin counts notify no view"
+    );
+    host.answer(
+        "appUpdateState",
+        json!({"version": "1.0.0", "available": {"version": "2.0.0", "release": {"url": RELEASE, "sha256": "0".repeat(64)}}}),
+    );
+    active(&shell, cx);
+    assert_eq!(status(&shell, cx)["available"]["version"], "2.0.0");
+    assert_eq!(notified.get(), 1, "a new candidate notifies the view");
+    host.refuse("appUpdateState", "offline");
+    active(&shell, cx);
+    active(&shell, cx);
+    assert_eq!(status(&shell, cx)["error"], "offline");
+    assert_eq!(notified.get(), 2, "the same failure notifies no view again");
+    assert_eq!(failures(&shell, cx), []);
 }

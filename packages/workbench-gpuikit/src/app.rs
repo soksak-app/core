@@ -141,13 +141,15 @@ impl App {
                 shell.read_workspace(cx);
                 Ok(())
             }
+            "window-active" => {
+                shell.window_active(cx);
+                Ok(())
+            }
             "project-activity" => {
                 shell.project_activity(payload, cx);
                 Ok(())
             }
-            // The plugin counts follow each change of the plugins and each activation of the window, since the registry sends no
-            // event of its own.
-            "plugins-changed" | "window-active" => {
+            "plugins-changed" => {
                 shell.read_plugins(cx);
                 Ok(())
             }

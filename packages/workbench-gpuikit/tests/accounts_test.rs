@@ -212,6 +212,42 @@ fn the_status_reports_the_accounts_while_the_agents_page_shows_and_reads_them_wh
     );
 }
 
+/// A login that changes in a terminal sends no event, so the window reads the state of each account again when it becomes the key
+/// window while the agents page shows, and runs no program while the page does not show.
+#[test]
+fn the_key_window_reads_the_accounts_again_while_the_agents_page_shows() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    host.lock().expect("the host").records = Some(json!([{"id": "work", "kind": "claude"}]));
+    let (shell, cx) = open(&mut app, host.clone());
+    let runs = |host: &Shared| {
+        host.lock()
+            .expect("the host")
+            .calls
+            .iter()
+            .filter(|call| call.starts_with("accountRun"))
+            .count()
+    };
+    let active = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.window_active(cx)));
+        redraw(cx);
+    };
+    active(cx);
+    assert_eq!(
+        runs(&host),
+        0,
+        "no status run while the agents page does not show"
+    );
+    agents(&shell, cx);
+    assert_eq!(runs(&host), 1);
+    active(cx);
+    assert_eq!(runs(&host), 2, "the key window reads the state again");
+    assert_eq!(
+        status(&shell, cx),
+        json!({"plugins": [{"plugin": "agent", "accounts": [read("work", "claude")]}]})
+    );
+}
+
 #[test]
 fn an_add_creates_the_home_stores_the_record_and_reads_the_state() {
     let mut app = TestAppContext::single();

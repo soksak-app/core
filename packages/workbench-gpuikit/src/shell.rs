@@ -1635,7 +1635,7 @@ impl Shell {
     /// takes it. The window reads it when it starts and at each `workspace-changed` of the host
     /// ([persistence](../../../docs/spec/projects.md#persistence)).
     pub fn read_workspace(&mut self, cx: &mut Context<Self>) {
-        self.call_in_order(
+        self.read_in_order(
             "workspace-read",
             "workspace",
             |calls| calls("workspace", json!({"kind": "snapshot"})),
@@ -1645,40 +1645,60 @@ impl Shell {
     }
 
     /// read_plugins reads the plugin counts of the status line of the project home through `pluginsState`; the reads answer in the
-    /// order of their calls, so the last read stands, and `core.home` reports a failed read as its error.
+    /// order of their calls, so the last read stands, and `core.home` reports a failed read as its error. A read that finds the
+    /// counts that the window holds draws nothing.
     pub fn read_plugins(&mut self, cx: &mut Context<Self>) {
-        self.call_in_order(
+        self.read_in_order(
             "plugins",
             "pluginsState",
             |calls| calls("pluginsState", Value::Null).and_then(|state| PluginCounts::read(&state)),
             |model, read| {
-                model.plugin_counts = Some(read);
-                Ok(())
+                let read = Some(read);
+                let changed = model.plugin_counts != read;
+                model.plugin_counts = read;
+                Ok(changed)
             },
             cx,
         );
+    }
+
+    /// window_active reads what changes without an event of the host again when the window becomes the key window
+    /// (`window-active`): the plugin state and the candidate of the application update, because the registry sends no change event,
+    /// and the state of each account while the agents page shows, because a login in a terminal sends none
+    /// ([plugin operations](../../../docs/spec/installation.md#plugin-operations-in-the-application), [accounts](../../../docs/spec/plugins.md#accounts)).
+    pub fn window_active(&mut self, cx: &mut Context<Self>) {
+        self.read_plugins(cx);
+        self.read_app_update(cx);
+        if self.accounts_shown {
+            self.read_all_accounts(cx);
+        }
     }
 
     /// read_shown_accounts reads the state of every account when the agents page appears.
     fn read_shown_accounts(&mut self, cx: &mut Context<Self>) {
         let shown = self.model.screen() == Screen::Settings && self.model.settings.page == "agents";
         if shown && !self.accounts_shown {
-            let plugins: Vec<String> = self
-                .model
-                .plugins
-                .iter()
-                .filter(|loaded| loaded.accounts.is_some())
-                .map(|loaded| loaded.id.clone())
-                .collect();
-            for plugin in plugins {
-                self.read_accounts(&plugin, cx);
-            }
+            self.read_all_accounts(cx);
         }
         self.accounts_shown = shown;
     }
 
+    /// read_all_accounts reads the state of the accounts of each plugin that declares accounts.
+    fn read_all_accounts(&mut self, cx: &mut Context<Self>) {
+        let plugins: Vec<String> = self
+            .model
+            .plugins
+            .iter()
+            .filter(|loaded| loaded.accounts.is_some())
+            .map(|loaded| loaded.id.clone())
+            .collect();
+        for plugin in plugins {
+            self.read_accounts(&plugin, cx);
+        }
+    }
+
     /// read_accounts runs the `status` program of each account of plugin, one run after the other, and keeps the state that each run
-    /// read or its failure, which the row of the account shows.
+    /// read or its failure, which the row of the account shows; reads that change no row draw nothing.
     fn read_accounts(&mut self, plugin: &str, cx: &mut Context<Self>) {
         let store = match self.model.account_store(plugin) {
             Ok(store) => store,
@@ -1692,7 +1712,7 @@ impl Shell {
                 (text("id"), text("kind"), self.model.next_account_run())
             })
             .collect();
-        self.call_in_order(
+        self.read_in_order(
             "accounts",
             &format!("settings {plugin}"),
             move |calls| {
@@ -1706,10 +1726,11 @@ impl Shell {
                     .collect::<Vec<_>>())
             },
             |model, answer: AccountReads| {
+                let mut changed = false;
                 for (plugin, id, read) in answer? {
-                    model.take_account_state(&plugin, &id, read);
+                    changed |= model.take_account_state(&plugin, &id, read);
                 }
-                Ok(())
+                Ok(changed)
             },
             cx,
         );
@@ -1871,10 +1892,11 @@ impl Shell {
     }
 
     /// read_app_update reads the candidate of the application update through `appUpdateState` and, for a candidate, the installed
-    /// plugins and the index that judge it through `pluginsState`; the status `core.app` reports a failed read as its error
+    /// plugins and the index that judge it through `pluginsState`, when the window starts and when it becomes the key window; the
+    /// status `core.app` reports a failed read as its error, and a read that finds what the window holds draws nothing
     /// ([application update](../../../docs/spec/installation.md#application-update)).
     fn read_app_update(&mut self, cx: &mut Context<Self>) {
-        self.call_in_order(
+        self.read_in_order(
             "app-update",
             "core.app",
             |calls| {
@@ -1885,10 +1907,7 @@ impl Shell {
                 };
                 Ok((candidate, plugins))
             },
-            |model, read| {
-                model.app.take(read);
-                Ok(())
-            },
+            |model, read| Ok(model.app.take(read)),
             cx,
         );
     }
@@ -2745,6 +2764,26 @@ impl Shell {
         answered: impl FnOnce(&mut Model, T) -> Result<(), String> + 'static,
         cx: &mut Context<Self>,
     ) {
+        self.read_in_order(
+            order,
+            command,
+            work,
+            |model, answer| answered(model, answer).map(|()| true),
+            cx,
+        );
+    }
+
+    /// read_in_order runs work and answered as call_in_order does, and draws the window again only when answered returns that the
+    /// answer changed the model or fails: a read that finds what the window holds draws nothing
+    /// ([plugin operations](../../../docs/spec/installation.md#plugin-operations-in-the-application)).
+    fn read_in_order<T: Send + 'static>(
+        &mut self,
+        order: &'static str,
+        command: &str,
+        work: impl FnOnce(&Calls) -> T + Send + 'static,
+        answered: impl FnOnce(&mut Model, T) -> Result<bool, String> + 'static,
+        cx: &mut Context<Self>,
+    ) {
         let previous = self.orders.remove(order);
         let calls = self.calls.clone();
         let command = command.to_string();
@@ -2758,10 +2797,13 @@ impl Shell {
                 .await;
             shell
                 .update(cx, |shell, cx| {
-                    if let Err(error) = answered(&mut shell.model, answer) {
+                    let changed = answered(&mut shell.model, answer).unwrap_or_else(|error| {
                         shell.model.fail(&command, error);
+                        true
+                    });
+                    if changed {
+                        cx.notify();
                     }
-                    cx.notify();
                 })
                 // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
                 // call of an ended workbench states nothing.

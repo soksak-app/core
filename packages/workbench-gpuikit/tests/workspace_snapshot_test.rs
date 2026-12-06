@@ -4,6 +4,7 @@
 //! their layout, and shows each error of the snapshot once.
 
 use std::{
+    cell::Cell,
     rc::Rc,
     sync::{Arc, Mutex},
 };
@@ -126,6 +127,30 @@ fn a_read_takes_the_projects_the_common_settings_and_the_plugin_keys() {
         );
     });
     assert_eq!(failures(&shell, cx), Vec::<String>::new());
+}
+
+/// The host sends `workspace-changed` after every write, also after a write of this window, so a snapshot that changes nothing the
+/// window holds notifies no view and draws nothing, and a snapshot that changes the common settings notifies it.
+#[test]
+fn a_snapshot_that_changes_nothing_notifies_no_view() {
+    let mut app = TestAppContext::single();
+    let snapshot = Arc::new(Mutex::new(json!({
+        "projects": [record("p", "project p", "here")],
+        "common": {"gap": 4},
+        "pluginData": {},
+    })));
+    let (shell, cx) = open(&mut app, snapshot.clone());
+    changed(&shell, cx);
+    let notified = Rc::new(Cell::new(0));
+    let _observed = cx.update(|_, cx| {
+        let notified = notified.clone();
+        cx.observe(&shell, move |_, _| notified.set(notified.get() + 1))
+    });
+    changed(&shell, cx);
+    assert_eq!(notified.get(), 0, "the same snapshot notifies no view");
+    snapshot.lock().expect("the snapshot")["common"]["gap"] = json!(8);
+    changed(&shell, cx);
+    assert_eq!(notified.get(), 1, "a changed snapshot notifies the view");
 }
 
 #[test]
