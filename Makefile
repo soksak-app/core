@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
+.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-main-thread-lock check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -177,6 +177,11 @@ measure-host-allocations: check-cargo
 # Checks that no Go or Rust source or test starts ps, kill, pgrep or lsof as a subprocess.
 check-process-tools:
 	@node scripts/check-process-tools.mjs
+
+# Checks that each Go test package whose tests call InstallMainThread locks its main goroutine to the main thread in an init
+# (docs/spec/verification.md#main-thread-of-a-go-test).
+check-main-thread-lock:
+	@node scripts/check-main-thread-lock.mjs
 
 # Checks that no Cargo manifest or Go file of the hosts and applications binds an operating system framework in its own language
 # outside the declared entries (docs/spec/hosts.md).

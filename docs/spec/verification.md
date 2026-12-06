@@ -156,6 +156,10 @@ macOS gives a process that is not root no CPU time of a process of another user:
 
 Two other forms were rejected. A Node addon or a shared library of core that reads the table adds a native build, staging and distribution to every package that reads a process, which a call of the system library does not need. A helper executable that prints the table is a subprocess that reads the table again, which is the defect that the rule removes.
 
+## Main thread of a Go test
+
+A Go test package whose `TestMain` calls `InstallMainThread` of `packages/host/go/tests/platform` locks its main goroutine to the main thread with `func init() { runtime.LockOSThread() }` in one of its test files. `InstallMainThread` starts the main-thread protocol of the native library on the calling thread, which must be the main thread of the process; the Go runtime runs every init function on the main thread, and the main goroutine stays there only while it is locked. Without the lock the main goroutine moves to another thread at random, and the start fails before any test runs, with `the main-thread protocol of the native library starts on the main thread, and the calling thread is another thread` or an abort of `sp_main_thread_worker_loop: the calling thread is the main thread`. `make check-main-thread-lock` finds each such package among the tracked Go test files and fails with the directory and the file that calls `InstallMainThread`; the CI job of the static checks runs it.
+
 ## User namespaces
 
 Linux has no read-only volume on every system, so the Linux tests of the case `cli.setup.refuses-a-read-only-volume` ([host contract](host-contract.md)), `packages/sok/go/tests/platform/linux/setup_test.go` and `packages/sok/rust/tests/platform/linux/setup_test.rs`, build one: each runs the test binary again in a child in a user namespace and a mount namespace of its own, in which the child maps its user to root of the namespace, mounts a tmpfs and remounts it read-only. The tests run without privilege, so they need a kernel that lets a process without `CAP_SYS_ADMIN` create a user namespace and mount in it (user_namespaces(7)). Three settings of the kernel refuse it:

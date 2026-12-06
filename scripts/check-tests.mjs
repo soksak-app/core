@@ -178,6 +178,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("workbench implementations table", "js-ts", ["scripts/workbench-implementations.mjs"], ["scripts/test/workbench-implementations.test.mjs"]),
   lane("workbench exemptions", "js-ts", ["scripts/workbench-exemptions.mjs"], ["scripts/test/workbench-exemptions.test.mjs"]),
   lane("process tool audit", "js-ts", ["scripts/check-process-tools.mjs"], ["scripts/test/check-process-tools.test.mjs"]),
+  lane("main-thread lock audit", "js-ts", ["scripts/check-main-thread-lock.mjs"], ["scripts/test/check-main-thread-lock.test.mjs"]),
   lane("native binding audit", "js-ts", ["scripts/check-native-bindings.mjs"], ["scripts/test/check-native-bindings.test.mjs"], { sharedTests: true }),
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
   lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),

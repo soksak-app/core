@@ -156,6 +156,10 @@ macOS는 root가 아닌 process에게 다른 사용자 process의 CPU time을 �
 
 다른 두 형태는 채택하지 않았다. 표를 읽는 core의 Node addon이나 shared library는 process를 읽는 모든 package에 native build, staging, 배포를 더하는데, system library 호출에는 그것이 필요 없다. 표를 출력하는 helper executable은 표를 다시 읽는 subprocess이며, 이 규칙이 없애는 결함 그 자체다.
 
+## Go test의 main thread
+
+`TestMain`이 `packages/host/go/tests/platform`의 `InstallMainThread`를 부르는 Go test package는 자기 test file 하나에서 `func init() { runtime.LockOSThread() }`로 main goroutine을 main thread에 고정한다. `InstallMainThread`는 부르는 thread에서 native library의 main-thread protocol을 시작하며, 그 thread는 process의 main thread여야 한다. Go runtime은 모든 init 함수를 main thread에서 실행하고, main goroutine은 고정된 동안에만 그 thread에 남는다. 고정이 없으면 main goroutine은 임의로 다른 thread로 옮겨 가고, 시작은 test가 실행되기 전에 `the main-thread protocol of the native library starts on the main thread, and the calling thread is another thread` 또는 `sp_main_thread_worker_loop: the calling thread is the main thread`의 abort로 실패한다. `make check-main-thread-lock`은 추적되는 Go test file에서 그런 package를 각각 찾아 directory와 `InstallMainThread`를 부르는 file로 실패하며, 정적 검사의 CI job이 이것을 실행한다.
+
 ## User namespaces
 
 Linux에는 모든 system에 있는 read-only volume이 없으므로, case `cli.setup.refuses-a-read-only-volume`([host contract](host-contract.ko.md))의 Linux test인 `packages/sok/go/tests/platform/linux/setup_test.go`와 `packages/sok/rust/tests/platform/linux/setup_test.rs`는 volume을 직접 만든다. 각 test는 test binary를 자기 user namespace와 mount namespace의 child로 다시 실행하고, child는 그 안에서 자기 user를 namespace의 root로 mapping하고 tmpfs를 mount한 뒤 read-only로 remount한다. test는 권한 없이 실행되므로, `CAP_SYS_ADMIN`이 없는 process가 user namespace를 만들고 그 안에서 mount하도록 허용하는 kernel이 필요하다(user_namespaces(7)). kernel의 세 setting이 이를 거부한다.
