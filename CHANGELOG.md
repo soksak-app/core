@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench writes the error of an account row once to the application log.
+- F1798-1-6: The gpuikit workbench reports its view surfaces through `core.surfaces` and answers the element rectangles of a view in window points.
+- F1798-1-5: The gpuikit workbench writes its start and each shown error to the application log.
 - F1798-1-6: The gpuikit workbench forwards a request for a registered entry of a view to the view and answers it with the reply of the view.
 - F1798-1-5: The gpuikit workbench reads a secret only for its consumer plugin, and a failed secret request answers its error.
 - F1798-1-5: The gpuikit settings tab draws the secret row of a setting and disables it on a platform without a keychain.
