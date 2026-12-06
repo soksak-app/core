@@ -52,7 +52,10 @@ pub extern "C" fn selected(id: *mut c_char) {
     let Ok(value) = id.to_str() else {
         crate::application_log::log_error(
             "menu bar",
-            format!("the item {} has an id that is not UTF-8", id.to_string_lossy()),
+            format!(
+                "the item {} has an id that is not UTF-8",
+                id.to_string_lossy()
+            ),
         );
         return;
     };
@@ -60,7 +63,9 @@ pub extern "C" fn selected(id: *mut c_char) {
     match SELECTED.with(|held| held.borrow().clone()) {
         Some(selected) => selected(value),
         None => {
-            eprintln!("native callback menu_selected arrived on a thread that holds no menu function");
+            eprintln!(
+                "native callback menu_selected arrived on a thread that holds no menu function"
+            );
             std::process::abort()
         }
     }

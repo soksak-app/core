@@ -108,10 +108,10 @@ mod login_shell;
 #[cfg(test)]
 #[path = "login_shell_test.rs"]
 mod login_shell_test;
-#[path = "menu_bar.rs"]
-mod menu_bar;
 #[path = "memory_pressure.rs"]
 mod memory_pressure;
+#[path = "menu_bar.rs"]
+mod menu_bar;
 #[path = "mouse_buttons.rs"]
 mod mouse_buttons;
 #[path = "native.rs"]

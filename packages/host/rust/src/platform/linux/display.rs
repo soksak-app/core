@@ -42,7 +42,10 @@ pub fn start_display() -> Result<(), String> {
         return Ok(());
     }
     if failure.is_null() {
-        return Err("GTK did not start on the X11 display, and the native library gave no error text".to_string());
+        return Err(
+            "GTK did not start on the X11 display, and the native library gave no error text"
+                .to_string(),
+        );
     }
     Err(owned_text(failure))
 }

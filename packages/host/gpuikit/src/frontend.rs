@@ -699,7 +699,7 @@ fn with_workbench(
 fn after_frame(record: &Arc<Record>, done: PresentationDone) -> port::Result<()> {
     let record = Arc::clone(record);
     service::post(Box::new(move |cx: &mut gpui_kit::App| {
-        after_frame_here(&record, Box::new(move |answer| done(answer)), cx)
+        after_frame_here(&record, done, cx)
     }))
     .map_err(port::Error::from)
 }
