@@ -4,6 +4,15 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- gpuikit workbench: 창은 plugin contribution을 풀어 `core.contributions`를 보고하고, notice center를 `notices.json`에 유지하며, host를 거쳐 agent role을 정의하고 제거하고, `core.file.open`으로 project 파일을 열며, 멈춘 view를 다시 불러오기 button과 함께 보인다. 이 status와 command가 gpuikit에서 handler를 실행하지 않았고 멈춘 view가 빈 surface를 남겼기 때문이다(F1798-1-5).
+- gpuikit workbench: settings pane, sidebar, debug view는 item의 text를 적어 snapshot이 각 item이 그리는 것을 가지고, workspace snapshot은 store가 답하지 않은 project data 쓰기를 유지해 쓰기가 앞선 읽기가 그 쓰기를 지킨다(F1798-1-6).
+- gpuikit workbench: 새 tab은 source tab의 surface가 보고하는 directory를 받는데, 모든 새 tab의 origin directory가 null이었기 때문이다(F1798-343). plane은 공유 layout case가 적은 대로 group header에서 잘린 divider와 grip을 그린다(F1798-371).
+- Workbench: 거부된 program 값이나 activity 값은 `JSON.stringify`의 숫자와 문자열 형태로 쓰는데, gpuikit과 mygo가 같은 값에 다른 text를 썼기 때문이다(F1798-372). background session의 error는 자기 source를 받는데, surface status의 값이 그것을 거두었기 때문이다(F1798-390).
+- Settings: page와 mygo는 의존 항목을 선언된 치수의 sub row로 그리고(F1798-427), platform에 keychain이 없으면 secret 행을 거부와 함께 비활성으로 하며(F1798-431), mygo debug timeline은 거부된 event 파일을 각각 보인다(F1798-428). 이 행과 파일이 선언된 형태 없이 그려지거나 아예 그려지지 않았기 때문이다.
+- mygo workbench: component가 page의 모든 look을 그리고, `check-components`는 Go page를 allowlist로 판단한다. 금지 primitive 목록이 page 24개에 look 143개를 남겼기 때문이다(F1798-4-11).
+- mygo test: `packages/workbench-mygo/tests`의 test는 main goroutine을 main thread에 고정하고, `make check-main-thread-lock`은 그 고정 없이 main-thread protocol을 시작하는 Go test package에서 실패한다. 고정하지 않은 package가 시작할 때 test를 중단했기 때문이다(F1798-411, F1798-443). native startup case는 macOS에서만 도는데, Linux에서는 어떤 layer도 `SOKSAK_NATIVE_LIBRARY`를 읽지 않기 때문이다(F1798-360).
+- Structure check: `check-host-files`는 test 없는 module마다 실패하고, 상대가 다른 build 조건으로 실행되는 pair의 test 파일과 pair의 한쪽에 없는 계약 case를 나열하며, structure step은 실패한 check 뒤에도 계속해 한 실패가 다른 실패를 숨기지 않는다(F1798-10-2-6, F1798-10-3, F1798-10-4).
+- Linux test: gpuikit window test는 view 위에서 workbench field로 key를 입력하고 focus proxy가 그것을 전달하며(F1798-1-11), Rust host test는 native library가 composition window만 판단한 뒤로 돌려주는 web view의 `GtkFixed` 거부를 기대한다(F1798-430).
 - gpuikit workbench: `core.project.close`, `core.space.close`, `core.space.add`가 window에서 실행된다(F1798-303). plugin은 `surface.menu`로 surface의 context menu를 선언하고, view call `surface.menu`와 `core.surface.menu`가 그것을 연다(F1798-1-5). control은 text와 disabled state를 적는다(F1798-1-6).
 - Window check: `APP_NAMES`가 gpuikit을 이름하고, plugin run은 release된 application만 쓰며, main page를 가진 application은 쓸 때 읽는다(F1798-1-7). `check-hosts-same`은 `APP_NAMES`를 implementations 표와 같게 유지한다(F1798-4-9).
 - gpuikit workbench: shell은 `core.focus`를 보고하고, `core.tab.reload`와 `core.tab.move`를 실행하고, close 전과 `core.projects.flush`에서 대기 중인 tab state entry를 모두 쓰고, 시작할 때 `sidecarSessions`로 workspace의 owned session을 인수하며, notice, toast, home row, picker, text box의 text와 disabled state를 적는다(F1798-1-5, F1798-1-6).
