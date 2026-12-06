@@ -108,5 +108,5 @@ size_t main_surfaceLayoutTraceStop(double *out, size_t capacity) {
     return ON_MAIN(size_t, surfaceLayoutTraceStop(out, capacity));
 }
 uint64_t main_surfaceLayoutTraceRequested(void) { return ON_MAIN(uint64_t, surfaceLayoutTraceRequested()); }
-void main_surfaceLayoutTracePresented(uint64_t ticket) { hostRunOnMain(^{ surfaceLayoutTracePresented(ticket); }); }
+void main_surfaceLayoutTracePresented(uint64_t request) { hostRunOnMain(^{ surfaceLayoutTracePresented(request); }); }
 char *main_surfaceLayoutSettleState(void) { return ON_MAIN(char *, surfaceLayoutSettleState()); }

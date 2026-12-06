@@ -50,10 +50,12 @@ size_t surfaceLayoutTraceStop(double *out, size_t capacity);
 // ({window, ticket, committing, joins, unresolved, waiting}) and each settled wait that has not answered ({window, stage, ms}),
 // where stage is transaction, presentation, modals, reveal or frame. Call it on the UI thread.
 char *surfaceLayoutSettleState(void);
-// Diagnostics only. Records the time at which the presentation of the open transaction was requested and returns its ticket.
+// Diagnostics only. Records the time at which the presentation of the open transaction was requested and returns the request.
+// The record of a transaction keeps its last request; a later request clears the presentation of an earlier one.
 uint64_t surfaceLayoutTraceRequested(void);
-// Diagnostics only. Records the time at which the presentation of the transaction of the ticket was confirmed.
-void surfaceLayoutTracePresented(uint64_t ticket);
+// Diagnostics only. Records the time at which the presentation that answers the request was confirmed, when it is the last request
+// of its transaction, so the record never holds a presentation before its request.
+void surfaceLayoutTracePresented(uint64_t request);
 // Diagnostics only. The display refresh of a transaction sent to the render server at flushed (ms), read from a refresh callback whose
 // refresh came at timestamp and whose next refresh comes at target (ms): refreshed is the first refresh at or after flushed on the
 // grid of that callback, and displayed the refresh that follows it, whenever the callback was delivered.

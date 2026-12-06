@@ -463,6 +463,26 @@ static void checkDrawnPresentation(WKWebViewConfiguration *configuration) {
         " in that update (%ld), not in a later one (%ld)", markedAt, endedAt]);
     check(surfaceLayoutCommit(window, 601), @"the first drawing fixture commits");
 
+    // A wait asked after its drawing presented ends from that presentation and records no new request, so the trace keeps the
+    // request that the presentation answered (F1953).
+    endedAt = 0;
+    updates.marked = 0;
+    surfaceLayoutTraceStart();
+    surfaceLayoutBegin(window, 603, ^(int allowed) { check(allowed, @"the traced drawing fixture starts"); });
+    [view evaluateJavaScript:draw(603, @"rgb(20, 10, 30)") completionHandler:nil];
+    eventWait(@"the page names the traced drawing", ^BOOL { return updates.marked > 0; });
+    surfaceLayoutAfterDrawn(window, 603, ^(const char *error) { failed = error != NULL; endedAt = updates.last; });
+    eventWait(@"the traced drawing presents", ^BOOL { return endedAt > 0; });
+    __block BOOL answeredAgain = NO;
+    surfaceLayoutAfterDrawn(window, 603, ^(const char *error) { answeredAgain = error == NULL; });
+    check(answeredAgain, @"a wait asked after its drawing presented ends at once");
+    check(surfaceLayoutCommit(window, 603), @"the traced drawing fixture commits");
+    double drawnTrace[2 * SURFACE_LAYOUT_TRACE_STAGES];
+    size_t drawnTraced = surfaceLayoutTraceStop(drawnTrace, 2 * SURFACE_LAYOUT_TRACE_STAGES);
+    check(drawnTraced == 1 && drawnTrace[0] == 603 && !isnan(drawnTrace[2]) && drawnTrace[4] <= drawnTrace[2],
+        [NSString stringWithFormat:@"a second wait of a presented drawing keeps the request before its presentation (%zu records: "
+            "ticket %.0f, requested %.3f, presented %.3f)", drawnTraced, drawnTrace[0], drawnTrace[4], drawnTrace[2]]);
+
     // The wait is asked before the page draws, while rendering updates without the drawing commit.
     endedAt = 0;
     updates.marked = 0;
@@ -1257,6 +1277,33 @@ int main(void) { @autoreleasepool {
         [NSString stringWithFormat:@"the trace records when the transaction that carried the commit of ticket 103 was sent to "
             "the render server, after the presentation and by the flush (presented %.3f, committed %.3f, flushed %.3f, "
             "flush ended %.3f)", trace[2], trace[3], trace[7], traceEnded]);
+    // A transaction whose presentation is checked again after the first check was answered records the presentation of its last
+    // request: until that request is answered, its presented stays unrecorded, so presented never precedes requested (F1953).
+    surfaceLayoutTraceStart();
+    surfaceLayoutBegin(window, 112, ^(int allowed) {});
+    uint64_t firstRequest = surfaceLayoutTraceRequested();
+    surfaceLayoutTracePresented(firstRequest);
+    uint64_t secondRequest = surfaceLayoutTraceRequested();
+    check(surfaceLayoutCommit(window, 112), @"the transaction checked twice commits");
+    size_t repeatTraced = surfaceLayoutTraceStop(trace, 4);
+    check(firstRequest != secondRequest && repeatTraced == 1 && trace[0] == 112 && !isnan(trace[4]) &&
+        (isnan(trace[2]) || trace[4] <= trace[2]),
+        [NSString stringWithFormat:@"a second request without its presentation leaves presented unrecorded rather than before "
+            "it (%zu records: ticket %.0f, requested %.3f, presented %.3f)", repeatTraced, trace[0], trace[4], trace[2]]);
+    // Two requests answered in their order record the answer of the second, after the second request.
+    surfaceLayoutTraceStart();
+    surfaceLayoutBegin(window, 113, ^(int allowed) {});
+    uint64_t earlier = surfaceLayoutTraceRequested();
+    uint64_t later = surfaceLayoutTraceRequested();
+    surfaceLayoutTracePresented(earlier);
+    double betweenAnswers = CACurrentMediaTime() * 1000;
+    surfaceLayoutTracePresented(later);
+    check(surfaceLayoutCommit(window, 113), @"the transaction with two answered requests commits");
+    size_t pairedTraced = surfaceLayoutTraceStop(trace, 4);
+    check(pairedTraced == 1 && trace[0] == 113 && trace[4] <= trace[2] && betweenAnswers <= trace[2],
+        [NSString stringWithFormat:@"two answered requests record the answer of the later request (%zu records: ticket %.0f, "
+            "requested %.3f, presented %.3f, first answer before %.3f)", pairedTraced, trace[0], trace[4], trace[2],
+            betweenAnswers]);
     surfaceLayoutBegin(window, 104, ^(int allowed) {});
     check(surfaceLayoutCommit(window, 104) && surfaceLayoutTraceStop(trace, 4) == 0,
         @"a stopped trace records nothing");

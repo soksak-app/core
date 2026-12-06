@@ -309,6 +309,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1953",
+    implementation: [
+      { file: "native/darwin/src/surface_layout.m", symbol: "static uint64_t traceRequest(uint64_t ticket) {" },
+      { file: "native/darwin/src/surface_layout.m", symbol: "static void tracePresentation(uint64_t request) {" },
+    ],
+    tests: [
+      { file: "native/darwin/tests/surface_layout_test.m", id: "a second request without its presentation leaves presented unrecorded rather than before" },
+      { file: "native/darwin/tests/surface_layout_test.m", id: "a second wait of a presented drawing keeps the request before its presentation" },
+    ],
+    expected: "The layout trace records a presentation only as the answer of the last request of its transaction, so presented is never earlier than requested.",
+    levels: ["native"],
+  },
+  {
     id: "F1933",
     implementation: [{ file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2" }],
     tests: [

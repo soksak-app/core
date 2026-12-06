@@ -176,6 +176,11 @@ static void releaseSettled(void);
 static NSMutableArray<NSMutableArray<NSNumber *> *> *trace;
 // Counts the starts and stops of the trace, so a commit handler marks only the trace that ran when it was added.
 static NSUInteger traceGeneration;
+// The presentation requests of the running trace: the ticket of each request that has no answer yet, and the last request of each
+// ticket. A request and its presentation are one pair, so a record keeps the presentation of its last request only (F1953).
+static NSMutableDictionary<NSNumber *, NSNumber *> *traceRequestTickets;
+static NSMutableDictionary<NSNumber *, NSNumber *> *traceLastRequests;
+static uint64_t nextTraceRequest;
 
 // The CATransaction pairs of this code that are open, the layout transaction included.
 static NSUInteger openTransactions;
@@ -204,7 +209,6 @@ static void traceValue(uint64_t ticket, NSUInteger stage, double value) {
         for (NSUInteger i = 1; i < SURFACE_LAYOUT_TRACE_STAGES; i++) [record addObject:@(NAN)];
         [trace addObject:record];
     }
-    // When one transaction checks the presentation several times, the last check is kept.
     record[stage] = @(value);
 }
 
@@ -275,21 +279,45 @@ static void traceFlushed(uint64_t ticket, void *owner) {
     [CATransaction addCommitHandler:[[flushed copy] autorelease] forPhase:kSPTransactionPhasePostCommit];
 }
 
-uint64_t surfaceLayoutTraceRequested(void) {
-    NSCAssert(NSThread.isMainThread, @"surface layout trace requires the UI thread");
-    traceMark(preparation, 4);
-    return preparation;
+// Records a presentation request of the transaction of ticket and returns the request, which tracePresentation answers. When one
+// transaction checks the presentation several times, its record keeps the last request, and a later request clears the
+// presentation of an earlier one, so the record never holds a presentation before its request. Without a trace it returns 0.
+static uint64_t traceRequest(uint64_t ticket) {
+    if (!trace) return 0;
+    uint64_t request = ++nextTraceRequest;
+    traceMark(ticket, 4);
+    traceValue(ticket, 2, NAN);
+    traceRequestTickets[@(request)] = @(ticket);
+    traceLastRequests[@(ticket)] = @(request);
+    return request;
 }
 
-void surfaceLayoutTracePresented(uint64_t ticket) {
+// Records the presentation that answers request, when it is the last request of its transaction in the running trace.
+static void tracePresentation(uint64_t request) {
+    NSNumber *ticket = trace ? traceRequestTickets[@(request)] : nil;
+    if (!ticket) return;
+    [traceRequestTickets removeObjectForKey:@(request)];
+    if (traceLastRequests[ticket].unsignedLongLongValue == request) traceMark(ticket.unsignedLongLongValue, 2);
+}
+
+uint64_t surfaceLayoutTraceRequested(void) {
     NSCAssert(NSThread.isMainThread, @"surface layout trace requires the UI thread");
-    traceMark(ticket, 2);
+    return traceRequest(preparation);
+}
+
+void surfaceLayoutTracePresented(uint64_t request) {
+    NSCAssert(NSThread.isMainThread, @"surface layout trace requires the UI thread");
+    tracePresentation(request);
 }
 
 void surfaceLayoutTraceStart(void) {
     NSCAssert(NSThread.isMainThread, @"surface layout trace requires the UI thread");
     [trace release];
     trace = [[NSMutableArray alloc] init];
+    [traceRequestTickets release];
+    traceRequestTickets = [[NSMutableDictionary alloc] init];
+    [traceLastRequests release];
+    traceLastRequests = [[NSMutableDictionary alloc] init];
     traceGeneration++;
 }
 
@@ -304,6 +332,10 @@ size_t surfaceLayoutTraceStop(double *out, size_t capacity) {
     }
     [trace release];
     trace = nil;
+    [traceRequestTickets release];
+    traceRequestTickets = nil;
+    [traceLastRequests release];
+    traceLastRequests = nil;
     traceGeneration++;
     return total;
 }
@@ -1137,10 +1169,10 @@ void surfaceLayoutAfterPresentation(void *handle, void (^done)(void)) {
     // The app DOM is a separate web view; plugin roots and nested document regions are independent web views.
     // Time at which the presentation check of the DOM drawn by the page was requested. This time and presented measure whether the wait
     // for presentation waits for the update of the frame that was drawn or for the update after it (docs/features.md F92).
-    uint64_t ticket = surfaceLayoutTraceRequested();
+    uint64_t request = surfaceLayoutTraceRequested();
     void (^finish)(void) = [[done copy] autorelease];
     [main _doAfterNextPresentationUpdate:^{
-        surfaceLayoutTracePresented(ticket);
+        surfaceLayoutTracePresented(request);
         finish();
     }];
 }
@@ -1238,6 +1270,8 @@ const char *surfaceLayoutWatchDrawn(void *window, void *handle) {
 @interface SPDrawnWait : NSObject
 @property(nonatomic, assign) void *owner;
 @property(nonatomic, assign) uint64_t ticket;
+// The trace request of the last wait for the presentation, which the presentation answers.
+@property(nonatomic, assign) uint64_t traceRequest;
 @property(nonatomic, assign) BOOL marked;
 @property(nonatomic, assign) BOOL armed;
 @property(nonatomic, assign) BOOL presented;
@@ -1281,7 +1315,7 @@ static void drawnUpdate(SPDrawnWait *wait) {
     if (![drawnWaits containsObject:wait]) return;
     if (wait.marked) {
         wait.presented = YES;
-        traceMark(wait.ticket, 2);
+        tracePresentation(wait.traceRequest);
         deliverDrawn(wait);
         return;
     }
@@ -1379,12 +1413,13 @@ void surfaceLayoutAfterDrawn(void *window, uint64_t ticket, void (^done)(const c
         done("the window has no registered main page");
         return;
     }
-    traceMark(ticket, 4);
     SPDrawnWait *wait = drawnWait(window, ticket, YES);
+    // A drawing that already presented answers from that presentation, so it records no new request.
     if (wait.presented || wait.failure) {
         done(wait.failure.UTF8String);
         return;
     }
+    wait.traceRequest = traceRequest(ticket);
     [wait.dones addObject:[[done copy] autorelease]];
     if (!wait.armed) armDrawn(wait);
 }
