@@ -309,10 +309,23 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1962",
+    implementation: [
+      { file: "packages/sok/go/src/logged.go", symbol: "closeLog := func(store func()) (late, failed bool) {" },
+      { file: "packages/sok/rust/src/logged.rs", symbol: "fn end(&self, store: impl FnOnce()) -> Option<Result<(), String>> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/src/logged_test.go", id: "TestAPanicOfARoutineAndTheEndOfTheCommandCloseTheRecordOnce" },
+      { file: "packages/sok/rust/tests/event_log_test.rs", id: "a_panic_of_a_routine_and_the_end_of_the_command_close_the_record_once" },
+    ],
+    expected: "A panic of a sok routine stores sok.panic and sok.command with the status 4 through the once-only end of the run and writes no flush failure; a panic after the end of the command writes that it was not stored.",
+    levels: ["unit"],
+  },
+  {
     id: "F1961",
     implementation: [
-      { file: "packages/sok/go/src/logged.go", symbol: "closeLog := func() bool {" },
-      { file: "packages/sok/rust/src/logged.rs", symbol: "fn end(&self) -> Option<Result<(), String>> {" },
+      { file: "packages/sok/go/src/logged.go", symbol: "closeLog := func(store func()) (late, failed bool) {" },
+      { file: "packages/sok/rust/src/logged.rs", symbol: "fn end(&self, store: impl FnOnce()) -> Option<Result<(), String>> {" },
     ],
     tests: [
       { file: "packages/sok/go/src/logged_test.go", id: "TestAnInterruptAndTheEndOfTheCommandCloseTheRecordOnce" },

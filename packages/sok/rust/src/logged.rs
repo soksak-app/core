@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
-use std::sync::{Arc, Mutex, Once, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, Once, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::json;
@@ -178,8 +178,8 @@ struct Record {
     args: Vec<String>,
     started: Instant,
     recorded: Mutex<bool>,
-    /// The result of the flush that ended the event file, set once by the entrance that ended it.
-    ended: OnceLock<Result<(), String>>,
+    /// Whether an entrance ended the event file; the lock also orders the entrances, so a later one waits for that end.
+    ended: Mutex<bool>,
 }
 
 /// The reason of the error of the running command when the application refused the request itself (Failure::refusal_reason); the
@@ -237,18 +237,21 @@ impl Record {
         self.log.emit(level, "sok.command", &fields);
     }
 
-    /// Flushes the event file and ends the writer once, whichever entrance ends the run: the thread of a signal and the end of the
-    /// command can both call it, and the second waits for the first, so neither flushes a writer that the other ended. It
-    /// returns the result of the flush to the entrance that ended the file, which reports a failure, and `None` to the others.
-    fn end(&self) -> Option<Result<(), String>> {
-        let mut ended_here = false;
-        let flushed = self.ended.get_or_init(|| {
-            ended_here = true;
-            let flushed = self.log.flush();
-            self.log.close();
-            flushed
-        });
-        ended_here.then(|| flushed.clone())
+    /// Stores the last events of the run with `store`, flushes the event file and ends the writer once, whichever entrance ends
+    /// the run: the thread of a signal, the thread of a panic and the end of the command can each call it, and a later call waits
+    /// for the first, so none flushes a writer that another ended. It returns the result of the flush to the entrance that ended
+    /// the file, which reports a failure, and `None` to a later entrance, which does not run `store`.
+    fn end(&self, store: impl FnOnce()) -> Option<Result<(), String>> {
+        // default: the lock guards only the flag of the end, and a panic of another thread must not stop this end.
+        let mut ended = self.ended.lock().unwrap_or_else(PoisonError::into_inner);
+        if *ended {
+            return None;
+        }
+        *ended = true;
+        store();
+        let flushed = self.log.flush();
+        self.log.close();
+        Some(flushed)
     }
 
     fn panicked(&self, panic: &Panic) {
@@ -288,23 +291,29 @@ pub fn logged(
         args: args.to_vec(),
         started,
         recorded: Mutex::new(false),
-        ended: OnceLock::new(),
+        ended: Mutex::new(false),
     });
     {
         let record = record.clone();
         set_recorder(Some(Arc::new(move |panic: &Panic| {
-            record.panicked(panic);
-            record.finish(PANIC_STATUS, &format!("sok: panic: {}", panic.text));
-            if let Err(error) = record.log.flush() {
-                eprintln!("sok: event log: {error}");
+            match record.end(|| {
+                record.panicked(panic);
+                record.finish(PANIC_STATUS, &format!("sok: panic: {}", panic.text));
+            }) {
+                Some(Ok(())) => {}
+                Some(Err(error)) => eprintln!("sok: event log: {error}"),
+                // The panic is on the standard error already; the file that would hold it is closed.
+                None => eprintln!(
+                    "sok: event log: the panic of {} was not stored: the run had ended its event file",
+                    panic.name
+                ),
             }
         })));
     }
     {
         let record = record.clone();
         set_interrupt_recorder(Some(Arc::new(move |status: i32, text: &str| {
-            record.finish(status, text);
-            if let Some(Err(error)) = record.end() {
+            if let Some(Err(error)) = record.end(|| record.finish(status, text)) {
                 eprintln!("sok: event log: {error}");
             }
         })));
@@ -362,11 +371,9 @@ pub fn logged(
         ended: false,
     };
     let outcome = guard(|| command(args, stdout, &mut captured, options));
-    set_recorder(None);
-    let mut status = match outcome {
-        Ok(status) => status,
+    let mut status = match &outcome {
+        Ok(status) => *status,
         Err(panic) => {
-            record.panicked(&panic);
             if write!(captured, "sok: panic: {}\n{}", panic.text, panic.stack).is_err() {
                 3
             } else {
@@ -374,14 +381,20 @@ pub fn logged(
             }
         }
     };
-    record.finish(status, &String::from_utf8_lossy(&captured.text));
-    if let Some(Err(error)) = record.end()
+    let ended = record.end(|| {
+        if let Err(panic) = &outcome {
+            record.panicked(panic);
+        }
+        record.finish(status, &String::from_utf8_lossy(&captured.text));
+    });
+    if let Some(Err(error)) = ended
         && writeln!(captured.stream, "sok: event log: {error}").is_err()
     {
         status = 3;
     }
-    // The recorder of a signal stays installed until the file is closed, so a signal that arrives while the run ends waits for
-    // that end before the process ends.
+    // The recorders of a signal and of a panic stay installed until the file is closed, so a signal or a panic of a thread that
+    // arrives while the run ends waits for that end before the process ends.
+    set_recorder(None);
     set_interrupt_recorder(None);
     set_run_log(None);
     status

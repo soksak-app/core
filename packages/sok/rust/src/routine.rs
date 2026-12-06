@@ -24,8 +24,9 @@ pub struct Panic {
     pub stack: String,
 }
 
-/// Stores a panic of a spawned thread and waits until it is stored; `logged` installs it for the run.
-type Recorder = Arc<dyn Fn(&Panic) + Send + Sync>;
+/// Stores a panic of a spawned thread with the command, flushes the event file and closes it, or reports that the run had already
+/// ended the file; it waits until that is done. `logged` installs it for the run.
+pub type Recorder = Arc<dyn Fn(&Panic) + Send + Sync>;
 
 static RECORDER: Mutex<Option<Recorder>> = Mutex::new(None);
 
@@ -36,7 +37,7 @@ pub fn set_recorder(recorder: Option<Recorder>) {
 }
 
 /// Stores the command with its exit status and error text when a signal ends the run, flushes the event file and closes it, or
-/// waits until the end of the command did; `logged` installs it for the run.
+/// waits until another end of the run did; `logged` installs it for the run.
 pub type InterruptRecorder = Arc<dyn Fn(i32, &str) + Send + Sync>;
 
 static INTERRUPT_RECORDER: Mutex<Option<InterruptRecorder>> = Mutex::new(None);
@@ -158,18 +159,22 @@ pub fn guard<T>(body: impl FnOnce() -> T) -> Result<T, Panic> {
     })
 }
 
+/// The recorder of the panics of spawned threads, which a panic of such a thread calls, or `None` outside a run.
+pub fn recorder() -> Option<Recorder> {
+    RECORDER
+        .lock()
+        // default: the lock guards only the recorder, and a panic of another thread must not stop this record.
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
+}
+
 /// Writes the panic of a spawned thread to the standard error, records it and ends the process.
 fn end(panic: Panic) -> ! {
     eprintln!(
         "sok: panic: {}\n\nthread {}:\n{}",
         panic.text, panic.name, panic.stack
     );
-    let recorder = RECORDER
-        .lock()
-        // default: the lock guards only the recorder, and a panic of another thread must not stop this record.
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone();
-    if let Some(record) = recorder {
+    if let Some(record) = recorder() {
         record(&panic);
     }
     std::process::exit(PANIC_STATUS);

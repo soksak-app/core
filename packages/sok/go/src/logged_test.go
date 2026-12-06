@@ -17,11 +17,17 @@ import (
 // that ends with a status other than 0 is stored there at the level warn.
 func commandEvents(t *testing.T, config string) []map[string]any {
 	t.Helper()
+	return eventsNamed(t, config, "sok.command")
+}
+
+// eventsNamed reads the fields of the events called name of the main event file that a run left in the logs folder of config.
+func eventsNamed(t *testing.T, config, name string) []map[string]any {
+	t.Helper()
 	files, err := filepath.Glob(filepath.Join(config, "logs", "sok-*.jsonl"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var commands []map[string]any
+	var found []map[string]any
 	for _, file := range files {
 		if strings.HasSuffix(file, ".debug.jsonl") {
 			continue
@@ -38,12 +44,12 @@ func commandEvents(t *testing.T, config string) []map[string]any {
 			if err := json.Unmarshal([]byte(line), &event); err != nil {
 				t.Fatalf("%s: %q is not an event: %v", file, line, err)
 			}
-			if event.Event == "sok.command" {
-				commands = append(commands, event.Fields)
+			if event.Event == name {
+				found = append(found, event.Fields)
 			}
 		}
 	}
-	return commands
+	return found
 }
 
 // The routine of a signal ends the run while the command ends by itself, as a watch does after SIGTERM closed its connection
@@ -118,4 +124,64 @@ func TestAnInterruptAndTheEndOfTheCommandCloseTheRecordOnce(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A panic of a routine ends the run while the command ends by itself (docs/spec/cli.md#event-log): a panic that the routine
+// records before the end of the command stores sok.panic and sok.command with the status 4 once and reports no failure of the
+// flush; a panic that the routine records after the end of the command closed the file reports that the panic was not stored,
+// instead of a failure of the flush.
+// contract: cli.log.a-panic-of-a-routine-and-the-end-of-the-command-close-the-record-once
+func TestAPanicOfARoutineAndTheEndOfTheCommandCloseTheRecordOnce(t *testing.T) {
+	broke := Panic{Name: "worker", Text: "the routine broke", Stack: "stack"}
+	for _, c := range []struct {
+		name string
+		// after tells whether the routine records the panic after Logged returned, or while the command runs.
+		after  bool
+		stderr string
+		// stored tells whether the file holds sok.panic and sok.command with the status 4.
+		stored bool
+	}{
+		{name: "panic before the end of the command", stored: true},
+		{name: "panic after the end of the command", after: true,
+			stderr: "sok: event log: the panic of worker was not stored: the run had ended its event file\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			config := t.TempDir()
+			policy := `{"schema":1,"classes":{"lifecycle":"trace","input":"trace","call":"trace","io":"trace","frame":"trace"}}`
+			if err := os.WriteFile(filepath.Join(config, "log-policy.json"), []byte(policy), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			var record func(Panic)
+			command := func([]string, io.Writer, io.Writer, Options) int {
+				loaded := panicRecorder.Load()
+				if loaded == nil {
+					t.Fatal("the run installed no recorder of a panic")
+				}
+				record = *loaded
+				if !c.after {
+					record(broke)
+				}
+				return 0
+			}
+			var stdout, stderr bytes.Buffer
+			Logged([]string{"windows", "--config-dir", config}, &stdout, &stderr,
+				Options{Identifier: "com.soksak.test", CoreVersion: "0.0.2"}, command)
+			if c.after {
+				record(broke)
+			}
+			if stderr.String() != c.stderr {
+				t.Fatalf("stderr %q, want %q", stderr.String(), c.stderr)
+			}
+			commands, panics := commandEvents(t, config), panicEvents(t, config)
+			if c.stored && (len(commands) != 1 || commands[0]["status"] != float64(PanicStatus) || len(panics) != 1) {
+				t.Fatalf("sok.command %v and sok.panic %v, want one each with the status %d", commands, panics, PanicStatus)
+			}
+		})
+	}
+}
+
+// panicEvents reads the sok.panic events of the main event file of config.
+func panicEvents(t *testing.T, config string) []map[string]any {
+	t.Helper()
+	return eventsNamed(t, config, "sok.panic")
 }
