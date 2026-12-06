@@ -65,6 +65,93 @@ fn a_name_outside_the_table_has_no_handler() {
     );
 }
 
+/// The calls of the page runtime whose handlers of the host library take the window or the application, each with an argument that
+/// its handler decodes: the table runs the handler, which refuses the number 5 with the decoder of the host library instead of the
+/// refusal of an unknown name ([workbench](../../../docs/spec/hosts.md#workbench)).
+#[test]
+fn the_window_calls_of_the_page_runtime_reach_their_handlers() {
+    for name in [
+        "accountRun",
+        "programRun",
+        "appUpdateStage",
+        "appUpdateApply",
+        "clipboardRead",
+        "clipboardWriteText",
+        "clipboardReadViewPNG",
+        "clipboardPersistViewPNG",
+        "clipboardPersistPNG",
+        "debugRead",
+        "debugRecord",
+        "debugSave",
+        "debugSaveText",
+        "debugFollow",
+        "logQuery",
+        "log",
+        "filePlace",
+        "linkOpen",
+        "notify",
+        "notificationRemove",
+        "pluginsRun",
+        "pluginsUseRegistry",
+        "pluginsStarter",
+        "setupInstall",
+        "setupChange",
+        "presentSurfaces",
+        "secretSet",
+        "secretGet",
+        "secretDelete",
+        "sidecarSend",
+    ] {
+        let refused = call(&window(), name, json!(5));
+        assert!(
+            refused
+                .as_ref()
+                .is_err_and(|error| error.starts_with("argument ")),
+            "{name}: {refused:?}"
+        );
+    }
+}
+
+/// The calls of the page runtime without an argument are rows of the table.
+#[test]
+fn the_calls_without_an_argument_are_rows_of_the_table() {
+    let names: HashSet<_> = HOST_CALLS.iter().map(|(name, _)| *name).collect();
+    for name in [
+        "appUpdateState",
+        "debugFiles",
+        "debugSaveAll",
+        "notificationState",
+        "pluginsState",
+        "setupState",
+        "waitPresented",
+        "windowReady",
+    ] {
+        assert!(names.contains(name), "{name} is no row of HOST_CALLS");
+    }
+}
+
+/// debugFollow records whether the view of the window follows the event files, and refuses a request without a boolean
+/// `following` ([files](../../../docs/spec/debug.md#files)).
+#[test]
+fn debug_follow_records_whether_the_view_follows() {
+    let window = window();
+    let data = soksak_host::windows::window_data(&window).unwrap();
+    assert_eq!(
+        call(&window, "debugFollow", json!({"following": true})),
+        Ok(Value::Null)
+    );
+    assert!(data.follows_log.load(std::sync::atomic::Ordering::Relaxed));
+    assert_eq!(
+        call(&window, "debugFollow", json!({"following": false})),
+        Ok(Value::Null)
+    );
+    assert!(!data.follows_log.load(std::sync::atomic::Ordering::Relaxed));
+    assert_eq!(
+        call(&window, "debugFollow", json!({})),
+        Err("argument request.following is missing".into())
+    );
+}
+
 /// folderSave runs the folder save of the host with the suggested name of its request, so that the project home names a new
 /// project folder through the save panel of the window ([native host](../../../docs/spec/native-host.md)).
 #[test]

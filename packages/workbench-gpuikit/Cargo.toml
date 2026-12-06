@@ -16,7 +16,8 @@ pkg-config = "0.3"
 # WebAssembly target reads (docs/spec/hosts.md#gpuikit-component-set).
 gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11"] }
 # The layout model keeps the member order of the stored card data, as a stored layout holds it.
-serde_json = { version = "1", features = ["preserve_order"] }
+# A sidecarSend argument carries its body as the JSON text that the host relays unchanged (src/host_calls.rs).
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 # The host calls decode the argument of a call into the request type of its handler.
 serde = { version = "1", features = ["derive"] }
 # The host calls of the workbench run the handlers of the Rust language host library (src/host_calls.rs), and the workbench checks the
@@ -33,6 +34,9 @@ soksak-sok = { path = "../sok/rust" }
 icu_normalizer = "2"
 # The asset path of the icon of a plugin carries its SVG elements in hexadecimal (src/components.rs).
 hex = "0.4"
+
+# presentSurfaces waits for the presentation mark of the host, a future, on the thread of its host call (src/host_calls.rs).
+futures = { version = "0.3", default-features = false, features = ["executor"] }
 
 [dev-dependencies]
 # test-support gives the test platform of GPUI, whose windows draw frames without a display.

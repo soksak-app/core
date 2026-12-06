@@ -2,22 +2,30 @@
 //! ([workbench](../../../docs/spec/hosts.md#workbench)). Its names are the names of the host calls of the page runtime, as the table of
 //! the mygo workbench names them, and each handler takes the one argument of its call as JSON, as the mygo workbench passes it.
 
-use std::sync::Arc;
+use std::path::PathBuf;
+use std::sync::{Arc, PoisonError};
+
+use futures::executor::block_on;
 
 use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+use serde_json::{Value, json, value::RawValue};
 use soksak_host::arguments::decode;
 use soksak_host::file_place::{self, FolderSaveRequest};
 use soksak_host::framework::{Manager, Window};
 use soksak_host::projects::{CloneProject, CreateProject};
 use soksak_host::shapes::ShapeRequest;
 use soksak_host::sidecars::{RetainedSurface, SidecarSessionsRequest, WindowSidecars};
-use soksak_host::surfaces::{CancelRequest, FocusRequest, SyncRequest};
+use soksak_host::event_log::EventLog;
+use soksak_host::plugins::Plugins;
+use soksak_host::setup::Setups;
+use soksak_host::surfaces::{CancelRequest, FocusRequest, PresentRequest, SyncRequest};
 use soksak_host::theme::Theme;
-use soksak_host::windows::{OpenProject, ProjectShown};
+use soksak_host::windows::{OpenProject, ProjectShown, Windows};
+use soksak_host::workspace::Workspace;
 use soksak_host::{
-    account_run, appearance, documents, exposure, menu, motion, performance, program_run,
-    project_activity, projects, shapes, surfaces, theme, windows, workspace,
+    account_run, app_update, appearance, clipboard, debug, documents, event_record, event_relay,
+    exposure, link, menu, motion, notifications, performance, plugins, program_run,
+    project_activity, projects, secret, setup, shapes, surfaces, theme, windows, workspace,
 };
 
 /// HostCall runs one host handler for window with the argument of its call and answers its result as JSON.
@@ -217,7 +225,216 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
         )
         .map(|()| Value::Null)
     }),
+    ("accountRun", |window, argument| {
+        let request: program_run::AccountRunCall = take("request", &argument)?;
+        let data = windows::window_data(window)?;
+        let sidecars = window.state::<WindowSidecars>();
+        let environment = sidecars.program_environment()?;
+        documents::account_run(&data, environment, &sidecars.config_directory(), request)
+            .map(|reply| json!(reply))
+    }),
+    ("programRun", |window, argument| {
+        let request: program_run::RunCall = take("request", &argument)?;
+        let data = windows::window_data(window)?;
+        let sidecars = window.state::<WindowSidecars>();
+        let environment = sidecars.program_environment()?;
+        documents::program_run(&data, environment, &sidecars.config_directory(), request)
+            .map(|reply| json!(reply))
+    }),
+    ("appUpdateState", |window, _| {
+        app_update::state(&workspace_directory(window)).map(|state| json!(state))
+    }),
+    ("appUpdateStage", |window, argument| {
+        let request: app_update::StageRequest = take("request", &argument)?;
+        app_update::stage_call(&workspace_directory(window), request).map(|staged| json!(staged))
+    }),
+    ("appUpdateApply", |window, argument| {
+        let request: app_update::ApplyRequest = take("request", &argument)?;
+        let command = app_update::apply_call(&workspace_directory(window), request)?;
+        *window
+            .state::<Windows>()
+            .update
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the pending update, which the call replaces; the panic
+            // hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner) = Some(app_update::PendingStart {
+            command,
+            relaunch: false,
+        });
+        event_record::quit_with_cause("update", event_record::host_quit_source("update"), || {
+            window.app_handle().quit()
+        });
+        Ok(Value::Null)
+    }),
+    ("clipboardRead", |window, argument| {
+        clipboard::read(window, take("request", &argument)?).map(|read| json!(read))
+    }),
+    ("clipboardWriteText", |window, argument| {
+        clipboard::write_text(window, take("text", &argument)?).map(|()| Value::Null)
+    }),
+    ("clipboardReadViewPNG", |window, argument| {
+        clipboard::read_view_png(window, take("request", &argument)?).map(|read| json!(read))
+    }),
+    ("clipboardPersistViewPNG", |window, argument| {
+        let request: clipboard::ViewPersistRequest = take("request", &argument)?;
+        clipboard::persist_view_png(window.app_handle(), window, request)
+            .map(|path| json!({ "path": path }))
+    }),
+    ("clipboardPersistPNG", |window, argument| {
+        let request: clipboard::PersistRequest = take("request", &argument)?;
+        clipboard::persist_png(window.app_handle(), request.data).map(|path| json!({ "path": path }))
+    }),
+    ("debugFiles", |window, _| {
+        debug::list(&workspace_directory(window)).map(|files| json!(files))
+    }),
+    ("debugRead", |window, argument| {
+        debug::read_file(window, take("request", &argument)?).map(|read| json!(read))
+    }),
+    ("debugRecord", |window, argument| {
+        debug::record(window.app_handle(), take("request", &argument)?)
+    }),
+    ("debugSave", |window, argument| {
+        debug::save(window, take("request", &argument)?).map(|saved| json!(saved))
+    }),
+    ("debugSaveText", |window, argument| {
+        debug::save_text(window, take("request", &argument)?).map(|saved| json!(saved))
+    }),
+    ("debugSaveAll", |window, _| {
+        debug::save_all(window).map(|started| json!(started))
+    }),
+    ("debugFollow", |window, argument| {
+        windows::debug_follow(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("logQuery", |window, argument| {
+        debug::log_query(window.app_handle(), take("request", &argument)?).map(|page| json!(page))
+    }),
+    ("log", |window, argument| {
+        let request: serde_json::Map<String, Value> = take("request", &argument)?;
+        let reply =
+            event_relay::log_command(&window.state::<Arc<EventLog>>(), Value::Object(request))?;
+        for line in reply.lines {
+            exposure::log(window, &line);
+        }
+        match reply.classes {
+            Some(classes) => Ok(json!({ "classes": classes })),
+            None => Ok(json!(reply.clock)),
+        }
+    }),
+    ("filePlace", |window, argument| {
+        file_place::place(window, take("request", &argument)?).map(|placed| json!(placed))
+    }),
+    ("linkOpen", |window, argument| {
+        link::open(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("notify", |window, argument| {
+        notifications::notify(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("notificationRemove", |window, argument| {
+        notifications::remove(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
+    ("notificationState", |_, _| {
+        notifications::state().map(|state| json!(state))
+    }),
+    ("pluginsState", |window, _| {
+        window.state::<Plugins>().state().map(|state| json!(state))
+    }),
+    ("pluginsRun", |window, argument| {
+        let request: plugins::RunRequest = take("request", &argument)?;
+        window.state::<Plugins>().run(request).map(|result| json!(result))
+    }),
+    ("pluginsUseRegistry", |window, argument| {
+        let request: plugins::RegistryRequest = take("request", &argument)?;
+        window.state::<Plugins>().use_registry(request)
+    }),
+    ("pluginsStarter", |window, argument| {
+        let request: plugins::StarterRequest = take("request", &argument)?;
+        window.state::<Plugins>().set_starter(request).map(|job| json!(job))
+    }),
+    ("setupState", |window, _| {
+        window.state::<Setups>().state().map(|parts| json!(parts))
+    }),
+    ("setupInstall", |window, argument| {
+        let request: setup::InstallRequest = take("request", &argument)?;
+        window.state::<Setups>().install(request).map(|parts| json!(parts))
+    }),
+    ("setupChange", |window, argument| {
+        let request: setup::ChangeRequest = take("request", &argument)?;
+        window.state::<Setups>().change(request).map(|parts| json!(parts))
+    }),
+    ("windowReady", |window, _| {
+        windows::window_ready(window).map(|()| Value::Null)
+    }),
+    ("waitPresented", |window, _| {
+        exposure::page_presented(window)
+            .map(|presented| json!(presented))
+            .map_err(|error| error.message)
+    }),
+    ("presentSurfaces", |window, argument| {
+        let request: PresentRequest = take("request", &argument)?;
+        // The handler runs on a thread of the background executor, which the wait for the presentation mark holds.
+        block_on(surfaces::present(window.clone(), request)).map(|placed| json!(placed))
+    }),
+    // The workbench is the main caller of its window, so the secret calls, which the host serves to the main page only, run for it.
+    ("secretSet", |_, argument| {
+        let request: SecretRequest = take("request", &argument)?;
+        let value = request
+            .value
+            .ok_or("argument request.value is missing")?;
+        secret::set(&request.plugin, &request.key, &value).map(|()| Value::Null)
+    }),
+    ("secretGet", |_, argument| {
+        let request: SecretRequest = take("request", &argument)?;
+        secret::get(&request.plugin, &request.key).map(|value| json!(value))
+    }),
+    ("secretDelete", |_, argument| {
+        let request: SecretRequest = take("request", &argument)?;
+        secret::delete(&request.plugin, &request.key).map(|()| Value::Null)
+    }),
+    ("sidecarSend", |window, argument| {
+        let request: SendRequest = take("request", &argument)?;
+        let data = windows::window_data(window)?;
+        data.images.pending_detach_error(&request.surface)?;
+        let sidecars = window.state::<WindowSidecars>();
+        let SendRequest { sidecar, surface, body, cids, answer } = request;
+        // default: an absent answer member means that the caller waits for no reply.
+        if answer.unwrap_or(false) {
+            let reply = documents::window_sidecar_send_answered(
+                &data, &sidecars, window, &sidecar, &surface, &body, &cids,
+            )?
+            .wait()?;
+            return serde_json::from_str(reply.get()).map_err(|error| error.to_string());
+        }
+        documents::window_sidecar_send(&data, &sidecars, window, &sidecar, &surface, &body, &cids)
+            .map(|()| Value::Null)
+    }),
 ];
+
+/// SecretRequest is the argument of the secret calls: the plugin, the key of its secret setting and, for `secretSet`, the value.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SecretRequest {
+    plugin: String,
+    key: String,
+    value: Option<String>,
+}
+
+/// SendRequest is the argument of `sidecarSend`: the sidecar, the surface whose message it is, the body as the JSON text that the
+/// host relays unchanged, the correlation identifiers and whether the caller waits for the reply.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SendRequest {
+    sidecar: String,
+    surface: String,
+    body: Box<RawValue>,
+    cids: Vec<String>,
+    answer: Option<bool>,
+}
+
+/// workspace_directory is the configuration folder of the settings and project list store of the application of window, which holds
+/// the logs folder and the staged updates.
+fn workspace_directory(window: &Window) -> PathBuf {
+    window.state::<Workspace>().directory().to_path_buf()
+}
 
 /// Calls runs a host call of the workbench of one window by the name of HOST_CALLS with the argument of the call and answers its
 /// result. The argument is the value that the handler decodes, such as the request object of `workspace` or the root text of
