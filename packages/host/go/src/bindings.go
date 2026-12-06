@@ -302,6 +302,21 @@ func (h *Host) ViewReply(ctx context.Context, reqJSON json.RawMessage) error {
 		return err
 	}
 	s, err := h.surface(ctx)
+	if errors.Is(err, errNoWindow) {
+		// The close of a window removes it before it ends the views of its surfaces, and its workbench still answers their calls
+		// while it closes: the reply has no view to go to and is discarded, as the reply of a view generation that is not current.
+		// silent: h.surface answers errNoWindow only after it found the frontend of the call, so the frontend is present here.
+		window, _ := frontendOf(ctx)
+		outcome := "result"
+		if req.Error != nil {
+			outcome = "error"
+		}
+		EmitHost(LevelDebug, "host.view.reply.dispatch", map[string]any{
+			"window": window.Name(), "page": req.Page, "surface": req.Surface, "generation": req.Generation, "id": req.ID,
+			"outcome": outcome, "disposition": "discarded", "reason": "window-closed",
+		})
+		return nil
+	}
 	if err != nil {
 		return err
 	}

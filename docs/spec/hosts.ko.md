@@ -415,6 +415,7 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | H133 | `tests/pagewire/workspace_test.go` | none | page-wire case reader는 저장 형식이 다른 workspace 멤버, 알 수 없는 멤버, 선언된 string 변수가 아닌 project root를 거부한다(docs/spec/cases/page-wire/README.md#members). |
 | H132 | none | `tests/support/Cargo.toml`, `tests/support/lib.rs` | Rust host test는 fixture를 crate `soksak-host-test-support`(tests/support)로 함께 쓰며, 이 crate는 module을 `src/lib.rs`에 선언한다. Go test는 fixture를 `tests/support`의 package에 두므로 crate manifest나 root module이 필요 없다. |
 | H134 | `src/window_order.go` | 없음 | mygo frontend는 첫 화면 뒤, 즉 `core.project.open`이 돌아온 뒤에 새 창을 보이고, 그 show는 창을 애플리케이션의 모든 창 위에 놓는다. 그래서 Go language host library는 마지막으로 앞에 둔 창을 나중에 show하는 창 위에 둔다. Tauri 창은 open이 돌아오기 전에 화면에 나오므로 Rust language host library에는 나중 show가 없다 |
+| H136 | `src/view_log_call_test.go`, `src/view_reply_closed_test.go` | 없음 | Go language host library는 surface나 modal document의 `Log` 호출을 native bridge 표(`runNative`)로 처리하고, view reply의 창을 창 표에서 찾는데, 창을 닫으면 view가 끝나기 전에 이 표에서 창이 빠진다(`log.policy.read-answers-the-policy-in-force`, `view.call.reply`). Tauri document는 Rust host의 `log` 명령을 직접 부르고, Rust host는 view reply를 호출의 webview와 창으로 답하므로 Rust language host library에는 두 표가 모두 없다 |
 
 ### Framework 표
 

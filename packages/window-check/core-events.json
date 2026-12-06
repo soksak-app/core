@@ -5131,7 +5131,7 @@
           "disposition"
         ]
       },
-      "description": "After generation validation, the host records the view-reply dispatch result; for a current target, it records after the native post operation returns. disposition is posted when the native post API accepts the message, or discarded when the target generation is no longer current; reason is view-generation-not-current for discarded. posted does not prove JavaScript receipt or handling. A native post error rejects the host call and writes no dispatch record."
+      "description": "After generation validation, the host records the view-reply dispatch result; for a current target, it records after the native post operation returns. disposition is posted when the native post API accepts the message, or discarded when the target generation is no longer current or the window of the reply closed; reason is view-generation-not-current or window-closed for discarded. posted does not prove JavaScript receipt or handling. A native post error rejects the host call and writes no dispatch record."
     },
     "host.stall": {
       "layer": "host",
