@@ -10,7 +10,10 @@ use std::{
     ffi::OsStr,
     path::Path,
     rc::Rc,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use gpui_kit::{
@@ -97,7 +100,8 @@ impl Project {
 /// shows ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)) and the scope that `core.settings-tab.scope`
 /// chose, `common` or `project`, which the tab shows while a project is selected ([page head](../../../docs/spec/settings.md#page-head)).
 /// While the tab shows a plugin page, page is `plugin`, plugin names the plugin and back the page that the back link returns to,
-/// `installed` or `browse` ([page head](../../../docs/spec/settings.md#page-head)).
+/// `installed` or `browse` ([page head](../../../docs/spec/settings.md#page-head)). filter is the filter of 설치됨: `all`, `active`,
+/// `disabled`, `updates` or `problems` ([installed](../../../docs/spec/settings.md#installed)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SettingsTab {
     pub open: bool,
@@ -106,6 +110,7 @@ pub struct SettingsTab {
     pub scope: String,
     pub plugin: Option<String>,
     pub back: String,
+    pub filter: String,
 }
 
 /// InstalledPlugin is an installed plugin of the menu of the settings tab: its id, its name and whether it is enabled.
@@ -260,6 +265,8 @@ pub struct Model {
     pub plugin_state: Option<Result<StateRead, String>>,
     /// releases holds the release of each plugin that the window loaded by its id, as the installed plugins document lists it.
     pub releases: BTreeMap<String, Release>,
+    /// plugin_operation is the latest plugin operation that a command of the window ran, None before the first one.
+    pub plugin_operation: Option<plugin_state::Operation>,
     pub settings: SettingsTab,
     pub notices: bool,
     pub debug: debug::DebugView,
@@ -431,6 +438,7 @@ impl Model {
             folders: HomeFolders::default(),
             plugin_state: None,
             releases: BTreeMap::new(),
+            plugin_operation: None,
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -438,6 +446,7 @@ impl Model {
                 scope: "common".to_string(),
                 plugin: None,
                 back: "installed".to_string(),
+                filter: "all".to_string(),
             },
             notices: false,
             debug: debug::DebugView::default(),
@@ -708,6 +717,7 @@ impl Model {
                 plugins: &self.plugins,
                 releases: &self.releases,
             },
+            self.plugin_operation.as_ref(),
         )
     }
 
@@ -1401,6 +1411,18 @@ impl Model {
                 self.settings.open = true;
                 self.settings.front = true;
             }
+            // core.plugins.browse opens the settings tab on 설치됨, and core.plugins.show-updates on 설치됨 with the filter updates
+            // ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
+            ModelCommand::PluginsBrowse | ModelCommand::PluginsShowUpdates => {
+                self.picker = None;
+                self.settings.open = true;
+                self.settings.front = true;
+                self.settings.page = "installed".to_string();
+                self.settings.plugin = None;
+                if command == ModelCommand::PluginsShowUpdates {
+                    self.settings.filter = "updates".to_string();
+                }
+            }
             ModelCommand::SettingsClose => {
                 self.settings.open = false;
                 self.settings.front = false;
@@ -1936,6 +1958,85 @@ impl Shell {
             },
             cx,
         );
+    }
+
+    /// run_plugin runs the plugin command command, `core.plugins.<action> {plugin, end?}`, through the host call `pluginsRun` with its
+    /// action: it records the operation as running before the call and its result after it, refuses an operation while another one
+    /// runs, and shows a failure at the place of the command; the host sends `plugins-changed` after a change, which reads the plugin
+    /// state again ([plugin commands](../../../docs/spec/settings.md#plugin-commands)).
+    fn run_plugin(
+        &mut self,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        plugin_state::check_params(command, params)?;
+        let action = command.trim_start_matches("core.plugins.");
+        let plugin = params["plugin"].as_str().unwrap_or_default();
+        plugin_state::begin(&mut self.model.plugin_operation, action, plugin)?;
+        let mut argument = json!({"action": action, "plugin": plugin});
+        if params.get("end").is_some() {
+            argument["end"] = json!(true);
+        }
+        self.call_in_order(
+            "plugins",
+            command,
+            move |calls| calls("pluginsRun", argument),
+            |model, answer| plugin_state::end(&mut model.plugin_operation, answer.map(drop)),
+            cx,
+        );
+        Ok(())
+    }
+
+    /// update_all runs `core.plugins.update-all`: the operation `update` of `pluginsRun` for each plugin of `updates` of `core.plugins`
+    /// in id order, one after the other, with a read of the plugin state after each; the first failure stops the updates after it and
+    /// shows at the place of the command. It refuses to start while an operation runs and does nothing without an update
+    /// ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
+    fn update_all(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
+        if plugin_state::running(self.model.plugin_operation.as_ref()) {
+            return Err(plugin_state::RUNNING.to_string());
+        }
+        let status = self.model.plugins_status()?;
+        let ids: Vec<String> = status["updates"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|update| update["id"].as_str().map(str::to_string))
+            .collect();
+        if let Some(first) = ids.first() {
+            plugin_state::begin(&mut self.model.plugin_operation, "update", first)?;
+        }
+        let failed = Arc::new(AtomicBool::new(false));
+        for id in ids {
+            let stopped = failed.clone();
+            let argument = json!({"action": "update", "plugin": id});
+            self.call_in_order(
+                "plugins",
+                "core.plugins.update-all",
+                move |calls| match stopped.load(Ordering::SeqCst) {
+                    true => None,
+                    false => Some(
+                        calls("pluginsRun", argument)
+                            .inspect_err(|_| stopped.store(true, Ordering::SeqCst)),
+                    ),
+                },
+                move |model, answer| {
+                    let Some(answer) = answer else {
+                        return Ok(());
+                    };
+                    model.plugin_operation = Some(plugin_state::Operation {
+                        action: "update".to_string(),
+                        plugin: id,
+                        state: "running",
+                        error: None,
+                    });
+                    plugin_state::end(&mut model.plugin_operation, answer.map(drop))
+                },
+                cx,
+            );
+            self.read_plugins(cx);
+        }
+        Ok(())
     }
 
     /// window_active reads what changes without an event of the host again when the window becomes the key window
@@ -2724,6 +2825,19 @@ impl Shell {
         params: Value,
         cx: &mut Context<Self>,
     ) {
+        // A plugin command whose plugin, sidecar or index is no non-empty text, or whose end is not true, is refused as invalid
+        // params ([plugin commands](../../../docs/spec/settings.md#plugin-commands)).
+        if let Err(error) = plugin_state::check_params(&command, &params) {
+            self.replies.push((
+                asker,
+                Err(Refusal {
+                    code: registry::INVALID_PARAMS,
+                    message: format!("{command}: {error}"),
+                }),
+            ));
+            cx.notify();
+            return;
+        }
         let shown = self.model.next_failure;
         self.model.answers.remove(&command);
         self.model.request_places.remove(&command);
@@ -3720,6 +3834,34 @@ impl Shell {
                 )
             }),
             ShellCommand::AppUpdate => self.update_app(cx),
+            ShellCommand::PluginsInstall
+            | ShellCommand::PluginsUpdate
+            | ShellCommand::PluginsRemove
+            | ShellCommand::PluginsEnable
+            | ShellCommand::PluginsDisable => self.run_plugin(command, params, cx),
+            ShellCommand::PluginsUpdateAll => self.update_all(cx),
+            ShellCommand::PluginsReplace | ShellCommand::PluginsRegistry => {
+                plugin_state::check_params(command, params)?;
+                let (call, argument) = match shell {
+                    ShellCommand::PluginsReplace => {
+                        ("sidecarsReplace", json!({"sidecar": params["sidecar"]}))
+                    }
+                    _ => ("pluginsUseRegistry", json!({"index": params["index"]})),
+                };
+                self.call_in_order(
+                    "plugins",
+                    command,
+                    move |calls| calls(call, argument),
+                    |_, answer| answer.map(drop),
+                    cx,
+                );
+                // core.plugins.registry reads the plugin state again after the call, in the order of the plugin reads; a replacement
+                // changes `host.sidecars`, whose `sidecars-changed` event reads it ([plugin commands](../../../docs/spec/settings.md#plugin-commands)).
+                if shell == ShellCommand::PluginsRegistry {
+                    self.read_plugins(cx);
+                }
+                Ok(())
+            }
             ShellCommand::AppRelease => self.model.app.release().map(|page| {
                 self.call_in_order(
                     "app-update",

@@ -393,9 +393,79 @@ fn plugin_dependencies(
     Ok(ids)
 }
 
+/// RUNNING is the error of a plugin operation while another one runs, the error with which the host refuses it.
+pub const RUNNING: &str = "another plugin operation is running";
+
+/// Operation is a plugin operation that a command of the window runs: its action, its plugin, its state `running`, `done` or
+/// `failed`, and the error of a failed operation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Operation {
+    pub action: String,
+    pub plugin: String,
+    pub state: &'static str,
+    pub error: Option<String>,
+}
+
+/// begin records the operation action of plugin as running in operation, and refuses it with RUNNING while another one runs, as the
+/// host runs one operation at a time ([plugin operations](../../../docs/spec/installation.md#plugin-operations-in-the-application)).
+pub fn begin(operation: &mut Option<Operation>, action: &str, plugin: &str) -> Result<(), String> {
+    if running(operation.as_ref()) {
+        return Err(RUNNING.to_string());
+    }
+    *operation = Some(Operation {
+        action: action.to_string(),
+        plugin: plugin.to_string(),
+        state: "running",
+        error: None,
+    });
+    Ok(())
+}
+
+/// end records the result of the running operation and returns it.
+pub fn end(operation: &mut Option<Operation>, result: Result<(), String>) -> Result<(), String> {
+    if let Some(operation) = operation.as_mut() {
+        (operation.state, operation.error) = match &result {
+            Ok(()) => ("done", None),
+            Err(error) => ("failed", Some(error.clone())),
+        };
+    }
+    result
+}
+
+/// running returns whether operation runs.
+pub fn running(operation: Option<&Operation>) -> bool {
+    operation.is_some_and(|operation| operation.state == "running")
+}
+
+/// check_params refuses the params of a plugin command whose plugin, sidecar or index is not a non-empty text, or whose `end` is
+/// present and not true ([plugin commands](../../../docs/spec/settings.md#plugin-commands)).
+pub fn check_params(command: &str, params: &Value) -> Result<(), String> {
+    let member = match command {
+        "core.plugins.install"
+        | "core.plugins.update"
+        | "core.plugins.remove"
+        | "core.plugins.enable"
+        | "core.plugins.disable" => "plugin",
+        "core.plugins.replace" => "sidecar",
+        "core.plugins.registry" => "index",
+        _ => return Ok(()),
+    };
+    if !params[member].as_str().is_some_and(|text| !text.is_empty()) {
+        return Err(format!("{member} must be a non-empty string"));
+    }
+    match params.get("end") {
+        None | Some(Value::Bool(true)) => Ok(()),
+        Some(_) => Err("end must be true".to_string()),
+    }
+}
+
 /// status returns the value of the status `core.plugins` for read and loaded: `{core, registry, error, plugins, operation, reload,
-/// updates, held, outdated}` ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
-pub fn status(read: Option<&Result<StateRead, String>>, loaded: &Loaded) -> Result<Value, String> {
+/// updates, held, outdated}` with operation, the latest operation ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
+pub fn status(
+    read: Option<&Result<StateRead, String>>,
+    loaded: &Loaded,
+    operation: Option<&Operation>,
+) -> Result<Value, String> {
     let plugins = rows(read, loaded)?;
     let state = match read {
         Some(Ok(read)) => Some(read),
@@ -426,7 +496,9 @@ pub fn status(read: Option<&Result<StateRead, String>>, loaded: &Loaded) -> Resu
         "registry": state.and_then(|read| read.registry.clone()),
         "error": error,
         "plugins": plugins,
-        "operation": null,
+        "operation": operation.map(|operation| json!({
+            "action": operation.action, "plugin": operation.plugin, "state": operation.state, "error": operation.error,
+        })),
         "reload": plugins.iter().any(|plugin| plugin["state"] == "reload"),
         "updates": updates,
         "held": state.map_or_else(Vec::new, |read| read.held.clone()),

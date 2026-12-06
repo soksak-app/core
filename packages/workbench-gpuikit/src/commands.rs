@@ -82,6 +82,14 @@ named! {
         HomeOpenFolder = "core.home.open-folder",
         HomeAdd = "core.home.add",
         HomeClone = "core.home.clone",
+        PluginsInstall = "core.plugins.install",
+        PluginsUpdate = "core.plugins.update",
+        PluginsRemove = "core.plugins.remove",
+        PluginsEnable = "core.plugins.enable",
+        PluginsDisable = "core.plugins.disable",
+        PluginsUpdateAll = "core.plugins.update-all",
+        PluginsReplace = "core.plugins.replace",
+        PluginsRegistry = "core.plugins.registry",
     }
 }
 
@@ -118,6 +126,8 @@ named! {
         DebugList = "core.debug.list",
         TabOverlay = "core.tab.overlay",
         ToastsList = "core.toasts.list",
+        PluginsBrowse = "core.plugins.browse",
+        PluginsShowUpdates = "core.plugins.show-updates",
     }
 }
 

@@ -73,6 +73,7 @@ fn the_loaded_plugins_are_listed_before_the_state_is_read() {
             plugins: &plugins,
             releases: &releases,
         },
+        None,
     )
     .expect("the status");
     assert_eq!(
@@ -147,6 +148,7 @@ fn the_list_joins_the_loaded_the_installed_and_the_registry_plugins() {
             plugins: &plugins,
             releases: &releases,
         },
+        None,
     )
     .expect("the status");
     let rows: BTreeMap<&str, &Value> = value["plugins"]
@@ -249,7 +251,7 @@ fn a_state_of_another_form_is_refused() {
     let read = StateRead::read(&unknown, &json!([])).expect("the read");
     let releases = BTreeMap::<String, Release>::new();
     assert_eq!(
-        status(Some(&Ok(read)), &Loaded { plugins: &[], releases: &releases }).map(drop),
+        status(Some(&Ok(read)), &Loaded { plugins: &[], releases: &releases }, None).map(drop),
         Err("registry index: plugin gamma 1.0.0: plugins names @x/nobody, which no plugin of the index has".to_string())
     );
 }
