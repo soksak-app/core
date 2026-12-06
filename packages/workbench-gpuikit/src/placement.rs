@@ -340,11 +340,12 @@ fn view_of<'a>(model: &'a Model, id: &str, tab: &Value) -> Result<View<'a>, Refu
 
 /// kept returns whether the host keeps the held surface id as invisible: a tab that a space of the window still holds, and a tab
 /// overlay whose tab a space of the window still holds and whose overlay a loaded plugin declares, so a hidden overlay keeps its view
-/// until its tab closes or its plugin leaves ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+/// until its tab closes or its plugin leaves ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)). An unloaded tab is not
+/// kept, so the host releases its view ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
 fn kept(model: &Model, id: &str) -> bool {
     match overlay_of(id) {
         Some((tab, name)) => held_tab(model, tab) && declared_overlay(model, name).is_some(),
-        None => held_tab(model, id),
+        None => held_tab(model, id) && !model.tab_unloaded(id),
     }
 }
 

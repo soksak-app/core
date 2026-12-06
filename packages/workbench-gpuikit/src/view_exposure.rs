@@ -160,7 +160,8 @@ impl Model {
     /// window answers itself, and the refusal of a request for an entry of the views that no view can answer
     /// ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)). A request names an entry of the views when a view
     /// registered its name of its kind or the declarations of the start values of a view of a loaded plugin hold it. A request with
-    /// the text `surface` goes to that surface and is refused with 1002 when that surface did not register the name; a request
+    /// the text `surface` goes to that surface, is refused with `tab <id> is unloaded` when that surface is an unloaded tab and with
+    /// 1002 when that surface did not register the name; a request
     /// without `surface` goes to the service of the plugin that declares the name, then to the overlay that the active tab of the
     /// focused card shows, then to that tab, then
     /// to the first surface of visible that registered the name, then to the latest registration of a surface that is no service,
@@ -192,6 +193,14 @@ impl Model {
             message,
         };
         let chosen = match params.get("surface") {
+            // The view of an unloaded tab is released, so a request to it fails with the tab
+            // ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+            Some(Value::String(surface)) if self.tab_unloaded(surface) => {
+                return Err(Refusal {
+                    code: FAILED,
+                    message: format!("tab {surface} is unloaded"),
+                });
+            }
             Some(Value::String(surface)) => match owners.contains(&surface.as_str()) {
                 true => surface.clone(),
                 false => {

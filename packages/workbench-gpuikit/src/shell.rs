@@ -3161,9 +3161,12 @@ impl Shell {
         let (lines, unframed) = match self.surfaces.take_placement() {
             Some(lines) => (lines, false),
             None if self.services_failed => return,
+            // An unload changes no line, so the unloaded tab leaves with the lines of the last placement.
             None => match placement::services_pending(&self.model, &self.held) {
-                Ok(true) => (self.surfaces.take_lines(), true),
-                Ok(false) => return,
+                Ok(pending) if pending || self.model.unload_waits(&self.held) => {
+                    (self.surfaces.take_lines(), true)
+                }
+                Ok(_) => return,
                 Err(error) => {
                     self.services_failed = true;
                     self.model.fail("surface placement", error);
@@ -3187,6 +3190,7 @@ impl Shell {
                 for refusal in &built.refusals {
                     self.model.fail("surface placement", refusal.clone());
                 }
+                self.model.memory_placing(&built.held);
                 let (declares, request) = (built.declares, built.request);
                 let opened = lines.opened;
                 reloads = built.reloads;
@@ -3226,6 +3230,7 @@ impl Shell {
                             if let Some(held) = held {
                                 shell.held = held;
                                 shell.forget_left_surfaces();
+                                shell.model.memory_placed(&shell.held);
                             }
                             for surface in reloads {
                                 shell.reload_view(surface, "surface placement", cx);
@@ -3235,6 +3240,7 @@ impl Shell {
                             // The host holds no start values after a refused request, so the next request sends them again.
                             shell.held = Held::default();
                             shell.services_failed = unframed;
+                            shell.model.memory_place_failed(&error);
                             shell.model.fail("surface placement", error);
                         }
                     }
@@ -4642,6 +4648,25 @@ impl Shell {
         }
     }
 
+    /// unload_tab unloads the hidden tab tab with trigger, one of `memory_saver::TRIGGERS` (`Model::begin_unload`): the next
+    /// placement leaves its surface out, and the unload ends when the host took that placement. A tab whose surface the last
+    /// placement does not hold has no view to release, so its unload ends at once
+    /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub fn unload_tab(
+        &mut self,
+        tab: &str,
+        trigger: &'static str,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        self.model.begin_unload(tab, trigger)?;
+        match self.model.unload_waits(&self.held) {
+            true => self.place(cx),
+            false => self.model.memory_placed(&self.held),
+        }
+        cx.notify();
+        Ok(())
+    }
+
     /// surface_plugin returns the plugin of the view surface that the last placement placed.
     fn surface_plugin(&self, surface: &str) -> Option<String> {
         self.held
@@ -5271,6 +5296,9 @@ impl Shell {
                         params["tab"]
                     )
                 })?;
+                if self.model.tab_unloaded(tab) {
+                    return Err(format!("tab {tab} is unloaded"));
+                }
                 if self.surface_plugin(tab).is_none() {
                     return Err(format!("tab {tab} has no view"));
                 }

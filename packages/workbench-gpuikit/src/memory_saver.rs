@@ -2,13 +2,16 @@
 //! [tab memory](../../../docs/spec/exposure.md#tab-memory). This module gives the reasons that the state of the window holds:
 //! `shown`, `keep:modified`, `keep:busy`, `kept`, `off`, `undeclared` and `background`; `recent` follows from the time a tab was
 //! hidden, and `media`, `media-unknown`, `capture` and `form` are the result of a decision that reads the document regions of the tab
-//! ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+//! ([memory saver](../../../docs/spec/plugins.md#memory-saver)). It also holds the unload and the restore of a tab: an unload marks
+//! a hidden tab unloaded, which leaves its surface out of the next placement, and ends when the host took that placement; a show of
+//! the unloaded tab places its surface again, and the restore ends when the host took that placement. The gpuikit workbench places
+//! no document region, so an unload reads no session history and a restore carries `history` false.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::{shell::Model, tab_overlays::cards_of};
+use crate::{events::Event, placement::Held, shell::Model, tab_overlays::cards_of};
 
 /// REASONS is the one enumeration of the reasons that protect a tab, in the order in which a list of reasons names them.
 pub const REASONS: [&str; 12] = [
@@ -26,11 +29,34 @@ pub const REASONS: [&str; 12] = [
     "background",
 ];
 
+/// TRIGGERS are the triggers of an unload: the delay deadline, a memory pressure report and the command `core.tab.unload`.
+pub const TRIGGERS: [&str; 3] = ["delay", "pressure", "command"];
+
 /// MemorySaver is the state of the memory saver of a window: the surfaces whose views report work in progress through
-/// `context.tab.keep("busy", true)`.
+/// `context.tab.keep("busy", true)`, the unloaded tabs with the trigger of each unload whose placement the host has not taken yet,
+/// the restoring tabs, and seq, the number of the last memory pressure report, 0 before the first.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MemorySaver {
     busy: BTreeSet<String>,
+    unloaded: BTreeMap<String, Option<&'static str>>,
+    restoring: BTreeSet<String>,
+    seq: u64,
+}
+
+/// waived returns the reasons that an unload with trigger does not wait for: the command is the person's own decision and does not
+/// wait for `recent` and the reasons of the document regions, and a memory pressure report does not wait for `recent`
+/// ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+fn waived(trigger: &str) -> &'static [&'static str] {
+    match trigger {
+        "command" => &["recent", "media", "media-unknown", "capture", "form"],
+        "pressure" => &["recent"],
+        _ => &[],
+    }
+}
+
+/// placed returns whether the placement held holds the surface id.
+fn placed(held: &Held, id: &str) -> bool {
+    held.surfaces.iter().any(|surface| surface["id"] == id)
 }
 
 /// keep_params reads the params of the view call `tab.keep`, `{reason, on}` with the reason `busy`, the one reason that a view
@@ -99,5 +125,170 @@ impl Model {
             .into_iter()
             .filter(|reason| held_reasons.iter().any(|(held, on)| held == reason && *on))
             .collect())
+    }
+
+    /// tab_memory_state returns the state of the tab tab: `unloaded` from the mark of its unload, `restoring` from the placement that
+    /// shows it again until the host took that placement, and `loaded` otherwise.
+    pub fn tab_memory_state(&self, tab: &str) -> &'static str {
+        if self.memory.unloaded.contains_key(tab) {
+            "unloaded"
+        } else if self.memory.restoring.contains(tab) {
+            "restoring"
+        } else {
+            "loaded"
+        }
+    }
+
+    /// tab_unloaded returns whether the tab tab is unloaded, so a placement leaves its surface out and a request to it fails with
+    /// `tab <id> is unloaded`.
+    pub fn tab_unloaded(&self, tab: &str) -> bool {
+        self.memory.unloaded.contains_key(tab)
+    }
+
+    /// begin_unload marks the loaded tab tab unloaded with trigger, one of [TRIGGERS], so the next placement leaves its surface out.
+    /// A tab that is not loaded is refused with its state, and a tab with a reason that the trigger waits for is refused with
+    /// `tab <id> is protected: <reasons>`; an unknown tab is refused as `memory_reasons` refuses it.
+    pub fn begin_unload(&mut self, tab: &str, trigger: &'static str) -> Result<(), String> {
+        if !TRIGGERS.contains(&trigger) {
+            return Err(format!("unknown unload trigger: {trigger}"));
+        }
+        let reasons = self.memory_reasons(tab)?;
+        let state = self.tab_memory_state(tab);
+        if state != "loaded" {
+            return Err(format!("tab {tab} is {state}"));
+        }
+        let standing: Vec<&str> = reasons
+            .into_iter()
+            .filter(|reason| !waived(trigger).contains(reason))
+            .collect();
+        if !standing.is_empty() {
+            return Err(format!("tab {tab} is protected: {}", standing.join(", ")));
+        }
+        self.memory.unloaded.insert(tab.to_string(), Some(trigger));
+        Ok(())
+    }
+
+    /// unload_waits returns whether the placement held still holds the surface of a tab whose unload waits for a placement, which the
+    /// window then places with the lines of its last placement.
+    pub(crate) fn unload_waits(&self, held: &Held) -> bool {
+        self.memory
+            .unloaded
+            .iter()
+            .any(|(tab, trigger)| trigger.is_some() && placed(held, tab))
+    }
+
+    /// memory_placing takes held, the placement that the window sends. An unloaded tab that it places is shown, so its restore begins;
+    /// an unload that still waits for its placement ends instead with `workbench.tab.unload.skipped` and the reason `shown`, because
+    /// the host still holds its surface.
+    pub(crate) fn memory_placing(&mut self, held: &Held) {
+        let shown: Vec<(String, Option<&'static str>)> = self
+            .memory
+            .unloaded
+            .iter()
+            .filter(|(tab, _)| placed(held, tab))
+            .map(|(tab, trigger)| (tab.clone(), *trigger))
+            .collect();
+        for (tab, trigger) in shown {
+            self.memory.unloaded.remove(&tab);
+            match trigger {
+                Some(trigger) => self.events.push(Event::now(
+                    "info",
+                    "workbench.tab.unload.skipped",
+                    json!({"trigger": trigger, "seq": self.memory.seq, "reasons": ["shown"]}),
+                )),
+                None => {
+                    self.memory.restoring.insert(tab);
+                }
+            }
+        }
+    }
+
+    /// memory_placed takes held, the placement that the host took: each unload whose surface it left out ends with
+    /// `workbench.tab.unloaded`, and each restoring tab that it places ends its restore with `workbench.tab.restored`. A tab that
+    /// left every space of the window leaves the memory saver.
+    pub(crate) fn memory_placed(&mut self, held: &Held) {
+        let tabs: BTreeSet<String> = self
+            .held_tabs()
+            .iter()
+            .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+            .collect();
+        self.memory.unloaded.retain(|tab, _| tabs.contains(tab));
+        self.memory.restoring.retain(|tab| tabs.contains(tab));
+        let released: Vec<(String, &'static str)> = self
+            .memory
+            .unloaded
+            .iter_mut()
+            .filter(|(tab, _)| !placed(held, tab))
+            .filter_map(|(tab, trigger)| trigger.take().map(|trigger| (tab.clone(), trigger)))
+            .collect();
+        for (tab, trigger) in released {
+            let plugin = self.tab_plugin(&tab);
+            self.events.push(Event::now(
+                "info",
+                "workbench.tab.unloaded",
+                json!({"tab": tab, "plugin": plugin, "trigger": trigger}),
+            ));
+        }
+        let restored: Vec<String> = self
+            .memory
+            .restoring
+            .iter()
+            .filter(|tab| placed(held, tab))
+            .cloned()
+            .collect();
+        for tab in restored {
+            self.memory.restoring.remove(&tab);
+            let plugin = self.tab_plugin(&tab);
+            self.events.push(Event::now(
+                "info",
+                "workbench.tab.restored",
+                json!({"tab": tab, "plugin": plugin, "history": false}),
+            ));
+        }
+    }
+
+    /// memory_place_failed takes error, the failure of a placement: each unload that waited for it returns its tab to loaded with
+    /// `workbench.tab.unload.failed`, and each restore that waited for it ends with `workbench.tab.restore.failed`, both through the
+    /// error display.
+    pub(crate) fn memory_place_failed(&mut self, error: &str) {
+        let failed: Vec<(String, &'static str)> = self
+            .memory
+            .unloaded
+            .iter()
+            .filter_map(|(tab, trigger)| trigger.map(|trigger| (tab.clone(), trigger)))
+            .collect();
+        for (tab, trigger) in failed {
+            self.memory.unloaded.remove(&tab);
+            let plugin = self.tab_plugin(&tab);
+            self.events.push(Event::now(
+                "error",
+                "workbench.tab.unload.failed",
+                json!({"tab": tab, "plugin": plugin, "trigger": trigger, "reason": error}),
+            ));
+            self.fail("memory saver", format!("tab {tab}: unload failed: {error}"));
+        }
+        for tab in std::mem::take(&mut self.memory.restoring) {
+            let plugin = self.tab_plugin(&tab);
+            self.events.push(Event::now(
+                "error",
+                "workbench.tab.restore.failed",
+                json!({"tab": tab, "plugin": plugin, "reason": error}),
+            ));
+            self.fail(
+                "memory saver",
+                format!("tab {tab}: restore failed: {error}"),
+            );
+        }
+    }
+
+    /// tab_plugin returns the plugin of the tab tab that a space of the window holds, and the empty text for a tab that none holds.
+    fn tab_plugin(&self, tab: &str) -> String {
+        self.held_tabs()
+            .iter()
+            .find(|held| held["id"] == tab)
+            .and_then(|held| held["plugin"].as_str())
+            // default: memory_placed removes a tab that left every space before it emits an event of it, so each event names a held tab.
+            .unwrap_or_default()
+            .to_string()
     }
 }
