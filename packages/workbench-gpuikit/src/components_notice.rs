@@ -102,7 +102,7 @@ pub fn notice_panel(
 /// notice_scroll draws the scroll area of the center, which holds its parts: its head, filters, groups and foot.
 pub fn notice_scroll(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div()
-        .id("core.notices.scroll")
+        .id("notices-scroll")
         .size_full()
         .overflow_y_scroll()
         .flex()

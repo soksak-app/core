@@ -176,7 +176,7 @@ pub fn picker_head(look: &Look, title: impl Into<SharedString>) -> impl IntoElem
 /// picker_list draws the scroll area of the items of the layer, which takes the height that the question leaves.
 pub fn picker_list(items: impl IntoElement) -> impl IntoElement {
     div()
-        .id("core.picker.list")
+        .id("picker-list")
         .flex_1()
         .min_h_0()
         .overflow_y_scroll()

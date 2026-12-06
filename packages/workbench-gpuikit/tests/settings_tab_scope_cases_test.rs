@@ -141,7 +141,7 @@ fn control<'a>(
     key: &str,
 ) -> Result<Vec<&'a test_support::ElementSnapshot>, String> {
     if key == "theme" {
-        return Ok(in_group(snapshots, "core.settings-tab.themes"));
+        return Ok(in_group(snapshots, "settings-tab-themes"));
     }
     let item = item(key)?;
     let name = item["label"].as_str().unwrap_or_default();

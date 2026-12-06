@@ -1945,7 +1945,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/check-exposure.test.mjs", id: "a declaration with a key that repeats in one object fails and names the file, the path and the key" },
       { file: "scripts/test/check-exposure.test.mjs", id: "keys of different objects, and of array items, are not repeated keys" },
       { file: "scripts/test/check-exposure.test.mjs", id: "the repeated key of a string value that holds a space is found" },
-      { file: "scripts/test/check-exposure.test.mjs", id: "every declaration copy and source of the mygo workbench is free of repeated keys" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "every declaration copy and source is free of repeated keys" },
     ],
     expected: "Every declaration source and copy of the workbench repeats no key in one object, and check-exposure refuses a repeated key with its file, path and key.",
     levels: ["unit"],
@@ -3145,7 +3145,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/workbench/test/sidebar-toggle.test.mjs", id: "the shortcut table holds one row of core.sidebar.toggle for each side, with its side parameter" },
-      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo and gpuikit workbenches hold their copies of the declarations" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and each workbench that does not hold the source hold their copies of the declarations" },
     ],
     expected: "The shortcut rows with parameters hold one when text in the declaration, its mygo copy and the side key test.",
     levels: ["unit"],
@@ -3169,7 +3169,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/workbench.json", symbol: "\"badge-warn\"" },
     ],
     tests: [
-      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo and gpuikit workbenches hold their copies of the declarations" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and each workbench that does not hold the source hold their copies of the declarations" },
     ],
     expected: "The copies of packages/workbench/workbench.json in the Go and Rust host libraries and in the mygo workbench equal their source.",
     levels: ["unit"],
@@ -9687,7 +9687,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/check-hosts-same.test.mjs", id: "the global keys of the hosts and the workbench are read from their sources" },
       { file: "packages/host/go/tests/workspace_test.go", id: "TestGlobalKeysAreTheDeclaredList" },
       { file: "packages/host/rust/tests/workspace_test.rs", id: "global_keys_are_the_declared_list" },
-      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo and gpuikit workbenches hold their copies of the declarations" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and each workbench that does not hold the source hold their copies of the declarations" },
       { file: "scripts/test/check-exposure.test.mjs", id: "a copy of workbench.json in a language host library that differs from its source fails" },
       { file: "scripts/test/workflows.test.mjs", id: "make test-mygo runs the unit tests of the Go packages of the mygo host" },
     ],
@@ -23319,11 +23319,11 @@ const FEATURE_LINKS = [
   {
     id: "F1234",
     implementation: [
-      { file: "scripts/check-exposure.mjs", symbol: "export const DECLARATION_COPIES = Object.freeze([" },
+      { file: "scripts/check-exposure.mjs", symbol: "export function declarationCopies(workbenches) {" },
       { file: "scripts/check-hosts-same.mjs", symbol: "export function auditGlobalKeys(keys) {" },
     ],
     tests: [
-      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and the mygo and gpuikit workbenches hold their copies of the declarations" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "each language host library and each workbench that does not hold the source hold their copies of the declarations" },
       { file: "scripts/test/check-hosts-same.test.mjs", id: "the global keys of the hosts and the workbench are read from their sources" },
     ],
     expected: "The declaration copies of the exposure check and the global keys of the parity check match the declarations on main, so both tests pass.",

@@ -155,7 +155,7 @@ pub fn debug_view(
     pane: impl IntoElement,
 ) -> impl IntoElement {
     let focus = window
-        .use_keyed_state("core.debug.focus", cx, |_, cx| cx.focus_handle())
+        .use_keyed_state("debug-focus", cx, |_, cx| cx.focus_handle())
         .read(cx)
         .clone();
     if !focus.contains_focused(window, cx) {
@@ -273,7 +273,7 @@ pub fn debug_pane(
                 .min_h(px(0.))
                 .child(
                     div()
-                        .id("core.debug.pane")
+                        .id("debug-pane")
                         .size_full()
                         .overflow_y_scroll()
                         .track_scroll(scroll)

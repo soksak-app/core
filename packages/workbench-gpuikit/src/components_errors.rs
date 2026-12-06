@@ -155,7 +155,7 @@ pub fn toast_stack(align: Align, toasts: impl IntoElement) -> impl IntoElement {
 /// toast_scroll draws the scroll area of a stack that is taller than its popup, with the toasts aligned to the right edge.
 pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
     div()
-        .id("core.toasts.scroll")
+        .id("toasts-scroll")
         .size_full()
         .overflow_y_scroll()
         .flex()

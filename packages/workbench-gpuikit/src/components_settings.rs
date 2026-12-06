@@ -3470,7 +3470,7 @@ pub fn theme_swatches(
         .enumerate()
         .map(|(index, swatch)| theme_swatch(binder, look, swatch, index, count).into_any_element())
         .collect();
-    RadioGroup::new("core.settings-tab.themes")
+    RadioGroup::new("settings-tab-themes")
         .axis(Axis::Horizontal)
         .aria_label("테마")
         .w_full()

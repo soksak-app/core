@@ -2,7 +2,7 @@
 //! [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)) run against the settings tab of the gpuikit shell: each case
 //! is one named test in a window that shows no project and stores the common settings of its case, whose settings tab shows the look
 //! page in the common scope. The value of each row is read from the accessibility tree of the last frame: the theme from the checked
-//! swatch of the swatch grid `core.settings-tab.themes`, a switch from its checked state and a Select from the value of its box, each
+//! swatch of the swatch grid `settings-tab-themes`, a switch from its checked state and a Select from the value of its box, each
 //! named by the label of its item, and a Segmented from the checked radio of its box `core.settings-tab.segmented` of the key of its
 //! item; the text of a choice is the label of its declared value.
 
@@ -120,7 +120,7 @@ fn shown(snapshots: &[test_support::ElementSnapshot], key: &str) -> Result<Value
         }
     };
     if key == "theme" {
-        return checked_in("core.settings-tab.themes").map(Value::from);
+        return checked_in("settings-tab-themes").map(Value::from);
     }
     let item = item(key)?;
     let label = item["label"].as_str().unwrap_or_default();
