@@ -103,6 +103,24 @@ fn the_layer_stands_below_its_anchor_and_its_items_record_and_run_their_press() 
     let items = named(&tree, "core.picker.item");
     assert_eq!(items.len(), 2);
     assert!(items.iter().all(|item| item.role == Some("button")));
+    assert_eq!(
+        (items[0].facts.text.as_deref(), items[0].facts.disabled),
+        (Some("Item a"), Some(false))
+    );
+    assert_eq!(
+        named(&tree, "core.picker.item-name")[0]
+            .facts
+            .text
+            .as_deref(),
+        Some("Item a")
+    );
+    assert_eq!(
+        named(&tree, "core.picker.group-name")[0]
+            .facts
+            .text
+            .as_deref(),
+        Some("Group")
+    );
 
     // The panel starts at the start edge of the anchor, one anchor gap below it, and its first item stands inside the panel.
     let group = named(&tree, "core.picker.group-icon")[0]

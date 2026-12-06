@@ -272,16 +272,20 @@ pub fn picker_group(
                         .text_color(look.palette.muted),
                 ),
         ))
-        .child(Bound::new(
-            binder.clone(),
-            "core.picker.group-name",
-            div()
-                .min_w_0()
-                .truncate()
-                .text_size(look.text("text-caption-at-base"))
-                .text_color(look.palette.muted)
-                .child(name.into()),
-        ))
+        .child({
+            let name: SharedString = name.into();
+            Bound::new(
+                binder.clone(),
+                "core.picker.group-name",
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .text_size(look.text("text-caption-at-base"))
+                    .text_color(look.palette.muted)
+                    .child(name.clone()),
+            )
+            .text(name)
+        })
 }
 
 /// PickerItem is an item of the layer as its row draws it: the element name of its button, `core.picker.item` unless the item names
@@ -411,14 +415,17 @@ fn item_row(
                     slot.child(svg().path(path).w(icon).h(icon_h).text_color(fg))
                 }),
         ))
-        .child(Bound::new(
-            binder.clone(),
-            "core.picker.item-name",
-            div()
-                .whitespace_nowrap()
-                .text_size(look.text("text-control-at-base"))
-                .child(item.name),
-        ))
+        .child(
+            Bound::new(
+                binder.clone(),
+                "core.picker.item-name",
+                div()
+                    .whitespace_nowrap()
+                    .text_size(look.text("text-control-at-base"))
+                    .child(item.name.clone()),
+            )
+            .text(item.name.clone()),
+        )
         .child(
             div()
                 .flex_1()
@@ -434,5 +441,7 @@ fn item_row(
     Bound::new(binder.clone(), item.expose, row)
         .role("button")
         .focus(focus)
+        .text(item.name)
+        .disabled(false)
         .on_press(press)
 }

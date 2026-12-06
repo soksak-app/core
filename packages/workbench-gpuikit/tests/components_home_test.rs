@@ -128,6 +128,18 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
         assert_eq!(find(&binder, name, 0).role, Some("button"), "{name}");
         assert_eq!(find(&binder, name, 1).role, Some("button"), "{name}");
     }
+    let facts = |name: &str, index: usize| {
+        let element = find(&binder, name, index);
+        (element.facts.text, element.facts.disabled)
+    };
+    assert_eq!(
+        facts("core.home.open", 1),
+        (Some("beta".into()), Some(false))
+    );
+    assert_eq!(
+        facts("core.home.pin", 1),
+        (Some(String::new()), Some(false))
+    );
     // A row button is the action size and stands at the end of its row, inside the end padding of the row and the list line.
     let remove = rect(&find(&binder, "core.home.remove-ask", 0));
     let row_look = crate::look();
@@ -168,6 +180,10 @@ fn the_lines_that_stand_in_for_rows_record_their_names() {
     });
     let none = find(&binder, "core.home.no-results", 0);
     assert_eq!(rect(&none).size.width, px(600.));
+    assert_eq!(
+        none.facts.text.as_deref(),
+        Some("“zeta”와 맞는 프로젝트가 없다.")
+    );
     let path = find(&binder, "core.home.path", 0);
     assert_eq!(path.role, Some("button"), "the open button of the path row");
     assert!(
@@ -331,6 +347,7 @@ fn the_home_search_is_a_field_of_the_home_measures_with_its_key_caption(app: &mu
     let fields = window::named(&binder, "core.home.search");
     assert_eq!(fields.len(), 1);
     assert_eq!(fields[0].role, Some("textbox"));
+    assert_eq!(fields[0].facts.disabled, Some(false));
     let field = fields[0].bounds.expect("the field in the layout");
     let length = |name: &str| f32::from(declarations().length(name));
     assert_eq!(field.size, size(px(660.), px(length("home-search-h"))));

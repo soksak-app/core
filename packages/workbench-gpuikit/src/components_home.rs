@@ -434,6 +434,7 @@ impl RenderOnce for HomeSearch {
         Bound::new(self.binder, "core.home.search", field)
             .role("textbox")
             .focus(&self.state.focus_handle(cx))
+            .disabled(false)
             .on_value(set_text(
                 &self.state,
                 &events.read(cx).sent.clone(),
@@ -488,6 +489,7 @@ pub fn home_group(title: impl Into<SharedString>, look: &HomeLook) -> impl IntoE
 
 /// home_no_results draws the line of a query that matches no project (element `core.home.no-results`).
 pub fn home_no_results(binder: &Rc<Binder>, query: &str, look: &HomeLook) -> impl IntoElement {
+    let text = format!("“{query}”와 맞는 프로젝트가 없다.");
     Bound::new(
         binder.clone(),
         "core.home.no-results",
@@ -498,10 +500,9 @@ pub fn home_no_results(binder: &Rc<Binder>, query: &str, look: &HomeLook) -> imp
             .text_size(px(look.text))
             .line_height(px(look.text * look.line_height))
             .text_color(look.fg2)
-            .child(SharedString::from(format!(
-                "“{query}”와 맞는 프로젝트가 없다.",
-            ))),
+            .child(SharedString::from(text.clone())),
     )
+    .text(text)
 }
 
 /// empty_row is the frame of a line that stands in for the rows: its padding and gap, the small radius and the edge line.
@@ -556,9 +557,10 @@ pub fn home_clone_progress(binder: &Rc<Binder>, line: &str, look: &HomeLook) -> 
             .text_size(px(look.text))
             .line_height(px(look.text * look.line_height))
             .text_color(look.fg2)
-            .child(line.clone())
-            .test_text(line),
+            .child(line.clone()),
     )
+    .text(line.clone())
+    .test_text(line)
 }
 
 /// home_hint draws the hint text of a line that stands in for the rows, in the second text color (`.ln-empty`).
@@ -688,6 +690,8 @@ pub fn home_row(
             .children(badge),
     )
     .role("button")
+    .text(project.title.clone())
+    .disabled(false)
     .on_press(press.open.clone());
     let meta = div()
         .flex()
@@ -813,6 +817,8 @@ fn home_row_button(
     }
     Bound::new(binder.clone(), name, button)
         .role("button")
+        .text("")
+        .disabled(false)
         .on_press(press.clone())
 }
 

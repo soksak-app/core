@@ -48,6 +48,7 @@ fn a_rename_field_sends_its_text_and_commits_or_cancels(app: &mut TestAppContext
     let fields = named(&binder, "core.rename.input");
     assert_eq!(fields.len(), 1);
     assert_eq!(fields[0].role, Some("textbox"));
+    assert_eq!(fields[0].facts.disabled, Some(false));
     let bounds = fields[0].bounds.unwrap();
     assert_eq!(
         (bounds.size.width, bounds.size.height),

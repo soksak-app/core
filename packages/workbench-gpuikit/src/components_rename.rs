@@ -193,6 +193,7 @@ impl RenderOnce for RenameField {
         Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus)
+            .disabled(false)
             .on_value(Rc::new(
                 move |value: &str, window: &mut Window, cx: &mut App| {
                     state.update(cx, |state, cx| {
