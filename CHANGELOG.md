@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- Platform adapters: `make check-platform-files` finds a tool of one system in a shared Makefile recipe or script, each Makefile takes the variables and recipes of its system from `make/platform/<os>/<os>.mk`, the scripts take macOS tools from the command table of their platform module, and each platform module of the Rust host defines its own window facts read (F1798-11-1, F1798-11-2, F1798-11-3).
 - Workbench page: every color rule of the settings page takes the color of its design object, and a test pairs each rule with that object (F1798-388).
 - gpuikit workbench: card notices show on the status line and as toasts, and the published copy of the shared layout cases matches its source (F1798-1-5, F1798-371).
 - Native library: the Linux test library samples the main-thread stack pointer, and the Linux stall sample ends at one second, because a 990 ms sample failed the one-second contract (F1798-328-4-1).

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Platform adapter: `make check-platform-files`가 공유 Makefile recipe나 script에서 한 system의 도구를 찾고, 각 Makefile은 system의 variable과 recipe를 `make/platform/<os>/<os>.mk`에서 받으며, script는 macOS 도구를 platform module의 command table에서 받고, Rust host의 각 platform module은 자기 창 facts 읽기를 정의한다(F1798-11-1, F1798-11-2, F1798-11-3).
 - Workbench page: settings page의 모든 color rule이 design object의 색을 따르고, test가 각 rule을 그 object와 짝짓는다(F1798-388).
 - gpuikit workbench: card notice가 status line과 toast에 보이고, 공유 layout case의 published copy가 원본과 같다(F1798-1-5, F1798-371).
 - Native library: Linux test library가 main thread의 stack pointer를 sample하고, Linux stall sample은 1초에 끝난다. 990 ms sample이 1초 contract를 어겼기 때문이다(F1798-328-4-1).
