@@ -18,7 +18,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
 import { constants } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { describeEnd } from '../process.mjs';
@@ -84,6 +84,21 @@ export function endSessionFolder(folder, { failed, evidence }) {
   }
   rmSync(folder, { recursive: true });
   return kept;
+}
+
+/**
+ * The session folder of the file `file` of a session, such as the X authority file whose path the command of a run wrote, which a
+ * test removes after the run ended. Throws unless `file` is a normalized absolute path of a file directly in a folder
+ * `soksak-display-*` in the folder of the temporary folders of the runs: the folder of an empty or relative path, such as the output
+ * of a run that failed before its command started, is the current folder or a folder in it, which no removal of a session may reach.
+ */
+export function sessionFolderOf(file) {
+  const root = processFolderRoot();
+  const folder = dirname(file);
+  if (!isAbsolute(file) || normalize(file) !== file || dirname(folder) !== root || !basename(folder).startsWith('soksak-display-')) {
+    throw new Error(`${JSON.stringify(file)} names no file of a session folder soksak-display-* in ${root}`);
+  }
+  return folder;
 }
 
 /** Ends `session` and resolves with true, or writes the failure and resolves with false. */

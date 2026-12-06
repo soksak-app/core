@@ -7,9 +7,10 @@ import { once } from 'node:events';
 import { connect } from 'node:net';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
+import { sessionFolderOf } from '../../../../platform/linux/display-run.mjs';
 import { processFolderRoot } from '../../../../platform/linux/linux.mjs';
 import { boundToRun, openDisplaySession, sessionSocketFolder } from '../../../../platform/linux/session.mjs';
 
@@ -69,7 +70,9 @@ test('SIGKILL of a display run ends Xvfb, the session bus, the services of the b
   const run = spawn(process.execPath, [DISPLAY_RUN, 'sh', '-c', COMMAND], { stdio: ['ignore', 'pipe', 'inherit'] });
   const [command, authority] = (await firstLine(run)).split(' ');
   const groups = new Set();
+  let folder;
   try {
+    folder = sessionFolderOf(authority);
     const session = processes().filter((row) => row.ppid === run.pid && row.pid !== Number(command));
     assert.deepEqual(session.map(({ name }) => name).sort(), ['Xvfb', 'dbus-daemon', 'gnome-keyring-d', 'ibus-daemon'],
       'the display run has other children than Xvfb, dbus-daemon, gnome-keyring-daemon and ibus-daemon');
@@ -87,8 +90,11 @@ test('SIGKILL of a display run ends Xvfb, the session bus, the services of the b
     for (const { pid } of members(groups)) signal(pid, 'SIGTERM');
     const stayed = await untilGroupsEnd(groups);
     for (const { pid } of stayed) signal(pid, 'SIGKILL');
-    rmSync(dirname(authority), { recursive: true });
-    rmSync(sessionSocketFolder(dirname(authority)), { recursive: true });
+    // A path that names no session folder is refused above, so the removal reaches no folder that the run did not create.
+    if (folder !== undefined) {
+      rmSync(folder, { recursive: true });
+      rmSync(sessionSocketFolder(folder), { recursive: true });
+    }
   }
 });
 
@@ -214,10 +220,12 @@ test('a display run whose command fails removes its session folder and keeps the
   run.stdout.on('data', (chunk) => { output += chunk; });
   run.stderr.on('data', (chunk) => { errors += chunk; });
   const [code] = await once(run, 'exit');
-  const folder = dirname(output.trim());
+  // A run that failed before its command started wrote no path, and sessionFolderOf refuses it, so the removal below reaches only the
+  // session folder of the run.
+  assert.equal(code, 3, errors);
+  const folder = sessionFolderOf(output.trim());
   // The run has ended, so a folder that it left is removed here and the test leaves no folder after a failure.
   t.after(() => rmSync(folder, { recursive: true, force: true }));
-  assert.equal(code, 3, errors);
   assert.match(basename(folder), /^soksak-display-/);
   assert.equal(existsSync(folder), false, `the session folder ${folder} remains after its run`);
   const kept = join(evidence, basename(folder));
