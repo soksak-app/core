@@ -3,6 +3,8 @@ package host
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -471,3 +473,27 @@ func (*frontendRecord) ID() uint { return 0 }
 func (*frontendRecord) Frames() *WindowFrames { return nil }
 
 func (*frontendRecord) Name() string { return "" }
+
+// A root of ~ is the home directory and a root that starts with ~/ is a path under it, and an empty or blank root is refused.
+// contract: workspace.folder.tilde-names-the-home-directory
+func TestATildeRootNamesTheHomeDirectory(t *testing.T) {
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(home, "work"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	for root, want := range map[string]string{"~": home, "~/work": filepath.Join(home, "work")} {
+		folder, err := ResolveProjectFolder(root)
+		if err != nil || folder.Root != want || folder.Identity == "" {
+			t.Fatalf("the root %q resolved to %+v and %v, want the folder %s", root, folder, err, want)
+		}
+	}
+	for _, root := range []string{"", "  "} {
+		if folder, err := ResolveProjectFolder(root); err == nil || err.Error() != "project directory is empty" {
+			t.Fatalf("the root %q resolved to %+v and %v", root, folder, err)
+		}
+	}
+}

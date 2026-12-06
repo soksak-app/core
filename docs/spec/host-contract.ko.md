@@ -1491,6 +1491,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `workspace.projects.remove-keeps-remaining-order` | 프로젝트를 제거해도 남은 프로젝트의 순서는 유지된다. | all |
 | `workspace.folder.aliases-share-identity` | 디렉터리와 그 심볼릭 링크는 같은 프로젝트 폴더로 해석된다. | all |
 | `workspace.folder.rejects-file` | 일반 파일은 프로젝트 폴더로 거부된다. | all |
+| `workspace.folder.tilde-names-the-home-directory` | root `~`는 home directory이고 `~/`로 시작하는 root는 그 아래의 path이며, 비었거나 공백뿐인 root는 `project directory is empty`로 거부된다. | all |
 | `workspace.folder.replaced-directory-changes-identity` | 바뀌지 않은 디렉터리는 identity를 유지하고, 같은 root에 새로 만든 다른 디렉터리는 다른 identity를 가진다. | all |
 | `workspace.folder.identity-names-volume-uuid` | macOS 에서 project folder 의 identity 는 `<volume UUID>:<inode>` 이다. volume 이 저장한 UUID(`getattrlist` 와 `ATTR_VOL_UUID`)를 대문자 hyphen 형식으로 쓰고 inode 번호를 붙인다. 부팅마다 system 이 다시 매기는 device number 는 담지 않으므로, 바뀌지 않은 directory 의 identity 는 재시작 뒤에도 같다. | all on darwin: platform interface의 darwin module을 다루며, Linux는 자기 identity로 folder를 부른다(`platform.linux.folder-identity-of-the-form`) |
 | `workspace.projects.refuses-identity-of-another-form` | `projects.json` 의 reader 는 플랫폼의 형식이 아닌 identity 를 가진 record 를 거부한다(macOS 에서는 `<volume UUID>:<inode>`). 거부 오류는 `projects.json: project <root> has the identity <identity>, not <volume UUID>:<inode>` 이며, `projectsError` 로 보고하고 파일에 아무것도 쓰지 않는다. | all |
