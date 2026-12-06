@@ -416,6 +416,8 @@ pub struct Model {
     /// view_focus holds, for each surface, the generation of its view and the focused exposed element that the view last reported
     /// with `tab.focus`, `{name, index}` or null ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     pub view_focus: HashMap<String, (u64, Value)>,
+    /// tab_errors holds the error of each tab that has one ([tab errors](crate::tab_errors)).
+    pub tab_errors: HashMap<String, crate::tab_errors::TabError>,
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
     /// pending ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
     pub closing: Option<&'static str>,
@@ -612,6 +614,7 @@ impl Model {
             settled: None,
             responder: None,
             view_focus: HashMap::new(),
+            tab_errors: HashMap::new(),
             closing: None,
             directories: HashMap::new(),
             modals: Vec::new(),
@@ -1551,6 +1554,7 @@ impl Model {
             for tab in tabs {
                 self.overlays_open.remove(&tab);
                 self.modified.remove(&tab);
+                self.tab_errors.remove(&tab);
             }
         }
         self.fullscreen = None;
@@ -1571,6 +1575,7 @@ impl Model {
                     self.overlays_open.remove(&tab);
                     self.modified.remove(&tab);
                     self.directories.remove(&tab);
+                    self.tab_errors.remove(&tab);
                 }
             }
         }
@@ -3888,6 +3893,14 @@ impl Shell {
             Route::CommandRegister => self
                 .register_command(&call)
                 .map(|()| Value::Null)
+                .map_err(view_calls::failed),
+            // The tab of a view is the tab whose identifier is the surface of the view.
+            Route::TabError => crate::tab_errors::reported(&call.params)
+                .map(|error| {
+                    self.model.set_tab_error(&call.surface, error);
+                    cx.notify();
+                    Value::Null
+                })
                 .map_err(view_calls::failed),
             Route::TabFocus => focus::reported(&call.params)
                 .map(|focus| {

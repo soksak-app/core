@@ -77,6 +77,7 @@ pub mod shortcuts;
 pub mod status_watches;
 pub mod surface_window;
 pub mod surfaces;
+pub mod tab_errors;
 pub mod tab_overlays;
 pub mod tab_state;
 pub mod text_size;

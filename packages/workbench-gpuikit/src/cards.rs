@@ -562,7 +562,12 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                     ("label", Value::Null),
                     ("footer", Value::Null),
                     ("modified", json!(model.modified.contains(tab_id))),
-                    ("error", Value::Null),
+                    (
+                        "error",
+                        model
+                            .tab_error(tab_id)
+                            .map_or(Value::Null, |error| Value::String(error.text.clone())),
+                    ),
                     ("program", program),
                     ("overlays", Value::Array(overlays)),
                 ] {

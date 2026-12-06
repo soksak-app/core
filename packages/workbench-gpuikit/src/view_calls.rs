@@ -85,6 +85,7 @@ pub enum Route {
     TabModified,
     TabKeep,
     TabFocus,
+    TabError,
     TabDirectory,
     CommandRegister,
     Data,
@@ -100,15 +101,15 @@ pub enum Route {
 
 /// route returns the route of command, the command of a call of a view: a `core.*` command runs as `runtime.command` runs it,
 /// `tab.params` changes the params of the tab of the view, `tab.modified` reports whether the tab of the view holds changes that
-/// are not saved, `tab.keep` reports whether the view has work in progress, `tab.focus` reports the focused exposed element of the
-/// view, `tab.directory` reports the working directory of the surface of the view, `runtime.command.register` registers a command
-/// that the view serves, `runtime.data.get`, `set` and `replace` read and write the project data of the plugin of the view,
-/// `runtime.data.on` follows its changes, `runtime.status.watch` and `runtime.status.unwatch` start and end the watch of a status,
-/// `runtime.native.call` passes the exposure of the view to the host, `runtime.native.on` subscribes the view to a host event,
-/// `tab.state.read` and `tab.state.write` read and write the tab state of the tab of the view and `overlay.state.read` and
-/// `overlay.state.write` the overlay state of a tab overlay, and `surface.menu` opens the context menu of the surface of the view.
-/// `runtime.theme` and `runtime.log.levels` are refused as not served, as every host refuses them; every other call is refused as
-/// not implemented in the gpuikit workbench, which serves no other call yet.
+/// are not saved, `tab.keep` reports whether the view has work in progress, `tab.error` reports the error of an operation of the
+/// view, `tab.focus` reports the focused exposed element of the view, `tab.directory` reports the working directory of the surface
+/// of the view, `runtime.command.register` registers a command that the view serves, `runtime.data.get`, `set` and `replace` read
+/// and write the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.status.watch` and
+/// `runtime.status.unwatch` start and end the watch of a status, `runtime.native.call` passes the exposure of the view to the host,
+/// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of
+/// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
+/// opens the context menu of the surface of the view. `runtime.theme` and `runtime.log.levels` are refused as not served, as every
+/// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
         _ if command.starts_with("core.") => Route::Command,
@@ -116,6 +117,7 @@ pub fn route(command: &str) -> Route {
         "tab.modified" => Route::TabModified,
         "tab.keep" => Route::TabKeep,
         "tab.focus" => Route::TabFocus,
+        "tab.error" => Route::TabError,
         "tab.directory" => Route::TabDirectory,
         "runtime.command.register" => Route::CommandRegister,
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
