@@ -152,6 +152,16 @@ impl Applied {
         })
     }
 
+    /// stage_inset returns the inset of the stage drawn with palette, the palette of this look: the distance from the outer edge of
+    /// the stage to the plane on each side, the border of the stage included, which is the gap setting, or at a gap of 0, where the
+    /// stage has no margin, the border width of the theme ([values](../../../docs/spec/settings.md#values)).
+    pub fn stage_inset(&self, palette: &Palette) -> f32 {
+        match self.gap {
+            0. => f32::from(palette.bw),
+            gap => gap,
+        }
+    }
+
     /// font_stack returns the font stack of the font setting, the font of the text of the window (`--font`).
     pub fn font_stack(&self) -> FontStack {
         FontStack::declared(declarations().font_stack(&self.font))

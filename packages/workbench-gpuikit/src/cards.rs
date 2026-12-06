@@ -126,7 +126,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
     let p = draw.palette();
     let gap = draw.applied.gap;
     let seam = gap == 0.;
-    let inset = if seam { f32::from(p.bw) } else { gap };
+    let inset = draw.applied.stage_inset(&p);
     let plane = Size {
         width: (width - px(2. * inset)).max(px(0.)),
         height: (height - px(2. * inset)).max(px(0.)),

@@ -208,6 +208,7 @@
     "docs/spec/cases/form-components-sheet.json",
     "docs/spec/cases/group-look.json",
     "docs/spec/cases/look-settings.json",
+    "docs/spec/cases/stage-inset.json",
     "docs/spec/cases/settings-theme.json",
     "docs/spec/cases/settings-theme-swatches.json",
     "docs/spec/cases/settings-theme-swatch-tokens.json",

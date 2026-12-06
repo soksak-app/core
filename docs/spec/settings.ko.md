@@ -751,6 +751,8 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 `gap`, `radius`, `font`, `size`는 어떤 테마가 적용되든 각각 창의 effective look에서 자기 치수를 정한다: `radius`는 카드의 radius(`--r`), `gap`은 half gap(`--half-gap`)으로 gap의 절반이고 gap이 0이면 적용된 테마의 border 폭의 절반이며, `font`는 창의 글자의 글꼴(`--font`), `size`는 기준 글자 크기(`--size`)이고 글자 크기 factor `textSize`가 그것을 다시 키운다([글자 크기](text-size.ko.md#표시)). `docs/spec/cases/look-settings.json`의 각 case는 그 저장된 공통 설정의 effective look을 주고, 각 workbench는 자기가 적용하는 look으로 그 case를 실행한다: page는 root의 theme token으로, mygo workbench는 `setTheme`으로 보내는 theme으로, gpuikit workbench는 model의 look으로 실행한다.
 
+stage의 inset은 stage의 바깥 가장자리에서 각 변의 plane까지의 거리로 stage의 border를 포함한다: gap이고, gap이 0이면 적용된 테마의 border 폭이다. page는 이를 stage의 border와 padding `2 × --half-gap − --bw`로 이루고, mygo와 gpuikit workbench는 하나의 inset으로 이룬다. plane을 device pixel grid에 놓는 device pixel의 일부는 여기에 더해진다([device pixel grid](native-surfaces.ko.md)). `docs/spec/cases/stage-inset.json`의 각 case는 그 저장된 공통 설정의 inset을 주고, 각 workbench는 자기가 배치하는 stage로 그 case를 실행한다: page는 stylesheet의 stage 선언과 root의 theme token으로, mygo workbench는 자기가 그리는 plane으로, gpuikit workbench는 model의 look의 inset으로 실행한다.
+
 workbench는 폰트 파일을 번들하지 않는다. UI font, mono font와 설정의 각 font stack은 우선순위 순서의 family 이름이다. host는 목록에서 시스템에 설치된 첫 family로 텍스트를 그리고, 그중 아무것도 없으면 목록 끝의 generic family의 시스템 폰트로 그린다. 어떤 host도 폰트를 등록하지 않고, release는 폰트 파일과 폰트 라이선스를 포함하지 않는다. 번들 폰트는 모든 release에 그 파일(D2Coding만 5.6 MB)과 각 파일의 라이선스 조건을 더하며, 목록의 모든 텍스트는 시스템 폰트로 그려진다.
 
 플러그인 설정은 선언의 형식을 따른다([플러그인](plugins.ko.md)).
