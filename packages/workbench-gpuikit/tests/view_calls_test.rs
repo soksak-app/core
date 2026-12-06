@@ -6,8 +6,8 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, Native, Registration, Route, directory, menu_point, modified, native,
-        native_on, not_served, read, registration, reply, route,
+        Call, Incoming, Native, Registration, Route, changed, directory, menu_point, modified,
+        native, native_on, not_served, read, registration, reply, route,
     },
 };
 
@@ -83,6 +83,8 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("runtime.data.on"), Route::DataOn);
     assert_eq!(route("runtime.native.call"), Route::Native);
     assert_eq!(route("runtime.native.on"), Route::NativeOn);
+    assert_eq!(route("runtime.status.watch"), Route::StatusWatch);
+    assert_eq!(route("runtime.status.unwatch"), Route::StatusUnwatch);
     for command in [
         "tab.state.read",
         "tab.state.write",
@@ -399,9 +401,15 @@ fn a_reply_and_a_value_of_a_view_carry_the_surface_of_the_view() {
             "changed",
             json!({"name": "notes.state", "value": {"b": [1]}, "version": 3})
         ),
-        Ok(Native::Changed(
-            json!({"name": "notes.state", "surface": "a1", "value": "{\"b\":[1]}"})
-        ))
+        Ok(Native::Changed {
+            name: "notes.state".to_string(),
+            value: json!({"b": [1]}),
+            version: 3,
+        })
+    );
+    assert_eq!(
+        changed("a1", "notes.state", &json!({"b": [1]})),
+        json!({"name": "notes.state", "surface": "a1", "value": "{\"b\":[1]}"})
     );
 }
 

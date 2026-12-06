@@ -145,10 +145,12 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
 /// `sidecarsOutdated` answers no outdated sidecar, and `workspace rolesStatus` answers a host without roles. A
 /// `workspace add` stores its project in `stored`, or answers the stored project of the same root, and the snapshot of `workspace`
 /// gives the stored projects. `workspace tabState` answers the answer of the name `tabState` or null, and each `workspace
-/// tabStatePut` answers the size 120.
+/// tabStatePut` answers the size 120. `recorded` holds the fields `{where, text}` of each record `workbench.record.error` of the
+/// batches of the event writer.
 #[derive(Clone)]
 struct Host {
     calls: Arc<Mutex<Vec<(String, Value)>>>,
+    recorded: Arc<Mutex<Vec<Value>>>,
     refused: Arc<Mutex<HashMap<String, String>>>,
     answers: Arc<Mutex<HashMap<String, Value>>>,
     stored: Arc<Mutex<Vec<Value>>>,
@@ -159,6 +161,7 @@ impl Default for Host {
     fn default() -> Self {
         let host = Self {
             calls: Arc::default(),
+            recorded: Arc::default(),
             refused: Arc::default(),
             answers: Arc::default(),
             stored: Arc::default(),
@@ -188,6 +191,16 @@ impl Host {
             // The event writer of the workbench delivers its batches through log, which the host answers with null; events_test
             // checks them, so the calls of the host leave them out and keep the policies that the window sends.
             if name == "log" && argument["action"] != "policy" {
+                let events = argument["request"]["events"].as_array().cloned();
+                host.recorded.lock().expect("the recorded errors").extend(
+                    events
+                        .unwrap_or_default()
+                        .into_iter()
+                        .filter(|event| event["event"] == "workbench.record.error")
+                        .map(|event| {
+                            json!({"where": event["fields"]["where"], "text": event["fields"]["text"]})
+                        }),
+                );
                 return decoded(name, &argument).map(|()| Value::Null);
             }
             host.calls
@@ -4998,5 +5011,416 @@ fn a_file_place_and_a_folder_create_answer_the_host() {
             json!({"id": 3, "error": {"code": FAILED, "message": "file place: the window shows no project"}}),
             json!({"id": 4, "result": {"root": "/projects/new", "identity": "1:9"}}),
         ]
+    );
+}
+
+/// status_events returns the data of each view event `status` that the shell sent to the view a1 of generation 2, in their order.
+fn status_events(host: &Host) -> Vec<Value> {
+    host.made()
+        .into_iter()
+        .filter(|(name, argument)| name == "viewEvent" && argument["event"] == "status")
+        .map(|(_, argument)| {
+            assert_eq!(argument["surface"], "a1", "{argument}");
+            assert_eq!(argument["generation"], 2, "{argument}");
+            argument["data"].clone()
+        })
+        .collect()
+}
+
+/// status_forwards returns the forwards of `status.watch` and `status.unwatch` that the window sent to the views, in their order.
+fn status_forwards(host: &Host) -> Vec<Value> {
+    host.made()
+        .into_iter()
+        .filter(|(name, argument)| {
+            name == "exposureForward"
+                && matches!(
+                    argument["method"].as_str(),
+                    Some("status.watch" | "status.unwatch")
+                )
+        })
+        .map(|(_, argument)| argument)
+        .collect()
+}
+
+/// recorded_errors returns the fields `{where, text}` of each record `workbench.record.error` that the shell sent to the writer of
+/// the host.
+fn recorded_errors(host: &Host) -> Vec<Value> {
+    host.recorded.lock().expect("the recorded errors").clone()
+}
+
+/// A view watches a core status with `runtime.status.watch`: the window delivers the current value as the view event `status` and
+/// then each value that differs, until `runtime.status.unwatch` ends the watch; a second watch registers nothing
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_view_watches_a_core_status_until_it_unwatches_it() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let watch = json!({"name": "core.grid"});
+    assert_eq!(
+        view_call(&shell, cx, &host, 1, "runtime.status.watch", watch.clone()),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 2, "runtime.status.watch", watch.clone()),
+        Ok(Value::Null)
+    );
+    let modified = |events: &[Value], index: usize| -> Value {
+        assert_eq!(events[index]["name"], "core.grid", "{}", events[index]);
+        events[index]["value"]["cards"][0]["tabs"][0]["modified"].clone()
+    };
+    let events = status_events(&host);
+    assert_eq!(
+        events.len(),
+        1,
+        "one watch delivers the value once: {events:?}"
+    );
+    assert_eq!(modified(&events, 0), json!(false));
+    assert_eq!(
+        view_call(&shell, cx, &host, 3, "tab.modified", json!(true)),
+        Ok(Value::Null)
+    );
+    let events = status_events(&host);
+    assert_eq!(events.len(), 2, "{events:?}");
+    assert_eq!(modified(&events, 1), json!(true));
+    assert_eq!(
+        view_call(&shell, cx, &host, 4, "runtime.status.unwatch", watch),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 5, "tab.modified", json!(false)),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        status_events(&host).len(),
+        2,
+        "an ended watch delivers nothing"
+    );
+}
+
+/// A watch names a status of the core, of the plugin of the view or of its dependencies, which its owner declares, and a surface of
+/// the owner that the window holds; each refusal writes `surface <surface> status <name>: <text>` to the application log and
+/// registers nothing. An unwatch of a status that the view does not watch replies null
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_status_watch_of_a_view_refuses_an_undeclared_status_and_a_foreign_surface() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let refusals = [
+        (
+            json!({}),
+            "view call runtime.status.watch requires a non-empty name",
+            "",
+        ),
+        (
+            json!({"name": ""}),
+            "view call runtime.status.watch requires a non-empty name",
+            "",
+        ),
+        (
+            json!({"name": "other.state"}),
+            "view call runtime.status.watch other.state is neither a core status nor a status of notes or of its dependencies",
+            "other.state",
+        ),
+        (
+            json!({"name": "notes.missing"}),
+            "view call runtime.status.watch notes.missing is not a declared status",
+            "notes.missing",
+        ),
+        (
+            json!({"name": "core.missing"}),
+            "view call runtime.status.watch core.missing is not a declared status",
+            "core.missing",
+        ),
+        (
+            json!({"name": "notes.state", "surface": "zz"}),
+            "view call runtime.status.watch surface zz is not a surface of notes",
+            "notes.state",
+        ),
+        (
+            json!({"name": "core.grid", "surface": "zz"}),
+            "view call runtime.status.watch surface zz is not a surface of notes",
+            "core.grid",
+        ),
+    ];
+    for (id, (params, refusal, _)) in (1..).zip(&refusals) {
+        assert_eq!(
+            view_call(
+                &shell,
+                cx,
+                &host,
+                id,
+                "runtime.status.watch",
+                params.clone()
+            ),
+            Err(refusal.to_string()),
+            "{params}"
+        );
+    }
+    let expected: Vec<Value> = refusals
+        .iter()
+        .map(|(_, refusal, name)| {
+            json!({"where": format!("surface a1 status {name}"), "text": refusal})
+        })
+        .collect();
+    let recorded: Vec<Value> = recorded_errors(&host)
+        .into_iter()
+        .filter(|record| {
+            record["where"]
+                .as_str()
+                .is_some_and(|place| place.starts_with("surface a1 status"))
+        })
+        .collect();
+    assert_eq!(recorded, expected);
+    assert!(
+        status_events(&host).is_empty(),
+        "a refused watch delivers nothing"
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            20,
+            "runtime.status.unwatch",
+            json!({"name": "other.state"})
+        ),
+        Err(
+            "view call runtime.status.unwatch other.state is neither a core status nor a status of notes or of its dependencies"
+                .to_string()
+        )
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            21,
+            "runtime.status.unwatch",
+            json!({"name": "notes.state", "surface": "zz"})
+        ),
+        Ok(Value::Null)
+    );
+}
+
+/// A view follows a status of its plugin on the surface that registered it: the value is null while no surface registers it, then
+/// the window forwards `status.watch` to that view without an origin and delivers each value that the view sends with a newer
+/// version, without passing it to the host. A client of the exposure that watches the same status receives the values through the
+/// host, its unwatch leaves the follow of the window, and the unwatch of the view ends the follow
+/// ([relay](../../../docs/spec/exposure.md#relay)).
+#[test]
+fn a_view_follows_a_status_of_its_plugin_on_the_surface_that_registered_it() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let native = |name: &str, payload: Value| json!({"name": name, "payload": payload});
+    let changed = |version: u64, value: &str| {
+        native(
+            "changed",
+            json!({"name": "notes.state", "value": value, "version": version}),
+        )
+    };
+    let watch = json!({"name": "notes.state"});
+    assert_eq!(
+        view_call(&shell, cx, &host, 1, "runtime.status.watch", watch.clone()),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        status_events(&host),
+        [json!({"name": "notes.state", "value": null})]
+    );
+    assert!(
+        status_forwards(&host).is_empty(),
+        "no surface registered the status"
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "runtime.native.call",
+            native(
+                "registered",
+                json!({"kind": "status", "name": "notes.state"})
+            )
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        status_forwards(&host),
+        [
+            json!({"surface": "a1", "method": "status.watch", "params": {"name": "notes.state", "surface": "a1"}})
+        ]
+    );
+    for (id, version, value) in [(3, 1, "kept"), (4, 1, "stale"), (5, 2, "next")] {
+        assert_eq!(
+            view_call(
+                &shell,
+                cx,
+                &host,
+                id,
+                "runtime.native.call",
+                changed(version, value)
+            ),
+            Ok(Value::Null)
+        );
+    }
+    assert_eq!(
+        status_events(&host)[1..],
+        [
+            json!({"name": "notes.state", "value": "kept"}),
+            json!({"name": "notes.state", "value": "next"}),
+        ]
+    );
+    assert!(
+        sent(&host).is_empty(),
+        "the values of a follow of the window stay in the window"
+    );
+    host.answer("exposureForward", json!({"result": null}));
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 30, "method": "status.watch", "params": {"name": "notes.state"}}),
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            6,
+            "runtime.native.call",
+            changed(3, "last")
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        sent(&host),
+        [
+            (
+                "exposureReply".to_string(),
+                json!({"id": 30, "result": null})
+            ),
+            (
+                "exposureChanged".to_string(),
+                json!({"name": "notes.state", "surface": "a1", "value": "last"})
+            ),
+        ]
+    );
+    assert_eq!(
+        status_events(&host).last(),
+        Some(&json!({"name": "notes.state", "value": "last"}))
+    );
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 31, "method": "status.unwatch", "params": {"name": "notes.state"}}),
+    );
+    assert_eq!(
+        sent(&host)[2],
+        (
+            "exposureReply".to_string(),
+            json!({"id": 31, "result": null})
+        )
+    );
+    assert_eq!(
+        status_forwards(&host).len(),
+        2,
+        "the watch of the client goes to the view, and its unwatch does not"
+    );
+    assert_eq!(
+        view_call(&shell, cx, &host, 7, "runtime.status.unwatch", watch),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        status_forwards(&host)[2],
+        json!({"surface": "a1", "method": "status.unwatch", "params": {"name": "notes.state", "surface": "a1"}})
+    );
+}
+
+/// A view of a plugin follows a status that a plugin of its `dependencies` declares in `exposes.status`, null while no surface of
+/// that plugin registers it, and a watch of a status that the dependency does not declare or that names a surface of another plugin
+/// is refused; a status of a plugin that is no dependency is refused
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_view_follows_a_declared_status_of_a_dependency() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}},
+        "dependencies": {"@example/board": "^1.0.0"},
+        "exposes": {"status": [{"name": "notes.state"}]}});
+    let board = json!({"id": "board", "name": "Board",
+        "exposes": {"status": [{"name": "board.state"}, {"name": "board.size"}]}});
+    let lone =
+        json!({"id": "lone", "name": "Lone", "exposes": {"status": [{"name": "lone.state"}]}});
+    let mut model =
+        Model::declared("main", &environment, &[notes, board, lone]).expect("the declared model");
+    model.packages = [
+        ("notes", "@example/notes"),
+        ("board", "@example/board"),
+        ("lone", "@example/lone"),
+    ]
+    .into_iter()
+    .map(|(id, package)| (id.to_string(), package.to_string()))
+    .collect();
+    model.projects = vec![project("p", true)];
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.status.watch",
+            json!({"name": "board.state"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        status_events(&host),
+        [json!({"name": "board.state", "value": null})]
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "runtime.status.watch",
+            json!({"name": "board.other"})
+        ),
+        Err("view call runtime.status.watch board.other is not a declared status".to_string())
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "runtime.status.watch",
+            json!({"name": "board.size", "surface": "a1"})
+        ),
+        Err("view call runtime.status.watch surface a1 is not a surface of board".to_string())
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            4,
+            "runtime.status.watch",
+            json!({"name": "lone.state"})
+        ),
+        Err(
+            "view call runtime.status.watch lone.state is neither a core status nor a status of notes or of its dependencies"
+                .to_string()
+        )
     );
 }

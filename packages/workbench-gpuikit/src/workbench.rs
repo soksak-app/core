@@ -74,6 +74,7 @@ pub mod settings_tab_view;
 pub mod settings_values;
 pub mod shell;
 pub mod shortcuts;
+pub mod status_watches;
 pub mod surface_window;
 pub mod surfaces;
 pub mod tab_overlays;

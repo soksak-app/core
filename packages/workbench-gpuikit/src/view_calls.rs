@@ -88,6 +88,8 @@ pub enum Route {
     TabDirectory,
     Data,
     DataOn,
+    StatusWatch,
+    StatusUnwatch,
     Native,
     NativeOn,
     State,
@@ -99,12 +101,12 @@ pub enum Route {
 /// `tab.params` changes the params of the tab of the view, `tab.modified` reports whether the tab of the view holds changes that are
 /// not saved, `tab.keep` reports whether the view has work in progress, `tab.focus` reports the focused exposed element of the view,
 /// `tab.directory` reports the working directory of the surface of the view, `runtime.data.get`, `set` and `replace` read and write
-/// the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.native.call` passes the exposure of the
-/// view to the host, `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the
-/// tab state of the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and
-/// `surface.menu` opens the context menu of the surface of the view. `runtime.theme` and `runtime.log.levels` are refused as not
-/// served, as every host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other
-/// call yet.
+/// the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.status.watch` and
+/// `runtime.status.unwatch` start and end the watch of a status, `runtime.native.call` passes the exposure of the view to the host,
+/// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of the
+/// tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu` opens the
+/// context menu of the surface of the view. `runtime.theme` and `runtime.log.levels` are refused as not served, as every host refuses
+/// them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
         _ if command.starts_with("core.") => Route::Command,
@@ -115,6 +117,8 @@ pub fn route(command: &str) -> Route {
         "tab.directory" => Route::TabDirectory,
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
         "runtime.data.on" => Route::DataOn,
+        "runtime.status.watch" => Route::StatusWatch,
+        "runtime.status.unwatch" => Route::StatusUnwatch,
         "runtime.native.call" => Route::Native,
         "runtime.native.on" => Route::NativeOn,
         "overlay.state.read" | "overlay.state.write" | "tab.state.read" | "tab.state.write" => {
@@ -218,18 +222,22 @@ pub struct Registration {
 
 /// Native is a host call that a view sends through `runtime.native.call`
 /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view exposure): the registration of an entry, the reply of
-/// the view to a request of the exposure, the argument of the host call `exposureReply`, and a value of a watched status, the
-/// argument of the host call `exposureChanged`.
+/// the view to a request of the exposure, the argument of the host call `exposureReply`, and a value of a watched status with its
+/// name and its version.
 #[derive(Debug, PartialEq)]
 pub enum Native {
     Registered,
     Reply(Value),
-    Changed(Value),
+    Changed {
+        name: String,
+        value: Value,
+        version: u64,
+    },
 }
 
 /// native reads the params of `runtime.native.call` of call. The reply `{id, result}` or `{id, error: {code, message}}` gains the
-/// surface of the view, so the host answers the request that it forwarded to that view, and the value of a status is sent as its
-/// text with the surface. A host call of the composition and the regions is refused as not served, and every other host call as
+/// surface of the view, so the host answers the request that it forwarded to that view, and the value of a status keeps its version,
+/// which orders the values of the status. A host call of the composition and the regions is refused as not served, and every other host call as
 /// not implemented in the gpuikit workbench.
 pub fn native(call: &Call) -> Result<Native, String> {
     let name = params_name(&call.params)?;
@@ -241,9 +249,11 @@ pub fn native(call: &Call) -> Result<Native, String> {
             let name = payload["name"].as_str().filter(|name| !name.is_empty());
             let version = payload["version"].as_u64().filter(|version| *version > 0);
             match (name, payload.get("value"), version) {
-                (Some(name), Some(value), Some(_)) => Ok(Native::Changed(
-                    json!({"name": name, "surface": call.surface, "value": value.to_string()}),
-                )),
+                (Some(name), Some(value), Some(version)) => Ok(Native::Changed {
+                    name: name.to_string(),
+                    value: value.clone(),
+                    version,
+                }),
                 _ => Err(
                     "view call changed requires a non-empty name, a value and a positive integer version"
                         .to_string(),
@@ -262,6 +272,12 @@ pub fn native(call: &Call) -> Result<Native, String> {
             "view call runtime.native.call {name} is not implemented in the gpuikit workbench"
         )),
     }
+}
+
+/// changed returns the argument of the host call `exposureChanged` that passes value, a value of the status name that the view of
+/// surface sent, to the watches of the host: the value is sent as its text with the surface.
+pub fn changed(surface: &str, name: &str, value: &Value) -> Value {
+    json!({"name": name, "surface": surface, "value": value.to_string()})
 }
 
 /// exposure_reply returns the text of the argument of `exposureReply` for payload, the reply of the view of surface: `{id, surface,

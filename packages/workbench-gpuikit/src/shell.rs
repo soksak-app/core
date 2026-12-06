@@ -68,6 +68,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_view, settings_values,
     shortcuts::window_rows,
+    status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
@@ -355,6 +356,9 @@ pub struct Model {
     /// roles holds the role status `{seq, roles}` that the host answered last, or the error of its read, and None before the first
     /// answer ([role status](../../../docs/spec/agent-roles.md#role-status)).
     pub roles: Option<Result<Value, String>>,
+    /// packages holds the package of each loaded plugin by its id, which the `dependencies` of a plugin name
+    /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub packages: BTreeMap<String, String>,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
@@ -445,6 +449,16 @@ impl Model {
             .collect();
         let mut model = Self::declared(window, environment, &manifests)?;
         model.sessions.plugins = owned_sessions::session_plugins(&accepted.entries);
+        model.packages = accepted
+            .entries
+            .iter()
+            .filter_map(|entry| {
+                Some((
+                    entry["manifest"]["id"].as_str()?.to_string(),
+                    entry["package"].as_str()?.to_string(),
+                ))
+            })
+            .collect();
         model.releases = accepted.releases;
         model.left = accepted.left;
         for (place, text) in accepted.errors {
@@ -565,6 +579,7 @@ impl Model {
             accounts: Default::default(),
             sessions: Default::default(),
             roles: None,
+            packages: BTreeMap::new(),
             answers: HashMap::new(),
             request_places: HashMap::new(),
             view_replies: Vec::new(),
@@ -2145,6 +2160,12 @@ pub struct Shell {
     /// request_watches holds the surface and the generation of each view that subscribed to the requests of the exposure with
     /// `runtime.native.on {name: "exposure-request"}`.
     request_watches: HashSet<(String, u64)>,
+    /// status_watches holds the status watches of the views, the statuses of surfaces that the window follows for them and those that
+    /// a client of the exposure watches through the window ([status watches](crate::status_watches)).
+    status_watches: StatusWatches,
+    /// status_follows holds, by surface, the last forward of `status.watch` or `status.unwatch` that the window sent to the view of
+    /// the surface for the status watches of the views, so the forwards to one view arrive in the order that the window sent them.
+    status_follows: HashMap<String, Task<()>>,
     /// start is the identity of this start of the workbench of the window, a UUID that the shell draws once, which the replies to
     /// the views carry as the page identity of a main page ([event](../../../docs/spec/logging.md#event)).
     start: String,
@@ -2220,6 +2241,8 @@ impl Shell {
             replies: Vec::new(),
             data_watches: HashSet::new(),
             request_watches: HashSet::new(),
+            status_watches: StatusWatches::default(),
+            status_follows: HashMap::new(),
             start: uuid::Uuid::new_v4().to_string(),
             plane: None,
             drawn: None,
@@ -2983,6 +3006,7 @@ impl Shell {
                 .map(|error| ("surface layout".to_string(), error)),
         );
         self.send_changes(cx);
+        self.follow_statuses(cx);
         for (call, answer) in std::mem::take(&mut self.model.view_replies) {
             self.send_view_reply(&call, &answer, cx);
         }
@@ -3321,6 +3345,9 @@ impl Shell {
         {
             Ok(None) => {}
             Ok(Some(surface)) => {
+                if self.client_status(&request, &surface, cx) {
+                    return;
+                }
                 self.forward_request(request, &surface, cx);
                 return;
             }
@@ -3811,6 +3838,26 @@ impl Shell {
                     Value::Null
                 })
                 .map_err(view_calls::failed),
+            Route::StatusWatch => match self.status_watch(&call) {
+                Ok(()) => {
+                    self.send_view_reply(&call, &Ok(Value::Null), cx);
+                    self.follow_statuses(cx);
+                    return;
+                }
+                Err(error) => {
+                    let name = status_watches::name(&call.command, &call.params).unwrap_or("");
+                    self.model
+                        .record_error(&format!("surface {} status {name}", call.surface), &error);
+                    Err(view_calls::failed(error))
+                }
+            },
+            Route::StatusUnwatch => self
+                .status_unwatch(&call)
+                .map(|()| {
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             Route::DataOn => self
                 .data_on(&call)
                 .map(|()| Value::Null)
@@ -3923,7 +3970,26 @@ impl Shell {
         let (name, argument) = match view_calls::native(call)? {
             Native::Registered => return self.register_entry(call, cx),
             Native::Reply(reply) => ("exposureReply", reply),
-            Native::Changed(change) => ("exposureChanged", change),
+            Native::Changed {
+                name,
+                value,
+                version,
+            } => {
+                let taken = self
+                    .status_watches
+                    .take(&call.surface, &name, &value, version);
+                if taken.views {
+                    self.follow_statuses(cx);
+                }
+                if !taken.client {
+                    self.send_view_reply(call, &Ok(Value::Null), cx);
+                    return Ok(());
+                }
+                (
+                    "exposureChanged",
+                    view_calls::changed(&call.surface, &name, &value),
+                )
+            }
         };
         let call = call.clone();
         self.call_in_order(
@@ -3964,6 +4030,15 @@ impl Shell {
             shell
                 .update(cx, |shell, cx| {
                     let mut answer = view_exposure::forwarded(answer);
+                    if request.method == "status.watch"
+                        && answer.is_err()
+                        && let Some(name) = request.params["name"].as_str()
+                    {
+                        shell
+                            .status_watches
+                            .clients
+                            .remove(&(surface.clone(), name.to_string()));
+                    }
                     if request.method == "element.rect"
                         && let Ok(rect) = answer
                     {
@@ -4086,6 +4161,7 @@ impl Shell {
             .retain(|(watched, held, _)| watched != surface || *held > generation);
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
+        self.status_watches.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
         cx.notify();
     }
@@ -4238,6 +4314,7 @@ impl Shell {
             .retain(|(surface, _, _)| placed.contains(surface.as_str()));
         self.request_watches
             .retain(|(surface, _)| placed.contains(surface.as_str()));
+        self.status_watches.keep(|surface| placed.contains(surface));
         self.model
             .keep_view_focus(|surface| placed.contains(surface));
         self.model.forget_left_stopped(&placed);
@@ -4250,6 +4327,255 @@ impl Shell {
     pub fn view_stopped(&mut self, payload: &Value, cx: &mut Context<Self>) {
         self.model.view_stopped(payload);
         cx.notify();
+    }
+
+    /// status_watch registers the status watch of the view call `runtime.status.watch {name, surface?}` of call: the name is a core
+    /// status, a status of the plugin of the view or a status of a plugin that the view treats as a dependency, and a named surface is
+    /// a surface of that plugin, or of the plugin of the view for a core status, that the window holds. A second watch of the same
+    /// name and surface registers nothing ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    fn status_watch(&mut self, call: &Call) -> Result<(), String> {
+        let name = status_watches::name(&call.command, &call.params)?;
+        let owner = self.model.watched_status(&call.plugin, name)?;
+        let named = status_watches::named_surface(&call.params, &call.plugin, &owner, &self.held)?;
+        let core = owner == Owner::Core;
+        if core && read_status(&self.model, &self.binder, self.plane, &self.held, name).is_none() {
+            return Err(format!(
+                "view call {} {name} is not implemented in the gpuikit workbench",
+                call.command
+            ));
+        }
+        self.status_watches.add(StatusWatch {
+            surface: call.surface.clone(),
+            generation: call.generation,
+            name: name.to_string(),
+            named,
+            core,
+            delivered: None,
+            failed: None,
+        });
+        Ok(())
+    }
+
+    /// status_unwatch ends the status watch of the view call `runtime.status.unwatch {name, surface?}` of call. The surface is not
+    /// checked, because the surface of a watch can close before the view unwatches it, and a watch that the view does not hold
+    /// changes nothing.
+    fn status_unwatch(&mut self, call: &Call) -> Result<(), String> {
+        let name = status_watches::name(&call.command, &call.params)?;
+        self.model.status_owner(&call.command, &call.plugin, name)?;
+        let named = call.params.get("surface").and_then(Value::as_str);
+        self.status_watches
+            .remove(&call.surface, call.generation, name, named);
+        Ok(())
+    }
+
+    /// follow_statuses delivers the value of each status watch of the views that differs from the value it delivered last, and follows
+    /// the statuses of surfaces that the watches read: a core status is read in the statuses of the window, and a status of a plugin
+    /// on the surface that the watch names or that the window chooses for the name as for a request without surface, with null while
+    /// no surface registers it ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)). The window forwards
+    /// `status.watch` to the view of each surface that it starts to follow and `status.unwatch` to the view of each surface that it
+    /// stops following while no client of the exposure watches the status there. A read that fails shows once at the place of the
+    /// watch and delivers nothing.
+    fn follow_statuses(&mut self, cx: &mut Context<Self>) {
+        if self.status_watches.views.is_empty() && self.status_watches.followed.is_empty() {
+            return;
+        }
+        let visible = self.visible_surfaces();
+        let mut wanted = std::collections::BTreeSet::new();
+        let mut events = Vec::new();
+        let mut failures = Vec::new();
+        for index in 0..self.status_watches.views.len() {
+            let watch = &self.status_watches.views[index];
+            let read = match watch.core {
+                true => read_status(
+                    &self.model,
+                    &self.binder,
+                    self.plane,
+                    &self.held,
+                    &watch.name,
+                )
+                .unwrap_or_else(|| Err(format!("status {} is not registered", watch.name)))
+                .map(Some),
+                false => self
+                    .status_target(watch, &visible)
+                    .map(|target| match target {
+                        Some(surface) => {
+                            let value = self.status_watches.value(&surface, &watch.name).cloned();
+                            wanted.insert((surface, watch.name.clone()));
+                            value
+                        }
+                        None => Some(Value::Null),
+                    }),
+            };
+            let watch = &mut self.status_watches.views[index];
+            match read {
+                Ok(value) => {
+                    watch.failed = None;
+                    if let Some(value) = value
+                        && watch.delivered.as_ref() != Some(&value)
+                    {
+                        events.push(watch.event(&value));
+                        watch.delivered = Some(value);
+                    }
+                }
+                Err(error) => {
+                    if watch.failed.as_ref() != Some(&error) {
+                        failures.push((watch.place(), error.clone()));
+                        watch.failed = Some(error);
+                    }
+                }
+            }
+        }
+        let started: Vec<(String, String)> = wanted
+            .iter()
+            .filter(|key| !self.status_watches.followed.contains_key(*key))
+            .cloned()
+            .collect();
+        let ended: Vec<(String, String)> = self
+            .status_watches
+            .followed
+            .keys()
+            .filter(|key| !wanted.contains(*key))
+            .cloned()
+            .collect();
+        for key in &started {
+            self.status_watches.followed.insert(key.clone(), None);
+        }
+        for key in &ended {
+            self.status_watches.followed.remove(key);
+        }
+        for (place, error) in failures {
+            self.model.fail(&place, error);
+            cx.notify();
+        }
+        for event in events {
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+        for (surface, name) in started {
+            self.forward_status(surface, "status.watch", name, cx);
+        }
+        for (surface, name) in ended {
+            if !self
+                .status_watches
+                .clients
+                .contains(&(surface.clone(), name.clone()))
+            {
+                self.forward_status(surface, "status.unwatch", name, cx);
+            }
+        }
+    }
+
+    /// status_target returns the surface whose status the status watch of a plugin status watch reads: the surface that the watch
+    /// names while it registered the status, else the surface that the window chooses for a request of the status without surface,
+    /// and None while no surface registers it. The choice reads only the surfaces that the window holds, because the registrations of
+    /// a surface that the placement left out end ([choosing a surface](../../../docs/spec/exposure.md#choosing-a-surface)).
+    fn status_target(
+        &self,
+        watch: &StatusWatch,
+        visible: &[String],
+    ) -> Result<Option<String>, String> {
+        if let Some(named) = &watch.named {
+            let registered = self.model.registrations.iter().any(|entry| {
+                entry.surface == *named && entry.kind == "status" && entry.name == watch.name
+            });
+            return Ok(registered.then(|| named.clone()));
+        }
+        match self
+            .model
+            .forward_target("status.watch", &json!({ "name": watch.name }), visible)
+        {
+            Ok(target) => Ok(target),
+            Err(refusal) if refusal.code == registry::UNREGISTERED => Ok(None),
+            Err(refusal) => Err(refusal.message),
+        }
+    }
+
+    /// visible_surfaces returns the surfaces that the window shows, in the order of the placement.
+    fn visible_surfaces(&self) -> Vec<String> {
+        self.held
+            .surfaces
+            .iter()
+            .filter(|placed| placed["visible"] == true)
+            .filter_map(|placed| placed["id"].as_str().map(str::to_string))
+            .collect()
+    }
+
+    /// forward_status forwards the request method, `status.watch` or `status.unwatch`, of the status name to the view of surface
+    /// through the host call `exposureForward` without an origin, because the window watches for its views and no request of the
+    /// exposure started it ([relay](../../../docs/spec/exposure.md#relay)). The forward runs outside the orders of the host calls,
+    /// because the view answers it through the host calls of the window, and after the last forward to the same view. A refusal of the
+    /// view shows at the place `status <name>`.
+    fn forward_status(
+        &mut self,
+        surface: String,
+        method: &'static str,
+        name: String,
+        cx: &mut Context<Self>,
+    ) {
+        let argument =
+            view_exposure::start(&surface, method, &json!({"name": name, "surface": surface}));
+        let calls = self.calls.clone();
+        let previous = self.status_follows.remove(&surface);
+        let place = format!("status {name}");
+        let forwarded = surface.clone();
+        let task = cx.spawn(async move |shell, cx| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            let answer = cx
+                .background_executor()
+                .spawn(async move { calls("exposureForward", argument) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    if let Err(refusal) = view_exposure::forwarded(answer) {
+                        shell.model.fail(
+                            &place,
+                            format!("{method} on {forwarded}: {}", refusal.message),
+                        );
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed with the view of the surface.
+                .unwrap_or_default();
+        });
+        self.status_follows.insert(surface, task);
+    }
+
+    /// client_status takes request, a status request of a client of the exposure that the window forwards to the view of surface,
+    /// and returns whether the window answered it: a watch is recorded as a watch of a client, so the values that the view sends for it
+    /// go to the host, and an unwatch of a status that the window follows for its views is answered null without a forward, because
+    /// the views still follow it on that view.
+    fn client_status(
+        &mut self,
+        request: &requests::Request,
+        surface: &str,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(name) = request.params["name"].as_str() else {
+            return false;
+        };
+        let key = (surface.to_string(), name.to_string());
+        match request.method.as_str() {
+            "status.watch" => {
+                self.status_watches.clients.insert(key);
+                false
+            }
+            "status.unwatch" => {
+                self.status_watches.clients.remove(&key);
+                if !self.status_watches.followed.contains_key(&key) {
+                    return false;
+                }
+                self.send_reply(request.id, &Ok(Value::Null), cx);
+                true
+            }
+            _ => false,
+        }
     }
 
     /// surface_plugin returns the plugin of the view surface that the last placement placed.
