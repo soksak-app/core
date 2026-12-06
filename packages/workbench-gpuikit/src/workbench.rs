@@ -71,4 +71,5 @@ pub mod text_size;
 pub mod toasts;
 pub mod view_calls;
 pub mod view_exposure;
+pub mod window_snapshot;
 pub mod workspace_snapshot;

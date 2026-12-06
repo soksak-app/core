@@ -68,7 +68,7 @@ use crate::{
     surfaces::SurfaceSlots,
     text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_exposure,
+    view_exposure, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -2776,6 +2776,10 @@ impl Shell {
             self.send_reply(request.id, &answer, cx);
             return;
         }
+        if request.method == "exposure.snapshot" {
+            self.exposure_snapshot(request.id, &request.params, cx);
+            return;
+        }
         if matches!(request.method.as_str(), "element.rect" | "element.act") {
             let binder = self.binder.clone();
             let shell = cx.entity().downgrade();
@@ -2846,6 +2850,128 @@ impl Shell {
             code: registry::FAILED,
             message,
         })
+    }
+
+    /// exposure_snapshot answers the request `exposure.snapshot` id with params that the host sends to the window: the layout, the
+    /// plugins, the group of core and the unregistered entries as the window holds them now, and the group of each surface of
+    /// `core.surfaces`, which the window reads from each loaded view that registered entries by forwarding the request to it, one view
+    /// after another. With `surface` the groups hold only the group of that surface
+    /// ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)).
+    fn exposure_snapshot(&mut self, id: u64, params: &Value, cx: &mut Context<Self>) {
+        let (part, forwards) = match self.snapshot_part(id, params) {
+            Ok(built) => built,
+            Err(refusal) => {
+                self.send_reply(id, &Err(refusal), cx);
+                return;
+            }
+        };
+        let calls = self.calls.clone();
+        cx.spawn(async move |shell, cx| {
+            let mut answers = Vec::new();
+            for (_, argument) in &forwards {
+                let calls = calls.clone();
+                let argument = argument.clone();
+                let answer = cx
+                    .background_executor()
+                    .spawn(async move { calls("exposureForward", argument) })
+                    .await;
+                answers.push(view_exposure::forwarded(answer));
+            }
+            shell
+                .update(cx, |shell, cx| {
+                    let answer = shell.snapshot_views(part, &forwards, answers);
+                    shell.send_reply(id, &answer, cx)
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends the
+                // request on the host.
+                .unwrap_or_default();
+        })
+        .detach();
+    }
+
+    /// snapshot_part returns the part of `exposure.snapshot` id with params that the window answers itself, with the group of each
+    /// surface without its entries, and for each surface whose view answers its entries the index of its group and the argument of
+    /// the forward. A surface of params that the window does not hold is refused with -32602.
+    fn snapshot_part(
+        &self,
+        id: u64,
+        params: &Value,
+    ) -> Result<(Value, Vec<(usize, Value)>), Refusal> {
+        let chosen = window_snapshot::surface_param(params)?;
+        let failed = |message: String| Refusal {
+            code: registry::FAILED,
+            message,
+        };
+        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let surfaces = view_exposure::surfaces_status(model, held);
+        let surfaces = surfaces.as_array().cloned().unwrap_or_default();
+        if let Some(chosen) = &chosen
+            && !surfaces.iter().any(|surface| surface["surface"] == *chosen)
+        {
+            return Err(window_snapshot::unknown_surface(chosen));
+        }
+        let listed = self.exposure_list(&json!({}))?;
+        let tree = binder.tree();
+        let mut groups = Vec::new();
+        if chosen.is_none() {
+            let read = |name: &str| {
+                read_status(model, binder, plane, held, name)
+                    .unwrap_or_else(|| Err(format!("status {name} is not registered")))
+            };
+            groups.push(window_snapshot::core_group(&listed, &read, &tree).map_err(failed)?);
+        }
+        let mut forwards = Vec::new();
+        for surface in &surfaces {
+            let Some(name) = surface["surface"].as_str() else {
+                continue;
+            };
+            if chosen.as_deref().is_some_and(|chosen| chosen != name) {
+                continue;
+            }
+            let registered = model
+                .registrations
+                .iter()
+                .any(|entry| entry.surface == name);
+            if surface["state"] == "loaded" && registered {
+                let argument = view_exposure::forward(name, id, "exposure.snapshot", &json!({}));
+                forwards.push((groups.len(), argument));
+            }
+            groups.push(window_snapshot::surface_group(surface));
+        }
+        let part = json!({
+            "layout": window_snapshot::layout(model, binder, plane).map_err(failed)?,
+            "plugins": window_snapshot::plugins(model),
+            "groups": groups,
+            "unregistered": window_snapshot::unregistered(&listed),
+        });
+        Ok((part, forwards))
+    }
+
+    /// snapshot_views fills the groups of part, the part of `exposure.snapshot` that the window answered itself, with answers, the
+    /// answer of each forward of forwards, and returns the snapshot. Each item of a view moves by the applied origin of its view and
+    /// is inert while the last frame showed an open dialog.
+    fn snapshot_views(
+        &self,
+        mut part: Value,
+        forwards: &[(usize, Value)],
+        answers: Vec<Result<Value, Refusal>>,
+    ) -> Result<Value, Refusal> {
+        let inert = self
+            .binder
+            .tree()
+            .iter()
+            .any(|element| element.role == Some("dialog") && element.bounds.is_some());
+        for ((index, argument), answer) in forwards.iter().zip(answers) {
+            let surface = argument["surface"].as_str().unwrap_or_default();
+            let origin =
+                view_exposure::applied_origin(&self.held, surface).map_err(|message| Refusal {
+                    code: registry::FAILED,
+                    message,
+                })?;
+            let group = part["groups"][*index].take();
+            part["groups"][*index] = window_snapshot::view_part(group, answer, origin, inert)?;
+        }
+        Ok(part)
     }
 
     /// run_request runs command with params for the request `command.run` id and answers it after the next frame that the window

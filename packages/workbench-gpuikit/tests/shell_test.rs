@@ -1235,6 +1235,212 @@ fn a_view_reports_its_tab_modified_and_clean_and_another_value_is_refused() {
     assert_eq!(modified(&shell, cx, 4), json!(false));
 }
 
+/// `exposure.snapshot` answers the layout of the shown space with frames in window points, the loaded plugins, the group of core
+/// with the values of its statuses and the items of its elements, the group of each surface, which a view that registered entries
+/// answers to a forward with its items moved into the window, and the declared entries that no owner registered; `surface` keeps
+/// only the group of that surface, and a view whose document ended is listed with the error 1003 and no entries
+/// ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)).
+// contract: endpoint.exposure-snapshot.groups-the-window, endpoint.exposure-snapshot.surface-parts, layout.tree.splits-carry-frames
+#[test]
+fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "runtime.native.call",
+            json!({"name": "registered", "payload": {"kind": "status", "name": "notes.state"}})
+        ),
+        Ok(Value::Null)
+    );
+    let snapshot = |shell: &Entity<Shell>, cx: &mut VisualTestContext, id: u64, params: Value| {
+        deliver(
+            shell,
+            cx,
+            json!({"id": id, "method": "exposure.snapshot", "params": params}),
+        );
+        cx.run_until_parked();
+        let (_, reply) = sent(&host).pop().expect("the reply of exposure.snapshot");
+        assert_eq!(reply["id"], json!(id), "{reply}");
+        reply
+    };
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 1, "method": "status.get", "params": {"name": "core.surfaces"}}),
+    );
+    let (_, surfaces) = sent(&host).pop().expect("the reply of core.surfaces");
+    let applied = &surfaces["result"][0]["applied"];
+    let origin = (
+        applied["x"].as_f64().expect("x"),
+        applied["y"].as_f64().expect("y"),
+    );
+    host.answer(
+        "exposureForward",
+        json!({"result": {
+            "status": [{"name": "notes.state", "value": "draft"}],
+            "commands": [],
+            "element": [{"name": "core.surface.document", "items": [
+                {"index": 0, "role": null, "rect": {"x": 3, "y": 4, "width": 10, "height": 5, "document": {"x": 0, "y": 0}}},
+            ]}],
+        }}),
+    );
+    let reply = snapshot(&shell, cx, 2, json!({}));
+    let result = &reply["result"];
+    let members: Vec<&String> = result.as_object().expect("the snapshot").keys().collect();
+    assert_eq!(members, ["layout", "plugins", "groups", "unregistered"]);
+    let forwards: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "exposureForward")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        forwards,
+        [json!({"surface": "a1", "method": "exposure.snapshot", "params": {}, "origin": 2})]
+    );
+    // The layout is the row of the cards a and b, whose frame holds the frames of both.
+    let layout = &result["layout"];
+    let root = &layout["root"];
+    assert_eq!(
+        (&root["direction"], &root["size"]),
+        (&json!("row"), &json!(1.0))
+    );
+    let frame = |node: &Value| -> (f64, f64, f64, f64) {
+        let number = |member: &str| node["frame"][member].as_f64().expect("a frame member");
+        (number("x"), number("y"), number("width"), number("height"))
+    };
+    let (a, b) = (&root["children"][0], &root["children"][1]);
+    assert_eq!((&a["card"], &b["card"]), (&json!("a"), &json!("b")));
+    let (whole, left, right) = (frame(root), frame(a), frame(b));
+    assert_eq!(
+        whole,
+        (
+            left.0,
+            left.1.min(right.1),
+            right.0 + right.2 - left.0,
+            (left.1 + left.3).max(right.1 + right.3) - left.1.min(right.1)
+        )
+    );
+    assert!(left.2 > 0. && left.3 > 0., "{a}");
+    assert_eq!(
+        a["tabs"][0],
+        json!({"tab": "a1", "plugin": "notes", "title": "tab a1", "active": true, "params": null})
+    );
+    assert_eq!((a.get("parent"), &a["leader"]), (None, &json!(true)));
+    assert_eq!(b.get("leader"), None, "{b}");
+    assert_eq!(layout["groups"], json!([]));
+    assert_eq!(
+        result["plugins"],
+        json!([{"plugin": "notes", "name": "Notes", "description": null, "surface": {"params": null, "opens": []}}])
+    );
+    // The group of core holds the registered entries of core with the values and the items, then one group per surface.
+    let groups = result["groups"].as_array().expect("the groups");
+    let owners: Vec<(&Value, &Value)> = groups
+        .iter()
+        .map(|group| (&group["owner"], &group["surface"]))
+        .collect();
+    assert_eq!(
+        owners,
+        [
+            (&json!("core"), &Value::Null),
+            (&json!("surface"), &json!("a1")),
+            (&json!("surface"), &json!("b1"))
+        ]
+    );
+    let entry = |group: &Value, member: &str, name: &str| -> Value {
+        group[member]
+            .as_array()
+            .expect("the entries")
+            .iter()
+            .find(|entry| entry["name"] == name)
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
+    assert!(entry(&groups[0], "status", "core.grid")["value"]["cards"].is_array());
+    assert_eq!(entry(&groups[0], "status", "core.sessions"), Value::Null);
+    assert!(entry(&groups[0], "commands", "core.card.focus").is_object());
+    assert_eq!(
+        entry(&groups[0], "commands", "core.window.new"),
+        Value::Null
+    );
+    let card = entry(&groups[0], "element", "core.card");
+    let items = card["items"].as_array().expect("the items of core.card");
+    assert_eq!(items.len(), 2, "{card}");
+    assert_eq!(
+        (
+            &items[0]["index"],
+            &items[0]["inert"],
+            items[0]["rect"]["width"].is_number()
+        ),
+        (&json!(0), &json!(false), true)
+    );
+    assert_eq!(
+        groups[1],
+        json!({
+            "owner": "surface", "surface": "a1", "plugin": "notes", "kind": "tab", "state": "loaded", "visible": true,
+            "status": [{"name": "notes.state", "value": "draft"}],
+            "commands": [],
+            "element": [{"name": "core.surface.document", "items": [
+                {"index": 0, "role": null, "rect": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5}, "inert": false},
+            ]}],
+        })
+    );
+    assert_eq!(
+        (
+            &groups[2]["status"],
+            &groups[2]["commands"],
+            &groups[2]["element"]
+        ),
+        (&json!([]), &json!([]), &json!([]))
+    );
+    let unregistered = result["unregistered"]
+        .as_array()
+        .expect("the unregistered entries");
+    for (kind, name) in [
+        ("command", "core.window.new"),
+        ("command", "notes.save"),
+        ("status", "core.sessions"),
+    ] {
+        assert!(
+            unregistered.contains(&json!({"kind": kind, "name": name})),
+            "{kind} {name} in {unregistered:?}"
+        );
+    }
+    assert!(!unregistered.contains(&json!({"kind": "status", "name": "notes.state"})));
+    // With surface the groups hold only that group.
+    let only = snapshot(&shell, cx, 3, json!({"surface": "b1"}));
+    let only_groups = only["result"]["groups"].as_array().expect("the groups");
+    assert_eq!(only_groups.len(), 1);
+    assert_eq!(only_groups[0]["surface"], json!("b1"));
+    assert_eq!(
+        snapshot(&shell, cx, 4, json!({"surface": "z9"})),
+        json!({"id": 4, "error": {"code": INVALID_PARAMS, "message": "surface z9 is not a surface of this window"}})
+    );
+    assert_eq!(
+        snapshot(&shell, cx, 5, json!({"owner": "core"})),
+        json!({"id": 5, "error": {"code": INVALID_PARAMS, "message": "exposure.snapshot takes no params or {surface}, not {\"owner\":\"core\"}"}})
+    );
+    // A view whose document ended before it answered is listed with the error and no entries.
+    host.answer(
+        "exposureForward",
+        json!({"error": {"code": 1003, "message": "the document of surface a1 ended"}}),
+    );
+    let ended = snapshot(&shell, cx, 6, json!({"surface": "a1"}));
+    assert_eq!(
+        ended["result"]["groups"],
+        json!([{
+            "owner": "surface", "surface": "a1", "plugin": "notes", "kind": "tab", "state": "loaded", "visible": true,
+            "status": [], "commands": [], "element": [],
+            "error": {"code": 1003, "message": "the document of surface a1 ended"},
+        }])
+    );
+}
+
 /// `core.surfaces` lists the surface of each view of the placement with its frames in window points and the entries that it
 /// registered, and the rectangle that a view answers to a forwarded `element.rect` moves by the applied origin of its view
 /// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes), [methods](../../../docs/spec/exposure.md#methods)).
