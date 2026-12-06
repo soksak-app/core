@@ -54,6 +54,7 @@ pub mod placement;
 pub mod plane_drag;
 #[path = "platform/platform.rs"]
 pub mod platform;
+pub mod plugin_apply;
 pub mod plugin_counts;
 pub mod plugin_state;
 pub mod plugins;

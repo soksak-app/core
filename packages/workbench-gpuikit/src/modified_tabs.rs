@@ -142,13 +142,14 @@ impl Model {
         !self.browsing && !self.settings.front && space == Some(at.space.as_str())
     }
 
-    /// ask_settle opens the question of the tab of at at that tab in the plane that the last frame drew at the size plane, whose
-    /// discard goes on to the next question, and returns true. A card that presents across the plane hides the other cards, so the
+    /// ask_settle opens the question then, of a removal or of the apply of a plugin change, of the tab of at at that tab in the
+    /// plane that the last frame drew at the size plane, whose discard goes on to the next question, and returns true. A card that presents across the plane hides the other cards, so the
     /// window restores the arrangement and returns false, and the next frame draws the tab. A tab that the last frame of the
     /// arrangement did not draw is refused.
     pub fn ask_settle(
         &mut self,
         at: &Unsettled,
+        then: Unsaved,
         binder: &Binder,
         plane: Option<Size<Pixels>>,
     ) -> Result<bool, String> {
@@ -164,7 +165,7 @@ impl Model {
             })
             .ok_or_else(|| format!("no tab {} in the shown space", at.tab))?;
         self.settled = None;
-        match self.ask_unsaved(&tree, &card, &tab, Unsaved::Settle, binder) {
+        match self.ask_unsaved(&tree, &card, &tab, then, binder) {
             Ok(_) => Ok(true),
             Err(_) if self.fullscreen.is_some() => {
                 self.fullscreen = None;
@@ -174,14 +175,15 @@ impl Model {
         }
     }
 
-    /// settle_answer returns the answer to the question of the tab tab of a removal: None while the question is open, true after
-    /// Close without saving, and false after Do not close or a close of the layer.
-    pub fn settle_answer(&mut self, tab: &str) -> Option<bool> {
+    /// settle_answer returns the answer to the question then of the tab tab: None while the question is open, true after its
+    /// discard, Close without saving or Apply without saving, and false after its keep, Do not close or Do not apply, or a close of
+    /// the layer.
+    pub fn settle_answer(&mut self, tab: &str, then: &Unsaved) -> Option<bool> {
         let open = self.picker.as_ref().is_some_and(|picker| {
             picker.pick
                 == Pick::Unsaved {
                     tab: tab.to_string(),
-                    then: Unsaved::Settle,
+                    then: then.clone(),
                 }
         });
         if open {
@@ -190,13 +192,13 @@ impl Model {
         Some(self.settled.take().as_deref() == Some(tab))
     }
 
-    /// end_settle closes the question of a removal that is open.
+    /// end_settle closes the question of a removal or of the apply of a plugin change that is open.
     pub fn end_settle(&mut self) {
         let asking = self.picker.as_ref().is_some_and(|picker| {
             matches!(
                 &picker.pick,
                 Pick::Unsaved {
-                    then: Unsaved::Settle,
+                    then: Unsaved::Settle | Unsaved::Apply,
                     ..
                 }
             )

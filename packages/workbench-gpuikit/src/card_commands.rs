@@ -81,6 +81,13 @@ const UNSAVED_ASK: &str = "탭에 저장하지 않은 변경이 있습니다";
 const UNSAVED_ANSWERS: [(&str, &str); 2] =
     [("discard", "저장하지 않고 닫기"), ("keep", "닫지 않기")];
 
+/// APPLY_ANSWERS are the keys and the names of the answers of the question of a modified tab before the apply of a plugin change:
+/// Apply without saving leaves the changes of the tab to the new start, and Do not apply keeps the workbench
+/// ([applying a change](../../../docs/spec/installation.md#applying-a-change)). Save and apply needs `surface.save`, which the window
+/// does not run, as the question of a close has no Save and close.
+const APPLY_ANSWERS: [(&str, &str); 2] =
+    [("discard", "저장하지 않고 적용"), ("keep", "적용하지 않기")];
+
 /// MENUS are the menus of `core.card.menu`: the menu, the key of its tool in the ⋯ menu, the element name of its tool and the side
 /// that a split of the menu takes. The tool of a group header is named as in [GROUP_MENUS].
 const MENUS: [(&str, &str, &str, Option<&str>); 5] = [
@@ -139,12 +146,14 @@ pub enum Pick {
 }
 
 /// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
-/// the next question of a removal ([modified tabs](crate::modified_tabs)), which closes nothing itself.
+/// the next question of a removal or of the apply of a plugin change ([modified tabs](crate::modified_tabs)), which closes nothing
+/// itself.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Unsaved {
     Tab,
     Card(String),
     Settle,
+    Apply,
 }
 
 /// Picker is the open selection layer of a window: its question, its items and headings, the card whose head opened it, the
@@ -746,7 +755,8 @@ impl Model {
     }
 
     /// ask_unsaved opens at the tab tab of the card card of tree the question that the tab <name> holds unsaved changes with the answers
-    /// Close without saving and Do not close, whose discard runs then, and answers `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
+    /// Close without saving and Do not close, or Apply without saving and Do not apply for the apply of a plugin change, whose
+    /// discard runs then, and answers `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
     /// frame did not draw is refused, since the question stands at the tab ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) fn ask_unsaved(
         &mut self,
@@ -762,17 +772,20 @@ impl Model {
             .ok_or_else(|| format!("tab {id} is not drawn"))?;
         self.picker = Some(Picker {
             title: format!("{} {UNSAVED_ASK}", card_data::tab_name(tab, None, false)),
-            items: UNSAVED_ANSWERS
-                .iter()
-                .map(|(key, name)| LayerItem {
-                    key: key.to_string(),
-                    name: name.to_string(),
-                    icon: None,
-                    mark: String::new(),
-                    active: false,
-                    group: None,
-                })
-                .collect(),
+            items: match then {
+                Unsaved::Apply => APPLY_ANSWERS,
+                _ => UNSAVED_ANSWERS,
+            }
+            .iter()
+            .map(|(key, name)| LayerItem {
+                key: key.to_string(),
+                name: name.to_string(),
+                icon: None,
+                mark: String::new(),
+                active: false,
+                group: None,
+            })
+            .collect(),
             groups: Vec::new(),
             card: card.to_string(),
             anchor: TAB,
@@ -1140,7 +1153,7 @@ impl Model {
             Pick::Tab => self.run(ModelCommand::TabSelect, &json!({"tab": key})),
             Pick::Unsaved { tab, then } => match (key, then) {
                 // The removal that asked goes on to its next question, and closes the tab with the others when it proceeds.
-                ("discard", Unsaved::Settle) => {
+                ("discard", Unsaved::Settle | Unsaved::Apply) => {
                     self.settled = Some(tab);
                     Ok(Value::Null)
                 }

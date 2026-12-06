@@ -29,7 +29,7 @@ use crate::{
     activity::Activities,
     app_update::{AppUpdates, Candidate, Operation, Plugins},
     binder::{Binder, Press, Text},
-    card_commands::{self, Picker},
+    card_commands::{self, Picker, Unsaved},
     cards,
     chrome::{self, chrome_bar},
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
@@ -51,6 +51,7 @@ use crate::{
     notices::{self, Clock, Notices, system_clock},
     owned_sessions,
     placement::{self, Held},
+    plugin_apply::{self, PluginsApply, Restart},
     plugin_counts::PluginCounts,
     plugin_state::{self, Accepted, Left, Loaded, Release, StateRead},
     plugins::LoadedPlugin,
@@ -298,6 +299,12 @@ pub struct Model {
     /// left holds each plugin of the installed plugins document that the window left out by its id
     /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
     pub left: BTreeMap<String, Left>,
+    /// plugins_apply is the state of the apply of a plugin change to the window
+    /// ([applying a change](../../../docs/spec/installation.md#applying-a-change)).
+    pub plugins_apply: PluginsApply,
+    /// projects_read is whether the window took its first workspace snapshot: the apply of a plugin change saves the projects, so
+    /// the window follows `plugins-changed` only after it.
+    pub projects_read: bool,
     pub settings: SettingsTab,
     /// notices is the notice center of the window ([notice center](../../../docs/spec/notifications.md#notice-center)).
     pub notices: Notices,
@@ -559,6 +566,8 @@ impl Model {
             contributions: Vec::new(),
             plugin_operation: None,
             left: BTreeMap::new(),
+            plugins_apply: PluginsApply::default(),
+            projects_read: false,
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -2129,9 +2138,10 @@ impl Draw<'_> {
 type Removed = (String, Option<Result<(String, Opened), String>>);
 
 /// Settling is a running settle of the modified tabs of an operation ([Shell::settle_modified]): the tabs that it still asks about,
-/// its step and what runs when it ends.
+/// the question that it asks, its step and what runs when it ends.
 struct Settling {
     queue: VecDeque<Unsettled>,
+    then: Unsaved,
     step: SettleStep,
     done: SettleDone,
 }
@@ -2198,6 +2208,12 @@ pub struct Shell {
     /// replies holds the answers of the requests `command.run` and of the core commands that views call, which the shell sends after
     /// the next frame that the window draws, each with the request or the view call that it answers.
     replies: Vec<(Asker, Result<Value, Refusal>)>,
+    /// applied holds the requests of `core.plugins.apply` that wait for the running apply.
+    applied: Vec<Asker>,
+    /// restart starts the workbench of the window again, None until the application connects it.
+    restart: Option<Restart>,
+    /// restart_due is whether the window starts its workbench again after it sent its replies.
+    restart_due: bool,
     /// data_watches holds the surface and the generation of each view that follows project data with `runtime.data.on`, and the
     /// dependency whose project data it follows, None for the project data of its own plugin.
     data_watches: HashSet<(String, u64, Option<String>)>,
@@ -2290,6 +2306,9 @@ impl Shell {
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
+            applied: Vec::new(),
+            restart: None,
+            restart_due: false,
             data_watches: HashSet::new(),
             request_watches: HashSet::new(),
             status_watches: StatusWatches::default(),
@@ -2351,7 +2370,138 @@ impl Shell {
             "workspace-read",
             "workspace",
             |calls| calls("workspace", json!({"kind": "snapshot"})),
-            |model, answer| answer.and_then(|snapshot| model.take_snapshot(&snapshot)),
+            |model, answer| {
+                let changed = answer.and_then(|snapshot| model.take_snapshot(&snapshot))?;
+                model.projects_read = true;
+                Ok(changed)
+            },
+            cx,
+        );
+    }
+
+    /// plugins_changed follows the event `plugins-changed`: the window reads the plugin state again and starts its workbench again as
+    /// [follow_plugins](Self::follow_plugins) decides ([applying a change](../../../docs/spec/installation.md#applying-a-change)).
+    pub fn plugins_changed(&mut self, cx: &mut Context<Self>) {
+        self.model.plugins_apply.changed = true;
+        self.read_plugins(cx);
+        self.follow_plugins(cx);
+    }
+
+    /// follow_plugins runs after each answer of a host call and after each frame. Once the window read its projects and the plugin
+    /// state, it applies the change of the installed plugins when `plugins-changed` arrived, when its first comparison finds the
+    /// installed plugins other than the loaded ones, so a change made before the window started applies, and when an apply is due
+    /// and the state still differs, once no apply runs ([applying a change](../../../docs/spec/installation.md#applying-a-change)).
+    fn follow_plugins(&mut self, cx: &mut Context<Self>) {
+        if !self.model.projects_read
+            || self.model.plugin_state.is_none()
+            || self.model.plugins_apply.running
+        {
+            return;
+        }
+        // default: a status that cannot be read shows its error where the window reads it, and no change is applied for it.
+        let differs = self
+            .model
+            .plugins_status()
+            .is_ok_and(|status| status["reload"] == true);
+        let apply = &mut self.model.plugins_apply;
+        let changed = std::mem::take(&mut apply.changed);
+        let first = !std::mem::replace(&mut apply.compared, true);
+        let due = std::mem::take(&mut apply.due);
+        if changed || (differs && (first || due)) {
+            self.apply_plugins(None, cx);
+        }
+    }
+
+    /// apply_plugins applies the change of the installed plugins for the command `core.plugins.apply` or the event `plugins-changed`,
+    /// and keeps asker, the request of the command, until the apply answers it. The apply asks about each modified tab of the window
+    /// with Apply without saving and Do not apply ([modified tabs](crate::modified_tabs)). An apply while another runs is answered by
+    /// the running one and makes one more apply due.
+    fn apply_plugins(&mut self, asker: Option<Asker>, cx: &mut Context<Self>) {
+        self.applied.extend(asker);
+        let apply = &mut self.model.plugins_apply;
+        if apply.running {
+            apply.due = true;
+            return;
+        }
+        apply.running = true;
+        self.settle_asking(
+            Settle::Window,
+            Unsaved::Apply,
+            |shell, settled, cx| shell.applied_settle(settled, cx),
+            cx,
+        );
+    }
+
+    /// applied_settle goes on with the apply after its questions: a kept tab keeps the workbench and answers `{reloaded: false}`, and
+    /// once every modified tab is answered the window waits for every host call that it started, its project writes among them,
+    /// answers `{reloaded: true}` and then starts the workbench again, after the replies.
+    fn applied_settle(&mut self, settled: bool, cx: &mut Context<Self>) {
+        match settled {
+            false => {
+                self.model.plugins_apply.running = false;
+                self.answer_applied(false);
+                // A due apply reads the state again and runs when it still differs.
+                if self.model.plugins_apply.due {
+                    self.read_plugins(cx);
+                }
+            }
+            true => {
+                let ended = self.orders_ended(cx);
+                cx.spawn(async move |shell, cx| {
+                    for order in ended {
+                        // default: an order whose task the shell dropped ended with the shell, whose update below then fails.
+                        let _ = order.await;
+                    }
+                    shell
+                        .update(cx, |shell, cx| {
+                            shell.answer_applied(true);
+                            shell.restart_due = true;
+                            cx.notify();
+                        })
+                        // default: an update fails only for a shell that ended, whose window closed, and the close of the window
+                        // ends the requests on the host.
+                        .unwrap_or_default();
+                })
+                .detach();
+            }
+        }
+        cx.notify();
+    }
+
+    /// answer_applied answers each request of `core.plugins.apply` that waits for the apply with `{reloaded}`.
+    fn answer_applied(&mut self, reloaded: bool) {
+        for asker in std::mem::take(&mut self.applied) {
+            self.replies
+                .push((asker, Ok(json!({ "reloaded": reloaded }))));
+        }
+    }
+
+    /// connect_restart connects restart, which starts the workbench of the window again when an apply settles.
+    pub fn connect_restart(&mut self, restart: Restart) {
+        self.restart = Some(restart);
+    }
+
+    /// start_again starts the workbench of the window again through the connected restart, in the order of the replies, so the host
+    /// takes them first. A start that fails, or a window without a connected restart, shows its error and ends the apply, which
+    /// keeps the workbench.
+    fn start_again(&mut self, cx: &mut Context<Self>) {
+        let restart = self.restart.clone();
+        self.call_in_order(
+            requests::ORDER,
+            plugin_apply::APPLY,
+            move |_| match restart {
+                Some(restart) => restart(),
+                None => Err("the window has no start of its workbench".to_string()),
+            },
+            |model, started| {
+                if started.is_err() {
+                    model.plugins_apply = PluginsApply {
+                        compared: true,
+                        ..PluginsApply::default()
+                    };
+                }
+                started
+            },
             cx,
         );
     }
@@ -3087,6 +3237,10 @@ impl Shell {
                 Asker::View(call) => self.send_view_reply(&call, &answer, cx),
             }
         }
+        if std::mem::take(&mut self.restart_due) {
+            self.start_again(cx);
+        }
+        self.follow_plugins(cx);
         self.place(cx);
         self.send_retain(cx);
         if !failures.is_empty() {
@@ -3755,6 +3909,10 @@ impl Shell {
             )) => self
                 .run_session(command.name(), &params, caller.surface.as_deref(), cx)
                 .map(|()| None),
+            Some(Runner::Shell(ShellCommand::PluginsApply)) => {
+                self.apply_plugins(Some(asker), cx);
+                return;
+            }
             Some(_) => self.start(&command, &params, cx),
         };
         // default: a command whose errors show at its own name answers with the first error of its name.
@@ -5618,6 +5776,11 @@ impl Shell {
                     )
                 })
             }
+            // A press of Apply has no request to answer.
+            ShellCommand::PluginsApply => {
+                self.apply_plugins(None, cx);
+                Ok(())
+            }
             ShellCommand::ProjectActivate | ShellCommand::HomeOpen => {
                 self.model.opening(params, command).map(|opening| {
                     let command = command.to_string();
@@ -6165,11 +6328,24 @@ impl Shell {
         done: impl FnOnce(&mut Shell, bool, &mut Context<Shell>) + 'static,
         cx: &mut Context<Self>,
     ) {
+        self.settle_asking(scope, Unsaved::Settle, done, cx);
+    }
+
+    /// settle_asking settles the modified tabs of scope as [settle_modified](Self::settle_modified) does, with the question then:
+    /// the question of a removal or the question of the apply of a plugin change.
+    fn settle_asking(
+        &mut self,
+        scope: Settle,
+        then: Unsaved,
+        done: impl FnOnce(&mut Shell, bool, &mut Context<Shell>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
         self.end_settling(false, cx);
         match self.model.unsettled(&scope) {
             Ok(queue) => {
                 self.settling = Some(Settling {
                     queue: queue.into(),
+                    then,
                     step: SettleStep::Opening,
                     done: Box::new(done),
                 });
@@ -6253,7 +6429,11 @@ impl Shell {
     /// settle_frame takes the step of the running settle after a frame: it asks at the tab that the frame drew, and goes on or ends
     /// with the answer to the open question.
     fn settle_frame(&mut self, cx: &mut Context<Self>) {
-        let Some(step) = self.settling.as_ref().map(|settling| settling.step.clone()) else {
+        let Some((step, then)) = self
+            .settling
+            .as_ref()
+            .map(|settling| (settling.step.clone(), settling.then.clone()))
+        else {
             return;
         };
         match step {
@@ -6262,7 +6442,7 @@ impl Shell {
                 if !self.model.unsettled_shown(&at) {
                     return;
                 }
-                match self.model.ask_settle(&at, &self.binder, self.plane) {
+                match self.model.ask_settle(&at, then, &self.binder, self.plane) {
                     Ok(true) => {
                         if let Some(settling) = self.settling.as_mut() {
                             settling.step = SettleStep::Asked(at);
@@ -6276,7 +6456,7 @@ impl Shell {
                 }
                 cx.notify();
             }
-            SettleStep::Asked(at) => match self.model.settle_answer(&at.tab) {
+            SettleStep::Asked(at) => match self.model.settle_answer(&at.tab, &then) {
                 None => {}
                 Some(true) => {
                     if let Some(settling) = self.settling.as_mut() {
@@ -6885,6 +7065,7 @@ impl Shell {
                 });
                 shell.tell_following(cx);
                 shell.tell_diagnostics(cx);
+                shell.follow_plugins(cx);
                 if changed {
                     cx.notify();
                 }

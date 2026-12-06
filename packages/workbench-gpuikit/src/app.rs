@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui_kit::{AnyView, App as GpuiApp, AppContext as _, Entity, Window as GpuiWindow};
 use serde_json::Value;
@@ -120,7 +121,13 @@ impl App {
             .read(cx)
             .surfaces()
             .connect(Rc::new(WindowLayout(window.clone())));
+        let restarted = window.clone();
         shell.update(cx, |shell, cx| {
+            shell.connect_restart(Arc::new(move || {
+                restarted
+                    .start_workbench()
+                    .map_err(|error| error.to_string())
+            }));
             shell.read_workspace(cx);
             shell.read_notices(cx);
             shell.recover_sessions(cx);
@@ -231,7 +238,11 @@ impl App {
                 shell.sidecar_message(payload, cx);
                 Ok(())
             }
-            "plugins-changed" | "sidecars-changed" => {
+            "plugins-changed" => {
+                shell.plugins_changed(cx);
+                Ok(())
+            }
+            "sidecars-changed" => {
                 shell.read_plugins(cx);
                 Ok(())
             }

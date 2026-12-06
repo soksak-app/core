@@ -114,6 +114,7 @@ named! {
         ProjectsFlush = "core.projects.flush",
         RoleDefine = "core.role.define",
         RoleRemove = "core.role.remove",
+        PluginsApply = "core.plugins.apply",
     }
 }
 
