@@ -441,7 +441,7 @@ pub fn notice_filters(
     let declared = declarations();
     let count = choices.len();
     let pad = edges("notice-filter-pad");
-    let mut group = RadioGroup::new("core.notices.filters")
+    let mut group = RadioGroup::new("notice-filters")
         .axis(Axis::Horizontal)
         .flex()
         .flex_none()
