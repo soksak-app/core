@@ -60,11 +60,20 @@ func logRow(seq, ts int) string {
 }
 
 func logPage(next string, rows ...int) string {
+	return rejectingLogPage(nil, next, rows...)
+}
+
+// rejectingLogPage is a page of logQuery whose query left out the files of another schema number with the errors of rejected.
+func rejectingLogPage(rejected []string, next string, rows ...int) string {
 	parts := make([]string, len(rows))
 	for index, seq := range rows {
 		parts[index] = logRow(seq, seq*1000)
 	}
-	return fmt.Sprintf(`{"rows":[%s],"next":%s,"tail":{"app-b1":%d},"scanned":{}}`, strings.Join(parts, ","), next, slices.Max(append(rows, 0)))
+	encoded, err := json.Marshal(append([]string{}, rejected...))
+	if err != nil {
+		panic(err)
+	}
+	return fmt.Sprintf(`{"rows":[%s],"next":%s,"tail":{"app-b1":%d},"scanned":{},"rejected":%s}`, strings.Join(parts, ","), next, slices.Max(append(rows, 0)), encoded)
 }
 
 func (h *debugHost) serve(table map[string]workbench.HostCall) {
@@ -443,6 +452,37 @@ func TestAFailedFollowStopsFollowing(t *testing.T) {
 	status := f.status("core.debug")
 	if !strings.Contains(status, `"following":false`) || !strings.Contains(status, `"error":"follow: no log"`) {
 		t.Fatalf("the status is %s", status)
+	}
+}
+
+// A file of another schema number is left out of the query, and the timeline shows the rows of the other files and, through the error
+// display, the line rejected: <error> for each such file of the last page (docs/spec/debug.md#timeline).
+func TestTheTimelineShowsEachRejectedFileOfTheLastPage(t *testing.T) {
+	rejected := "logs/app-b0.jsonl: schema 2 is not 3"
+	f, stored := debugShell(t)
+	stored.debug.pages = []string{rejectingLogPage([]string{rejected}, "null", 1)}
+	if err := f.later("core.debug.timeline", nil); err != nil {
+		t.Fatal(err)
+	}
+	row := `1970-01-01T00:00:00.001000Z info workbench step surface=s1 cids=c1,c2 z=1 a="text"`
+	if !f.tester.HasText(row) {
+		t.Fatalf("no line %q in %q", row, f.tester.Texts())
+	}
+	if shown := f.shownRecords(); !slices.Equal(shown, []shownRecord{{"debug", "rejected: " + rejected}}) {
+		t.Fatalf("the shell showed %v, want the rejected file", shown)
+	}
+	// A page without a rejected file leaves the error display.
+	stored.debug.pages = []string{logPage("null", 1, 2)}
+	f.shell.Event("debug-log-changed", []any{map[string]any{"path": "logs/app-b1.jsonl"}})
+	f.flush()
+	if f.tester.HasText("rejected: " + rejected) {
+		t.Fatalf("the rejected line of an earlier page stays in %q", f.tester.Texts())
+	}
+	// A page of the host without the rejected files is refused.
+	stored.debug.pages = []string{`{"rows":[],"next":null,"tail":{"app-b1":2},"scanned":{}}`}
+	want := "the host answered a page without rows, a tail and the rejected files"
+	if err := f.later("core.debug.timeline", nil); err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("the page without the rejected files gave %v, want %q", err, want)
 	}
 }
 
