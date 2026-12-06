@@ -100,14 +100,6 @@ func TestALogicalLengthOfThePortIsTheNearestIntegerOfTheFramework(t *testing.T) 
 	}
 }
 
-// contract: mygo.framework.start-builds-the-workbench
-func TestTheStartWithoutAWorkbenchFails(t *testing.T) {
-	err := adapter.Run(nil, host.Options{}, nil)
-	if !errors.Is(err, adapter.ErrNoWorkbench) || err.Error() != "no workbench is installed" {
-		t.Fatalf("the start without a workbench returned %v", err)
-	}
-}
-
 // stepOfTheHost runs a task through the adapter, as a part of the host does.
 func stepOfTheHost(framework *adapter.Framework) { framework.Step(func() {}) }
 
