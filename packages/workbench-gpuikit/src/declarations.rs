@@ -85,6 +85,8 @@ pub struct Declarations {
     global: HashSet<String>,
     settings_pages: Vec<Value>,
     settings_menu: Vec<Value>,
+    /// category_labels holds the label of each plugin category by its name (`categoryLabels`).
+    category_labels: HashMap<String, String>,
     /// surface_document holds, by kind, the entries of `exposure.json` that a surface document registers, in the order of the file.
     surface_document: Map<String, Value>,
     /// entries holds, by kind, every entry of `exposure.json` in the order of the file.
@@ -302,6 +304,15 @@ impl Declarations {
             global,
             settings_pages,
             settings_menu: list("workbench.json", &mut workbench, "settingsMenu")?,
+            category_labels: object("workbench.json", &mut workbench, "categoryLabels")?
+                .into_iter()
+                .map(|(name, label)| match label {
+                    Value::String(label) => Ok((name, label)),
+                    other => Err(format!(
+                        "workbench.json: categoryLabels.{name} is {other}, not a text"
+                    )),
+                })
+                .collect::<Result<_, String>>()?,
             surface_document,
             entries: entries_of,
         };
@@ -508,6 +519,12 @@ impl Declarations {
     /// settings_pages returns the declared pages of the settings tab (`settingsPages`).
     pub fn settings_pages(&self) -> &[Value] {
         &self.settings_pages
+    }
+
+    /// category_label returns the label of the plugin category name, or the name for a category without a label
+    /// ([installed](../../../docs/spec/settings.md#installed)).
+    pub fn category_label<'a>(&'a self, name: &'a str) -> &'a str {
+        self.category_labels.get(name).map_or(name, String::as_str)
     }
 
     /// settings_menu returns the declared groups of the menu of the settings tab (`settingsMenu`).

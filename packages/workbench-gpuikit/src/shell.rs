@@ -118,6 +118,9 @@ pub struct SettingsTab {
     /// confirming is the set whose row shows the confirmation of its removal, or None
     /// ([set editor](../../../docs/spec/settings.md#set-editor)).
     pub confirming: Option<String>,
+    /// find is the text of the menu search as typed; a text that is not blank shows the search result
+    /// ([search](../../../docs/spec/settings.md#search)).
+    pub find: String,
 }
 
 /// InstalledPlugin is an installed plugin of the menu of the settings tab: its id, its name and whether it is enabled.
@@ -461,6 +464,7 @@ impl Model {
                 filter: "all".to_string(),
                 editing: None,
                 confirming: None,
+                find: String::new(),
             },
             notices: false,
             debug: debug::DebugView::default(),
@@ -1589,6 +1593,8 @@ impl Model {
                 self.settings.scope = scope;
             }
             ModelCommand::SettingsTabEdit => self.edit_set(params)?,
+            ModelCommand::SettingsTabFind => self.settings.find = text("query")?,
+            ModelCommand::SettingsTabFilter => self.filter_installed(params)?,
             ModelCommand::NoticesToggle => self.notices = !self.notices,
             ModelCommand::NoticesClose => {
                 // The declared id of a notice is a text: the number of the failure in decimal.

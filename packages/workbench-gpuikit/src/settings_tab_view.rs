@@ -16,15 +16,18 @@ use crate::{
         Badge, Button, Caption, Choice, Folder, Number, Search, Segmented, Select, SelectOption,
         Slider, Text, Toggle, Tone, Variant,
     },
+    components_home::{HomeLook, mark},
     components_settings::{
-        Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PreviewCard, PreviewLook,
-        PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, ThemeSwatch, account_list,
-        account_new, field_error, foot, look_preview, main_column, menu, page_column, page_head,
-        pane, scope_mark, secret_control, section, set_editor, set_list, settings_row,
-        settings_tab as tab, theme_swatches, wide_row,
+        Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PluginRow, PreviewCard,
+        PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, ThemeSwatch,
+        account_list, account_new, field_error, foot, look_preview, main_column, menu, page_column,
+        page_head, pane, plugin_list, result_row, scope_mark, secret_control, section, set_editor,
+        set_list, settings_row, settings_tab as tab, theme_swatches, wide_row,
     },
     declarations::declarations,
+    plugin_state,
     settings_plugins::is_address,
+    settings_search::SearchResults,
     shell::{Draw, InstalledPlugin, Model},
 };
 
@@ -64,7 +67,14 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         "core.settings-tab.find",
         draw.fields.settings_find.state(),
         draw.look,
-    );
+    )
+    .on_query(draw.input("core.settings-tab.find", "query"));
+    // A search shows its result in place of the page, and clearing the query shows the page again
+    // ([search](../../../docs/spec/settings.md#search)).
+    if let Some(results) = model.search_results() {
+        let column = search_column(draw, &look, results);
+        return tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element();
+    }
     let shown = shown_page(model);
     let count = shown.sections.len();
     // A plugin page shows the group 계정 of a plugin that declares accounts below the heading and above its settings, with the
@@ -363,7 +373,9 @@ fn plugin_item(draw: &Draw, plugin: InstalledPlugin) -> MenuItem {
         "icons/chevron.svg",
         draw.press("core.settings-tab.plugin", json!({"plugin": plugin.id})),
     )
-    .selected(draw.model.settings.plugin.as_deref() == Some(plugin.id.as_str()));
+    .selected(
+        draw.model.settings.plugin.as_deref() == Some(plugin.id.as_str()) && !searching(draw.model),
+    );
     match plugin.enabled {
         true => item.dot(),
         false => item.badge(
@@ -398,7 +410,13 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
         format!("icons/{}.svg", text(&page["icon"])),
         draw.press("core.settings-tab.nav", json!({"page": id})),
     )
-    .selected(draw.model.settings.page == id)
+    .selected(draw.model.settings.page == id && !searching(draw.model))
+}
+
+/// searching returns whether the settings tab of model shows a search result, which marks no menu item
+/// ([search](../../../docs/spec/settings.md#search)).
+fn searching(model: &Model) -> bool {
+    !model.settings.find.trim().is_empty()
 }
 
 /// page_section draws a section of the shown page with a row for each item of a setting that a plain control of the component set
@@ -415,293 +433,7 @@ fn page_section(
     prefix: &str,
     last: bool,
 ) -> impl IntoElement {
-    let row = |item: &Value| {
-        // The item of a plugin page stores its value under `<plugin>.<key>`, and its dependsOn names a key of the same plugin
-        // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-        let key = match item["key"].as_str() {
-            Some(key) => format!("{prefix}{key}"),
-            None => String::new(),
-        };
-        let name = text(&item["label"]);
-        let description = text(&item["description"]);
-        if text(&item["component"]) == "Theme" {
-            let marks = scope_marks(draw, item, "theme", name);
-            return theme_row(draw, look, name, description, marks)
-                .map(IntoElement::into_any_element);
-        }
-        // A Toggle with a command and no key is the diagnostic switch: it shows whether the trace is on and runs its declared
-        // command with the state that it does not show, and writes no setting of its own, as the page draws it with the key debug
-        // ([diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
-        if text(&item["component"]) == "Toggle" && item["command"] == "core.settings.debug" {
-            let on = draw.model.debug_on();
-            let press = draw.press("core.settings.debug", json!({"on": !on}));
-            let switch = Toggle::new(
-                draw.binder,
-                "core.settings-tab.debug",
-                name.to_string(),
-                on,
-                draw.look,
-            )
-            .key("debug")
-            .on_change(Rc::new(move |_, window, cx| press(window, cx)));
-            return Some(
-                settings_row(look, name, description, switch, None::<Caption>).into_any_element(),
-            );
-        }
-        if key.is_empty() {
-            return None;
-        }
-        let value = draw.model.shown_setting(&key);
-        let scope = draw.model.settings_scope();
-        // An item that depends on a switch is disabled while the switch is off
-        // ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
-        let parent_off = item["dependsOn"].as_str().is_some_and(|parent| {
-            draw.model.shown_setting(&format!("{prefix}{parent}")) == Value::Bool(false)
-        });
-        let disabled = (scope == "project" && declarations().is_global(&key)) || parent_off;
-        let change = |value: &Value| {
-            draw.press(
-                "core.settings.change",
-                json!({"key": key, "value": value, "scope": scope}),
-            )
-        };
-        let choices: Vec<(String, String)> = item["values"]
-            .as_array()
-            .map(|values| {
-                values
-                    .iter()
-                    .map(|choice| {
-                        (
-                            value_text(&choice["value"]),
-                            text(&choice["label"]).to_string(),
-                        )
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        let presses = || -> Vec<(String, Press)> {
-            item["values"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|choice| (value_text(&choice["value"]), change(&choice["value"])))
-                .collect()
-        };
-        let now = value_text(&value);
-        let chosen = choices.iter().any(|(choice, _)| *choice == now);
-        let control = match text(&item["component"]) {
-            "Toggle" => {
-                let on = value.as_bool()?;
-                let press = change(&json!(!on));
-                Toggle::new(
-                    draw.binder,
-                    "core.settings-tab.set",
-                    name.to_string(),
-                    on,
-                    draw.look,
-                )
-                .key(key.clone())
-                .disabled(disabled)
-                .on_change(Rc::new(move |_, window, cx| press(window, cx)))
-                .into_any_element()
-            }
-            "Segmented" if chosen => Segmented::new(
-                draw.binder,
-                "core.settings-tab.segmented",
-                "core.settings-tab.choice",
-                choices
-                    .into_iter()
-                    .map(|(value, label)| Choice {
-                        value: value.into(),
-                        text: label.into(),
-                        icon: None,
-                    })
-                    .collect(),
-                now,
-                draw.look,
-            )
-            .key(key.clone())
-            .label(name.to_string())
-            .disabled(disabled)
-            .on_choose(choose(presses()))
-            .into_any_element(),
-            "Select" if chosen => Select::new(
-                draw.binder,
-                "core.settings-tab.choice",
-                choices
-                    .into_iter()
-                    .map(|(value, label)| SelectOption {
-                        value: SharedString::from(value),
-                        text: label.into(),
-                        hint: None,
-                    })
-                    .collect(),
-                now,
-                draw.look,
-            )
-            .key(key.clone())
-            .label(name.to_string())
-            .disabled(disabled)
-            .on_choose(choose(presses()))
-            .into_any_element(),
-            "Folder" => {
-                let path = value.as_str()?.to_string();
-                let command = item["command"].as_str()?;
-                Folder::new(
-                    draw.binder,
-                    "core.settings-tab.choose-folder",
-                    path,
-                    draw.look,
-                )
-                .key(key.clone())
-                .disabled(disabled)
-                .on_press(draw.press(command, json!({"key": key, "scope": scope})))
-                .into_any_element()
-            }
-            // A Text of kind text or address is one line that stores its text on Enter and on blur; while the text of an address
-            // is not an accepted address, the field shows the line `http:// 또는 https:// 로 시작` and stores nothing
-            // ([controls](../../../docs/spec/settings.md#controls)).
-            "Text" if item["kind"] != "secret" => {
-                let field = draw.fields.settings_texts.get(&key)?.state();
-                let mut text = Text::new(draw.binder, "core.settings-tab.text", field, draw.look)
-                    .key(key.clone())
-                    .value(value.as_str()?.to_string())
-                    .disabled(disabled)
-                    .on_submit(draw.entry(
-                        "core.settings.change",
-                        json!({"key": key, "scope": scope}),
-                        "value",
-                    ));
-                if let Some(placeholder) = item["placeholder"].as_str() {
-                    text = text.placeholder(placeholder.to_string());
-                }
-                if item["kind"] == "address" {
-                    text = text.validate(|typed: &str| {
-                        (!is_address(typed)).then(|| "http:// 또는 https:// 로 시작".into())
-                    });
-                }
-                text.into_any_element()
-            }
-            // A Text of kind secret is the masked field, always empty, the badge of the stored state while it is known and the
-            // buttons 설정 and 지우기; Enter in the field and 설정 send the typed text once and empty the field. On a platform without
-            // a keychain the field and both buttons are disabled ([secret settings](../../../docs/spec/settings.md#secret-settings)).
-            "Text" => {
-                let plugin = prefix.trim_end_matches('.').to_string();
-                let item_key = text(&item["key"]).to_string();
-                let off = disabled || draw.model.secrets.unsupported.is_some();
-                let field = draw.fields.settings_secrets.get(&key)?.state().clone();
-                let entered = draw.entry(
-                    "core.settings.secret.set",
-                    json!({"plugin": plugin, "key": item_key}),
-                    "value",
-                );
-                let send = {
-                    let field = field.clone();
-                    Rc::new(
-                        move |window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
-                            let typed = field.read(cx).value();
-                            field.update(cx, |field, cx| field.set_value("", window, cx));
-                            entered(typed, window, cx);
-                        },
-                    )
-                };
-                let submit = send.clone();
-                let masked = Text::new(draw.binder, "core.settings-tab.secret", &field, draw.look)
-                    .key(key.clone())
-                    .masked()
-                    .disabled(off)
-                    .on_submit(Rc::new(move |_, window, cx| submit(window, cx)));
-                let state = draw.model.secrets.states.get(&key).map(|set| {
-                    match set {
-                        true => Badge::new("설정됨", Tone::Ok, draw.look),
-                        false => Badge::new("설정 안 됨", Tone::Neutral, draw.look),
-                    }
-                    .named(draw.binder, "core.settings-tab.secret-state")
-                });
-                let set = Button::new(
-                    draw.binder,
-                    "core.settings-tab.secret-set",
-                    "설정",
-                    draw.look,
-                )
-                .key(key.clone())
-                .variant(Variant::Primary)
-                .small()
-                .disabled(off)
-                .on_press(send);
-                let clear = Button::new(
-                    draw.binder,
-                    "core.settings-tab.secret-clear",
-                    "지우기",
-                    draw.look,
-                )
-                .key(key.clone())
-                .small()
-                .disabled(off)
-                .on_press(draw.press(
-                    "core.settings.secret.clear",
-                    json!({"plugin": plugin, "key": item_key}),
-                ));
-                secret_control(masked, state, set, clear).into_any_element()
-            }
-            "Number" | "Slider" => {
-                let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
-                let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;
-                let field = draw.fields.settings_numbers.get(&key)?.state();
-                // An entry is sent as typed; the store refuses a value that is not an integer inside the range
-                // ([controls](../../../docs/spec/settings.md#controls)).
-                let entered = draw.entry(
-                    "core.settings.change",
-                    json!({"key": key, "scope": scope}),
-                    "value",
-                );
-                let unit = text(&item["unit"]).to_string();
-                if text(&item["component"]) == "Number" {
-                    let number = Number::new(
-                        draw.binder,
-                        "core.settings-tab.stepper",
-                        "core.settings-tab.step",
-                        field,
-                        (shown, min, max),
-                        draw.look,
-                    )
-                    .value_name("core.settings-tab.number-value")
-                    .key(key.clone())
-                    .step(item["step"].as_i64().unwrap_or(1))
-                    .disabled(disabled)
-                    .on_change(entered);
-                    match unit.is_empty() {
-                        true => number,
-                        false => number.unit(unit),
-                    }
-                    .into_any_element()
-                } else {
-                    Slider::new(
-                        draw.binder,
-                        "core.settings-tab.set",
-                        "core.settings-tab.number-value",
-                        field,
-                        (shown, min, max, item["step"].as_i64()?),
-                        unit,
-                        draw.look,
-                    )
-                    .key(key.clone())
-                    .disabled(disabled)
-                    .on_change(entered)
-                    .into_any_element()
-                }
-            }
-            _ => return None,
-        };
-        let marks = scope_marks(draw, item, &key, name);
-        // On a platform without a keychain the description line of a secret row shows the refusal `not implemented on <os>` in
-        // place of the declared description ([secret settings](../../../docs/spec/settings.md#secret-settings)).
-        let description = match (&draw.model.secrets.unsupported, item["kind"].as_str()) {
-            (Some(reason), Some("secret")) => reason.as_str(),
-            _ => description,
-        };
-        Some(settings_row(look, name, description, control, marks).into_any_element())
-    };
+    let row = |item: &Value| item_row(draw, look, item, prefix);
     // A section of the LookPreview is the preview of the design, its own box without a title or rows ([look](../../../docs/spec/settings.md#look)).
     if declared["items"]
         .as_array()
@@ -758,7 +490,7 @@ fn page_section(
                             .collect::<Vec<_>>()
                     }
                     _ => row(item)
-                        .map(|row| (item.get("dependsOn").is_some(), row))
+                        .map(|row| (item.get("dependsOn").is_some(), row.into_any_element()))
                         .into_iter()
                         .collect(),
                 })
@@ -774,6 +506,495 @@ fn page_section(
         last,
     )
     .into_any_element()
+}
+
+/// item_row draws the row of item, an item of a declared section whose stored key is prefix and its key: a row for an item of a
+/// setting that a plain control of the component set shows, a Toggle, a Segmented, a Select, a Folder, a Text, a Number or a
+/// Slider, the row of the theme swatches and the row of the diagnostic switch, or None for an item that no row shows.
+fn item_row(
+    draw: &Draw,
+    look: &SettingsPane,
+    item: &Value,
+    prefix: &str,
+) -> Option<impl IntoElement + use<>> {
+    // The item of a plugin page stores its value under `<plugin>.<key>`, and its dependsOn names a key of the same plugin
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    let key = match item["key"].as_str() {
+        Some(key) => format!("{prefix}{key}"),
+        None => String::new(),
+    };
+    let name = text(&item["label"]);
+    let description = text(&item["description"]);
+    if text(&item["component"]) == "Theme" {
+        let marks = scope_marks(draw, item, "theme", name);
+        return theme_row(draw, look, name, description, marks).map(IntoElement::into_any_element);
+    }
+    // A Toggle with a command and no key is the diagnostic switch: it shows whether the trace is on and runs its declared
+    // command with the state that it does not show, and writes no setting of its own, as the page draws it with the key debug
+    // ([diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
+    if text(&item["component"]) == "Toggle" && item["command"] == "core.settings.debug" {
+        let on = draw.model.debug_on();
+        let press = draw.press("core.settings.debug", json!({"on": !on}));
+        let switch = Toggle::new(
+            draw.binder,
+            "core.settings-tab.debug",
+            name.to_string(),
+            on,
+            draw.look,
+        )
+        .key("debug")
+        .on_change(Rc::new(move |_, window, cx| press(window, cx)));
+        return Some(
+            settings_row(look, name, description, switch, None::<Caption>).into_any_element(),
+        );
+    }
+    if key.is_empty() {
+        return None;
+    }
+    let value = draw.model.shown_setting(&key);
+    let scope = draw.model.settings_scope();
+    // An item that depends on a switch is disabled while the switch is off
+    // ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
+    let parent_off = item["dependsOn"].as_str().is_some_and(|parent| {
+        draw.model.shown_setting(&format!("{prefix}{parent}")) == Value::Bool(false)
+    });
+    let disabled = (scope == "project" && declarations().is_global(&key)) || parent_off;
+    let change = |value: &Value| {
+        draw.press(
+            "core.settings.change",
+            json!({"key": key, "value": value, "scope": scope}),
+        )
+    };
+    let choices: Vec<(String, String)> = item["values"]
+        .as_array()
+        .map(|values| {
+            values
+                .iter()
+                .map(|choice| {
+                    (
+                        value_text(&choice["value"]),
+                        text(&choice["label"]).to_string(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let presses = || -> Vec<(String, Press)> {
+        item["values"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|choice| (value_text(&choice["value"]), change(&choice["value"])))
+            .collect()
+    };
+    let now = value_text(&value);
+    let chosen = choices.iter().any(|(choice, _)| *choice == now);
+    let control = match text(&item["component"]) {
+        "Toggle" => {
+            let on = value.as_bool()?;
+            let press = change(&json!(!on));
+            Toggle::new(
+                draw.binder,
+                "core.settings-tab.set",
+                name.to_string(),
+                on,
+                draw.look,
+            )
+            .key(key.clone())
+            .disabled(disabled)
+            .on_change(Rc::new(move |_, window, cx| press(window, cx)))
+            .into_any_element()
+        }
+        "Segmented" if chosen => Segmented::new(
+            draw.binder,
+            "core.settings-tab.segmented",
+            "core.settings-tab.choice",
+            choices
+                .into_iter()
+                .map(|(value, label)| Choice {
+                    value: value.into(),
+                    text: label.into(),
+                    icon: None,
+                })
+                .collect(),
+            now,
+            draw.look,
+        )
+        .key(key.clone())
+        .label(name.to_string())
+        .disabled(disabled)
+        .on_choose(choose(presses()))
+        .into_any_element(),
+        "Select" if chosen => Select::new(
+            draw.binder,
+            "core.settings-tab.choice",
+            choices
+                .into_iter()
+                .map(|(value, label)| SelectOption {
+                    value: SharedString::from(value),
+                    text: label.into(),
+                    hint: None,
+                })
+                .collect(),
+            now,
+            draw.look,
+        )
+        .key(key.clone())
+        .label(name.to_string())
+        .disabled(disabled)
+        .on_choose(choose(presses()))
+        .into_any_element(),
+        "Folder" => {
+            let path = value.as_str()?.to_string();
+            let command = item["command"].as_str()?;
+            Folder::new(
+                draw.binder,
+                "core.settings-tab.choose-folder",
+                path,
+                draw.look,
+            )
+            .key(key.clone())
+            .disabled(disabled)
+            .on_press(draw.press(command, json!({"key": key, "scope": scope})))
+            .into_any_element()
+        }
+        // A Text of kind text or address is one line that stores its text on Enter and on blur; while the text of an address
+        // is not an accepted address, the field shows the line `http:// 또는 https:// 로 시작` and stores nothing
+        // ([controls](../../../docs/spec/settings.md#controls)).
+        "Text" if item["kind"] != "secret" => {
+            let field = draw.fields.settings_texts.get(&key)?.state();
+            let mut text = Text::new(draw.binder, "core.settings-tab.text", field, draw.look)
+                .key(key.clone())
+                .value(value.as_str()?.to_string())
+                .disabled(disabled)
+                .on_submit(draw.entry(
+                    "core.settings.change",
+                    json!({"key": key, "scope": scope}),
+                    "value",
+                ));
+            if let Some(placeholder) = item["placeholder"].as_str() {
+                text = text.placeholder(placeholder.to_string());
+            }
+            if item["kind"] == "address" {
+                text = text.validate(|typed: &str| {
+                    (!is_address(typed)).then(|| "http:// 또는 https:// 로 시작".into())
+                });
+            }
+            text.into_any_element()
+        }
+        // A Text of kind secret is the masked field, always empty, the badge of the stored state while it is known and the
+        // buttons 설정 and 지우기; Enter in the field and 설정 send the typed text once and empty the field. On a platform without
+        // a keychain the field and both buttons are disabled ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+        "Text" => {
+            let plugin = prefix.trim_end_matches('.').to_string();
+            let item_key = text(&item["key"]).to_string();
+            let off = disabled || draw.model.secrets.unsupported.is_some();
+            let field = draw.fields.settings_secrets.get(&key)?.state().clone();
+            let entered = draw.entry(
+                "core.settings.secret.set",
+                json!({"plugin": plugin, "key": item_key}),
+                "value",
+            );
+            let send = {
+                let field = field.clone();
+                Rc::new(
+                    move |window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                        let typed = field.read(cx).value();
+                        field.update(cx, |field, cx| field.set_value("", window, cx));
+                        entered(typed, window, cx);
+                    },
+                )
+            };
+            let submit = send.clone();
+            let masked = Text::new(draw.binder, "core.settings-tab.secret", &field, draw.look)
+                .key(key.clone())
+                .masked()
+                .disabled(off)
+                .on_submit(Rc::new(move |_, window, cx| submit(window, cx)));
+            let state = draw.model.secrets.states.get(&key).map(|set| {
+                match set {
+                    true => Badge::new("설정됨", Tone::Ok, draw.look),
+                    false => Badge::new("설정 안 됨", Tone::Neutral, draw.look),
+                }
+                .named(draw.binder, "core.settings-tab.secret-state")
+            });
+            let set = Button::new(
+                draw.binder,
+                "core.settings-tab.secret-set",
+                "설정",
+                draw.look,
+            )
+            .key(key.clone())
+            .variant(Variant::Primary)
+            .small()
+            .disabled(off)
+            .on_press(send);
+            let clear = Button::new(
+                draw.binder,
+                "core.settings-tab.secret-clear",
+                "지우기",
+                draw.look,
+            )
+            .key(key.clone())
+            .small()
+            .disabled(off)
+            .on_press(draw.press(
+                "core.settings.secret.clear",
+                json!({"plugin": plugin, "key": item_key}),
+            ));
+            secret_control(masked, state, set, clear).into_any_element()
+        }
+        "Number" | "Slider" => {
+            let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
+            let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;
+            let field = draw.fields.settings_numbers.get(&key)?.state();
+            // An entry is sent as typed; the store refuses a value that is not an integer inside the range
+            // ([controls](../../../docs/spec/settings.md#controls)).
+            let entered = draw.entry(
+                "core.settings.change",
+                json!({"key": key, "scope": scope}),
+                "value",
+            );
+            let unit = text(&item["unit"]).to_string();
+            if text(&item["component"]) == "Number" {
+                let number = Number::new(
+                    draw.binder,
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    field,
+                    (shown, min, max),
+                    draw.look,
+                )
+                .value_name("core.settings-tab.number-value")
+                .key(key.clone())
+                .step(item["step"].as_i64().unwrap_or(1))
+                .disabled(disabled)
+                .on_change(entered);
+                match unit.is_empty() {
+                    true => number,
+                    false => number.unit(unit),
+                }
+                .into_any_element()
+            } else {
+                Slider::new(
+                    draw.binder,
+                    "core.settings-tab.set",
+                    "core.settings-tab.number-value",
+                    field,
+                    (shown, min, max, item["step"].as_i64()?),
+                    unit,
+                    draw.look,
+                )
+                .key(key.clone())
+                .disabled(disabled)
+                .on_change(entered)
+                .into_any_element()
+            }
+        }
+        _ => return None,
+    };
+    let marks = scope_marks(draw, item, &key, name);
+    // On a platform without a keychain the description line of a secret row shows the refusal `not implemented on <os>` in
+    // place of the declared description ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+    let description = match (&draw.model.secrets.unsupported, item["kind"].as_str()) {
+        (Some(reason), Some("secret")) => reason.as_str(),
+        _ => description,
+    };
+    Some(settings_row(look, name, description, control, marks).into_any_element())
+}
+
+/// search_column draws the result of a search in the main column: the heading `“<query>” 찾기` over the line of the counts, the scope
+/// control of the matching settings, the group of each page with the rows of its matching settings, each with its section label
+/// above it, the group 설치된 플러그인 of the matching installed plugins, and `일치하는 설정이 없다.` for a query that matches nothing
+/// ([search](../../../docs/spec/settings.md#search)). The card of the matching catalog plugins runs `core.settings-tab.browse`,
+/// which the window does not run yet, so the result counts those plugins without the card.
+fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> impl IntoElement {
+    let settings: usize = results.groups.iter().map(|group| group.rows.len()).sum();
+    let plugins = results.plugins.len() + results.catalog.len();
+    let line = match plugins {
+        0 => format!("{settings}개 설정"),
+        _ => format!("{settings}개 설정 · 플러그인 {plugins}개"),
+    };
+    // The scope control judges the stored keys of the matching settings, so each item carries its stored key.
+    let items: Vec<Value> = results
+        .groups
+        .iter()
+        .flat_map(|group| &group.rows)
+        .map(|row| {
+            let mut item = row.item.clone();
+            if item.get("key").is_some() {
+                item["key"] = json!(row.key);
+            }
+            item
+        })
+        .collect();
+    let shown = ShownPage {
+        page: Value::Null,
+        plugin: None,
+        sections: vec![json!({ "items": items })],
+        prefix: String::new(),
+        global: false,
+    };
+    let head = head_scope(
+        draw,
+        &shown,
+        PageHead::page(format!("“{}” 찾기", results.query), line),
+    );
+    let last = results.groups.len() + usize::from(!results.plugins.is_empty());
+    let mut body: Vec<_> = results
+        .groups
+        .iter()
+        .enumerate()
+        .map(|(index, group)| {
+            let prefix = group
+                .plugin
+                .as_ref()
+                .map(|plugin| format!("{plugin}."))
+                .unwrap_or_default();
+            let rows: Vec<(bool, _)> = group
+                .rows
+                .iter()
+                .filter_map(|row| {
+                    let drawn = item_row(draw, look, &row.item, &prefix)?;
+                    Some((
+                        false,
+                        result_row(look, &row.group, drawn).into_any_element(),
+                    ))
+                })
+                .collect();
+            section(
+                look,
+                &group.heading,
+                "",
+                rows,
+                None::<Caption>,
+                index + 1 == last,
+            )
+            .into_any_element()
+        })
+        .collect();
+    if !results.plugins.is_empty() {
+        let rows = results
+            .plugins
+            .iter()
+            .map(|row| {
+                let update = results
+                    .updates
+                    .iter()
+                    .find(|update| update["id"] == row["id"])
+                    .and_then(|update| update["latest"].as_str());
+                installed_row(draw, row, update)
+            })
+            .collect();
+        body.push(
+            section(
+                look,
+                "설치된 플러그인",
+                "",
+                Vec::<(bool, Caption)>::new(),
+                Some(plugin_list(draw.binder, &draw.look, Vec::new(), rows)),
+                true,
+            )
+            .into_any_element(),
+        );
+    }
+    if settings == 0 && plugins == 0 {
+        body.push(Caption::new("일치하는 설정이 없다.", draw.look).into_any_element());
+    }
+    main_column(
+        page_head(draw.binder, look, head),
+        pane(
+            draw.binder,
+            look,
+            &draw.fields.settings_scroll,
+            format!("find/{}", results.query),
+            page_column(body),
+        ),
+        foot(
+            look,
+            "icons/badge-ok.svg",
+            "바꾼 값은 바로 저장된다",
+            None::<Caption>,
+        ),
+    )
+}
+
+/// installed_row returns the plugin row of row, an entry of the plugin list of `core.plugins`, as 설치됨 shows it: the Mark of the
+/// plugin, its name, the badges 꺼짐, `업데이트 <latest>` for the newer release update, `<id> 필요` and `창을 다시 불러오면 적용` that its state gives, the meta line
+/// `분류 · 패키지 또는 키 · v<버전> · 만든 이`, and its actions: `<id> 설치` for each missing required plugin, 업데이트 when it has an
+/// update, the switch that enables or disables it and the button that opens its plugin page. While a plugin operation runs, every
+/// action is disabled and the row of its plugin shows `<plugin> <action> 진행 중`
+/// ([installed](../../../docs/spec/settings.md#installed)).
+fn installed_row(draw: &Draw, row: &Value, update: Option<&str>) -> PluginRow {
+    let id = text(&row["id"]).to_string();
+    let name = text(&row["name"]).to_string();
+    let badge = |label: String, tone: Tone| {
+        Badge::new(label, tone, draw.look).named(draw.binder, "core.settings-tab.badge")
+    };
+    let mut plugin = PluginRow::installed(
+        id.clone(),
+        name.clone(),
+        mark(&id, &name, &HomeLook::declared(&draw.look)),
+    );
+    let installed = &row["installed"];
+    if installed["enabled"] == false {
+        plugin = plugin.badge(badge("꺼짐".to_string(), Tone::Neutral));
+    }
+    if let Some(latest) = update {
+        plugin = plugin.badge(badge(format!("업데이트 {latest}"), Tone::Acc));
+    }
+    for need in row["needs"].as_array().into_iter().flatten() {
+        plugin = plugin.badge(badge(format!("{} 필요", text(need)), Tone::Warn));
+    }
+    if row["state"] == "reload" {
+        plugin = plugin.badge(badge("창을 다시 불러오면 적용".to_string(), Tone::Warn));
+    }
+    let category = row["categories"]
+        .as_array()
+        .and_then(|categories| categories.first())
+        .map(|category| declarations().category_label(text(category)).to_string());
+    let key = row["package"].as_str().unwrap_or(&id).to_string();
+    let version = installed["version"]
+        .as_str()
+        .map(|version| format!("v{version}"));
+    let maker = row["maker"]
+        .as_str()
+        .filter(|maker| *maker != "soksak")
+        .map(str::to_string);
+    let meta: Vec<String> = category
+        .into_iter()
+        .chain([key])
+        .chain(version)
+        .chain(maker)
+        .collect();
+    plugin = plugin.meta(meta.join(" · "));
+    for need in row["needs"].as_array().into_iter().flatten() {
+        let need = text(need);
+        plugin = plugin.install(
+            need.to_string(),
+            draw.press("core.plugins.install", json!({"plugin": need})),
+        );
+    }
+    if update.is_some() {
+        plugin = plugin.update(draw.press("core.plugins.update", json!({"plugin": id})));
+    }
+    let enable = draw.press("core.plugins.enable", json!({"plugin": id}));
+    let disable = draw.press("core.plugins.disable", json!({"plugin": id}));
+    let operation = draw.model.plugin_operation.as_ref();
+    let busy = plugin_state::running(operation);
+    if let Some(operation) = operation.filter(|operation| busy && operation.plugin == id) {
+        plugin = plugin.operation(format!("{} {} 진행 중", operation.plugin, operation.action));
+    }
+    plugin
+        .switch(
+            installed["enabled"] != false,
+            Rc::new(move |on: bool, window, cx| match on {
+                true => enable(window, cx),
+                false => disable(window, cx),
+            }),
+        )
+        .open(draw.press("core.settings-tab.plugin", json!({"plugin": id})))
+        .busy(busy)
 }
 
 /// sets draws the SetList of the sets that the settings tab shows in its scope: the row of each set with its usage line, its section

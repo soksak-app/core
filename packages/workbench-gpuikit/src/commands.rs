@@ -135,6 +135,8 @@ named! {
         SettingsTabBack = "core.settings-tab.back",
         SettingsTabScope = "core.settings-tab.scope",
         SettingsTabEdit = "core.settings-tab.edit",
+        SettingsTabFind = "core.settings-tab.find",
+        SettingsTabFilter = "core.settings-tab.filter",
         NoticesToggle = "core.notices.toggle",
         NoticesClose = "core.notices.close",
         DebugClose = "core.debug.close",

@@ -298,6 +298,27 @@ pub fn settings_row(
         )
 }
 
+/// result_row draws a row of a search result: the label of the section of its setting in set-text-help and fg3 above the row, as the
+/// row of a result names its group above itself ([search](../../../docs/spec/settings.md#search)).
+pub fn result_row(pane: &SettingsPane, group: &str, row: impl IntoElement) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(pane.name_gap)
+        .when(!group.is_empty(), |column| {
+            column.child(
+                div()
+                    .truncate()
+                    .text_size(pane.text_help)
+                    .text_color(pane.fg3)
+                    .child(shown(group))
+                    .test_text(shown(group)),
+            )
+        })
+        .child(row)
+}
+
 /// wide_row draws a row of a wide component, the design's .c-row.wide: the label area over the control, space-2 apart, the control
 /// across the whole row, and under it the scope marks in one line, space-2 apart ([rows](../../../docs/spec/settings.md#rows),
 /// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).

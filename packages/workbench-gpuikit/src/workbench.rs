@@ -59,6 +59,7 @@ pub mod requests;
 pub mod screens;
 pub mod secrets;
 pub mod settings_plugins;
+pub mod settings_search;
 pub mod settings_sets;
 pub mod settings_tab_view;
 pub mod settings_values;
