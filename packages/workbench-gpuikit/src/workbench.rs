@@ -62,6 +62,7 @@ pub mod rename;
 pub mod requests;
 pub mod screens;
 pub mod secrets;
+pub mod session_recovery;
 pub mod settings_plugins;
 pub mod settings_search;
 pub mod settings_sets;

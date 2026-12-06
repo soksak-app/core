@@ -2128,6 +2128,102 @@ impl Shell {
         );
     }
 
+    /// recover_sessions reads, after the workspace snapshot, the sessions that each persistent sidecar of a plugin with `sessions`
+    /// holds with `sidecarSessions` and takes them ([adopt_sessions](Model::adopt_sessions)); the next frame sends the ends and the
+    /// retain ([send_recovery](Shell::send_recovery)). A listing that fails shows its error and the other listings are taken
+    /// ([owned sessions](../../../docs/spec/persistent-services.md#owned-sessions)).
+    pub fn recover_sessions(&mut self, cx: &mut Context<Self>) {
+        let sidecars = self.model.session_sidecars();
+        self.read_in_order(
+            "workspace-read",
+            "sidecarSessions",
+            move |calls| {
+                sidecars
+                    .into_iter()
+                    .map(|sidecar| {
+                        let listed = calls("sidecarSessions", json!({"sidecar": sidecar}));
+                        (sidecar, listed)
+                    })
+                    .collect::<Vec<_>>()
+            },
+            |model, listings| {
+                for (sidecar, listed) in listings {
+                    if let Err(error) =
+                        listed.and_then(|listed| model.adopt_sessions(&sidecar, &listed))
+                    {
+                        model.fail(&format!("sidecarSessions {sidecar}"), error);
+                    }
+                }
+                model.sessions.recovery.due = true;
+                Ok(true)
+            },
+            cx,
+        );
+    }
+
+    /// send_recovery sends what the recovery of the sessions took, once: it starts to receive the messages of the owner of each
+    /// adopted session, ends each session that it did not adopt, which publishes `workbench.session.end` with its reason, and then
+    /// sends the retain snapshot of every layout with `sidecarsRetain`. A layout that the window cannot read sends no retain and
+    /// shows its error, and each failed call shows its error.
+    fn send_recovery(&mut self, cx: &mut Context<Self>) {
+        if !self.model.sessions.recovery.due {
+            return;
+        }
+        let recovery = std::mem::take(&mut self.model.sessions.recovery);
+        let surfaces = self.model.retained_surfaces();
+        self.call_in_order(
+            "sessions-recovery",
+            "sidecarsRetain",
+            move |calls| {
+                let listened: Vec<_> = recovery
+                    .listens
+                    .into_iter()
+                    .map(|(sidecar, owner)| {
+                        let on = calls(
+                            "sidecarListen",
+                            json!({"sidecar": sidecar, "id": owner, "on": true}),
+                        );
+                        ((sidecar, owner), on.map(drop))
+                    })
+                    .collect();
+                let ended: Vec<_> = recovery
+                    .ends
+                    .into_iter()
+                    .map(|(end, reason)| {
+                        let reply = end.send(calls).reply.map(drop);
+                        (end, reason, reply)
+                    })
+                    .collect();
+                let retained = surfaces.and_then(|surfaces| {
+                    calls("sidecarsRetain", json!({"surfaces": surfaces})).map(drop)
+                });
+                (listened, ended, retained)
+            },
+            |model, (listened, ended, retained)| {
+                for (pair, on) in listened {
+                    match on {
+                        Ok(()) => {
+                            model.sessions.listened.insert(pair);
+                        }
+                        Err(error) => model.fail(&format!("sidecarListen {}", pair.1), error),
+                    }
+                }
+                for (end, reason, reply) in ended {
+                    // silent: the recovery queues only ends, so each send ends its session.
+                    let owned_sessions::Taken::End { session } = end.taken else {
+                        continue;
+                    };
+                    match reply {
+                        Ok(()) => model.recovered_end(&session, &reason),
+                        Err(error) => model.fail(&format!("core.session.end {session}"), error),
+                    }
+                }
+                retained
+            },
+            cx,
+        );
+    }
+
     /// read_plugins reads the plugin state through `pluginsState` and the outdated sidecars through `sidecarsOutdated`; the reads
     /// answer in the order of their calls, so the last read stands. A read that finds what the window holds draws nothing. A failed
     /// read shows `플러그인 상태를 읽지 못했습니다: <message>` and an index that could not be read `레지스트리를 읽지 못했습니다:
@@ -2701,6 +2797,7 @@ impl Shell {
             self.send_view_reply(&call, &answer, cx);
         }
         self.store_tab_states(cx);
+        self.send_recovery(cx);
         for (project, plugin, key) in std::mem::take(&mut self.model.data_stored) {
             self.send_data_event(&project, &plugin, &key, cx);
         }

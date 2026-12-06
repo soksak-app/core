@@ -1,0 +1,166 @@
+//! The recovery of the owned sessions at the start of a window ([owned sessions](../../../docs/spec/persistent-services.md#owned-sessions)):
+//! the window reads the sessions that each persistent sidecar of a plugin with `sessions` holds with `sidecarSessions`, adopts each
+//! session whose owner surface is a surface of the window, ends each other session with the reason `plugin-absent` or
+//! `owner-absent`, leaves the sessions of the services of other windows to those windows, and then sends the retain snapshot
+//! `sidecarsRetain` of the surfaces of every layout.
+
+use std::collections::{BTreeSet, HashSet};
+
+use serde_json::{Value, json};
+
+use crate::{
+    events::Event,
+    layout::spaces::space_tabs,
+    owned_sessions::{OwnedSession, SessionSend, Taken},
+    placement::{SERVICE, SurfaceKind},
+    shell::Model,
+};
+
+/// Recovery is what the window sends after it took the listings of the sidecars: the pairs of a sidecar and an owner surface whose
+/// messages the window starts to receive for an adopted session, the end of each session that it does not adopt with its reason,
+/// and whether the listings were taken, after which the retain follows.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Recovery {
+    pub listens: Vec<(String, String)>,
+    pub ends: Vec<(SessionSend, String)>,
+    pub due: bool,
+}
+
+impl Model {
+    /// session_sidecars returns the sidecars of the plugins that declare `sessions`, in name order, each once.
+    pub fn session_sidecars(&self) -> Vec<String> {
+        self.sessions
+            .plugins
+            .values()
+            .flatten()
+            .cloned()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
+
+    /// adopt_sessions takes listed, the answer `{sessions}` of `sidecarSessions` of sidecar, entry by entry in order. An entry whose
+    /// plugin is not an installed plugin that declares sessions of the sidecar ends with `plugin-absent`. An entry whose owner is
+    /// the service of another window is neither adopted nor ended. An entry whose owner is a tab of a layout of a project of the
+    /// workspace, or the service of a loaded plugin in this window, is adopted as a session of its plugin with the program state,
+    /// the params and the flags `deferred` and `started` of the entry; each other entry ends with `owner-absent`. A session that the
+    /// window holds already is left as it is. An answer of another form is refused with what it holds.
+    pub fn adopt_sessions(&mut self, sidecar: &str, listed: &Value) -> Result<(), String> {
+        let entries = listed["sessions"].as_array().ok_or_else(|| {
+            format!("sidecarSessions {sidecar} answered {listed}, not {{sessions}}")
+        })?;
+        let tabs = self.layout_tabs()?;
+        for entry in entries {
+            let text = |member: &str| {
+                entry[member]
+                    .as_str()
+                    .filter(|text| !text.is_empty())
+                    .map(str::to_string)
+                    .ok_or_else(|| {
+                        format!("sidecarSessions {sidecar}: the {member} of {entry} is no text")
+                    })
+            };
+            let (session, owner, plugin) = (text("session")?, text("surface")?, text("plugin")?);
+            if self
+                .sessions
+                .open
+                .iter()
+                .any(|open| open.session == session)
+            {
+                continue;
+            }
+            let declares = self
+                .sessions
+                .plugins
+                .get(&plugin)
+                .is_some_and(|sidecars| sidecars.iter().any(|name| name == sidecar));
+            let owned = match SurfaceKind::of(&owner) {
+                SurfaceKind::Service => {
+                    let (window, of) = owner[SERVICE.len()..]
+                        .split_once('/')
+                        // default: a service id without a window and a plugin names no service of a loaded plugin.
+                        .unwrap_or_default();
+                    if declares && window != self.window {
+                        continue;
+                    }
+                    self.plugins
+                        .iter()
+                        .any(|loaded| loaded.id == of && loaded.service.is_some())
+                }
+                // A tab overlay is in no layout, so an overlay of an ended window does not return.
+                SurfaceKind::Overlay => false,
+                SurfaceKind::Tab => tabs.contains(&owner),
+            };
+            let reason = match (declares, owned) {
+                (false, _) => "plugin-absent",
+                (true, false) => "owner-absent",
+                (true, true) => {
+                    let pair = (sidecar.to_string(), owner.clone());
+                    if !self.sessions.listened.contains(&pair)
+                        && !self.sessions.recovery.listens.contains(&pair)
+                    {
+                        self.sessions.recovery.listens.push(pair);
+                    }
+                    // default: the host refuses an entry whose deferred or started is no boolean, so each entry has both.
+                    let flag = |member: &str| entry[member].as_bool().unwrap_or_default();
+                    self.sessions.open.push(OwnedSession {
+                        session,
+                        plugin,
+                        sidecar: sidecar.to_string(),
+                        owner,
+                        program: entry["program"].as_str().map(str::to_string),
+                        params: entry["params"].clone(),
+                        deferred: flag("deferred"),
+                        started: flag("started"),
+                    });
+                    continue;
+                }
+            };
+            let end = SessionSend {
+                sidecar: sidecar.to_string(),
+                owner,
+                bodies: vec![(
+                    json!({"operation": "end", "session": session}),
+                    self.session_cid()?,
+                )],
+                listen: false,
+                taken: Taken::End { session },
+            };
+            self.sessions.recovery.ends.push((end, reason.to_string()));
+        }
+        Ok(())
+    }
+
+    /// recovered_end publishes `workbench.session.end` with reason for session, a session that the recovery ended.
+    pub fn recovered_end(&mut self, session: &str, reason: &str) {
+        self.events.push(Event::now(
+            "info",
+            "workbench.session.end",
+            json!({"session": session, "reason": reason}),
+        ));
+    }
+
+    /// retained_surfaces returns the retain snapshot `{surface, root, plugin}` of each tab of every space of every project of the
+    /// workspace, with the root of its project, and refuses a layout that it cannot read, because a partial snapshot would close
+    /// the sessions of the tabs that it leaves out.
+    pub fn retained_surfaces(&self) -> Result<Vec<Value>, String> {
+        let mut surfaces = Vec::new();
+        for project in &self.projects {
+            let tabs = space_tabs(&project.record)
+                .map_err(|error| format!("project {}: {error}", project.id))?;
+            surfaces.extend(tabs.into_iter().map(
+                |tab| json!({"surface": tab["id"], "root": project.root, "plugin": tab["plugin"]}),
+            ));
+        }
+        Ok(surfaces)
+    }
+
+    /// layout_tabs returns the ids of the tabs of every space of every project of the workspace.
+    fn layout_tabs(&self) -> Result<HashSet<String>, String> {
+        Ok(self
+            .retained_surfaces()?
+            .into_iter()
+            .filter_map(|surface| surface["surface"].as_str().map(str::to_string))
+            .collect())
+    }
+}

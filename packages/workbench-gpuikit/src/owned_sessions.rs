@@ -33,6 +33,9 @@ pub struct Sessions {
     pub plugins: BTreeMap<String, Vec<String>>,
     pub open: Vec<OwnedSession>,
     pub listened: HashSet<(String, String)>,
+    /// recovery is what the recovery of the sessions at the start of the window sends next
+    /// ([session recovery](crate::session_recovery)).
+    pub recovery: crate::session_recovery::Recovery,
 }
 
 /// session_plugins returns the sidecars of each plugin of the installed plugins entries, the entries of `/installed-plugins.json`
@@ -398,7 +401,7 @@ impl Model {
     }
 
     /// session_cid returns a correlation identifier for a session request of the window.
-    fn session_cid(&self) -> Result<String, String> {
+    pub(crate) fn session_cid(&self) -> Result<String, String> {
         issue_id("req-", &|_| false, self.random)
     }
 
