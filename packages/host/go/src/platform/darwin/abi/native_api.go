@@ -297,6 +297,7 @@ type NativeFunctions struct {
 	SpObserveFlush                         func()
 	SpStallAwaitAwake                      func()
 	SpStallHeartbeat                       func(*uint64, *uint64)
+	SpStallMainStack                       func(*byte, int32) int32
 	SpStallSchedule                        func(*int32, *uint64) int32
 	SpTerminationSignalSender              func(int32) int32
 	SpTerminationSignalsRecord             func() int32
@@ -854,6 +855,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SpStallHeartbeat == nil {
 		return fmt.Errorf("native API function is missing: sp_stall_heartbeat")
+	}
+	if functions.SpStallMainStack == nil {
+		return fmt.Errorf("native API function is missing: sp_stall_main_stack")
 	}
 	if functions.SpStallSchedule == nil {
 		return fmt.Errorf("native API function is missing: sp_stall_schedule")

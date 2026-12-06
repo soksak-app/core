@@ -384,6 +384,10 @@ impl Platform for Darwin {
         stall_sample::stall_schedule()
     }
 
+    fn stall_main_stack(&self) -> Result<String, String> {
+        stall_sample::stall_main_stack()
+    }
+
     fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
         connection_activity::hold_connection_activity(held);
         Ok(())

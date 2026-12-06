@@ -211,6 +211,10 @@ pub fn stall_schedule() -> Result<(i32, u64), String> {
     missing("process schedule")
 }
 
+pub fn stall_main_stack() -> Result<String, String> {
+    missing("main thread state")
+}
+
 pub fn hold_connection_activity(_held: bool) -> Result<(), String> {
     missing("connection activity")
 }

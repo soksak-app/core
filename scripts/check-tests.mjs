@@ -309,6 +309,23 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1946",
+    implementation: [
+      { file: "packages/window-check/run-gate.mjs", symbol: "export const STALL_RECORDS = Object.freeze([" },
+      { file: "native/darwin/src/stall_watch.m", symbol: "int32_t sp_stall_main_stack(char *buffer, int32_t size) {" },
+      { file: "packages/host/go/src/stall_watch.go", symbol: "func StallMoment(system platform.Platform) func(path string) error {" },
+      { file: "packages/host/rust/src/stall_watch.rs", symbol: "fn attach_moment(" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a stall record of a host is reported and fails no check, and a declared stall record is still matched" },
+      { file: "packages/host/go/src/stall_watch_test.go", id: "TestTheMomentOfAStallHoldsTheMainThreadAndTheGoroutines" },
+      { file: "packages/host/rust/src/stall_watch_test.rs", id: "a_stall_names_the_file_of_its_moment_and_its_failure" },
+      { file: "native/darwin/tests/stall_watch_test.m", id: "the state of the main thread at a moment names the running function and a run loop that does not wait" },
+    ],
+    expected: "A stall record fails no window check, and a stall names the state of the main thread and the goroutines at the beat that found it.",
+    levels: ["unit", "native"],
+  },
+  {
     id: "F1945",
     implementation: [
       { file: "packages/host/go/src/crash_report.go", symbol: "func (r crashReport) crashOf(path string, recorded []crashRun) (bool, error) {" },
@@ -22428,7 +22445,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1809",
-    implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "static int addLinkFrame(uintptr_t *frames, int depth, uintptr_t link) {" }],
+    implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "static int addLinkFrame(uintptr_t *frames, int depth, int limit, uintptr_t link) {" }],
     tests: [{ file: "native/darwin/tests/stall_watch_test.m", id: "a sample in a frameless leaf names the function that called the leaf" }],
     expected: "A sample of the main thread names the caller that only the link register holds.",
     levels: ["unit"],

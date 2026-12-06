@@ -284,6 +284,10 @@ impl Platform for Windows {
     fn stall_schedule(&self) -> Result<(i32, u64), String> {
         unsupported::stall_schedule()
     }
+
+    fn stall_main_stack(&self) -> Result<String, String> {
+        unsupported::stall_main_stack()
+    }
     fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
         unsupported::hold_connection_activity(held)
     }

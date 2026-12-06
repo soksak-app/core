@@ -59,9 +59,18 @@ const matches = (pattern, text) => {
 const describe = (declaration, name) => `${declaration[name]}${declaration.match === null ? "" : ` ${declaration.match}`} (${declaration.reason})`;
 
 /**
+ * The stall records of a host (docs/spec/logging.md, stalls). A host writes them when its main thread answers a heartbeat late
+ * or a request stays open past a time, which is a reading of the clock and not an outcome of the check: the lateness grows with the
+ * load of the machine. They are the evidence of a stall, so a check reports them and does not fail on them; the verdict of a check
+ * comes from its own events, an answered request and a settled screen.
+ */
+export const STALL_RECORDS = Object.freeze(["host.stall", "host.stall.sampled", "host.stall.dump", "host.stall.settle"]);
+
+/**
  * Judges the events that the application wrote during a check against its declarations. Every event of a judged level must match
- * a declaration of its event name, and every declaration must match an event of a judged level. Returns `{lines, undeclared,
- * missing}`: the lines of the judged events, the lines that no declaration holds, and the declarations that no event matched.
+ * a declaration of its event name, and every declaration must match an event of a judged level; a stall record (STALL_RECORDS) is
+ * reported as a line and is never undeclared. Returns `{lines, undeclared, missing}`: the lines of the judged events, the lines that
+ * no declaration holds, and the declarations that no event matched.
  */
 export function judgeRecords(events, declarations) {
   const judged = events.filter((event) => JUDGED_LEVELS.includes(event.level));
@@ -72,7 +81,7 @@ export function judgeRecords(events, declarations) {
     lines.push(line);
     const holders = declarations.filter((item) => item.events.includes(event.event) && matches(item.match, line));
     for (const item of holders) found.add(item);
-    if (holders.length === 0) undeclared.push(line);
+    if (holders.length === 0 && !STALL_RECORDS.includes(event.event)) undeclared.push(line);
   }
   return { lines, undeclared, missing: declarations.filter((item) => !found.has(item)).map((item) => describe(item, "event")) };
 }

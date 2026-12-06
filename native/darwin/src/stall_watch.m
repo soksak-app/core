@@ -93,7 +93,7 @@ static void noteMainThread(void) {
 // without one, a prologue before it stores the record, or an epilogue after it restored the frame pointer. addLinkFrame decides
 // after the thread resumed whether it names such a caller. No maintained library unwinds another thread of the process: libunwind
 // and backtrace read only the calling thread.
-static int readMainStack(uintptr_t *frames, uintptr_t *link) {
+static int readMainStack(uintptr_t *frames, int limit, uintptr_t *link) {
     thread_act_t main = mainThread;
     uintptr_t low = mainStackLow, high = mainStackHigh;
     if (thread_suspend(main) != KERN_SUCCESS) return -1;
@@ -106,7 +106,7 @@ static int readMainStack(uintptr_t *frames, uintptr_t *link) {
         *link = (uintptr_t)ptrauth_strip((void *)arm_thread_state64_get_lr(state), ptrauth_key_return_address);
         uintptr_t fp = arm_thread_state64_get_fp(state);
         // A frame record is two words, the caller's frame record and the return address, and each lies above the one it links from.
-        while (depth < kSampleFrames && fp >= low && fp + 2 * sizeof(uintptr_t) <= high && fp % sizeof(uintptr_t) == 0) {
+        while (depth < limit && fp >= low && fp + 2 * sizeof(uintptr_t) <= high && fp % sizeof(uintptr_t) == 0) {
             uintptr_t *record = (uintptr_t *)fp;
             uintptr_t back = (uintptr_t)ptrauth_strip((void *)record[1], ptrauth_key_return_address);
             if (back == 0) break;
@@ -123,31 +123,38 @@ static int readMainStack(uintptr_t *frames, uintptr_t *link) {
 // function of the program counter, which a call inside that function leaves in it, and it is not the return address of the first
 // frame record, which a function with its own record stored there. dladdr takes the lock of the loader, which the suspended main
 // thread can hold, so this runs after the thread resumed.
-static int addLinkFrame(uintptr_t *frames, int depth, uintptr_t link) {
+static int addLinkFrame(uintptr_t *frames, int depth, int limit, uintptr_t link) {
     if (depth < 1 || link == 0) return depth; // silent: a failed read or a link register of zero names no caller, and the sample keeps its frames
     if (depth >= 2 && frames[1] == link) return depth; // silent: the first frame record already holds the caller
     Dl_info pc, caller;
     if (!dladdr((void *)frames[0], &pc) || !dladdr((void *)(link - 1), &caller)) return depth; // silent: an address outside every image names no function to compare, and the sample keeps its frames
     if (pc.dli_saddr != NULL && pc.dli_saddr == caller.dli_saddr) return depth; // silent: a link register inside the function of the program counter is the return of a call that function made
-    int kept = depth < kSampleFrames ? depth : kSampleFrames - 1;
+    int kept = depth < limit ? depth : limit - 1;
     memmove(frames + 2, frames + 1, (size_t)(kept - 1) * sizeof(uintptr_t));
     frames[1] = link;
     return kept + 1;
 }
 
+// Names each frame as `<image> <symbol>+<offset>`, or its address when no image names it. dladdr takes the lock of the loader, so
+// this runs after the main thread resumed.
+static NSMutableArray<NSString *> *frameNames(const uintptr_t *frames, int depth) {
+    NSMutableArray<NSString *> *names = [NSMutableArray arrayWithCapacity:(NSUInteger)depth];
+    for (int index = 0; index < depth; index++) {
+        Dl_info info;
+        if (dladdr((void *)frames[index], &info) && info.dli_sname) {
+            const char *image = info.dli_fname ? strrchr(info.dli_fname, '/') : NULL;
+            [names addObject:[NSString stringWithFormat:@"%s %s+%lu", image ? image + 1 : "?", info.dli_sname,
+                (unsigned long)(frames[index] - (uintptr_t)info.dli_saddr)]];
+        } else {
+            [names addObject:[NSString stringWithFormat:@"0x%lx", (unsigned long)frames[index]]];
+        }
+    }
+    return names;
+}
+
 static void storeSample(uint64_t entry, uint64_t at, const uintptr_t *frames, int depth) {
     @autoreleasepool {
-        NSMutableArray<NSString *> *names = [NSMutableArray arrayWithCapacity:(NSUInteger)depth];
-        for (int index = 0; index < depth; index++) {
-            Dl_info info;
-            if (dladdr((void *)frames[index], &info) && info.dli_sname) {
-                const char *image = info.dli_fname ? strrchr(info.dli_fname, '/') : NULL;
-                [names addObject:[NSString stringWithFormat:@"%s %s+%lu", image ? image + 1 : "?", info.dli_sname,
-                    (unsigned long)(frames[index] - (uintptr_t)info.dli_saddr)]];
-            } else {
-                [names addObject:[NSString stringWithFormat:@"0x%lx", (unsigned long)frames[index]]];
-            }
-        }
+        NSMutableArray<NSString *> *names = frameNames(frames, depth);
         NSDictionary *fields = @{@"entry_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)entry],
             @"at_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)at], @"frames": names};
         NSError *error = nil;
@@ -176,7 +183,7 @@ static void *sampleMainThread(void *unused) {
             uint64_t now = sp_mono_ns();
             if (entry == 0 || now - entry < kSampleIntervalNs) continue;
             uintptr_t link = 0;
-            int depth = readMainStack(frames, &link);
+            int depth = readMainStack(frames, kSampleFrames, &link);
             // The turn can end while the stack is read; a sample of the next wait or the next turn belongs to no open turn.
             if (atomic_load(&turnEntry) != entry || atomic_load(&runLoopWaits)) continue;
             if (depth < 0) {
@@ -184,7 +191,7 @@ static void *sampleMainThread(void *unused) {
                     "{\"source\":\"stall_watch.samples\",\"kind\":\"sample\",\"reason\":\"thread_suspend or thread_get_state of the main thread failed\"}");
                 continue;
             }
-            depth = addLinkFrame(frames, depth, link);
+            depth = addLinkFrame(frames, depth, kSampleFrames, link);
             storeSample(entry, now, frames, depth);
             sp_observe_delivered("stall_watch.samples");
         }
@@ -304,8 +311,8 @@ static void observeRunLoop(void) {
             atomic_store(&turnEntry, now);
             atomic_store(&runLoopWaits, false);
             wakeBlockedThreads();
+            noteMainThread();
             if (sp_event_enabled(SP_CLASS_FRAME, SP_EVENT_TRACE)) {
-                noteMainThread();
                 dispatch_semaphore_signal(sampleWake);
             }
         });
@@ -406,4 +413,32 @@ int sp_stall_schedule(int32_t *priority, uint64_t *cpu_ns) {
     *priority = task.pti_priority;
     *cpu_ns = user + system;
     return 0;
+}
+
+// The state of the main thread at the moment of the call, which the stall watch of a host stores when it finds a stall: whether the
+// run loop waits, the time since the wake that started the running turn, and the frames of the main thread, read as the sampler
+// reads them. It writes JSON into buffer and returns its length, or the length that it needs when size is too small, or -1 when the
+// main thread is not known yet or its state cannot be read.
+int32_t sp_stall_main_stack(char *buffer, int32_t size) {
+    enum { kMomentFrames = 64 };
+    if (mainThread == MACH_PORT_NULL || pthread_main_np()) return -1;
+    uintptr_t frames[kMomentFrames];
+    uintptr_t link = 0;
+    uint64_t entry = atomic_load(&turnEntry);
+    bool waits = atomic_load(&runLoopWaits);
+    uint64_t now = sp_mono_ns();
+    int depth = readMainStack(frames, kMomentFrames, &link);
+    if (depth < 0) return -1;
+    depth = addLinkFrame(frames, depth, kMomentFrames, link);
+    @autoreleasepool {
+        NSDictionary *fields = @{@"waits": @(waits),
+            @"turn_ms": @(waits || entry == 0 || now < entry ? 0 : (now - entry) / 1000000),
+            @"frames": frameNames(frames, depth)};
+        NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:NULL];
+        if (!json) return -1;
+        if ((NSUInteger)size < json.length + 1) return (int32_t)json.length + 1;
+        memcpy(buffer, json.bytes, json.length);
+        buffer[json.length] = 0;
+        return (int32_t)json.length;
+    }
 }

@@ -116,6 +116,7 @@ impl Run {
             await_awake: Box::new(move || system.stall_await_awake()),
             schedule: Box::new(move || system.stall_schedule()),
             sample: Arc::new(move |path| system.sample_threads(path)),
+            moment: None,
             folder: config.join("logs"),
             emit_host: Arc::new(move |level, name, fields| {
                 emit_host(level, name, fields);

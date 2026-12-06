@@ -24,6 +24,20 @@ test("a record of level error or warn that the check did not declare fails it, a
   assert.deepEqual(missing, []);
 });
 
+test("a stall record of a host is reported and fails no check, and a declared stall record is still matched", () => {
+  const events = [
+    event(1, "warn", "host.stall", { late_ms: 1049, watch_late_ms: 7, moment: "/logs/stall-moment-1-2.txt" }),
+    event(2, "warn", "host.stall.sampled", { path: "/logs/stall-host-1-2.txt", sample_ms: 2335 }),
+    event(3, "warn", "host.stall.dump", { path: "/logs/stall-3.txt" }),
+    event(4, "warn", "host.stall.settle", { path: "/logs/stall-3.txt", state: "{}" }),
+  ];
+  const plain = judgeRecords(events, []);
+  assert.equal(plain.lines.length, 4);
+  assert.deepEqual(plain.undeclared, []);
+  const declared = judgeRecords(events, recordDeclarations([{ event: "host.stall.dump", match: /stall-3/, reason: "the check asks for the dump" }]));
+  assert.deepEqual(declared.missing, []);
+});
+
 test("a declared record passes, and a declaration that no record matched is missing", () => {
   const declared = recordDeclarations([
     { event: "workbench.call", match: /notice n-1 is not shown/, reason: "the check closes a notice that is no longer shown" },

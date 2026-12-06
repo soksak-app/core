@@ -152,6 +152,10 @@ func (implementation) StallSchedule() (int32, uint64, error) {
 	return 0, 0, unsupported("process schedule")
 }
 
+func (implementation) StallMainStack() (string, error) {
+	return "", unsupported("main thread state")
+}
+
 func (implementation) StallAwaitAwake() {
 	unreachable("stall await awake")
 }

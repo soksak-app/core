@@ -74,6 +74,12 @@ __attribute__((noinline, visibility("default"))) void stallWatchSampledWork(uint
     for (uint64_t start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start < cpuNs;) work++;
 }
 
+// Works on the main thread until the flag is set: the check reads the state of the main thread while it runs here.
+__attribute__((noinline, visibility("default"))) void stallWatchMomentWork(_Atomic int *read) {
+    volatile uint64_t work = 0;
+    while (!atomic_load(read)) work++;
+}
+
 // Works on the main thread until the sampler has delivered samples more reads than before. The sampler reads a turn only after its
 // first millisecond, so the turn ends by the reads that the check judges and not by an amount of work, which a loaded machine
 // stretches; the limit of the test bounds a sampler that reads nothing.
@@ -626,6 +632,42 @@ int main(void) { @autoreleasepool {
     check(described * 8 <= sharedElapsed,
         [NSString stringWithFormat:@"the copies of the description take less than an eighth of %llu ns of %llu waits with 3000 timers, got %llu ns",
             (unsigned long long)sharedElapsed, sp_observe_count("stall_watch.waits") - sharedWaits, (unsigned long long)described]);
+    // The state of the main thread at a moment names the function that the main thread runs, while its turn runs and its run loop
+    // does not wait, so the watch of a host records what a late main thread was doing when it found the stall.
+    __block NSString *moment = nil;
+    __block _Atomic int momentRead = 0;
+    dispatch_semaphore_t inMomentWork = dispatch_semaphore_create(0);
+    capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        onWorker(^{
+            sendToMain(^{
+                dispatch_semaphore_signal(inMomentWork);
+                stallWatchMomentWork(&momentRead);
+                atomic_store(&waitArmed, 1);
+            });
+            awaitSignal(inMomentWork);
+            // The signal comes right before the work, so a read can still find the main thread in the signal; the main thread
+            // stays in the work until the flag is set, so a later read finds it there.
+            char buffer[16384];
+            for (;;) {
+                int32_t length = sp_stall_main_stack(buffer, (int32_t)sizeof buffer);
+                if (length < 0 || length >= (int32_t)sizeof buffer) break;
+                [moment release];
+                moment = [[NSString alloc] initWithUTF8String:buffer];
+                if ([moment containsString:@"stallWatchMomentWork"]) break;
+            }
+            atomic_store(&momentRead, 1);
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the turn of the moment ends with the stop of the run");
+    });
+    NSDictionary *momentState = moment ? [NSJSONSerialization JSONObjectWithData:[moment dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL] : nil;
+    BOOL namesWork = NO;
+    for (NSString *frame in momentState[@"frames"]) namesWork = namesWork || [frame containsString:@"stallWatchMomentWork"];
+    check(namesWork && [momentState[@"waits"] isEqual:@NO],
+        [NSString stringWithFormat:@"the state of the main thread at a moment names the running function and a run loop that does not wait, got %@", moment]);
+    [moment release];
     check(sp_event_set_policy(errorsOnly), @"the policy stores errors only again");
     BOOL holdsWork = NO;
     for (NSDictionary *event in turnEvents) {

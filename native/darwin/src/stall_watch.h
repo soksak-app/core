@@ -32,6 +32,11 @@ void sp_stall_await_awake(void);
 // watch decided in a wait of the run loop, and the blocks that ran. A test reads them to state that the watch sent nothing through a wait.
 void sp_stall_counts(uint64_t *sent, uint64_t *sent_in_wait, uint64_t *answered);
 
+// The state of the main thread at the moment of the call as JSON {waits, turn_ms, frames}: whether its run loop waits, the time
+// since the wake that started its running turn, and its frames. It returns the length written, the length needed when size is too
+// small, or -1 before the first wake of the run loop or when the thread cannot be read.
+int32_t sp_stall_main_stack(char *buffer, int32_t size);
+
 // The fault injection of the checks: while it is set, the next sp_stall_await_awake that finds the run loop waiting sends a heartbeat
 // into that wait and returns instead of blocking, as a watch that does not block through a wait does, and clears it. A send that
 // another wake of the run loop overtook reaches no wait and leaves it set for the next wait.

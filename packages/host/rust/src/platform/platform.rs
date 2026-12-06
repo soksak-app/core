@@ -804,6 +804,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// The scheduling priority of this process, which is 4 while the system runs it in the background, and the CPU time that
     /// its threads used, in nanoseconds. The watch of the main thread records them with a stall (docs/spec/logging.md, stalls).
     fn stall_schedule(&self) -> Result<(i32, u64), String>;
+    /// The state of the main thread at this moment as JSON {waits, turn_ms, frames}: whether its run loop waits, the time since
+    /// the wake that started its running turn and its frames. The watch of the main thread calls it on its own thread when it
+    /// finds a stall (docs/spec/logging.md, stalls).
+    fn stall_main_stack(&self) -> Result<String, String>;
     /// Holds the activity of the process that keeps the system from running it in the background while held is true, and
     /// releases it while held is false; a call that requests the current state changes nothing. The endpoint holds it while a
     /// connection is open (docs/spec/endpoint.md#transport). Any thread may call it.
