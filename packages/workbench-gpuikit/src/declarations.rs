@@ -313,6 +313,13 @@ impl Declarations {
         self.statuses.contains(name)
     }
 
+    /// statuses returns the declared status names in their order.
+    pub fn statuses(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self.statuses.iter().map(String::as_str).collect();
+        names.sort_unstable();
+        names
+    }
+
     pub fn is_command(&self, name: &str) -> bool {
         self.commands.contains_key(name)
     }

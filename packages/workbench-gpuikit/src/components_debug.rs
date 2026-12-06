@@ -2,11 +2,12 @@
 //! view, and the page of the view composes them and draws no part by hand. A component takes its measures and colors from `DebugStyle`,
 //! which reads them from the declaration of the workbench, `workbench.json`.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{
-    App, BoxShadow, FontWeight, Hsla, ImageSource, InteractiveElement, IntoElement, ParentElement,
-    Pixels, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window,
+    App, BoxShadow, FontWeight, Hsla, Image, ImageFormat, ImageSource, InteractiveElement,
+    IntoElement, ParentElement, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement,
+    Styled, Window,
     base::{Dialog, Progress, Scrollbar, TestTextExt},
     div, img, point,
     prelude::FluentBuilder,
@@ -495,17 +496,34 @@ pub fn debug_file_row(
     .role("row")
 }
 
+/// DebugImage is a PNG file that the view shows. It keeps the image that GPUI draws, whose identity is the hash of its bytes, so each
+/// frame draws the decoded image of the first frame.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DebugImage(Arc<Image>);
+
+impl DebugImage {
+    /// png returns the image of the bytes of a PNG file.
+    pub fn png(bytes: Vec<u8>) -> Self {
+        Self(Arc::new(Image::from_bytes(ImageFormat::Png, bytes)))
+    }
+}
+
+/// debug_rows draws the files of the list one below the other.
+pub fn debug_rows(rows: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
+    div().flex().flex_col().w_full().children(rows)
+}
+
 /// debug_image draws an image file of the view, the element core.debug.image with the role img: the image at most the width of the
 /// pane, with the edge line and the corner of a button.
 pub fn debug_image(
     binder: &Rc<Binder>,
     style: &DebugStyle,
-    source: impl Into<ImageSource>,
+    image: &DebugImage,
 ) -> impl IntoElement {
     Bound::new(
         binder.clone(),
         "core.debug.image",
-        img(source)
+        img(ImageSource::Image(image.0.clone()))
             .max_w_full()
             .border(style.border)
             .border_color(style.edge)

@@ -6,9 +6,9 @@ use gpui_kit::{App, Bounds, IntoElement, Pixels, Point, Size, Window, px};
 use serde_json::json;
 
 use crate::{
-    components_controls::Caption,
     components_debug::{
-        DebugButton, DebugStyle, debug_actions, debug_caption, debug_head, debug_pane, debug_view,
+        DebugButton, DebugNote, DebugStyle, debug_actions, debug_bar, debug_file_row,
+        debug_file_text, debug_head, debug_image, debug_pane, debug_rows, debug_view,
     },
     components_errors::{
         Align, toast_body, toast_box, toast_close, toast_deck_behind, toast_line, toast_more,
@@ -18,6 +18,7 @@ use crate::{
         HeadButton, Section, notice_bar, notice_column, notice_empty, notice_head_button,
         notice_heading, notice_panel, notice_scroll, notice_spacer,
     },
+    debug::{Content, size_text},
     declarations::declarations,
     shell::{Draw, Failure},
     toasts::{CARD_SHOWN, notice_line},
@@ -173,27 +174,75 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
     )
 }
 
-/// debug draws the debug view over the window with its head and its close control, and a pane that names the diagnostic files that
-/// the gpuikit workbench does not read yet.
+/// debug draws the debug view over the window with its head and its close control, and a pane that shows the file that the view
+/// shows, under the bar with the list button, its path and size and the note of a cut start, or else the files of `logs/` newest first,
+/// each with its size, its modification time and its view and save buttons ([debug view](../../../docs/spec/debug.md)).
 pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let style = DebugStyle::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
         .unwrap_or_else(|error| panic!("the debug view: {error}"));
+    let binder = draw.binder;
+    let shown = &draw.model.debug;
     let close = draw.press("core.debug.close", json!({}));
     let head = debug_head(
         &style,
         "디버그",
         debug_actions(
-            draw.binder,
+            binder,
             &style,
             vec![DebugButton::new("core.debug.close", "닫기", close.clone())],
         ),
     );
-    let pane = debug_pane(
-        &style,
-        &draw.fields.debug_scroll,
-        false,
-        None::<Caption>,
-        debug_caption(&style, "진단 파일 없음"),
-    );
-    debug_view(window, cx, draw.binder, &style, "디버그", close, head, pane).into_any_element()
+    let (bar, body) = match &shown.viewing {
+        Some(viewing) => {
+            let list = DebugButton::new(
+                "core.debug.list",
+                "목록",
+                draw.press("core.debug.list", json!({})),
+            );
+            let cut = viewing.truncated.then(|| DebugNote {
+                name: None,
+                text: "앞부분 생략".into(),
+            });
+            let path = format!("{} · {}", viewing.path, size_text(viewing.size));
+            let bar = debug_bar(binder, &style, vec![list], Some(path.into()), cut);
+            let body = match &viewing.content {
+                Content::Text(text) => {
+                    debug_file_text(binder, &style, text.clone()).into_any_element()
+                }
+                Content::Image(image) => debug_image(binder, &style, image).into_any_element(),
+            };
+            (Some(bar.into_any_element()), body)
+        }
+        None => {
+            let rows =
+                shown
+                    .listed
+                    .entries
+                    .iter()
+                    .zip(&shown.listed.facts)
+                    .map(|(entry, facts)| {
+                        let file = json!({"path": entry.path});
+                        debug_file_row(
+                            binder,
+                            &style,
+                            entry.path.clone(),
+                            facts.clone(),
+                            None,
+                            DebugButton::new(
+                                "core.debug.view",
+                                "보기",
+                                draw.press("core.debug.view", file.clone()),
+                            ),
+                            DebugButton::new(
+                                "core.debug.save",
+                                "저장",
+                                draw.press("core.debug.save", file),
+                            ),
+                        )
+                    });
+            (None, debug_rows(rows).into_any_element())
+        }
+    };
+    let pane = debug_pane(&style, &draw.fields.debug_scroll, shown.tail, bar, body);
+    debug_view(window, cx, binder, &style, "디버그", close, head, pane).into_any_element()
 }

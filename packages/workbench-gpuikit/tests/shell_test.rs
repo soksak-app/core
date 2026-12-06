@@ -11,7 +11,7 @@ use std::{
 
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
-use soksak_host::{arguments::decode, exposure, file_place, projects, windows, workspace};
+use soksak_host::{arguments::decode, debug, exposure, file_place, projects, windows, workspace};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     declarations::declarations,
@@ -90,6 +90,8 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
         "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
         "exposureReply" => decode::<String>("request", argument).map(drop),
+        "debugRecord" => decode::<debug::RecordRequest>("request", argument).map(drop),
+        "debugFiles" if argument.is_null() => Ok(()),
         "exposureChanged" => decode::<exposure::Changed>("request", argument).map(drop),
         _ => Err(format!(
             "the test host decodes no argument {argument} of {name}"
@@ -2523,6 +2525,11 @@ fn the_radius_and_the_size_set_the_look_that_the_text_size_scales_once() {
 fn the_shell_runs_the_command_requests_of_the_host_and_answers_after_the_next_frame() {
     let mut app = TestAppContext::single();
     let host = Host::default();
+    host.answer(
+        "debugRecord",
+        json!({"path": "logs/state-20261206T050000Z.json"}),
+    );
+    host.answer("debugFiles", json!([]));
     let (_, shell, cx) = open_on(&mut app, workspace(), &host);
     let core = json!({"kind": "core"});
     let run = |id: u64, params: Value| json!({"id": id, "method": "command.run", "params": params});
@@ -2601,7 +2608,7 @@ fn the_shell_runs_the_command_requests_of_the_host_and_answers_after_the_next_fr
         )]
     );
     assert!(
-        cx.update(|_, cx| shell.read(cx).model().debug),
+        cx.update(|_, cx| shell.read(cx).model().debug.open),
         "the open debug view"
     );
     deliver(

@@ -34,6 +34,7 @@ use crate::{
     components_controls::FieldState,
     components_settings::PaneScroll,
     components_work::settings_tab_host,
+    debug,
     declarations::declarations,
     home_folders::HomeFolders,
     home_page,
@@ -236,7 +237,7 @@ pub struct Model {
     pub plugin_counts: Option<Result<PluginCounts, String>>,
     pub settings: SettingsTab,
     pub notices: bool,
-    pub debug: bool,
+    pub debug: debug::DebugView,
     pub failures: Vec<Failure>,
     /// grid is the `workspace.grid` of the environment declaration, from which a new space takes its layout
     /// ([environment.json](../../../docs/spec/plugins.md#environmentjson)).
@@ -387,7 +388,7 @@ impl Model {
                 scope: "common".to_string(),
             },
             notices: false,
-            debug: false,
+            debug: debug::DebugView::default(),
             failures: Vec::new(),
             grid,
             plugins,
@@ -1325,12 +1326,8 @@ impl Model {
                     return Err(format!("{command}: no notice {id}"));
                 }
             }
-            "core.debug.open" => {
-                self.settings.open = false;
-                self.settings.front = false;
-                self.debug = true;
-            }
-            "core.debug.close" => self.debug = false,
+            "core.debug.close" => self.debug_close(),
+            "core.debug.list" => self.debug_list()?,
             "core.tab.overlay" => return self.tab_overlay(params),
             "core.toasts.list" => return self.toasts_list(params),
             _ => {
@@ -1891,6 +1888,43 @@ impl Shell {
         Ok(())
     }
 
+    /// record_debug records the value or the error of each status that the window serves, with no surface, through `debugRecord`,
+    /// and then lists the files of `logs/` through `debugFiles`; a failed step does not stop the next
+    /// ([opening](../../../docs/spec/debug.md#opening)).
+    fn record_debug(&mut self, cx: &mut Context<Self>) {
+        let (model, binder, plane) = (&self.model, &self.binder, self.plane);
+        let statuses: Vec<Value> = declarations()
+            .statuses()
+            .into_iter()
+            .filter_map(|name| {
+                read_status(model, binder, plane, name).map(|read| match read {
+                    Ok(value) => json!({"name": name, "surface": null, "result": value}),
+                    Err(error) => {
+                        json!({"name": name, "surface": null, "error": {"message": error}})
+                    }
+                })
+            })
+            .collect();
+        self.call_in_order(
+            "debug",
+            "core.debug.open",
+            move |calls| {
+                let recorded = calls("debugRecord", json!({"workbench": statuses}))
+                    .and_then(|recorded| debug::read_recorded(&recorded));
+                let listed = calls("debugFiles", Value::Null).and_then(|files| {
+                    let (locale, zone) = debug::system_time()?;
+                    debug::read_listed(files, &locale, &zone)
+                });
+                (recorded, listed)
+            },
+            |model, (recorded, listed)| {
+                model.debug_opened(recorded, listed);
+                Ok(())
+            },
+            cx,
+        );
+    }
+
     /// read_app_update reads the candidate of the application update through `appUpdateState` and, for a candidate, the installed
     /// plugins and the index that judge it through `pluginsState`, when the window starts and when it becomes the key window; the
     /// status `core.app` reports a failed read as its error, and a read that finds what the window holds draws nothing
@@ -2023,6 +2057,10 @@ impl Shell {
         self.publish_activities(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
+        // The frame showed the end of a text that the debug view opened, and the scroll position of its pane is the distance that
+        // the pane scrolled down; the subtraction from 0 keeps an unscrolled pane at 0 rather than -0.
+        self.model.debug.tail = false;
+        self.model.debug.scroll = 0. - f32::from(self.fields.debug_scroll.offset().y);
         if let Some(bounds) = cards::drawn_plane(&self.binder) {
             self.plane = Some(bounds.size);
         }
@@ -2396,6 +2434,48 @@ impl Shell {
                 .model
                 .account_operation(command, params)
                 .and_then(|operation| self.run_account(command, operation, cx)),
+            "core.debug.open" => {
+                if self.model.debug_opening() {
+                    self.record_debug(cx);
+                }
+                Ok(())
+            }
+            "core.debug.view" | "core.debug.save" => self
+                .model
+                .debug_shown()
+                .and_then(|()| {
+                    params["path"]
+                        .as_str()
+                        .map(str::to_string)
+                        .ok_or_else(|| format!("{command}: the parameter path is no text"))
+                })
+                .map(|path| match command {
+                    "core.debug.view" => self.call_in_order(
+                        "debug",
+                        command,
+                        move |calls| {
+                            calls("debugRead", json!({"path": path}))
+                                .and_then(|read| debug::read_viewing(&read))
+                        },
+                        |model, read| model.debug_viewed(read),
+                        cx,
+                    ),
+                    _ => {
+                        self.model.debug_saving("save", &path);
+                        let place = command.to_string();
+                        self.call_in_order(
+                            "debug",
+                            command,
+                            move |calls| calls("debugSave", json!({"path": path})),
+                            move |model, saved| {
+                                let saved = model.debug_saved(saved)?;
+                                model.answers.insert(place, saved);
+                                Ok(())
+                            },
+                            cx,
+                        )
+                    }
+                }),
             "core.app.update" => self.update_app(cx),
             "core.app.release" => self.model.app.release().map(|page| {
                 self.call_in_order(
@@ -2832,6 +2912,7 @@ fn read_status(
         "core.layout" => Some(Ok(model.layout_status(plane))),
         "core.text" => Some(model.text_status()),
         "core.accounts" => Some(model.accounts_status()),
+        "core.debug" => Some(Ok(model.debug_status())),
         "core.appearance" => Some(match &model.appearance {
             Some(mode) => Ok(json!({"mode": mode})),
             None => Err("the system appearance is read before the host reported it".to_string()),
@@ -2958,7 +3039,7 @@ impl Render for Shell {
             true => root.part(screens::notice_center(&draw, top, height - top)),
             false => root,
         };
-        let root = match model.debug {
+        let root = match model.debug.open {
             true => root.part(screens::debug(&draw, window, cx)),
             false => root,
         };

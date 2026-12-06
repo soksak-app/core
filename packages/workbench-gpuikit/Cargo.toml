@@ -40,6 +40,12 @@ regex = "1"
 # An account status program prints its instants as ISO 8601 texts, which chrono reads to tell a time of the calendar
 # (src/accounts.rs).
 chrono = { version = "0.4", default-features = false, features = ["std"] }
+# The debug view shows the modification time of a file in the time zone of the system (jiff) in the form of the language of the
+# locale of the system (sys-locale), the two crates with which gpui-base reads the same facts (src/debug.rs).
+jiff = "1"
+sys-locale = "0.3"
+# debugRead answers a PNG file as a base64 data address, which the debug view decodes (src/debug.rs).
+base64 = "0.22"
 
 # presentSurfaces waits for the presentation mark of the host, a future, on the thread of its host call (src/host_calls.rs).
 futures = { version = "0.3", default-features = false, features = ["executor"] }
