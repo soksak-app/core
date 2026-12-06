@@ -5159,6 +5159,40 @@
       },
       "description": "After generation validation, the host records the view-reply dispatch result; for a current target, it records after the native post operation returns. disposition is posted when the native post API accepts the message, or discarded when the target generation is no longer current or the window of the reply closed; reason is view-generation-not-current or window-closed for discarded. posted does not prove JavaScript receipt or handling. A native post error rejects the host call and writes no dispatch record."
     },
+    "host.exposure.discarded": {
+      "layer": "host",
+      "class": "call",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "window": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "window",
+          "surface",
+          "kind",
+          "name",
+          "reason"
+        ]
+      },
+      "description": "The host discards a registration that the main page relays for a surface whose view a layout removed: the workbench can relay a registration of a view while the close of its surface runs. reason is surface-removed. The relay for a surface that never had a view is still refused."
+    },
     "host.stall": {
       "layer": "host",
       "class": "lifecycle",

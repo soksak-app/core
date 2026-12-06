@@ -27,6 +27,7 @@ var eventClasses = map[string]Class{
 	"host.crash.found":                       ClassLifecycle,
 	"host.endpoint.call":                     ClassCall,
 	"host.endpoint.end":                      ClassLifecycle,
+	"host.exposure.discarded":                ClassCall,
 	"host.frame.commit":                      ClassFrame,
 	"host.frame.complete":                    ClassFrame,
 	"host.frame.record":                      ClassFrame,

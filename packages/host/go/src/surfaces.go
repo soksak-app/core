@@ -637,6 +637,10 @@ type Surfaces struct {
 	named map[uintptr]string
 	// registrations are the entries that surface pages registered. When the main page is read again, the new page is told again.
 	registrations map[string][]SurfaceRegistration
+	// endedSurfaces are the surfaces that a layout removed. The workbench can relay a registration of a view while the close of its
+	// surface runs, and the host discards that relay (docs/spec/exposure.md#relay). A relay comes from a view, so a surface that a
+	// layout creates again has its view before any relay of it, and its mark changes nothing.
+	endedSurfaces map[string]struct{}
 	// Tells whether a continuous update is in progress. The page announces it at every commit, and with this value run-began and
 	// run-ended are published only at the start and the end of a continuous update and not for every frame.
 	running bool
@@ -2210,6 +2214,10 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 		delete(s.compositions, id)
 		delete(s.surfacePlugins, id)
 		delete(s.surfacePrograms, id)
+		if s.endedSurfaces == nil {
+			s.endedSurfaces = map[string]struct{}{}
+		}
+		s.endedSurfaces[id] = struct{}{}
 		s.mu.Unlock()
 		// A surface that is removed and created again is a reopened tab, which clears the failures of its view.
 		s.viewRecords().forget(id)

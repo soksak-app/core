@@ -611,12 +611,33 @@ pub struct Documents(
     ViewChannels,
     ViewLifecycle,
     PresentationWait,
+    Mutex<std::collections::HashSet<String>>,
 );
 
 impl Documents {
     /// Returns the failures and the records of the view surfaces of the window.
     pub fn lifecycle(&self) -> &ViewLifecycle {
         &self.2
+    }
+
+    /// Whether a close removed the surface. A relay comes from a view, so a surface that is created again has its view before
+    /// any relay of it. The workbench can relay a registration of a
+    /// view while the close of its surface runs, and the host discards that relay (docs/spec/exposure.md#relay).
+    pub fn surface_ended(&self, surface: &str) -> bool {
+        self.ended().contains(surface)
+    }
+
+    /// Marks the surface as removed by a close.
+    pub(crate) fn end_surface(&self, surface: &str) {
+        self.ended().insert(surface.to_string());
+    }
+
+    fn ended(&self) -> std::sync::MutexGuard<'_, std::collections::HashSet<String>> {
+        self.4
+            .lock()
+            // default: the set is only changed by one insert or remove, so it is consistent after a thread stopped while it
+            // held the lock.
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     /// The presentation wait of the views of the window (presentation_wait.rs).
@@ -3309,6 +3330,7 @@ pub(crate) fn close_surface(window: &Window, surface: &str) {
         Err(error) => return log_error("document close", error),
     };
     // A view of the surface ends with it (docs/spec/logging.md#principles).
+    data.documents.end_surface(surface);
     data.documents
         .lifecycle()
         .record_end(surface, "surface-removed");
@@ -3866,6 +3888,9 @@ mod creation_test;
 #[path = "documents_capture_test.rs"]
 mod capture_test;
 
+#[cfg(test)]
+#[path = "exposure_relay_ended_test.rs"]
+mod relay_ended_test;
 #[cfg(test)]
 #[path = "documents_reload_bindings_test.rs"]
 mod reload_bindings_test;

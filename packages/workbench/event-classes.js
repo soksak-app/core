@@ -14,6 +14,7 @@ const EXACT = new Map([
   ["host.crash.found", "lifecycle"],
   ["host.endpoint.call", "call"],
   ["host.endpoint.end", "lifecycle"],
+  ["host.exposure.discarded", "call"],
   ["host.frame.commit", "frame"],
   ["host.frame.complete", "frame"],
   ["host.frame.record", "frame"],
