@@ -52,6 +52,7 @@ pub fn list(model: &Model, core: &dyn Fn(&str, &str) -> bool) -> Result<Value, S
         };
         let mut entries = Vec::new();
         for declared in declarations().entries(member) {
+            // default: exposure.json is part of the build and each entry names itself; the empty name is not reached.
             let name = declared["name"].as_str().unwrap_or_default();
             let registered = match owner_of(kind, name) {
                 Owner::Views => by_views(name),
@@ -65,6 +66,7 @@ pub fn list(model: &Model, core: &dyn Fn(&str, &str) -> bool) -> Result<Value, S
                 None => {}
                 Some(Value::Array(own)) => {
                     for declared in own {
+                        // default: exposure.json is part of the build and each entry names itself; the empty name is not reached.
                         let name = declared["name"].as_str().unwrap_or_default();
                         entries.push(with_registered(declared, by_views(name)));
                     }

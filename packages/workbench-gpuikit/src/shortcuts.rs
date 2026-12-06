@@ -80,8 +80,7 @@ pub fn shortcut_text(table: &[Shortcut], name: &str) -> Result<String, String> {
 /// shortcut_hint returns the key text of the platform of the shortcut name of the declarations of the workbench. The declarations are
 /// part of the build, and a test reads the key text of each name that a page shows, so an error is a defect of the build.
 pub fn shortcut_hint(name: &str) -> String {
-    shortcut_text(declarations().shortcuts(), name)
-        .unwrap_or_else(|error| panic!("shortcuts.json: {error}"))
+    shortcut_text(declarations().shortcuts(), name).expect("shortcuts.json")
 }
 
 /// shortcut_row returns the one entry of table whose command is name and whose parameters are params, which a key binding of the
@@ -288,8 +287,7 @@ pub fn key_rows(table: &[Shortcut], mac: bool, parse: Parse) -> Result<Vec<KeyRo
 pub fn window_rows(parse: Parse) -> &'static [KeyRow] {
     static ROWS: OnceLock<Vec<KeyRow>> = OnceLock::new();
     ROWS.get_or_init(|| {
-        key_rows(declarations().shortcuts(), MAC_KEYS, parse)
-            .unwrap_or_else(|error| panic!("shortcuts.json: {error}"))
+        key_rows(declarations().shortcuts(), MAC_KEYS, parse).expect("shortcuts.json")
     })
 }
 

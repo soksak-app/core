@@ -152,6 +152,7 @@ fn read_shape(value: &Value) -> Result<Shape, String> {
             }
             Some(other) => return Err(format!("group name must be 1 to 40 characters: {other}")),
         };
+        // default: a plan without tree reads the tree null, which the shape reader refuses.
         let tree = read_shape(node.get("tree").unwrap_or(&Value::Null))?;
         if !matches!(tree, Shape::Split { .. }) {
             return Err("a group of the tree holds at least two cards".to_string());
@@ -172,6 +173,7 @@ fn read_shape(value: &Value) -> Result<Shape, String> {
             (Some(Value::String(tab)), None) => Ok(Entry::Tab(tab.clone())),
             (None, Some(Value::String(plugin))) => Ok(Entry::New {
                 plugin: plugin.clone(),
+                // default: a new entry without params has the params null.
                 params: entry.get("params").cloned().unwrap_or(Value::Null),
             }),
             _ => Err(format!(
@@ -264,6 +266,7 @@ impl Built {
         self.cards
             .iter()
             .map(|id| {
+                // default: a card that the tree does not draw has an empty rectangle.
                 self.tree.rect(id).unwrap_or(Rect {
                     x: 0.,
                     y: 0.,
@@ -352,6 +355,7 @@ impl Model {
         params: &Value,
         plane: Option<Bounds<Pixels>>,
     ) -> Result<Value, String> {
+        // default: a plan without the member close runs as close false.
         let close = params["close"].as_bool().unwrap_or(false);
         let space = self.plan_space(plane)?;
         match command {
@@ -366,6 +370,7 @@ impl Model {
                 Ok(plan_answer(&space, &plan))
             }
             "core.layout.apply" => {
+                // default: an apply without tree reads the tree null, which the shape reader refuses.
                 let tree = params.get("tree").unwrap_or(&Value::Null);
                 let shape = self.checked_shape(&space, tree)?;
                 let plan = self.plan(&space, shape, close, false);
@@ -406,6 +411,7 @@ impl Model {
         let rects: Vec<Rect> = content
             .iter()
             .map(|id| {
+                // default: a card that the tree does not draw has an empty rectangle.
                 tree.rect(id).unwrap_or(Rect {
                     x: 0.,
                     y: 0.,
@@ -461,6 +467,7 @@ impl Model {
                     }
                     Entry::New { plugin, params } => {
                         let checked = self.surface_plugin(plugin)?.tab_params(Some(&*params))?;
+                        // default: a tab without params has the params null.
                         *params = checked.unwrap_or(Value::Null);
                     }
                 }
@@ -556,6 +563,7 @@ impl Model {
     /// last card takes the entries of the rest; null when no grid of one card fits.
     fn proposal(&self, space: &Space, resolved: &Resolved) -> Value {
         let entries = resolved_entries(resolved);
+        // silent: a count that the space cannot hold evenly has no fitting rows.
         let fitting = |count: usize| most_even(space, count, true).ok().flatten();
         let total = entries.len();
         let (count, rows) = match fitting(total) {
@@ -590,6 +598,7 @@ impl Model {
         }
         let mut cards = groups.into_iter();
         let shape = grid_shape(&rows, || {
+            // default: a group beyond the resolved entries holds no entries.
             let (entries, active) = cards.next().unwrap_or_default();
             Shape::Card { entries, active }
         });
@@ -639,6 +648,7 @@ impl Model {
                                 Some(params).filter(|params| !params.is_null()),
                                 named,
                             )?;
+                            // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
                             let id = tab["id"].as_str().unwrap_or_default().to_string();
                             if !issued.contains(&id) {
                                 issued.push(id);
@@ -742,6 +752,7 @@ fn request_shape(model: &Model, space: &Space, params: &Value) -> Result<Shape, 
         .as_str()
         .ok_or_else(|| Refusal::Command("plugin must be a plugin id".to_string()))?;
     let entry =
+        // default: an entry without params has the params null.
         json!({"plugin": plugin, "params": params.get("params").cloned().unwrap_or(Value::Null)});
     let card = || Shape::Card {
         entries: vec![Entry::New {
@@ -754,6 +765,7 @@ fn request_shape(model: &Model, space: &Space, params: &Value) -> Result<Shape, 
         return Err(Refusal::Plan(reason));
     }
     let rows = match most_even(space, count, false) {
+        // default: a count that no even rows hold takes one row.
         Ok(rows) => rows.unwrap_or_else(|| vec![count]),
         Err(reason) => return Err(Refusal::Plan(reason)),
     };
@@ -904,8 +916,10 @@ fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> R
                 Entry::New { plugin, params } => plane
                     .iter()
                     .find(|(_, tab)| {
+                        // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
                         let id = tab["id"].as_str().unwrap_or_default();
                         tab["plugin"] == plugin.as_str()
+                            // default: a tab stored without params has the params null.
                             && same_json(tab.get("params").unwrap_or(&Value::Null), params)
                             && !named.contains(id)
                             && !taken.contains(id)
@@ -963,6 +977,7 @@ fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> R
         order
             .iter()
             .position(|&at| at == card)
+            // default: a card outside the order ranks after every card of it.
             .unwrap_or(usize::MAX)
     };
     let mut by_first: Vec<usize> = (0..shape_groups.len()).collect();
@@ -972,6 +987,7 @@ fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> R
             .iter()
             .map(|&card| rank(card))
             .min()
+            // default: a group without cards ranks after every group.
             .unwrap_or(usize::MAX);
         (first, shape_groups[group].1)
     });
@@ -984,6 +1000,7 @@ fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> R
         let path = kept_cards[first]
             .as_ref()
             .and_then(|card| space.tree.groups(card))
+            // default: a card outside every group has no group.
             .unwrap_or_default();
         let candidate = path.get(*depth).or(path.last()).cloned();
         if let Some(candidate) =
@@ -1003,12 +1020,16 @@ fn resolve(space: &Space, mut shape: Shape, order: Vec<usize>, close: bool) -> R
         .collect();
     for &group in &by_first {
         names[group] = match (&groups[group], &wanted[group]) {
+            // default: a group without a name has the empty name.
             (Some(kept), _) => space.tree.name(kept).unwrap_or_default(),
             (None, Some(name)) => name.clone(),
-            (None, None) => (1..)
-                .map(|n| format!("그룹 {n}"))
-                .find(|name| !taken_names.contains(name))
-                .unwrap_or_default(),
+            (None, None) => {
+                let mut n = 1;
+                while taken_names.contains(&format!("그룹 {n}")) {
+                    n += 1;
+                }
+                format!("그룹 {n}")
+            }
         };
         taken_names.push(names[group].clone());
     }
@@ -1089,6 +1110,7 @@ fn tree_value(resolved: &Resolved) -> Value {
                 "children": children.iter().map(|child| visit(child, resolved, card, group)).collect::<Vec<_>>(),
             }),
             Shape::Group { tree, .. } => {
+                // default: a group without a resolved name has the empty name.
                 let name = resolved.names.get(*group).cloned().unwrap_or_default();
                 *group += 1;
                 json!({"group": {"name": name}, "tree": visit(tree, resolved, card, group)})
@@ -1136,6 +1158,7 @@ fn cards_value(space: &Space, resolved: &Resolved, rects: Option<&[Rect]>) -> Va
                         json!({
                             "tab": id,
                             "plugin": held.map_or(Value::Null, |held| held["plugin"].clone()),
+                            // default: a tab without params has the params null.
                             "params": held.and_then(|held| held.get("params").cloned()).unwrap_or(Value::Null),
                         })
                     }
@@ -1238,6 +1261,7 @@ fn build(
         .chain(&groups)
         .filter_map(|id| card_number(id))
         .max()
+        // default: a tree without numbered cards has numbered none.
         .unwrap_or_default();
     layout["lastCard"] = json!(last.max(highest).max(1));
     let mut tree = layout_tree(&layout, space.gap, space.plane)?;
@@ -1314,12 +1338,14 @@ fn node_of(
             };
             groups.push(id.clone());
             let inner = node_of(tree, ids, datas, names, last, cards, groups)?;
+            // default: a level without cards has the empty leader.
             let leader = level_ids(&inner).into_iter().next().unwrap_or_default();
             // A group of a plan without a name takes a placeholder, since the stored form names every group card.
             let name = names
                 .get(at)
                 .cloned()
                 .filter(|name| !name.is_empty())
+                // default: a group without a name takes the UI word for group.
                 .unwrap_or_else(|| "그룹".to_string());
             Ok(Node::Box {
                 id,

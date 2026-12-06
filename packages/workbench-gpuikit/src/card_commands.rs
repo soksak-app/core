@@ -357,6 +357,7 @@ impl Model {
         plane: Option<Size<Pixels>>,
     ) -> Option<Bounds<Pixels>> {
         let picker = self.picker.as_ref()?;
+        // silent: a plane whose tree does not read has no anchor bounds; the drawing of the plane reports the error of the tree.
         let tree = self.plane_tree(plane).ok()?;
         match &picker.pick {
             Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
@@ -462,6 +463,7 @@ impl Model {
                 key: plugin.id.clone(),
                 name: plugin.name.clone(),
                 icon: plugin.icon.as_deref().map(plugin_icon),
+                // default: a plugin without a mark draws the empty mark.
                 mark: plugin.mark.clone().unwrap_or_default(),
                 active: false,
                 group: None,
@@ -571,6 +573,7 @@ impl Model {
         let items: Vec<LayerItem> = card_data::tabs_of(&data)
             .iter()
             .map(|tab| LayerItem {
+                // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
                 key: tab["id"].as_str().unwrap_or_default().to_string(),
                 name: card_data::tab_name(
                     tab,
@@ -639,6 +642,7 @@ impl Model {
             let data = card_data_of(tree, card);
             let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
             for tab in card_data::tabs_of(&data) {
+                // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
                 let tab_id = tab["id"].as_str().unwrap_or_default();
                 items.push(LayerItem {
                     key: format!("{card}/{tab_id}"),
@@ -766,6 +770,7 @@ impl Model {
         then: Unsaved,
         binder: &Binder,
     ) -> Result<Value, String> {
+        // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
         let id = tab["id"].as_str().unwrap_or_default().to_string();
         let at = self
             .tab_anchor(binder, tree, card, &id)
@@ -1001,6 +1006,7 @@ impl Model {
                 .flatten()
                 .filter(|space| space["id"] != record["activeSpaceId"])
                 .find(|space| holds(&space["layout"]["state"]["root"]))
+                // default: the empty id stands for a space without a text id and names no space.
                 .map(|space| space["id"].as_str().unwrap_or_default().to_string())
         });
         match elsewhere {
@@ -1025,6 +1031,7 @@ impl Model {
         let at = spaces
             .iter()
             .position(|space| space["id"] == active)
+            // default: an active id that names no space takes the first space.
             .unwrap_or(0);
         spaces
             .get_mut(at)
@@ -1077,6 +1084,7 @@ impl Model {
     ) -> Result<Value, String> {
         let picker = self.picker.take().ok_or("no menu is open")?;
         let Some(item) = usize::try_from(index)
+            // silent: an index that is no usize names no item and is refused below.
             .ok()
             .and_then(|index| picker.items.get(index))
         else {
@@ -1110,6 +1118,7 @@ impl Model {
                 toggle if toggle.starts_with("overlay-") => {
                     let params = toggle["overlay-".len()..]
                         .parse::<usize>()
+                        // silent: a toggle whose suffix is no number names no overlay and is refused below.
                         .ok()
                         .and_then(|index| toggles.get(index))
                         .ok_or_else(|| format!("the tool menu has no toggle {toggle}"))?;
@@ -1131,6 +1140,7 @@ impl Model {
                     let items = group_close_menu(card, self.shown_fullscreen(&tree).as_deref())?;
                     let at = self
                         .anchor(binder, &tree, picker.anchor, card)
+                        // default: a menu whose anchor is not drawn stays at the place where it opened.
                         .unwrap_or(picker.opened_at);
                     self.close_menu(card, picker.anchor, at, items);
                     Ok(Value::Null)
@@ -1145,6 +1155,7 @@ impl Model {
                     let tree = self.plane_tree(plane)?;
                     let at = self
                         .anchor(binder, &tree, picker.anchor, card)
+                        // default: a menu whose anchor is not drawn stays at the place where it opened.
                         .unwrap_or(picker.opened_at);
                     self.plugin_menu(card, name, picker.anchor, at);
                     Ok(Value::Null)
@@ -1415,6 +1426,7 @@ impl Model {
             .into_iter()
             .find(|tab| {
                 tab["plugin"] == plugin
+                    // default: a tab stored without params has the params null.
                     && same_json(tab.get("params").unwrap_or(&Value::Null), &wanted)
             });
         Ok(found.map(|tab| json!({"group": group, "card": other, "tab": tab["id"]})))
@@ -1630,6 +1642,7 @@ pub fn layer(
         &draw.look,
         draw.palette().r,
         PickerPlace::Below {
+            // default: a menu whose anchor is not drawn stays at the place where it opened.
             anchor: anchor.unwrap_or(picker.opened_at),
             start: picker.start,
         },
@@ -1657,8 +1670,7 @@ fn layer_keys(draw: &Draw) -> Vec<(String, Press)> {
                 )
         })
         .map(|row| {
-            let key = keystroke(&row.command, &row.key, MAC_KEYS)
-                .unwrap_or_else(|error| panic!("shortcuts.json: {error}"));
+            let key = keystroke(&row.command, &row.key, MAC_KEYS).expect("shortcuts.json");
             let params = row.params.clone().map_or_else(|| json!({}), Value::Object);
             (key, draw.press(row.command.as_str(), params))
         })
@@ -1750,6 +1762,7 @@ pub(crate) fn card_data_of(tree: &GroupTree, id: &str) -> Value {
     tree.grid()
         .card(id)
         .and_then(|cell| cell.data.clone())
+        // default: a card without data has the data null.
         .unwrap_or(Value::Null)
 }
 
@@ -1777,6 +1790,7 @@ fn sliced(node: &Value, cuts: usize, order: &mut Vec<(String, usize)>) {
     } else if let Some(inner) = node.get("inner") {
         sliced(inner, cuts, order);
     } else if holds_tabs(node) {
+        // default: a node that holds tabs is a card node, whose id the state reader requires as text.
         order.push((node["card"].as_str().unwrap_or_default().to_string(), cuts));
     }
 }
@@ -1792,6 +1806,7 @@ fn node_ids(node: &Value) -> Vec<String> {
         .into_iter()
         .flatten()
         .flat_map(|kid| node_ids(&kid["node"]))
+        // default: a node without inner holds no inner ids.
         .chain(node.get("inner").map(node_ids).unwrap_or_default());
     own.into_iter().chain(inside).collect()
 }

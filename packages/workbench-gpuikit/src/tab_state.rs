@@ -43,6 +43,7 @@ impl TabStates {
                 if members.get("format").and_then(Value::as_u64) != Some(FORMAT) {
                     return Err(format!(
                         "tab-state.json: format must be {FORMAT}, not {}",
+                        // default: the error names a missing format as null.
                         members.get("format").unwrap_or(&Value::Null)
                     ));
                 }
@@ -53,6 +54,7 @@ impl TabStates {
                     .ok_or_else(|| {
                         format!(
                             "tab-state.json: tabs is {}, not an object",
+                            // default: the error names missing tabs as null.
                             members.get("tabs").unwrap_or(&Value::Null)
                         )
                     })?
@@ -111,6 +113,7 @@ impl TabStates {
                     .and_then(|entries| entries.get(&key))
                     .filter(|entry| entry.as_object().is_some_and(|fields| !fields.is_empty()))
                     .cloned()
+                    // default: a tab without a kept entry keeps null.
                     .unwrap_or(Value::Null);
                 (key, entry)
             })

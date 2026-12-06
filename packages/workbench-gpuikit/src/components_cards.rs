@@ -894,6 +894,7 @@ impl GroupColors {
 /// of depth ([focus](../../../docs/spec/groups.md#focus)).
 pub fn group_focus_color(palette: &Palette, depth: usize) -> Rgba {
     let fade = declarations().number("group-focus-fade");
+    // default: a depth beyond i32 fades as the deepest depth.
     let depth = i32::try_from(depth).unwrap_or(i32::MAX);
     mix(palette.focus, fade.powi(depth), palette.edge)
 }

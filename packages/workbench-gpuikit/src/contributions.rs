@@ -143,6 +143,7 @@ pub fn line(item: &Value) -> String {
 pub fn place(item: &Value) -> String {
     format!(
         "plugin {} contribution {} {}",
+        // default: resolve gives each item its plugin as text; the empty text is not reached.
         item["plugin"].as_str().unwrap_or_default(),
         point(item),
         number(item)
@@ -151,11 +152,13 @@ pub fn place(item: &Value) -> String {
 
 /// point returns the point of the resolved item, which resolve gives as text.
 fn point(item: &Value) -> &str {
+    // default: resolve gives each item its point as text; the empty text is not reached.
     item["point"].as_str().unwrap_or_default()
 }
 
 /// number returns the number of the resolved item among the items of its point, counted from 1; resolve gives its index as a count.
 fn number(item: &Value) -> u64 {
+    // default: resolve gives each item its index as a count; the index 0 is not reached by a missing one.
     item["index"].as_u64().unwrap_or_default() + 1
 }
 

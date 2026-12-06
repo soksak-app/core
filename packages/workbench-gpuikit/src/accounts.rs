@@ -49,6 +49,9 @@ pub fn declared(manifest: &Value) -> Result<Option<Declared>, String> {
     let Some(accounts) = manifest.get("accounts") else {
         return Ok(None);
     };
+    // default: a reply without standard error text has no last line.
+    // default: standard error without lines has no last line, and the reason names the exit status alone.
+    // default: the error names a manifest without an id by the empty id; the plugin reader refuses such a manifest.
     let id = manifest["id"].as_str().unwrap_or_default();
     let refuse = |what: &str| format!("plugin {id}: accounts {what}");
     let kinds = accounts["kinds"]
@@ -264,6 +267,7 @@ impl Model {
     /// which [declared] requires.
     pub fn new_account(&self, plugin: &str) -> Result<(String, String), String> {
         let declared = self.account_plugin(plugin)?;
+        // default: a plugin whose row New account was never typed in holds no identifier and no chosen kind.
         let fields = self.accounts.new.get(plugin).cloned().unwrap_or_default();
         let kind = match fields.kind {
             Some(kind) => kind,
@@ -298,11 +302,14 @@ impl Model {
 
     /// account_entry returns the entry of the account record of plugin in the status.
     fn account_entry(&self, plugin: &str, record: &Value) -> Value {
+        // default: account records passed the record check, which requires a text id; the empty id is not reached.
         let id = record["id"].as_str().unwrap_or_default().to_string();
         let key = (plugin.to_string(), id.clone());
+        // default: an account that no login reported has no shown state.
         let shown = self.accounts.shown.get(&key).cloned().unwrap_or_default();
         let state = shown
             .state
+            // default: | json!({"login": null|an account without a reported state reports no login, source, until or usage.
             .unwrap_or_else(|| json!({"login": null, "source": null, "until": null, "usage": []}));
         json!({
             "id": id,
@@ -572,7 +579,8 @@ pub fn change(
         let snapshot = calls("workspace", json!({"kind": "snapshot"}))?;
         let data = match (snapshot.get("pluginData"), snapshot.get("pluginDataError")) {
             (Some(Value::Object(data)), _) => data.clone(),
-            (_, Some(error)) => return Err(error.as_str().unwrap_or_default().to_string()),
+            (_, Some(Value::String(error))) => return Err(error.clone()),
+            (_, Some(error)) => return Err(format!("pluginDataError is {error}, not a text")),
             _ => Map::new(),
         };
         let read = records_of(
@@ -632,10 +640,12 @@ pub fn exit_reason(reply: &Value) -> Option<String> {
     }
     let last = reply["stderr"]
         .as_str()
+        // default: a reply without standard error text has no last line.
         .unwrap_or_default()
         .trim()
         .lines()
         .last()
+        // default: standard error without lines has no last line, and the reason names the exit status alone.
         .unwrap_or_default();
     let tail = if last.is_empty() {
         String::new()
@@ -654,6 +664,7 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
     if let Some(reason) = exit_reason(reply) {
         return Err(reason);
     }
+    // default: a reply without standard output parses the empty text, which serde refuses with its error.
     let state: Value = serde_json::from_str(reply["stdout"].as_str().unwrap_or_default())
         .map_err(|_| "printed no object {login, source, until, usage}".to_string())?;
     let members = state
@@ -729,7 +740,7 @@ fn is_instant(value: &Value) -> bool {
     let form = regex::Regex::new(
         r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$",
     )
-    .unwrap_or_else(|error| panic!("the instant pattern: {error}"));
+    .expect("the instant pattern");
     let Some(found) = form.captures(text) else {
         return false;
     };

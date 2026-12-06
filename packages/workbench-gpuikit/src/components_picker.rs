@@ -147,8 +147,10 @@ impl RenderOnce for LayerKeys {
                 let os = cx.platform_info().os;
                 let pressed = &event.keystroke;
                 if let Some((_, press)) = keys.iter().find(|(key, _)| {
-                    let key = Keystroke::parse_with_os(key, os)
-                        .unwrap_or_else(|error| panic!("the key {key} of the layer: {error}"));
+                    let key = match Keystroke::parse_with_os(key, os) {
+                        Ok(key) => key,
+                        Err(error) => panic!("the key {key} of the layer: {error}"),
+                    };
                     key.modifiers == pressed.modifiers && key.key == pressed.key
                 }) {
                     cx.stop_propagation();

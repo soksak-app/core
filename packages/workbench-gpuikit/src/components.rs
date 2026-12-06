@@ -37,7 +37,9 @@ pub fn plugin_icon(elements: &str) -> String {
 /// without a fill, stroked in the current color at `icon-stroke` with round caps and joins.
 fn plugin_icon_svg(encoded: &str) -> Result<String, String> {
     let elements = hex::decode(encoded)
+        // silent: a path that is no hexadecimal text is refused below with the path.
         .ok()
+        // silent: elements that are no UTF-8 are refused below with the path.
         .and_then(|bytes| String::from_utf8(bytes).ok())
         .ok_or_else(|| format!("{PLUGIN_PATH}{encoded}.svg is no plugin icon path plugin/<hexadecimal UTF-8 elements>.svg"))?;
     Ok(format!(
@@ -397,7 +399,7 @@ impl FontStack {
 
     /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration.
     pub fn declared(stack: &str) -> Self {
-        Self::read(stack).unwrap_or_else(|error| panic!("workbench.json: {error}"))
+        Self::read(stack).expect("workbench.json")
     }
 
     /// families returns the families of the stack in their order.
@@ -567,13 +569,16 @@ pub fn logo_svg(mode: &str) -> String {
 /// logo_shape returns the width over the height of the box brand-logo-box.
 pub fn logo_shape() -> f32 {
     let box_text = declarations().token("brand-logo-box");
-    let numbers: Vec<f32> = box_text
+    let numbers: Vec<f32> = match box_text
         .split_whitespace()
         .map(|number| number.parse::<f32>())
         .collect::<Result<_, _>>()
-        .unwrap_or_else(|_| {
+    {
+        Ok(numbers) => numbers,
+        Err(_) => {
             panic!("workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers")
-        });
+        }
+    };
     match numbers[..] {
         [_, _, wide, high] if high > 0. => wide / high,
         _ => panic!(

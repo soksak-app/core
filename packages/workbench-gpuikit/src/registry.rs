@@ -84,6 +84,7 @@ pub fn answer(
     }
     let element = element(binder, name, fields.get("index"))?;
     if method == "element.rect" {
+        // default: an element that was not laid out has an empty rectangle.
         let bounds = element.bounds.unwrap_or_default();
         return Ok(json!({
             "x": f32::from(bounds.origin.x),
@@ -238,6 +239,7 @@ pub fn command_run(
             format!("surface must be a string: got {surface}"),
         ));
     }
+    // default: a call without params passes the params null.
     let input = fields.get("params").cloned().unwrap_or(Value::Null);
     let refusal = match (&schema, &input) {
         (None, _) => declarations().params_refusal(name, &input),
@@ -362,6 +364,7 @@ impl Statuses {
     pub fn publish(&mut self, read: Read) -> Vec<(String, String)> {
         let mut failures = Vec::new();
         for (name, watch) in &mut self.watches {
+            // default: a watch of a status that is not registered fails with that error.
             let now = read(name).unwrap_or_else(|| Err(format!("status {name} is not registered")));
             if now == watch.last {
                 continue;

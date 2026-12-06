@@ -21,6 +21,7 @@ pub struct DataKey {
 /// `@soksak/plugin-api` refuses a manifest of another form before the window loads it, so a form that differs here fails the plugin
 /// with its member.
 pub fn declared(manifest: &Value) -> Result<Map<String, Value>, String> {
+    // default: the error names a manifest without an id by the empty id; the plugin reader refuses such a manifest.
     let id = manifest["id"].as_str().unwrap_or_default();
     match manifest.get("data") {
         // default: a plugin without `data` declares no key.
@@ -110,6 +111,7 @@ pub fn request(command: &str, plugin: &str, params: &Value) -> Result<Request, S
         .ok_or_else(|| format!("view call {command} requires a non-empty key"))?
         .to_string();
     if let Some(named) = params.get("plugin") {
+        // default: a plugin member that is no text names no plugin and is refused below.
         let named = named.as_str().unwrap_or_default();
         if command != "runtime.data.get" {
             return Err(format!(
@@ -129,6 +131,7 @@ pub fn request(command: &str, plugin: &str, params: &Value) -> Result<Request, S
             plugin: Some(named.to_string()),
         });
     }
+    // default: a write without value writes null, which removes the key.
     let value = || params.get("value").cloned().unwrap_or(Value::Null);
     match command {
         "runtime.data.get" => Ok(Request::Get { key, plugin: None }),

@@ -872,6 +872,7 @@ impl Model {
             None => (
                 self.common
                     .get(key)
+                    // default: a key that the common settings do not store takes its declared default.
                     .unwrap_or_else(|| self.default(key))
                     .clone(),
                 "common",
@@ -947,6 +948,7 @@ impl Model {
                     .iter()
                     .find(|plugin| plugin.id == id)
                     .map_or_else(|| id.to_string(), |plugin| plugin.name.clone()),
+                // default: a plugin that the list does not name is enabled.
                 enabled: listed.get(id).copied().unwrap_or(true),
             })
             .collect()
@@ -971,6 +973,7 @@ impl Model {
             _ => self
                 .common
                 .get(key)
+                // default: a key that the common settings do not store takes its declared default.
                 .unwrap_or_else(|| self.default(key))
                 .clone(),
         }
@@ -980,6 +983,7 @@ impl Model {
     pub fn default(&self, key: &str) -> &Value {
         self.defaults
             .get(key)
+            // default: a key without a default of the environment takes the declared default.
             .unwrap_or_else(|| declarations().default(key))
     }
 
@@ -991,6 +995,7 @@ impl Model {
             return self
                 .common
                 .get(key)
+                // default: a key that the common settings do not store takes its declared default.
                 .unwrap_or_else(|| self.default(key))
                 .clone();
         }
@@ -1255,6 +1260,7 @@ impl Model {
             (None, None) => self
                 .common
                 .get("mode")
+                // default: a mode that the common settings do not store takes its declared default.
                 .unwrap_or_else(|| self.default("mode"))
                 .clone(),
         };
@@ -1268,6 +1274,7 @@ impl Model {
             .ok_or_else(|| {
                 format!(
                     "unknown mode: {}",
+                    // default: the error names a mode that is no text by its JSON text.
                     mode.as_str().unwrap_or(&mode.to_string())
                 )
             })?
@@ -1290,6 +1297,7 @@ impl Model {
     /// value of `diagnostics.log` holds every class of the log policy at `trace`
     /// ([diagnostic switch](../../../docs/spec/settings.md#diagnostic-switch)).
     pub fn debug_on(&self) -> bool {
+        // default: a key that the common settings do not store takes its declared default.
         let common = |key: &str| self.common.get(key).unwrap_or_else(|| self.default(key));
         common("diagnostics.performance") == &Value::Bool(true)
             && LogPolicy::default()
@@ -1912,7 +1920,7 @@ fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) ->
             cx.notify();
             true
         });
-        ran.unwrap_or_else(|error| panic!("the shell of the drawn window is gone: {error}"))
+        ran.expect("the shell of the drawn window is gone")
     }
 }
 
@@ -2718,6 +2726,7 @@ impl Shell {
     ) -> Result<(), String> {
         plugin_state::check_params(command, params)?;
         let action = command.trim_start_matches("core.plugins.");
+        // default: check_params requires a text plugin of every command but replace, which names a sidecar and no plugin.
         let plugin = params["plugin"].as_str().unwrap_or_default();
         plugin_state::begin(&mut self.model.plugin_operation, action, plugin)?;
         let mut argument = json!({"action": action, "plugin": plugin});
@@ -2820,6 +2829,7 @@ impl Shell {
             .records
             .iter()
             .map(|record| {
+                // default: account records passed the record check, which requires a text id and kind.
                 let text = |key: &str| record[key].as_str().unwrap_or_default().to_string();
                 (text("id"), text("kind"), self.model.next_account_run())
             })
@@ -3096,6 +3106,7 @@ impl Shell {
                         })
                 });
                 model.app.step(read.map(|path| {
+                    // default: a lock that a panicking thread poisoned still holds the path; the panic hook records the panic.
                     *bundle.lock().unwrap_or_else(PoisonError::into_inner) = Some(path);
                     "applying"
                 }))
@@ -3106,6 +3117,7 @@ impl Shell {
             "app-update",
             "core.app.update",
             move |calls| {
+                // default: a lock that a panicking thread poisoned still holds the path; the panic hook records the panic.
                 let bundle = staged.lock().unwrap_or_else(PoisonError::into_inner).take();
                 bundle.map(|bundle| calls("appUpdateApply", json!({ "bundle": bundle })))
             },
@@ -3468,9 +3480,9 @@ impl Shell {
             Ok(publications) => {
                 self.model.withdraw(|failure| failure.place == "activity");
                 for publication in publications {
-                    // default: each publication names its project id.
                     let place = format!(
                         "projectActivity {}",
+                        // default: each publication names its project id.
                         publication["id"].as_str().unwrap_or_default()
                     );
                     self.call_in_order(
@@ -3752,6 +3764,7 @@ impl Shell {
         };
         let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
         let surfaces = view_exposure::surfaces_status(model, held);
+        // default: a placement without surfaces lists none.
         let surfaces = surfaces.as_array().cloned().unwrap_or_default();
         if let Some(chosen) = &chosen
             && !surfaces.iter().any(|surface| surface["surface"] == *chosen)
@@ -3764,6 +3777,7 @@ impl Shell {
         if chosen.is_none() {
             let read = |name: &str| {
                 read_status(model, binder, plane, held, name)
+                    // default: a status that is not registered is the error of its read.
                     .unwrap_or_else(|| Err(format!("status {name} is not registered")))
             };
             groups.push(window_snapshot::core_group(&listed, &read, &tree).map_err(failed)?);
@@ -3810,6 +3824,7 @@ impl Shell {
             .iter()
             .any(|element| element.role == Some("dialog") && element.bounds.is_some());
         for ((index, argument), answer) in forwards.iter().zip(answers) {
+            // default: each forwarded argument names its surface as text; the empty surface is not reached.
             let surface = argument["surface"].as_str().unwrap_or_default();
             let origin =
                 view_exposure::applied_origin(&self.held, surface).map_err(|message| Refusal {
@@ -3915,11 +3930,11 @@ impl Shell {
             }
             Some(_) => self.start(&command, &params, cx),
         };
-        // default: a command whose errors show at its own name answers with the first error of its name.
         let place = self
             .model
             .request_places
             .remove(&command)
+            // default: a command whose errors show at its own name answers with the first error of its name.
             .unwrap_or_else(|| command.clone());
         let Ok(None) = started else {
             let answer = started
@@ -3950,6 +3965,7 @@ impl Shell {
                             code: registry::FAILED,
                             message: failure.text.clone(),
                         }),
+                        // default: a command that stored no answer answers null.
                         None => Ok(shell.model.answers.remove(&command).unwrap_or_default()),
                     };
                     shell.replies.push((asker, answer));
@@ -4120,6 +4136,7 @@ impl Shell {
                     return;
                 }
                 Err(error) => {
+                    // default: a call that names no status watch records its error at the surface without a name.
                     let name = status_watches::name(&call.command, &call.params).unwrap_or("");
                     self.model
                         .record_error(&format!("surface {} status {name}", call.surface), &error);
@@ -4659,6 +4676,7 @@ impl Shell {
         let followed = match call.params.get("plugin") {
             None => None,
             Some(named) => {
+                // default: a plugin member that is no text is refused below as the empty plugin.
                 let named = named.as_str().unwrap_or_default();
                 if named.is_empty() {
                     return Err(format!("view call {command} requires a non-empty plugin"));
@@ -4811,6 +4829,7 @@ impl Shell {
                     &self.held,
                     &watch.name,
                 )
+                // default: a status that is not registered is the error of its read.
                 .unwrap_or_else(|| Err(format!("status {} is not registered", watch.name)))
                 .map(Some),
                 false => self
@@ -6914,6 +6933,7 @@ impl Shell {
                 id
             }
             // The commands other than a create name their set, which sets_change found.
+            // default: sets_change found the set of each command other than a create, so its id is text.
             None => params["id"].as_str().unwrap_or_default().to_string(),
         };
         let stored = command.to_string();
@@ -7059,6 +7079,7 @@ impl Shell {
             order,
             work,
             move |shell, answer, cx| {
+                // default: an answer that does not apply shows its error at the command and counts as a change.
                 let changed = answered(&mut shell.model, answer).unwrap_or_else(|error| {
                     shell.model.fail(&command, error);
                     true
@@ -7254,10 +7275,7 @@ impl Render for Shell {
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
         // nothing, as the page applies no theme before the appearance read.
-        let Some(applied) = model
-            .look()
-            .unwrap_or_else(|error| panic!("the applied look: {error}"))
-        else {
+        let Some(applied) = model.look().expect("the applied look") else {
             return Root::new(self.binder.clone()).surfaces(self.surfaces.clone());
         };
         let screen = match (model.screen(), model.opened()) {
@@ -7299,9 +7317,11 @@ impl Render for Shell {
             // The identifier field of the row New account shows the identifier that the model keeps, which a finished add and another
             // page clear; a typed text is already the kept one and is not set again, so the cursor stays where it is.
             for plugin in model.account_plugins() {
-                let (id, _) = model
-                    .new_account(&plugin)
-                    .unwrap_or_else(|error| panic!("the row 새 계정 of {plugin}: {error}"));
+                // The plugins are those that declare accounts, so their row New account is read.
+                let (id, _) = match model.new_account(&plugin) {
+                    Ok(fields) => fields,
+                    Err(error) => panic!("the row New account of {plugin}: {error}"),
+                };
                 let field = self
                     .fields
                     .account_ids
@@ -7330,12 +7350,8 @@ impl Render for Shell {
             (None, true) => self.rename_seeded = false,
             _ => {}
         }
-        let frame = applied
-            .frame()
-            .unwrap_or_else(|error| panic!("the applied theme: {error}"));
-        let look = applied
-            .content()
-            .unwrap_or_else(|error| panic!("the applied theme: {error}"));
+        let frame = applied.frame().expect("the applied theme");
+        let look = applied.content().expect("the applied theme");
         let draw = Draw {
             binder: &self.binder,
             surfaces: &self.surfaces,

@@ -36,7 +36,7 @@ use crate::{
 pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
-        .unwrap_or_else(|error| panic!("the settings pane: {error}"));
+        .expect("the settings pane");
     let mut groups: Vec<MenuGroup> = declarations()
         .settings_menu()
         .iter()
@@ -50,6 +50,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                         .map(|id| menu_item(draw, &declared_page(text(id))))
                         .collect()
                 })
+                // default: a menu group without pages lists no item.
                 .unwrap_or_default(),
         })
         .collect();
@@ -154,6 +155,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             format!(
                 "{}/{}/{}",
                 model.settings.page,
+                // default: a core page has no plugin part in its key.
                 model.settings.plugin.as_deref().unwrap_or_default(),
                 model.settings_scope()
             ),
@@ -186,6 +188,7 @@ fn head_scope(draw: &Draw, shown: &ShownPage, head: PageHead) -> PageHead {
     let items: Vec<Value> = shown
         .sections
         .iter()
+        // default: a section without items holds none.
         .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
         .collect();
     let mut keys: Vec<String> = Vec::new();
@@ -262,10 +265,12 @@ type Chosen = Rc<dyn Fn(SharedString, &mut gpui_kit::Window, &mut gpui_kit::App)
 /// defect of the control, which offers only the values of presses.
 fn choose<V: AsRef<str> + 'static>(presses: Vec<(V, Press)>) -> Chosen {
     Rc::new(move |value: SharedString, window, cx| {
-        let (_, press) = presses
+        let Some((_, press)) = presses
             .iter()
             .find(|(choice, _)| choice.as_ref() == value.as_ref())
-            .unwrap_or_else(|| panic!("the control offers no value {value}"));
+        else {
+            panic!("the control offers no value {value}");
+        };
         press(window, cx)
     })
 }
@@ -277,6 +282,7 @@ pub fn number_keys(model: &Model) -> Vec<String> {
     shown
         .sections
         .iter()
+        // default: a section without items holds none.
         .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
         .filter(|item| matches!(text(&item["component"]), "Number" | "Slider"))
         .filter_map(|item| {
@@ -294,6 +300,7 @@ pub fn text_keys(model: &Model, secret: bool) -> Vec<String> {
     shown
         .sections
         .iter()
+        // default: a section without items holds none.
         .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
         .filter(|item| item["component"] == "Text" && (item["kind"] == "secret") == secret)
         .filter_map(|item| {
@@ -321,6 +328,7 @@ fn shown_page(model: &Model) -> ShownPage {
     let Some(id) = &model.settings.plugin else {
         let page = declared_page(&model.settings.page);
         return ShownPage {
+            // default: a page without sections draws none.
             sections: page["sections"].as_array().cloned().unwrap_or_default(),
             global: page["scope"] == "global",
             page,
@@ -328,17 +336,20 @@ fn shown_page(model: &Model) -> ShownPage {
             prefix: String::new(),
         };
     };
-    let installed = model
+    let Some(installed) = model
         .installed_plugins()
         .into_iter()
         .find(|plugin| plugin.id == *id)
-        .unwrap_or_else(|| panic!("the settings tab shows the page of no installed plugin {id}"));
+    else {
+        panic!("the settings tab shows the page of no installed plugin {id}");
+    };
     let loaded = model.plugin_pages.iter().find(|page| page.id == *id);
     ShownPage {
         page: Value::Null,
         sections: loaded
             .into_iter()
             .flat_map(|loaded| &loaded.pages)
+            // default: a page without sections draws none.
             .flat_map(|page| page["sections"].as_array().cloned().unwrap_or_default())
             .collect(),
         plugin: Some((
@@ -404,16 +415,19 @@ fn plugin_item(draw: &Draw, plugin: InstalledPlugin) -> MenuItem {
 
 /// declared_page returns the declaration of the settings page id, which the model holds only when it is declared.
 fn declared_page(id: &str) -> Value {
-    declarations()
+    match declarations()
         .settings_pages()
         .iter()
         .find(|page| page["id"] == id)
-        .cloned()
-        .unwrap_or_else(|| panic!("workbench.json declares no settings page {id}"))
+    {
+        Some(page) => page.clone(),
+        None => panic!("workbench.json declares no settings page {id}"),
+    }
 }
 
 /// text returns value as text, empty when it is none.
 fn text(value: &Value) -> &str {
+    // default: a member that a declaration leaves out is the empty text.
     value.as_str().unwrap_or_default()
 }
 
@@ -465,7 +479,7 @@ fn page_section(
             &applied.font,
             applied.size,
         )
-        .unwrap_or_else(|error| panic!("the look preview: {error}"));
+        .expect("the look preview");
         return section(
             look,
             "",
@@ -517,6 +531,7 @@ fn page_section(
                 })
                 .collect()
         })
+        // default: a section without items draws no row.
         .unwrap_or_default();
     section(
         look,
@@ -599,6 +614,7 @@ fn item_row(
                 })
                 .collect()
         })
+        // default: an item without choices offers none.
         .unwrap_or_default();
     let presses = || -> Vec<(String, Press)> {
         item["values"]
@@ -788,6 +804,7 @@ fn item_row(
                 )
                 .value_name("core.settings-tab.number-value")
                 .key(key.clone())
+                // default: a Number item without a step steps by 1.
                 .step(item["step"].as_i64().unwrap_or(1))
                 .disabled(disabled)
                 .on_change(entered);
@@ -871,6 +888,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 .plugin
                 .as_ref()
                 .map(|plugin| format!("{plugin}."))
+                // default: a core page has no plugin prefix on its keys.
                 .unwrap_or_default();
             let rows: Vec<(bool, _)> = group
                 .rows
@@ -974,6 +992,7 @@ fn installed_row(draw: &Draw, row: &Value, update: Option<&str>) -> PluginRow {
         .as_array()
         .and_then(|categories| categories.first())
         .map(|category| declarations().category_label(text(category)).to_string());
+    // default: a row without a package is keyed by its id.
     let key = row["package"].as_str().unwrap_or(&id).to_string();
     let version = installed["version"]
         .as_str()
@@ -1109,6 +1128,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
     let marks = model
         .settings_project()
         .map(mark)
+        // default: the common scope draws no scope mark.
         .unwrap_or_default()
         .into_iter()
         .map(|mark| scope_mark(draw.binder, &draw.look, mark))
@@ -1244,15 +1264,19 @@ fn theme_row(
         Some(mode) => mode.to_string(),
         None => panic!("the shown setting mode is no text"),
     };
-    let swatches = declarations()
-        .setting_choices("theme")
-        .unwrap_or_else(|| panic!("workbench.json declares no choices of the setting theme"))
+    let Some(themes) = declarations().setting_choices("theme") else {
+        panic!("workbench.json declares no choices of the setting theme");
+    };
+    let swatches = themes
         .into_iter()
         .map(|theme| {
             let theme = value_text(&theme);
+            let palette = match Palette::declared(&theme, &scheme) {
+                Ok(palette) => palette,
+                Err(error) => panic!("the swatch of {theme}: {error}"),
+            };
             ThemeSwatch {
-                palette: Palette::declared(&theme, &scheme)
-                    .unwrap_or_else(|error| panic!("the swatch of {theme}: {error}")),
+                palette,
                 on: shown == theme.as_str(),
                 press: draw.press(
                     "core.settings.theme",
@@ -1273,13 +1297,17 @@ fn theme_row(
 
 /// core_account_list returns the AccountList item of the agents page, whose commands the group Accounts of a plugin page runs.
 fn core_account_list() -> Value {
-    declared_page("agents")["sections"]
+    match declared_page("agents")["sections"]
         .as_array()
         .into_iter()
         .flatten()
-        .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
+        .flat_map(|section| section["items"].as_array().into_iter().flatten())
         .find(|item| item["component"] == "AccountList")
-        .unwrap_or_else(|| panic!("workbench.json declares no AccountList on the agents page"))
+        .cloned()
+    {
+        Some(item) => item,
+        None => panic!("workbench.json declares no AccountList on the agents page"),
+    }
 }
 
 /// account_lists draws the AccountList item for each plugin of plugins: a wide row, headed by the plugin name when headed, that
@@ -1295,22 +1323,24 @@ fn account_lists(
     headed: bool,
 ) -> Vec<(bool, impl IntoElement)> {
     let model = draw.model;
-    let command = |position: usize| {
-        item["commands"][position]
-            .as_str()
-            .unwrap_or_else(|| panic!("the AccountList item has no command {}", position + 1))
+    let command = |position: usize| match item["commands"][position].as_str() {
+        Some(command) => command,
+        None => panic!("the AccountList item has no command {}", position + 1),
     };
     let (add, remove, login, cancel, logout) =
         (command(0), command(1), command(2), command(3), command(4));
     plugins
         .into_iter()
         .map(|plugin| {
-            let declared = model
-                .account_plugin(&plugin)
-                .unwrap_or_else(|error| panic!("the account list of {plugin}: {error}"));
-            let (id, kind) = model
-                .new_account(&plugin)
-                .unwrap_or_else(|error| panic!("the row 새 계정 of {plugin}: {error}"));
+            // The plugins are those that declare accounts, so their declaration and their row New account are read.
+            let declared = match model.account_plugin(&plugin) {
+                Ok(declared) => declared,
+                Err(error) => panic!("the account list of {plugin}: {error}"),
+            };
+            let (id, kind) = match model.new_account(&plugin) {
+                Ok(fields) => fields,
+                Err(error) => panic!("the row New account of {plugin}: {error}"),
+            };
             let name = match headed {
                 true => model
                     .plugins
@@ -1385,12 +1415,10 @@ fn account_lists(
                     );
                 }
             };
-            let field = draw
-                .fields
-                .account_ids
-                .get(&plugin)
-                .unwrap_or_else(|| panic!("the window keeps no identifier field of {plugin}"))
-                .state();
+            let Some(field) = draw.fields.account_ids.get(&plugin) else {
+                panic!("the window keeps no identifier field of {plugin}");
+            };
+            let field = field.state();
             let typed = draw.entry(
                 "core.settings-tab.account-id",
                 json!({"plugin": plugin}),
@@ -1407,9 +1435,11 @@ fn account_lists(
             .placeholder("새 계정 식별자")
             .on_change(typed.clone())
             .on_submit(typed);
-            let error = model
-                .new_account_error(&plugin)
-                .unwrap_or_else(|error| panic!("the row 새 계정 of {plugin}: {error}"));
+            // The records of the plugin were read for its rows above, so the check of the typed identifier reads them.
+            let error = match model.new_account_error(&plugin) {
+                Ok(error) => error,
+                Err(error) => panic!("the row New account of {plugin}: {error}"),
+            };
             let form = NewAccount {
                 kinds: declared
                     .kinds

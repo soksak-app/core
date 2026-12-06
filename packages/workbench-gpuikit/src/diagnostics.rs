@@ -71,6 +71,7 @@ impl Model {
             .classes()
             .into_iter()
             .map(|(class, level)| {
+                // default: a class that the setting does not name keeps its default level.
                 let level = setting.get(&class).cloned().unwrap_or(level);
                 (class, level)
             })

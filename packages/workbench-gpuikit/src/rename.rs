@@ -145,12 +145,19 @@ impl Model {
                 .ok_or_else(|| format!("no project {id}")),
             "space" => self
                 .opened()
+                // silent: an id that names no space of the shown project is refused as no space.
                 .and_then(|project| crate::layout::spaces::space_in(&project.record, id).ok())
-                .map(|space| space["title"].as_str().unwrap_or_default().to_string())
-                .ok_or_else(|| format!("no space {id}")),
+                .ok_or_else(|| format!("no space {id}"))
+                .and_then(|space| {
+                    space["title"]
+                        .as_str()
+                        .map(str::to_string)
+                        .ok_or_else(|| format!("space {id} has no text title"))
+                }),
             "group" => {
                 let tree = self.plane_tree(plane)?;
                 match tree.is_group(id) {
+                    // default: a group without a name has the empty name.
                     true => Ok(tree.name(id).unwrap_or_default()),
                     false => Err(format!("no group {id}")),
                 }

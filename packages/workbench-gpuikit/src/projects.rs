@@ -26,7 +26,9 @@ pub fn repository_name(address: &str) -> Result<(&str, &str), String> {
         return Err("the address starts with -".into());
     }
     let path = address.trim_end_matches('/');
+    // default: an address without the suffix .git names the repository by its last part.
     let path = path.strip_suffix(".git").unwrap_or(path);
+    // default: an address without a separator is its own name.
     let name = path.rsplit(['/', ':']).next().unwrap_or(path);
     if name.is_empty() {
         return Err("the address has no repository name".into());
@@ -43,6 +45,7 @@ pub fn project_color<'a>(used: impl IntoIterator<Item = &'a str> + Clone) -> &'s
     TINTS
         .into_iter()
         .find(|tint| !used.clone().into_iter().any(|color| color == *tint))
+        // default: when every tint is used the next project takes the first tint again.
         .unwrap_or(TINTS[0])
 }
 
@@ -246,6 +249,7 @@ impl Opening {
             .record
             .get("geometry")
             .cloned()
+            // default: a project that stores no geometry has the geometry null.
             .unwrap_or(Value::Null);
         Ok(Self {
             open: json!({"id": id, "root": root, "separate": separate, "geometry": geometry}),

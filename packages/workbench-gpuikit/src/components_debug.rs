@@ -621,6 +621,7 @@ pub fn debug_compare(
             binder,
             "core.debug.state.with",
             options,
+            // default: no compared file selects the empty value No comparison.
             with.unwrap_or_default().to_string(),
             style.look,
         )

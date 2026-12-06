@@ -40,10 +40,10 @@ pub fn key_bindings(cx: &App) -> Vec<KeyBinding> {
     let keys = key_rows().map(|(command, params)| {
         shortcut_row(table, command, &params)
             .and_then(|row| keystroke(command, &row.key, MAC_KEYS))
-            .unwrap_or_else(|error| panic!("shortcuts.json: {error}"))
+            .expect("shortcuts.json")
     });
     home_key_bindings(keys.each_ref().map(String::as_str), cx)
-        .unwrap_or_else(|error| panic!("the keys of the project home: {error}"))
+        .expect("the keys of the project home")
 }
 
 /// home draws the project home of width by height, with the group titles and the rows of the list: the projects that the search

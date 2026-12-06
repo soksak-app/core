@@ -179,6 +179,7 @@ impl Model {
             let at = match params.get("index") {
                 Some(index) => index
                     .as_i64()
+                    // silent: an index that is no usize is refused below as outside the tabs.
                     .and_then(|at| usize::try_from(at).ok())
                     .filter(|at| *at <= others)
                     .ok_or_else(|| {
@@ -195,6 +196,7 @@ impl Model {
             let node = card_node_mut(root, &into)
                 .ok_or_else(|| format!("card {into} is not in the stored layout"))?;
             let data = &mut node["data"];
+            // default: a card without tabs holds none.
             let mut held = data["tabs"].as_array().cloned().unwrap_or_default();
             held.insert(at, moving);
             data["tabs"] = Value::Array(held);
@@ -262,12 +264,14 @@ impl Model {
         let count = into_data["tabs"].as_array().map_or(0, Vec::len);
         let at = index
             .as_i64()
+            // silent: an index that is no usize is refused below as outside the tabs.
             .and_then(|at| usize::try_from(at).ok())
             .filter(|at| *at <= count)
             .ok_or_else(|| {
                 format!("index {index} is outside the tabs of card {into}, 0 to {count}")
             })?;
         let from = card_data_of(&tree, card);
+        // default: a card without tabs holds none.
         let tabs = from["tabs"].as_array().cloned().unwrap_or_default();
         tree.close(card)
             .map_err(|error| format!("card {card} cannot move to strip of {into}: {error}"))?;
@@ -276,6 +280,7 @@ impl Model {
         let node = card_node_mut(&mut layout["state"]["root"], &into)
             .ok_or_else(|| format!("no card {into}"))?;
         let data = &mut node["data"];
+        // default: a card without tabs holds none.
         let mut joined = data["tabs"].as_array().cloned().unwrap_or_default();
         joined.splice(at..at, tabs);
         data["tabs"] = Value::Array(joined);

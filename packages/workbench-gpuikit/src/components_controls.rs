@@ -362,6 +362,7 @@ impl RenderOnce for WorkbenchButton {
         let press = self.press.filter(|_| !self.disabled);
         let rail = p.rail;
         let base = ButtonBase::new(element_id(&self.name, &self.key))
+            // default: a button without its own accessible name is named by its label.
             .accessibility_label(self.accessible.unwrap_or_else(|| self.label.clone()))
             .disabled(self.disabled)
             .flex()
@@ -2068,6 +2069,7 @@ impl RenderOnce for Slider {
         show_value(
             &self.input,
             &field,
+            // default: the field shows the dragged value while a drag runs and the value otherwise.
             &dragged.unwrap_or(value).to_string(),
             window,
             cx,
@@ -2275,6 +2277,7 @@ impl RenderOnce for Select {
             .options
             .iter()
             .position(|option| option.value == self.now)
+            // default: a value that no option holds marks the first option.
             .unwrap_or_default();
         let state =
             window.use_keyed_state(element_id(&self.name, &self.key), cx, |_, cx| SelectState {

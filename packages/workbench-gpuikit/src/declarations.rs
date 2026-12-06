@@ -96,10 +96,12 @@ pub struct Declarations {
 /// declarations returns the declarations of the embedded copies.
 pub fn declarations() -> &'static Declarations {
     static DECLARATIONS: OnceLock<Declarations> = OnceLock::new();
-    DECLARATIONS.get_or_init(|| {
-        Declarations::parse(EXPOSURE, SHORTCUTS, WORKBENCH)
-            .unwrap_or_else(|error| panic!("{error}"))
-    })
+    DECLARATIONS.get_or_init(
+        || match Declarations::parse(EXPOSURE, SHORTCUTS, WORKBENCH) {
+            Ok(declarations) => declarations,
+            Err(error) => panic!("{error}"),
+        },
+    )
 }
 
 /// object returns the member name of the object of file as an object.
@@ -344,6 +346,7 @@ impl Declarations {
             let length = text
                 .as_str()
                 .and_then(|text| text.strip_suffix("px"))
+                // silent: a number that is no whole length is refused below with the shape.
                 .and_then(|number| number.parse::<u64>().ok())
                 .ok_or_else(|| {
                     format!(
@@ -417,9 +420,10 @@ impl Declarations {
 
     /// default returns the declared default of the setting key (`settings.defaults`).
     pub fn default(&self, key: &str) -> &Value {
-        self.defaults
-            .get(key)
-            .unwrap_or_else(|| panic!("workbench.json declares no default of the setting {key}"))
+        match self.defaults.get(key) {
+            Some(value) => value,
+            None => panic!("workbench.json declares no default of the setting {key}"),
+        }
     }
 
     /// is_setting returns whether key is a core setting: a key of the defaults or of an item of the settings pages.
@@ -434,11 +438,10 @@ impl Declarations {
 
     /// is_switch returns whether the setting key is a switch, whose value is a boolean (`settings.switches`).
     pub fn is_switch(&self, key: &str) -> bool {
-        self.settings["switches"]
-            .as_array()
-            .unwrap_or_else(|| panic!("workbench.json: settings.switches is no list"))
-            .iter()
-            .any(|switch| switch == key)
+        let Some(switches) = self.settings["switches"].as_array() else {
+            panic!("workbench.json: settings.switches is no list");
+        };
+        switches.iter().any(|switch| switch == key)
     }
 
     /// setting_choices returns the values that the setting key takes when it is one of a list: the declared choices, the text size
@@ -471,24 +474,19 @@ impl Declarations {
     /// setting_sides returns the sides of every declared order (`settings.orders`), the switches of the window sides, in the order of
     /// the declaration.
     pub fn setting_sides(&self) -> Vec<String> {
-        self.settings["orders"]
-            .as_object()
-            .unwrap_or_else(|| panic!("workbench.json: settings.orders is no object"))
+        let Some(orders) = self.settings["orders"].as_object() else {
+            panic!("workbench.json: settings.orders is no object");
+        };
+        orders
             .values()
             .flat_map(|sides| {
-                sides
-                    .as_array()
-                    .unwrap_or_else(|| {
-                        panic!("workbench.json: an order of settings.orders is no list")
-                    })
-                    .iter()
-                    .map(|side| {
-                        side.as_str()
-                            .unwrap_or_else(|| {
-                                panic!("workbench.json: a side of settings.orders is no text")
-                            })
-                            .to_string()
-                    })
+                let Some(sides) = sides.as_array() else {
+                    panic!("workbench.json: an order of settings.orders is no list");
+                };
+                sides.iter().map(|side| match side.as_str() {
+                    Some(side) => side.to_string(),
+                    None => panic!("workbench.json: a side of settings.orders is no text"),
+                })
             })
             .collect()
     }
@@ -550,17 +548,25 @@ impl Declarations {
     /// opacity or a weight.
     pub fn number(&self, name: &str) -> f32 {
         let text = self.token(name);
-        text.strip_suffix("px").unwrap_or(text).parse().unwrap_or_else(|_| {
-            panic!("workbench.json: chrome token {name} is {text:?}, not a number or a length in px")
-        })
+        // default: a token without the unit px is a plain number, such as an opacity or a weight.
+        let number = text.strip_suffix("px").unwrap_or(text);
+        match number.parse() {
+            Ok(number) => number,
+            Err(_) => panic!(
+                "workbench.json: chrome token {name} is {text:?}, not a number or a length in px"
+            ),
+        }
     }
 
     /// unit returns the number of the chrome token name, which ends with the unit unit, such as `vh`.
     pub fn unit(&self, name: &str, unit: &str) -> f32 {
         let text = self.token(name);
-        text.strip_suffix(unit)
-            .and_then(|number| number.parse().ok())
-            .unwrap_or_else(|| panic!("workbench.json: chrome token {name} is {text:?}, not a number of the unit {unit}"))
+        match text.strip_suffix(unit).map(str::parse) {
+            Some(Ok(number)) => number,
+            _ => panic!(
+                "workbench.json: chrome token {name} is {text:?}, not a number of the unit {unit}"
+            ),
+        }
     }
 
     /// length returns the chrome token name, a length in points.
@@ -575,12 +581,10 @@ impl Declarations {
     /// share returns the chrome token name, a percentage such as `28%`, as a share from 0 to 1.
     pub fn share(&self, name: &str) -> f32 {
         let text = self.token(name);
-        let percent: f32 = text
-            .strip_suffix('%')
-            .and_then(|number| number.parse().ok())
-            .unwrap_or_else(|| {
-                panic!("workbench.json: chrome token {name} is {text:?}, not a percentage")
-            });
+        let percent: f32 = match text.strip_suffix('%').map(str::parse) {
+            Some(Ok(percent)) => percent,
+            _ => panic!("workbench.json: chrome token {name} is {text:?}, not a percentage"),
+        };
         percent / 100.
     }
 
@@ -589,15 +593,14 @@ impl Declarations {
         let text = self.token(name);
         let lengths: Vec<Pixels> = text
             .split_whitespace()
-            .map(|length| {
-                length
-                    .strip_suffix("px")
-                    .and_then(|number| number.parse::<f32>().ok())
-                    .map(px)
-                    .unwrap_or_else(|| {
+            .map(
+                |length| match length.strip_suffix("px").map(str::parse::<f32>) {
+                    Some(Ok(number)) => px(number),
+                    _ => {
                         panic!("workbench.json: chrome token {name} is {text:?}, not lengths in px")
-                    })
-            })
+                    }
+                },
+            )
             .collect();
         match lengths[..] {
             [all] => [all, all, all, all],
@@ -626,15 +629,18 @@ impl Declarations {
     /// rgba returns the chrome token name, a color in the notation `#rrggbb` or `#rrggbbaa`, as its channels red, green, blue and alpha
     /// in one number.
     pub fn rgba(&self, name: &str) -> u32 {
-        rgba(self.token(name))
-            .unwrap_or_else(|error| panic!("workbench.json: chrome token {name}: {error}"))
+        match rgba(self.token(name)) {
+            Ok(rgba) => rgba,
+            Err(error) => panic!("workbench.json: chrome token {name}: {error}"),
+        }
     }
 
     /// font_stack returns the font stack of the declared font id.
     pub fn font_stack(&self, id: &str) -> &str {
-        self.fonts
-            .get(id)
-            .unwrap_or_else(|| panic!("workbench.json declares no font {id}"))
+        match self.fonts.get(id) {
+            Some(stack) => stack,
+            None => panic!("workbench.json declares no font {id}"),
+        }
     }
 
     /// icon returns the SVG elements of the declared icon name.
@@ -750,6 +756,7 @@ impl Declarations {
             .and_then(Value::as_str)
             .ok_or_else(|| format!("workbench.json: theme {theme} declares no shape {name}"))?;
         text.strip_suffix("px")
+            // silent: a number that is no length is refused below with the shape.
             .and_then(|number| number.parse::<f32>().ok())
             .ok_or_else(|| {
                 format!(
@@ -764,6 +771,7 @@ pub fn rgba(text: &str) -> Result<u32, String> {
     let value = text
         .strip_prefix('#')
         .filter(|digits| digits.len() == 6 || digits.len() == 8)
+        // silent: digits that are no hexadecimal number are refused below with the color.
         .and_then(|digits| u32::from_str_radix(digits, 16).ok())
         .ok_or_else(|| format!("{text:?} is not a color #rrggbb or #rrggbbaa"))?;
     Ok(if text.len() == 7 {

@@ -113,6 +113,7 @@ impl Model {
         let plugin = params.get("plugin").and_then(Value::as_str);
         let path = params.get("path").and_then(Value::as_str);
         let side = params.get("side").and_then(Value::as_str);
+        // default: an open without neighbour does not open beside the neighbour.
         let neighbour = params["neighbour"].as_bool().unwrap_or(false);
         // default: an open without a presentation opens a tab; the declared schema takes only tab and modal.
         let modal = params["presentation"] == "modal";
@@ -127,6 +128,7 @@ impl Model {
                 return Err("core.layout.open takes params only with plugin".to_string());
             }
             _ if side.is_some_and(|side| !SIDES.contains(&side)) => {
+                // default: the guard holds a side here, so the empty side is not reached.
                 return Err(unknown_side(side.unwrap_or_default()));
             }
             _ if neighbour && side.is_none() => return Err("neighbour needs a side".to_string()),
@@ -144,6 +146,7 @@ impl Model {
         if modal {
             // The card, the side and neighbour are the place of the modal, checked now as the open of a tab checks them.
             let place = json!({"card": card, "side": side, "neighbour": neighbour});
+            // default: a modal opens only with plugin, which the checks above require, so the empty plugin is not reached.
             return self.open_modal(plugin.unwrap_or_default(), params.get("params"), place);
         }
         let (plugin, tab_params) = match path {
@@ -155,14 +158,15 @@ impl Model {
                 )
             }
             None => (
+                // default: an open without path names its plugin, which the checks above require, so the empty plugin is not reached.
                 plugin.unwrap_or_default().to_string(),
                 params.get("params").cloned(),
             ),
         };
-        // default: a tab stored without params has the params null.
         let wanted = self
             .surface_plugin(&plugin)?
             .tab_params(tab_params.as_ref())?
+            // default: a tab stored without params has the params null.
             .unwrap_or(Value::Null);
         let beside = side.and_then(|side| {
             tree.neighbour(&card, side)
@@ -180,6 +184,7 @@ impl Model {
                 .into_iter()
                 .find(|tab| {
                     tab["plugin"] == plugin.as_str()
+                        // default: a tab stored without params has the params null.
                         && same_json(tab.get("params").unwrap_or(&Value::Null), &wanted)
                 });
             if let Some(tab) = found.and_then(|tab| tab["id"].as_str().map(str::to_string)) {
@@ -212,10 +217,10 @@ impl Model {
             .ok_or_else(|| "core.file.open: the parameter path is no text".to_string())?;
         let file = open_path(path)?;
         let plugin = choose_opener(&self.plugins, &file)?;
-        // default: a tab stored without params has the params null.
         let wanted = self
             .surface_plugin(&plugin)?
             .tab_params(Some(&json!({ "path": file })))?
+            // default: a tab stored without params has the params null.
             .unwrap_or(Value::Null);
         let tree = self.plane_tree(plane)?;
         for target in tree.cards().into_iter().filter(|card| !tree.is_group(card)) {
@@ -223,6 +228,7 @@ impl Model {
                 .into_iter()
                 .find(|tab| {
                     tab["plugin"] == plugin.as_str()
+                        // default: a tab stored without params has the params null.
                         && same_json(tab.get("params").unwrap_or(&Value::Null), &wanted)
                 });
             if let Some(tab) = found.and_then(|tab| tab["id"].as_str().map(str::to_string)) {
@@ -281,6 +287,7 @@ impl Model {
         let refused = |_| {
             format!(
                 "tab {tab} cannot move to the {} of {card}",
+                // default: a move without a side puts the tab in the centre of the card.
                 side.unwrap_or("centre")
             )
         };
@@ -312,6 +319,7 @@ impl Model {
             }
             _ if source.len() == 1 => {
                 let before = tree.stored();
+                // default: a move without a side puts the tab in the centre of the card.
                 tree.move_card(&from, std::slice::from_ref(&card), side.unwrap_or("centre"))
                     .map_err(refused)?;
                 // A card that already stands where the move puts it, such as its vacated slot, stays and nothing is stored.
@@ -354,6 +362,7 @@ impl Model {
             .opened()
             .and_then(|project| project.active_space())
             .map(|space| space["layout"]["focusedId"].clone())
+            // default: a window without an active space has no focused card.
             .unwrap_or(Value::Null);
         Ok(json!({"card": card, "tab": added["tab"]}))
     }

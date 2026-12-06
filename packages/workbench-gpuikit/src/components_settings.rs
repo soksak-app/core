@@ -3832,6 +3832,7 @@ impl gpui_kit::Element for SwatchGrid {
         let mut style = gpui_kit::Style::default();
         style.size.width = relative(1.).into();
         let layout = window.request_measured_layout(style, move |known, available, _, _| {
+            // default: a width that the layout does not fix takes the available width.
             let width = known.width.unwrap_or(match available.width {
                 gpui_kit::AvailableSpace::Definite(width) => width,
                 gpui_kit::AvailableSpace::MinContent => min,

@@ -122,6 +122,7 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         if model.toast_list {
             column.extend(toasts.iter().skip(1).rev().map(card));
         }
+        // default: no toast draws no parts.
         let mut parts = toasts.first().map(parts).unwrap_or_default();
         if rest > 0 {
             parts.push(more(rest.to_string(), p.no));
@@ -434,7 +435,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
 /// and the state button of a state file ([debug view](../../../docs/spec/debug.md)).
 pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let style = DebugStyle::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
-        .unwrap_or_else(|error| panic!("the debug view: {error}"));
+        .expect("the debug view");
     let binder = draw.binder;
     let shown = &draw.model.debug;
     let close = draw.press("core.debug.close", json!({}));
@@ -450,10 +451,9 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     let state_files = draw.model.debug_state_files();
     let (bar, body) = match (&shown.viewing, &shown.state) {
         (None, None) if shown.timeline.is_some() => {
-            let timeline = shown
-                .timeline
-                .as_ref()
-                .unwrap_or_else(|| panic!("the debug view shows a timeline"));
+            let Some(timeline) = shown.timeline.as_ref() else {
+                unreachable!("the arm holds a shown timeline");
+            };
             let (bar, body) = timeline_pane(draw, &style, timeline);
             (Some(bar.into_any_element()), body.into_any_element())
         }

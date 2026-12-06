@@ -167,6 +167,7 @@ pub fn validate_sidebars(
         if !kept && !set.is_some_and(|set| known.contains(set)) {
             return Err(format!("{place}: a {at} link requires a known set"));
         }
+        // default: a link without a plugin is the general link of its place.
         let key = format!("{at} {}", plugin.unwrap_or("general"));
         if seen.contains(&key) {
             return Err(format!("{place}: link {key} appears twice"));
@@ -201,6 +202,7 @@ pub fn check_sidebar_references(
                 // The id of a set is a text, which validate_sidebars checked before this check.
                 return Err(format!(
                     "{place}: set {} names unknown section {section}",
+                    // default: the error names a set without an id by the empty id, which the set check refuses before.
                     set["id"].as_str().unwrap_or_default()
                 ));
             }
@@ -286,6 +288,7 @@ fn plugin_defaults(
     // The ids of the sets and the sets of the mappings are texts, which the checks above accepted.
     for set in declared {
         let mut set = set.clone();
+        // default: plugin sets passed the manifest check, which requires a text id; the empty id is not reached.
         set["id"] = json!(format!("{id}.{}", set["id"].as_str().unwrap_or_default()));
         sets.push(set);
     }
@@ -299,6 +302,7 @@ fn plugin_defaults(
             links.push(json!({
                 "place": format!("{kind}-{side}"),
                 "plugin": id,
+                // default: plugin links passed the manifest check, which requires a text set; the empty set is not reached.
                 "set": format!("{id}.{}", set.as_str().unwrap_or_default()),
             }));
         }
@@ -358,6 +362,7 @@ impl Model {
             .and_then(|id| self.project(id))
             .and_then(|project| project.settings.get(key))
             .or_else(|| self.common.get(key))
+            // default: | self.default(key))|a key that neither the project nor the common settings store takes its declared default.
             .unwrap_or_else(|| self.default(key))
             .clone()
     }
@@ -419,6 +424,7 @@ impl Model {
             }
             "core.settings.sets.row" => {
                 let at = at(&sets)?;
+                // default: sets passed the set check, which requires a text id; the empty id is not reached.
                 let set = sets[at]["id"].as_str().unwrap_or_default().to_string();
                 let Value::Array(sections) = &mut sets[at]["sections"] else {
                     return Err(format!("{command}: the sections of set {set} are no list"));
@@ -607,10 +613,13 @@ impl Model {
                 continue;
             };
             // The links passed the check of their stored form, so each place names a side and each plugin link a plugin.
-            let side =
-                |side: &str| side_name(side).unwrap_or_else(|error| panic!("link {link}: {error}"));
+            let side = |side: &str| match side_name(side) {
+                Ok(side) => side,
+                Err(error) => panic!("link {link}: {error}"),
+            };
             match place.strip_prefix("window-") {
                 Some(at) => {
+                    // default: a window link without a plugin is the general link.
                     let plugin = link["plugin"].as_str().unwrap_or_default();
                     let name = self
                         .plugins

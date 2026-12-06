@@ -36,6 +36,7 @@ impl Model {
                     .record
                     .get("geometry")
                     .cloned()
+                    // default: a window that stores no geometry has the geometry null.
                     .unwrap_or(Value::Null),
             )
         })

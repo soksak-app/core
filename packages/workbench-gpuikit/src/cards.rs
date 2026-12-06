@@ -46,6 +46,7 @@ use crate::{
 pub fn card_count(project: &Project) -> usize {
     project
         .active_space()
+        // silent: a space whose state does not read draws no plane; the read of the space reports the error.
         .and_then(|space| read_state(&space["layout"]["state"]).ok())
         .map_or(0, |root| {
             root.cards()
@@ -81,6 +82,7 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
     let list = project.record["spaces"]
         .as_array()
         .cloned()
+        // default: a project without spaces lists none.
         .unwrap_or_default();
     let active = project
         .active_space()
@@ -88,7 +90,9 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
     let closable = list.len() > 1;
     let mut row = SpaceRow::new(width, draw.frame);
     for space in &list {
+        // default: a space without a text id shows the empty id.
         let id = space["id"].as_str().unwrap_or_default().to_string();
+        // default: a space without a text title shows the empty title.
         let title = space["title"].as_str().unwrap_or_default().to_string();
         if crate::chrome::renamed(draw, "space", &id) {
             row = row.part(crate::chrome::rename_field(draw));
@@ -191,6 +195,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     if line["virtual"] == true {
                         continue;
                     }
+                    // default: a member that the line does not report is 0.
                     let number = |key: &str| line[key].as_f64().unwrap_or_default();
                     let whole = Rect {
                         x: number("x"),
@@ -219,6 +224,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 let data = grid
                     .card(&id)
                     .and_then(|cell| cell.data.clone())
+                    // default: a card without data has the data null.
                     .unwrap_or(Value::Null);
                 let whole = fullscreen == Some(id.as_str());
                 let border = if seam { px(0.) } else { p.bw };
@@ -407,6 +413,7 @@ pub fn shown_cards(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, R
     };
     match fullscreen {
         Some(id) if grid.card(id).is_some() => vec![(id.to_string(), area)],
+        // default: a group card without a fullscreen plane draws no card.
         Some(id) if tree.is_group(id) => tree.fullscreen(id, area).unwrap_or_default(),
         _ => tree
             .cards()
@@ -465,6 +472,7 @@ pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         .filter_map(|id| binder.reported("core.card", id))
         .map(|report| report["mark"].clone())
         .find(|mark| !mark.is_null())
+        // default: no tab of the card reports a mark.
         .unwrap_or(Value::Null);
     Ok(json!({"path": "", "groups": [], "focusMark": mark}))
 }
@@ -534,8 +542,10 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             groups.push(json!({
                 "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h, "parent": parent, "leader": leader,
                 "group": {
+                    // default: a group without a name has the empty name.
                     "name": tree.name(&id).unwrap_or_default(),
                     "level": tree.level(&id).map(|level| level + 1),
+                    // default: a level without a leader has the empty leader.
                     "leader": tree.leader(Some(&id)).unwrap_or_default(),
                 },
             }));
@@ -544,6 +554,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
         let cell = grid
             .card(&id)
             .ok_or_else(|| format!("card {id} is no card of the grid"))?;
+        // default: a card without data has the data null.
         let data = cell.data.clone().unwrap_or(Value::Null);
         let tabs = card_data::tabs_of(&data)
             .iter()
@@ -636,6 +647,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     };
     let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
     if active.as_deref() != Some(line.tab.as_str()) {
+        // default: a source without a text label shows the empty label before the title.
         let label = entry.source["label"].as_str().unwrap_or_default();
         title = format!("{label} · {title}");
     }
@@ -650,9 +662,12 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
                 draw.binder,
                 &draw.look,
                 entry.id.clone(),
+                // default: check_action_form requires a text label of each action.
                 action["label"].as_str().unwrap_or_default().to_string(),
                 draw.press(
+                    // default: check_action_form requires a text command of each action.
                     action["command"].as_str().unwrap_or_default(),
+                    // default: an action without params runs its command with the empty params.
                     action.get("params").cloned().unwrap_or_else(|| json!({})),
                 ),
             )
@@ -687,6 +702,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
 fn status_text(data: &Value) -> String {
     card_data::active_tab(data)
         .and_then(|tab| tab["plugin"].as_str().map(str::to_string))
+        // default: a card without an active tab names no plugin.
         .unwrap_or_default()
 }
 
@@ -1045,6 +1061,7 @@ fn group(
             (rect.size.width, d.length("head-h")),
             d.length("card-head-pad") + border,
         ),
+        // default: a group without a name has the empty name.
         tree.name(id).unwrap_or_default(),
         GroupPresses {
             name: blur(),
@@ -1113,15 +1130,17 @@ fn card(
     let active_id = active
         .as_ref()
         .and_then(|tab| tab["id"].as_str())
+        // default: a card without an active tab has no active key.
         .unwrap_or_default();
-    // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
-    // activity.
     let activities = draw
         .model
         .window_activities()
         .map(|activities| activities.tabs)
+        // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
+        // activity.
         .unwrap_or_default();
     let tabs = card_data::tabs_of(data).into_iter().map(|tab| {
+        // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
         let key = tab["id"].as_str().unwrap_or_default().to_string();
         let activity = activities
             .get(&key)

@@ -138,6 +138,7 @@ fn preview_of(tree: &GroupTree, card: &str, target: &DropTarget) -> Option<Rect>
         return tree.rect(card);
     }
     let mut moved = tree.clone();
+    // silent: a target that the move refuses draws no preview, and the drop reports the refusal.
     moved.move_card(card, &target, side).ok()?;
     moved.rect(card)
 }

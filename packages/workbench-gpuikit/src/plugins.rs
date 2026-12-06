@@ -305,6 +305,7 @@ impl LoadedPlugin {
             programs: manifest
                 .get("programs")
                 .cloned()
+                // default: | Value::Object(Map::new())),|a manifest without programs declares none.
                 .unwrap_or_else(|| Value::Object(Map::new())),
             exposes,
             mark: mark.map(str::to_string),
@@ -478,6 +479,7 @@ pub fn open_path(file: &str) -> Result<String, String> {
 /// letters, and fails with `no plugin opens <file>` when none or the file has no extension, and with `<file> is opened by <a> and
 /// <b>` when several declare it ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
 pub fn choose_opener(plugins: &[LoadedPlugin], file: &str) -> Result<String, String> {
+    // default: a path without a slash is its own file name.
     let name = file.rsplit('/').next().unwrap_or(file);
     let extension = name
         .rfind('.')

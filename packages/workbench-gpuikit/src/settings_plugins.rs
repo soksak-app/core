@@ -128,9 +128,10 @@ impl PluginSetting {
 
 /// sides returns the sides of a window in the declared order of the window sidebars, the values of an order.
 pub fn sides() -> &'static [Value] {
-    declarations()
-        .setting_order("sidebarOrder")
-        .unwrap_or_else(|| panic!("workbench.json declares no order sidebarOrder"))
+    match declarations().setting_order("sidebarOrder") {
+        Some(sides) => sides,
+        None => panic!("workbench.json declares no order sidebarOrder"),
+    }
 }
 
 /// is_address returns whether text is an address value: empty, or an http or https address with a host of at most VALUE_MAX UTF-16
@@ -194,6 +195,7 @@ fn form(plugin: &str, key: &str, item: &Map<String, Value>) -> Result<Option<For
                 item.get("maxLength")
                     .and_then(Value::as_u64)
                     .filter(|most| *most > 0)
+                    // silent: a count above the largest usize shows every entry.
                     .and_then(|most| usize::try_from(most).ok())
                     .ok_or_else(|| fails("maxLength is not a positive integer"))?,
             ),

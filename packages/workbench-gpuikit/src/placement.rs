@@ -248,6 +248,7 @@ fn held_tab(model: &Model, id: &str) -> bool {
         .iter()
         .filter_map(|project| model.project(project))
         .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
+        // silent: the reader of the project refused a space whose state does not read and showed that error.
         .filter_map(|space| read_state(&space["layout"]["state"]).ok())
         .any(|root| {
             root.cards().iter().any(|card| {
@@ -262,6 +263,7 @@ fn held_tab(model: &Model, id: &str) -> bool {
 /// origin_of returns the origin of the view tab tab of the plugin plugin, `{directory}` with an absolute path or null, and refuses
 /// a missing origin and one of another form with the tab and its plugin ([tab origin](../../../docs/spec/projects.md#tab-origin)).
 fn origin_of(tab: &Value, id: &str, plugin: &str) -> Result<Value, String> {
+    // default: a tab without origin is refused below as a missing origin.
     let origin = tab.get("origin").unwrap_or(&Value::Null);
     let valid = origin.as_object().is_some_and(|members| {
         members.len() == 1
@@ -299,6 +301,7 @@ enum Refused {
 /// plugin and its own `params`; a tab overlay `overlay/<tab id>/<overlay>` takes the composition of the overlay of the plugin that
 /// declares it and the `params` `{tab: <tab id>}`. Both take the origin of the tab ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 fn view_of<'a>(model: &'a Model, id: &str, tab: &Value) -> Result<View<'a>, Refused> {
+    // default: a stored tab may have no plugin (layout/stored.json), and the empty plugin names no loaded plugin.
     let tab_plugin = tab["plugin"].as_str().unwrap_or_default();
     if let Some((tab_id, name)) = overlay_of(id) {
         let (plugin, overlay) = declared_overlay(model, name).ok_or_else(|| {
@@ -327,12 +330,14 @@ fn view_of<'a>(model: &'a Model, id: &str, tab: &Value) -> Result<View<'a>, Refu
         .ok_or_else(|| {
             Refused::Placement(format!(
                 "plugin {tab_plugin}: surface.composition is {}, not a view composition",
+                // default: the error names a missing composition as null.
                 plugin.composition.clone().unwrap_or(Value::Null)
             ))
         })?;
     Ok(View {
         plugin,
         composition,
+        // default: a tab without params gives its view the params null.
         params: tab.get("params").cloned().unwrap_or(Value::Null),
         origin: origin_of(tab, id, tab_plugin).map_err(Refused::Origin)?,
     })
@@ -443,6 +448,7 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         surfaces.push(entry);
     }
     for retained in &held.surfaces {
+        // default: the placement writes each held surface with its text id; the empty id is not reached.
         let id = retained["id"].as_str().unwrap_or_default();
         if next.declared.contains(id) || !kept(model, id) {
             continue;

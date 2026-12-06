@@ -62,15 +62,12 @@ const STATE_HOSTS: [&str; 4] = ["wailsv3", "tauriv2", "mygo", "gpuikit"];
 const VERSION_MEMBERS: [&str; 3] = ["core", "os", "installed"];
 
 /// STATE_FILE matches the path of a state file of the list, `logs/state-<time>.json`.
-static STATE_FILE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^logs/state-[^/]+\.json$")
-        .unwrap_or_else(|error| panic!("the pattern of a state file: {error}"))
-});
+static STATE_FILE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^logs/state-[^/]+\.json$").expect("the pattern of a state file"));
 
 /// IDENTIFIER matches a key that a path of a comparison joins with `.`.
 static IDENTIFIER: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^[A-Za-z_][A-Za-z0-9_-]*$")
-        .unwrap_or_else(|error| panic!("the pattern of an identifier: {error}"))
+    Regex::new(r"^[A-Za-z_][A-Za-z0-9_-]*$").expect("the pattern of an identifier")
 });
 
 /// State is a parsed state file, whose members keep the order of the file.
@@ -90,6 +87,7 @@ impl Difference {
     /// line returns the line of the difference, `path: <value in the shown file> -> <value in the other file>` with (none) for a
     /// value that a file lacks.
     pub fn line(&self) -> String {
+        // default: a value that a file lacks shows as (none).
         let value = |text: &Option<String>| text.clone().unwrap_or_else(|| "(없음)".to_string());
         format!("{}: {} -> {}", self.path, value(&self.a), value(&self.b))
     }
@@ -345,6 +343,7 @@ impl Model {
             .as_ref()
             .filter(|operation| operation.action == "save-all" && operation.state == "running")
         {
+            // default: a save whose path is not chosen yet waits on the open save panel.
             let place = running.path.as_deref().unwrap_or("the save panel is open");
             let refused = format!("debug: a save of the logs folder is running: {place}");
             self.debug.error = Some(format!("save-all: {refused}"));
@@ -423,7 +422,9 @@ impl Model {
                     .operation
                     .as_ref()
                     .filter(|operation| operation.path.as_deref() == Some(saved.as_str()));
+                // default: a save that reported no total has written nothing of nothing.
                 let total = seen.and_then(|operation| operation.total).unwrap_or(0);
+                // default: a save that reported no count has written nothing.
                 let written = seen.and_then(|operation| operation.written).unwrap_or(0);
                 let (state, written) = match error {
                     None => ("done", total),
@@ -590,6 +591,7 @@ pub fn time_text(modified: i64, locale: &str, zone: &TimeZone) -> Result<String,
     };
     let afternoon = moment.hour() >= 12;
     let clock = format!("{hour}:{:02}:{:02}", moment.minute(), moment.second());
+    // default: a locale without a language part names no language and takes the English form.
     let language = locale.split(['-', '_']).next().unwrap_or_default();
     Ok(match language {
         "ko" => format!(
@@ -613,6 +615,7 @@ pub fn time_text(modified: i64, locale: &str, zone: &TimeZone) -> Result<String,
 /// whose environment names no locale (no LC_ALL, LC_MESSAGES or LANG on Linux) runs in the POSIX locale C, whose language is not
 /// Korean.
 pub fn system_time() -> Result<(String, TimeZone), String> {
+    // default: a system that reports no locale has the POSIX locale C.
     let locale = sys_locale::get_locale().unwrap_or_else(|| "C".to_string());
     let zone =
         TimeZone::try_system().map_err(|error| format!("the time zone of the system: {error}"))?;

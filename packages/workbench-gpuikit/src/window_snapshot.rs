@@ -63,6 +63,7 @@ pub fn layout(
         return Ok(Value::Null);
     };
     let tree = space_tree(project, applied.gap, size)
+        // default: | Err("the shown project has no active space"|a shown project without an active space is the error of the snapshot.
         .unwrap_or_else(|| Err("the shown project has no active space".to_string()))
         .map_err(|error| format!("{}: {error}", project.title))?;
     let origin = (
@@ -79,6 +80,7 @@ pub fn layout(
             root["size"] = json!(1.0);
             root
         })
+        // default: a window without a shown tree has the tree null.
         .unwrap_or(Value::Null);
     let mut groups = Vec::new();
     for id in tree.cards() {
@@ -88,6 +90,7 @@ pub fn layout(
         let parent = tree.parent(&id);
         groups.push(json!({
             "card": id,
+            // default: a group without a name has the empty name.
             "name": tree.name(&id).unwrap_or_default(),
             "level": tree.level(&id).map(|level| level + 1),
             "leader": tree.leader(Some(&id)),
@@ -137,6 +140,7 @@ impl Shape<'_> {
                     .grid()
                     .card(&card.id)
                     .and_then(|cell| cell.data.clone())
+                    // default: a card without data reports the data null.
                     .unwrap_or(Value::Null);
                 let tabs: Vec<Value> = card_data::tabs_of(&data)
                     .iter()
@@ -163,6 +167,7 @@ impl Shape<'_> {
                     "frame": self.frame(id)?,
                     "leader": leads(id),
                     "group": {
+                        // default: a group without a name has the empty name.
                         "name": self.tree.name(id).unwrap_or_default(),
                         "level": self.tree.level(id).map(|level| level + 1),
                         "leader": self.tree.leader(Some(id)),
@@ -340,6 +345,7 @@ pub fn core_group(
             .ok_or_else(|| format!("exposure.list holds no list {member}"))?;
         let mut kept = Vec::new();
         for entry in entries.iter().take(declared) {
+            // default: exposure.json is part of the build and each entry names itself; the empty name is not reached.
             let name = entry["name"].as_str().unwrap_or_default();
             if entry["registered"] != true || owner_of(kind, name) != Owner::Core {
                 continue;

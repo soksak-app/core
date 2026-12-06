@@ -66,6 +66,7 @@ impl Model {
                         focus.insert("surface".into(), json!(surface));
                         Some(Value::Object(focus))
                     })
+                    // default: a responder without a surface or without a reported focus has no focus.
                     .unwrap_or(Value::Null)
             }
             Some(_) => Value::Null,

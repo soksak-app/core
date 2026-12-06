@@ -63,6 +63,7 @@ pub fn forwarded(answer: Result<Value, String>) -> Result<Value, Refusal> {
         (None, Some(error)) => {
             let code = error["code"]
                 .as_i64()
+                // silent: a code outside i32 is no exit code and reports none.
                 .and_then(|code| i32::try_from(code).ok());
             match (code, error["message"].as_str()) {
                 (Some(code), Some(message)) => Err(Refusal {
@@ -91,6 +92,7 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
         .surfaces
         .iter()
         .map(|placed| {
+            // default: the placement writes each held surface with its text id; the empty id is not reached.
             let id = placed["id"].as_str().unwrap_or_default();
             let mut exposes: Vec<String> = model
                 .registrations
@@ -109,6 +111,7 @@ pub fn surfaces_status(model: &Model, held: &Held) -> Value {
                 "state": "loaded",
                 "visible": placed["visible"],
                 "dim": placed["dim"],
+                // default: a surface that declared no frame reports the declared frame null.
                 "declared": held.frames.get(id).cloned().unwrap_or(Value::Null),
                 "applied": {"x": placed["x"], "y": placed["y"], "w": placed["w"], "h": placed["h"]},
                 "placeholder": null,

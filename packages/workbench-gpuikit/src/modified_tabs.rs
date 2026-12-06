@@ -65,6 +65,7 @@ impl Model {
             let space = project
                 .active_space()
                 .and_then(|space| space["id"].as_str())
+                // default: a window without an active space names no space.
                 .unwrap_or_default();
             (project.id.as_str(), space)
         });
@@ -74,6 +75,8 @@ impl Model {
                 continue;
             };
             for space in project.record["spaces"].as_array().into_iter().flatten() {
+                // default: a card without data holds no tabs.
+                // default: a space without a text id matches no space that the scope names.
                 let space_id = space["id"].as_str().unwrap_or_default();
                 if let Settle::Space { space: only, .. } = scope
                     && only != space_id
@@ -87,6 +90,7 @@ impl Model {
                         .data
                         .as_ref()
                         .map(card_data::tabs_of)
+                        // default: a card without data holds no tabs.
                         .unwrap_or_default();
                     for tab in tabs {
                         let Some(tab) = tab["id"].as_str().filter(|tab| self.is_modified(tab))

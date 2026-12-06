@@ -124,6 +124,7 @@ impl Notice {
         check_text("title", &title, 1, TITLE_MAX).map_err(entry)?;
         let text = text_of("text")?;
         check_text("text", &text, 0, TEXT_MAX).map_err(entry)?;
+        // default: a stored notice without source has the source null.
         let source = fields.get("source").cloned().unwrap_or(Value::Null);
         check_source(&source).map_err(entry)?;
         let actions = match fields.get("actions") {
@@ -169,9 +170,10 @@ impl Notice {
 
     /// instant returns the instant of `at`, which the notice checked when it was made or read.
     fn instant(&self) -> Timestamp {
-        self.at.parse().unwrap_or_else(|error| {
-            panic!("the notice {} holds the at {}: {error}", self.id, self.at)
-        })
+        match self.at.parse() {
+            Ok(instant) => instant,
+            Err(error) => panic!("the notice {} holds the at {}: {error}", self.id, self.at),
+        }
     }
 
     /// group returns the group of the center that holds the entry at the time now: `progress` for a progress entry, and else
@@ -187,6 +189,7 @@ impl Notice {
         let today = now.date();
         match day {
             day if day == today => "today".to_string(),
+            // silent: the day before the earliest day has no yesterday, so no day matches it.
             day if Some(day) == today.yesterday().ok() => "yesterday".to_string(),
             day => day.to_string(),
         }
@@ -619,14 +622,16 @@ impl Model {
             "core.notices.done" => {
                 let id = id()?;
                 self.progress_entry(command, &id)?;
-                let kind = params["kind"].as_str().unwrap_or_default().to_string();
-                if !matches!(kind.as_str(), "success" | "error") {
-                    return Err(invalid(format!(
-                        "kind must be success or error, not {}",
-                        params["kind"]
-                    )));
-                }
-                let title = params["title"].as_str().unwrap_or_default().to_string();
+                let kind = match params["kind"].as_str() {
+                    Some(kind @ ("success" | "error")) => kind.to_string(),
+                    _ => {
+                        return Err(invalid(format!(
+                            "kind must be success or error, not {}",
+                            params["kind"]
+                        )));
+                    }
+                };
+                let title = text_param(params, "title")?;
                 check_text("title", &title, 1, TITLE_MAX).map_err(invalid)?;
                 let at = self.stamp();
                 self.update_entry(&id, |entry| {
@@ -729,6 +734,7 @@ impl Model {
                     .as_str()
                     .ok_or_else(|| invalid(format!("card must be a text, not {card}")))?;
                 let source = self.card_source(card).map_err(invalid)?;
+                // default: the source of a card names its plugin as text; the empty text is not reached.
                 let plugin = source["plugin"].as_str().unwrap_or_default().to_string();
                 (source, plugin)
             }
@@ -750,9 +756,9 @@ impl Model {
                 ));
             }
         };
-        let kind = params["kind"].as_str().unwrap_or_default().to_string();
+        let kind = text_param(params, "kind")?;
         check_kind(&kind).map_err(invalid)?;
-        let title = params["title"].as_str().unwrap_or_default().to_string();
+        let title = text_param(params, "title")?;
         check_text("title", &title, 1, TITLE_MAX).map_err(invalid)?;
         let text = match params.get("text") {
             None => String::new(),
@@ -766,6 +772,7 @@ impl Model {
             None => Vec::new(),
             Some(action) => {
                 check_action_form(action).map_err(invalid)?;
+                // default: check_action_form requires a text command.
                 self.check_plugin_command(&plugin, action["command"].as_str().unwrap_or_default())
                     .map_err(invalid)?;
                 vec![action.clone()]
@@ -779,7 +786,9 @@ impl Model {
         if source["kind"] == "card" {
             return self
                 .give_card_notice(CardNotice {
+                    // default: tab_fields gives the source its card as text; the empty card is not reached.
                     card: source["card"].as_str().unwrap_or_default().to_string(),
+                    // default: the stored tab check does not require a text id, so a tab without one is named by the empty id.
                     tab: source["tab"].as_str().unwrap_or_default().to_string(),
                     kind,
                     title,
@@ -1081,4 +1090,15 @@ fn card_node<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
         .as_array()?
         .iter()
         .find_map(|kid| card_node(&kid["node"], id))
+}
+
+/// text_param returns the text member name of params, and refuses a member that is absent or no text.
+fn text_param(params: &Value, name: &str) -> Result<String, Refusal> {
+    match params[name].as_str() {
+        Some(text) => Ok(text.to_string()),
+        None => Err(invalid(format!(
+            "{name} must be a text, not {}",
+            params[name]
+        ))),
+    }
 }

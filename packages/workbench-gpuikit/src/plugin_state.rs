@@ -297,6 +297,7 @@ impl StateRead {
 
     /// checked returns the checked index, None without one.
     fn checked(&self) -> Option<&Index> {
+        // silent: an index that could not be read is no checked index, and its error is shown by the page head.
         self.index.as_ref().and_then(|index| index.as_ref().ok())
     }
 
@@ -329,8 +330,7 @@ fn list_of(value: &Value, member: &str) -> Result<Vec<Value>, String> {
 /// and the form ([browse](../../../docs/spec/settings.md#browse)).
 fn check_days(index: &Index) -> Result<(), String> {
     // A day has the form YYYY-MM-DD, which jiff also reads in other forms of ISO 8601, so the pattern checks the form and jiff the day.
-    let form = Regex::new(r"^\d{4}-\d{2}-\d{2}$")
-        .unwrap_or_else(|error| panic!("the day pattern: {error}"));
+    let form = Regex::new(r"^\d{4}-\d{2}-\d{2}$").expect("the day pattern");
     for plugin in &index.plugins {
         if !form.is_match(&plugin.updated) || plugin.updated.parse::<jiff::civil::Date>().is_err() {
             return Err(format!(
@@ -363,6 +363,7 @@ pub fn rows(
         .values()
         .map(|release| release.package.as_str())
         .chain(
+            // default: read| read.as_ref().ok())|silent: a plugin state that could not be read names no package, and its error is shown by the page head.
             read.and_then(|read| read.as_ref().ok())
                 .and_then(StateRead::checked)
                 .into_iter()
@@ -485,6 +486,7 @@ pub fn rows(
                 "id": id,
                 "name": plugin.map(|plugin| plugin.name.clone())
                     .or_else(|| registered.map(|registered| registered.name.clone()))
+                    // default: | id.to_string()),|a plugin that is neither loaded nor registered is named by its id.
                     .unwrap_or_else(|| id.to_string()),
                 "description": plugin.and_then(|plugin| plugin.description.clone())
                     .or_else(|| registered.map(|registered| registered.description.clone())),

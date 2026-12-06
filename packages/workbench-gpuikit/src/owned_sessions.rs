@@ -63,6 +63,7 @@ pub fn session_plugins(entries: &[Value]) -> BTreeMap<String, Vec<String>> {
                         .cloned()
                         .collect()
                 })
+                // default: a manifest without dependencies names no sidecar.
                 .unwrap_or_default();
             Some((id.to_string(), sidecars))
         })

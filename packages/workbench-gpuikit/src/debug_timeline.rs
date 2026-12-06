@@ -102,8 +102,7 @@ pub const CHOICES: [(&str, &str, &str, &[&str]); 3] = [
 /// EVENT_FILE matches the path of an event file of `logs/`: `<role>-<boot>.jsonl` with its generations `.<n>`, the boot holding
 /// `.debug` of a debug file ([files](../../../docs/spec/logging.md#query)).
 static EVENT_FILE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^logs/[a-z]+-[^/]+\.jsonl(\.[1-9][0-9]*)?$")
-        .unwrap_or_else(|error| panic!("the pattern of an event file: {error}"))
+    Regex::new(r"^logs/[a-z]+-[^/]+\.jsonl(\.[1-9][0-9]*)?$").expect("the pattern of an event file")
 });
 
 /// QUERIED are the members of the filter that the query takes by the same name, each left out while it is empty.
@@ -122,7 +121,7 @@ const QUERIED: [&str; 8] = [
 /// which the filter refuses, so the form is matched first and jiff then refuses a date that the calendar does not have.
 static UTC_TIME: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
-        .unwrap_or_else(|error| panic!("the pattern of a UTC time: {error}"))
+        .expect("the pattern of a UTC time")
 });
 
 /// Filter is the filter of the timeline: the value of each member of MEMBERS, an empty text for a member that leaves the rows open.
@@ -587,6 +586,7 @@ impl Model {
     fn held_row(&self, row: &Value) -> Result<Row, String> {
         let shown = self.shown_timeline()?;
         row.as_u64()
+            // silent: a row that is no usize is refused below as no held row.
             .and_then(|index| shown.rows.get(usize::try_from(index).ok()?))
             .cloned()
             .ok_or_else(|| {

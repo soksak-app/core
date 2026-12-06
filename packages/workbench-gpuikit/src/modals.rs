@@ -145,6 +145,7 @@ impl Model {
         let (card, side) = match params.get("card") {
             // default: a place without card is the place of the modal with its side.
             None => (
+                // default: the modal place holds a card text whenever this arm reads it.
                 modal.place["card"].as_str().unwrap_or_default().to_string(),
                 modal.place["side"].as_str().map(str::to_string),
             ),
@@ -176,6 +177,7 @@ impl Model {
                     .opened()
                     .and_then(|project| project.active_space())
                     .map(|space| space["layout"]["focusedId"].clone())
+                    // default: a window without an active space has no focused card.
                     .unwrap_or(Value::Null);
                 json!({"card": holder, "tab": added["tab"]})
             }

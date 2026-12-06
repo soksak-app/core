@@ -41,6 +41,7 @@ pub struct ResultRow {
 
 /// text returns the text of value, or the empty text for a member that a declaration leaves out.
 fn text(value: &Value) -> &str {
+    // default: a member that a declaration leaves out is the empty text.
     value.as_str().unwrap_or_default()
 }
 
@@ -85,6 +86,7 @@ fn page_rows(page: &Value, prefix: &str, query: &str, further: &[&str]) -> Vec<R
 impl Model {
     /// filter_installed keeps the filter of Installed that `core.settings-tab.filter` names, and refuses another value.
     pub(crate) fn filter_installed(&mut self, params: &Value) -> Result<(), String> {
+        // default: a filter that is no text matches no filter and is refused below.
         let filter = params["filter"].as_str().unwrap_or_default();
         if !FILTERS.contains(&filter) {
             return Err(format!(
@@ -136,6 +138,7 @@ impl Model {
         }
         groups.retain(|group| !group.rows.is_empty());
         let list =
+            // default: a status without the list holds no entry.
             |status: &Value, name: &str| status[name].as_array().cloned().unwrap_or_default();
         let (rows, updates) = match self.plugins_status() {
             Ok(status) => (list(&status, "plugins"), list(&status, "updates")),
@@ -155,6 +158,7 @@ impl Model {
                     Value::Array(categories) => categories.iter().map(text).collect(),
                     _ => loaded
                         .map(|plugin| plugin.categories.iter().map(String::as_str).collect())
+                        // default: a plugin that is not loaded has no categories.
                         .unwrap_or_default(),
                 };
                 matches(

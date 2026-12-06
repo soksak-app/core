@@ -34,12 +34,10 @@ pub fn activity_mark(text: Pixels) -> (Pixels, Pixels) {
     let declared = declarations();
     let em = |name: &str| {
         let token = declared.token(name);
-        token
-            .strip_suffix("em")
-            .and_then(|number| number.parse::<f32>().ok())
-            .unwrap_or_else(|| {
-                panic!("workbench.json: chrome token {name} is {token:?}, not a share in em")
-            })
+        match token.strip_suffix("em").map(str::parse::<f32>) {
+            Some(Ok(share)) => share,
+            _ => panic!("workbench.json: chrome token {name} is {token:?}, not a share in em"),
+        }
     };
     (text * em("activity-icon-em"), text * em("activity-gap-em"))
 }

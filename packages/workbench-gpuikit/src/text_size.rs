@@ -171,6 +171,7 @@ impl Model {
         let shown = self.shown_space()? == (project.clone(), space.clone());
         let held = self
             .content_factors()
+            // silent: content factors that could not be read hold no size, and their error is shown when the text size is read.
             .ok()?
             .iter()
             .any(|(id, _)| id == card);
@@ -184,6 +185,7 @@ impl Model {
             .to_string();
         let held = self
             .content_factors()
+            // silent: content factors that could not be read hold no size, and their error is shown when the text size is read.
             .ok()?
             .iter()
             .any(|(id, _)| *id == focused);
@@ -211,12 +213,14 @@ fn step(command: &str, current: f64) -> Result<f64, String> {
             .iter()
             .copied()
             .find(|value| *value > current + SAME)
+            // default: at the largest step the size stays where it is.
             .unwrap_or(current),
         "core.text.smaller" => steps
             .iter()
             .copied()
             .rev()
             .find(|value| *value < current - SAME)
+            // default: at the smallest step the size stays where it is.
             .unwrap_or(current),
         "core.text.reset" => 1.0,
         _ => return Err(format!("{command} is no text size command")),

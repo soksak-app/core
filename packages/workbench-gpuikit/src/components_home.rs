@@ -866,6 +866,7 @@ pub fn mark(id: &str, name: &str, look: &HomeLook) -> impl IntoElement {
         .chars()
         .next()
         .map(|c| c.to_uppercase().collect())
+        // default: an empty name has no initial.
         .unwrap_or_default();
     div()
         .flex()

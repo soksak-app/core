@@ -62,6 +62,7 @@ pub fn tab_activity(
                                 ACTIVITIES.join(", ")
                             )
                         })
+                        // default: the error text of a value that has no text is itself the error of the activity.
                         .unwrap_or_else(|error| error)
                 });
             }
@@ -93,6 +94,7 @@ pub fn background_activity(
                             ACTIVITIES.join(", ")
                         )
                     })
+                    // default: the error text of a value that has no text is itself the error of the activity.
                     .unwrap_or_else(|error| error),
             ),
         ),
@@ -121,6 +123,7 @@ pub fn window_activity(
     for (project, spaces) in projects {
         let mut held = Map::new();
         for space in *spaces {
+            // default: the error names a space without an id by the empty id, which the space reader refuses before.
             let id = space["id"].as_str().unwrap_or_default();
             let root = read_state(&space["layout"]["state"])
                 .map_err(|error| format!("project {project} space {id}: {error}"))?;
@@ -336,12 +339,14 @@ impl Model {
             .filter(|id| self.project(id).is_some())
             .collect();
         for id in &held {
+            // default: a project without derived activities has the empty object of spaces.
             let spaces = derived.spaces.get(id).cloned().unwrap_or_else(|| json!({}));
             let published = self
                 .activities
                 .published
                 .get(id)
                 .cloned()
+                // default: a project that was not published has published the empty object of spaces.
                 .unwrap_or_else(|| json!({}));
             if spaces == published {
                 continue;

@@ -104,6 +104,7 @@ impl Model {
     /// that the tab stores as its member `overlay` when a loaded plugin declares it, and the tab itself otherwise, also for a stored
     /// overlay that no loaded plugin declares ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
     pub fn seat_of(&self, tab: &Value) -> String {
+        // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
         let id = tab["id"].as_str().unwrap_or_default();
         match tab["overlay"].as_str() {
             Some(name) if declared_overlay(self, name).is_some() => overlay_id(id, name),

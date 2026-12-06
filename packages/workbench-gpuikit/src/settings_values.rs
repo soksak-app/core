@@ -38,6 +38,7 @@ pub fn number_text(input: &Value) -> Value {
     if let Ok(whole) = trimmed.parse::<i64>() {
         return Value::from(whole);
     }
+    // silent: a text that is no number is kept as the text that was typed.
     match trimmed.parse::<f64>().ok().and_then(Number::from_f64) {
         Some(number) => Value::Number(number),
         None => input.clone(),

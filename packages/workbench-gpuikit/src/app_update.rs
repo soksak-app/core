@@ -10,7 +10,7 @@ use soksak_sok::install::{Index, InstalledState, parse_version, satisfies};
 /// PUBLISHED_RELEASE matches the URL of a file of a published release, `<repository>/releases/download/<tag>/<file>`.
 static PUBLISHED_RELEASE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(https://[^/]+/[^/]+/[^/]+)/releases/download/([^/]+)/[^/]+$")
-        .unwrap_or_else(|error| panic!("the release pattern: {error}"))
+        .expect("the release pattern")
 });
 
 /// release_page returns the page of a published release for the URL of its file, and None for any other URL, which names no page.
@@ -144,10 +144,8 @@ impl AppUpdates {
 
     /// release returns the release page of the candidate, and refuses a candidate without one.
     pub fn release(&self) -> Result<String, String> {
-        self.available()
-            .ok()
-            .and_then(|(_, url)| release_page(&url))
-            .ok_or_else(|| "the application update has no release page".to_string())
+        let (_, url) = self.available()?;
+        release_page(&url).ok_or_else(|| "the application update has no release page".to_string())
     }
 
     /// status returns the value of the status `core.app`.
