@@ -9,14 +9,10 @@ import { fileURLToPath } from "node:url";
 
 const SOK_PACKAGE = fileURLToPath(new URL("../../sok/go/", import.meta.url));
 
-let built = null;
-
-/**
- * Returns the path of the sok built for this process. The build output is a folder of the temporary folder that the exit of the
- * process removes; the build cache of Go makes a later build of the same source quick.
- */
-export function builtSok() {
-  if (built !== null) return built;
+// The build runs when this module loads, before any test of the importing file starts, so no check spends its time limit on the
+// go build and the first start of sok (F1957). The build output is a folder of the temporary folder that the exit of the process
+// removes; the build cache of Go makes a later build of the same source quick.
+function build() {
   const folder = mkdtempSync(join(tmpdir(), "soksak-sok-"));
   process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
   const program = join(folder, "sok");
@@ -34,6 +30,12 @@ export function builtSok() {
   // with a short time limit has; the build starts it once, so the sok of a check starts as an executable that ran before.
   // The configuration folder of the start is the build folder, so the log of that start is written there and nowhere else.
   execFileSync(program, ["--help", "--config-dir", folder], { stdio: "ignore" });
-  built = program;
+  return program;
+}
+
+const built = build();
+
+/** Returns the path of the sok built for this process. */
+export function builtSok() {
   return built;
 }

@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1957",
+    implementation: [{ file: "packages/client/testing/sok-build.js", symbol: "const built = build();" }],
+    tests: [{ file: "packages/client/test/sok-build.test.mjs", id: "the first test that asks for the built sok gets it without waiting for its build" }],
+    expected: "The sok of the tests is built when its module loads, so no check with a time limit spends that limit on the go build and the first start of sok.",
+    levels: ["unit"],
+  },
+  {
     id: "F1956",
     implementation: [{ file: "e2e/benchmark/cases/floor-page.mjs", symbol: "export function writeDragLayouts(directory, { layouts, ticks }) {" }],
     tests: [{ file: "e2e/test/floor-page-fixture.test.mjs", id: "drag layout evidence holds the layouts and the input ticks of the drag" }],
