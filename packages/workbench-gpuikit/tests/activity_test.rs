@@ -380,7 +380,7 @@ fn the_errors_of_the_statuses_and_of_the_background_session_of_a_tab_are_separat
     window.update(|shell, cx| shell.activity_event("t3", "@scope/vt", &json!("idle"), cx));
     assert_eq!(
         window.failures(),
-        [surface.clone()],
+        std::slice::from_ref(&surface),
         "a valid value of the session keeps the error of the statuses"
     );
     window.update(|shell, cx| shell.activity_event("t3", "@scope/vt", &json!("late"), cx));
