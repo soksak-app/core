@@ -793,7 +793,7 @@ impl GroupTree {
 
     /// The refusal of a move of the card `id` to `side` of `target` before the layout is asked, in the order of the
     /// refusals of [commands](../../../../docs/spec/groups.md#commands).
-    fn check_move(&self, id: &str, target: &[String], side: &str) -> Result<(), String> {
+    pub fn check_move(&self, id: &str, target: &[String], side: &str) -> Result<(), String> {
         if is_place(id) {
             return Err(format!("card {id} is a window sidebar and does not move"));
         }
@@ -1007,6 +1007,15 @@ impl GroupTree {
     /// stands.
     pub fn move_boundary(&mut self, axis: Axis, line: f64, position: f64) -> f64 {
         let at = self.grid.move_boundary(axis, line, position, false);
+        self.reframe();
+        at
+    }
+
+    /// `core.boundary.center`: moves the line `line` of `axis` to where the two innermost cards beside it are drawn at the
+    /// same size, as a double click on its divider does, and leaves it where a card would be drawn below its minimum.
+    /// Returns where the line stands.
+    pub fn center_boundary(&mut self, axis: Axis, line: f64) -> f64 {
+        let at = self.grid.center_boundary(axis, line);
         self.reframe();
         at
     }

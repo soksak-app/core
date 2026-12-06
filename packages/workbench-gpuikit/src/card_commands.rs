@@ -600,7 +600,7 @@ impl Model {
     /// focus of a card that the fullscreen card hides, a card that is neither the fullscreen card nor inside the fullscreen group card,
     /// restores the arrangement first ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen),
     /// [focus](../../../docs/spec/groups.md#focus)).
-    fn focus_card(&mut self, card: Option<(&GroupTree, &str)>) -> Result<Value, String> {
+    pub(crate) fn focus_card(&mut self, card: Option<(&GroupTree, &str)>) -> Result<Value, String> {
         let focused = match card {
             None => None,
             Some((tree, id)) => {

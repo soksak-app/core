@@ -25,7 +25,7 @@ use crate::{
     app_update::{AppUpdates, Candidate, Operation, Plugins},
     binder::{Binder, Press, Text},
     card_commands::{self, Picker},
-    cards,
+    card_moves, cards,
     chrome::{self, chrome_bar},
     components::{FontStack, FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
@@ -2040,6 +2040,8 @@ impl Shell {
                 .card_command(command, params, &self.binder, self.plane)
         } else if layout_operations::LAYOUT_COMMANDS.contains(&command) {
             self.model.layout_command(command, params, self.plane)
+        } else if card_moves::MOVE_COMMANDS.contains(&command) {
+            self.model.move_command(command, params, self.plane)
         } else if modals::MODAL_COMMANDS.contains(&command) {
             self.model.modal_command(command, params, self.plane)
         } else if rename::RENAME_COMMANDS.contains(&command) {
