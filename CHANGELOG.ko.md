@@ -9,6 +9,7 @@
 - F1943: 창 다시 읽기와 regular, diagnostic build session의 Rust 검사가 Go 파일에 맞는 파일에 있어서 `check-host-files`가 통과한다.
 - F1942: `sok process wait`가 Linux에서 동작한다. Go와 Rust `sok`은 `pidfd_open`과 시간 한도 없는 `poll`로 process 종료를 기다리므로, process 종료를 기다리는 창 검사가 Linux에서 돈다.
 - F1941: `stall_watch_test`의 복사 비율 검사는 run loop description의 각 복사를 그 뒤의 간격과 함께 재므로, 다른 것보다 느린 마지막 복사가 더는 검사를 실패시키지 않는다.
+- F1945: host는 자기 설정 폴더의 실행이 남긴 crash report만 알린다. 시작할 때마다 프로세스 식별자와 살아 있던 시각을 `logs/crash-runs.txt`에 기록하고, report의 `pid`가 어느 실행의 것이고 `procLaunch`와 `captureTime`이 그 시각을 감쌀 때만 알리므로, 새 instance는 다른 실행의 report를 알리지 않는다. Go와 Rust host 모두 그렇다.
 - F1940: mygo workbench의 `TestEntriesAreWrittenToTheHostOnChange`는 F1912 이후 오류 알림이 쓰는 오류 기록을 선언하고 한 번 읽는다.
 - F1939: 계정을 `<user>`로 쓰는 signal 기록 test는 이름을 home 폴더 밖에 두어, home 폴더가 `/home/runner`인 Linux runner에서도 통과한다.
 - F1934: 실패한 `sok registry build`는 원인에 읽은 releases 주소를, 없는 파일이면 그 주소가 나열한 것을 밝힌다(`no release of <repository> holds <file>: <address> listed <n> releases with <m> files`). Go와 Rust 모두 그렇다. `sok-test-app`은 실패한 build에 로컬 releases API의 주소와 파일을 더하고, 통과한 build를 잰다. 실행의 모든 plugin이 version마다 설치 수 1로 한 번 나열되어야 하며, 실행은 각 설치 수를 쓴다.

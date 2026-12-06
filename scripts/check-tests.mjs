@@ -309,6 +309,27 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1945",
+    implementation: [
+      { file: "packages/host/go/src/crash_report.go", symbol: "func (r crashReport) crashOf(path string, recorded []crashRun) (bool, error) {" },
+      { file: "packages/host/go/src/crash_report.go", symbol: "func RecordCrashRun(runs string, pid int, at time.Time) error {" },
+      { file: "packages/host/rust/src/crash_report.rs", symbol: "fn crash_of(&self, path: &Path, runs: &[Run]) -> Result<bool, String> {" },
+      { file: "packages/host/rust/src/crash_report.rs", symbol: "pub fn record_crash_run(runs: &Path, pid: i64, at_us: i64) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestAFreshInstanceAnnouncesNoReportOfAnotherRun" },
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestAReportOfTheIdentifierOfARunOutsideItsMomentIsNotAnnounced" },
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestTheRunLedgerKeepsTheNewestRuns" },
+      { file: "packages/host/go/tests/crash_run_test.go", id: "TestACrashOfARunOfTheFolderIsAnnouncedFromTheReportOfTheSystem" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_fresh_instance_announces_no_report_of_another_run" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_report_of_the_identifier_of_a_run_outside_its_moment_is_not_announced" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "the_run_ledger_keeps_the_newest_runs" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system" },
+    ],
+    expected: "A host announces a crash report only when its pid is that of a run recorded in the run ledger of its configuration folder and its procLaunch and captureTime hold the moment of that run, so a fresh folder announces no report of other runs and a real crash of a recorded run is announced.",
+    levels: ["unit"],
+  },
+  {
     id: "F1948",
     implementation: [{ file: ".github/workflows/ci.yml", symbol: "module: packages/sok/go" }],
     tests: [{ file: "scripts/test/workflows.test.mjs", id: "the core Node gate sets up Go before its package tests, which build the Go sok" }],

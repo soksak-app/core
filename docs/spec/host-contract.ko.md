@@ -246,6 +246,8 @@ fn invalid_json_closes_connection() {
 | `diagnostics.drag.steps-carry-their-refresh` | 메인 페이지 드래그와 native 드래그의 각 단계는 그 단계를 맞춘 refresh를 싣는다: native library가 그 refresh와 함께 알리는 다음 refresh의 시각과, main thread에서 그 refresh의 callback 안에서 읽은 capture clock 시각이다. 드래그 결과는 그것을 `ticks` 순서의 `refreshes`로 보고한다. 그래서 늦은 단계가 display refresh가 늦은 것인지, main thread의 callback이 늦은 것인지, callback 뒤의 전송이 늦은 것인지 구분된다. | all |
 | `diagnostics.crash.report-is-announced-once` | crash report 폴더에 있는 애플리케이션의 crash report는 level `warn`의 event `host.crash.found`(`path`, `pid`, header의 `time`)이다. 두 번째 lookup은 아무것도 알리지 않고, 나중에 생긴 report는 다음 lookup만 알린다. | all |
 | `diagnostics.crash.report-belongs-to-the-application` | 파일 이름이 다른 이름으로 시작하거나, header가 다른 애플리케이션(애플리케이션 이름으로 시작하는 이름 포함)을 가리키거나, 확장자가 `.ips`가 아닌 report는 알리지 않는다. | all |
+| `diagnostics.crash.report-is-a-crash-of-a-run-of-the-folder` | report는 그 `pid`가 설정 폴더의 실행 장부에 있는 실행의 것이고 `procLaunch`와 `captureTime`이 그 실행의 시각을 감쌀 때만 알린다. 새 폴더는 다른 실행의 report를 알리지 않고, 실행의 식별자를 쓰지만 그 시각 뒤에 시작했거나 그 전에 capture된 report는 알리지 않으며, 자기를 기록한 실행의 실제 crash는 시스템이 쓴 report로 알린다. | all |
+| `diagnostics.crash.run-ledger-is-bounded` | 실행 장부는 최신 실행 64개를 남긴다. | all |
 | `diagnostics.crash.lookup-is-bounded` | lookup 한 번은 파일 이름 기준으로 애플리케이션의 최신 report 64개만 알리고 그보다 오래된 것은 알리지 않는다. | all |
 | `diagnostics.crash.unreadable-report-is-an-error` | header나 body를 읽을 수 없거나 body에 `pid`가 없는 report는 파일과 원인을 밝힌 오류이며, ledger에 올라 다시 보고하지 않고 event를 만들지 않는다. | all |
 | `diagnostics.crash.missing-folder-has-no-reports` | 없는 crash report 폴더는 report가 없는 것이다. 오류도 event도 없다. | all |
