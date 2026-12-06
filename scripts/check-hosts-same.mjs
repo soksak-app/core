@@ -1,7 +1,9 @@
 // Mechanically compares the public API surfaces of the two hosts (docs/spec/host-parity.md).
 //
 // Proposition 1 (public bindings) checks the set of host.call names that each frontend runtime accepts and whether each name is actually connected
-// to the implementation of each host. Proposition 2 (endpoint methods) compares the set of endpoint methods that each host declares
+// to the implementation of each host, and the host-call table of each native workbench of the workbench implementations table
+// (docs/spec/hosts.md#workbench-implementations) with the page runtime of its language, through the reader of that language
+// (docs/spec/host-parity.md#workbench-conformance). Proposition 2 (endpoint methods) compares the set of endpoint methods that each host declares
 // per build flavor, and the diagnostic methods of each host with the diagnostic builds table of the endpoint specification. Proposition 3 (menu contract table) checks that the menu table of the host contract specification and the menu builder tables of both hosts are the same.
 // Proposition 6 (platform callers) checks that a production source of each host outside src/platform calls every method of its
 // platform interface from code that the product runs: a call inside a free function counts only when an entry point, an
@@ -9,12 +11,13 @@
 // platform method called. Proposition 7 (framework port) checks that the Go and Rust framework ports have the same methods outside the
 // rows P of the language table. The comparison of the actual menu bar belongs to the window check layer, and propositions 4 and 5 are the next
 // extension.
-import { FRAMEWORK_TABLE, LANGUAGE_TABLE, MYGO_TABLE, allowedDifferenceTables } from './check-host-files.mjs';
+import { FRAMEWORK_TABLE, LANGUAGE_TABLE, allowedDifferenceTables } from './check-host-files.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { tableCells } from './markdown-table.mjs';
 import { globalKeysOf } from '../packages/workbench/settings-global.js';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repositoryWorkbenches } from './workbench-implementations.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -72,10 +75,10 @@ export function goHostMethods(sources) {
   return methods;
 }
 
-/** The names of hostCalls of the mygo workbench, each with the Host method that it calls. */
-export function goHostCalls(source) {
+/** The names of hostCalls of a Go workbench, each with the Host method that it calls. */
+export function goHostCalls(source, file = 'host_calls.go') {
   const start = source.indexOf('func hostCalls(');
-  if (start < 0) throw new Error('host_calls.go has no hostCalls table');
+  if (start < 0) throw new Error(`${file} has no hostCalls table`);
   const table = source.slice(start, source.indexOf('\n}\n', start));
   const calls = new Map();
   for (const line of table.split('\n')) {
@@ -84,26 +87,83 @@ export function goHostCalls(source) {
     // A row with a body names its handler in the body, on the line of the first h.<Method> after it.
     const body = table.slice(table.indexOf(line));
     const method = body.match(/\bh\.([A-Z]\w*)/);
-    if (!method) throw new Error(`hostCalls ${named[1]} names no Host method`);
+    if (!method) throw new Error(`${file}: hostCalls ${named[1]} names no Host method`);
     calls.set(snake(named[1]), method[1]);
   }
   return calls;
 }
 
-/** The host.call names that a row B of the framework table of the host specification lists as absent on mygo, from its column of Wails. */
-export const absentOnMygo = (hostsMarkdown) => callsOfRowsB(hostsMarkdown, FRAMEWORK_TABLE.left);
+/** The names of HOST_CALLS of a Rust workbench. A Rust row runs a closure, which names no method of a host type. */
+export function rustHostCalls(source, file = 'host_calls.rs') {
+  const declaration = 'pub static HOST_CALLS: &[(&str, HostCall)] = &[';
+  const start = source.indexOf(declaration);
+  if (start < 0) throw new Error(`${file} has no HOST_CALLS table`);
+  const end = source.indexOf('\n];', start);
+  if (end < 0) throw new Error(`${file}: the HOST_CALLS table does not end`);
+  const calls = new Map();
+  for (const [, name] of source.slice(start, end).matchAll(/^ {4}\("(\w+)",/gm)) calls.set(snake(name), null);
+  return calls;
+}
 
-/** The calls of hostCalls that no other host has, from the column of mygo of the rows B of the framework table. */
-export const onlyOnMygo = (hostsMarkdown) => callsOfRowsB(hostsMarkdown, MYGO_TABLE.right);
+// The reader of the host-call table of each language of a native workbench of the implementations table: the file of the table in the
+// package, its reader, the page application of the language host library that the table answers like, and its column in the framework
+// table. A JavaScript workbench calls the host through the runtime of each of its applications, which proposition 1 compares.
+export const HOST_CALL_TABLES = Object.freeze({
+  Go: { file: 'src/host_calls.go', read: goHostCalls, reference: 'wailsv3', column: FRAMEWORK_TABLE.left, complete: true },
+  // The table of the Rust workbench lacks calls of tauriv2 while F1798-1 is open, and the conformance rules state no exemption for a
+  // call, so a call of tauriv2 that the table lacks is not judged.
+  Rust: { file: 'src/host_calls.rs', read: rustHostCalls, reference: 'tauriv2', column: FRAMEWORK_TABLE.right, complete: false },
+});
 
-function callsOfRowsB(hostsMarkdown, column) {
+/**
+ * The host.call names of the rows B of the framework table of the host specification in the column column. A framework table without
+ * the column is an error.
+ */
+export function callsOfRowsB(hostsMarkdown, column) {
   const rows = allowedDifferenceTables(hostsMarkdown).get(FRAMEWORK_TABLE.title);
   const calls = new Set();
   for (const [id, row] of rows) {
     if (!/^B\d+$/.test(id)) continue;
+    if (row[column] === undefined) throw new Error(`the framework table of the host specification has no column ${column}`);
     for (const match of row[column].matchAll(/`(\w+)`/g)) calls.add(snake(match[1]));
   }
   return calls;
+}
+
+/**
+ * Judges the host-call table of each native workbench against the page runtime of its language: each name of the table is a call of
+ * that runtime or a call that the rows B list in the column of its application only, each call that the rows B list only for the
+ * application is in the table, each call of the runtime is in the table unless the rows B list it in the column of the runtime only,
+ * and a Go row names a Host method. Returns the failures, each with the file of the table.
+ */
+export function auditWorkbenchHostCalls(workbenches, references, hostsSpec) {
+  const failures = [];
+  for (const { file, language, application, source } of workbenches) {
+    const reader = HOST_CALL_TABLES[language];
+    const reference = references[reader.reference];
+    const calls = reader.read(source, file);
+    const referenceColumn = callsOfRowsB(hostsSpec, reader.column);
+    const ownColumn = callsOfRowsB(hostsSpec, application);
+    const absent = new Set([...referenceColumn].filter((name) => !ownColumn.has(name)));
+    const only = new Set([...ownColumn].filter((name) => !referenceColumn.has(name)));
+    for (const name of [...calls.keys()].filter((item) => !reference.calls.has(item) && !only.has(item)).sort()) {
+      failures.push(`${file}: ${application} host.call(${name}) does not exist on ${reader.reference}`);
+    }
+    for (const name of [...only].sort()) {
+      if (!calls.has(name)) failures.push(`${file}: host.call(${name}) is listed as only on ${application} and the table does not name it`);
+      if (reference.calls.has(name)) failures.push(`${file}: host.call(${name}) is listed as only on ${application} and exists on ${reader.reference}`);
+    }
+    if (reader.complete) {
+      for (const name of [...reference.calls].filter((item) => !calls.has(item) && !absent.has(item)).sort()) {
+        failures.push(`${file}: ${reader.reference} host.call(${name}) does not exist on ${application}`);
+      }
+    }
+    for (const [name, method] of [...calls].sort()) {
+      if (method !== null && !reference.methods.has(snake(method))) failures.push(`${file}: ${application} host.call(${name}) has no Host method`);
+      if (absent.has(name)) failures.push(`${file}: ${application} host.call(${name}) is listed as absent on ${application}`);
+    }
+  }
+  return failures;
 }
 
 /** The set of method names that the Rust endpoint declares (per build flavor). */
@@ -550,8 +610,11 @@ export function hostProductSources(directory, extension) {
   return Object.fromEntries(Object.entries(sources).sort(([left], [right]) => left.localeCompare(right)));
 }
 
-/** Judges propositions 1, 2, 3 and 6 on the injected sources and returns the list of failures. */
-export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, gpuikitRuntime, gpuikitBindings, wailsv3Runtime, wailsv3HostSources, mygoCallsSource,
+/**
+ * Judges propositions 1, 2, 3 and 6 on the injected sources and returns the list of failures. workbenchHostCalls holds the host-call
+ * table of each native workbench of the implementations table: its file, language, application and source.
+ */
+export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, gpuikitRuntime, gpuikitBindings, wailsv3Runtime, wailsv3HostSources, workbenchHostCalls,
   tauriv2EndpointSource, wailsv3EndpointSource, wailsv3DiagnosticsSource,
   hostContractSpec, tauriv2MenuSource, wailsv3MenuSource, hostsSpec, endpointSpec,
   tauriv2DeclarationSource, wailsv3DeclarationSource, workbenchDeclarationSource,
@@ -592,23 +655,7 @@ export function auditHostParity({ tauriv2Runtime, tauriv2Bindings, gpuikitRuntim
   for (const name of [...gpuikit.calls].filter((item) => !gpuikit.dispatch.has(item)).sort()) {
     failures.push(`gpuikit host.call(${name}) has no dispatch arm`);
   }
-  const mygo = goHostCalls(mygoCallsSource);
-  const absent = absentOnMygo(hostsSpec);
-  const only = onlyOnMygo(hostsSpec);
-  for (const name of [...mygo.keys()].filter((item) => !wailsv3.calls.has(item) && !only.has(item)).sort()) {
-    failures.push(`mygo host.call(${name}) does not exist on wailsv3`);
-  }
-  for (const name of [...only].sort()) {
-    if (!mygo.has(name)) failures.push(`host.call(${name}) is listed as only on mygo and hostCalls does not name it`);
-    if (wailsv3.calls.has(name)) failures.push(`host.call(${name}) is listed as only on mygo and exists on wailsv3`);
-  }
-  for (const name of [...wailsv3.calls].filter((item) => !mygo.has(item) && !absent.has(item)).sort()) {
-    failures.push(`wailsv3 host.call(${name}) does not exist on mygo`);
-  }
-  for (const [name, method] of [...mygo].sort()) {
-    if (!wailsv3.methods.has(snake(method))) failures.push(`mygo host.call(${name}) has no Host method`);
-    if (absent.has(name)) failures.push(`mygo host.call(${name}) is listed as absent on mygo`);
-  }
+  failures.push(...auditWorkbenchHostCalls(workbenchHostCalls, { wailsv3, tauriv2: { calls: tauriv2.calls, methods: new Set() } }, hostsSpec));
   const endpointT = rustEndpointMethods(tauriv2EndpointSource);
   const endpointW = goEndpointMethods(wailsv3EndpointSource, wailsv3DiagnosticsSource);
   const allowed = allowedEndpointMethods(hostsSpec);
@@ -656,6 +703,20 @@ export function libraryCrate(manifest, file) {
   return { root: path, name: name.replaceAll('-', '_') };
 }
 
+/**
+ * The host-call table of each workbench of the implementations table whose language has a reader of host-call tables, read through
+ * read. A native workbench has one application, whose column of the framework table lists its own calls.
+ */
+export function nativeWorkbenchHostCalls(read, workbenches = repositoryWorkbenches(ROOT)) {
+  return workbenches.filter(({ language }) => HOST_CALL_TABLES[language]).flatMap(({ name, packages, language, applications }) => {
+    if (applications.length !== 1) throw new Error(`the native workbench ${name} names ${applications.length} applications, not one`);
+    return packages.map((dir) => {
+      const file = `${dir}/${HOST_CALL_TABLES[language].file}`;
+      return { file, language, application: applications[0], source: read(file) };
+    });
+  });
+}
+
 if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
   const read = (path) => readFileSync(join(ROOT, path), 'utf8');
   // The sources of an application that links a host, by their path in the repository.
@@ -667,6 +728,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
       wailsv3Sources[file] = read(join('packages/host/go/src', file));
     }
   }
+  const workbenchHostCalls = nativeWorkbenchHostCalls(read);
   const failures = auditHostParity({
     tauriv2Runtime: read('apps/tauriv2/runtime/index.js'),
     tauriv2Bindings: read('packages/host/tauriv2/src/bindings.rs'),
@@ -674,7 +736,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     gpuikitBindings: read('packages/host/gpuikit/src/bindings.rs'),
     wailsv3Runtime: read('apps/wailsv3/runtime/index.js'),
     wailsv3HostSources: wailsv3Sources,
-    mygoCallsSource: read('packages/workbench-mygo/src/host_calls.go'),
+    workbenchHostCalls,
     tauriv2EndpointSource: read('packages/host/rust/src/endpoint.rs'),
     wailsv3EndpointSource: read('packages/host/go/src/endpoint.go'),
     wailsv3DiagnosticsSource: read('packages/host/go/src/diagnostics.go'),
@@ -712,5 +774,8 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     console.error(`host parity: ${failures.length} difference(s)`);
     process.exit(1);
   }
-  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global keys and the methods of the framework ports are equal, and every platform method has a caller');
+  const unjudged = workbenchHostCalls.filter(({ language }) => !HOST_CALL_TABLES[language].complete)
+    .map(({ file, language }) => `the calls of ${HOST_CALL_TABLES[language].reference} that ${file} lacks`);
+  console.log('Host parity passed: host.call names, handler wiring, endpoint method sets, the diagnostic builds table, menu tables, global keys and the methods of the framework ports are equal, and every platform method has a caller' +
+    (unjudged.length ? `; not judged: ${unjudged.join(', ')}` : ''));
 }

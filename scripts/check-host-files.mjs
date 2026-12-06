@@ -25,8 +25,6 @@ const ROOT = urlPath(new URL("../", import.meta.url));
 // compares the packages of the frameworks. Each names the columns of the left and the right package of its pairs.
 export const LANGUAGE_TABLE = { title: "Language table", left: "Go", right: "Rust" };
 export const FRAMEWORK_TABLE = { title: "Framework table", left: "Wails", right: "Tauri" };
-// The framework table with the column of mygo as its right column, which the host-call audit of check-hosts-same.mjs reads.
-export const MYGO_TABLE = { ...FRAMEWORK_TABLE, right: "mygo" };
 
 /**
  * Returns the pairs of the language parity table of the verification specification (docs/spec/verification.md#language-parity):
