@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-6: The gpuikit workbench places the views that a frame draws through syncSurfaces and presentSurfaces.
+- F1798-1-17: Enter no longer closes the gpuikit debug view, and an empty search field passes Escape on.
 - F1798-1-16: The native library opens and closes the composition window of the gpuikit host on Linux, and the host file check passes on Linux.
 - F1798-1-5: The gpuikit debug view saves the logs folder with its progress.
 - F1798-1-16: The native library starts GTK and runs the GLib main context of the gpuikit host on Linux.
