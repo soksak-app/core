@@ -47,7 +47,9 @@ extern "C" fn answered(context: *mut c_void, path: *const c_char, error: *const 
     } else {
         // SAFETY: the library lends a NUL-terminated path for the call.
         let path = unsafe { CStr::from_ptr(path) };
-        Ok(Some(PathBuf::from(OsString::from_vec(path.to_bytes().to_vec()))))
+        Ok(Some(PathBuf::from(OsString::from_vec(
+            path.to_bytes().to_vec(),
+        ))))
     };
     answer(chosen);
 }
