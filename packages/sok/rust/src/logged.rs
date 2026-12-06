@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
-use std::sync::{Arc, Mutex, Once, PoisonError};
+use std::sync::{Arc, Mutex, Once, OnceLock, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::json;
@@ -178,6 +178,8 @@ struct Record {
     args: Vec<String>,
     started: Instant,
     recorded: Mutex<bool>,
+    /// The result of the flush that ended the event file, set once by the entrance that ended it.
+    ended: OnceLock<Result<(), String>>,
 }
 
 /// The reason of the error of the running command when the application refused the request itself (Failure::refusal_reason); the
@@ -235,6 +237,20 @@ impl Record {
         self.log.emit(level, "sok.command", &fields);
     }
 
+    /// Flushes the event file and ends the writer once, whichever entrance ends the run: the thread of a signal and the end of the
+    /// command can both call it, and the second waits for the first, so neither flushes a writer that the other ended. It
+    /// returns the result of the flush to the entrance that ended the file, which reports a failure, and `None` to the others.
+    fn end(&self) -> Option<Result<(), String>> {
+        let mut ended_here = false;
+        let flushed = self.ended.get_or_init(|| {
+            ended_here = true;
+            let flushed = self.log.flush();
+            self.log.close();
+            flushed
+        });
+        ended_here.then(|| flushed.clone())
+    }
+
     fn panicked(&self, panic: &Panic) {
         self.log.emit(
             Level::Error,
@@ -272,6 +288,7 @@ pub fn logged(
         args: args.to_vec(),
         started,
         recorded: Mutex::new(false),
+        ended: OnceLock::new(),
     });
     {
         let record = record.clone();
@@ -287,7 +304,7 @@ pub fn logged(
         let record = record.clone();
         set_interrupt_recorder(Some(Arc::new(move |status: i32, text: &str| {
             record.finish(status, text);
-            if let Err(error) = record.log.flush() {
+            if let Some(Err(error)) = record.end() {
                 eprintln!("sok: event log: {error}");
             }
         })));
@@ -346,7 +363,6 @@ pub fn logged(
     };
     let outcome = guard(|| command(args, stdout, &mut captured, options));
     set_recorder(None);
-    set_interrupt_recorder(None);
     let mut status = match outcome {
         Ok(status) => status,
         Err(panic) => {
@@ -359,13 +375,15 @@ pub fn logged(
         }
     };
     record.finish(status, &String::from_utf8_lossy(&captured.text));
-    if let Err(error) = record.log.flush()
+    if let Some(Err(error)) = record.end()
         && writeln!(captured.stream, "sok: event log: {error}").is_err()
     {
         status = 3;
     }
+    // The recorder of a signal stays installed until the file is closed, so a signal that arrives while the run ends waits for
+    // that end before the process ends.
+    set_interrupt_recorder(None);
     set_run_log(None);
-    record.log.close();
     status
 }
 
@@ -378,3 +396,7 @@ pub fn run_logged(
 ) -> i32 {
     logged(args, stdout, stderr, options, &crate::run)
 }
+
+#[cfg(test)]
+#[path = "logged_test.rs"]
+mod end_test;

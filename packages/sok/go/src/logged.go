@@ -117,7 +117,7 @@ var runLog atomic.Pointer[EventLog]
 var runRefusal atomic.Value
 
 // interruptRecorder stores the command with the status and the error text of a run that a termination signal ends, flushes the
-// event file and closes it; Logged installs it for the run.
+// event file and closes it, or waits until the end of the command did; Logged installs it for the run.
 var interruptRecorder atomic.Pointer[func(status int, errorText string)]
 
 // exitProcess ends the process; it is os.Exit.
@@ -198,20 +198,34 @@ func Logged(args []string, stdout, stderr io.Writer, options Options, command Co
 			fmt.Fprintf(stderr, "sok: event log: %v\n", err)
 		}
 	}
+	// closeLog flushes the event file, reports a failed flush on the standard error and ends the writer once, whichever entrance
+	// ends the run: the routine of a signal and the end of the command can both call it, and the second waits for the first, so
+	// neither flushes a writer that the other ended. It returns true when the report of a failed flush could not be written.
+	var closed sync.Once
+	var unreported bool
+	closeLog := func() bool {
+		closed.Do(func() {
+			if err := log.Flush(); err != nil {
+				_, writeErr := fmt.Fprintf(stderr, "sok: event log: %v\n", err)
+				unreported = writeErr != nil
+			}
+			log.Close()
+		})
+		return unreported
+	}
 	interrupt := func(status int, errorText string) {
 		finish(status, errorText)
-		if err := log.Flush(); err != nil {
-			fmt.Fprintf(stderr, "sok: event log: %v\n", err)
-		}
-		log.Close()
+		closeLog()
 	}
 	if status, handled := handOff(args, config, stderr, log, finish); handled {
 		return status
 	}
 	panicRecorder.Store(&record)
 	interruptRecorder.Store(&interrupt)
+	// The recorder of a signal stays installed until the file is closed, so a signal that arrives while the run ends waits for
+	// that end before the process ends.
+	defer interruptRecorder.Store(nil)
 	status, panicked := Guard(func() int { return command(args, stdout, captured, options) })
-	interruptRecorder.Store(nil)
 	panicRecorder.Store(nil)
 	if panicked != nil {
 		if _, writeErr := fmt.Fprintf(captured, "sok: panic: %s\n%s", panicked.Text, panicked.Stack); writeErr != nil {
@@ -222,12 +236,9 @@ func Logged(args []string, stdout, stderr io.Writer, options Options, command Co
 		log.Emit(LevelError, "sok.panic", map[string]any{"name": panicked.Name, "text": panicked.Text, "stack": panicked.Stack})
 	}
 	finish(status, string(captured.text))
-	if err := log.Flush(); err != nil {
-		if _, writeErr := fmt.Fprintf(stderr, "sok: event log: %v\n", err); writeErr != nil {
-			status = 3
-		}
+	if closeLog() {
+		status = 3
 	}
-	log.Close()
 	return status
 }
 

@@ -1792,7 +1792,7 @@ mod flush_test;
 
 #[cfg(test)]
 #[path = "event_log_lock_test.rs"]
-mod lock_test;
+pub(crate) mod lock_test;
 
 #[cfg(test)]
 #[path = "event_log_placed_test.rs"]

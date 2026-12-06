@@ -35,8 +35,9 @@ pub fn set_recorder(recorder: Option<Recorder>) {
     *RECORDER.lock().unwrap_or_else(PoisonError::into_inner) = recorder;
 }
 
-/// Stores the command with its exit status and error text when a signal ends the run; `logged` installs it for the run.
-type InterruptRecorder = Arc<dyn Fn(i32, &str) + Send + Sync>;
+/// Stores the command with its exit status and error text when a signal ends the run, flushes the event file and closes it, or
+/// waits until the end of the command did; `logged` installs it for the run.
+pub type InterruptRecorder = Arc<dyn Fn(i32, &str) + Send + Sync>;
 
 static INTERRUPT_RECORDER: Mutex<Option<InterruptRecorder>> = Mutex::new(None);
 
@@ -46,6 +47,15 @@ pub fn set_interrupt_recorder(recorder: Option<InterruptRecorder>) {
         .lock()
         // default: the lock guards only the recorder, and a panic of another thread must not stop its replacement.
         .unwrap_or_else(PoisonError::into_inner) = recorder;
+}
+
+/// The recorder of a run that a signal ends, which `interrupted` calls, or `None` outside a run.
+pub fn interrupt_recorder() -> Option<InterruptRecorder> {
+    INTERRUPT_RECORDER
+        .lock()
+        // default: the lock guards only the recorder, and a panic of another thread must not stop this record.
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
 }
 
 /// Ends the run that a signal interrupted, on the routine of the signal, with the result of the close of its connection: the
@@ -60,12 +70,7 @@ pub fn interrupted(closed: Result<(), String>) -> ! {
     if !text.is_empty() {
         eprintln!("{text}");
     }
-    let recorder = INTERRUPT_RECORDER
-        .lock()
-        // default: the lock guards only the recorder, and a panic of another thread must not stop this record.
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone();
-    if let Some(record) = recorder {
+    if let Some(record) = interrupt_recorder() {
         record(status, &text);
     }
     std::process::exit(status);
