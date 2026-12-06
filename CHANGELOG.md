@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1952: The core tests and records name a test stand-in a mock; the stand-in word list of the test check is unchanged.
 - F1949: The quit and services steps of `test-app-replacement.test.mjs` name the sok that the run waits with, so the test passes again.
 - F1948: The job core-node installs Go, so the tests of the window-check harness, which build the Go `sok`, run in CI.
 - F1947: `make check-host-contracts` lists the Go test sources of the darwin target on any system, so the static check passes on Linux.
@@ -1276,7 +1277,7 @@
 - F1290-12-2: The toast bar duration is set by a component, so `notice-view.js` writes no animation (F1290-12-2).
 - F1290-12-1: The project tab tint is drawn by a component, so `bar-tabs.js` writes no look (F1290-12-1).
 - F1313-7: A Select takes two or more values and a Segmented takes two or three in the plugin-api, sok Go and sok Rust declaration checks, as the spec states.
-- F1290-11-1-2: The start title bar row of both hosts comes from the declared `chrome-h` and `chrome-row-h` instead of 40 and 36, so a start with a 38 point row sends one placement with the surfaces. The verification fake and the layout tests take the declared row.
+- F1290-11-1-2: The start title bar row of both hosts comes from the declared `chrome-h` and `chrome-row-h` instead of 40 and 36, so a start with a 38 point row sends one placement with the surfaces. The verification mock and the layout tests take the declared row.
 - F1290-26: The shell modules draw through the component set, and the component check passes on the series head.
 - F1250-4-13-6: mygo refuses a plugin page item of a component that only core pages compose as outside the component set, as the reader of plugin.json does.
 - F1290-11-1-1: The title bar row is 38 points high in both hosts, the design height, from the declared chrome metric `chrome-h`; the surface tests read the declarations of the request that holds the surfaces.

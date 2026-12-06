@@ -10,7 +10,7 @@ test("after the page ends, a toast timer that is still running does not redraw t
   reports.reportPageNotice({ kind: "info", title: "Built" }, "fixture-plain");
   const before = redraws;
   reports.endNotices();
-  // The info toast closes at its declared time, so this wait covers the expiry with real time and no fake timers.
+  // The info toast closes at its declared time, so this wait covers the expiry with real time and no mock timers.
   await new Promise((resolve) => setTimeout(resolve, 4500));
   off();
   assert.equal(redraws, before, "a toast timer that ran after the page ended redrew the toasts");

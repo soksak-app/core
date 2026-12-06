@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1952: core의 test와 기록은 시험 대역을 mock이라 부른다. test 검사의 stand-in 단어 목록은 그대로다.
 - F1949: `test-app-replacement.test.mjs`의 quit 단계와 services 단계가 run이 기다릴 때 쓰는 sok을 지정하므로, test가 다시 통과한다.
 - F1948: job core-node가 Go를 설치하므로, Go `sok`을 build하는 창 검사 harness의 test가 CI에서 돈다.
 - F1947: `make check-host-contracts`가 어느 시스템에서나 darwin target의 Go test source를 나열하므로, 정적 검사가 Linux에서 통과한다.

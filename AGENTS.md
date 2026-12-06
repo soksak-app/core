@@ -50,7 +50,7 @@ The [plugin specification](docs/spec/plugins.md) defines the directory roles and
 - Common functionality belongs to core. Plugin functionality never moves into core. A sidecar holds native functionality for one domain.
 - Platform code lives only under `platform/<os>/` (`darwin`, `windows`, `linux`) in the owning package, with no stub files for other platforms. Native package layout (`src/`, `tests/`, root manifests, `_test` files) follows the [native host specification](docs/spec/hosts.md).
 - Test placement, shared contract cases, and the real-input rule follow [test kinds](docs/operations/examples.md#test-kinds).
-- Private framework declarations live under `private/` in the platform directory and follow [private native APIs](docs/operations/private-native-apis.md). Never fake framework state to work around a missing interface.
+- Private framework declarations live under `private/` in the platform directory and follow [private native APIs](docs/operations/private-native-apis.md). Never mock framework state to work around a missing interface.
 - A platform implements every host platform interface operation or returns `not implemented on <os>` from `platform/<os>/unsupported.*`; a host missing a required operation fails at startup ([host specification](docs/spec/hosts.md)).
 - A check ends or removes the recordings, processes, and services it started, and fails when any remain.
 - Every user operation runs a declared command, and every visible state has a status. Elements connect only to declared commands through the shared binder, which the runtime audit judges ([exposure](docs/spec/exposure.md)).

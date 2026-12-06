@@ -232,39 +232,39 @@ fn a_key_that_is_no_name_and_no_character_is_not_sent() {
 
 /// Holds the calls of a queue, which end when the test completes them, and the waits of a queue.
 #[derive(Default)]
-struct Fake {
+struct Mock {
     methods: RefCell<Vec<&'static str>>,
     params: RefCell<Vec<String>>,
     completes: RefCell<Vec<Option<Complete>>>,
     refuse: RefCell<Option<String>>,
-    timers: RefCell<Vec<Option<Task>>>,
+    waits: RefCell<Vec<Option<Task>>>,
 }
 
-impl Fake {
+impl Mock {
     fn complete(&self, index: usize, result: Result<(), String>) {
         let complete = self.completes.borrow_mut()[index].take().unwrap();
         complete(result);
     }
 
     fn fire(&self, index: usize) {
-        let timer = self.timers.borrow_mut()[index].take().unwrap();
+        let timer = self.waits.borrow_mut()[index].take().unwrap();
         timer();
     }
 
     fn after(self: &Rc<Self>) -> After {
-        let fake = self.clone();
+        let mock = self.clone();
         Rc::new(move |_, task| {
-            let index = fake.timers.borrow().len();
-            fake.timers.borrow_mut().push(Some(task));
-            let fake = fake.clone();
-            Box::new(move || fake.timers.borrow_mut()[index] = None)
+            let index = mock.waits.borrow().len();
+            mock.waits.borrow_mut().push(Some(task));
+            let mock = mock.clone();
+            Box::new(move || mock.waits.borrow_mut()[index] = None)
         })
     }
 }
 
-struct FakeTransport(Rc<Fake>);
+struct MockTransport(Rc<Mock>);
 
-impl Transport for FakeTransport {
+impl Transport for MockTransport {
     fn send(&self, call: &Call, complete: Complete) -> Result<(), String> {
         if let Some(refused) = self.0.refuse.borrow().clone() {
             return Err(refused);
@@ -286,20 +286,20 @@ fn call(method: &'static str) -> Call {
     }
 }
 
-fn queue() -> (InputQueue, Rc<Fake>) {
-    let fake = Rc::new(Fake::default());
-    let after = fake.after();
+fn queue() -> (InputQueue, Rc<Mock>) {
+    let mock = Rc::new(Mock::default());
+    let after = mock.after();
     (
-        InputQueue::new(Box::new(FakeTransport(fake.clone())), after),
-        fake,
+        InputQueue::new(Box::new(MockTransport(mock.clone())), after),
+        mock,
     )
 }
 
-/// A queue whose focus emulation already completed, so that the next call is the first one of the fake after its index 0.
-fn focused_queue() -> (InputQueue, Rc<Fake>) {
-    let (queue, fake) = queue();
+/// A queue whose focus emulation already completed, so that the next call is the first one of the mock after its index 0.
+fn focused_queue() -> (InputQueue, Rc<Mock>) {
+    let (queue, mock) = queue();
     queue.0.state.borrow_mut().focused = true;
-    (queue, fake)
+    (queue, mock)
 }
 
 type Answers = Rc<RefCell<Vec<Result<(), InputFailure>>>>;
@@ -317,41 +317,41 @@ fn answers() -> (Answers, impl Fn() -> Answer) {
 // contract: platform.windows.input.queue-sends-one-call-at-a-time
 #[test]
 fn a_queue_sends_one_call_at_a_time() {
-    let (queue, fake) = queue();
+    let (queue, mock) = queue();
     let (got, answer) = answers();
     queue.push(call("a"), WAIT, Some(answer())).unwrap();
     queue.push(call("b"), WAIT, Some(answer())).unwrap();
-    assert_eq!(*fake.methods.borrow(), [FOCUS]);
-    fake.complete(0, Ok(()));
-    assert_eq!(*fake.methods.borrow(), [FOCUS, "a"]);
-    fake.complete(1, Ok(()));
+    assert_eq!(*mock.methods.borrow(), [FOCUS]);
+    mock.complete(0, Ok(()));
+    assert_eq!(*mock.methods.borrow(), [FOCUS, "a"]);
+    mock.complete(1, Ok(()));
     assert_eq!(got.borrow().len(), 1);
-    fake.complete(2, Ok(()));
+    mock.complete(2, Ok(()));
     assert_eq!(got.borrow().len(), 2);
 }
 
 // contract: platform.windows.input.queue-emulates-focus-before-first-input-only
 #[test]
 fn a_queue_emulates_the_focus_before_its_first_input_only() {
-    let (queue, fake) = queue();
+    let (queue, mock) = queue();
     queue.push(call("a"), WAIT, None).unwrap();
     assert_eq!(
-        serde_json::from_str::<Value>(&fake.params.borrow()[0]).unwrap(),
+        serde_json::from_str::<Value>(&mock.params.borrow()[0]).unwrap(),
         json!({"enabled": true})
     );
-    fake.complete(0, Ok(()));
-    fake.complete(1, Ok(()));
+    mock.complete(0, Ok(()));
+    mock.complete(1, Ok(()));
     queue.push(call("b"), WAIT, None).unwrap();
-    assert_eq!(*fake.methods.borrow(), [FOCUS, "a", "b"]);
+    assert_eq!(*mock.methods.borrow(), [FOCUS, "a", "b"]);
 }
 
 // contract: platform.windows.input.failed-call-answers-its-failure
 #[test]
 fn a_call_that_fails_answers_its_failure() {
-    let (queue, fake) = focused_queue();
+    let (queue, mock) = focused_queue();
     let (got, answer) = answers();
     queue.push(call("a"), WAIT, Some(answer())).unwrap();
-    fake.complete(0, Err("refused".to_string()));
+    mock.complete(0, Err("refused".to_string()));
     assert_eq!(
         *got.borrow(),
         [Err(InputFailure::Failed("refused".to_string()))]
@@ -361,9 +361,9 @@ fn a_call_that_fails_answers_its_failure() {
 // contract: platform.windows.input.unanswered-failure-goes-to-next-input
 #[test]
 fn the_failure_of_a_call_with_no_answer_goes_to_the_next_input() {
-    let (queue, fake) = focused_queue();
+    let (queue, mock) = focused_queue();
     queue.push(call("a"), WAIT, None).unwrap();
-    fake.complete(0, Err("refused".to_string()));
+    mock.complete(0, Err("refused".to_string()));
     let failure = queue.push(call("b"), WAIT, None).unwrap_err();
     assert!(failure.contains("refused"), "{failure}");
     queue.push(call("c"), WAIT, None).unwrap();
@@ -372,42 +372,42 @@ fn the_failure_of_a_call_with_no_answer_goes_to_the_next_input() {
 // contract: platform.windows.input.call-that-cannot-start-answers-and-next-runs
 #[test]
 fn a_call_that_cannot_start_answers_its_failure_and_the_next_one_runs() {
-    let (queue, fake) = focused_queue();
+    let (queue, mock) = focused_queue();
     let (got, answer) = answers();
-    *fake.refuse.borrow_mut() = Some("no call".to_string());
+    *mock.refuse.borrow_mut() = Some("no call".to_string());
     queue.push(call("a"), WAIT, Some(answer())).unwrap();
     assert_eq!(
         *got.borrow(),
         [Err(InputFailure::Failed("no call".to_string()))]
     );
-    *fake.refuse.borrow_mut() = None;
+    *mock.refuse.borrow_mut() = None;
     queue.push(call("b"), WAIT, None).unwrap();
-    assert_eq!(*fake.methods.borrow(), ["b"]);
+    assert_eq!(*mock.methods.borrow(), ["b"]);
 }
 
 // contract: platform.windows.input.incomplete-call-ends-wait-and-stops-queue
 #[test]
 fn a_call_that_does_not_complete_ends_its_wait_and_stops_the_queue() {
-    let (queue, fake) = focused_queue();
+    let (queue, mock) = focused_queue();
     let (got, answer) = answers();
     queue.push(call("a"), WAIT, Some(answer())).unwrap();
-    fake.fire(0);
+    mock.fire(0);
     assert_eq!(*got.borrow(), [Err(InputFailure::TimedOut)]);
     let failure = queue.push(call("b"), WAIT, None).unwrap_err();
     assert!(failure.contains("did not complete"), "{failure}");
-    fake.complete(0, Ok(()));
+    mock.complete(0, Ok(()));
     assert_eq!(got.borrow().len(), 1);
     queue.push(call("c"), WAIT, None).unwrap();
-    assert_eq!(*fake.methods.borrow(), ["a", "c"]);
+    assert_eq!(*mock.methods.borrow(), ["a", "c"]);
 }
 
 // contract: platform.windows.input.completed-call-ends-its-wait
 #[test]
 fn a_completed_call_ends_its_wait() {
-    let (queue, fake) = focused_queue();
+    let (queue, mock) = focused_queue();
     queue.push(call("a"), WAIT, None).unwrap();
-    fake.complete(0, Ok(()));
-    assert!(fake.timers.borrow()[0].is_none());
+    mock.complete(0, Ok(()));
+    assert!(mock.waits.borrow()[0].is_none());
 }
 
 // contract: platform.windows.input.call-answer-becomes-pointer-result
@@ -449,10 +449,10 @@ fn capture_done() -> (CaptureAnswers, Complete) {
 // contract: platform.windows.capture.incomplete-capture-ends-its-wait
 #[test]
 fn a_capture_that_does_not_complete_ends_its_wait() {
-    let fake = Rc::new(Fake::default());
+    let mock = Rc::new(Mock::default());
     let (got, done) = capture_done();
-    let finish = capture_wait(&fake.after(), WAIT, done);
-    fake.fire(0);
+    let finish = capture_wait(&mock.after(), WAIT, done);
+    mock.fire(0);
     let answered = got.borrow()[0].clone().unwrap_err();
     assert!(answered.contains("covered"), "{answered}");
     finish(Ok(()));
@@ -462,12 +462,12 @@ fn a_capture_that_does_not_complete_ends_its_wait() {
 // contract: platform.windows.capture.completed-capture-answers-once
 #[test]
 fn a_completed_capture_answers_once() {
-    let fake = Rc::new(Fake::default());
+    let mock = Rc::new(Mock::default());
     let (got, done) = capture_done();
-    let finish = capture_wait(&fake.after(), WAIT, done);
+    let finish = capture_wait(&mock.after(), WAIT, done);
     finish(Ok(()));
     assert_eq!(*got.borrow(), [Ok(())]);
-    assert!(fake.timers.borrow()[0].is_none());
+    assert!(mock.waits.borrow()[0].is_none());
 }
 
 // contract: platform.windows.capture.still-must-be-an-image

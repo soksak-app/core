@@ -921,9 +921,9 @@ func TestADecidedCallGivesTheKeysAndAPlainCallDoesNot(t *testing.T) {
 
 // contract: surface-layout.keys-wait-for-the-decision
 func TestTheKeysOfTheWindowWaitForTheDecisionOfTheWorkbench(t *testing.T) {
-	fake := &keysWaitPlatform{}
+	mock := &keysWaitPlatform{}
 	saved := system
-	system = fake
+	system = mock
 	t.Cleanup(func() { system = saved })
 	s := &Surfaces{}
 	if err := s.FocusSurface(FocusRequest{Decided: true}); err != errNoWindow {
@@ -941,8 +941,8 @@ func TestTheKeysOfTheWindowWaitForTheDecisionOfTheWorkbench(t *testing.T) {
 		t.Fatalf("a decided call for a surface that is not attached was not refused")
 	}
 	want := []string{"workbench", "workbench", "decided", "decided"}
-	if !slices.Equal(fake.calls, want) {
-		t.Fatalf("the keyboard calls of the host are %v, want %v: a decided call gives the keys after the keyboard moved, also when it is refused", fake.calls, want)
+	if !slices.Equal(mock.calls, want) {
+		t.Fatalf("the keyboard calls of the host are %v, want %v: a decided call gives the keys after the keyboard moved, also when it is refused", mock.calls, want)
 	}
 	// No call of the page holds the keys or ends a hold: the keys follow surfaceFocus alone.
 	for _, name := range []string{"KeyboardHold", "KeyboardDecided"} {
@@ -954,14 +954,14 @@ func TestTheKeysOfTheWindowWaitForTheDecisionOfTheWorkbench(t *testing.T) {
 
 // contract: surface-layout.keys-wait-for-the-decision
 func TestTheEndOfTheMainPageGivesTheKeys(t *testing.T) {
-	fake := &keysWaitPlatform{}
+	mock := &keysWaitPlatform{}
 	saved := system
-	system = fake
+	system = mock
 	t.Cleanup(func() { system = saved })
 	s := &Surfaces{window: &noticeFrontend{}}
 	s.mainPageEnded()
-	if want := []string{"page ended"}; !slices.Equal(fake.calls, want) {
-		t.Fatalf("the end of the main page made the calls %v, want %v: the keys that waited go where the keyboard is", fake.calls, want)
+	if want := []string{"page ended"}; !slices.Equal(mock.calls, want) {
+		t.Fatalf("the end of the main page made the calls %v, want %v: the keys that waited go where the keyboard is", mock.calls, want)
 	}
 }
 

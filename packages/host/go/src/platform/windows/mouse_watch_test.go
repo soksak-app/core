@@ -14,7 +14,7 @@ const (
 	wheel              uint16 = 0x0400
 )
 
-type fakeMouse struct {
+type mockMouse struct {
 	swap        bool
 	window      uintptr
 	views       []uintptr
@@ -23,12 +23,12 @@ type fakeMouse struct {
 	hits        int
 }
 
-func (m *fakeMouse) swapped() bool { return m.swap }
-func (m *fakeMouse) hit() (uintptr, []uintptr, error) {
+func (m *mockMouse) swapped() bool { return m.swap }
+func (m *mockMouse) hit() (uintptr, []uintptr, error) {
 	m.hits++
 	return m.window, m.views, m.hitErr
 }
-func (m *fakeMouse) position(uintptr) (float64, float64, error) { return m.x, m.y, m.err }
+func (m *mockMouse) position(uintptr) (float64, float64, error) { return m.x, m.y, m.err }
 
 // newMouseSource makes a source whose tasks wait in the returned queue, as they wait for the UI thread.
 func newMouseSource(system mouseSystem) (*mouseSource, *[]func(), *[]error) {
@@ -99,7 +99,7 @@ func TestTheHeldButtonsNameTheirBits(t *testing.T) {
 
 // contract: platform.windows.mouse.button-watch-reports-mask-from-its-start
 func TestEveryButtonInputReportsItsMaskOnTheUIThread(t *testing.T) {
-	source, tasks, _ := newMouseSource(&fakeMouse{})
+	source, tasks, _ := newMouseSource(&mockMouse{})
 	source.mask = 1 << 1
 	var masks []uint64
 	if err := source.setChanged(func(mask uint64) { masks = append(masks, mask) }); err != nil {
@@ -124,7 +124,7 @@ func TestEveryButtonInputReportsItsMaskOnTheUIThread(t *testing.T) {
 
 // contract: platform.windows.mouse.second-button-watch-is-refused
 func TestASecondButtonWatchIsRefused(t *testing.T) {
-	source, _, _ := newMouseSource(&fakeMouse{})
+	source, _, _ := newMouseSource(&mockMouse{})
 	if err := source.setChanged(func(uint64) {}); err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestASecondButtonWatchIsRefused(t *testing.T) {
 
 // contract: platform.windows.mouse.drag-over-surface-reaches-window-in-order
 func TestADragThatStartsOverASurfaceReachesItsWindowInOrder(t *testing.T) {
-	system := &fakeMouse{window: 7, views: []uintptr{30, 20, 10}, x: 1, y: 2}
+	system := &mockMouse{window: 7, views: []uintptr{30, 20, 10}, x: 1, y: 2}
 	source, tasks, _ := newMouseSource(system)
 	asked, steps, _ := watchSurface(source, 20)
 	source.receive(leftDown)
@@ -164,7 +164,7 @@ func TestADragThatStartsOverASurfaceReachesItsWindowInOrder(t *testing.T) {
 
 // contract: platform.windows.mouse.fast-click-still-ends-its-drag
 func TestAClickFasterThanTheUIThreadStillEndsItsDrag(t *testing.T) {
-	system := &fakeMouse{window: 7, views: []uintptr{20}}
+	system := &mockMouse{window: 7, views: []uintptr{20}}
 	source, tasks, _ := newMouseSource(system)
 	_, steps, _ := watchSurface(source, 20)
 	source.receive(leftDown)
@@ -177,7 +177,7 @@ func TestAClickFasterThanTheUIThreadStillEndsItsDrag(t *testing.T) {
 
 // contract: platform.windows.mouse.page-drag-never-wakes-ui-thread
 func TestADragOfThePageNeverWakesTheUIThread(t *testing.T) {
-	system := &fakeMouse{window: 7, views: []uintptr{30}}
+	system := &mockMouse{window: 7, views: []uintptr{30}}
 	source, tasks, _ := newMouseSource(system)
 	_, steps, _ := watchSurface(source, 20)
 	source.receive(leftDown)
@@ -196,7 +196,7 @@ func TestADragOfThePageNeverWakesTheUIThread(t *testing.T) {
 
 // contract: platform.windows.mouse.move-without-position-change-wakes-nothing
 func TestAMoveWithoutAPositionChangeWakesNothing(t *testing.T) {
-	system := &fakeMouse{window: 7, views: []uintptr{20}, x: 1}
+	system := &mockMouse{window: 7, views: []uintptr{20}, x: 1}
 	source, tasks, _ := newMouseSource(system)
 	watchSurface(source, 20)
 	source.receive(leftDown)
@@ -211,7 +211,7 @@ func TestAMoveWithoutAPositionChangeWakesNothing(t *testing.T) {
 // contract: platform.windows.mouse.press-over-another-window-is-not-delivered
 func TestAPressOverAnotherWindowIsNotDelivered(t *testing.T) {
 	for _, window := range []uintptr{8, 0} {
-		system := &fakeMouse{window: window, views: []uintptr{20}}
+		system := &mockMouse{window: window, views: []uintptr{20}}
 		source, tasks, _ := newMouseSource(system)
 		asked, steps, _ := watchSurface(source, 20)
 		source.receive(leftDown)
@@ -225,7 +225,7 @@ func TestAPressOverAnotherWindowIsNotDelivered(t *testing.T) {
 
 // contract: platform.windows.mouse.primary-button-follows-system-exchange
 func TestThePrimaryButtonFollowsTheSystemExchange(t *testing.T) {
-	system := &fakeMouse{window: 7, views: []uintptr{20}, swap: true}
+	system := &mockMouse{window: 7, views: []uintptr{20}, swap: true}
 	source, tasks, _ := newMouseSource(system)
 	_, steps, _ := watchSurface(source, 20)
 	source.receive(leftDown)
@@ -246,7 +246,7 @@ func TestThePrimaryButtonFollowsTheSystemExchange(t *testing.T) {
 
 // contract: platform.windows.mouse.secondary-button-is-no-drag
 func TestASecondaryButtonIsNoDrag(t *testing.T) {
-	system := &fakeMouse{window: 7, views: []uintptr{20}}
+	system := &mockMouse{window: 7, views: []uintptr{20}}
 	source, tasks, _ := newMouseSource(system)
 	asked, _, _ := watchSurface(source, 20)
 	source.receive(rightDown)
@@ -258,7 +258,7 @@ func TestASecondaryButtonIsNoDrag(t *testing.T) {
 
 // contract: platform.windows.mouse.removed-watch-takes-no-input
 func TestAnEndedWatchTakesNoStepThatWasSentToIt(t *testing.T) {
-	system := &fakeMouse{window: 7, views: []uintptr{20}}
+	system := &mockMouse{window: 7, views: []uintptr{20}}
 	source, tasks, _ := newMouseSource(system)
 	asked, steps, monitor := watchSurface(source, 20)
 	source.receive(leftDown)
@@ -275,7 +275,7 @@ func TestAnEndedWatchTakesNoStepThatWasSentToIt(t *testing.T) {
 
 // contract: platform.windows.mouse.read-failure-is-reported-and-release-ends-drag
 func TestAReadFailureIsReportedAndAReleaseStillEndsTheDrag(t *testing.T) {
-	system := &fakeMouse{window: 7, views: []uintptr{20}, x: 1, y: 2}
+	system := &mockMouse{window: 7, views: []uintptr{20}, x: 1, y: 2}
 	source, tasks, errs := newMouseSource(system)
 	_, steps, _ := watchSurface(source, 20)
 	source.receive(leftDown)
@@ -294,7 +294,7 @@ func TestAReadFailureIsReportedAndAReleaseStillEndsTheDrag(t *testing.T) {
 
 // contract: platform.windows.mouse.unreadable-hit-is-reported
 func TestAHitThatCannotBeReadIsReported(t *testing.T) {
-	system := &fakeMouse{window: 7, hitErr: errors.New("no position")}
+	system := &mockMouse{window: 7, hitErr: errors.New("no position")}
 	source, tasks, errs := newMouseSource(system)
 	asked, _, _ := watchSurface(source, 20)
 	source.receive(leftDown)

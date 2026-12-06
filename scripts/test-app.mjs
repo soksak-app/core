@@ -252,7 +252,7 @@ async function startApplication(item, children) {
 
 /**
  * Quits an application by its item and waits for its exit and its lock release. `limitMs` is the limit of the quit step; runPlan
- * passes QUIT_LIMIT_MS, and a test passes its own limit so that the expiry is observed without a fake clock. A quit that fails while
+ * passes QUIT_LIMIT_MS, and a test passes its own limit so that the expiry is observed without a mock clock. A quit that fails while
  * the started process still runs ends that process with SIGKILL and waits for its exit, because a process that a check started ends
  * when the check ends; the step still fails, and its failure names that end. A host that relaunches itself replaces its process: the
  * handle then names a process that already ended. The owner that process.lock names is the replacement, so the quit follows it: the

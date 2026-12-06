@@ -12,7 +12,7 @@ const WHEEL: u16 = 0x0400;
 const WINDOW: Handle = 7;
 
 #[derive(Default)]
-struct FakeMouse {
+struct MockMouse {
     swap: bool,
     window: Handle,
     views: Vec<Handle>,
@@ -22,7 +22,7 @@ struct FakeMouse {
     hits: Cell<u32>,
 }
 
-impl MouseSystem for &FakeMouse {
+impl MouseSystem for &MockMouse {
     fn swapped(&self) -> bool {
         self.swap
     }
@@ -44,11 +44,11 @@ impl MouseSystem for &FakeMouse {
     }
 }
 
-fn surface_mouse(views: &[Handle]) -> FakeMouse {
-    FakeMouse {
+fn surface_mouse(views: &[Handle]) -> MockMouse {
+    MockMouse {
         window: WINDOW,
         views: views.to_vec(),
-        ..FakeMouse::default()
+        ..MockMouse::default()
     }
 }
 
@@ -115,11 +115,11 @@ fn the_held_buttons_name_their_bits() {
 fn every_button_input_reports_its_mask_once_reports_started() {
     let watches = Mutex::new(MouseWatches::new());
     set_mask(&watches, 1 << 1);
-    let system = FakeMouse::default();
+    let system = MockMouse::default();
     let mut reader = MouseReader::new(&system, &watches);
     assert_eq!(reader.receive(LEFT_DOWN).0, vec![]);
     assert_eq!(start_reports(&watches), Ok(1 << 1 | 1 << 0));
-    let reported = |flags, reader: &mut MouseReader<&FakeMouse>| reader.receive(flags).0;
+    let reported = |flags, reader: &mut MouseReader<&MockMouse>| reader.receive(flags).0;
     assert_eq!(
         reported(RIGHT_DOWN, &mut reader),
         vec![MouseStep::Buttons(3)]
@@ -219,10 +219,10 @@ fn a_press_over_another_window_is_not_delivered() {
     for window in [8, 0] {
         let watches = Mutex::new(MouseWatches::new());
         add_watch(&watches, WINDOW);
-        let system = FakeMouse {
+        let system = MockMouse {
             window,
             views: vec![20],
-            ..FakeMouse::default()
+            ..MockMouse::default()
         };
         let mut reader = MouseReader::new(&system, &watches);
         assert_eq!(reader.receive(LEFT_DOWN).0, vec![], "window {window}");
@@ -236,7 +236,7 @@ fn the_primary_button_follows_the_system_exchange() {
     let watches = Mutex::new(MouseWatches::new());
     let (_, dragging) = add_watch(&watches, WINDOW);
     let (watch, points) = input_watch(20, dragging);
-    let system = FakeMouse {
+    let system = MockMouse {
         swap: true,
         ..surface_mouse(&[20])
     };
@@ -297,7 +297,7 @@ fn a_hit_that_cannot_be_read_is_reported() {
     let watches = Mutex::new(MouseWatches::new());
     let (_, dragging) = add_watch(&watches, WINDOW);
     let (watch, points) = input_watch(20, dragging);
-    let system = FakeMouse {
+    let system = MockMouse {
         hit_fails: true,
         ..surface_mouse(&[20])
     };

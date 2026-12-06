@@ -385,6 +385,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1952",
+    implementation: [{ file: "scripts/check-tests.mjs", symbol: "const STAND_IN_PARTS = " }],
+    tests: [
+      { file: "scripts/test/check-tests-stand-ins.test.mjs", id: "reports each identifier or word that names a stand-in" },
+      { file: "scripts/test/check-tests-stand-ins.test.mjs", id: "accepts the name of a declared dependency in an import specifier and reports the identifiers of the test" },
+    ],
+    expected: "The sample identifiers of the stand-in check fixtures say mock, and the check still reports each of them as the name of a stand-in, while the name of a declared package in an import is not one.",
+    levels: ["unit"],
+  },
+  {
     id: "F1949",
     implementation: [{ file: "scripts/test-app.mjs", symbol: "async function untilServicesEnd(" }],
     tests: [
@@ -25408,7 +25418,7 @@ export function inventorySummary({ trackCount, implementationCount, testCount },
 
 /**
  * Stand-in findings (docs/operations/examples.md#test-kinds). A test judges code only with real inputs, so a test source does
- * not replace a module or a global function, does not fake a clock, does not write program text inline and run it, does not
+ * not replace a module or a global function, does not mock a clock, does not write program text inline and run it, does not
  * put a tool on PATH, and does not name a stand-in. Each kind is one line pattern, or one line pattern with the lines after it
  * for the inline program kind. The line patterns are matched without a parser: the detector reads the text as data.
  */
