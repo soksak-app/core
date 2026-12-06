@@ -17,10 +17,10 @@ type pressureReport struct {
 	seq   uint64
 }
 
-// An injection before the start and an unknown level are refused, an injected level reaches the report during the injection, and a
+// An injection before the start and an unknown level are refused, the source reports an injected level during the injection, and a
 // second start is refused while the first source keeps its report.
 // contract: platform.linux.memory-pressure-reports-an-injected-level
-func TestAnInjectedLevelReachesTheReportOfTheSource(t *testing.T) {
+func TestTheSourceReportsAnInjectedLevel(t *testing.T) {
 	system := current(t)
 	if err := system.InjectMemoryPressure("warn"); err == nil || err.Error() != "the memory pressure source did not accept the level warn" {
 		t.Fatalf("an injection before the start answered %v", err)

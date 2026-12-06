@@ -385,8 +385,8 @@ fn process_tests() -> Vec<MainTest> {
         ("the_clock_of_the_event_ring_does_not_go_back", || {
             on_display(events_test::the_clock_of_the_event_ring_does_not_go_back)
         }),
-        ("an_injected_level_reaches_the_report_of_the_source", || {
-            on_display(memory_pressure_test::an_injected_level_reaches_the_report_of_the_source)
+        ("the_source_reports_an_injected_level", || {
+            on_display(memory_pressure_test::the_source_reports_an_injected_level)
         }),
         ("the_menu_bar_answers_the_library", || {
             on_display(menu_bar_test::the_menu_bar_answers_the_library)
@@ -406,10 +406,10 @@ fn process_tests() -> Vec<MainTest> {
             on_display(observation_test::the_observations_of_a_window_start_and_report)
         }),
         (
-            "a_termination_signal_reaches_its_function_with_its_sender",
+            "the_termination_function_receives_the_signal_with_its_sender",
             || {
                 on_display(
-                    termination_test::a_termination_signal_reaches_its_function_with_its_sender,
+                    termination_test::the_termination_function_receives_the_signal_with_its_sender,
                 )
             },
         ),

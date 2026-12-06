@@ -10,11 +10,11 @@ import (
 // the argument, and a call whose context holds no window is refused after its arguments decoded.
 func TestAPageCallDecodesItsArgumentsBeforeItsWindow(t *testing.T) {
 	host := &Host{}
-	if err := host.ClearShape(context.Background(), json.RawMessage(`7`)); err == nil ||
+	if err := host.OverlayHide(context.Background(), json.RawMessage(`7`)); err == nil ||
 		err.Error() != "argument id must be a string, not a number" {
-		t.Fatalf("a shape id that is a number answered %v", err)
+		t.Fatalf("an overlay id that is a number answered %v", err)
 	}
-	if err := host.ClearShape(context.Background(), json.RawMessage(`"focus"`)); err == nil || err.Error() != "host call has no window" {
+	if err := host.OverlayHide(context.Background(), json.RawMessage(`"menu"`)); err == nil || err.Error() != "host call has no window" {
 		t.Fatalf("a call without a window answered %v", err)
 	}
 }
@@ -27,7 +27,7 @@ func TestANativeCallTakesAtMostTheArgumentsOfItsMethod(t *testing.T) {
 		t.Fatalf("a theme call with one argument answered %v", err)
 	}
 	var id string
-	if err := nativeArgs(nativeCall{Method: "ClearShape"}, nativeArg{"id", &id}); err == nil ||
+	if err := nativeArgs(nativeCall{Method: "OverlayHide"}, nativeArg{"id", &id}); err == nil ||
 		err.Error() != "argument id must be a string, not null" {
 		t.Fatalf("a call without its argument answered %v", err)
 	}

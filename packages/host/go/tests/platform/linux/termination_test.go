@@ -17,9 +17,9 @@ type terminationRequest struct {
 	sender int
 }
 
-// The first termination signal reaches the function of the termination with the pid of its sender, here the process itself.
+// The function of the termination receives the first termination signal with the pid of its sender, here the process itself.
 // contract: platform.linux.termination-signal-names-its-sender
-func TestATerminationSignalReachesItsFunctionWithItsSender(t *testing.T) {
+func TestTheTerminationFunctionReceivesTheSignalWithItsSender(t *testing.T) {
 	system := current(t)
 	received := make(chan terminationRequest, 1)
 	if err := system.OnTermination(func(signal os.Signal, sender int) { received <- terminationRequest{signal, sender} }); err != nil {

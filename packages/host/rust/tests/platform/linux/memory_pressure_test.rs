@@ -4,10 +4,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-// An injection before the start and an unknown level are refused, an injected level reaches the report during the injection, and a
+// An injection before the start and an unknown level are refused, the source reports an injected level during the injection, and a
 // second start is refused while the first source keeps its report.
 // contract: platform.linux.memory-pressure-reports-an-injected-level
-pub fn an_injected_level_reaches_the_report_of_the_source() -> Result<(), String> {
+pub fn the_source_reports_an_injected_level() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     match platform.inject_memory_pressure("warn") {
         Err(error) if error == "the memory pressure source did not accept the level warn" => {}

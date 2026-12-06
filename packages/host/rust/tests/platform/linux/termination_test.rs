@@ -3,9 +3,9 @@
 
 use std::sync::mpsc;
 
-// The first termination signal reaches the function of the termination with the pid of its sender, here the process itself.
+// The function of the termination receives the first termination signal with the pid of its sender, here the process itself.
 // contract: platform.linux.termination-signal-names-its-sender
-pub fn a_termination_signal_reaches_its_function_with_its_sender() -> Result<(), String> {
+pub fn the_termination_function_receives_the_signal_with_its_sender() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let (sent, received) = mpsc::channel();
     platform.on_termination(Box::new(move |signal, sender| {
