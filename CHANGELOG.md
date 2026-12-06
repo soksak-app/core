@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-418: The static audit counts each platform test only on its platform, and tauriv2 and gpuikit have Linux tests for each of their contract cases.
 - F1798-1-3: The Rust host registers a window without a main page and answers its page process, page diagnostics, modal holds and object counts without one.
 - F1798-11-13: The program lookup of a run passes to the next candidate only on the errors that `execvp` passes on and reports every other error.
 - F1798-10-2-3: The Linux process check of the sok libraries refuses pid 0, negative pids and pids above the 32-bit range.
