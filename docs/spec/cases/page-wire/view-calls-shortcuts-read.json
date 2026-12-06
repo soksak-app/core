@@ -6,7 +6,7 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "ccd0c6c6-4b97-4b0c-99ef-95d5fa28b3e9",
+      "example": "fbf91c8f-fa44-4cf8-ad28-81c870cb8092",
       "source": "page"
     }
   },
@@ -127,6 +127,11 @@
             },
             {
               "key": "Tab",
+              "owner": "workbench",
+              "command": "core.picker.close"
+            },
+            {
+              "key": "shift+Tab",
               "owner": "workbench",
               "command": "core.picker.close"
             },
