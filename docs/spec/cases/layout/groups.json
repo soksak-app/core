@@ -1,5 +1,5 @@
 {
- "description": "The groups of a space (docs/spec/groups.md): the stored checks, the drawn rectangles, the group commands and their refusals, the rectangle operations and the drop resolution. A case reads its layout, the stored form {state, leader, lastCard} whose state is the tree of the grid with the group cards as boxes, with the options gap, minimum, head, the size of the plane and for a drop band, bandMargin and strip, the height of the tab strip of a content card, then runs its steps; a case with throws refuses its layout with that text, which the reader of projects.json prefixes with the project and the space. A step runs call with args and returns its result or throws its text. create, split, close, dissolve, rename, leader and move are the commands core.group.create, core.card.split, core.card.close, core.group.dissolve, core.group.rename, core.group.leader and core.card.move without tabs, add is the add of a card to a group card, balance is core.layout.balance, and boundary is core.boundary.move with axis, line and position; grid returns xs, ys and the cards of the grid in the order of the tree; stored returns state, leader and lastCard; rect returns the drawn rectangle of a card; path returns the group path of core.card.get; level returns the level of a card; fullscreen returns the rectangle of the group card and of each card and group card inside it, by id, while the group card is shown across the whole plane; drop returns the target that a drop at a point resolves to, of a tab or with moving group of a group card, whose tab strip is part of the body of its card, {kind, target, side, band, of} of an add and {kind, card} of a tab strip and of a centre, and drag returns the target at the last point of a drag through its points in order, whose anchor is the band where the drag entered the line. A value in a refusal text is its JSON text.",
+ "description": "The groups of a space (docs/spec/groups.md): the stored checks, the drawn rectangles, the group commands and their refusals, the rectangle operations and the drop resolution. A case reads its layout, the stored form {state, leader, lastCard} whose state is the tree of the grid with the group cards as boxes, with the options gap, minimum, head, the size of the plane and for a drop band, bandMargin and strip, the height of the tab strip of a content card, then runs its steps; a case with throws refuses its layout with that text, which the reader of projects.json prefixes with the project and the space. A step runs call with args and returns its result or throws its text. create, split, close, dissolve, rename, leader and move are the commands core.group.create, core.card.split, core.card.close, core.group.dissolve, core.group.rename, core.group.leader and core.card.move without tabs, add is the add of a card to a group card, balance is core.layout.balance, and boundary is core.boundary.move with axis, line and position; grid returns xs, ys and the cards of the grid in the order of the tree; stored returns state, leader and lastCard; rect returns the drawn rectangle of a card; path returns the group path of core.card.get; level returns the level of a card; fullscreen returns the rectangle of the group card and of each card and group card inside it, by id, while the group card is shown across the whole plane; drop returns the target that a drop at a point resolves to, of a tab or with moving group of a group card, whose tab strip is part of the body of its card, {kind, target, side, band, of} of an add and {kind, card} of a tab strip and of a centre, and drag returns the target at the last point of a drag through its points in order, whose anchor is the band where the drag entered the line. dividers returns the dividers of the grid as drawn with the grip length grip (docs/spec/groups.md#drawing): each divider cut where it would cross a group header, in the order of the dividers of the grid, its first part with the key of the divider and each next part with its index added to the key after a colon, each with grip, whether the part is at least grip long along its line and draws its grip. A value in a refusal text is its JSON text.",
  "cases": [
   {
    "name": "a group of a card holds the card and a new card toward side, takes its slot and its leader mark, and issues the next ids",
@@ -10648,6 +10648,231 @@
        "h": 248
       }
      }
+    }
+   ]
+  },
+  {
+   "name": "a divider is cut where it would cross a group header, so the line between the two cards of a nested group card keeps a stretch of one gap between the stacked headers, which draws no grip, and a stretch below them, which draws its grip",
+   "options": {
+    "gap": 12,
+    "minWidth": 40,
+    "minHeight": 40,
+    "head": 30,
+    "width": 1200,
+    "height": 800
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "box": "card-6",
+      "data": {
+       "name": "그룹 1",
+       "leader": "card-5"
+      },
+      "inner": {
+       "cut": "x",
+       "kids": [
+        {
+         "share": 0.5,
+         "node": {
+          "box": "card-5",
+          "data": {
+           "name": "그룹 2",
+           "leader": "card-1"
+          },
+          "inner": {
+           "cut": "x",
+           "kids": [
+            {
+             "share": 0.5,
+             "node": {
+              "card": "card-1",
+              "fixed": false
+             }
+            },
+            {
+             "share": 0.5,
+             "node": {
+              "card": "card-3",
+              "fixed": false
+             }
+            }
+           ]
+          }
+         }
+        },
+        {
+         "share": 0.5,
+         "node": {
+          "card": "card-2",
+          "fixed": false
+         }
+        }
+       ]
+      }
+     }
+    },
+    "leader": "card-6",
+    "lastCard": 6
+   },
+   "steps": [
+    {
+     "call": "dividers",
+     "args": {
+      "grip": 24
+     },
+     "returns": [
+      {
+       "key": "x:1:0",
+       "axis": "x",
+       "line": 1,
+       "x": 303,
+       "y": 30,
+       "w": 12,
+       "h": 12,
+       "grip": false
+      },
+      {
+       "key": "x:1:0:1",
+       "axis": "x",
+       "line": 1,
+       "x": 303,
+       "y": 72,
+       "w": 12,
+       "h": 728,
+       "grip": true
+      },
+      {
+       "key": "x:2:0",
+       "axis": "x",
+       "line": 2,
+       "x": 606,
+       "y": 30,
+       "w": 12,
+       "h": 770,
+       "grip": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a divider inside a group card starts below its header, and a divider outside every group card runs across the whole plane",
+   "options": {
+    "gap": 12,
+    "minWidth": 40,
+    "minHeight": 40,
+    "head": 30,
+    "width": 1200,
+    "height": 800
+   },
+   "layout": {
+    "state": {
+     "root": {
+      "cut": "x",
+      "kids": [
+       {
+        "share": 0.6666666666666666,
+        "node": {
+         "box": "card-6",
+         "data": {
+          "name": "그룹 1",
+          "leader": "card-5"
+         },
+         "inner": {
+          "cut": "x",
+          "kids": [
+           {
+            "share": 0.5,
+            "node": {
+             "box": "card-5",
+             "data": {
+              "name": "그룹 2",
+              "leader": "card-1"
+             },
+             "inner": {
+              "cut": "y",
+              "kids": [
+               {
+                "share": 0.5,
+                "node": {
+                 "card": "card-1",
+                 "fixed": false
+                }
+               },
+               {
+                "share": 0.5,
+                "node": {
+                 "card": "card-3",
+                 "fixed": false
+                }
+               }
+              ]
+             }
+            }
+           },
+           {
+            "share": 0.5,
+            "node": {
+             "card": "card-2",
+             "fixed": false
+            }
+           }
+          ]
+         }
+        }
+       },
+       {
+        "share": 0.3333333333333333,
+        "node": {
+         "card": "card-4",
+         "fixed": false
+        }
+       }
+      ]
+     }
+    },
+    "leader": "card-6",
+    "lastCard": 6
+   },
+   "steps": [
+    {
+     "call": "dividers",
+     "args": {
+      "grip": 24
+     },
+     "returns": [
+      {
+       "key": "x:1:0",
+       "axis": "x",
+       "line": 1,
+       "x": 406,
+       "y": 30,
+       "w": 12,
+       "h": 770,
+       "grip": true
+      },
+      {
+       "key": "x:2:0",
+       "axis": "x",
+       "line": 2,
+       "x": 800,
+       "y": 0,
+       "w": 12,
+       "h": 800,
+       "grip": true
+      },
+      {
+       "key": "y:1:0",
+       "axis": "y",
+       "line": 1,
+       "x": 0,
+       "y": 424,
+       "w": 406,
+       "h": 12,
+       "grip": true
+      }
+     ]
     }
    ]
   }

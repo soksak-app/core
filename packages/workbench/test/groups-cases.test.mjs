@@ -81,6 +81,7 @@ function call(tree, grid, { call: name, args = {} }, { band, bandMargin, strip }
     // default: a balance step without arrange balances without the even arrangement.
     case "balance": tree.balance(args.arrange ?? false); return null;
     case "boundary": return { position: tree.moveBoundary(args.axis, args.line, args.position, false) };
+    case "dividers": return tree.drawnDividers(grid.dividers(), args.grip);
   }
   throw new Error(`unknown call ${name}`);
 }

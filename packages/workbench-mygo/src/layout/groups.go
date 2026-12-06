@@ -366,6 +366,84 @@ func (t *GroupTree) HeadRect(id string) (Rect, bool) {
 	return Rect{X: rect.X, Y: rect.Y, W: rect.W, H: t.head}, true
 }
 
+// HeadRects are the headers of the group cards of the space in workbench order.
+func (t *GroupTree) HeadRects() []Rect {
+	out := []Rect{}
+	for _, id := range t.Cards() {
+		if head, ok := t.HeadRect(id); ok {
+			out = append(out, head)
+		}
+	}
+	return out
+}
+
+// HeadTolerance is how far a line may reach into a header across the line, in points: a line beside a header that extends into its end
+// by 1 point or less does not cross it (docs/spec/groups.md#drawing).
+const HeadTolerance = 1
+
+// ClearOfHeads is the parts of the stretch [from, to] along a line of axis, which spans [a0, a1] across it, that cross no header of
+// heads: a header that the line reaches into by more than HeadTolerance across it takes its own stretch out of the line
+// (docs/spec/groups.md#drawing).
+func ClearOfHeads(axis Axis, a0, a1, from, to float64, heads []Rect) [][2]float64 {
+	parts := [][2]float64{{from, to}}
+	for _, head := range heads {
+		h0, h1, s0, s1 := head.X, head.X+head.W, head.Y, head.Y+head.H
+		if axis == "y" {
+			h0, h1, s0, s1 = head.Y, head.Y+head.H, head.X, head.X+head.W
+		}
+		if min(a1, h1)-max(a0, h0) <= HeadTolerance {
+			continue
+		}
+		next := [][2]float64{}
+		for _, part := range parts {
+			if part[1] <= s0 || part[0] >= s1 {
+				next = append(next, part)
+				continue
+			}
+			if part[0] < s0 {
+				next = append(next, [2]float64{part[0], s0})
+			}
+			if part[1] > s1 {
+				next = append(next, [2]float64{s1, part[1]})
+			}
+		}
+		parts = next
+	}
+	return parts
+}
+
+// DrawnDivider is a drawn stretch of a divider, and whether it draws its grip.
+type DrawnDivider struct {
+	Divider
+	Grip bool `json:"grip"`
+}
+
+// DrawnDividers are the dividers cut where they would cross a header of heads (docs/spec/groups.md#drawing): a divider of a line inside a
+// group starts below the stacked headers. A divider cut in parts keeps its key on the first part, and the next parts add their index after
+// a colon. Each part draws its grip, grip long, at its center while it is at least that long, so no grip reaches into a header.
+func DrawnDividers(dividers []Divider, heads []Rect, grip float64) []DrawnDivider {
+	out := []DrawnDivider{}
+	for _, divider := range dividers {
+		a0, a1, from, to := divider.X, divider.X+divider.W, divider.Y, divider.Y+divider.H
+		if divider.Axis == "y" {
+			a0, a1, from, to = divider.Y, divider.Y+divider.H, divider.X, divider.X+divider.W
+		}
+		for k, part := range ClearOfHeads(divider.Axis, a0, a1, from, to, heads) {
+			piece := DrawnDivider{Divider: divider, Grip: part[1]-part[0] >= grip}
+			if k > 0 {
+				piece.Key = divider.Key + ":" + strconv.Itoa(k)
+			}
+			if divider.Axis == "y" {
+				piece.X, piece.W = part[0], part[1]-part[0]
+			} else {
+				piece.Y, piece.H = part[0], part[1]-part[0]
+			}
+			out = append(out, piece)
+		}
+	}
+	return out
+}
+
 // drawn is the drawn rectangle of each content card.
 func (t *GroupTree) drawn() map[string]Rect {
 	out := map[string]Rect{}

@@ -47,6 +47,63 @@ pub struct Span {
     pub r1: usize,
 }
 
+/// A drawn stretch of a divider of the grid ([drawing](../../../../docs/spec/groups.md#drawing)): its key, the axis
+/// and the line of its boundary, its grab area in plane points, and whether it draws its grip.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawnDivider {
+    pub key: String,
+    pub axis: Axis,
+    pub line: usize,
+    pub rect: Rect,
+    pub grip: bool,
+}
+
+impl DrawnDivider {
+    /// The divider in the form of the shared cases: `{key, axis, line, x, y, w, h, grip}`.
+    pub fn to_json(&self) -> Value {
+        json!({
+            "key": self.key, "axis": self.axis.name(), "line": self.line,
+            "x": self.rect.x, "y": self.rect.y, "w": self.rect.w, "h": self.rect.h, "grip": self.grip,
+        })
+    }
+}
+
+/// How far in points a line may extend into a header across the line without crossing it: a line beside a header
+/// that extends into its end by 1 point or less does not cross it ([drawing](../../../../docs/spec/groups.md#drawing)).
+pub const HEAD_TOLERANCE: f64 = 1.;
+
+/// The parts along the line of `axis` of `rect`, a stretch of a rule or the grab area of a divider, that cross no
+/// header of `heads`: a header that the stretch extends into by more than [HEAD_TOLERANCE] across the line takes its
+/// own stretch out of it ([drawing](../../../../docs/spec/groups.md#drawing)). A line of the axis `x` runs along y.
+pub fn clear_of_heads(axis: Axis, rect: Rect, heads: &[Rect]) -> Vec<(f64, f64)> {
+    // The span of a rectangle across the line and along it.
+    let spans = |r: &Rect| match axis {
+        Axis::X => ((r.x, r.x + r.w), (r.y, r.y + r.h)),
+        Axis::Y => ((r.y, r.y + r.h), (r.x, r.x + r.w)),
+    };
+    let ((a0, a1), (from, to)) = spans(&rect);
+    let mut parts = vec![(from, to)];
+    for head in heads {
+        let ((h0, h1), (s0, s1)) = spans(head);
+        if a1.min(h1) - a0.max(h0) <= HEAD_TOLERANCE {
+            continue;
+        }
+        parts = parts
+            .into_iter()
+            .flat_map(|(start, end)| {
+                if end <= s0 || start >= s1 {
+                    return vec![(start, end)];
+                }
+                [(start, s0), (s1, end)]
+                    .into_iter()
+                    .filter(|(start, end)| end > start)
+                    .collect()
+            })
+            .collect();
+    }
+    parts
+}
+
 /// The id of a card or a box node, and "" for a cut.
 fn node_id(node: &Node) -> &str {
     match node {
@@ -486,6 +543,72 @@ impl GroupTree {
             h: self.head,
             ..rect
         })
+    }
+
+    /// The headers of the group cards of the space in workbench order.
+    pub fn head_rects(&self) -> Vec<Rect> {
+        self.cards()
+            .iter()
+            .filter_map(|id| self.head_rect(id))
+            .collect()
+    }
+
+    /// The dividers of the grid as drawn with the grip length `grip`
+    /// ([drawing](../../../../docs/spec/groups.md#drawing)): each cut where it would cross a group header, so a divider
+    /// of a line inside a group starts below the stacked headers. A divider cut in parts keeps its key on the first
+    /// part, and each next part adds its index after a colon. Each part draws its grip at its center while it is at
+    /// least `grip` long, so no grip reaches into a header.
+    pub fn drawn_dividers(&self, grip: f64) -> Result<Vec<DrawnDivider>, String> {
+        let heads = self.head_rects();
+        let mut out = Vec::new();
+        for divider in self.grid.dividers() {
+            let number = |name: &str| {
+                divider[name]
+                    .as_f64()
+                    .ok_or_else(|| format!("the divider {divider} has no number {name}"))
+            };
+            let key = divider["key"]
+                .as_str()
+                .ok_or_else(|| format!("the divider {divider} has no key"))?;
+            let axis = divider["axis"]
+                .as_str()
+                .and_then(Axis::parse)
+                .ok_or_else(|| format!("the divider {divider} has no axis"))?;
+            let line = divider["line"]
+                .as_u64()
+                .ok_or_else(|| format!("the divider {divider} has no line"))?;
+            let whole = Rect {
+                x: number("x")?,
+                y: number("y")?,
+                w: number("w")?,
+                h: number("h")?,
+            };
+            for (k, (from, to)) in clear_of_heads(axis, whole, &heads).into_iter().enumerate() {
+                let rect = match axis {
+                    Axis::X => Rect {
+                        y: from,
+                        h: to - from,
+                        ..whole
+                    },
+                    Axis::Y => Rect {
+                        x: from,
+                        w: to - from,
+                        ..whole
+                    },
+                };
+                out.push(DrawnDivider {
+                    key: match k {
+                        0 => key.to_string(),
+                        k => format!("{key}:{k}"),
+                    },
+                    axis,
+                    line: line as usize,
+                    rect,
+                    grip: to - from >= grip,
+                });
+            }
+        }
+        Ok(out)
     }
 
     /// The rectangle of the group card `id` and of each card and group card inside it, in workbench order, while the

@@ -101,10 +101,6 @@ func (s *Shell) frameColor(id string) ui.Color {
 	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
 }
 
-// headTolerance is how far a line may reach into a header across the line, in points: a divider at the side of a group card touches the
-// end of its header by less than this.
-const headTolerance = 1
-
 // headRects are the drawn headers of the shown group cards, in the coordinates of the plane.
 func (s *Shell) headRects() []layout.Rect {
 	out := []layout.Rect{}
@@ -119,61 +115,10 @@ func (s *Shell) headRects() []layout.Rect {
 	return out
 }
 
-// clearOfHeads is the parts of the stretch [from, to] along a line of axis, which spans [a0, a1] across it, that cross no header: a
-// header that the line reaches into by more than headTolerance across it takes its own stretch out of the line
-// (docs/spec/groups.md#drawing).
-func clearOfHeads(axis layout.Axis, a0, a1, from, to float64, heads []layout.Rect) [][2]float64 {
-	parts := [][2]float64{{from, to}}
-	for _, head := range heads {
-		h0, h1, s0, s1 := head.X, head.X+head.W, head.Y, head.Y+head.H
-		if axis == "y" {
-			h0, h1, s0, s1 = head.Y, head.Y+head.H, head.X, head.X+head.W
-		}
-		if min(a1, h1)-max(a0, h0) <= headTolerance {
-			continue
-		}
-		next := [][2]float64{}
-		for _, part := range parts {
-			if part[1] <= s0 || part[0] >= s1 {
-				next = append(next, part)
-				continue
-			}
-			if part[0] < s0 {
-				next = append(next, [2]float64{part[0], s0})
-			}
-			if part[1] > s1 {
-				next = append(next, [2]float64{s1, part[1]})
-			}
-		}
-		parts = next
-	}
-	return parts
-}
-
-// planeDividers are the dividers of the grid cut where they would cross a group header: a divider of a line inside a group starts
-// below the stacked headers. A divider cut in parts keeps its key on the first part, and the next parts add their index.
-func (s *Shell) planeDividers() []layout.Divider {
-	heads := s.headRects()
-	out := []layout.Divider{}
-	for _, divider := range s.plane.Dividers() {
-		a0, a1, from, to := divider.X, divider.X+divider.W, divider.Y, divider.Y+divider.H
-		if divider.Axis == "y" {
-			a0, a1, from, to = divider.Y, divider.Y+divider.H, divider.X, divider.X+divider.W
-		}
-		for k, part := range clearOfHeads(divider.Axis, a0, a1, from, to, heads) {
-			piece := divider
-			if k > 0 {
-				piece.Key = divider.Key + ":" + strconv.Itoa(k)
-			}
-			if divider.Axis == "y" {
-				piece.X, piece.W = part[0], part[1]-part[0]
-			} else {
-				piece.Y, piece.H = part[0], part[1]-part[0]
-			}
-			out = append(out, piece)
-		}
-	}
-	return out
+// planeDividers are the dividers of the grid as drawn with the grip length of the chrome metrics, cut where they would cross a shown
+// group header (docs/spec/groups.md#drawing).
+func (s *Shell) planeDividers() []layout.DrawnDivider {
+	return layout.DrawnDividers(s.plane.Dividers(), s.headRects(), float64(s.metrics.gripLength))
 }
 
 // planeRule is a stretch of a rule of the grid to draw, and whether it may reach into the stage padding at the edge of the plane: only a
@@ -210,7 +155,7 @@ func (s *Shell) planeRules() []planeRule {
 			a0, a1, from, to = rule.Y, rule.Y+rule.H, rule.X, rule.X+rule.W
 		}
 		k := 0
-		for _, part := range clearOfHeads(rule.Axis, a0, a1, from, to, heads) {
+		for _, part := range layout.ClearOfHeads(rule.Axis, a0, a1, from, to, heads) {
 			for _, cut := range clearOfFrames(rule.Axis, a0, a1, part, frames, inner) {
 				piece := planeRule{Rule: rule, Bleed: cut.outside}
 				if k > 0 {
@@ -263,7 +208,7 @@ func clearOfFrames(axis layout.Axis, a0, a1 float64, part [2]float64, frames, in
 	parts := [][2]float64{part}
 	for _, frame := range frames {
 		c0, c1, s0, s1 := span(frame)
-		if min(a1, c1)-max(a0, c0) <= headTolerance {
+		if min(a1, c1)-max(a0, c0) <= layout.HeadTolerance {
 			continue
 		}
 		next := [][2]float64{}

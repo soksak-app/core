@@ -844,9 +844,9 @@ const GROUP_OPTIONS: [&str; 9] = [
 ];
 
 /// The members of the arguments of a step of `groups.json` that its runner reads.
-const GROUP_ARGUMENTS: [&str; 13] = [
+const GROUP_ARGUMENTS: [&str; 14] = [
     "card", "side", "group", "name", "target", "arrange", "axis", "line", "position", "x", "y",
-    "moving", "points",
+    "moving", "points", "grip",
 ];
 
 /// A string argument of a step of `groups.json`.
@@ -937,6 +937,12 @@ fn group_call(
                 )
             }))
         }
+        "dividers" => some(Value::Array(
+            tree.drawn_dividers(number(&measures, "grip")?)?
+                .iter()
+                .map(|divider| divider.to_json())
+                .collect(),
+        )),
         "drop" | "drag" => {
             let options = TargetOptions {
                 group: match args.get("moving") {

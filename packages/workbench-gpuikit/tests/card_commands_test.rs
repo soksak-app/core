@@ -2742,3 +2742,72 @@ fn a_drag_of_a_group_header_moves_the_group_card_at_the_release() {
         "a release with no target showed an error"
     );
 }
+
+/// The plane draws the grab area of each drawn stretch of a boundary, `core.divider` with the role `separator`, and none crosses a
+/// group header: the line between the group card card-4 and the card d starts below the header of card-5, and each line beside a
+/// header stands outside it. A press of the grab area of a boundary centers it between its neighbouring lines
+/// ([drawing](../../../docs/spec/groups.md#drawing)).
+#[test]
+fn the_plane_draws_the_dividers_of_its_boundaries_and_none_crosses_a_group_header() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(nested()), 1400.);
+    let dividers: Vec<_> = binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == "core.divider" && element.bounds.is_some())
+        .collect();
+    assert_eq!(
+        dividers.len(),
+        3,
+        "the lines between card-4 and d, between card-5 and b and between a and c"
+    );
+    assert!(
+        dividers
+            .iter()
+            .all(|divider| divider.role == Some("separator")),
+        "a grab area has the role separator"
+    );
+    let headers = bounds_of(&binder, "core.group.header");
+    assert_eq!(headers.len(), 2, "the headers of card-4 and card-5");
+    let overlap = |a: Bounds<Pixels>, b: Bounds<Pixels>| {
+        let across =
+            (a.origin.x + a.size.width).min(b.origin.x + b.size.width) - a.origin.x.max(b.origin.x);
+        let along = (a.origin.y + a.size.height).min(b.origin.y + b.size.height)
+            - a.origin.y.max(b.origin.y);
+        across > px(1.) && along > px(1.)
+    };
+    for divider in &dividers {
+        let bounds = divider.bounds.expect("a laid out divider");
+        for header in &headers {
+            assert!(
+                !overlap(bounds, *header),
+                "the divider at {bounds:?} crosses the header at {header:?}"
+            );
+        }
+    }
+    let share = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        layout(shell, cx)["state"]["root"]["kids"][0]["node"]["inner"]["kids"][0]["share"]
+            .as_f64()
+            .expect("the share of card-4")
+    };
+    perform(
+        &shell,
+        cx,
+        "core.boundary.move",
+        json!({"axis": "x", "line": 1, "position": 300}),
+    );
+    let moved = share(&shell, cx);
+    let press = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.divider" && element.bounds.is_some())
+        .and_then(|element| element.press)
+        .expect("the grab area of the line between card-4 and d has a press");
+    cx.update(|window, cx| press(window, cx));
+    redraw(cx);
+    let centered = share(&shell, cx);
+    assert!(
+        (centered - 0.5).abs() < (moved - 0.5).abs(),
+        "the press of the grab area left the share {centered} of card-4, moved to {moved}, uncentered"
+    );
+}

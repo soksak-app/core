@@ -73,16 +73,12 @@ func (s *Shell) drawDividers(c *ui.Context, inset float32) []dividerGrip {
 		// The focus stays where it is under a press, as a press on the element of a boundary is a drag and not a move of the keys.
 		box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(float32(divider.X)+inset).Top(float32(divider.Y)+inset).
 			Size(float32(divider.W), float32(divider.H)).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
-			HandleInput(s.dividerInput(divider, items[i]))
+			HandleInput(s.dividerInput(divider.Divider, items[i]))
 		color := faded(s.palette.Muted, m.gripMix)
 		if box.Hovered() || box.FocusVisible() || (s.held != nil && s.held.item == items[i]) {
 			color = s.palette.Focus
 		}
-		length := divider.H
-		if divider.Axis == "y" {
-			length = divider.W
-		}
-		if float32(length) < m.gripLength {
+		if !divider.Grip {
 			continue
 		}
 		grips = append(grips, dividerGrip{

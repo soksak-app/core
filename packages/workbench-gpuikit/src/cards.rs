@@ -15,14 +15,16 @@ use crate::{
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
-    components_plane::{drop_preview, focus_mark, plane_element, rule},
+    components_plane::{
+        Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
+    },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, work_area, work_column},
     declarations::declarations,
     layout::{
         card_data,
-        groups::{GroupOptions, GroupTree},
+        groups::{DrawnDivider, GroupOptions, GroupTree, clear_of_heads},
         outline::Rect,
         state::{Axis, read_state},
         tree::is_place,
@@ -177,11 +179,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             let corner = draw.model.applied("focusInd").0 == "corner";
             let mut marks = Vec::new();
             if seam && fullscreen.is_none() {
-                let heads: Vec<Rect> = tree
-                    .cards()
-                    .iter()
-                    .filter_map(|id| tree.head_rect(id))
-                    .collect();
+                let heads = tree.head_rects();
                 for line in grid.rules() {
                     if line["virtual"] == true {
                         continue;
@@ -193,8 +191,13 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                         w: number("w"),
                         h: number("h"),
                     };
-                    for part in clear_of_heads(whole, &heads) {
-                        let rect = at(part.x, part.y, part.w, part.h);
+                    // A rule no wider than it is high is the rule of a line of the axis x.
+                    let axis = if whole.w <= whole.h { Axis::X } else { Axis::Y };
+                    for (from, to) in clear_of_heads(axis, whole, &heads) {
+                        let rect = match axis {
+                            Axis::X => at(whole.x, from, whole.w, to - from),
+                            Axis::Y => at(from, whole.y, to - from, whole.h),
+                        };
                         parts.push(rule(&draw.look, rect, false).into_any_element());
                     }
                 }
@@ -228,6 +231,21 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     card(draw, &id, &data, rect, (seam, whole), (tools, mark)).into_any_element(),
                 );
             }
+            // The grip length of the drawn stretches is the length of the grip that the divider draws.
+            let grip = f64::from(f32::from(declarations().length("sp-grip-length")));
+            if fullscreen.is_none() {
+                match tree.drawn_dividers(grip) {
+                    Ok(drawn) => parts.extend(
+                        drawn
+                            .into_iter()
+                            .map(|stretch| plane_divider(draw, stretch, &at).into_any_element()),
+                    ),
+                    Err(error) => parts.push(
+                        status_note(&draw.look, format!("{}: {error}", project.title), p.no)
+                            .into_any_element(),
+                    ),
+                }
+            }
             parts.extend(
                 marks
                     .into_iter()
@@ -247,6 +265,43 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
     dragged(
         stage(edge, share, width, height, parts),
         draw.stage_drag(px(inset)),
+    )
+}
+
+/// plane_divider draws the grab area of stretch, a drawn stretch of a boundary of the plane, over the cards beside it, cut where it
+/// would cross a group header, with its grip while the stretch holds `sp-grip-length` ([drawing](../../../docs/spec/groups.md#drawing));
+/// at places a rectangle of the plane in the stage. A press of the grab area, and a double press, centers its boundary between its
+/// neighbouring lines with `core.boundary.center`.
+fn plane_divider(
+    draw: &Draw,
+    stretch: DrawnDivider,
+    at: &dyn Fn(f64, f64, f64, f64) -> Bounds<Pixels>,
+) -> impl IntoElement {
+    let center = draw.press(
+        "core.boundary.center",
+        json!({"axis": stretch.axis.name(), "line": stretch.line}),
+    );
+    let on_double = center.clone();
+    let r = stretch.rect;
+    divider(
+        draw.binder,
+        &draw.look,
+        Boundary {
+            id: stretch.key.into(),
+            axis: match stretch.axis {
+                Axis::X => PlaneAxis::X,
+                Axis::Y => PlaneAxis::Y,
+            },
+            rect: at(r.x, r.y, r.w, r.h),
+            held: false,
+        },
+        center,
+        move |event, window, cx| {
+            cx.stop_propagation();
+            if event.click_count == 2 {
+                on_double(window, cx);
+            }
+        },
     )
 }
 
@@ -296,57 +351,6 @@ pub fn shown_cards(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, R
             .filter_map(|id| tree.rect(&id).map(|rect| (id, rect)))
             .collect(),
     }
-}
-
-/// HEAD_TOLERANCE is how far in points a line may extend into a header across the line without crossing it: a rule beside a header
-/// that extends into its end by 1 point or less does not cross it ([drawing](../../../docs/spec/groups.md#drawing)).
-const HEAD_TOLERANCE: f64 = 1.;
-
-/// clear_of_heads returns the parts of the rule rect, a vertical rule when it is no wider than it is high, that cross no header of
-/// heads: a header that the rule extends into by more than [HEAD_TOLERANCE] across the rule takes its own stretch out of the rule
-/// ([drawing](../../../docs/spec/groups.md#drawing)).
-fn clear_of_heads(rect: Rect, heads: &[Rect]) -> Vec<Rect> {
-    let vertical = rect.w <= rect.h;
-    // The span of a rectangle across the rule and along it.
-    let spans = |r: &Rect| match vertical {
-        true => ((r.x, r.x + r.w), (r.y, r.y + r.h)),
-        false => ((r.y, r.y + r.h), (r.x, r.x + r.w)),
-    };
-    let ((a0, a1), (from, to)) = spans(&rect);
-    let mut parts = vec![(from, to)];
-    for head in heads {
-        let ((h0, h1), (s0, s1)) = spans(head);
-        if a1.min(h1) - a0.max(h0) <= HEAD_TOLERANCE {
-            continue;
-        }
-        parts = parts
-            .into_iter()
-            .flat_map(|(start, end)| {
-                if end <= s0 || start >= s1 {
-                    return vec![(start, end)];
-                }
-                [(start, s0), (s1, end)]
-                    .into_iter()
-                    .filter(|(start, end)| end > start)
-                    .collect()
-            })
-            .collect();
-    }
-    parts
-        .into_iter()
-        .map(|(start, end)| match vertical {
-            true => Rect {
-                y: start,
-                h: end - start,
-                ..rect
-            },
-            false => Rect {
-                x: start,
-                w: end - start,
-                ..rect
-            },
-        })
-        .collect()
 }
 
 /// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap setting gap and the
