@@ -2598,3 +2598,38 @@ func TestViewCallSessionWatchRefusesBeforeAnySidecarRequest(t *testing.T) {
 		t.Fatalf("the reply is %v", reply)
 	}
 }
+
+// A press on a native view is a press outside an open picker: the host passes it as surface-pressed, and the workbench closes the
+// layer through core.picker.close before the press moves the focus, for the view of a tab and for a section of a window sidebar.
+func TestAPressOnAViewClosesTheOpenPicker(t *testing.T) {
+	f, stored := surfaceShellOf(t, sidebarsInstalled)
+	stored.elements = true
+	cards := f.tabbedCards()
+	f.run("core.card.focus", map[string]string{"card": cards[0]})
+	f.settle()
+	var tab, section string
+	for held, surface := range stored.lastSurfaces(t) {
+		if surface["visible"] != true {
+			continue
+		}
+		if strings.HasSuffix(held, "/left/fieldprobe.tree") {
+			section = held
+		} else if f.cardOfTab(held) != "" {
+			tab = held
+		}
+	}
+	if tab == "" || section == "" {
+		t.Fatalf("no shown tab view (%q) or window sidebar section (%q)", tab, section)
+	}
+	for _, pressed := range []string{tab, section} {
+		f.click("core.card.add", cards[0])
+		if !f.menu().Open {
+			t.Fatal("the add button opened no picker")
+		}
+		f.shell.Event("surface-pressed", []any{pressed})
+		f.settle()
+		if f.menu().Open {
+			t.Fatalf("a press on the view %s leaves the picker open", pressed)
+		}
+	}
+}

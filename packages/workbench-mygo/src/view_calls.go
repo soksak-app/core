@@ -1730,7 +1730,9 @@ func (s *Shell) sidecarFailed(data []any) {
 	s.fail(fmt.Errorf("sidecar %s failed for surface %s: %s", failure.Sidecar, failure.Surface, failure.Reason))
 }
 
-// surfacePressed is the press of a pointer on a surface.
+// surfacePressed is the press of a pointer on a surface. The workbench draws no part of a native view, so the press on it is a press
+// outside an open picker layer: it closes the layer through core.picker.close, as a press outside the layer on the workbench does,
+// before it moves the focus. The view receives the press itself.
 func (s *Shell) surfacePressed(data []any) {
 	if len(data) != 1 {
 		return
@@ -1739,6 +1741,9 @@ func (s *Shell) surfacePressed(data []any) {
 	if err != nil {
 		s.fail(fmt.Errorf("surface pressed: %w", err))
 		return
+	}
+	if s.picker.open {
+		s.binder.run("core.picker.close", nil)
 	}
 	s.pressSurface(surface)
 }

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1892: view surface, 곧 탭의 본문이나 sidebar의 section에 대한 press가 workbench 위의 바깥 press처럼 `core.picker.close`로 mygo workbench의 열린 picker를 닫는다. view는 여전히 그 press를 받는다.
 - F1871-6: view 가 `runtime.files.watch(paths, listener, {recursive})` 로 file 을 감시한다. Go host 와 Rust host 가 system 이 모든 경로를 잡은 뒤 `{watch}` 를 답하고, 경로 없는 `files.changed {watch}` 를 보내며, view 문서의 끝, surface 의 닫힘, 창의 끝에서 그 문서의 감시를 끝낸다. macOS 에서만 돌렸다.
 - F1871-3: file watch 후보가 Linux(arm64, kernel 6.18)에서 case 를 돌렸고, case 가 Linux backend 를 골랐다. Go library 는 inotify backend 의 fsnotify, Rust library 는 `notify` 9.0.0 의 INotifyWatcher 이며, Rust library 는 이제 file 의 open 을 요청하지 않는다. 두 library 모두 Linux 에서 18 case 를 통과하고, core 의 inotify code 는 필요하지 않았다. `notify` 8.2.1 이 runner 의 읽기를 끝없이 알렸으므로, 후보 실행은 아무것도 쓰지 않는 access 를 무시한다.
 - F1891: view 다시 불러오기(`viewReload`: `core.tab.reload`, `core.service.reload`, 프로젝트 전환 때 서비스 재시작)는 Go host와 Rust host에서 view가 열어 둔 각 call을 `view-reloaded` 이유로 끝내고 그 `host.call.peer-lost`를 info로 쓴다. view process 종료는 그대로 `process-ended`를 error로 쓴다.

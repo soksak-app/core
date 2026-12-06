@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1892: A press on a view surface, the body of a tab or a section of a sidebar, closes the open picker of the mygo workbench through `core.picker.close`, as a press outside the picker on the workbench does; the view still receives the press.
 - F1871-6: A view watches files through `runtime.files.watch(paths, listener, {recursive})`: the Go host and the Rust host answer `{watch}` after the system holds every path, post `files.changed {watch}` with no path, and end the watches of a view document at its end, the close of its surface and the end of its window. Run on macOS only.
 - F1871-3: The file watch candidates ran the cases on Linux (arm64, kernel 6.18), and the cases chose the Linux backends: fsnotify with its inotify backend for the Go library, and the INotifyWatcher of `notify` 9.0.0 for the Rust library, which no longer asks for the open of a file. Both libraries pass the 18 cases on Linux; no inotify code of core was needed. The candidate runs ignore an access that writes nothing, because `notify` 8.2.1 reported each read of the runner without end.
 - F1891: A reload of a view (`viewReload`: `core.tab.reload`, `core.service.reload` and the restart of a service at a project switch) ends each call that the view had open with the reason `view-reloaded` and writes its `host.call.peer-lost` at info in the Go host and the Rust host; the end of a view process still writes `process-ended` at error.

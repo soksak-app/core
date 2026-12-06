@@ -21312,6 +21312,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1892",
+    implementation: [{ file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) surfacePressed(data []any) {" }],
+    tests: [{ file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAPressOnAViewClosesTheOpenPicker" }],
+    expected: "A press on a view surface, the view of a tab or a section of a window sidebar, closes the open picker of the mygo workbench through core.picker.close before the press moves the focus.",
+    levels: ["unit"],
+  },
+  {
     id: "F1891",
     implementation: [
       { file: "packages/host/go/src/documents.go", symbol: "func recordViewCallPeerLost(plugin, command string, counted bool, caller string) {" },
