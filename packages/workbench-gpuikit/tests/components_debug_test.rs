@@ -439,7 +439,15 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 list.origin.x + list.size.width + metric("dbg-bar-gap")
             );
             assert!(drawn.text("start cut").origin.x > path.origin.x);
-            assert!(drawn.element("core.debug.text").bounds.is_some());
+            let text = drawn.element("core.debug.text");
+            assert!(text.bounds.is_some());
+            assert!(
+                text.facts
+                    .text
+                    .as_deref()
+                    .is_some_and(|text| !text.is_empty()),
+                "the shown file states its text"
+            );
             assert!(scroll.offset().y < px(0.));
             assert_eq!(scroll.offset().y, -scroll.max_offset().y);
         },
@@ -482,6 +490,10 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
         |_, drawn| {
             let warning = drawn.element("core.debug.timeline.warning");
             assert_eq!(warning.role, Some("note"));
+            assert_eq!(
+                warning.facts.text.as_deref(),
+                Some("the file can hold typed text")
+            );
             let save = drawn.bounds("core.debug.timeline.save");
             assert_eq!(
                 warning.bounds.unwrap().origin.x,
@@ -489,6 +501,12 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
             );
             let rows = drawn.elements("core.debug.timeline.row");
             assert_eq!(rows.len(), 2);
+            assert_eq!(
+                rows.iter()
+                    .map(|row| row.facts.text.as_deref())
+                    .collect::<Vec<_>>(),
+                [Some("line false"), Some("line true")]
+            );
             let context = drawn.elements("core.debug.timeline.context")[0]
                 .bounds
                 .unwrap();

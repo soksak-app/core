@@ -395,10 +395,11 @@ fn note(binder: &Rc<Binder>, style: &DebugStyle, note: DebugNote) -> impl IntoEl
         .text_size(style.text_small)
         .text_color(style.muted)
         .child(note.text.clone())
-        .test_text(note.text);
+        .test_text(note.text.clone());
     match note.name {
         Some(name) => Bound::new(binder.clone(), name, drawn)
             .role("note")
+            .text(note.text)
             .into_any_element(),
         None => drawn.into_any_element(),
     }
@@ -559,6 +560,7 @@ pub fn debug_file_text(
         "core.debug.text",
         line(style, text.clone(), style.fg, false),
     )
+    .text(text.clone())
     .test_text(text)
 }
 
@@ -575,6 +577,7 @@ pub fn debug_line(
         name,
         line(style, text.clone(), style.fg, false),
     )
+    .text(text.clone())
     .test_text(text)
 }
 
@@ -715,15 +718,16 @@ pub fn debug_timeline_row(
         .gap(style.space2)
         .child(debug_button(binder, style, select, None))
         .child(debug_button(binder, style, context, None))
-        .child(Bound::new(
-            binder.clone(),
-            "core.debug.timeline.row",
-            div()
-                .flex_grow(1.)
-                .flex_basis(px(0.))
-                .min_w(px(0.))
-                .child(line(style, row.line.clone(), color, row.selected).test_text(row.line)),
-        ))
+        .child(
+            Bound::new(
+                binder.clone(),
+                "core.debug.timeline.row",
+                div().flex_grow(1.).flex_basis(px(0.)).min_w(px(0.)).child(
+                    line(style, row.line.clone(), color, row.selected).test_text(row.line.clone()),
+                ),
+            )
+            .text(row.line),
+        )
 }
 
 /// debug_filter_row draws the wrapping row of the filter controls of the timeline, space-2 apart and space-3 above the save row.
