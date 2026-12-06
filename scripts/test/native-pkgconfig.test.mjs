@@ -22,7 +22,9 @@ function pkgconfigFixture(t) {
   copyFileSync(makefile, join(before, "Makefile"));
   // The native Makefile reads the macOS minimum from the Makefile of the repository.
   copyFileSync(join(workspace, "Makefile"), join(dir, "before/Makefile"));
-  const generate = (directory, packages = ["soksak-darwin"]) => execFileSync("make", ["-C", directory,
+  // The pkg-config files soksak-darwin and soksak-host-test describe the macOS artifacts, so `SYSTEM=Darwin` selects their rules on
+  // every system that runs the check.
+  const generate = (directory, packages = ["soksak-darwin"]) => execFileSync("make", ["-C", directory, "SYSTEM=Darwin",
     ...packages.map((name) => join(directory, `build/${name}.pc`))], { encoding: "utf8" });
   return { dir, before, generate };
 }
@@ -78,8 +80,10 @@ test("gpuikit app and bundled CLI Cargo commands pass each feature list whole", 
 });
 
 test("Tauri app and bundled CLI Cargo commands use the declared deployment target", { timeout: 10000 }, () => {
+  // The deployment target is the macOS minimum of the bundles, so `SYSTEM=Darwin` selects the macOS builds on every system that
+  // runs the check.
   for (const target of ["build-tauriv2", "build-tauriv2-release"]) {
-    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "-o", "copy-frontend-tauriv2", target], {
+    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "-o", "copy-frontend-tauriv2", "SYSTEM=Darwin", target], {
       cwd: workspace,
       encoding: "utf8",
       env: { ...process.env, MACOSX_DEPLOYMENT_TARGET: "13.0" },
@@ -183,7 +187,8 @@ test("release host checks audit only their own optimized bundle", { timeout: 100
     ["tauriv2", "check-release-tauriv2", "--tauriv2-bundle \"target/release/tauriv2/soksak.app\""],
     ["mygo", "check-release-mygo", "--mygo-bundle \"target/release/mygo/soksak.app\""],
   ]) {
-    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", target], {
+    // The release checks read the macOS bundles and refuse Linux, so `SYSTEM=Darwin` selects them on every system that runs the check.
+    const output = execFileSync("make", ["-n", "-o", "build-native", "-o", "build", "SYSTEM=Darwin", target], {
       cwd: workspace, encoding: "utf8",
     });
     assert.ok(output.includes(`check-release.mjs --host ${host} --macos-minimum ${macosMinimum(workspace)} ${bundle}`), output);
