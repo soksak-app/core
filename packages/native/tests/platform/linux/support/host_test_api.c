@@ -11,6 +11,7 @@
 #include "stall_sample.h"
 #include "stall_watch.h"
 #include "view_presentation_fault.h"
+#include "webview_geometry.h"
 #include "window_keyboard.h"
 
 #include <dirent.h>
@@ -724,6 +725,115 @@ const char *sp_host_test_object_watch(void *object, void **slot) {
     if (!object || !G_IS_OBJECT(object) || !slot) return "host test object watch argument is missing";
     *slot = object;
     g_object_add_weak_pointer(object, slot);
+    return NULL;
+}
+
+// The drag signals that the web view of sp_host_test_composition_webview received.
+static uint64_t compositionMotions, compositionDrops;
+
+static gboolean compositionMotion(GtkWidget *widget, GdkDragContext *context, int x, int y, guint time, gpointer unused) {
+    (void)widget, (void)context, (void)x, (void)y, (void)time, (void)unused;
+    compositionMotions++;
+    return FALSE;
+}
+
+static gboolean compositionDrop(GtkWidget *widget, GdkDragContext *context, int x, int y, guint time, gpointer unused) {
+    (void)widget, (void)context, (void)x, (void)y, (void)time, (void)unused;
+    compositionDrops++;
+    return FALSE;
+}
+
+const char *sp_host_test_composition_webview(void *window, double x, double y, double width, double height) {
+    if (!onMainThread()) return "host test composition web view requires the main thread";
+    if (!window || !GTK_IS_WINDOW(window) || !sp_composition_window_is(window)) return "host test window is no composition window";
+    if (!(width > 0) || !(height > 0)) return "host test composition web view size is not positive";
+    GtkWidget *composition = sp_window_composition(window);
+    GtkWidget *surface = composition ? sp_surface_create(composition) : NULL;
+    if (!surface) return "the composition window holds no composition";
+    if (!testContext) testContext = webkit_web_context_new();
+    GtkWidget *view = webkit_web_view_new_with_context(testContext);
+    gtk_widget_set_size_request(view, (int)width, (int)height);
+    g_signal_connect(view, "drag-motion", G_CALLBACK(compositionMotion), NULL);
+    g_signal_connect(view, "drag-drop", G_CALLBACK(compositionDrop), NULL);
+    compositionMotions = compositionDrops = 0;
+    sp_surface_place_view(surface, view);
+    gtk_widget_show(view);
+    webviewSetFrame(surface, x, y, width, height);
+    webviewSetSurfaceHidden(surface, false);
+    return NULL;
+}
+
+const char *sp_host_test_composition_drags(uint64_t *motions, uint64_t *drops) {
+    if (!onMainThread()) return "host test composition drags requires the main thread";
+    if (!motions || !drops) return "host test composition drags address is missing";
+    *motions = compositionMotions;
+    *drops = compositionDrops;
+    return NULL;
+}
+
+// The drag source of sp_host_test_file_drag_source, its URI list and the state of its drag.
+static struct {
+    GtkWidget *window;
+    char **uris;
+    bool ended, failed;
+} fileDrag;
+
+static void fileDragData(GtkWidget *widget, GdkDragContext *context, GtkSelectionData *data, guint info, guint time, gpointer unused) {
+    (void)widget, (void)context, (void)info, (void)time, (void)unused;
+    gtk_selection_data_set_uris(data, fileDrag.uris);
+}
+
+static void fileDragEnd(GtkWidget *widget, GdkDragContext *context, gpointer unused) {
+    (void)widget, (void)context, (void)unused;
+    fileDrag.ended = true;
+}
+
+static gboolean fileDragFailed(GtkWidget *widget, GdkDragContext *context, GtkDragResult result, gpointer unused) {
+    (void)widget, (void)context, (void)result, (void)unused;
+    fileDrag.failed = true;
+    return FALSE;
+}
+
+const char *sp_host_test_file_drag_source(int x, int y, int width, int height, const char *uris, unsigned long *window) {
+    if (!onMainThread()) return "host test file drag source requires the main thread";
+    if (!uris || !window) return "host test file drag source argument is missing";
+    if (width <= 0 || height <= 0) return "host test file drag source size is not positive";
+    if (fileDrag.window) return "host test file drag source already exists";
+    fileDrag.uris = g_strsplit(uris, "\n", -1);
+    fileDrag.ended = fileDrag.failed = false;
+    fileDrag.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_decorated(GTK_WINDOW(fileDrag.window), FALSE);
+    gtk_window_set_default_size(GTK_WINDOW(fileDrag.window), width, height);
+    gtk_window_move(GTK_WINDOW(fileDrag.window), x, y);
+    GtkWidget *source = gtk_event_box_new();
+    gtk_drag_source_set(source, GDK_BUTTON1_MASK, NULL, 0, GDK_ACTION_COPY);
+    gtk_drag_source_add_uri_targets(source);
+    g_signal_connect(source, "drag-data-get", G_CALLBACK(fileDragData), NULL);
+    g_signal_connect(source, "drag-end", G_CALLBACK(fileDragEnd), NULL);
+    g_signal_connect(source, "drag-failed", G_CALLBACK(fileDragFailed), NULL);
+    gtk_container_add(GTK_CONTAINER(fileDrag.window), source);
+    gtk_widget_show_all(fileDrag.window);
+    gdk_display_sync(gdk_display_get_default());
+    *window = GDK_WINDOW_XID(gtk_widget_get_window(fileDrag.window));
+    return NULL;
+}
+
+const char *sp_host_test_file_drag_report(bool *ended, bool *failed) {
+    if (!onMainThread()) return "host test file drag report requires the main thread";
+    if (!ended || !failed) return "host test file drag report address is missing";
+    if (!fileDrag.window) return "host test file drag source is missing";
+    *ended = fileDrag.ended;
+    *failed = fileDrag.failed;
+    return NULL;
+}
+
+const char *sp_host_test_file_drag_close(void) {
+    if (!onMainThread()) return "host test file drag close requires the main thread";
+    if (!fileDrag.window) return "host test file drag source is missing";
+    gtk_widget_destroy(fileDrag.window);
+    g_strfreev(fileDrag.uris);
+    fileDrag.window = NULL;
+    fileDrag.uris = NULL;
     return NULL;
 }
 

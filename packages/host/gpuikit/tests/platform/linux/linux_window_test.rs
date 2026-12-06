@@ -40,5 +40,6 @@ fn main() {
         a_window_without_a_main_page_holds_the_menu_bar_above_its_composition,
         a_key_typed_over_a_view_goes_to_the_focused_field_of_the_workbench,
         the_frames_of_a_gpui_window_answer_the_notices_and_settle,
+        a_file_dragged_from_another_application_reaches_the_root_of_the_window,
     ]);
 }

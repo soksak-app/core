@@ -124,6 +124,20 @@ const char *sp_host_test_composition_menu_item_activate(void *window);
 const char *sp_host_test_window_accelerator(void *window, const char *accelerator, bool *pressed);
 // Sets *slot to object and to NULL when GLib finalizes object (g_object_add_weak_pointer); slot lives as long as object.
 const char *sp_host_test_object_watch(void *object, void **slot);
+// Puts a web view of the web context of the interface in a shown surface host of the composition of a composition window, at x and y
+// of the composition with width and height in logical pixels, as a document region lies in a surface; WebKitGTK makes each web view
+// a drag destination of GTK. The web view loads nothing and is destroyed with its window; sp_host_test_end ends its context.
+// sp_host_test_composition_drags writes the count of the drag-motion and the drag-drop signals that the web view received.
+const char *sp_host_test_composition_webview(void *window, double x, double y, double width, double height);
+const char *sp_host_test_composition_drags(uint64_t *motions, uint64_t *drops);
+// A drag source of files, as a file manager offers its files: a top-level GtkWindow at x and y of the screen with width and height
+// in pixels whose child is a drag source of GTK for the button 1 that offers the URI list uris, one URI a line, with the copy action.
+// GTK starts the drag when the pointer moves past the drag threshold with the button held over it, and speaks XDND to the window
+// that it finds under the pointer. window is the X window of the source. sp_host_test_file_drag_report writes whether the drag
+// ended (drag-end) and whether GTK reported its failure (drag-failed). sp_host_test_file_drag_close destroys the source.
+const char *sp_host_test_file_drag_source(int x, int y, int width, int height, const char *uris, unsigned long *window);
+const char *sp_host_test_file_drag_report(bool *ended, bool *failed);
+const char *sp_host_test_file_drag_close(void);
 
 // The sampler of the stack pointer of the main thread, which the tests of the Go framework adapters run while the host runs its
 // main-thread steps (docs/spec/hosts.md#main-thread-of-the-wails-host), with the functions of the same names of the macOS

@@ -1,6 +1,12 @@
 //! The GPUI framework adapter of the Rust language host library: `run`, and the Framework and Frontend of the
 //! library port on GPUI (docs/spec/hosts.md).
 
+// The main-thread window test gives the root of its GPUI window the drop of files of a window without a main page; only the test-seam
+// feature exposes it.
+#[cfg(feature = "test-seam")]
+pub mod file_drop;
+#[cfg(not(feature = "test-seam"))]
+mod file_drop;
 mod framework;
 // The main-thread window test counts the frames of a GPUI window of its own; only the test-seam feature exposes them.
 #[cfg(feature = "test-seam")]
@@ -98,6 +104,9 @@ pub(crate) struct Shell {
     pub(crate) top: f32,
     /// The frame state of a window without a main page, whose frames the host counts.
     pub(crate) painted: Option<std::rc::Rc<std::cell::RefCell<frames::Painted>>>,
+    /// The receiver of the text of each drop of files that no element of the workbench takes, in a window without a main page,
+    /// which has no file drop view (crate::file_drop).
+    pub(crate) dropped: Option<std::rc::Rc<dyn Fn(String)>>,
 }
 
 impl gpui::Render for Shell {
@@ -109,10 +118,14 @@ impl gpui::Render for Shell {
         if let Some(painted) = &self.painted {
             frames::frame_drawn(painted, window, cx);
         }
-        gpui::div()
+        let root = gpui::div()
             .size_full()
             .pt(gpui::px(self.top))
-            .children(self.content.clone())
+            .children(self.content.clone());
+        match &self.dropped {
+            Some(dropped) => file_drop::take_drops(root, std::rc::Rc::clone(dropped)),
+            None => root,
+        }
     }
 }
 

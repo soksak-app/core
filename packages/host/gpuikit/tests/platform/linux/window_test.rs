@@ -55,6 +55,25 @@ mod native {
             pressed: *mut bool,
         ) -> *const c_char;
         fn sp_host_test_object_watch(object: *mut c_void, slot: *mut *mut c_void) -> *const c_char;
+        fn sp_host_test_composition_webview(
+            window: *mut c_void,
+            x: f64,
+            y: f64,
+            width: f64,
+            height: f64,
+        ) -> *const c_char;
+        fn sp_host_test_composition_drags(motions: *mut u64, drops: *mut u64) -> *const c_char;
+        fn sp_host_test_file_drag_source(
+            x: c_int,
+            y: c_int,
+            width: c_int,
+            height: c_int,
+            uris: *const c_char,
+            window: *mut c_ulong,
+        ) -> *const c_char;
+        fn sp_host_test_file_drag_report(ended: *mut bool, failed: *mut bool) -> *const c_char;
+        fn sp_host_test_file_drag_close() -> *const c_char;
+        fn sp_host_test_end() -> *const c_char;
     }
 
     /// The size of the text buffers that the interface writes.
@@ -200,6 +219,62 @@ mod native {
         // SAFETY: the slot lives for the process, and the object lives during the call.
         answer(unsafe { sp_host_test_object_watch(object, slot.as_ptr()) })?;
         Ok(slot)
+    }
+
+    /// Puts a web view in a surface of the composition of the composition window window at x, y with width and height.
+    pub fn composition_webview(
+        window: *mut c_void,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+    ) -> Result<(), String> {
+        // SAFETY: the window is a composition window that lives during the call.
+        answer(unsafe { sp_host_test_composition_webview(window, x, y, width, height) })
+    }
+
+    /// The drag-motion and drag-drop signals that the web view of composition_webview received.
+    pub fn composition_drags() -> Result<(u64, u64), String> {
+        let (mut motions, mut drops) = (0u64, 0u64);
+        // SAFETY: the counts outlive the call.
+        answer(unsafe { sp_host_test_composition_drags(&mut motions, &mut drops) })?;
+        Ok((motions, drops))
+    }
+
+    /// Shows a GTK drag source of the URIs uris at x, y of the screen with width and height and returns its X window.
+    pub fn file_drag_source(
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        uris: &str,
+    ) -> Result<u32, String> {
+        let uris = c_text(uris)?;
+        let mut window: c_ulong = 0;
+        // SAFETY: the interface copies the URIs during the call, and the window outlives it.
+        answer(unsafe {
+            sp_host_test_file_drag_source(x, y, width, height, uris.as_ptr(), &mut window)
+        })?;
+        u32::try_from(window).map_err(|error| format!("drag source window: {error}"))
+    }
+
+    /// Whether the drag of the source ended and whether GTK reported its failure.
+    pub fn file_drag_report() -> Result<(bool, bool), String> {
+        let (mut ended, mut failed) = (false, false);
+        // SAFETY: the flags outlive the call.
+        answer(unsafe { sp_host_test_file_drag_report(&mut ended, &mut failed) })?;
+        Ok((ended, failed))
+    }
+
+    pub fn file_drag_close() -> Result<(), String> {
+        // SAFETY: the call takes no argument.
+        answer(unsafe { sp_host_test_file_drag_close() })
+    }
+
+    /// Ends the web context of the web views of the interface and waits for the end of each child process.
+    pub fn end() -> Result<(), String> {
+        // SAFETY: the call takes no argument.
+        answer(unsafe { sp_host_test_end() })
     }
 }
 
@@ -1594,4 +1669,217 @@ pub fn the_frames_of_a_gpui_window_answer_the_notices_and_settle() -> Result<(),
         .borrow_mut()
         .take()
         .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
+}
+
+/// The root view of a GPUI window without a main page: its root takes the drops of files as the root of the adapter takes them
+/// (`file_drop::take_drops`) and sends the text of each, inside an element that sends the paths of each drop that the root did not
+/// take.
+struct Dropping {
+    texts: futures::channel::mpsc::UnboundedSender<String>,
+    untaken: futures::channel::mpsc::UnboundedSender<Vec<std::path::PathBuf>>,
+}
+
+impl gpui::Render for Dropping {
+    fn render(
+        &mut self,
+        _: &mut gpui::Window,
+        _: &mut gpui::Context<Self>,
+    ) -> impl gpui::IntoElement {
+        use gpui::{InteractiveElement as _, ParentElement as _, Styled as _};
+
+        let texts = self.texts.clone();
+        let untaken = self.untaken.clone();
+        let root = soksak_host_gpuikit::file_drop::take_drops(
+            gpui::div().size_full(),
+            std::rc::Rc::new(move |text| {
+                // default: the test ended and reads no more drops.
+                let _ = texts.unbounded_send(text);
+            }),
+        );
+        gpui::div()
+            .size_full()
+            .on_drop(move |paths: &gpui::ExternalPaths, _, _| {
+                // default: the test ended and reads no more drops.
+                let _ = untaken.unbounded_send(paths.paths().to_vec());
+            })
+            .child(root)
+    }
+}
+
+// A file manager drags files with GTK, which finds the top-level window under the pointer and speaks XDND to it. A window manager
+// marks the window of a client with WM_STATE, and Xvfb runs none, so GTK takes the child of the root window under the pointer, the
+// GPUI window, which GPUI marks XdndAware. The composition window lies inside the GPUI window, and a web view in it is a drag
+// destination of GTK, yet the drop reaches GPUI and not GTK: GTK sends each XDND message to the GPUI window, whose client alone
+// receives it. GPUI delivers the drop to the elements under the pointer, and the root of a window without a main page gives the
+// workbench the text of the file drop view with the URL of each file and the drop point in window points.
+// contract: gpuikit.platform.linux-file-drop-reaches-the-workbench
+pub fn a_file_dragged_from_another_application_reaches_the_root_of_the_window() -> Result<(), String>
+{
+    use soksak_host_gpuikit::platform::linux;
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+    use x11rb::protocol::xtest::ConnectionExt as _;
+
+    /// The side of the drag source in pixels.
+    const SOURCE: i32 = 100;
+
+    let _watch =
+        end_after_limit("a_file_dragged_from_another_application_reaches_the_root_of_the_window");
+    let folder = tempfile::tempdir().map_err(|error| format!("test folder: {error}"))?;
+    let base = folder
+        .path()
+        .canonicalize()
+        .map_err(|error| format!("test folder: {error}"))?;
+    let file = base.join("a b.txt");
+    std::fs::write(&file, b"").map_err(|error| format!("test file: {error}"))?;
+    let inner = base.join("inner");
+    std::fs::create_dir(&inner).map_err(|error| format!("test folder: {error}"))?;
+    let address = |path: &std::path::Path, folder: bool| {
+        if folder {
+            url::Url::from_directory_path(path)
+        } else {
+            url::Url::from_file_path(path)
+        }
+        .map(|url| url.to_string())
+        .map_err(|()| format!("{} is no absolute path", path.display()))
+    };
+    let urls = vec![address(&file, false)?, address(&inner, true)?];
+    let (texts, mut dropped) = futures::channel::mpsc::unbounded::<String>();
+    let (untaken, mut passed) = futures::channel::mpsc::unbounded::<Vec<std::path::PathBuf>>();
+    with_view_task(
+        move |_, _| Dropping { texts, untaken },
+        move |parent, executor| async move {
+            let id = parent.id();
+            let composition = linux::composition_window(&parent, Box::new(|_| {}))?;
+            let (connection, screen) = x11rb::connect(None)
+                .map_err(|error| format!("the X display does not answer: {error}"))?;
+            let failed = |error: &dyn std::fmt::Display| error.to_string();
+            let root = connection.setup().roots[screen].root;
+            let (screen_width, screen_height) = (
+                i32::from(connection.setup().roots[screen].width_in_pixels),
+                i32::from(connection.setup().roots[screen].height_in_pixels),
+            );
+            let geometry = connection
+                .get_geometry(id)
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?;
+            let (width, height) = (i32::from(geometry.width), i32::from(geometry.height));
+            let origin = connection
+                .translate_coordinates(id, root, 0, 0)
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?;
+            let (left, top) = (i32::from(origin.dst_x), i32::from(origin.dst_y));
+            native::composition_webview(
+                composition,
+                0.0,
+                0.0,
+                f64::from(width),
+                f64::from(height),
+            )?;
+            // The source lies beside the GPUI window, where no part of the window covers it.
+            let (source_x, source_y) = [
+                (left - SOURCE - 10, top),
+                (left, top - SOURCE - 10),
+                (left + width + 10, top),
+                (left, top + height + 10),
+            ]
+            .into_iter()
+            .find(|&(x, y)| {
+                x >= 0 && y >= 0 && x + SOURCE <= screen_width && y + SOURCE <= screen_height
+            })
+            .ok_or("the screen has no room for the drag source beside the GPUI window")?;
+            let source =
+                native::file_drag_source(source_x, source_y, SOURCE, SOURCE, &urls.join("\n"))?;
+            let step = std::time::Duration::from_millis(20);
+            let input = |kind: u8, detail: u8, x: i32, y: i32| -> Result<(), String> {
+                let point = |value: i32| i16::try_from(value).map_err(|e| failed(&e));
+                connection
+                    .xtest_fake_input(
+                        kind,
+                        detail,
+                        x11rb::CURRENT_TIME,
+                        root,
+                        point(x)?,
+                        point(y)?,
+                        0,
+                    )
+                    .map_err(|e| failed(&e))?
+                    .check()
+                    .map_err(|e| failed(&e))
+            };
+            let start = (source_x + SOURCE / 2, source_y + SOURCE / 2);
+            let (target_x, target_y) = (width / 2, height / 2);
+            let target = (left + target_x, top + target_y);
+            input(xproto::MOTION_NOTIFY_EVENT, 0, start.0, start.1)?;
+            executor.timer(step).await;
+            input(xproto::BUTTON_PRESS_EVENT, 1, start.0, start.1)?;
+            executor.timer(step).await;
+            // The pointer moves to the target in steps, as a person drags, so GTK starts the drag past its threshold and sends XDND
+            // positions over the GPUI window.
+            let steps = 20;
+            for index in 1..=steps {
+                input(
+                    xproto::MOTION_NOTIFY_EVENT,
+                    0,
+                    start.0 + (target.0 - start.0) * index / steps,
+                    start.1 + (target.1 - start.1) * index / steps,
+                )?;
+                executor.timer(step).await;
+            }
+            for offset in [1, 0, 1, 0] {
+                input(xproto::MOTION_NOTIFY_EVENT, 0, target.0 + offset, target.1)?;
+                executor.timer(step * 5).await;
+            }
+            let pointer = connection
+                .query_pointer(id)
+                .map_err(|e| failed(&e))?
+                .reply()
+                .map_err(|e| failed(&e))?;
+            if pointer.child == x11rb::NONE {
+                return Err(format!(
+                    "the pointer lies over the GPUI window {id} itself, not over its composition window"
+                ));
+            }
+            input(xproto::BUTTON_RELEASE_EVENT, 1, target.0, target.1)?;
+            let mut waited = std::time::Duration::ZERO;
+            let text = loop {
+                if let Ok(Some(text)) = dropped.try_next() {
+                    break Some(text);
+                }
+                let (ended, _) = native::file_drag_report()?;
+                if waited >= LIMIT / 2 || (ended && waited >= step * 25) {
+                    break None;
+                }
+                executor.timer(step).await;
+                waited += step;
+            };
+            let (motions, drops) = native::composition_drags()?;
+            let (ended, drag_failed) = native::file_drag_report()?;
+            let passed = passed.try_next().ok().flatten();
+            native::file_drag_close()?;
+            let measured = format!(
+                "the GTK web view under the pointer received {motions} drag motions and {drops} drops, the element around the \
+                 root received {passed:?}, the drag of the source {source} ended: {ended}, failed: {drag_failed}"
+            );
+            let Some(text) = text else {
+                return Err(format!(
+                    "the root of the window gave no text of the drop; {measured}"
+                ));
+            };
+            let drop: serde_json::Value = serde_json::from_str(&text)
+                .map_err(|error| format!("the text {text} is no JSON: {error}"))?;
+            let expected = serde_json::json!({
+                "urls": urls,
+                "x": f64::from(target_x),
+                "y": f64::from(target_y),
+            });
+            if drop != expected || motions != 0 || drops != 0 || !ended || drag_failed {
+                return Err(format!("the root gave {text}, not {expected}; {measured}"));
+            }
+            Ok(())
+        },
+    )?;
+    native::end()
 }

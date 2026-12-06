@@ -333,7 +333,7 @@ fn open_main_page(
 /// composition. The root of the window takes the height of the menu bar above the composition as its top inset.
 fn open_composition(
     handle: gpui::WindowHandle<crate::Shell>,
-    record: &Record,
+    record: &Arc<Record>,
     cx: &mut App,
 ) -> port::Result<()> {
     let inset = Box::new(move |top: f64| {
@@ -357,6 +357,19 @@ fn open_composition(
             shell.painted = Some(std::rc::Rc::new(std::cell::RefCell::new(
                 crate::frames::Painted::new(frames),
             )));
+            // The window has no file drop view, so its root gives the workbench each drop of files that no element of the workbench
+            // takes (crate::file_drop).
+            let dropping = Arc::clone(record);
+            shell.dropped = Some(std::rc::Rc::new(move |text: String| {
+                let frontend = Frontend::new(Arc::clone(&dropping));
+                if let Err(error) = port::Frontend::emit(
+                    &frontend,
+                    "files-dropped",
+                    serde_json::Value::String(text),
+                ) {
+                    soksak_host::application_log::log_error("files-dropped", error);
+                }
+            }));
             let platform = crate::platform::current();
             platform
                 .native_window(window)
