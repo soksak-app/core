@@ -199,8 +199,18 @@ static void *sampleMainThread(void *unused) {
 // `native.main.due`. The copy runs on the main thread because the description reads each timer, which only the thread of the run
 // loop keeps alive: a copy on another thread read a timer that the main thread released and ended the process. The description is
 // the format that CoreFoundation prints for a run loop, which no interface provides otherwise.
+// The copy costs time in proportion to the timers of the run loop, and a window with web views holds many of them, so a copy at
+// every wait took most of the main thread while a window reloaded. The watch therefore copies the description only when the time since
+// the end of its last copy is at least kDescriptionShare times the cost of that copy, which keeps the copies below a tenth of the main
+// thread; a wait without a copy leaves the next turn without a record of its due timers.
 // The timers described at the start of the wait before the current turn, or nil; main thread only.
 static NSArray<NSDictionary *> *describedTimers;
+static const uint64_t kDescriptionShare = 9;
+// The end and the cost of the last copy, and the time that every copy took; main thread only.
+static uint64_t describedEnd, describedCost;
+static _Atomic uint64_t describedTotal;
+
+uint64_t sp_stall_description_ns_for_test(void) { return atomic_load(&describedTotal); }
 
 static NSArray<NSDictionary *> *timersOfMainRunLoop(void) {
     static NSRegularExpression *timer;
@@ -246,7 +256,13 @@ static void storeDue(uint64_t entry) {
             sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_TRACE, "native.main.due", text.UTF8String);
         }
         [describedTimers release];
+        describedTimers = nil;
+        uint64_t start = sp_mono_ns();
+        if (describedEnd != 0 && start - describedEnd < kDescriptionShare * describedCost) return;
         describedTimers = [timersOfMainRunLoop() retain];
+        describedEnd = sp_mono_ns();
+        describedCost = describedEnd - start;
+        atomic_fetch_add(&describedTotal, describedCost);
     }
 }
 

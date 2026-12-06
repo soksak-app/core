@@ -45,3 +45,7 @@ void sp_stall_set_blocked_hook_for_test(void (*blocked)(void));
 // calls it after it read that the run loop does not wait and before it sends, so a check lets the run loop start its wait at that
 // point. NULL removes it.
 void sp_stall_set_send_hook_for_test(void (*send)(void));
+
+// The time in nanoseconds that the copies of the description of the main run loop took since the start of the process, which the
+// checks compare with the time of the turns that they run.
+uint64_t sp_stall_description_ns_for_test(void);

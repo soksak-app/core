@@ -534,7 +534,8 @@ int main(void) { @autoreleasepool {
         check(runUntilStopped(), @"the turn of the timer ends with the stop of the run");
     });
     // The description of the run loop is copied while the main thread adds and removes timers in many short turns; a copy that read a
-    // timer that the main thread released at the same time ended the process.
+    // timer that the main thread released at the same time ended the process. The watch copies at a part of the waits only, so the
+    // turns go on until it copied 100 descriptions.
     unsigned long long churnDescriptions = sp_observe_count("stall_watch.descriptions");
     capturedEvents(^{
         atomic_store(&waitArmed, 0);
@@ -548,7 +549,7 @@ int main(void) { @autoreleasepool {
                 CFRunLoopRemoveTimer(CFRunLoopGetMain(), timer, kCFRunLoopDefaultMode);
                 CFRelease(timer);
             }
-            if (++rounds < 2000) {
+            if (++rounds < 2000 || sp_observe_count("stall_watch.descriptions") - churnDescriptions < 100) {
                 CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, churn);
                 CFRunLoopWakeUp(CFRunLoopGetMain());
             } else {
@@ -574,6 +575,44 @@ int main(void) { @autoreleasepool {
         if ([event[@"fields"][@"timers"] containsObject:@"stallWatchTimerFired"]) namedTimer = YES;
     }
     check(namedTimer, [NSString stringWithFormat:@"the turn that a timer woke names its callout, got %@", dueRecords]);
+    // The copies of the description take less than a tenth of the main thread while it runs many short turns with many timers in its
+    // run loop, as a window with web views does while it reloads; a copy at every wait took most of the main thread. The turns go on
+    // until the watch copied 5 descriptions, so the time of the run holds the gaps after the copies.
+    NSMutableArray *heldTimers = [NSMutableArray array];
+    for (int index = 0; index < 3000; index++) {
+        CFRunLoopTimerContext context = {0};
+        CFRunLoopTimerRef timer = CFRunLoopTimerCreate(NULL, CFAbsoluteTimeGetCurrent() + 600, 0, 0, 0, stallWatchTimerFired, &context);
+        CFRunLoopAddTimer(CFRunLoopGetMain(), timer, kCFRunLoopDefaultMode);
+        [heldTimers addObject:(id)timer];
+        CFRelease(timer);
+    }
+    uint64_t sharedStart = sp_mono_ns(), describedBefore = sp_stall_description_ns_for_test();
+    unsigned long long sharedWaits = sp_observe_count("stall_watch.waits"), sharedDescriptions = sp_observe_count("stall_watch.descriptions");
+    capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        __block int rounds = 0;
+        __block void (^turn)(void) = nil;
+        turn = [^{
+            if (++rounds < 500 || sp_observe_count("stall_watch.descriptions") - sharedDescriptions < 5) {
+                CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, turn);
+                CFRunLoopWakeUp(CFRunLoopGetMain());
+            } else {
+                atomic_store(&waitArmed, 1);
+            }
+        } copy];
+        onWorker(^{
+            sendToMain(turn);
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the short turns with 3000 timers end with the stop of the run");
+        [turn release];
+    });
+    uint64_t sharedElapsed = sp_mono_ns() - sharedStart, described = sp_stall_description_ns_for_test() - describedBefore;
+    for (id timer in heldTimers) CFRunLoopRemoveTimer(CFRunLoopGetMain(), (CFRunLoopTimerRef)timer, kCFRunLoopDefaultMode);
+    check(described * 8 <= sharedElapsed,
+        [NSString stringWithFormat:@"the copies of the description take less than an eighth of %llu ns of %llu waits with 3000 timers, got %llu ns",
+            (unsigned long long)sharedElapsed, sp_observe_count("stall_watch.waits") - sharedWaits, (unsigned long long)described]);
     check(sp_event_set_policy(errorsOnly), @"the policy stores errors only again");
     BOOL holdsWork = NO;
     for (NSDictionary *event in turnEvents) {

@@ -21453,6 +21453,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1915-1",
+    implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "if (describedEnd != 0 && start - describedEnd < kDescriptionShare * describedCost) return;" }],
+    tests: [{ file: "native/darwin/tests/stall_watch_test.m", id: "the copies of the description take less than an eighth of" }],
+    expected: "The copies of the description of the main run loop take less than a tenth of the main thread while the class lifecycle stores its trace events.",
+    levels: ["unit"],
+  },
+  {
     id: "F1913",
     implementation: [{ file: "packages/workbench/installed-plugins.js", symbol: "failed: (text) => showTabError(\"core update\", text)," }],
     tests: [{ file: "packages/workbench/test/app-update.test.mjs", id: "a failed step is the error of the operation, is shown when it fails and stops the update" }],
