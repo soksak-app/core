@@ -349,6 +349,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1935",
+    implementation: [{ file: "native/darwin/src/application_log.m", symbol: "static void writeExceptionRecord(NSString *name, NSString *reason) {" }],
+    tests: [
+      { file: "native/darwin/tests/application_log_fatal_test.m", id: "an exception handed to the fatal end is the crash annotation of the image of the library" },
+      { file: "native/darwin/tests/application_log_fatal_test.m", id: "an uncaught exception is the crash annotation of the image of the library" },
+    ],
+    expected: "The text uncaught exception <name>: <reason> of the fatal record of an Objective-C exception is the message of the section __DATA,__crash_info of the image of the native library, which the crash report of the system carries as its Application Specific Information.",
+    levels: ["unit"],
+  },
+  {
     id: "F1922",
     implementation: [
       { file: "packages/sok/go/src/diagnostics.go", symbol: "func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout io.Writer) (err error) {" },

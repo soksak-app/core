@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #include <errno.h>
+#include <stdint.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -150,11 +151,30 @@ static void writeFatalLine(const char *text) {
     free(line);
 }
 
-// Writes the record of an exception, so the abort that follows adds no second record.
+// The crash annotations of this image in the layout of version 5 that the crash reporter of the system reads from the section
+// __DATA,__crash_info of each image of a process that crashed: the report carries `message` as the Application Specific
+// Information of the image, so the report itself names the exception that ended the process (docs/spec/diagnostics.md).
+struct crashAnnotations {
+    uint64_t version;
+    uint64_t message;
+    uint64_t signature;
+    uint64_t backtrace;
+    uint64_t message2;
+    uint64_t thread;
+    uint64_t dialogMode;
+    uint64_t abortCause;
+};
+__attribute__((used, section("__DATA,__crash_info"))) static struct crashAnnotations crashInfo = {5, 0, 0, 0, 0, 0, 0, 0};
+
+// Writes the record of an exception, so the abort that follows adds no second record, and makes its text the crash annotation
+// of this image. The copy of the text stays allocated, because the process ends with the abort that follows.
 static void writeExceptionRecord(NSString *name, NSString *reason) {
     NSString *escaped = [[NSString stringWithFormat:@"uncaught exception %@: %@", name, reason]
         stringByReplacingOccurrencesOfString:@"\n" withString:@"\\n"];
-    writeFatalLine(escaped.UTF8String);
+    const char *text = escaped.UTF8String;
+    char *annotation = strdup(text ? text : "uncaught exception");
+    if (annotation) crashInfo.message = (uint64_t)(uintptr_t)annotation;
+    writeFatalLine(text);
     exceptionReported = 1;
 }
 

@@ -7,6 +7,7 @@
 - F1934: 실패한 `sok registry build`는 원인에 읽은 releases 주소를, 없는 파일이면 그 주소가 나열한 것을 밝힌다(`no release of <repository> holds <file>: <address> listed <n> releases with <m> files`). Go와 Rust 모두 그렇다. `sok-test-app`은 실패한 build에 로컬 releases API의 주소와 파일을 더하고, 통과한 build를 잰다. 실행의 모든 plugin이 version마다 설치 수 1로 한 번 나열되어야 하며, 실행은 각 설치 수를 쓴다.
 - F1931: `sok-test-app`의 check registry는 자기가 pack한 release의 설치 수를 `SOK_GITHUB_API`로 `@soksak/kit/github-stub`의 로컬 releases API에서 읽는다. 그래서 어느 GitHub release도 그 release를 담지 않아도 plugin repository가 창 검사를 실행한다. 이전에는 0.0.61부터 `--index` 없는 모든 실행이 `registry build`에서 `installs: no release of ... holds ...`로 멈췄다. `@soksak/window-check`는 kit release를 담고, `@soksak/log-contract`는 `ajv` 8.20.0을 고정한다.
 - F1932: Go host의 plugin 폴더 수 test는 10 s 뒤에 실패하는 대신, 폴더 변경 event에서 watch가 전달하는 수를 자체 시간 한도 없이 기다린다.
+- F1935: Objective-C 예외의 fatal 기록 글 `uncaught exception <name>: <reason>`이 native library image의 crash annotation이기도 해서, 시스템의 crash report가 Application Specific Information에서 예외를 말한다.
 - F1910: 모든 창 검사는 끝 관문을 지난다. 검사가 `expectRecords`나 `expectError(pattern, reason)`로 선언하지 않은 수준 `error`나 `warn`의 기록, `expectNotices`로 선언하지 않은 창의 알림, 아무것과도 맞지 않은 선언은 검사를 실패시키고, 끝에 각 창의 capture가 색인 `captures.jsonl`과 함께 실행 폴더의 `captures/`에 남는다.
 - F1911: Go host와 Rust host는 실패 없는 view 종료(surface나 창의 닫힘, 다시 불러오기, commit된 document)에서 `host.view.killed`를 `info`로 쓰고, view process나 queue의 종료에서만 `warn`으로 쓴다.
 - F1912: mygo workbench의 알림은 나타나거나 합쳐질 때 로그 한 줄을 쓴다. 오류는 `error`, 다른 종류는 `info`다.
