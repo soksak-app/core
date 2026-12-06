@@ -132,7 +132,7 @@ impl TransferImage {
 }
 #[path = "secret.rs"]
 mod secret;
-#[cfg(all(test, feature = "diagnostics"))]
+#[cfg(test)]
 #[path = "secret_test.rs"]
 mod secret_test;
 #[path = "system.rs"]

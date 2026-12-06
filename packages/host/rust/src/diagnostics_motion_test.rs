@@ -1,7 +1,6 @@
 use super::*;
 
 // The parameter accepts a boolean and null, and refuses any other value and an absent parameter.
-#[cfg(feature = "diagnostics")]
 // contract: diagnostics.motion.refuses-other-values
 #[test]
 fn diagnostics_motion_accepts_a_boolean_or_null_and_refuses_any_other_value() {
