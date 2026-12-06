@@ -79,6 +79,8 @@ fn host(added: Arc<Mutex<Vec<Value>>>) -> Calls {
                 Ok(json!({"version": "1.0.0", "available": null}))
             }
             ("projectOpen", _) => Ok(json!({"local": true, "staged": true})),
+            // The event writer of the workbench delivers its batches through log, which the host answers with null.
+            ("log", _) => Ok(Value::Null),
             _ => Err(format!("the add calls no host call {name} {argument}")),
         }
     })

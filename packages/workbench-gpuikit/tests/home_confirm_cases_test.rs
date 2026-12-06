@@ -9,7 +9,7 @@ use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{TestAppContext, VisualTestContext, size};
 use libtest_mimic::{Arguments, Failed, Trial};
-use serde_json::{Map, json};
+use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
@@ -85,6 +85,8 @@ fn host() -> Calls {
         }
         // The home checks the folder of each project, which is readable.
         "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
+        // The event writer of the workbench delivers its batches through log, which the host answers with null.
+        "log" => Ok(Value::Null),
         _ => Err(format!(
             "the confirm state calls no host call {name} {argument}"
         )),

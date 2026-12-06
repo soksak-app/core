@@ -107,6 +107,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "syncSurfaces" => decode::<surfaces::SyncRequest>("request", argument).map(drop),
         "presentSurfaces" => decode::<surfaces::PresentRequest>("request", argument).map(drop),
         "cancelSurfaces" => decode::<surfaces::CancelRequest>("request", argument).map(drop),
+        "log" => decode::<serde_json::Map<String, Value>>("request", argument).map(drop),
         _ => Err(format!(
             "the test host decodes no argument {argument} of {name}"
         )),
@@ -157,6 +158,11 @@ impl Host {
     fn calls(&self) -> Calls {
         let host = self.clone();
         Arc::new(move |name, argument| {
+            // The event writer of the workbench delivers its batches through log, which the host answers with null; events_test
+            // checks them, so the calls of the host leave them out.
+            if name == "log" {
+                return decoded(name, &argument).map(|()| Value::Null);
+            }
             host.calls
                 .lock()
                 .expect("the calls of the host")
@@ -2371,14 +2377,18 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let host = Host::default();
     let (_, shell, cx) = open_on(&mut app, workspace(), &host);
     assert_eq!(failures(&shell, cx), []);
+    // The three reads run in orders of their own, so no order between them is stated.
+    let mut calls = host
+        .all()
+        .into_iter()
+        .filter(|(name, argument)| !checks_folder(name, argument))
+        .collect::<Vec<_>>();
+    calls.sort_by(|left, right| left.0.cmp(&right.0));
     assert_eq!(
-        host.all()
-            .into_iter()
-            .filter(|(name, argument)| !checks_folder(name, argument))
-            .collect::<Vec<_>>(),
+        calls,
         [
-            ("appearance".to_string(), Value::Null),
             ("appUpdateState".to_string(), Value::Null),
+            ("appearance".to_string(), Value::Null),
             ("pluginsState".to_string(), Value::Null),
         ],
         "the host calls of the shell of an opened window"

@@ -70,6 +70,8 @@ fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
                 writes.lock().expect("the writes").push(argument);
                 Ok(Value::Null)
             }
+            // The event writer of the workbench delivers its batches through log, which the host answers with null.
+            ("log", _) => Ok(Value::Null),
             _ => Err(format!("the swatches call no host call {name} {argument}")),
         },
     )

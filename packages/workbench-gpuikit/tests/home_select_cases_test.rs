@@ -96,6 +96,8 @@ fn host() -> Calls {
             // The home checks the folder of each project, which is readable.
             ("projectFolder", _) => Ok(json!({"root": argument, "identity": "1:1"})),
             ("projectShown", _) | ("workspace", Some("patch")) => Ok(Value::Null),
+            // The event writer of the workbench delivers its batches through log, which the host answers with null.
+            ("log", _) => Ok(Value::Null),
             _ => Err(format!(
                 "the selection calls no host call {name} {argument}"
             )),

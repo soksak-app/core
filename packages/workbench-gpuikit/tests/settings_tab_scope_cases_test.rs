@@ -84,6 +84,8 @@ fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
                 .push(argument.clone());
             Ok(json!(true))
         }
+        // The event writer of the workbench delivers its batches through log, which the host answers with null.
+        "log" => Ok(Value::Null),
         _ => Err(format!(
             "the settings tab calls no host call {name} {argument}"
         )),

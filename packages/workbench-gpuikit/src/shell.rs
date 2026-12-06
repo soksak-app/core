@@ -37,6 +37,7 @@ use crate::{
     components_work::settings_tab_host,
     debug, debug_timeline,
     declarations::declarations,
+    events,
     home_folders::HomeFolders,
     home_page,
     host_calls::Calls,
@@ -345,6 +346,9 @@ pub struct Model {
     pub toast_list: bool,
     /// random is the source of the random bytes of new ids: the random source of the system, or the source that a test gives.
     pub random: Random,
+    /// events holds the events of the workbench that the window has not sent to the writer of the host
+    /// ([writers](../../../docs/spec/logging.md#writers)).
+    pub events: Vec<crate::events::Event>,
     next_failure: u64,
 }
 
@@ -460,6 +464,7 @@ impl Model {
             renaming: None,
             toast_list: false,
             random: Random(system_random),
+            events: Vec::new(),
             next_failure: 0,
         };
         model.show_missing();
@@ -1260,8 +1265,16 @@ impl Model {
         self.forget_left_programs();
     }
 
-    /// fail adds the error text of place to the errors that the window shows.
+    /// fail adds the error text of place to the errors that the window shows and queues its record, `error: <place>: <text>` in the
+    /// application log ([error presentation](../../../docs/spec/exposure.md#error-presentation)).
     pub fn fail(&mut self, place: &str, text: String) {
+        self.record_error(place, &text);
+        self.show_failure(place, text);
+    }
+
+    /// show_failure adds the error text of place to the errors that the window shows without a record: a failure of the event writer
+    /// cannot leave through the writer.
+    pub(crate) fn show_failure(&mut self, place: &str, text: String) {
         self.next_failure += 1;
         self.failures.push(Failure {
             id: self.next_failure,
@@ -1801,6 +1814,8 @@ impl Shell {
                     .collect(),
             },
         };
+        shell.model.record_start(std::time::SystemTime::now());
+        shell.send_events(cx);
         shell.call_in_order(
             "appearance",
             "appearance",
@@ -2299,13 +2314,35 @@ impl Shell {
             }
         }
         self.place(cx);
-        if failures.is_empty() {
-            return;
+        if !failures.is_empty() {
+            for (name, error) in failures {
+                self.model.fail(&name, error);
+            }
+            cx.notify();
         }
-        for (name, error) in failures {
-            self.model.fail(&name, error);
+        self.send_events(cx);
+    }
+
+    /// send_events delivers the queued events of the workbench to the writer of the host, one batch of at most
+    /// [events::BATCH_EVENTS] events after the other through the host call `log`
+    /// ([writers](../../../docs/spec/logging.md#writers)). A batch that the host refuses shows its error with the place
+    /// `workbench log` and no record, because a failure of the writer cannot leave through the writer.
+    fn send_events(&mut self, cx: &mut Context<Self>) {
+        while let Some(batch) = self.model.take_batch() {
+            let start = self.start.clone();
+            self.call_in_order(
+                "log",
+                "workbench log",
+                move |calls| events::send(calls, &start, batch),
+                |model, sent| {
+                    if let Err(error) = sent {
+                        model.show_failure("workbench log", error);
+                    }
+                    Ok(())
+                },
+                cx,
+            );
         }
-        cx.notify();
     }
 
     /// place runs the placement of the lines that the frames left, while no placement runs: it builds the request of the lines

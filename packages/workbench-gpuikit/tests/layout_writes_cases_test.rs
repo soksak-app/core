@@ -128,6 +128,8 @@ fn host(record: Arc<Mutex<Value>>) -> Calls {
         // The views of the shown tabs are placed as each frame draws them.
         "compositionDeclare" | "presentSurfaces" => Ok(Value::Null),
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+        // The event writer of the workbench delivers its batches through log, which the host answers with null.
+        "log" => Ok(Value::Null),
         _ => Err(format!(
             "the layout writes call no host call {name} {argument}"
         )),
