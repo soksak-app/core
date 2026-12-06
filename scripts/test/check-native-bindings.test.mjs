@@ -1,6 +1,6 @@
 // Tests of scripts/check-native-bindings.mjs: a host manifest that declares an objc2, block2 or objc2-* dependency and a host Go
-// file that imports "C" are findings unless an allowed entry with its reason or a pending entry with an open item lists them, and
-// an entry without its reason, item or use is a finding.
+// file that imports "C" are findings unless a pending entry with an open item lists them, and an entry without its item or use is
+// a finding.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -46,7 +46,7 @@ test("a new objc2, block2 or objc2-* dependency in any dependency table of a man
     "block2 [target.'cfg(target_os = \"macos\")'.dependencies]",
     "objc2 [target.'cfg(target_os = \"macos\")'.dev-dependencies]",
   ]);
-  const findings = bindingFindings(uses, [], [], OPEN);
+  const findings = bindingFindings(uses, [], OPEN);
   assert.equal(findings.length, 4);
   assert.match(findings[0], /^packages\/host\/x\/Cargo\.toml: objc2-foundation \(\[build-dependencies\]\) binds an operating system framework/);
 });
@@ -63,29 +63,21 @@ test("a new import \"C\" in a Go file fails with the file and the binding, whate
   });
   const uses = goBindings(sources);
   assert.deepEqual(uses.map(({ file, binding }) => `${file} ${binding}`), [`packages/host/x/bind.go ${CGO}`, `packages/host/x/grouped.go ${CGO}`]);
-  assert.deepEqual(bindingFindings(uses, [], [], OPEN).map((finding) => finding.split(" binds ")[0]), [
+  assert.deepEqual(bindingFindings(uses, [], OPEN).map((finding) => finding.split(" binds ")[0]), [
     'packages/host/x/bind.go: import "C" (cgo preamble at line 5)',
     'packages/host/x/grouped.go: import "C" (cgo preamble at line 4)',
   ]);
 });
 
-test("an allowed entry with a reason and a pending entry with an open item pass their uses", { timeout: 1000 }, () => {
+test("a pending entry with an open item passes its use", { timeout: 1000 }, () => {
   const uses = [{ file: "a/Cargo.toml", binding: "objc2", where: "[dependencies]" }, { file: "a/b.go", binding: CGO, where: "cgo preamble at line 3" }];
-  const allowed = [{ file: "a/b.go", binding: CGO, reason: "The framework declares its functions in C." }];
-  const pending = [{ file: "a/Cargo.toml", binding: "objc2", item: "F1" }];
-  assert.deepEqual(bindingFindings(uses, allowed, pending, OPEN), []);
-});
-
-test("an allowed entry without a reason fails", { timeout: 1000 }, () => {
-  const uses = [{ file: "a/b.go", binding: CGO, where: "cgo preamble at line 3" }];
-  assert.deepEqual(bindingFindings(uses, [{ file: "a/b.go", binding: CGO, reason: " " }], [], OPEN), [
-    'ALLOWED entry a/b.go: import "C" states no reason why the framework requires the binding',
-  ]);
+  const pending = [{ file: "a/Cargo.toml", binding: "objc2", item: "F1" }, { file: "a/b.go", binding: CGO, item: "F1" }];
+  assert.deepEqual(bindingFindings(uses, pending, OPEN), []);
 });
 
 test("an entry that matches no use fails, so a finished move removes its entry", { timeout: 1000 }, () => {
-  assert.deepEqual(bindingFindings([], [{ file: "a/b.go", binding: CGO, reason: "r" }], [{ file: "a/Cargo.toml", binding: "objc2", item: "F1" }], OPEN), [
-    'ALLOWED entry a/b.go: import "C" matches no use; remove the entry',
+  assert.deepEqual(bindingFindings([], [{ file: "a/b.go", binding: CGO, item: "F1" }, { file: "a/Cargo.toml", binding: "objc2", item: "F1" }], OPEN), [
+    'PENDING entry a/b.go: import "C" matches no use; remove the entry',
     "PENDING entry a/Cargo.toml: objc2 matches no use; remove the entry",
   ]);
 });
@@ -99,7 +91,7 @@ test("a pending entry whose item is closed, missing or not named fails", { timeo
     { file: "c/Cargo.toml", binding: "objc2", item: "F9" },
     { file: "d/Cargo.toml", binding: "objc2" },
   ];
-  assert.deepEqual(bindingFindings(uses, [], pending, OPEN), [
+  assert.deepEqual(bindingFindings(uses, pending, OPEN), [
     "PENDING entry a/Cargo.toml: objc2 names F2, which is closed; the use remains without an open item",
     "PENDING entry b/Cargo.toml: objc2 names F3, which is closed; the use remains without an open item",
     "PENDING entry c/Cargo.toml: objc2 names F9, which is no item of the checklist",
@@ -110,7 +102,7 @@ test("a pending entry whose item is closed, missing or not named fails", { timeo
 test("an entry listed twice fails", { timeout: 1000 }, () => {
   const uses = [{ file: "a/Cargo.toml", binding: "objc2", where: "[dependencies]" }];
   const entry = { file: "a/Cargo.toml", binding: "objc2", item: "F1" };
-  assert.deepEqual(bindingFindings(uses, [], [entry, entry], OPEN), ["PENDING entry a/Cargo.toml: objc2 is listed twice"]);
+  assert.deepEqual(bindingFindings(uses, [entry, entry], OPEN), ["PENDING entry a/Cargo.toml: objc2 is listed twice"]);
 });
 
 test("the check reads the manifests and Go files of packages and applications only", { timeout: 1000 }, () => {
@@ -131,5 +123,5 @@ test("the check reads the manifests and Go files of packages and applications on
 test("the hosts of the repository bind no framework outside the declared entries", { timeout: 120_000 }, () => {
   const run = spawnSync(process.execPath, ["scripts/check-native-bindings.mjs"], { cwd: ROOT, encoding: "utf8" });
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-  assert.match(run.stdout, /^Native binding check passed: \d+ Cargo manifests and \d+ Go files, \d+ allowed and \d+ pending uses\n$/);
+  assert.match(run.stdout, /^Native binding check passed: \d+ Cargo manifests and \d+ Go files, \d+ pending uses\n$/);
 });

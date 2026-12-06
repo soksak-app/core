@@ -3,10 +3,10 @@
 // and a Go file under packages/ or apps/ has no `import "C"`. Native functionality lives in packages/native, which the Rust hosts
 // link and the Go hosts load through purego.
 //
-// A use passes only through one entry of two lists. ALLOWED holds a use that a framework requires, with the reason. PENDING holds
-// a use that an open checklist item moves into packages/native or into the framework, with the id of that item. An entry without
-// its reason or item, an entry that matches no use, and a pending entry whose item is closed or missing are findings, so a finished
-// move removes its entry. smol-toml reads the manifests, and go/parser reads the Go files through scripts/cgo-sources.go, whose
+// No host use is allowed; framework code outside this repository is no host source and is not read. A use passes only through an
+// entry of PENDING, which names the open checklist item that moves the use into packages/native. An entry without its item, an
+// entry that matches no use, and an entry whose item is closed or missing are findings, so a finished move removes its entry.
+// smol-toml reads the manifests, and go/parser reads the Go files through scripts/cgo-sources.go, whose
 // preamble is present exactly when a file imports "C"; the build constraints are not applied, so the files of every system are read.
 //
 //   node scripts/check-native-bindings.mjs
@@ -23,9 +23,6 @@ const ROOT = urlPath(new URL("../", import.meta.url));
 
 /** The binding of a Go file that imports the pseudo-package of cgo. */
 export const CGO = 'import "C"';
-
-/** The uses that a framework requires: { file, binding, reason }. */
-export const ALLOWED = [];
 
 /** The uses that an open checklist item removes: { file, binding, item }. */
 export const PENDING = [
@@ -99,28 +96,22 @@ export function goBindings(sources) {
 const sameUse = (entry, use) => entry.file === use.file && entry.binding === use.binding;
 const OPEN_STATES = new Set([" ", "~", "!"]);
 
-/** The findings of uses against the allowed and pending entries and the states of the checklist items (a Map of id to state). */
-export function bindingFindings(uses, allowed, pending, states) {
+/** The findings of uses against the pending entries and the states of the checklist items (a Map of id to state). */
+export function bindingFindings(uses, pending, states) {
   const findings = [];
-  const entries = [...allowed.map((entry) => ({ ...entry, list: "ALLOWED" })), ...pending.map((entry) => ({ ...entry, list: "PENDING" }))];
   const seen = new Set();
-  for (const entry of entries) {
-    const label = `${entry.list} entry ${entry.file}: ${entry.binding}`;
+  for (const entry of pending) {
+    const label = `PENDING entry ${entry.file}: ${entry.binding}`;
     const key = `${entry.file}\0${entry.binding}`;
     if (seen.has(key)) findings.push(`${label} is listed twice`);
     seen.add(key);
-    if (entry.list === "ALLOWED" && !(typeof entry.reason === "string" && entry.reason.trim())) {
-      findings.push(`${label} states no reason why the framework requires the binding`);
-    }
-    if (entry.list === "PENDING") {
-      if (!(typeof entry.item === "string" && /^F\d+(?:-\d+)*$/.test(entry.item))) findings.push(`${label} names no checklist item`);
-      else if (!states.has(entry.item)) findings.push(`${label} names ${entry.item}, which is no item of the checklist`);
-      else if (!OPEN_STATES.has(states.get(entry.item))) findings.push(`${label} names ${entry.item}, which is closed; the use remains without an open item`);
-    }
+    if (!(typeof entry.item === "string" && /^F\d+(?:-\d+)*$/.test(entry.item))) findings.push(`${label} names no checklist item`);
+    else if (!states.has(entry.item)) findings.push(`${label} names ${entry.item}, which is no item of the checklist`);
+    else if (!OPEN_STATES.has(states.get(entry.item))) findings.push(`${label} names ${entry.item}, which is closed; the use remains without an open item`);
     if (!uses.some((use) => sameUse(entry, use))) findings.push(`${label} matches no use; remove the entry`);
   }
   for (const use of uses) {
-    if (entries.some((entry) => sameUse(entry, use))) continue;
+    if (pending.some((entry) => sameUse(entry, use))) continue;
     findings.push(`${use.file}: ${use.binding} (${use.where}) binds an operating system framework in the language of the host; call a function of packages/native instead (docs/spec/hosts.md)`);
   }
   return findings;
@@ -142,14 +133,14 @@ function main() {
   const errors = [];
   const items = checklist(checklistText(false, ROOT), "docs/features.md", errors);
   if (errors.length > 0) throw new Error(errors.join("\n"));
-  const findings = bindingFindings(uses, ALLOWED, PENDING, new Map(items.map((item) => [item.id, item.state])));
+  const findings = bindingFindings(uses, PENDING, new Map(items.map((item) => [item.id, item.state])));
   if (findings.length > 0) {
     console.error(findings.join("\n"));
     console.error(`Native binding check failed: ${findings.length} findings`);
     process.exitCode = 1;
     return;
   }
-  console.log(`Native binding check passed: ${manifests.length} Cargo manifests and ${goFiles.length} Go files, ${ALLOWED.length} allowed and ${PENDING.length} pending uses`);
+  console.log(`Native binding check passed: ${manifests.length} Cargo manifests and ${goFiles.length} Go files, ${PENDING.length} pending uses`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
