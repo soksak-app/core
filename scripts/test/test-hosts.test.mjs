@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 import { currentSystem } from '../platform/platform.js';
-import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, groupResults, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
+import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, groupResults, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, rustFilePlatforms, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
 
 const SPEC = `# Hosts
 
@@ -422,17 +422,18 @@ test('every contract case of each host scope has a declaring test in the current
   const cases = parseContractCases(readFileSync(new URL('../../docs/spec/host-contract.md', import.meta.url), 'utf8'));
   const harnessLess = harnessLessTestFiles();
   const sourcesOf = (roots, suffix) => {
+    const files = roots.flatMap((root) => readdirSync(fileURLToPath(new URL(`../../${root}/`, import.meta.url)), { recursive: true })
+      .filter((file) => file.endsWith(suffix))
+      .map((file) => `${root}/${file}`)
+      .map((path) => ({ file: path, source: readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8') })));
+    // A Go file is selected for the current target by go list in the check; a Rust file counts on the platforms that compile it.
+    const platforms = suffix === '.rs' ? rustFilePlatforms(files) : new Map();
     const tests = [];
     const errors = [];
-    for (const root of roots) {
-      for (const file of readdirSync(fileURLToPath(new URL(`../../${root}/`, import.meta.url)), { recursive: true })) {
-        if (!file.endsWith(suffix)) continue;
-        const path = `${root}/${file}`;
-        const parsed = parseDeclarations(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'), suffix === '.rs' ? 'rust' : 'go', path,
-          undefined, { harnessLess: harnessLess.has(path) });
-        tests.push(...parsed.tests);
-        errors.push(...parsed.errors);
-      }
+    for (const { file, source } of files) {
+      const parsed = parseDeclarations(source, suffix === '.rs' ? 'rust' : 'go', file, undefined, { harnessLess: harnessLess.has(file) });
+      tests.push(...parsed.tests.map((test) => ({ ...test, platforms: platforms.get(file) })));
+      errors.push(...parsed.errors);
     }
     return { tests, errors };
   };
@@ -796,13 +797,13 @@ function writeStaticRepository(root, sources = {}) {
 }
 
 /** Runs the static check on the repository `root` with a CARGO that is no executable file, so a start of cargo fails the check. */
-function runStaticCheck(root) {
+function runStaticCheck(root, platform = undefined) {
   const saved = process.env.CARGO;
   process.env.CARGO = join(root, 'no-cargo-for-static-check');
   let output = '';
   let errors = '';
   try {
-    const status = staticCheck(parseContractCases(STATIC_SPEC), (line) => { output += line; }, { root, writeError: (text) => { errors += text; } });
+    const status = staticCheck(parseContractCases(STATIC_SPEC), (line) => { output += line; }, { root, platform, writeError: (text) => { errors += text; } });
     return { status, output, errors };
   } finally {
     if (saved === undefined) delete process.env.CARGO;
@@ -840,6 +841,51 @@ test('the static check fails with each test that declares no contract case and e
       '- gpuikit: packages/sok/rust/tests/sok_test.rs:6 undeclared declares no contract case',
       '- wailsv3 declares no test for contract case area.wails', ''].join('\n'),
   });
+});
+
+test('the static check counts a Rust test of a folder platform/<os>/ only on <os>, and a module that a test build admits on the platforms of its declaring file', { timeout: 60000 }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'host-contract-static-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeStaticRepository(root, {
+    'packages/host/tauriv2/tests/tauri_test.rs': '',
+    'packages/host/tauriv2/tests/platform/darwin/tauri_test.rs': '// contract: area.tauri\n#[test]\nfn tauri() {}\n',
+    'packages/host/gpuikit/tests/gpuikit_test.rs': '',
+    'packages/host/gpuikit/src/platform/platform.rs': '#[cfg(any(windows, test))]\n#[path = "windows/pure.rs"]\nmod pure;\n',
+    'packages/host/gpuikit/src/platform/windows/pure.rs': '#[cfg(test)]\n#[path = "pure_test.rs"]\nmod tests;\n',
+    'packages/host/gpuikit/src/platform/windows/pure_test.rs': '// contract: area.gpuikit\n#[test]\nfn pure() {}\n',
+  });
+  const counts = (tauri) => ['wailsv3: 2 of 2 contract cases declared; 3 tests', `tauriv2: ${tauri} of 2 contract cases declared; 3 tests`,
+    'mygo: 2 of 2 contract cases declared; 3 tests', 'gpuikit: 2 of 2 contract cases declared; 3 tests'];
+  assert.deepEqual(runStaticCheck(root, 'darwin'), {
+    status: 0, output: [...counts(2), 'Host contract declarations passed: 5 contract cases', ''].join('\n'), errors: '',
+  });
+  for (const platform of ['linux', 'windows']) {
+    assert.deepEqual(runStaticCheck(root, platform), {
+      status: 1, output: [...counts(1), ''].join('\n'),
+      errors: ['Host contract declarations failed: 1 issue(s)', '- tauriv2 declares no test for contract case area.tauri', ''].join('\n'),
+    }, platform);
+  }
+});
+
+test('the platforms of a Rust source follow its folder platform/<os>/ and the cfg of the #[path] module that declares it, and a folder that names no platform fails', { timeout: 1000 }, () => {
+  const platforms = rustFilePlatforms([
+    { file: 'src/platform/platform.rs', source: '#[cfg(target_os = "linux")]\n#[path = "linux/linux.rs"]\nmod linux;\n\n#[cfg(any(windows, test))]\n#[path = "windows/show.rs"]\npub(crate) mod show;\n' },
+    { file: 'src/platform/linux/linux.rs', source: '#[cfg(test)]\n#[path = "linux_test.rs"]\nmod tests;\n' },
+    { file: 'src/platform/linux/linux_test.rs', source: '' },
+    { file: 'src/platform/windows/show.rs', source: '#[cfg(test)]\n#[path = "show_test.rs"]\nmod tests;\n' },
+    { file: 'src/platform/windows/show_test.rs', source: '' },
+    { file: 'src/platform/windows/window_test.rs', source: '' },
+  ]);
+  assert.deepEqual(Object.fromEntries(platforms), {
+    'src/platform/platform.rs': ['darwin', 'linux', 'windows'],
+    'src/platform/linux/linux.rs': ['linux'],
+    'src/platform/linux/linux_test.rs': ['linux'],
+    'src/platform/windows/show.rs': ['darwin', 'linux', 'windows'],
+    'src/platform/windows/show_test.rs': ['darwin', 'linux', 'windows'],
+    'src/platform/windows/window_test.rs': ['windows'],
+  });
+  assert.throws(() => rustFilePlatforms([{ file: 'tests/platform/unix/a_test.rs', source: '' }]),
+    /^Error: tests\/platform\/unix\/a_test\.rs is in the folder platform\/unix\/, which names no platform of darwin, linux, windows$/);
 });
 
 test('a failed build of a contract run rejects only after every other build of the run ended', async () => {

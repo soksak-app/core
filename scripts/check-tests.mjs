@@ -23467,7 +23467,7 @@ const FEATURE_LINKS = [
   {
     id: "F1589",
     implementation: [
-      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write, { root = ROOT, writeError = (text) => process.stderr.write(text) } = {}) {" },
+      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write, { root = ROOT, platform = CURRENT_PLATFORM, writeError = (text) => process.stderr.write(text) } = {}) {" },
     ],
     tests: [
       { file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the declared contract cases of every host without building a Rust target" },
@@ -23501,7 +23501,7 @@ const FEATURE_LINKS = [
   {
     id: "F1591",
     implementation: [
-      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write, { root = ROOT, writeError = (text) => process.stderr.write(text) } = {}) {" },
+      { file: "scripts/test-hosts.mjs", symbol: "export function staticCheck(cases, write, { root = ROOT, platform = CURRENT_PLATFORM, writeError = (text) => process.stderr.write(text) } = {}) {" },
     ],
     tests: [
       { file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the declared contract cases of every host without building a Rust target" },

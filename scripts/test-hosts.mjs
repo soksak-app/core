@@ -86,9 +86,59 @@ function namesOf(id, list, known, kind) {
   return names;
 }
 
-/** The platform of a source in a folder `platform/<os>/`, or null for a source that runs on every platform. */
+/**
+ * The platform of a source in a folder `platform/<os>/`, or null for a source that runs on every platform. A folder whose name is
+ * not a platform of PLATFORMS fails, because no run would count its tests.
+ */
 function platformOfFile(file) {
-  return /(?:^|\/)platform\/([a-z0-9]+)\//.exec(file)?.[1] ?? null;
+  const platform = /(?:^|\/)platform\/([^/]+)\//.exec(file)?.[1] ?? null;
+  if (platform !== null && !PLATFORMS.includes(platform)) throw new Error(`${file} is in the folder platform/${platform}/, which names no platform of ${PLATFORMS.join(', ')}`);
+  return platform;
+}
+
+/** A cfg that admits a test build on every platform of the declaring file: `test`, or `any(...)` that lists `test`. */
+const TEST_CFG = /^#\[cfg\((?:test|any\((?:[^()]*,\s*)?test(?:\s*,[^()]*)?\))\)\]$/;
+
+/**
+ * The platforms that compile each Rust source for its tests. The static check reads every source without its cfg, so it derives
+ * them: a file in a folder `platform/<os>/` compiles on `<os>`, and another file on every platform. A module that a file declares
+ * with a `#[path]` attribute and without a cfg, or with a cfg that admits a test build (TEST_CFG), compiles in the tests on every
+ * platform of the declaring file, such as `#[cfg(any(windows, test))] #[path = "windows/show.rs"] mod show;`. A Rust cfg of another
+ * form is not evaluated: its module keeps the platform of its folder.
+ * sourceFiles: [{ file, source }] with paths from the root of the repository. Returns a Map of each file to its platforms.
+ */
+export function rustFilePlatforms(sourceFiles) {
+  const parents = new Map();
+  for (const { file, source } of sourceFiles) {
+    let attributes = [];
+    for (const line of source.split('\n')) {
+      const text = line.trim();
+      if (text.startsWith('#[')) {
+        attributes.push(text);
+        continue;
+      }
+      if (text === '' || text.startsWith('//')) continue;
+      const path = attributes.map((attribute) => /^#\[path\s*=\s*"([^"]+)"\]$/.exec(attribute)?.[1]).find((item) => item !== undefined);
+      if (path !== undefined && /^(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;/.test(text)) {
+        const cfgs = attributes.filter((attribute) => attribute.startsWith('#[cfg('));
+        if (cfgs.every((cfg) => TEST_CFG.test(cfg))) parents.set(posix.join(posix.dirname(file), path), file);
+      }
+      attributes = [];
+    }
+  }
+  const platforms = new Map();
+  const platformsOf = (file, seen) => {
+    if (platforms.has(file)) return platforms.get(file);
+    if (seen.has(file)) throw new Error(`${file} is a module of its own module through #[path] attributes`);
+    seen.add(file);
+    const parent = parents.get(file);
+    const folder = platformOfFile(file);
+    const result = parent === undefined ? (folder === null ? PLATFORMS : [folder]) : platformsOf(parent, seen);
+    platforms.set(file, result);
+    return result;
+  };
+  for (const { file } of sourceFiles) platformsOf(file, new Set());
+  return platforms;
 }
 
 const TEST_FUNCTION = {
@@ -247,10 +297,12 @@ function declaresOfTheOtherLanguageHost(name, test, contract) {
  * Compares the declarations of each host with the contract cases, without run results: parse errors, tests without a case,
  * undefined cases, cases outside the host scope, cases outside the platforms of the run of a test (its folder `platform/<os>/`,
  * or every platform), and Rust leaf names that several listed tests of one crate share in one run.
- * Returns the errors and, per host, the set of cases its tests declare.
+ * Returns the errors and, per host, the set of cases its tests declare on `platform`. A test with `platforms`, the platforms that
+ * compile its file (rustFilePlatforms), counts only when they include `platform`; a test without them was selected for the current
+ * target by `go list` or by the list of a built Rust executable, so it counts.
  * hosts: [{ name, language, tests, errors, items }] — items are the listed tests of a Rust host.
  */
-export function auditDeclarations(cases, hosts) {
+export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
   const errors = [];
   const declared = new Map(hosts.map((host) => [host.name, new Set()]));
   for (const host of hosts) {
@@ -264,13 +316,15 @@ export function auditDeclarations(cases, hosts) {
       }
       for (const id of test.cases) {
         const contract = cases.get(id);
-        const platform = platformOfFile(test.file);
+        const filePlatform = platformOfFile(test.file);
         if (!contract) errors.push(`${where} declares undefined contract case ${id}`);
-        else if (platform !== null && !contract.platforms.includes(platform)) {
+        else if (filePlatform !== null && !contract.platforms.includes(filePlatform)) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}`);
-        } else if (platform === null && PLATFORMS.some((item) => !contract.platforms.includes(item))) {
+        } else if (filePlatform === null && PLATFORMS.some((item) => !contract.platforms.includes(item))) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}, and the file runs on every platform`);
-        } else if (contract.hosts.includes(host.name)) declared.get(host.name).add(id);
+        } else if (contract.hosts.includes(host.name)) {
+          if (test.platforms === undefined || test.platforms.includes(platform)) declared.get(host.name).add(id);
+        }
         else if (!declaresOfTheOtherLanguageHost(host.name, test, contract)) errors.push(`${where} declares ${id}, which the specification limits to ${contract.hosts.join(', ')}`);
       }
     }
@@ -686,12 +740,12 @@ function parseHostSources(name, rustItems = [], root = ROOT) {
  * Audits the declarations of `hosts` against `cases`, writes the count of each host with `write` and the failures with `writeError`,
  * and returns 0 when no failure was found, else 1. The window check files of the cases are read under `root`.
  */
-function checkDeclarations(cases, hosts, write, { root, writeError }) {
-  const { errors, declared } = auditDeclarations(cases, hosts);
-  errors.push(...uncoveredCases(cases, declared));
+function checkDeclarations(cases, hosts, write, { root, writeError, platform }) {
+  const { errors, declared } = auditDeclarations(cases, hosts, platform);
+  errors.push(...uncoveredCases(cases, declared, platform));
   errors.push(...e2eDeclarationErrors(cases, (path) => existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : null));
   for (const host of hosts) {
-    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name) && contract.platforms.includes(CURRENT_PLATFORM)).length;
+    const required = [...cases.values()].filter((contract) => contract.hosts.includes(host.name) && contract.platforms.includes(platform)).length;
     write(`${host.name}: ${declared.get(host.name).size} of ${required} contract cases declared; ${host.tests.length} tests\n`);
   }
   if (errors.length > 0) {
@@ -705,15 +759,17 @@ function checkDeclarations(cases, hosts, write, { root, writeError }) {
 /**
  * The static check lists the contract cases that the test sources declare. It builds nothing and runs nothing: no cargo and no test
  * binary starts, and the Go sources are listed by `go list`, which compiles nothing. A Rust test is declared by its source, so a test
- * behind a cfg of another target is listed too; the dynamic check builds each target and judges whether each declared test ran.
- * `root` is the repository whose sources it reads, and `writeError` receives the failures. Returns 0 when it found no failure, else 1.
+ * behind a cfg of another target is listed too, and its declaration counts only on the platforms that compile its file
+ * (rustFilePlatforms); the dynamic check builds each target and judges whether each declared test ran. `root` is the repository whose
+ * sources it reads, `platform` the platform whose cases it requires, and `writeError` receives the failures. Returns 0 when it found
+ * no failure, else 1.
  */
-export function staticCheck(cases, write, { root = ROOT, writeError = (text) => process.stderr.write(text) } = {}) {
+export function staticCheck(cases, write, { root = ROOT, platform = CURRENT_PLATFORM, writeError = (text) => process.stderr.write(text) } = {}) {
   const rust = staticRustDeclarations(root);
   const hosts = HOSTS.map((name) => (RUST_HOSTS.includes(name)
     ? { name, language: 'rust', tests: rust.tests.filter((test) => test.hosts.includes(name)), errors: rust.errors.filter((error) => error.hosts.includes(name)).map((error) => error.text), items: [] }
     : { name, ...parseHostSources(name, [], root), items: [] }));
-  return checkDeclarations(cases, hosts, write, { root, writeError });
+  return checkDeclarations(cases, hosts, write, { root, writeError, platform });
 }
 
 /** The Rust test declarations of the sources under `root`, each with the hosts that the runs of its crate's package serve. */
@@ -728,10 +784,12 @@ function staticRustDeclarations(root) {
   };
   const tests = [];
   const errors = [];
-  for (const { file, owner, source, harnessLess } of rustSourceDeclarations(root)) {
+  const sources = rustSourceDeclarations(root);
+  const platforms = rustFilePlatforms(sources);
+  for (const { file, owner, source, harnessLess } of sources) {
     const hosts = hostsOf(owner);
     const parsed = parseDeclarations(source, 'rust', file, owner, { harnessLess });
-    tests.push(...parsed.tests.map((test) => ({ ...test, hosts })));
+    tests.push(...parsed.tests.map((test) => ({ ...test, hosts, platforms: platforms.get(file) })));
     errors.push(...parsed.errors.map((text) => ({ text, hosts })));
   }
   return { tests, errors };
