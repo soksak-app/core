@@ -18,13 +18,16 @@ use soksak_workbench_gpuikit::{
 };
 
 /// Host is the store and the programs of the host of a test: the stored records of the plugin agent, the folders of `accounts/`, the
-/// exit status of logout, and each call of the window in order.
+/// exit status of logout, whether the status program fails, each call of the window in order but `log`, and the error records that
+/// the window wrote through `log`.
 #[derive(Default)]
 struct Host {
     records: Option<Value>,
     folders: Vec<String>,
     logout: i64,
+    status_fails: bool,
     calls: Vec<String>,
+    logged: Vec<Value>,
 }
 
 type Shared = Arc<Mutex<Host>>;
@@ -56,6 +59,19 @@ fn snapshot(host: &Host) -> Value {
 /// program prints a login for the home it got and whose login program exits 0.
 fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     let mut host = host.lock().expect("the host");
+    if name == "log" {
+        let events = argument["request"]["events"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        host.logged.extend(
+            events
+                .into_iter()
+                .filter(|event| event["event"] == "workbench.record.error")
+                .map(|event| event["fields"].clone()),
+        );
+        return Ok(Value::Null);
+    }
     host.calls.push(match name {
         "accountRun" => format!(
             "accountRun {} {}",
@@ -92,6 +108,10 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
             Ok(json!(true))
         }
         "accountRun" => match argument["name"].as_str() {
+            Some("status") if host.status_fails => Ok(
+                json!({"code": 2, "stdout": "", "stderr": "auth: no token\n",
+                "truncated": {"stdout": false, "stderr": false}}),
+            ),
             Some("status") => Ok(reply(
                 0,
                 r#"{"login": true, "source": null, "until": "2026-12-31T10:00Z", "usage": [{"label": "5h", "used": 12, "resets": null}]}"#,
@@ -453,4 +473,52 @@ fn an_until_is_an_instant_of_the_calendar_in_iso_8601() {
     ] {
         assert_eq!(until(text), refused, "{text} names no instant");
     }
+}
+
+/// A failed status run is the error of its row, which the application log records once when it appears, as
+/// `error: account:<plugin>:<id>: <text>`, with no toast; the same failure again records nothing, and a failure after a read state
+/// appears again.
+#[test]
+fn a_failed_status_run_records_its_row_error_once_when_it_appears() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    {
+        let mut held = host.lock().expect("the host");
+        held.records = Some(json!([{"id": "work", "kind": "claude"}]));
+        held.status_fails = true;
+    }
+    let (shell, cx) = open(&mut app, host.clone());
+    let active = |cx: &mut VisualTestContext| {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.window_active(cx)));
+        redraw(cx);
+    };
+    let logged = |host: &Shared| host.lock().expect("the host").logged.clone();
+    let error = "account work: status exited with 2: auth: no token";
+    let record = json!({"where": "account:agent:work", "text": error});
+    agents(&shell, cx);
+    assert_eq!(
+        status(&shell, cx)["plugins"][0]["accounts"][0]["error"],
+        error
+    );
+    assert_eq!(logged(&host), std::slice::from_ref(&record));
+    active(cx);
+    assert_eq!(
+        logged(&host),
+        std::slice::from_ref(&record),
+        "the same failure records nothing"
+    );
+    host.lock().expect("the host").status_fails = false;
+    active(cx);
+    assert_eq!(
+        status(&shell, cx)["plugins"][0]["accounts"][0]["error"],
+        Value::Null
+    );
+    host.lock().expect("the host").status_fails = true;
+    active(cx);
+    assert_eq!(logged(&host), [record.clone(), record]);
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().failures.len()),
+        0,
+        "the row error shows no toast"
+    );
 }

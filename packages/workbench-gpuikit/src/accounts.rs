@@ -304,7 +304,9 @@ impl Model {
     }
 
     /// take_account_state keeps the result of a `status` run of the account id of plugin: the state that it read, or its failure,
-    /// which the row shows until a run reads the state. It returns whether the result changed what the row shows.
+    /// which the row shows until a run reads the state in the inline form of the error display path. A failure that the row did not
+    /// show records `error: account:<plugin>:<id>: <text>` once, with no toast ([accounts](../../../docs/spec/plugins.md#accounts)).
+    /// It returns whether the result changed what the row shows.
     pub fn take_account_state(
         &mut self,
         plugin: &str,
@@ -317,14 +319,23 @@ impl Model {
             .entry((plugin.to_string(), id.to_string()))
             .or_default();
         let held = (shown.state.clone(), shown.error.clone());
-        match read {
+        let appeared = match read {
             Ok(state) => {
                 shown.state = Some(state);
                 shown.error = None;
+                None
             }
-            Err(error) => shown.error = Some(error),
+            Err(error) => {
+                let appeared = (shown.error.as_ref() != Some(&error)).then(|| error.clone());
+                shown.error = Some(error);
+                appeared
+            }
+        };
+        let changed = (shown.state.clone(), shown.error.clone()) != held;
+        if let Some(error) = appeared {
+            self.record_error(&format!("account:{plugin}:{id}"), &error);
         }
-        (shown.state.clone(), shown.error.clone()) != held
+        changed
     }
 
     /// end_login ends the running login of the account id of plugin.
