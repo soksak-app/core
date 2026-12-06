@@ -28,6 +28,8 @@ const (
 // ShownErrors records the error of an origin when it appears and holds the error notices that the window displays.
 type ShownErrors struct {
 	report func(line string)
+	// inform writes a line at the level info: the line of a notice of another kind than error (SetInform).
+	inform func(line string)
 	// focusOf returns the card that has the focus; a card sidebar's notice shows no toast while that card has the focus.
 	focusOf     func() string
 	occurrences map[errorOrigin]string
@@ -95,6 +97,11 @@ func NewShownErrors(report func(line string)) *ShownErrors {
 	return &ShownErrors{
 		report: report, occurrences: map[errorOrigin]string{}, recorded: map[string]string{}, now: time.Now, noticeFilter: "all",
 	}
+}
+
+// SetInform sets the writer of the lines at the level info, which the notices of the kinds other than error write.
+func (e *ShownErrors) SetInform(inform func(line string)) {
+	e.inform = inform
 }
 
 // UseClock sets the clock that the deadlines of the toasts read.

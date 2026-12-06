@@ -828,6 +828,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	})
 	s.registry.Watch(s.watchLayout)
 	s.errors = NewShownErrors(s.events.Error)
+	s.errors.SetInform(s.events.Info)
 	s.errors.SetFocusSource(func() string { return s.focused })
 	s.binder = NewBinder(s.registry, func(_ string, err error) { s.pressFailed(err) })
 	s.pointer = NewPointerSequence(options.Elements, func() { s.options.Invalidate() }, s.fail)
