@@ -407,6 +407,7 @@ pub fn section_title(
     name: impl Into<SharedString>,
     look: &SidebarLook,
 ) -> impl IntoElement {
+    let name: SharedString = name.into();
     Bound::new(
         binder.clone(),
         "core.sidebar.section.name",
@@ -418,8 +419,9 @@ pub fn section_title(
             .stack_font(&look.section_cap_font)
             .font_weight(FontWeight(look.section_cap_weight))
             .text_color(look.section_cap_color)
-            .child(name.into()),
+            .child(name.clone()),
     )
+    .text(name)
 }
 
 /// seat_box draws the box of the body of a section, the seat of its section surface, in its size.
@@ -570,9 +572,11 @@ pub fn section_tab(
     Bound::new(
         binder.clone(),
         "core.sidebar.section.tab",
-        tab.child(set_tab_label(name, color, weight, look)),
+        tab.child(set_tab_label(name.clone(), color, weight, look)),
     )
     .role("tab")
+    .text(name)
+    .disabled(false)
     .on_press(press)
 }
 
@@ -716,6 +720,8 @@ pub fn sidebar_notice_line(
             ),
         )
         .role("button")
+        .text(text.clone())
+        .disabled(false)
         .on_press(press.clone())
     });
     div()
@@ -752,6 +758,8 @@ pub fn sidebar_notice_line(
                 ),
             )
             .role("button")
+            .text("×")
+            .disabled(false)
             .on_press(notice.close.clone()),
         )
 }
@@ -859,6 +867,8 @@ pub fn head_fold(
             .child(div().size(px(look.fold_icon)).child(icon)),
     )
     .role("button")
+    .text("")
+    .disabled(false)
     .on_press(press)
 }
 
@@ -930,6 +940,8 @@ pub fn sidebar_edge_button(
             ),
     )
     .role("button")
+    .text(label)
+    .disabled(false)
     .on_press(press)
 }
 

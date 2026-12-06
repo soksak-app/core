@@ -76,6 +76,11 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
     );
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
+    assert_eq!(
+        (fold.facts.text.as_deref(), fold.facts.disabled),
+        (Some(""), Some(false)),
+        "the fold control draws an icon and no text"
+    );
     // The fold control stands at the end of the head, inside its side padding, and is centered in the head height.
     assert_eq!(
         rect(&fold),
@@ -144,6 +149,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
     cx.assert_size(rect(&header).size.height, section_cap_h(&crate::look()));
     let name = find(&binder, "core.sidebar.section.name", 0);
     assert_eq!(rect(&name).origin.x, px(4. + 10.));
+    assert_eq!(name.facts.text.as_deref(), Some("파일"));
 }
 
 #[test]
@@ -222,6 +228,10 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let first = rect(&find(&binder, "core.sidebar.section.tab", 0));
     let second = find(&binder, "core.sidebar.section.tab", 1);
     assert_eq!(second.role, Some("tab"));
+    assert_eq!(
+        (second.facts.text.as_deref(), second.facts.disabled),
+        (Some("검색"), Some(false))
+    );
     // The chips stand the tab gap apart on one line.
     assert_eq!(
         rect(&second).origin.x,
@@ -270,9 +280,14 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
         rect(&find(&binder, "core.card.sidebar.status", 1)).origin.y,
         px(22.)
     );
-    for name in ["core.notices.action", "core.notices.close"] {
+    for (name, text) in [("core.notices.action", "설치"), ("core.notices.close", "×")] {
         let element = find(&binder, name, 0);
         assert_eq!(element.role, Some("button"), "{name}");
+        assert_eq!(
+            (element.facts.text.as_deref(), element.facts.disabled),
+            (Some(text), Some(false)),
+            "{name}"
+        );
         cx.press(&element);
     }
     assert_eq!(presses.get(), 2);
@@ -301,6 +316,10 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
     let edge = find(&binder, "core.sidebar.edge", 0);
     assert_eq!(edge.role, Some("button"));
     assert_eq!(rect(&edge), place);
+    assert_eq!(
+        (edge.facts.text.as_deref(), edge.facts.disabled),
+        (Some("왼쪽"), Some(false))
+    );
     cx.press(&edge);
     assert_eq!(presses.get(), 1);
 }
