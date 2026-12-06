@@ -614,6 +614,14 @@ test("the menu of a tool asks the plugin of the new tab, closes on the same comm
 // contract: card.tools.lists-the-folded-tools
 test("the tool menu lists the enabled tools that the head folds, closes on the same command and runs its items", { timeout: 5000 }, async () => {
   arrangeColumn();
+  // A head in the stage bar shows its tools and no ⋯, so the command of ⋯ is refused (docs/spec/example-model.md#card-tools).
+  const wide = cardElement("card-2").querySelector(".chrome");
+  Object.defineProperty(wide, "clientWidth", { value: 2000, configurable: true });
+  wide.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
+  plane.settle();
+  assert.equal(wide.dataset.tools, "bar", "the head of card-2 shows its tools");
+  await refused(run("core.card.tools", { card: "card-2" }), "card card-2 has no tool menu button");
+  assert.equal(plane.pickerState().open, false, "the refused command opened a menu");
   const chrome = cardElement("card-2").querySelector(".chrome");
   Object.defineProperty(chrome, "clientWidth", { value: 120, configurable: true });
   chrome.querySelector(".chrome__acts").getBoundingClientRect = () => ({ x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24 });
@@ -732,6 +740,10 @@ test("the space apps list the tabs of the space by card in the order of the slic
   assert.equal(plane.fullscreenCard(), "card-1");
   assert.equal(plane.currentGrid().card("card-1").data.activeId, "tab-ccccc2", "the pick shows the picked tab");
   await run("core.card.fullscreen", { card: "card-1" });
+  // The cut beside the window sidebar top divides no listed card, so it adds no depth (docs/spec/example-model.md#card-fullscreen).
+  const cards = plane.currentGrid().toJSON().root;
+  assert.deepEqual(plane.slicedCards({ cut: "y", kids: [{ share: 0.2, node: { card: "top" } }, { share: 0.8, node: cards }] }),
+    [{ card: "card-1", depth: 1 }, { card: "card-3", depth: 1 }, { card: "card-2", depth: 0 }], "the cut beside the window sidebar added a depth");
 });
 
 // The id, the plugin and the title of each tab of the card id.

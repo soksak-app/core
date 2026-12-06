@@ -2480,7 +2480,9 @@ export function openCardTools(id) {
   if (!group) paneCard(id);
   const holder = group ? plane.querySelector(`.group[data-group-card="${CSS.escape(id)}"] > .group__head`) : cardElement(id);
   const anchor = holder?.querySelector(".chrome__more");
-  if (!anchor) throw new Error(`card ${id} has no tool menu button`);
+  // ⋯ shows only in the stages menu and all, and the command is its press, so a head in the stage bar refuses it
+  // (docs/spec/example-model.md#card-tools).
+  if (!anchor || (anchor.parentElement.dataset.tools ?? "bar") === "bar") throw new Error(`card ${id} has no tool menu button`);
   if (picker?.anchor === anchor) { closePicker("toggle"); return; }
   const acts = holder.querySelector(".chrome__acts");
   // The head keeps the leader mark and the fullscreen toggle in the menu stage, so the menu does not hold them then; in the stage all it
@@ -2578,35 +2580,45 @@ export function openSpaceApps(id) {
     return `<rect x="${(r.x * sx).toFixed(2)}" y="${(r.y * sy).toFixed(2)}" width="${(r.w * sx).toFixed(2)}" ` +
       `height="${(r.h * sy).toFixed(2)}" rx=".6" data-own="${card.id === own}"/>`;
   }).join("");
-  const groups = [];
-  // A card stands at the depth of the number of cuts above it minus one, in the order of the stored tree. Cards under the same cut have
-  // the same depth, a box adds no cut, and a window sidebar has no data and is not listed.
-  const walk = (node, cuts) => {
-    if (node.box !== undefined) {
-      walk(node.inner, cuts);
-      return;
-    }
-    if (node.cut === undefined) {
-      const card = grid.card(node.card);
-      if (!card.data) return;
-      groups.push({
-        heading: { id: card.id, name: `카드 ${groups.length + 1}`, depth: Math.max(0, cuts - 1), map: map(card.id) },
-        items: tabsOf(card).map((t) => ({
-          // The name holds the mark, as in the tab list.
-          key: `${card.id}/${t.id}`, name: tabName(t), mark: "", svg: hasPlugin(t.plugin) ? plugin(t.plugin).svg : "",
-          active: card.id === id && t.id === card.data.activeId,
-        })),
-      });
-      return;
-    }
-    for (const kid of node.kids) walk(kid.node, cuts + 1);
-  };
-  walk(grid.toJSON().root, 0);
+  const groups = slicedCards(grid.toJSON().root).map(({ card: cardId, depth }, index) => {
+    const card = grid.card(cardId);
+    return {
+      heading: { id: card.id, name: `카드 ${index + 1}`, depth, map: map(card.id) },
+      items: tabsOf(card).map((t) => ({
+        // The name holds the mark, as in the tab list.
+        key: `${card.id}/${t.id}`, name: tabName(t), mark: "", svg: hasPlugin(t.plugin) ? plugin(t.plugin).svg : "",
+        active: card.id === id && t.id === card.data.activeId,
+      })),
+    };
+  });
   const total = groups.reduce((n, group) => n + group.items.length, 0);
   openLayer(anchor, `스페이스 앱 ${total}개`, [], (key) => {
     const [cardId, tabId] = key.split("/");
     showFullscreen(cardId, tabId);
   }, "left", groups);
+}
+
+/**
+ * The content cards of the stored tree root in the order of the slicing tree, each with its depth: the number of the cuts above it that
+ * divide two or more listed cards, minus one (docs/spec/example-model.md#card-fullscreen). A content card is listed; a window sidebar has
+ * no data and is not, so a cut beside window sidebars alone adds no depth. Cards under the same cut have the same depth, and a box adds no
+ * cut.
+ */
+export function slicedCards(root) {
+  const lists = (node) => (node.box !== undefined ? lists(node.inner)
+    : node.cut === undefined ? Boolean(node.data) : node.kids.some((kid) => lists(kid.node)));
+  const cards = [];
+  const walk = (node, cuts) => {
+    if (node.box !== undefined) walk(node.inner, cuts);
+    else if (node.cut === undefined) {
+      if (node.data) cards.push({ card: node.card, depth: Math.max(0, cuts - 1) });
+    } else {
+      const divides = node.kids.filter((kid) => lists(kid.node)).length > 1;
+      for (const kid of node.kids) walk(kid.node, divides ? cuts + 1 : cuts);
+    }
+  };
+  walk(root, 0);
+  return cards;
 }
 
 /** Moves fullscreen to the card cardId and shows its tab tabId. Fullscreen is kept. */

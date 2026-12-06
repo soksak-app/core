@@ -377,7 +377,16 @@ fn the_menu_of_a_disabled_tool_is_refused() {
 #[test]
 fn the_tool_menu_lists_the_enabled_tools_that_the_head_folds_and_runs_them() {
     let mut app = TestAppContext::single();
-    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 560.);
+    let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 2400.);
+    // A head in the stage bar shows every tool and no ⋯, so it refuses the press of ⋯.
+    assert_eq!(acts(&shell, cx, "a")["tools"], "bar");
+    assert_eq!(
+        refused(&shell, cx, "core.card.tools", json!({"card": "a"})).as_deref(),
+        Some("card a has no tool menu button")
+    );
+    assert_eq!(status(&shell, cx, "core.picker")["open"], false);
+    cx.simulate_resize(size(px(560.), px(800.)));
+    redraw(cx);
     let head = acts(&shell, cx, "a");
     assert_eq!(
         head["tools"], "menu",

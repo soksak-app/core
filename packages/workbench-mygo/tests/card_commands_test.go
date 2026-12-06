@@ -130,6 +130,16 @@ func TestTheMenuOfAToolAsksThePluginOfTheNewTabAndRefusesADisabledTool(t *testin
 // contract: card.tools.lists-the-folded-tools
 func TestTheToolMenuListsTheEnabledToolsThatTheHeadFolds(t *testing.T) {
 	f := layoutShell(t, columnSpace(0.7))
+	// A head in the stage bar shows its tools and no ⋯, so the command of ⋯ is refused (docs/spec/example-model.md#card-tools).
+	if wide := f.actsOf("card-1"); wide["tools"] != "bar" {
+		t.Fatalf("the head of card-1 does not show its tools: %v", wide)
+	}
+	if _, err := f.apply("core.card.tools", `{"card": "card-1"}`); err == nil || err.Error() != "card card-1 has no tool menu button" {
+		t.Fatalf("core.card.tools of a head in the stage bar answered %v", err)
+	}
+	if f.menu().Open {
+		t.Fatal("the refused command opened a menu")
+	}
 	acts := f.actsOf("card-2")
 	if acts["tools"] != "menu" {
 		t.Fatalf("the head of card-2 does not fold its tools: %v", acts)
