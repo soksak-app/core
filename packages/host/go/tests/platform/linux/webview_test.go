@@ -9,12 +9,8 @@ package linux
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"reflect"
 	"runtime"
-	"strconv"
-	"strings"
 	"sync"
 	"testing"
 
@@ -23,6 +19,7 @@ import (
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	hostlinux "github.com/soksak-app/core/packages/host/go/src/platform/linux"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // webkitLoadFinished is WEBKIT_LOAD_FINISHED of WebKitLoadEvent.
@@ -180,47 +177,11 @@ func waitRealized(widget uintptr) {
 	<-done
 }
 
-// childProcesses returns the processes whose parent is this process, read from the process table of /proc.
-func childProcesses() ([]int, error) {
-	own := strconv.Itoa(os.Getpid())
-	entries, err := os.ReadDir("/proc")
-	if err != nil {
-		return nil, fmt.Errorf("/proc cannot be read: %w", err)
-	}
-	var children []int
-	for _, entry := range entries {
-		pid, err := strconv.Atoi(entry.Name())
-		if err != nil {
-			continue
-		}
-		stat, err := os.ReadFile(filepath.Join("/proc", entry.Name(), "stat"))
-		// A process that ended after the read of the folder has no stat file.
-		if errors.Is(err, os.ErrNotExist) || errors.Is(err, unix.ESRCH) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		end := strings.LastIndexByte(string(stat), ')')
-		if end < 0 {
-			return nil, fmt.Errorf("/proc/%d/stat holds no name: %s", pid, stat)
-		}
-		fields := strings.Fields(string(stat[end+1:]))
-		if len(fields) < 2 {
-			return nil, fmt.Errorf("/proc/%d/stat holds no parent: %s", pid, stat)
-		}
-		if fields[1] == own {
-			children = append(children, pid)
-		}
-	}
-	return children, nil
-}
-
 // waitForChildProcesses returns once every child process of this process exited: the web and network processes that WebKit
 // started for the web context of a test end once the context is released. A pidfd becomes readable when its process exits and does
 // not reap it, so GLib, which started the processes for WebKit, still takes their wait status.
 func waitForChildProcesses() error {
-	children, err := childProcesses()
+	children, err := testplatform.ChildProcesses()
 	if err != nil {
 		return err
 	}

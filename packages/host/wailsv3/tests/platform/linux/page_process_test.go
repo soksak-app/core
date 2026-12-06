@@ -3,6 +3,7 @@
 package linux
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -16,8 +17,10 @@ import (
 	"github.com/ebitengine/purego"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"golang.org/x/sys/unix"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	adapterplatform "github.com/soksak-app/core/packages/host/wailsv3/src/platform"
 	// The Linux layer registers itself in the init of its package.
@@ -38,6 +41,8 @@ func TestMain(m *testing.M) {
 	if flag.Lookup("test.list").Value.String() != "" {
 		os.Exit(m.Run())
 	}
+	// The tests open and close their windows one after another, so the application keeps running after the last window of a
+	// test closed, which would end it otherwise.
 	linux := adapterplatform.LinuxOptions()
 	linux.DisableQuitOnLastWindowClosed = true
 	var code atomic.Int32
@@ -47,13 +52,71 @@ func TestMain(m *testing.M) {
 	})
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		go func() {
-			code.Store(int32(m.Run()))
+			result := int32(m.Run())
+			if err := endWebProcesses(); err != nil {
+				fmt.Fprintln(os.Stderr, "the end of the web processes of the tests failed:", err)
+				result = 1
+			}
+			code.Store(result)
 			app.Quit()
 		}()
 	})
 	err := app.Run()
 	fmt.Fprintln(os.Stderr, "the application of the tests returned from its run:", err)
 	os.Exit(1)
+}
+
+// endWebProcesses ends the child processes of the test process, which WebKit started for the web views of its windows, and returns
+// once each has exited. Wails builds each web view in the default web context of WebKitGTK, which the process never releases, so
+// the web and network processes of that context end only when their connection closes after the exit of the test process, and the
+// test runner finds them running in the group of the test at that exit. A pidfd names the process that the table named, so the
+// signal reaches no process that took its id after an exit; the poll of the pidfd does not reap the process, so GLib, which
+// started it for WebKit, still takes its wait status.
+func endWebProcesses() error {
+	children, err := testplatform.ChildProcesses()
+	if err != nil {
+		return err
+	}
+	var running []unix.PollFd
+	defer func() {
+		for _, each := range running {
+			unix.Close(int(each.Fd))
+		}
+	}()
+	for _, pid := range children {
+		fd, err := unix.PidfdOpen(pid, 0)
+		// A process that ended after the read of the table has no pidfd.
+		if errors.Is(err, unix.ESRCH) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("pidfd_open of the child process %d: %w", pid, err)
+		}
+		running = append(running, unix.PollFd{Fd: int32(fd), Events: unix.POLLIN})
+		// A process that exited after its pidfd opened takes no signal, and its pidfd is readable.
+		if err := unix.PidfdSendSignal(fd, unix.SIGTERM, nil, 0); err != nil && !errors.Is(err, unix.ESRCH) {
+			return fmt.Errorf("SIGTERM to the child process %d: %w", pid, err)
+		}
+	}
+	for len(running) > 0 {
+		if _, err := unix.Poll(running, -1); err != nil {
+			if errors.Is(err, unix.EINTR) {
+				continue
+			}
+			return fmt.Errorf("poll of the child processes: %w", err)
+		}
+		waiting := running[:0]
+		for _, each := range running {
+			if each.Revents&unix.POLLIN != 0 {
+				unix.Close(int(each.Fd))
+				continue
+			}
+			each.Revents = 0
+			waiting = append(waiting, each)
+		}
+		running = waiting
+	}
+	return nil
 }
 
 // openWindow opens a window of the running application that shows a page, and closes it when the test ends.

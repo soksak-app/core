@@ -6,6 +6,7 @@ require (
 	github.com/soksak-app/core/packages/host/go v0.0.0
 	github.com/soksak-app/core/packages/sok/go v0.0.0
 	github.com/wailsapp/wails/v3 v3.1.0
+	golang.org/x/sys v0.46.0
 )
 
 require (
@@ -17,7 +18,6 @@ require (
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
-	golang.org/x/sys v0.46.0 // indirect
 )
 
 // The fork release v3.1.0-soksak.6 is built on tag v3.1.0 and adds what
