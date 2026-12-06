@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { connectThroughSok } from '@soksak/client';
+import { untilProcessEnd } from '@soksak/window-check/process-end.mjs';
 import { untilFolderState } from '@soksak/window-check/folder-wait.mjs';
 import { applicationArtifact, applicationExecutables, crashReports, listProcesses, quitApplication as requestQuit, runNativeTests,
   verifyApplicationArtifact, waitForLockRelease } from './platform/platform.js';
@@ -161,7 +162,8 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
     })),
     // A persistent service exits when its folder is removed, or by SIGTERM (docs/spec/persistent-services.md), and a quit keeps the services,
     // so the run ends them before its audit of the processes.
-    { name: 'persistent services end', phase: 'cleanup', kind: 'services', directories: APPS.map((app) => join(configDir(configRoot, app), 'services')), platform },
+    { name: 'persistent services end', phase: 'cleanup', kind: 'services', directories: APPS.map((app) => join(configDir(configRoot, app), 'services')),
+      sok: executables.get(APPS[0]).sok, platform },
     { name: 'remaining processes', phase: 'cleanup', kind: 'remaining', paths: [configRoot, ...APPS.map((app) => located.get(app))], platform },
   ];
 }
@@ -273,7 +275,7 @@ export async function quitApplication(item, children, since, write, connectClien
   };
   if (endedByInterrupt()) return;
   try {
-    await quitNormally(item, (pid) => (pid === child.pid ? exited(child) : processEnding(pid, processes, item.platform, limitMs)),
+    await quitNormally(item, (pid) => (pid === child.pid ? exited(child) : processEnding(item.sok, pid, limitMs)),
       since, write, connectClient, lockRelease, limitMs);
   } catch (error) {
     if (child.exitCode === null && child.signalCode === null) {
@@ -302,7 +304,7 @@ async function followReplacement(item, handle, failure, { write, connectClient, 
   if (owner === null) throw new Error(`${failure.message}; process.lock of ${configDir} named no running replacement within ${limitMs / 1000}s`);
   write(`following the replacement ${owner.pid} of ${item.app} that process.lock names`);
   try {
-    await quitNormally(item, (pid) => processEnding(pid, processes, item.platform, limitMs), since, write, connectClient, lockRelease, limitMs);
+    await quitNormally(item, (pid) => processEnding(item.sok, pid, limitMs), since, write, connectClient, lockRelease, limitMs);
   } catch (quitError) {
     let killed = false;
     try { process.kill(owner.pid, 'SIGKILL'); killed = true; }
@@ -345,17 +347,13 @@ async function replacementOwner(configDir, handlePid, limitMs, processes, platfo
 }
 
 /**
- * The end of a process that is not a child of this run: its absence from the process table (docs/spec/verification.md#process-table).
- * A process table has no wait status for it, so the end reads the table until the pid is absent, bounded by `limitMs`.
+ * The end of a process that is not a child of this run, which the operating system reports to `sok process wait` of the sok of
+ * the application (docs/spec/cli.md). A process that is not a child has no wait status, so its exit status is not known and the end
+ * stands for status 0; `limitMs` bounds a process that does not end.
  */
-async function processEnding(pid, processes, platform, limitMs) {
-  const bound = Date.now() + limitMs;
-  for (;;) {
-    const listed = (await processes({ platform })).some((row) => row.pid === pid);
-    if (!listed) return { code: 0, signal: null };
-    if (Date.now() >= bound) throw new Error(`process ${pid} did not end in ${limitMs / 1000}s`);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
+async function processEnding(sok, pid, limitMs) {
+  await untilProcessEnd({ sok, pid, limitMs });
+  return { code: 0, signal: null };
 }
 
 /** The failure of a quit whose application ended with its own exit status: that status is the result of the quit, so no replacement is followed. */
@@ -444,7 +442,7 @@ async function endServices(item, processes, limitMs, folderLimitMs) {
   }
   if (removed.length === 0) return;
   const named = ({ executable, arguments: line }) => removed.some((directory) => (executable !== null && executable.includes(directory)) || line.includes(directory));
-  const stayed = await untilServicesEnd(item.platform, processes, named, folderLimitMs);
+  const stayed = await untilServicesEnd(item, processes, named, folderLimitMs);
   if (stayed.length === 0) return;
   for (const { pid } of stayed) {
     try {
@@ -454,21 +452,29 @@ async function endServices(item, processes, limitMs, folderLimitMs) {
       if (error.code !== 'ESRCH') throw error;
     }
   }
-  const remaining = await untilServicesEnd(item.platform, processes, named, limitMs);
+  const remaining = await untilServicesEnd(item, processes, named, limitMs);
   if (remaining.length > 0) {
     throw new Error(`the persistent services did not exit in ${folderLimitMs / 1000}s after their folders were removed or in ${limitMs / 1000}s after SIGTERM: ${remaining.map(({ pid }) => pid).join(', ')}`);
   }
 }
 
-/** Reads the process list until no process is `named` or `limitMs` passes, and returns the named processes of the last read. */
-async function untilServicesEnd(platform, processes, named, limitMs) {
-  const bound = Date.now() + limitMs;
-  for (;;) {
-    const running = (await processes({ platform })).filter(named);
-    if (running.length === 0 || Date.now() >= bound) return running;
-    // The process table is the only record of a service's exit: a service of this run is not a child of the runner, so no wait status exists.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
+/**
+ * Reads the process list once for the `named` processes and waits for the end of each with `sok process wait` (docs/spec/cli.md),
+ * which the operating system answers with the exit event of the process: a service of this run is not a child of the runner, so it
+ * has no wait status. Returns the named processes that did not end within `limitMs`.
+ */
+async function untilServicesEnd(item, processes, named, limitMs) {
+  const running = (await processes({ platform: item.platform })).filter(named);
+  const stayed = await Promise.all(running.map(async (row) => {
+    try {
+      await untilProcessEnd({ sok: item.sok, pid: row.pid, limitMs });
+      return null;
+    } catch (error) {
+      if (error.code === 'ELIMIT') return row;
+      throw error;
+    }
+  }));
+  return stayed.filter((row) => row !== null);
 }
 
 /** Runs the native end-to-end tests of the platform; an interrupt of the run ends them and rejects with Interrupted. */

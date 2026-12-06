@@ -44,7 +44,8 @@
     "./process-group.mjs": "./process-group.mjs",
     "./region-raster.mjs": "./region-raster.mjs",
     "./chains.mjs": "./chains.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./process-end.mjs": "./process-end.mjs"
   },
   "files": [
     "app.mjs",
@@ -88,7 +89,8 @@
     "process-group.mjs",
     "region-raster.mjs",
     "chains.mjs",
-    "fixtures/"
+    "fixtures/",
+    "process-end.mjs"
   ],
   "bin": {
     "sok-repeat": "./repeat.mjs",

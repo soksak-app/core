@@ -21601,6 +21601,16 @@ const FEATURE_LINKS = [
     levels: ["unit", "application"],
   },
   {
+    id: "F1929",
+    implementation: [{ file: "packages/window-check/process-end.mjs", symbol: "export async function untilProcessEnd({ sok, pid, limitMs }) {" }],
+    tests: [
+      { file: "packages/window-check/test/process-end.test.mjs", id: "the wait ends when the process ends, by the exit event that sok reports" },
+      { file: "packages/window-check/test/process-end.test.mjs", id: "a process that does not end within the limit fails the wait with ELIMIT and ends the wait of sok" },
+    ],
+    expected: "The run waits for the end of a process that is not its child with sok process wait, by the exit event of the process, and the limit of the step bounds only a process that never ends.",
+    levels: ["unit"],
+  },
+  {
     id: "F1911",
     implementation: [
       { file: "packages/host/go/src/view_lifecycle.go", symbol: "func viewEndLevel(caller string) Level {" },
