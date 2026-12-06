@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-16: The native library opens and closes the composition window of the gpuikit host on Linux, and the host file check passes on Linux.
 - F1798-1-5: The gpuikit debug view saves the logs folder with its progress.
 - F1798-1-16: The native library starts GTK and runs the GLib main context of the gpuikit host on Linux.
 - F1798-1-17: A gpuikit component set case presses each key in each control, and the specification states the key bindings of the gpui-base contexts.
