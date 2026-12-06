@@ -189,6 +189,7 @@ impl App {
             }
             "workspace-changed" => {
                 shell.read_workspace(cx);
+                shell.read_roles(cx);
                 Ok(())
             }
             "debug-save-progress" | "debug-save-done" => {

@@ -7,6 +7,8 @@ mod support;
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     rc::Rc,
@@ -73,6 +75,7 @@ fn host(added: Arc<Mutex<Vec<Value>>>, saves: Arc<Mutex<Vec<Value>>>) -> Calls {
             _ => {}
         }
         match (name, argument["kind"].as_str()) {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
             ("projectFolder", _) => {
                 let root = argument.as_str().unwrap_or_default();
                 Ok(json!({"root": root, "identity": format!("identity of {root}")}))

@@ -2,6 +2,9 @@
 //! read of `pluginsState` and `sidecarsOutdated`, the plugin list of the loaded, the installed and the registry plugins, and the
 //! status `core.plugins`.
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     collections::BTreeMap,
     rc::Rc,
@@ -295,7 +298,8 @@ fn open_model(
     model: Model,
 ) -> (Entity<Shell>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
-    let calls: Calls = Arc::new(move |name, _| match name {
+    let calls: Calls = Arc::new(move |name, argument| match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "pluginsState" => host.lock().map_err(|error| error.to_string())?.clone(),
         "sidecarsOutdated" => Ok(json!([])),
         "appearance" => Ok(json!({"mode": "dark"})),

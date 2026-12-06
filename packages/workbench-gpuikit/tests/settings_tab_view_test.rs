@@ -4,6 +4,9 @@
 //! `core.settings.change` as typed, and an item that depends on a switch is disabled while the switch is off
 //! ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     rc::Rc,
     sync::{Arc, Mutex},
@@ -23,6 +26,7 @@ use soksak_workbench_gpuikit::{
 /// chosen, and records the argument of each `workspace` call, the write of a setting, in writes, answering true.
 fn host(writes: Arc<Mutex<Vec<Value>>>, chosen: Arc<Mutex<Value>>) -> Calls {
     Arc::new(move |name, argument| match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "folderChoose" if argument.is_null() => {
             Ok(chosen.lock().map_err(|error| error.to_string())?.clone())
         }

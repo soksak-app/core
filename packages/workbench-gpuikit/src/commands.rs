@@ -110,6 +110,8 @@ named! {
         SessionSubmit = "core.session.submit",
         SessionRead = "core.session.read",
         ProjectsFlush = "core.projects.flush",
+        RoleDefine = "core.role.define",
+        RoleRemove = "core.role.remove",
     }
 }
 

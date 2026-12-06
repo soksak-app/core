@@ -7,6 +7,8 @@ mod support;
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{rc::Rc, sync::Arc};
 
@@ -82,6 +84,7 @@ fn projects(file: &CaseFile) -> Result<Vec<Project>, String> {
 /// folder; the answers ask and no call no other host call.
 fn host() -> Calls {
     Arc::new(|name, argument| match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "pluginsState" | "sidecarsOutdated" => {
             plugin_state::answer(name).ok_or_else(|| format!("no answer of {name}"))
         }

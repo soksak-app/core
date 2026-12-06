@@ -62,6 +62,7 @@ pub mod projects;
 pub mod registry;
 pub mod rename;
 pub mod requests;
+pub mod roles;
 pub mod screens;
 pub mod secrets;
 pub mod session_recovery;

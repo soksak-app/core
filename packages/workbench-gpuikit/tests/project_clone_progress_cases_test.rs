@@ -7,6 +7,8 @@ mod support;
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{rc::Rc, sync::Arc};
 
@@ -69,6 +71,7 @@ fn host(destination: Value) -> Calls {
         }
         let mut stored = stored.lock().map_err(|error| error.to_string())?;
         match (name, argument["kind"].as_str()) {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
             ("folderChoose", _) => Ok(destination.clone()),
             ("projectClone", _) => {
                 Ok(json!({"root": argument["target"], "identity": "identity of the clone"}))

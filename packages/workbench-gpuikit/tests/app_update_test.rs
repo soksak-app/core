@@ -3,6 +3,9 @@
 //! `core.app.release` opens the release page of the candidate
 //! ([application update](../../../docs/spec/installation.md#application-update)).
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     cell::Cell,
     collections::HashMap,
@@ -99,6 +102,9 @@ impl Host {
     fn calls(&self) -> Calls {
         let host = self.clone();
         Arc::new(move |name, argument| {
+            if roles::is_read(name, &argument) {
+                return Ok(roles::status());
+            }
             host.calls
                 .lock()
                 .expect("the calls of the host")

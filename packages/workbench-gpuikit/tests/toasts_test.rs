@@ -4,6 +4,8 @@
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{rc::Rc, sync::Arc};
 
@@ -32,7 +34,8 @@ fn open<'a>(
         model.fail("workbench", error.to_string());
     }
     let binder = Rc::new(Binder::default());
-    let calls: Calls = Arc::new(|name, _| match name {
+    let calls: Calls = Arc::new(|name, argument| match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });

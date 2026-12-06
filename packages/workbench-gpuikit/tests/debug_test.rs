@@ -9,6 +9,8 @@
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     collections::HashMap,
@@ -79,6 +81,9 @@ impl Host {
     fn calls(&self) -> Calls {
         let host = self.clone();
         Arc::new(move |name, argument| {
+            if roles::is_read(name, &argument) {
+                return Ok(roles::status());
+            }
             // The arguments decode as the handlers of HOST_CALLS decode them, with the request types of the host library.
             let decoded = match name {
                 "debugRecord" => decode::<debug::RecordRequest>("request", &argument).map(drop),

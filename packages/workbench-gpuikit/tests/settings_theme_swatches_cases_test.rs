@@ -10,6 +10,8 @@ mod support;
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     rc::Rc,
@@ -64,6 +66,7 @@ fn main() {
 fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
     Arc::new(
         move |name, argument| match (name, argument["kind"].as_str()) {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
             ("pluginsState" | "sidecarsOutdated", _) => {
                 plugin_state::answer(name).ok_or_else(|| format!("no answer of {name}"))
             }

@@ -5,6 +5,8 @@
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     rc::Rc,
@@ -96,6 +98,7 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     });
     let reply = |code: i64, stdout: &str| json!({"code": code, "stdout": stdout, "stderr": "", "truncated": {"stdout": false, "stderr": false}});
     match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
         "accountHomes" => Ok(json!({"folder": "/data/agent/accounts", "names": host.folders})),

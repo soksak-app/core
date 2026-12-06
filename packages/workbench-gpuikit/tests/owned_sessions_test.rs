@@ -6,6 +6,8 @@
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     rc::Rc,
@@ -36,7 +38,8 @@ struct Host {
 
 type Shared = Arc<Mutex<Host>>;
 
-/// answer answers the host call name with argument for host. The plugin state is that of a host without plugins; the sidecar answers
+/// answer answers the host call name with argument for host. The plugin state and the role status are those of a host without
+/// plugins and roles; the sidecar answers
 /// each owned session message with the reply body of its operation, and a read with a screen of one row.
 fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     let mut host = host.lock().expect("the host");
@@ -53,6 +56,9 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
     let session = body["session"].clone();
     if let Some(answer) = plugin_state::answer(name) {
         return Ok(answer);
+    }
+    if roles::is_read(name, &argument) {
+        return Ok(roles::status());
     }
     match name {
         "appearance" => Ok(json!({"mode": "dark"})),

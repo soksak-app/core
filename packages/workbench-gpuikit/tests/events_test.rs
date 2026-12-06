@@ -5,6 +5,8 @@
 
 #[path = "support/plugin_state.rs"]
 mod plugin_state;
+#[path = "support/roles.rs"]
+mod roles;
 
 use std::{
     rc::Rc,
@@ -40,6 +42,7 @@ fn open(
     let model = Model::declared("main", &environment(), &[]).expect("the declared model");
     let binder = Rc::new(Binder::default());
     let calls: Calls = Arc::new(move |name, argument| match name {
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
         "log" => {
             let mut host = host.lock().expect("the host");

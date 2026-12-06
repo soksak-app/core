@@ -347,6 +347,9 @@ pub struct Model {
     /// sessions holds the owned sessions of the window and the sidecars of the plugins that declare them
     /// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
     pub sessions: owned_sessions::Sessions,
+    /// roles holds the role status `{seq, roles}` that the host answered last, or the error of its read, and None before the first
+    /// answer ([role status](../../../docs/spec/agent-roles.md#role-status)).
+    pub roles: Option<Result<Value, String>>,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// request_places holds, by command, the place of the errors of a command that shows its errors at a place other than its name,
@@ -548,6 +551,7 @@ impl Model {
             snapshot_errors: Vec::new(),
             accounts: Default::default(),
             sessions: Default::default(),
+            roles: None,
             answers: HashMap::new(),
             request_places: HashMap::new(),
             view_replies: Vec::new(),
@@ -2237,6 +2241,7 @@ impl Shell {
         );
         shell.read_app_update(cx);
         shell.read_plugins(cx);
+        shell.read_roles(cx);
         shell
     }
 
@@ -2345,6 +2350,19 @@ impl Shell {
                 }
                 retained
             },
+            cx,
+        );
+    }
+
+    /// read_roles reads the role status through `workspace {kind: rolesStatus}`, one read after the other, and the model takes it as
+    /// the status `core.roles`. The window reads it when it starts and at each `workspace-changed`, which the host sends after each
+    /// change of `roles.json` ([role status](../../../docs/spec/agent-roles.md#role-status)).
+    pub fn read_roles(&mut self, cx: &mut Context<Self>) {
+        self.read_in_order(
+            "roles",
+            "core.roles",
+            |calls| calls("workspace", json!({"kind": "rolesStatus"})),
+            |model, read| Ok(model.take_roles(read)),
             cx,
         );
     }
@@ -4684,6 +4702,28 @@ impl Shell {
             | ShellCommand::SessionInput
             | ShellCommand::SessionSubmit
             | ShellCommand::SessionRead => self.run_session(command, params, None, cx),
+            // The host checks and stores a role definition and answers the stored definition, or true for a removal; it changes
+            // roles.json also when it fails for a tab of the role, so the window reads the role status after each answer
+            // ([commands](../../../docs/spec/agent-roles.md#commands)).
+            ShellCommand::RoleDefine | ShellCommand::RoleRemove => {
+                self.model.role_request(shell, params).map(|request| {
+                    let answered = command.to_string();
+                    self.call_in_order(
+                        "roles",
+                        command,
+                        move |calls| {
+                            let answer = calls("workspace", request);
+                            (answer, calls("workspace", json!({"kind": "rolesStatus"})))
+                        },
+                        move |model, (answer, read)| {
+                            model.take_roles(read);
+                            model.answers.insert(answered, answer?);
+                            Ok(())
+                        },
+                        cx,
+                    )
+                })
+            }
             ShellCommand::ProjectActivate | ShellCommand::HomeOpen => {
                 self.model.opening(params, command).map(|opening| {
                     self.call_in_order(
@@ -6015,6 +6055,7 @@ fn read_status(
         "core.text" => Some(model.text_status()),
         "core.accounts" => Some(model.accounts_status()),
         "core.sessions" => Some(Ok(model.sessions_status())),
+        "core.roles" => Some(model.roles_status()),
         "core.settings.secret" => Some(Ok(model.secrets.status())),
         "core.plugins" => Some(model.plugins_status()),
         "core.contributions" => Some(Ok(contributions::status(&model.contributions))),

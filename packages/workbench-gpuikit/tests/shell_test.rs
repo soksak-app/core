@@ -2,6 +2,9 @@
 //! component set, and its elements run the declared commands on the model of the window
 //! ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)).
 
+#[path = "support/roles.rs"]
+mod roles;
+
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -130,8 +133,8 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
 /// Host stands in for the host of a window: it records each host call of the shell with its argument, and answers a call that the
 /// table HOST_CALLS names with the answer that `answers` holds for its name or null, or with the error that `refused` holds for its
 /// name, and another name with the refusal of the table. `projectOpen` answers that this window owns the project and staged it,
-/// `appearance` answers the dark appearance of the system, `appUpdateState` answers a core without a candidate, and
-/// `sidecarsOutdated` answers no outdated sidecar. A
+/// `appearance` answers the dark appearance of the system, `appUpdateState` answers a core without a candidate,
+/// `sidecarsOutdated` answers no outdated sidecar, and `workspace rolesStatus` answers a host without roles. A
 /// `workspace add` stores its project in `stored`, or answers the stored project of the same root, and the snapshot of `workspace`
 /// gives the stored projects. `workspace tabState` answers the answer of the name `tabState` or null, and each `workspace
 /// tabStatePut` answers the size 120.
@@ -196,6 +199,10 @@ impl Host {
                     None => Ok(json!({"root": root, "identity": "1:1"})),
                 };
             }
+            // The role status that the shell reads when the window opens is that of a host without roles.
+            if roles::is_read(name, &argument) {
+                return Ok(roles::status());
+            }
             if let Some(error) = host.refused.lock().expect("the refusals").get(name) {
                 return Err(error.clone());
             }
@@ -251,9 +258,9 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update and of the plugin state that the shell makes when the window opens, the tellings of
-    /// the diagnostic settings, and the checks of the folders of the projects of the workspace, which the project home makes each
-    /// time it is shown.
+    /// of the system, of the application update, of the plugin state and of the role status that the shell makes when the window
+    /// opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the workspace, which the
+    /// project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
             .into_iter()
@@ -264,6 +271,7 @@ impl Host {
                     && name != "sidecarsOutdated"
                     && name != "log"
                     && name != "performance"
+                    && !roles::is_read(name, argument)
                     && !checks_folder(name, argument)
             })
             .collect()
@@ -3288,14 +3296,15 @@ fn a_change_of_the_text_size_scales_the_chrome_of_the_window() {
 /// its settings connect ([theme](../../../docs/spec/settings.md#theme)), and the candidate of the application update through
 /// `appUpdateState` ([application update](../../../docs/spec/installation.md#application-update)), and the plugin state through
 /// `pluginsState` and the outdated sidecars through `sidecarsOutdated` for the plugin state
-/// ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)).
+/// ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)), and the role status through
+/// `workspace rolesStatus` ([role status](../../../docs/spec/agent-roles.md#role-status)).
 #[test]
 fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let mut app = TestAppContext::single();
     let host = Host::default();
     let (_, shell, cx) = open_on(&mut app, workspace(), &host);
     assert_eq!(failures(&shell, cx), []);
-    // The three reads run in orders of their own, so no order between them is stated.
+    // The reads run in orders of their own, so no order between them is stated.
     let mut calls = host
         .all()
         .into_iter()
@@ -3309,6 +3318,7 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
             ("appearance".to_string(), Value::Null),
             ("pluginsState".to_string(), Value::Null),
             ("sidecarsOutdated".to_string(), Value::Null),
+            ("workspace".to_string(), json!({"kind": "rolesStatus"})),
         ],
         "the host calls of the shell of an opened window"
     );
