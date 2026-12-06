@@ -2,20 +2,25 @@
 //! `core.card.move` moves a content card or a group card beside a target, into a group card, into the place of a content card, or
 //! joins its tabs to the tab strip of a content card, and answers its target as resolved after the move
 //! ([idempotency](../../../docs/spec/groups.md#idempotency)); `core.boundary.move` and `core.boundary.center` move one line of the
-//! grid across every group card.
+//! grid across every group card. `core.tab.move` moves a tab into the tab strip or to the end of the tabs of a content card, or into a
+//! new card beside a node, the only tab of a card moving its card ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
 
 use gpui_kit::{Pixels, Size};
 use serde_json::{Value, json};
 
 use crate::{
     card_commands::{card_data_of, card_node_mut},
-    layout::{grid::target_of, groups::GroupTree, state::Axis},
+    layout::{card_data, grid::target_of, groups::GroupTree, state::Axis, tree::is_place},
     shell::Model,
 };
 
+/// ZONES are the zones of `core.tab.move`.
+const ZONES: [&str; 6] = ["centre", "left", "right", "top", "bottom", "strip"];
+
 /// MOVE_COMMANDS are the commands that [Model::move_command] runs.
-pub const MOVE_COMMANDS: [&str; 3] = [
+pub const MOVE_COMMANDS: [&str; 4] = [
     "core.card.move",
+    "core.tab.move",
     "core.boundary.move",
     "core.boundary.center",
 ];
@@ -32,6 +37,7 @@ impl Model {
         let tree = self.plane_tree(plane)?;
         match command {
             "core.card.move" => self.move_card(tree, params),
+            "core.tab.move" => self.move_tab(tree, params, plane),
             "core.boundary.move" | "core.boundary.center" => self.boundary(tree, command, params),
             _ => Err(format!("{command} is no move of a card or a boundary")),
         }
@@ -97,6 +103,147 @@ impl Model {
             _ => json!(slot),
         };
         Ok(json!({"card": card, "target": slot, "side": toward}))
+    }
+
+    /// move_tab runs `core.tab.move {tab, card, zone, index?}` on tree. A tab that moves into the tab strip of a content card at index,
+    /// the place among the other tabs of the card, or to the end of its tabs with the zone centre, is its selected tab and is answered
+    /// by that card with the zone strip and its index; the card that its only tab left closes when the layout can close it. A tab
+    /// that moves to a side of a node, or to the centre of a group card, moves into a new card that the layout puts there, and the
+    /// only tab of a card moves its card, which keeps its id; both are answered by the vacated slot of their card. The card that holds
+    /// the tab is focused ([idempotency](../../../docs/spec/groups.md#idempotency)).
+    fn move_tab(
+        &mut self,
+        mut tree: GroupTree,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let tab = params["tab"]
+            .as_str()
+            .ok_or("core.tab.move: the parameter tab is no text")?;
+        let zone = params["zone"]
+            .as_str()
+            .ok_or("core.tab.move: the parameter zone is no text")?;
+        if !ZONES.contains(&zone) {
+            return Err(format!(
+                "core.tab.move: the zone {zone} is not centre, left, right, top, bottom or strip"
+            ));
+        }
+        let target = target_of(&params["card"]);
+        if target.is_empty() {
+            return Err("core.tab.move: the parameter card names no card".to_string());
+        }
+        for id in &target {
+            if !tree.holds(id) {
+                return Err(self.out_of_layout(id));
+            }
+            if is_place(id) {
+                return Err(format!(
+                    "card {id} is a window sidebar; a card does not move beside it"
+                ));
+            }
+        }
+        let (from, tab) = self.layout_tab(&tree, tab)?;
+        self.changeable(&tree, &from)?;
+        let joins = zone == "strip" || (zone == "centre" && !tree.is_group(&target[0]));
+        if joins && target.len() > 1 {
+            return Err(format!(
+                "tab {tab} moves to the {zone} of one card, not of {}",
+                target.join(", ")
+            ));
+        }
+        if zone == "strip" && tree.is_group(&target[0]) {
+            return Err(format!(
+                "card {} is a group and has no tab strip",
+                target[0]
+            ));
+        }
+        match (zone, params.get("index")) {
+            ("strip", None) => return Err("index is required with zone strip".to_string()),
+            (zone, Some(_)) if zone != "strip" => {
+                return Err("index is given with zone strip only".to_string());
+            }
+            _ => {}
+        }
+        let source = card_data::tabs_of(&card_data_of(&tree, &from));
+        let moving = source
+            .iter()
+            .find(|held| held["id"] == tab.as_str())
+            .cloned()
+            .ok_or_else(|| format!("card {from} holds no tab {tab}"))?;
+        if joins {
+            let into = target[0].clone();
+            let others = card_data::tabs_of(&card_data_of(&tree, &into))
+                .iter()
+                .filter(|held| held["id"] != tab.as_str())
+                .count();
+            let at = match params.get("index") {
+                Some(index) => index
+                    .as_i64()
+                    .and_then(|at| usize::try_from(at).ok())
+                    .filter(|at| *at <= others)
+                    .ok_or_else(|| {
+                        format!("index {index} is outside the tabs of card {into}, 0 to {others}")
+                    })?,
+                None => others,
+            };
+            let layout = self.shown_layout_mut()?;
+            let root = &mut layout["state"]["root"];
+            let node = card_node_mut(root, &from)
+                .ok_or_else(|| format!("card {from} is not in the stored layout"))?;
+            card_data::remove_tab(&mut node["data"], &tab);
+            card_data::settle_active_tab(&mut node["data"]);
+            let node = card_node_mut(root, &into)
+                .ok_or_else(|| format!("card {into} is not in the stored layout"))?;
+            let data = &mut node["data"];
+            let mut held = data["tabs"].as_array().cloned().unwrap_or_default();
+            held.insert(at, moving);
+            data["tabs"] = Value::Array(held);
+            data["activeId"] = json!(tab);
+            layout["focusedId"] = json!(into);
+            // A card that its only tab left closes when the layout can close it, and stays as an empty card otherwise.
+            if source.len() == 1 && from != into {
+                let mut tree = self.plane_tree(plane)?;
+                if let Ok(closed) = tree.close(&from) {
+                    self.store_layout(&tree, &closed)?;
+                }
+            }
+            return Ok(json!({"tab": tab, "card": into, "zone": "strip", "index": at}));
+        }
+        let refused = |error: String| {
+            format!(
+                "tab {tab} cannot move to the {zone} of {}: {error}",
+                target.join(", ")
+            )
+        };
+        let holder = match source.len() {
+            1 => {
+                let before = tree.stored();
+                tree.move_card(&from, &target, zone).map_err(refused)?;
+                // A card that already stands where the move puts it, such as its vacated slot, stays and nothing is stored.
+                if tree.stored() != before {
+                    self.store_layout(&tree, &[])?;
+                }
+                from
+            }
+            _ => {
+                let born = tree.insert(&target, zone).map_err(refused)?;
+                self.store_layout(&tree, &[])?;
+                self.fill_card(&born, moving)?;
+                let layout = self.shown_layout_mut()?;
+                let node = card_node_mut(&mut layout["state"]["root"], &from)
+                    .ok_or_else(|| format!("card {from} is not in the stored layout"))?;
+                card_data::remove_tab(&mut node["data"], &tab);
+                card_data::settle_active_tab(&mut node["data"]);
+                born
+            }
+        };
+        self.shown_layout_mut()?["focusedId"] = json!(holder);
+        let (slot, toward) = tree.grid().vacated_slot(&holder);
+        let slot = match slot.as_slice() {
+            [one] => json!(one),
+            _ => json!(slot),
+        };
+        Ok(json!({"tab": tab, "card": slot, "zone": toward}))
     }
 
     /// join_strip joins every tab of the content card card, in its order, to the tab strip of the one content card of target at index,

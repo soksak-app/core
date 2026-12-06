@@ -718,6 +718,24 @@ impl GroupTree {
         })
     }
 
+    /// The new card of a tab drop on a node: puts a new content card beside `target` toward `side` into the level of
+    /// `target`, or with `centre` into the group card `target` at the right edge of its rectangle, as the ADD of a drop
+    /// puts the card of a tab, and returns its id ([moving and dropping](../../../../docs/spec/groups.md#moving-and-dropping)).
+    pub fn insert(&mut self, target: &[String], side: &str) -> Result<String, String> {
+        let op = format!("move to {side} of {}", target.join(", "));
+        self.attempt(|tree| {
+            let born = tree.issue();
+            let (at, toward) = match side {
+                "centre" => (tree.members(Some(&target[0])), "right"),
+                _ => (target.to_vec(), side),
+            };
+            tree.grid
+                .insert(&at, toward, &fresh(&born))
+                .map_err(|error| format!("card {born} cannot {op}: {error}"))?;
+            Ok(born)
+        })
+    }
+
     /// `core.card.close`: closes the card `id` with every card inside it and returns the content cards that it closed.
     /// A group card left with one member is replaced by that member
     /// ([closing](../../../../docs/spec/groups.md#closing)).
