@@ -101,6 +101,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
             Ok(())
         }
         "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
+        "filePlace" => decode::<file_place::FilePlaceRequest>("request", argument).map(drop),
         "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
         "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
         "exposureReply" => decode::<String>("request", argument).map(drop),
@@ -4901,6 +4902,85 @@ fn a_surface_menu_opens_the_declared_items_and_runs_the_pick_on_the_surface() {
         [
             json!({"id": 2, "result": null}),
             json!({"id": 3, "error": {"code": FAILED, "message": "surface zz is not placed in this window"}}),
+        ]
+    );
+}
+
+/// `core.file.place {name}` asks the host through `filePlace({name})` where to save a new document of the project and answers
+/// `{path}` with the file relative to the project root, `{path: null}` for a cancel, and the refusal of the host as its error
+/// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)); a view runs it as the page-wire case `view-calls-core-file-place` does.
+/// `core.folder.create {parent, name}` creates the folder through `projectCreate` and answers the root and the identity of the host.
+#[test]
+fn a_file_place_and_a_folder_create_answer_the_host() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let core = json!({"kind": "core"});
+    let run = |id: u64, name: &str, params: Value| json!({"id": id, "method": "command.run", "params": {"name": name, "params": params, "caller": core}});
+    host.answer("filePlace", json!({"path": "notes/a.txt"}));
+    deliver(
+        &shell,
+        cx,
+        run(1, "core.file.place", json!({"name": "a.txt"})),
+    );
+    redraw(cx);
+    host.answer("filePlace", json!({"path": null}));
+    deliver(
+        &shell,
+        cx,
+        run(2, "core.file.place", json!({"name": "b.txt"})),
+    );
+    redraw(cx);
+    host.refuse("filePlace", "file place: the window shows no project");
+    deliver(
+        &shell,
+        cx,
+        run(3, "core.file.place", json!({"name": "c.txt"})),
+    );
+    redraw(cx);
+    host.answer(
+        "projectCreate",
+        json!({"root": "/projects/new", "identity": "1:9"}),
+    );
+    deliver(
+        &shell,
+        cx,
+        run(
+            4,
+            "core.folder.create",
+            json!({"parent": "/projects", "name": "new"}),
+        ),
+    );
+    redraw(cx);
+    let made: Vec<(String, Value)> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "filePlace" || name == "projectCreate")
+        .collect();
+    assert_eq!(
+        made,
+        [
+            ("filePlace".to_string(), json!({"name": "a.txt"})),
+            ("filePlace".to_string(), json!({"name": "b.txt"})),
+            ("filePlace".to_string(), json!({"name": "c.txt"})),
+            (
+                "projectCreate".to_string(),
+                json!({"parent": "/projects", "name": "new"})
+            ),
+        ]
+    );
+    let replies: Vec<Value> = sent(&host)
+        .into_iter()
+        .filter(|(name, _)| name == "exposureReply")
+        .map(|(_, reply)| reply)
+        .collect();
+    assert_eq!(
+        replies,
+        [
+            json!({"id": 1, "result": {"path": "notes/a.txt"}}),
+            json!({"id": 2, "result": {"path": null}}),
+            json!({"id": 3, "error": {"code": FAILED, "message": "file place: the window shows no project"}}),
+            json!({"id": 4, "result": {"root": "/projects/new", "identity": "1:9"}}),
         ]
     );
 }

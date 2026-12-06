@@ -4739,6 +4739,56 @@ impl Shell {
                 );
                 Ok(())
             }
+            // The host shows the save panel in the project root of the window, or asks a client that watches host.dialog, and
+            // answers the chosen file relative to the root or null for a cancel; it refuses a name that is no file name, a window
+            // without a project and a place outside the project ([plugin.json](../../../docs/spec/plugins.md#pluginjson)). The panel
+            // waits for the person, so it runs in an order of its own.
+            ShellCommand::FilePlace => {
+                let name = params["name"].as_str().ok_or_else(|| {
+                    format!(
+                        "{command}: the parameter name is {}, not a text",
+                        params["name"]
+                    )
+                })?;
+                let argument = json!({ "name": name });
+                self.call_in_order(
+                    "file place",
+                    command,
+                    move |calls| calls("filePlace", argument),
+                    |model, placed| {
+                        placed.map(|placed| {
+                            model.answers.insert("core.file.place".into(), placed);
+                        })
+                    },
+                    cx,
+                );
+                Ok(())
+            }
+            // The host creates the folder name in parent and answers its root and identity
+            // ([native host](../../../docs/spec/native-host.md)).
+            ShellCommand::FolderCreate => {
+                let text = |key: &str| {
+                    params[key].as_str().ok_or_else(|| {
+                        format!(
+                            "{command}: the parameter {key} is {}, not a text",
+                            params[key]
+                        )
+                    })
+                };
+                let argument = json!({"parent": text("parent")?, "name": text("name")?});
+                self.call_in_order(
+                    "projects",
+                    command,
+                    move |calls| calls("projectCreate", argument),
+                    |model, created| {
+                        created.map(|created| {
+                            model.answers.insert("core.folder.create".into(), created);
+                        })
+                    },
+                    cx,
+                );
+                Ok(())
+            }
             ShellCommand::SurfaceMenu => {
                 let surface = params["surface"].as_str().ok_or_else(|| {
                     format!(

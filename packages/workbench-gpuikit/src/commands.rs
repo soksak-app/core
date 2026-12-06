@@ -65,6 +65,8 @@ named! {
         ServiceReload = "core.service.reload",
         TabReload = "core.tab.reload",
         SurfaceMenu = "core.surface.menu",
+        FilePlace = "core.file.place",
+        FolderCreate = "core.folder.create",
         SecretSet = "core.settings.secret.set",
         SecretClear = "core.settings.secret.clear",
         SecretRead = "core.settings.secret.read",
