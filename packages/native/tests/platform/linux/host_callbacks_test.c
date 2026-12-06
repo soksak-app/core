@@ -106,7 +106,7 @@ static void callServe(void *context) {
 int main(void) {
 #define COUNT(mode, result, name, parameters, arguments) +1
     enum { baseCount = 0 SP_HOST_CALLBACKS(COUNT), diagnosticCount = 0 SP_HOST_DIAGNOSTIC_CALLBACKS(COUNT) };
-    check(baseCount == 45 && diagnosticCount == 7, "the native ABI declares 45 base and 7 diagnostic callbacks");
+    check(baseCount == 46 && diagnosticCount == 7, "the native ABI declares 46 base and 7 diagnostic callbacks");
     hostInstallMainThread(directly, directly);
     checkMissing("surface_pressed", callPressedUnregistered);
     sp_host_callbacks callbacks = {0};

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-423: The native callback test counts the deep link callback among the 46 base callbacks.
 - F1798-1-11: Linux gpuikit windows open in the composition window of the native library with the native workbench and no wry main page.
 - F1798-1-5: The gpuikit workbench renames projects, spaces and groups in place.
 - F1798-1-5: The gpuikit workbench connects 38 host calls of the window, such as the clipboard, debug, notification, plugin, secret and setup calls.
