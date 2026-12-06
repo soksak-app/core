@@ -1,8 +1,8 @@
 // The window-check run of a plugin repository against the published core application (docs/spec/plugins.md#window-checks-of-a-plugin):
 //   sok-test-app [--app <host>] [--pack <command> | --index <index>] [--check-timeout <seconds>] [<file, folder or glob>...]
 // run from the root of the plugin repository (`pnpm exec sok-test-app`). The core version is the version of this installed
-// @soksak/window-check, the core release that the plugin repository names. For each application of the run (`--app`, or requiredApps
-// of app.mjs, so SOKSAK_APP selects one) the run downloads the published application release `soksak-<version>-<platform>-<host>.<extension>`
+// @soksak/window-check, the core release that the plugin repository names. For each application of the run (`--app`, or releasedApps,
+// so SOKSAK_APP selects one) the run downloads the published application release `soksak-<version>-<platform>-<host>.<extension>`
 // into build/app-cache/<version>/ of the repository once and extracts its application there. The release platform, the application
 // and its executables, the extraction, the quit keys, the lock wait and the process list are the platform operations of platform/platform.mjs;
 // a platform that does not implement one fails the step that calls it, before any download. Each run makes a new configuration
@@ -37,6 +37,24 @@ import { groupRuns, signalGroup } from "./process-group.mjs";
 import { applicationBundle, applicationExecutables, extractApplication, listProcesses, quitKeys, releaseExtension, releasePlatform,
   runPlatform, waitForLockRelease } from "./platform/platform.mjs";
 import { START_PROBE } from "./start.mjs";
+
+// The applications that a core release publishes, in the order of APP_NAMES. A window session of core covers every application of
+// APP_NAMES, and a run of a plugin repository downloads its applications from the release, so it covers only these
+// (scripts/test/workflows.test.mjs holds the list equal to the application files of the release workflow).
+export const RELEASED_APPS = Object.freeze(["wailsv3", "tauriv2", "mygo"]);
+
+/**
+ * The applications of a run: those that SOKSAK_APP of env names (requiredApps of app.mjs), or every application of RELEASED_APPS
+ * when it is unset. An application that the release does not publish fails, because the run has no release file to download.
+ */
+export function releasedApps(env) {
+  if (!env.SOKSAK_APP) return [...RELEASED_APPS];
+  const apps = requiredApps(env);
+  for (const name of apps) {
+    if (!RELEASED_APPS.includes(name)) throw new Error(`the core release publishes no ${name} application; a run takes ${RELEASED_APPS.join(", ")}`);
+  }
+  return apps;
+}
 
 /** The release files of core. */
 export const RELEASES = "https://github.com/soksak-app/core/releases/download";
@@ -214,7 +232,7 @@ export function parseTestAppOptions(argv, env = process.env) {
   }
   const pack = index === undefined ? values.pack ?? DEFAULT_PACK : undefined;
   if (pack !== undefined) packArgv(pack, "{out}");
-  const apps = values.app === undefined ? requiredApps(env) : requiredApps({ SOKSAK_APP: values.app });
+  const apps = values.app === undefined ? releasedApps(env) : releasedApps({ SOKSAK_APP: values.app });
   return { apps, pack, index, checkTimeout, checks: positionals.length ? positionals : undefined };
 }
 
@@ -493,7 +511,7 @@ export function remainingProcesses(processes, paths, self = process.pid) {
  * Runs the window checks of the plugin repository `root` (`sok-test-app`). Resolves with the failures, each
  * `<step>: <reason>`; an empty list is a passed run.
  */
-export async function testApp({ root, apps = requiredApps(process.env), pack = DEFAULT_PACK, index, checks,
+export async function testApp({ root, apps = releasedApps(process.env), pack = DEFAULT_PACK, index, checks,
   checkTimeout = LIMITS.checks, signal, platform = runPlatform(), write = (line) => process.stdout.write(`test-app: ${line}\n`) }) {
   const version = coreVersion();
   const hosts = apps;

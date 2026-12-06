@@ -37,6 +37,14 @@ export function releasePlatform({ platform = runPlatform(), arch = process.arch 
   return `${system}-${arch}`;
 }
 
+/**
+ * The applications whose window holds a main page on the platform: the window checks of the main page and of a modal web view run on
+ * these (MAIN_PAGE_APPS of app.mjs).
+ */
+export async function mainPageApplications({ platform = runPlatform() } = {}) {
+  return (await implementation("mainPageApplications", platform))();
+}
+
 /** The extension of the release file of an application: `zip` or `tar.gz` (docs/spec/installation.md#application-forms). */
 export async function releaseExtension({ platform = runPlatform() } = {}) {
   return (await implementation("releaseExtension", platform))();

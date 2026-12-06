@@ -2,6 +2,11 @@
 // for the platform `darwin`. The published application zip holds the bundle `soksak.app` (docs/spec/hosts.md).
 import { join } from "node:path";
 
+/** The Wails and the Tauri host show the workbench in a main page, and so does a gpuikit window on macOS (docs/spec/hosts.md#gpuikit-host). */
+export function mainPageApplications() {
+  return ["wailsv3", "tauriv2", "gpuikit"];
+}
+
 /** The extension of the release file of an application: the zip of the bundle. */
 export function releaseExtension() {
   return "zip";

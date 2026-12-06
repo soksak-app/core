@@ -507,3 +507,11 @@ test('the core Node gate runs changed-owner required mutations and retains their
   assert.match(evidence.text, /if: always\(\)/);
   assert.match(evidence.text, /soksak-break-evidence-\*/);
 });
+
+test('the window-check run of a plugin repository takes the applications whose files the release workflow publishes', async () => {
+  const { RELEASED_APPS } = await import('../../packages/window-check/test-app.mjs');
+  const release = read('.github/workflows/release.yml');
+  const published = (platform) => [...release.matchAll(new RegExp(`dist/soksak-\\$version-${platform}-arm64-([a-z0-9]+)\\.(?:zip|tar\\.gz)`, 'g'))].map((match) => match[1]);
+  assert.deepEqual(published('darwin'), [...RELEASED_APPS], 'RELEASED_APPS of the window-check harness differs from the macOS application files of the release');
+  assert.deepEqual(published('linux'), [...RELEASED_APPS], 'RELEASED_APPS of the window-check harness differs from the Linux application files of the release');
+});

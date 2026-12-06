@@ -6,10 +6,10 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { APP_NAMES } from "../app.mjs";
+import { APP_NAMES, requiredApps } from "../app.mjs";
 import { processes } from "../platform/platform.mjs";
 import { START_PROBE } from "../start.mjs";
-import { applicationRelease, buildRegistry, cachedBundle, checkEnv, checkFiles, coreVersion, DEFAULT_PACK, download,
+import { applicationRelease, RELEASED_APPS, buildRegistry, cachedBundle, checkEnv, checkFiles, coreVersion, DEFAULT_PACK, download,
   installRegistry, packArgv, packFileName, parseTestAppOptions, PUBLIC_INDEX, quitKeyCommands, remainingProcesses, run, sidecarEntries, step } from "../test-app.mjs";
 
 const folder = (t, prefix = "window-check-test-app-") => {
@@ -52,13 +52,24 @@ test("the run uses the published application release of the core release of this
   assert.equal((await applicationRelease("0.0.41", "wailsv3", { platform: "linux", arch: "x64" })).name, "soksak-0.0.41-linux-x64-wailsv3.tar.gz");
 });
 
+test("the run downloads only the applications that a core release publishes", () => {
+  assert.deepEqual(RELEASED_APPS, ["wailsv3", "tauriv2", "mygo"]);
+  for (const name of APP_NAMES.filter((app) => !RELEASED_APPS.includes(app))) {
+    assert.throws(() => parseTestAppOptions(["--app", name], {}), new RegExp(`the core release publishes no ${name} application`));
+    assert.throws(() => parseTestAppOptions([], { SOKSAK_APP: name }), new RegExp(`the core release publishes no ${name} application`));
+  }
+  // The checks of the run cover the applications of the run, which SOKSAK_APP names when they are not every application.
+  const executables = new Map(RELEASED_APPS.map((host) => [host, { application: `/c/${host}`, sok: `/c/${host}-sok` }]));
+  assert.deepEqual(requiredApps(checkEnv("/root", executables)), RELEASED_APPS);
+});
+
 test("the options select the applications, the pack command, the checks and their time limit", () => {
   assert.deepEqual(parseTestAppOptions([], {}),
-    { apps: [...APP_NAMES], pack: DEFAULT_PACK, index: undefined, checkTimeout: 3_600_000, checks: undefined });
+    { apps: [...RELEASED_APPS], pack: DEFAULT_PACK, index: undefined, checkTimeout: 3_600_000, checks: undefined });
   assert.deepEqual(parseTestAppOptions(["--app", "mygo"], {}).apps, ["mygo"]);
   assert.deepEqual(parseTestAppOptions([], { SOKSAK_APP: "wailsv3" }).apps, ["wailsv3"]);
   assert.deepEqual(parseTestAppOptions(["--pack", "pnpm pack --pack-destination {out}", "--check-timeout", "60", "e2e/a.test.mjs"], {}),
-    { apps: [...APP_NAMES], pack: "pnpm pack --pack-destination {out}", index: undefined, checkTimeout: 60_000, checks: ["e2e/a.test.mjs"] });
+    { apps: [...RELEASED_APPS], pack: "pnpm pack --pack-destination {out}", index: undefined, checkTimeout: 60_000, checks: ["e2e/a.test.mjs"] });
   assert.throws(() => parseTestAppOptions(["--app", "other"], {}), /unknown SOKSAK_APP: other/);
   // Every check runs with the input that the host emulates inside the application, so no option selects checks of real input.
   assert.throws(() => parseTestAppOptions(["--real"], {}), /Unknown option '--real'/);
@@ -69,7 +80,7 @@ test("the options select the applications, the pack command, the checks and thei
 
 test("--index names the registry index of the run, as a file URL or a path, and takes no --pack", () => {
   assert.deepEqual(parseTestAppOptions(["--index", "file:///r/build/index.json", "environment/a.test.mjs"], {}),
-    { apps: [...APP_NAMES], pack: undefined, index: "/r/build/index.json", checkTimeout: 3_600_000, checks: ["environment/a.test.mjs"] });
+    { apps: [...RELEASED_APPS], pack: undefined, index: "/r/build/index.json", checkTimeout: 3_600_000, checks: ["environment/a.test.mjs"] });
   assert.equal(parseTestAppOptions(["--index", "build/index.json"], {}).index, "build/index.json");
   assert.throws(() => parseTestAppOptions(["--index", "https://example.invalid/index.json"], {}),
     /--index https:\/\/example\.invalid\/index\.json is no file URL and no path/);

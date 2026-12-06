@@ -21,6 +21,7 @@ import { PROFILE_FILE, readStills, requireNoLostStills, stillCounts } from "./st
 import { policyFile, policyOfSetting, readPolicy, requireStored, untilPolicy } from "./log-policy.mjs";
 import { policyAllows } from "@soksak/log-contract";
 import { readPasteboard, restorableItems, restoreFailure, writePasteboard } from "./pasteboard.mjs";
+import { mainPageApplications } from "./platform/platform.mjs";
 
 // The launch declares the application executables that are checked. SOKSAK_BINARY_WAILSV3, SOKSAK_BINARY_TAURIV2, SOKSAK_BINARY_MYGO
 // and SOKSAK_BINARY_GPUIKIT hold the executable path inside the bundle of each application
@@ -37,14 +38,18 @@ const declared = (name) => {
 export const APP_NAMES = ["wailsv3", "tauriv2", "mygo", "gpuikit"];
 
 /**
- * The applications that a window session covers. SOKSAK_APP names one application of APP_NAMES; when it is unset, the
- * session covers every application of APP_NAMES. An application of the set whose executable is missing fails the check (open), and an
- * application outside the set is not opened.
+ * The applications that a window session covers. SOKSAK_APP names one application of APP_NAMES, or several separated by commas; when
+ * it is unset, the session covers every application of APP_NAMES. An application of the set whose executable is missing fails the
+ * check (open), and an application outside the set is not opened.
  */
 export function requiredApps(env) {
   if (!env.SOKSAK_APP) return [...APP_NAMES];
-  if (!APP_NAMES.includes(env.SOKSAK_APP)) throw new Error(`unknown SOKSAK_APP: ${env.SOKSAK_APP}`);
-  return [env.SOKSAK_APP];
+  const names = env.SOKSAK_APP.split(",");
+  for (const [index, name] of names.entries()) {
+    if (!APP_NAMES.includes(name)) throw new Error(`unknown SOKSAK_APP: ${name}`);
+    if (names.indexOf(name) !== index) throw new Error(`SOKSAK_APP names ${name} twice`);
+  }
+  return names;
 }
 
 /**
@@ -79,9 +84,10 @@ export function runProcesses(env = process.env) {
     .map((file) => JSON.parse(readFileSync(file, "utf8")).pid);
 }
 
-// The applications that have a main page: their host draws the workbench in a web page; the mygo host draws it in native
-// UI and has no main page (docs/spec/hosts.md#mygo-host).
-const MAIN_PAGE_NAMES = ["wailsv3", "tauriv2"];
+// The applications that have a main page on the platform of the run: their host draws the workbench in a web page; the mygo host
+// draws it in native UI and has no main page (docs/spec/hosts.md#mygo-host), and a gpuikit window has one only on macOS. A platform
+// without the operation fails the import with the operation that it lacks.
+const MAIN_PAGE_NAMES = await mainPageApplications();
 
 /**
  * The applications of APPS that have a main page. A window check whose subject is the main page or a modal web view

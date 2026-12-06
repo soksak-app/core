@@ -35,6 +35,12 @@ test("requiredApps accepts gpuikit as SOKSAK_APP", () => {
   assert.deepEqual(harness.requiredApps({ SOKSAK_APP: "gpuikit" }), ["gpuikit"]);
 });
 
+test("requiredApps takes a comma-separated list of applications in SOKSAK_APP", () => {
+  assert.deepEqual(harness.requiredApps({ SOKSAK_APP: "wailsv3,tauriv2,mygo" }), ["wailsv3", "tauriv2", "mygo"]);
+  assert.throws(() => harness.requiredApps({ SOKSAK_APP: "mygo,mygo" }), /SOKSAK_APP names mygo twice/);
+  assert.throws(() => harness.requiredApps({ SOKSAK_APP: "mygo,electron" }), /unknown SOKSAK_APP: electron/);
+});
+
 test("requiredApps rejects a SOKSAK_APP that names no application", () => {
   assert.throws(() => harness.requiredApps({ SOKSAK_APP: "electron" }), /unknown SOKSAK_APP: electron/);
 });
@@ -101,9 +107,12 @@ const appsUnder = (value) => withSet(value, () => import(`../app.mjs?main-page=$
 
 test("MAIN_PAGE_APPS holds the session applications that have a main page", async () => {
   const names = async (value) => (await appsUnder(value)).MAIN_PAGE_APPS.map((app) => app.name);
-  assert.deepEqual(await names(undefined), ["wailsv3", "tauriv2"]);
+  const { mainPageApplications } = await import("../platform/platform.mjs");
+  const withPage = await mainPageApplications();
+  assert.deepEqual(await names(undefined), harness.APP_NAMES.filter((name) => withPage.includes(name)));
   assert.deepEqual(await names("tauriv2"), ["tauriv2"]);
   assert.deepEqual(await names("mygo"), []);
+  assert.deepEqual(await names("gpuikit"), withPage.includes("gpuikit") ? ["gpuikit"] : []);
 });
 
 test("MAIN_PAGE_APPS holds the same application objects as APPS", async () => {
