@@ -41,10 +41,10 @@ struct Body {
 }
 
 /// Stores the event `host.crash.found` (`path`, `pid`, `time`) for each report of the application in `directory` that the ledger
-/// file does not list, and lists it there. A report is a file `<application>-<date>.ips` whose header names the application.
-/// The lookup reads the newest [`CRASH_REPORT_LIMIT`] reports. A report that cannot be read is an error that names the file; it
-/// is listed too, so the error is reported once. A folder that does not exist has no reports. The error joins the failures
-/// with a line feed.
+/// file does not list, and lists it there; a lookup that keeps no report removes the ledger. A report is a file
+/// `<application>-<date>.ips` whose header names the application. The lookup reads the newest [`CRASH_REPORT_LIMIT`] reports.
+/// A report that cannot be read is an error that names the file; it is listed too, so the error is reported once. A folder that
+/// does not exist has no reports. The error joins the failures with a line feed.
 pub fn announce_crash_reports(
     directory: &Path,
     ledger: &Path,
@@ -99,14 +99,29 @@ pub fn announce_crash_reports(
         }
     }
     // The ledger lists only the reports that the next lookup can still read, so it does not grow with the history of the folder.
-    if let Err(error) = std::fs::write(ledger, kept) {
-        failures.push(format!("crash reports: {}: {error}", ledger.display()));
+    if let Err(error) = write_ledger(ledger, &kept) {
+        failures.push(error);
     }
     if failures.is_empty() {
         Ok(())
     } else {
         Err(failures.join("\n"))
     }
+}
+
+/// Writes `kept`, the paths of the kept reports with a line feed after each, to the ledger. A list without a path removes the
+/// ledger, so the file exists only with a path and a missing file lists none ([`read_ledger`]).
+fn write_ledger(ledger: &Path, kept: &str) -> Result<(), String> {
+    if kept.is_empty() {
+        return match std::fs::remove_file(ledger) {
+            Ok(()) => Ok(()),
+            // silent: a ledger that does not exist lists no report already, so its absence is the state that the removal makes.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(format!("crash reports: {}: {error}", ledger.display())),
+        };
+    }
+    std::fs::write(ledger, kept)
+        .map_err(|error| format!("crash reports: {}: {error}", ledger.display()))
 }
 
 /// Reads the paths of the announced reports. A missing file lists none.
@@ -118,7 +133,7 @@ fn read_ledger(ledger: &Path) -> Result<HashSet<String>, String> {
             .map(str::to_string)
             .collect()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            // silent: the first lookup creates the ledger, so a missing file lists no announced report.
+            // silent: a lookup that keeps a report creates the ledger, so a missing file lists no announced report.
             Ok(HashSet::new())
         }
         Err(error) => Err(format!("crash reports: {}: {error}", ledger.display())),

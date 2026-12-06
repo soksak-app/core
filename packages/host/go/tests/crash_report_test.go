@@ -139,6 +139,37 @@ func TestAMissingFolderOfCrashReportsHasNoReports(t *testing.T) {
 	}
 }
 
+// contract: diagnostics.crash.ledger-exists-only-with-reports
+func TestTheLedgerOfCrashReportsExistsOnlyWithAReport(t *testing.T) {
+	support.UseEventLog(t)
+	reports, ledger := t.TempDir(), filepath.Join(t.TempDir(), "crash-found.txt")
+	absent := func(when string) {
+		t.Helper()
+		if _, err := os.Stat(ledger); !os.IsNotExist(err) {
+			t.Fatalf("the ledger %s exists %s (stat error %v), want no file", ledger, when, err)
+		}
+	}
+	if err := host.AnnounceCrashReports(reports, ledger, "soksak"); err != nil {
+		t.Fatal(err)
+	}
+	absent("after a lookup in a folder without a report of the application")
+	path := writeCrashReport(t, reports, "soksak-2026-10-11-023343.ips", "soksak", 4242, "2026-10-11 02:33:43.00 +0900")
+	if err := host.AnnounceCrashReports(reports, ledger, "soksak"); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(ledger); err != nil || string(data) != path+"\n" {
+		t.Fatalf("the ledger holds %q (error %v), want %q", data, err, path+"\n")
+	}
+	// A report that the system removed is no longer seen, so the ledger that listed it is removed.
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := host.AnnounceCrashReports(reports, ledger, "soksak"); err != nil {
+		t.Fatal(err)
+	}
+	absent("after the lookup that no longer sees its report")
+}
+
 // contract: diagnostics.crash.folder-that-cannot-be-read-is-an-error
 func TestAFolderOfCrashReportsThatCannotBeReadIsAnError(t *testing.T) {
 	support.UseEventLog(t)

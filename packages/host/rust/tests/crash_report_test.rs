@@ -179,6 +179,39 @@ fn a_missing_folder_of_crash_reports_has_no_reports() {
     });
 }
 
+// contract: diagnostics.crash.ledger-exists-only-with-reports
+#[test]
+fn the_ledger_of_crash_reports_exists_only_with_a_report() {
+    with_log(|_, reports, ledger| {
+        assert_eq!(announce_crash_reports(reports, ledger, "soksak"), Ok(()));
+        assert!(
+            !ledger.exists(),
+            "the ledger {} exists after a lookup in a folder without a report of the application",
+            ledger.display()
+        );
+        let path = write_report(
+            reports,
+            "soksak-2026-10-11-023343.ips",
+            "soksak",
+            4242,
+            "2026-10-11 02:33:43.00 +0900",
+        );
+        assert_eq!(announce_crash_reports(reports, ledger, "soksak"), Ok(()));
+        assert_eq!(
+            fs::read_to_string(ledger).unwrap(),
+            format!("{}\n", path.display())
+        );
+        // A report that the system removed is no longer seen, so the ledger that listed it is removed.
+        fs::remove_file(&path).unwrap();
+        assert_eq!(announce_crash_reports(reports, ledger, "soksak"), Ok(()));
+        assert!(
+            !ledger.exists(),
+            "the ledger {} exists after the lookup that no longer sees its report",
+            ledger.display()
+        );
+    });
+}
+
 // contract: diagnostics.crash.folder-that-cannot-be-read-is-an-error
 #[test]
 fn a_folder_of_crash_reports_that_cannot_be_read_is_an_error() {

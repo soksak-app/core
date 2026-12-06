@@ -264,6 +264,7 @@ fn invalid_json_closes_connection() {
 | `diagnostics.crash.report-belongs-to-the-application` | 파일 이름이 다른 이름으로 시작하거나, header가 다른 애플리케이션(애플리케이션 이름으로 시작하는 이름 포함)을 가리키거나, 확장자가 `.ips`가 아닌 report는 알리지 않는다. | all |
 | `diagnostics.crash.lookup-is-bounded` | lookup 한 번은 파일 이름 기준으로 애플리케이션의 최신 report 64개만 알리고 그보다 오래된 것은 알리지 않는다. | all |
 | `diagnostics.crash.unreadable-report-is-an-error` | header나 body를 읽을 수 없거나 body에 `pid`가 없는 report는 파일과 원인을 밝힌 오류이며, ledger에 올라 다시 보고하지 않고 event를 만들지 않는다. | all |
+| `diagnostics.crash.ledger-exists-only-with-reports` | 애플리케이션의 report를 하나도 남기지 않는 lookup(report가 없는 폴더에서, 또는 ledger가 적은 report를 시스템이 지운 뒤)은 ledger를 지우고 빈 ledger를 쓰지 않는다. report를 남기는 lookup은 그 경로와 줄바꿈을 쓴다. | all |
 | `diagnostics.crash.missing-folder-has-no-reports` | 없는 crash report 폴더는 report가 없는 것이다. 오류도 event도 없다. | all |
 | `diagnostics.crash.folder-that-cannot-be-read-is-an-error` | 나열할 수 없는 crash report 경로는 그 경로를 밝힌 오류다. | all |
 | `diagnostics.crash.folder-is-named-by-the-platform` | platform은 crash report 폴더를 절대 경로로 알린다: macOS에서는 `Library/Logs/DiagnosticReports`로 끝나는 경로, Linux에서는 kernel의 core dump pattern이 가리키는 폴더이며 상대 pattern은 프로세스 작업 폴더 안의 폴더다. | all |

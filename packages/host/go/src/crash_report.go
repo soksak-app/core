@@ -41,7 +41,7 @@ type crashHeader struct {
 }
 
 // AnnounceCrashReports stores the event `host.crash.found` (`path`, `pid`, `time`) for each report of the application in
-// directory that the ledger file does not list, and lists it there. A report is a file `<application>-<date>.ips` whose header names
+// directory that the ledger file does not list, and lists it there; a lookup that keeps no report removes the ledger. A report is a file `<application>-<date>.ips` whose header names
 // the application. The lookup reads the newest CrashReportLimit reports. A report that cannot be read is an error that names
 // the file; it is listed too, so the error is reported once. A folder that does not exist has no reports. The result joins
 // the errors.
@@ -86,17 +86,33 @@ func AnnounceCrashReports(directory, ledger, application string) error {
 		}
 	}
 	// The ledger lists only the reports that the next lookup can still read, so it does not grow with the history of the folder.
-	if err := os.WriteFile(ledger, []byte(strings.Join(append(kept, ""), "\n")), 0o600); err != nil {
-		failures = append(failures, fmt.Errorf("crash reports: %w", err))
+	if err := writeCrashLedger(ledger, kept); err != nil {
+		failures = append(failures, err)
 	}
 	return errors.Join(failures...)
+}
+
+// writeCrashLedger writes the paths of kept to the ledger, one in each line. A list without a path removes the ledger, so the
+// file exists only with a path and a missing file lists none (readCrashLedger).
+func writeCrashLedger(ledger string, kept []string) error {
+	if len(kept) == 0 {
+		// silent: a ledger that does not exist lists no report already, so its absence is the state that the removal makes.
+		if err := os.Remove(ledger); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("crash reports: %w", err)
+		}
+		return nil
+	}
+	if err := os.WriteFile(ledger, []byte(strings.Join(append(kept, ""), "\n")), 0o600); err != nil {
+		return fmt.Errorf("crash reports: %w", err)
+	}
+	return nil
 }
 
 // readCrashLedger reads the paths of the announced reports. A missing file lists none.
 func readCrashLedger(ledger string) (map[string]bool, error) {
 	data, err := os.ReadFile(ledger)
 	if errors.Is(err, fs.ErrNotExist) {
-		// silent: the ledger is created by the first lookup, so a missing file lists no announced report.
+		// silent: a lookup that keeps a report creates the ledger, so a missing file lists no announced report.
 		return map[string]bool{}, nil
 	}
 	if err != nil {
