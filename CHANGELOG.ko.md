@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Linux native library: library가 반환하는 모든 text는 header가 밝힌 allocator로 만들고(F1798-254), gpuikit main context의 watch thread는 context의 poll function으로 poll한다(F1798-381).
 - Page wire case: settings theme case는 `replay: false`를 선언하고, check는 창 없는 producer가 창 call과 함께 replay하는 case를 거부한다(F1798-437).
 - gpuikit workbench: `close: true`의 `core.layout.apply`는 modified tab을 닫는 plan을 거부한다(F1798-1-5).
 - gpuikit workbench: view call `tab.modified`가 view의 tab의 modified 상태를 정한다(F1798-1-6).
