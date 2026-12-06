@@ -310,6 +310,22 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1934",
+    implementation: [
+      { file: "packages/sok/go/src/registry.go", symbol: "func releaseDownloads(base, owner, repo, token string) (releaseListing, error) {" },
+      { file: "packages/sok/rust/src/registry.rs", symbol: "struct ReleaseListing {" },
+      { file: "packages/window-check/test-app.mjs", symbol: "export function measuredInstalls(index, ids) {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/registry_test.go", id: "TestRegistryBuildNamesThePluginTheReadAndWhatItListedWhenNoReleaseHoldsAFile" },
+      { file: "packages/sok/rust/tests/registry_test.rs", id: "registry_build_names_the_plugin_the_read_and_what_it_listed_when_no_release_holds_a_file" },
+      { file: "packages/window-check/test/test-app.test.mjs", id: "a failed registry build names the local releases API and the files that it lists, and the run writes the measured installs" },
+      { file: "packages/window-check/test/test-app.test.mjs", id: "the measured installs hold every plugin of the run once with one install for each version, else name the plugin" },
+    ],
+    expected: "A failed sok registry build names the releases address that it read in its cause, and for a missing file what that address listed, in Go and in Rust; sok-test-app adds the address and the files of its local releases API to a failed build and measures a passed build: every plugin of the run is listed once with one install for each version.",
+    levels: ["unit"],
+  },
+  {
     id: "F1931",
     implementation: [
       { file: "packages/window-check/test-app.mjs", symbol: "const releasesApi = await startGithubStub(folder);" },

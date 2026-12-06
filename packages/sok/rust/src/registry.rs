@@ -501,14 +501,21 @@ fn read_installs(plugin: &install::RegistryPlugin) -> Result<u64, String> {
         // default: an unset or empty GITHUB_TOKEN sends the requests without authorization.
         .ok()
         .filter(|token| !token.is_empty());
-    let counts = release_downloads(&base, &owner, &repo, token.as_deref())?;
+    let listing = release_downloads(&base, &owner, &repo, token.as_deref())?;
     let mut total: u64 = 0;
     for version in &plugin.versions {
         // default: a split always yields a last segment, so the name is never empty.
         let name = version.release.url.rsplit('/').next().unwrap_or_default();
-        let count = counts
-            .get(name)
-            .ok_or_else(|| format!("no release of {} holds {name}", plugin.repository))?;
+        // The cause names the read and what it listed, so a reader sees which address answered and with how much.
+        let count = listing.counts.get(name).ok_or_else(|| {
+            format!(
+                "no release of {} holds {name}: {} listed {} releases with {} files",
+                plugin.repository,
+                listing.address,
+                listing.releases,
+                listing.counts.len()
+            )
+        })?;
         total += count;
     }
     Ok(total)
@@ -527,24 +534,37 @@ fn github_repository(address: &str) -> Result<(String, String), String> {
     Ok((owner.to_string(), repo.to_string()))
 }
 
+/// What the releases list of a repository held: the address read without its page query, the number of releases, and the
+/// download count of each file.
+struct ReleaseListing {
+    address: String,
+    releases: usize,
+    counts: BTreeMap<String, u64>,
+}
+
 /// Returns the download count of each file that the releases of a repository hold. It reads the releases list of the GitHub
-/// API page by page until a page is empty, and fails on any response that is not a list of releases.
+/// API page by page until a page is empty, and fails on any response that is not a list of releases; each failure names the
+/// address that it read.
 fn release_downloads(
     base: &str,
     owner: &str,
     repo: &str,
     token: Option<&str>,
-) -> Result<BTreeMap<String, u64>, String> {
+) -> Result<ReleaseListing, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .http_status_as_error(false)
         .build()
         .into();
-    let mut counts = BTreeMap::new();
-    for page in 1..=MAX_RELEASE_PAGES {
-        let address = format!(
-            "{}/repos/{owner}/{repo}/releases?per_page=100&page={page}",
+    let mut listing = ReleaseListing {
+        address: format!(
+            "{}/repos/{owner}/{repo}/releases",
             base.trim_end_matches('/')
-        );
+        ),
+        releases: 0,
+        counts: BTreeMap::new(),
+    };
+    for page in 1..=MAX_RELEASE_PAGES {
+        let address = format!("{}?per_page=100&page={page}", listing.address);
         let mut request = agent
             .get(&address)
             .header("Accept", "application/vnd.github+json")
@@ -554,29 +574,31 @@ fn release_downloads(
         }
         let mut response = request
             .call()
-            .map_err(|err| format!("the request failed: {err}"))?;
+            .map_err(|err| format!("{address}: the request failed: {err}"))?;
         let status = response.status().as_u16();
         if status != 200 {
-            return Err(format!("GitHub answered {status}"));
+            return Err(format!("{address} answered {status}"));
         }
         let body = response
             .body_mut()
             .read_to_string()
-            .map_err(|err| format!("the response could not be read: {err}"))?;
+            .map_err(|err| format!("{address}: the response could not be read: {err}"))?;
         let releases: Vec<ReleaseListed> = serde_json::from_str(&body).map_err(|err| {
-            format!("the releases response is not a JSON list of releases: {err}")
+            format!("{address}: the releases response is not a JSON list of releases: {err}")
         })?;
         if releases.is_empty() {
-            return Ok(counts);
+            return Ok(listing);
         }
+        listing.releases += releases.len();
         for release in releases {
             for asset in release.assets {
-                *counts.entry(asset.name).or_insert(0) += asset.download_count;
+                *listing.counts.entry(asset.name).or_insert(0) += asset.download_count;
             }
         }
     }
     Err(format!(
-        "the releases of {owner}/{repo} run past {MAX_RELEASE_PAGES} pages"
+        "the releases of {} run past {MAX_RELEASE_PAGES} pages",
+        listing.address
     ))
 }
 

@@ -159,6 +159,35 @@ fn registry_build_writes_the_installs_of_each_plugin_from_its_releases() {
 
 // contract: cli.registry.writes-checked-index
 #[test]
+fn registry_build_names_the_plugin_the_read_and_what_it_listed_when_no_release_holds_a_file() {
+    let registry = registry_tree();
+    // The releases API lists the releases of a registry folder without plugins for this owner: one release with no file.
+    let empty = Folder::new("registry");
+    std::fs::create_dir(empty.path().join("plugins")).expect("plugins folder");
+    let owner = release_server::register(empty.path());
+    let entry = registry.dir.path().join("plugins/probe.json");
+    let text = std::fs::read_to_string(&entry)
+        .expect("plugin entry")
+        .replace(
+            &format!("https://github.com/{}/probe", registry.owner),
+            &format!("https://github.com/{owner}/probe"),
+        );
+    std::fs::write(&entry, text).expect("plugin entry");
+    let (code, _, stderr) = run(&["registry", "build", registry.dir.text()]);
+    let file = registry.plugin.0.rsplit('/').next().expect("file name");
+    let base = std::env::var("SOK_GITHUB_API").expect("the releases server address");
+    assert_eq!(code, 1, "{stderr}");
+    assert_eq!(
+        stderr,
+        format!(
+            "sok: plugin probe: installs: no release of https://github.com/{owner}/probe holds {file}: {base}/repos/{owner}/probe/releases listed 1 releases with 0 files\n"
+        )
+    );
+    assert!(!registry.dir.path().join("index.json").exists());
+}
+
+// contract: cli.registry.writes-checked-index
+#[test]
 fn registry_build_writes_the_index_after_checking_every_release() {
     let registry = registry_tree();
     let platform = soksak_sok::current_platform().expect("platform");

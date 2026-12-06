@@ -10,7 +10,7 @@ import { APP_NAMES } from "../app.mjs";
 import { processes } from "../platform/platform.mjs";
 import { START_PROBE } from "../start.mjs";
 import { applicationZip, buildRegistry, cachedBundle, checkEnv, checkFiles, coreVersion, DEFAULT_PACK, download,
-  installRegistry, packArgv, packFileName, parseTestAppOptions, PUBLIC_INDEX, quitKeyCommands, remainingProcesses, run, sidecarEntries, step } from "../test-app.mjs";
+  installRegistry, measuredInstalls, packArgv, packFileName, parseTestAppOptions, PUBLIC_INDEX, quitKeyCommands, remainingProcesses, run, sidecarEntries, step } from "../test-app.mjs";
 
 const folder = (t, prefix = "window-check-test-app-") => {
   const path = mkdtempSync(join(tmpdir(), prefix));
@@ -225,7 +225,7 @@ test("the check registry holds the release of the repository, the start probe, t
   const host = await indexHost(t, index);
   const built = await buildRegistry({ root, folder: registry, sok, pack, pnpm, indexUrl: host.indexUrl });
   assert.deepEqual(host.requested, ["/index.json"]);
-  assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE] });
+  assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE], installs: { checked: 1, fixture: 1, [START_PROBE]: 1 } });
   const entry = JSON.parse(readFileSync(join(registry, "plugins", "checked.json"), "utf8"));
   const release = join(registry, "releases", packFileName("@scope/checked", "1.0.0"));
   assert.equal(entry.repository, "https://github.com/soksak-app/plugin-checked");
@@ -256,8 +256,35 @@ test("the check registry build reads the installs of its releases from a local r
     const registry = join(folder(t), "registry");
     const { pack, pnpm, sok } = tools(folder(t));
     const built = await buildRegistry({ root, folder: registry, sok, pack, pnpm });
-    assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE] });
+    assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE], installs: { checked: 1, fixture: 1, [START_PROBE]: 1 } });
   }
+});
+
+test("a failed registry build names the local releases API and the files that it lists, and the run writes the measured installs", async (t) => {
+  const root = repository(t, { dependencies: {} });
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  writeJson(join(root, "package.json"), { ...pkg, repository: "git+https://example.invalid/r.git" });
+  const registry = join(folder(t), "registry");
+  const { pack, pnpm, sok } = tools(folder(t));
+  const releases = join(registry, "releases");
+  await assert.rejects(buildRegistry({ root, folder: registry, sok, pack, pnpm }), (error) => {
+    assert.match(error.message, new RegExp(`^registry build: .* ended with status 1: sok: plugin checked: installs: repository https://example\\.invalid/r is not https://github\\.com/<owner>/<repo>; the local releases API http://127\\.0\\.0\\.1:\\d+ lists the 3 files of ${releases.replaceAll(".", "\\.")}: scope-checked-1\\.0\\.0\\.tgz, scope-fixture-1\\.0\\.0\\.tgz, sok-check-start-probe-[0-9.]+\\.tgz$`));
+    return true;
+  });
+  const lines = [];
+  const passed = join(folder(t), "registry");
+  await buildRegistry({ root: repository(t, { dependencies: {} }), folder: passed, sok, pack, pnpm, write: (line) => lines.push(line) });
+  assert.deepEqual(lines, [`registry ${join(passed, "index.json")}: 3 plugins, installs checked 1, fixture 1, ${START_PROBE} 1`]);
+});
+
+test("the measured installs hold every plugin of the run once with one install for each version, else name the plugin", (t) => {
+  const index = join(folder(t), "index.json");
+  const entry = (id, installs, versions = 1) => ({ id, installs, versions: Array.from({ length: versions }, () => ({})) });
+  writeJson(index, { plugins: [entry("a", 1), entry("b", 2, 2)] });
+  assert.deepEqual(measuredInstalls(index, ["a", "b"]), { a: 1, b: 2 });
+  assert.throws(() => measuredInstalls(index, ["a", "c"]), new RegExp(`^Error: ${index.replaceAll(".", "\\.")} lists the plugin c 0 times, expected once$`));
+  writeJson(index, { plugins: [entry("a", 0)] });
+  assert.throws(() => measuredInstalls(index, ["a"]), /lists the plugin a with installs 0, expected 1, one for each of its versions$/);
 });
 
 test("a check registry fails at the step that fails, and a plugin id of the repository that the start probe has is refused", async (t) => {
