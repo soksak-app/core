@@ -161,13 +161,14 @@ pub fn read_state(state: &Value) -> Result<Node, String> {
             others.join(", ")
         ));
     }
+    // default: a state without root reads the root null, which read_node refuses as no node.
     let root = members.get("root").unwrap_or(&Value::Null);
     let mut ids = HashSet::new();
     read_node(root, "root", &mut ids)
 }
 
 fn compact(value: &Value) -> String {
-    serde_json::to_string(value).unwrap_or_default()
+    value.to_string()
 }
 
 fn not_a_node(value: &Value) -> String {
@@ -240,7 +241,9 @@ fn form(value: &Value) -> Result<Form, String> {
 
 fn read_node(value: &Value, path: &str, ids: &mut HashSet<String>) -> Result<Node, String> {
     let shape = form(value)?;
-    let members = value.as_object().cloned().unwrap_or_default();
+    let Some(members) = value.as_object() else {
+        return Err(not_a_node(value));
+    };
     let mut seen = |id: &str| -> Result<(), String> {
         if id.is_empty() {
             return Err("soksak: a card has no id".into());
@@ -252,7 +255,9 @@ fn read_node(value: &Value, path: &str, ids: &mut HashSet<String>) -> Result<Nod
     };
     match shape {
         Form::Card => {
-            let id = members["card"].as_str().unwrap_or_default().to_string();
+            let Some(id) = members["card"].as_str().map(str::to_string) else {
+                return Err(not_a_node(value));
+            };
             seen(&id)?;
             Ok(Node::Card(Card {
                 id,
@@ -260,13 +265,16 @@ fn read_node(value: &Value, path: &str, ids: &mut HashSet<String>) -> Result<Nod
                 fixed: members
                     .get("fixed")
                     .and_then(Value::as_bool)
+                    // default: a card without the member fixed is not fixed ({card, fixed?}).
                     .unwrap_or(false),
                 width: size(members.get("width"), value)?,
                 height: size(members.get("height"), value)?,
             }))
         }
         Form::Box => {
-            let id = members["box"].as_str().unwrap_or_default().to_string();
+            let Some(id) = members["box"].as_str().map(str::to_string) else {
+                return Err(not_a_node(value));
+            };
             seen(&id)?;
             let inner = read_node(&members["inner"], &format!("{path}.inner"), ids)?;
             Ok(Node::Box {
@@ -276,7 +284,9 @@ fn read_node(value: &Value, path: &str, ids: &mut HashSet<String>) -> Result<Nod
             })
         }
         Form::Cut(axis) => {
-            let items = members["kids"].as_array().cloned().unwrap_or_default();
+            let Some(items) = members["kids"].as_array().cloned() else {
+                return Err(not_a_node(value));
+            };
             let not_canonical =
                 |reason: String| format!("soksak: the cut {path} is not canonical: {reason}");
             if items.len() < 2 {
@@ -285,7 +295,11 @@ fn read_node(value: &Value, path: &str, ids: &mut HashSet<String>) -> Result<Nod
             let mut sum = 0.0;
             let mut shares = Vec::new();
             for (index, item) in items.iter().enumerate() {
-                let share = item["share"].as_f64().unwrap_or(f64::NAN);
+                let Some(share) = item["share"].as_f64() else {
+                    return Err(not_canonical(format!(
+                        "the share of kid {index} is no number"
+                    )));
+                };
                 if !share.is_finite() || share <= 0.0 {
                     return Err(not_canonical(format!(
                         "the share of kid {index} is {}",

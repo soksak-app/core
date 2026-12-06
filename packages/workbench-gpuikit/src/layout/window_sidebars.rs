@@ -183,6 +183,7 @@ fn insert_all(
 ) -> Vec<String> {
     let mut skipped = Vec::new();
     for side in wanted.iter().rev() {
+        // default: a window sidebar without a recorded size takes the initial size.
         let size = recorded(records, side).unwrap_or(initial);
         match insert_side(grid, side, size, least) {
             Some(drawn) => {

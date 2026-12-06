@@ -35,6 +35,7 @@ pub fn check_stored_layout(layout: &Value, plugins: &[LoadedPlugin]) -> Result<(
     let Value::Object(members) = layout else {
         return Err("invalid stored layout".into());
     };
+    // default: a layout without state reads the state null, which read_state refuses.
     let root = read_state(members.get("state").unwrap_or(&Value::Null))?;
     let cards = root.cards();
     for card in &cards {
@@ -88,6 +89,7 @@ fn key_order(members: &Map<String, Value>) -> Vec<&str> {
     let index = |key: &str| -> Option<u32> {
         if key == "0" || (!key.starts_with('0') && key.bytes().all(|digit| digit.is_ascii_digit()))
         {
+            // silent: a key of digits above the largest u32 is no array index of the page.
             key.parse::<u32>().ok().filter(|value| *value != u32::MAX)
         } else {
             None
@@ -153,6 +155,7 @@ fn check_card(card: &Card, plugins: &[LoadedPlugin]) -> Result<(), String> {
 }
 
 fn check_tab(tab: &Value, plugins: &[LoadedPlugin]) -> Result<(), String> {
+    // default: the error names a tab without an id by the empty id.
     let id = tab.get("id").and_then(Value::as_str).unwrap_or_default();
     match tab.get("role") {
         None => return Err(format!("tab {id} member role is missing")),

@@ -242,7 +242,7 @@ pub fn held_sizes(plane: &Plane, axis: Axis) -> Vec<Option<f64>> {
             continue;
         };
         let slot = card.lo(axis);
-        held[slot] = Some(held[slot].unwrap_or(0.0_f64).max(size));
+        held[slot] = Some(held[slot].map_or(size, |kept: f64| kept.max(size)));
     }
     held
 }

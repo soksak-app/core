@@ -130,7 +130,9 @@ impl GroupTree {
     /// holds the drawn rectangles of its kids.
     fn drawn_rect(&self, node: &Node) -> Rect {
         match node {
+            // default: a card that the grid does not draw has an empty rectangle.
             Node::Card(card) => self.rect(&card.id).unwrap_or_default(),
+            // default: a box that the grid does not draw has an empty rectangle.
             Node::Box { id, .. } => self.rect(id).unwrap_or_default(),
             Node::Cut { kids, .. } => kids
                 .iter()
@@ -145,6 +147,7 @@ impl GroupTree {
                         h: y1 - y0,
                     }
                 })
+                // default: a cut without kids holds no rectangle.
                 .unwrap_or_default(),
         }
     }
@@ -180,6 +183,7 @@ impl GroupTree {
                             p < (edge_of(rects[i], far(*axis)) + edge_of(rects[i + 1], near(*axis)))
                                 / 2.0
                         })
+                        // default: a point after the middle of every pair of kids is in the last kid.
                         .unwrap_or(kids.len() - 1);
                     out.push(Link {
                         node: &kids[at].1,
@@ -268,6 +272,7 @@ impl GroupTree {
         let body = content
             .as_deref()
             .and_then(|id| self.rect(id))
+            // default: a point outside every content card has an empty body.
             .unwrap_or_default();
         let in_strip =
             content.as_deref().is_some_and(|id| !is_place(id)) && y < body.y + options.header_px;

@@ -34,6 +34,7 @@ pub fn active_tab(data: &Value) -> Option<Value> {
 
 /// The text size of the card, 1 when it stores none.
 pub fn card_text_size(data: &Value) -> f64 {
+    // default: a card that stores no text size draws at the size 1.
     data.get("textSize").and_then(Value::as_f64).unwrap_or(1.0)
 }
 
@@ -57,6 +58,7 @@ pub fn settle_active_tab(data: &mut Value) {
         .first()
         .and_then(tab_id)
         .map(|id| Value::String(id.to_string()))
+        // default: a card without tabs stores the active id null.
         .unwrap_or(Value::Null);
     if let Value::Object(members) = data {
         members.insert("activeId".into(), first);
@@ -70,6 +72,7 @@ pub fn append_tab(data: &mut Value, tab: Value) {
     }
     let id = tab_id(&tab)
         .map(|id| Value::String(id.to_string()))
+        // default: a tab without an id makes the active id null.
         .unwrap_or(Value::Null);
     let Value::Object(members) = data else { return };
     match members.get_mut("tabs") {
@@ -87,14 +90,17 @@ pub fn tab_description(data: &Value, id: &str, reported: Option<&str>) -> Option
     let tab = tabs(data).iter().find(|tab| tab_id(tab) == Some(id))?;
     let title = match reported {
         Some(title) => Value::String(title.to_string()),
+        // default: a tab without a stored title reports the title null.
         None => tab.get("title").cloned().unwrap_or(Value::Null),
     };
     let active = data.get("activeId").and_then(Value::as_str) == Some(id);
     Some(json!({
         "tab": id,
+        // default: a tab without a plugin reports the plugin null.
         "plugin": tab.get("plugin").cloned().unwrap_or(Value::Null),
         "title": title,
         "active": active,
+        // default: a tab without params reports the params null.
         "params": tab.get("params").cloned().unwrap_or(Value::Null),
     }))
 }
@@ -106,6 +112,7 @@ pub fn tab_name(tab: &Value, reported: Option<&str>, modified: bool) -> String {
         None => tab
             .get("title")
             .and_then(Value::as_str)
+            // default: a tab without a reported or stored title has the empty name.
             .unwrap_or_default()
             .to_string(),
     };

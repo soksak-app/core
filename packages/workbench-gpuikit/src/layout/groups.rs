@@ -185,6 +185,7 @@ fn data_text<'a>(node: &'a Node, member: &str) -> &'a str {
     match node {
         Node::Box {
             data: Some(data), ..
+        // default: a box without the member stores no name or leader, which the empty text means.
         } => data.get(member).and_then(Value::as_str).unwrap_or(""),
         _ => "",
     }
@@ -192,15 +193,13 @@ fn data_text<'a>(node: &'a Node, member: &str) -> &'a str {
 
 /// The text of a JSON value in a refusal, without white space, and `undefined` for an absent value.
 fn compact(value: Option<&Value>) -> String {
-    value.map_or_else(
-        || "undefined".into(),
-        |value| serde_json::to_string(value).unwrap_or_default(),
-    )
+    value.map_or_else(|| "undefined".into(), Value::to_string)
 }
 
 /// `n` of a card id `card-<n>`.
 pub fn card_number(id: &str) -> Option<u64> {
     let text = id.strip_prefix("card-")?;
+    // silent: a suffix that is no u64 makes the id no numbered card id.
     let n: u64 = text.parse().ok()?;
     (n > 0 && n.to_string() == text).then_some(n)
 }
@@ -283,6 +282,7 @@ impl GroupTree {
     /// Reads the stored layout of a space, `{state, leader, lastCard}`, into a grid with `options`, and refuses a
     /// layout of another form with the text of [storage](../../../../docs/spec/groups.md#storage).
     pub fn read(layout: &Value, options: &Value, sizes: GroupOptions) -> Result<GroupTree, String> {
+        // default: a layout without state reads as the state null, which the state reader refuses.
         let grid = Grid::new(Some(layout.get("state").unwrap_or(&Value::Null)), options)?;
         if layout.get("groups").is_some() {
             return Err(EARLIER_GROUP_LIST.into());
@@ -422,6 +422,7 @@ impl GroupTree {
             Some(key) => {
                 if let Some(name) = self.name(key) {
                     self.grid
+                        // default: a level without a leader stores the empty leader.
                         .set_data(key, box_data(&name, id.unwrap_or_default()));
                 }
             }
@@ -527,6 +528,7 @@ impl GroupTree {
     /// down and made shorter by the headers of the group cards that hold it and start on its first row line.
     pub fn rect(&self, id: &str) -> Option<Rect> {
         let mut rect = self.grid.rect(id)?;
+        // silent: the grid records the heads of each card and box that it draws, so a card with a rectangle has heads.
         let heads = self.grid.heads_above(id).ok()?;
         rect.y += heads;
         rect.h -= heads;
@@ -628,8 +630,10 @@ impl GroupTree {
             "width": area.w,
             "height": area.h,
         });
-        let mut plane = Grid::new(Some(&json!({"root": whole.to_json()})), &options)
-            .unwrap_or_else(|error| unreachable!("the box of the group card {id}: {error}"));
+        let mut plane = match Grid::new(Some(&json!({"root": whole.to_json()})), &options) {
+            Ok(plane) => plane,
+            Err(error) => unreachable!("the box of the group card {id}: {error}"),
+        };
         let inside: Vec<String> = self
             .cards()
             .into_iter()
@@ -643,9 +647,9 @@ impl GroupTree {
             .map(|card| (card.clone(), json!(self.head_step())))
             .chain([(id.to_string(), json!(self.head_step()))])
             .collect();
-        plane
-            .set_heads(&heads)
-            .unwrap_or_else(|error| unreachable!("the heads of the group card {id}: {error}"));
+        if let Err(error) = plane.set_heads(&heads) {
+            unreachable!("the heads of the group card {id}: {error}");
+        }
         let mut out = vec![(id.to_string(), area)];
         for card in inside {
             let (Some(rect), Ok(heads)) = (plane.rect(&card), plane.heads_above(&card)) else {
@@ -680,12 +684,12 @@ impl GroupTree {
         }
         visit(&self.root(), self.head_step(), &mut heads);
         let mode = if self.seam { "none" } else { "corridor" };
-        self.grid
-            .set_frames(&json!(mode))
-            .unwrap_or_else(|error| unreachable!("{error}"));
-        self.grid
-            .set_heads(&heads)
-            .unwrap_or_else(|error| unreachable!("the heads of the boxes of the grid: {error}"));
+        if let Err(error) = self.grid.set_frames(&json!(mode)) {
+            unreachable!("the frames {mode} of the grid: {error}");
+        }
+        if let Err(error) = self.grid.set_heads(&heads) {
+            unreachable!("the heads of the boxes of the grid: {error}");
+        }
     }
 
     // ---- operations -------------------------------------------------------------------------------------------
@@ -735,10 +739,14 @@ impl GroupTree {
     /// The default name of a new group card: the UI word for group, a space and the smallest positive `n` that no group card has.
     fn group_name(&self) -> String {
         let taken: Vec<String> = self.cards().iter().filter_map(|id| self.name(id)).collect();
-        (1..)
-            .map(|n| format!("그룹 {n}"))
-            .find(|name| !taken.contains(name))
-            .unwrap_or_default()
+        let mut n = 1;
+        loop {
+            let name = format!("그룹 {n}");
+            if !taken.contains(&name) {
+                return name;
+            }
+            n += 1;
+        }
     }
 
     /// Keeps the leader rule of the level `key` that the card `id` left: when it led the level, the first remaining
@@ -816,8 +824,7 @@ impl GroupTree {
             } else {
                 // A split toward top or bottom of a card drawn below headers cuts at a new line, so the two drawn
                 // halves under the headers take one height.
-                let below =
-                    toward.axis() == Axis::Y && tree.grid.heads_above(id).unwrap_or(0.0) > 0.0;
+                let below = toward.axis() == Axis::Y && tree.grid.heads_above(id)? > 0.0;
                 tree.grid
                     .split_toward(id, side, &json!({"id": born, "newLine": below}))
                     .map(|_| ())
@@ -913,6 +920,7 @@ impl GroupTree {
         if !(1..=40).contains(&trimmed.chars().count()) {
             return Err(format!("group name must be 1 to 40 characters: {trimmed}"));
         }
+        // default: a group without a leader stores the empty leader.
         let leader = self.leader(Some(id)).unwrap_or_default();
         self.grid.set_data(id, box_data(trimmed, &leader));
         Ok(trimmed.to_string())
@@ -956,9 +964,7 @@ impl GroupTree {
             card != id
                 && !self
                     .groups(card)
-                    .unwrap_or_default()
-                    .iter()
-                    .any(|group| group == id)
+                    .is_some_and(|groups| groups.iter().any(|group| group == id))
         });
         if !itself && !outside {
             return Err(format!("card {id} cannot move into itself"));
@@ -1080,9 +1086,7 @@ impl GroupTree {
                 *card != id
                     && !self
                         .groups(card)
-                        .unwrap_or_default()
-                        .iter()
-                        .any(|group| group == id)
+                        .is_some_and(|groups| groups.iter().any(|group| group == id))
             })
             .cloned()
             .collect();

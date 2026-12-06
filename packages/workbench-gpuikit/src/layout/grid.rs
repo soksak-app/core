@@ -128,14 +128,17 @@ pub fn option(options: &Value, name: &str, fallback: f64) -> Result<f64, String>
 
 /// The text of a value in a refusal, as JSON writes it.
 fn json_text(value: &Value) -> String {
-    serde_json::to_string(value).unwrap_or_default()
+    value.to_string()
 }
 
 /// The text of a value as a string of the library writes it.
 fn plain_text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
-        Value::Number(number) => text(number.as_f64().unwrap_or(f64::NAN)),
+        Value::Number(number) => match number.as_f64() {
+            Some(number) => text(number),
+            None => number.to_string(),
+        },
         Value::Null => "null".into(),
         Value::Bool(flag) => flag.to_string(),
         other => json_text(other),
@@ -155,6 +158,7 @@ pub fn node_of(value: &Value) -> Result<Node, String> {
         return Ok(Node::Card(Card {
             id: id.to_string(),
             data: value.get("data").cloned(),
+            // default: a card without the member fixed is not fixed ({card, fixed?}).
             fixed: value.get("fixed").and_then(Value::as_bool).unwrap_or(false),
             width: value.get("width").and_then(Value::as_f64),
             height: value.get("height").and_then(Value::as_f64),
@@ -451,6 +455,7 @@ impl Grid {
     }
 
     fn head_of(&self, id: &str) -> f64 {
+        // default: a node without a recorded head has no header above it.
         self.heads.get(id).copied().unwrap_or(0.0)
     }
 
@@ -710,6 +715,7 @@ impl Grid {
                     if sizes.is_none() {
                         crowded[ix(axis)] = true;
                     }
+                    // default: a crowded cut that keeps no sizes shares the whole slot by the fractions of its kids.
                     let each = sizes.clone().unwrap_or_else(|| {
                         kids.iter()
                             .map(|kid| kid.share * room.max(slot.hi(axis) - slot.lo(axis)))
@@ -1540,9 +1546,9 @@ impl Grid {
         let Some((rows, columns, empty, _)) = best else {
             return Ok(false);
         };
-        let cut_of = |axis: Axis, kids: Vec<Node>| {
+        let cut_of = |axis: Axis, mut kids: Vec<Node>| {
             if kids.len() == 1 {
-                return kids.into_iter().next().unwrap_or_else(|| unreachable!());
+                return kids.remove(0);
             }
             let share = 1.0 / kids.len() as f64;
             Node::Cut {
@@ -2113,6 +2119,7 @@ impl Grid {
         }
         let new_line = init.get("newLine").and_then(Value::as_bool) == Some(true);
         let Some((line, _)) = self.cut_at(&card, axis, new_line) else {
+            // default: a card that the grid has not placed splits from an empty rectangle.
             let r = self.rect(id).unwrap_or(Rect {
                 x: 0.0,
                 y: 0.0,
@@ -2541,6 +2548,7 @@ impl Grid {
     /// The px size of a node on an axis as the grid draws it now, its corridors and frames left out.
     fn content(&self, arena: &Arena, node: NodeId, axis: Axis) -> f64 {
         let (Some(slot), Some(inset)) = (self.spots.get(&node), self.insets.get(&node)) else {
+            // default: a node that is not placed and keeps no size has no content size.
             return self.held_of(arena, node, axis, self.unit).unwrap_or(0.0);
         };
         let frames = if self.held_of(arena, node, axis, self.unit).is_none() {

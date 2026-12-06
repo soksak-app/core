@@ -37,6 +37,7 @@ pub fn space_in(project: &Value, id: &str) -> Result<Value, String> {
 
 /// Adds the space `id` with `layout` as the last space, named by the next number of the counter, and makes it active.
 pub fn append_space(project: &mut Value, id: &str, layout: Value) -> Value {
+    // default: a project without the counter named has named no space.
     let named = project.get("named").and_then(Value::as_u64).unwrap_or(0) + 1;
     let space = json!({"id": id, "title": format!("SPACE{named}"), "layout": layout});
     project["named"] = json!(named);
@@ -215,6 +216,7 @@ fn sidebar_sizes(node: &Value, default: &Value, sizes: &mut Map<String, Value>) 
         } else {
             "height"
         };
+        // default: a window sidebar without a declared size takes the default size.
         let size = node.get(key).unwrap_or(default);
         sizes.insert(id.to_string(), json!({ key: size }));
     }
