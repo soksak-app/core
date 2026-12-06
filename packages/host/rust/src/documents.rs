@@ -3200,18 +3200,22 @@ pub fn detach(webview: &Webview, request: Request) -> Result<(), String> {
     Ok(())
 }
 
-/// Ends the subscriptions of a surface whose page loaded a new document, and removes its document regions. The regions
-/// close with the page, so their request logs are released. It returns the handles of the regions for the caller to
-/// close.
+/// Ends the subscriptions of a surface whose page loaded a new document, ends the runs of the programs of its view, and removes its
+/// document regions. The regions close with the page, so their request logs are released. It returns the handles of the regions for
+/// the caller to close.
 pub fn remove_surface_for_reload(
     documents: &Documents,
     streams: &Streams,
+    program_runs: &crate::program_run::ProgramRuns,
     surface: &str,
 ) -> Vec<Handle> {
     // The view of the surface closes with its documents (docs/spec/logging.md#principles).
     documents
         .lifecycle()
         .record_end(surface, "documents-reloaded");
+    // The reload ends the view, so the runs of its programs end with the reason process-ended, as at the end of the view process; the
+    // view that the reloaded page creates runs its programs again (docs/spec/native-surfaces.md#program-runs).
+    program_runs.end_view(surface);
     documents.views().forget(surface);
     streams.remove_surface(surface);
     documents.remove_surface(surface)

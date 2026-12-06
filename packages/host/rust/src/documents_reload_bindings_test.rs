@@ -22,7 +22,12 @@ fn a_reload_keeps_each_view_bound_to_its_own_surface() {
             "set the view of {surface}"
         );
     }
-    remove_surface_for_reload(&documents, &streams, "first");
+    remove_surface_for_reload(
+        &documents,
+        &streams,
+        &crate::program_run::ProgramRuns::new(),
+        "first",
+    );
     // The reloaded page creates the view of the first surface again, with a new address.
     documents
         .reserve(&key("first", "view"))

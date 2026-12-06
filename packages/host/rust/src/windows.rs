@@ -507,9 +507,12 @@ pub(crate) fn reload_surface_documents(window: &Window) -> Result<(), String> {
         {
             log_error("view channel", error);
         }
-        for document in
-            crate::documents::remove_surface_for_reload(&data.documents, &data.streams, &surface)
-        {
+        for document in crate::documents::remove_surface_for_reload(
+            &data.documents,
+            &data.streams,
+            &data.program_runs,
+            &surface,
+        ) {
             platform.close_document(document)?;
         }
         for image in data.images.remove_surface(&surface) {

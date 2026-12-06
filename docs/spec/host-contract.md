@@ -1777,6 +1777,7 @@ Items:
 | `program.run.refuses-fifth-open-run` | The fifth open run of a surface is refused with `program run: 4 runs are open on surface <surface>`, and the first four runs continue. | all |
 | `program.run.cancel-ends-the-group` | A cancel of an open run sends `SIGKILL` to the process group of the program, so a child that the program started ends too, and the run writes `host.program.end` with result `cancelled` and sends no reply. | all |
 | `program.run.view-end-ends-the-run` | The end of the view process ends its open runs with the result `process-ended`, each with `SIGKILL` to its process group. | all |
+| `program.run.window-reload-ends-the-run` | A reload of the window ends the open runs of the view of each surface with the result `process-ended`, each with `SIGKILL` to its process group, and the view that the reloaded page creates on the surface opens four runs again. | all |
 | `program.run.surface-close-ends-the-run` | The close of a surface ends its open runs with the result `surface-closed`. | all |
 | `program.run.window-close-ends-the-run` | The end of a window ends its open runs with the result `window-closed`. | all |
 | `program.run.refuses-argument-not-equal-text` | A literal argument that differs from its text refuses the run with `program status argument 1 stat does not equal its text`. | all |

@@ -565,7 +565,12 @@ fn a_new_page_document_removes_the_subscriptions_of_its_surface() {
             streams.subscribe(k, stream).unwrap();
         }
     }
-    let mut closed = remove_surface_for_reload(&documents, &streams, "tab-1");
+    let mut closed = remove_surface_for_reload(
+        &documents,
+        &streams,
+        &soksak_host::program_run::ProgramRuns::new(),
+        "tab-1",
+    );
     closed.sort();
     assert_eq!(closed, vec![1, 2]);
     for k in [&page, &side] {
