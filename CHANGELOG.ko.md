@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-6: gpuikit workbench는 view의 call에 `viewReply`로 답하고, core command를 실행하고 tab의 params를 바꾸며, 구현하지 않은 call을 거부한다.
 - F1798-1-5: gpuikit settings tab은 setting의 folder를 고르고 Select의 값 text에 이름을 붙이며, debug view는 log의 timeline을 보인다.
 - F1798-1-6: host library는 main page 없는 창의 view source event를 그 workbench에 보낸다.
 - F1798-1-5: gpuikit settings tab은 Number와 Slider 항목과 종속 항목의 sub row를 그리고, debug view는 state file을 보이고 비교한다.
