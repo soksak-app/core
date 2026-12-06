@@ -2,20 +2,36 @@
 
 package linux
 
-// The viewport marker of the document regions of the Linux module (src/platform/linux/document_viewport_marker.go) against the
-// shared native library and a real GTK window on the X server.
+// The viewport marker of the document regions, a diagnostic operation of the Linux module
+// (src/platform/linux/document_viewport_marker.go), against the shared native library and a real GTK window on the X server.
 
 import (
 	"testing"
 	"unsafe"
 )
 
+// viewportMarker is the viewport marker of the document regions that the Linux module provides in a diagnostic build.
+type viewportMarker interface {
+	SetDocumentViewportMarker(document unsafe.Pointer, enabled bool) ([3]uint8, float64, error)
+}
+
+// documentsMarker returns the viewport marker of the document regions of the host.
+func documentsMarker(t *testing.T) viewportMarker {
+	t.Helper()
+	system := current(t)
+	operations, ok := system.(viewportMarker)
+	if !ok {
+		t.Fatalf("the platform %T has no viewport marker of the document regions", system)
+	}
+	return operations
+}
+
 // The viewport marker answers the color and the width of its border that the library writes, and a marker that the library refuses
 // is an error with the text of the library: the start of a marker without a document view, and a marker of a handle that names no
 // open document region.
 // contract: platform.linux.viewport-marker-answers-the-library
 func TestTheViewportMarkerAnswersTheLibrary(t *testing.T) {
-	operations := documents(t)
+	operations := documentsMarker(t)
 	var (
 		color [3]uint8
 		width float64

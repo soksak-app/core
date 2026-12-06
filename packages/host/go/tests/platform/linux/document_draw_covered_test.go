@@ -2,8 +2,8 @@
 
 package linux
 
-// The covered drawing of the document regions of the Linux module (src/platform/linux/document_draw_covered.go) against the shared
-// native library and a real GTK window on the X server.
+// The covered drawing of the document regions, a diagnostic operation of the Linux module
+// (src/platform/linux/document_draw_covered.go), against the shared native library and a real GTK window on the X server.
 
 import (
 	"testing"
@@ -11,11 +11,27 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
+// coveredDrawing is the covered drawing of the document regions that the Linux module provides in a diagnostic build.
+type coveredDrawing interface {
+	DrawDocumentsCovered(window platform.Window, draw bool) error
+}
+
+// documentsCovered returns the covered drawing of the document regions of the host.
+func documentsCovered(t *testing.T) coveredDrawing {
+	t.Helper()
+	system := current(t)
+	operations, ok := system.(coveredDrawing)
+	if !ok {
+		t.Fatalf("the platform %T has no covered drawing of the document regions", system)
+	}
+	return operations
+}
+
 // The covered drawing of the document regions of a window that the library applies is no error, and one that it refuses, for a
 // handle that names no window or for the handle 0, is an error.
 // contract: platform.linux.refused-covered-drawing-is-an-error
 func TestACoveredDrawingIsAppliedToAWindowAndRefusedWithoutOne(t *testing.T) {
-	operations := documents(t)
+	operations := documentsCovered(t)
 	window := shownTestWindow(t, 40, 40)
 	for _, draw := range []bool{true, false} {
 		var err error
