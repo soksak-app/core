@@ -4842,6 +4842,8 @@ fn a_surface_menu_opens_the_declared_items_and_runs_the_pick_on_the_surface() {
     let (binder, shell, cx) = open_on(&mut app, model, &host);
     press(&binder, cx, "core.home.open", 0);
     cx.run_until_parked();
+    // The view answers each command that the window runs on it.
+    host.answer("exposureForward", json!({"result": null}));
     let opened = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
         cx.update(|_, cx| {
             shell.read(cx).model().picker.as_ref().map(|picker| {
@@ -5422,5 +5424,151 @@ fn a_view_follows_a_declared_status_of_a_dependency() {
             "view call runtime.status.watch lone.state is neither a core status nor a status of notes or of its dependencies"
                 .to_string()
         )
+    );
+}
+
+/// The host sends the files dropped on a window as the event `files-dropped` with the JSON text of `{urls, x, y}`, the point in
+/// window points. The window runs the `surface.drop` command of the plugin of the view under the point on that view with `{urls}`,
+/// through `exposureForward` without an origin, and `core.drop` reports the last drop as `{urls, x, y, surface, command, error}`; a
+/// text that is no such object, a point under no view and a plugin without a drop command set `error`, run nothing and show the
+/// error at `drop` ([input over native views](../../../docs/spec/native-surfaces.md#input-over-native-views)). The page-wire case
+/// `file-drop-records` states the same errors for the page.
+#[test]
+fn a_file_drop_runs_the_drop_command_of_the_view_under_the_point() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"}, "drop": "notes.take"},
+        "exposes": {"commands": [{"name": "notes.take", "params": {}}]}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    let mut shown = project("p", true);
+    for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
+        .as_array_mut()
+        .expect("the cards")
+    {
+        for tab in card["node"]["data"]["tabs"]
+            .as_array_mut()
+            .expect("the tabs")
+        {
+            tab["origin"] = json!({"directory": null});
+        }
+    }
+    model.projects = vec![shown];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    cx.run_until_parked();
+    // The view answers each command that the window runs on it.
+    host.answer("exposureForward", json!({"result": null}));
+    deliver(
+        &shell,
+        cx,
+        json!({"id": 1, "method": "status.get", "params": {"name": "core.surfaces"}}),
+    );
+    let (_, surfaces) = sent(&host).pop().expect("the reply of core.surfaces");
+    let applied = surfaces["result"]
+        .as_array()
+        .and_then(|entries| entries.iter().find(|entry| entry["surface"] == "a1"))
+        .map(|entry| entry["applied"].clone())
+        .expect("the applied frame of a1");
+    let (x, y) = (
+        applied["x"].as_f64().expect("x") + 5.,
+        applied["y"].as_f64().expect("y") + 5.,
+    );
+    let drop = |shell: &Entity<Shell>, cx: &mut VisualTestContext, text: &str| {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.files_dropped(&json!(text), cx)));
+        redraw(cx);
+    };
+    let last = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        let changed: Changed = Rc::new(|_, _| {});
+        cx.update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.drop"}), &changed)
+            })
+        })
+        .expect("the status core.drop")
+    };
+    let urls = json!(["file:///home/a.txt"]);
+    drop(
+        &shell,
+        cx,
+        &json!({"urls": urls, "x": x, "y": y}).to_string(),
+    );
+    assert_eq!(
+        last(&shell, cx),
+        json!({"urls": urls, "x": x, "y": y, "surface": "a1", "command": "notes.take", "error": null})
+    );
+    let forwards: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, argument)| name == "exposureForward" && argument["method"] == "command.run")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        forwards,
+        [json!({"surface": "a1", "method": "command.run",
+                "params": {"name": "notes.take", "params": {"urls": urls}, "caller": {"kind": "core"}}})]
+    );
+    for (text, record) in [
+        (
+            "not json".to_string(),
+            json!({"urls": null, "x": null, "y": null, "surface": null, "command": null,
+                   "error": "the application sent an invalid file drop"}),
+        ),
+        (
+            r#"{"urls":[],"x":1,"y":2}"#.to_string(),
+            json!({"urls": [], "x": 1.0, "y": 2.0, "surface": null, "command": null,
+                   "error": "the application sent an invalid file drop"}),
+        ),
+        (
+            json!({"urls": urls, "x": -50, "y": -50}).to_string(),
+            json!({"urls": urls, "x": -50.0, "y": -50.0, "surface": null, "command": null,
+                   "error": "no surface is under the drop point"}),
+        ),
+    ] {
+        drop(&shell, cx, &text);
+        assert_eq!(last(&shell, cx), record, "{text}");
+    }
+    let shown: Vec<String> = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .failures
+            .iter()
+            .filter(|failure| failure.place == "drop")
+            .map(|failure| failure.text.clone())
+            .collect()
+    });
+    assert_eq!(
+        shown,
+        [
+            "the application sent an invalid file drop",
+            "the application sent an invalid file drop",
+            "no surface is under the drop point",
+        ]
+    );
+    assert_eq!(
+        host.made()
+            .into_iter()
+            .filter(|(name, _)| name == "exposureForward")
+            .count(),
+        1,
+        "a refused drop runs nothing"
+    );
+    // A refusal of the drop command by the view sets the error of the drop and shows it.
+    host.answer(
+        "exposureForward",
+        json!({"error": {"code": FAILED, "message": "notes.take: the disk is full"}}),
+    );
+    drop(
+        &shell,
+        cx,
+        &json!({"urls": urls, "x": x, "y": y}).to_string(),
+    );
+    assert_eq!(
+        last(&shell, cx),
+        json!({"urls": urls, "x": x, "y": y, "surface": "a1", "command": "notes.take",
+               "error": "notes.take: the disk is full"})
     );
 }

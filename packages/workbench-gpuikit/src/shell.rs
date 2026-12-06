@@ -392,6 +392,9 @@ pub struct Model {
     /// surface_pick is the surface and the command of the item of a surface context menu that a pick chose, which the shell runs on
     /// that surface after the pick ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub surface_pick: Option<(String, String)>,
+    /// last_drop is the status `core.drop`, the files last dropped on the window: `{urls, x, y, surface, command, error}`, or None
+    /// before the first drop ([input over native views](../../../docs/spec/native-surfaces.md#input-over-native-views)).
+    pub last_drop: Option<Value>,
     /// group_requests holds the answers of the requests of `core.group.create` by space while the window is open
     /// ([idempotency](../../../docs/spec/groups.md#idempotency)).
     pub(crate) group_requests: card_commands::GroupRequests,
@@ -601,6 +604,7 @@ impl Model {
             pressed: None,
             picker: None,
             surface_pick: None,
+            last_drop: None,
             group_requests: Default::default(),
             dissolved: HashSet::new(),
             closed_tabs: HashSet::new(),
@@ -4676,8 +4680,30 @@ impl Shell {
         let Some((surface, command)) = self.model.surface_pick.take() else {
             return;
         };
-        let params = json!({"name": command, "params": {}, "caller": {"kind": "core"}});
-        let argument = view_exposure::start(&surface, "command.run", &params);
+        let failed = format!("{command} on {surface}");
+        self.run_on_view(&surface, &command, json!({}), cx, move |shell, ran, cx| {
+            if let Err(error) = ran {
+                shell
+                    .model
+                    .fail("core.surface.menu", format!("{failed}: {error}"));
+                cx.notify();
+            }
+        });
+    }
+
+    /// run_on_view runs command with params on the view of surface as a core caller: the window forwards the request `command.run`
+    /// to the view through the host call `exposureForward` without an origin, because no request of the exposure started it, and
+    /// runs ended with the result of the command or the message of its refusal ([relay](../../../docs/spec/exposure.md#relay)).
+    fn run_on_view(
+        &mut self,
+        surface: &str,
+        command: &str,
+        params: Value,
+        cx: &mut Context<Self>,
+        ended: impl FnOnce(&mut Self, Result<Value, String>, &mut Context<Self>) + 'static,
+    ) {
+        let run = json!({"name": command, "params": params, "caller": {"kind": "core"}});
+        let argument = view_exposure::start(surface, "command.run", &run);
         let calls = self.calls.clone();
         cx.spawn(async move |shell, cx| {
             let answer = cx
@@ -4686,18 +4712,104 @@ impl Shell {
                 .await;
             shell
                 .update(cx, |shell, cx| {
-                    if let Err(refusal) = view_exposure::forwarded(answer) {
-                        shell.model.fail(
-                            "core.surface.menu",
-                            format!("{command} on {surface}: {}", refusal.message),
-                        );
-                        cx.notify();
-                    }
+                    let ran = view_exposure::forwarded(answer).map_err(|refusal| refusal.message);
+                    ended(shell, ran, cx);
                 })
                 // default: an update fails only for a shell that ended, whose window closed with the view of the surface.
                 .unwrap_or_default();
         })
         .detach();
+    }
+
+    /// files_dropped takes payload, the value of the event `files-dropped`: the JSON text of `{urls, x, y}`, the file URLs dropped on
+    /// the window and the drop point in window points. The window runs the `surface.drop` command of the plugin of the view under
+    /// the point on that view with `{urls}`, and `core.drop` reports the drop with what is known of it. A text that is no such
+    /// object, a point under no view and a plugin without a drop command run nothing, and those reasons and a refusal of the command
+    /// set `error` of `core.drop` and show at `drop` ([input over native views](../../../docs/spec/native-surfaces.md#input-over-native-views)).
+    pub fn files_dropped(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let mut record = json!({"urls": null, "x": null, "y": null, "surface": null, "command": null, "error": null});
+        let started = self.run_drop(payload, &mut record);
+        match started {
+            Ok((surface, command, urls)) => {
+                let ran = record.clone();
+                self.run_on_view(
+                    &surface,
+                    &command,
+                    json!({ "urls": urls }),
+                    cx,
+                    move |shell, answer, cx| {
+                        if let Err(error) = answer {
+                            let mut ran = ran;
+                            ran["error"] = json!(error);
+                            shell.model.last_drop = Some(ran);
+                            shell.model.fail("drop", error);
+                            cx.notify();
+                        }
+                    },
+                );
+            }
+            Err(error) => {
+                record["error"] = json!(error);
+                self.model.fail("drop", error);
+            }
+        }
+        self.model.last_drop = Some(record);
+        cx.notify();
+    }
+
+    /// run_drop reads the drop of payload into record and returns the surface under its point, the drop command of the plugin of
+    /// that surface and the URLs, or the reason why the drop runs nothing. A shown modal covers every view under it.
+    fn run_drop(
+        &self,
+        payload: &Value,
+        record: &mut Value,
+    ) -> Result<(String, String, Vec<Value>), String> {
+        let invalid = || "the application sent an invalid file drop".to_string();
+        let dropped: Value = payload
+            .as_str()
+            .and_then(|text| serde_json::from_str(text).ok())
+            .ok_or_else(invalid)?;
+        let urls = dropped["urls"]
+            .as_array()
+            .filter(|urls| urls.iter().all(Value::is_string))
+            .ok_or_else(invalid)?;
+        let point = (dropped["x"].as_f64(), dropped["y"].as_f64());
+        record["urls"] = json!(urls);
+        record["x"] = point.0.map_or(Value::Null, |x| json!(x));
+        record["y"] = point.1.map_or(Value::Null, |y| json!(y));
+        let (Some(x), Some(y)) = point else {
+            return Err(invalid());
+        };
+        if urls.is_empty() {
+            return Err(invalid());
+        }
+        let modal = self.model.modals.first().map(|modal| modal.tab.as_str());
+        // A placed surface holds its id, its plugin and its applied frame, which the placement writes for each surface.
+        let (surface, plugin) = self
+            .held
+            .surfaces
+            .iter()
+            .filter(|placed| placed["visible"] == true)
+            .find_map(|placed| {
+                let id = placed["id"].as_str()?;
+                let (left, top) = (placed["x"].as_f64()?, placed["y"].as_f64()?);
+                let (width, height) = (placed["w"].as_f64()?, placed["h"].as_f64()?);
+                let under = modal.is_none_or(|modal| modal == id)
+                    && (left..left + width).contains(&x)
+                    && (top..top + height).contains(&y);
+                under.then_some((id.to_string(), placed["plugin"].as_str()?))
+            })
+            .ok_or_else(|| "no surface is under the drop point".to_string())?;
+        record["surface"] = json!(surface);
+        let command = self
+            .model
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == plugin)
+            .and_then(|loaded| loaded.drop.clone())
+            .ok_or_else(|| format!("plugin {plugin} declares no drop command"))?;
+        record["command"] = json!(command);
+        Ok((surface, command, urls.clone()))
     }
 
     /// reload_view restarts the view of surface through the host call `viewReload {surface}`, in the order of the calls of the views,
@@ -6669,6 +6781,7 @@ fn read_status(
         "core.modal" => Some(Ok(model.modal_status())),
         "core.rename" => Some(Ok(model.rename_status())),
         "core.drag" => Some(Ok(model.drag_status())),
+        "core.drop" => Some(Ok(model.last_drop.clone().unwrap_or(Value::Null))),
         "core.app" => Some(Ok(model.app.status())),
         "core.layout" => Some(Ok(model.layout_status(plane))),
         "core.text" => Some(model.text_status()),

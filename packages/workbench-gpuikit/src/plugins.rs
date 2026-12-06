@@ -85,6 +85,9 @@ pub struct LoadedPlugin {
     /// menu is `surface.menu`, the context menu of the surface as its items `(command, title)` in order, empty for a plugin that
     /// declares none ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub menu: Vec<(String, String)>,
+    /// drop is `surface.drop`, the command that takes the files dropped on the surface, or None for a plugin that takes none
+    /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+    pub drop: Option<String>,
     /// accounts is the declaration `accounts` of the plugin, or None ([accounts](../../../docs/spec/plugins.md#accounts)).
     pub accounts: Option<crate::accounts::Declared>,
     /// data holds the declaration of each key of the project data of the plugin, `data` of plugin.json
@@ -248,6 +251,7 @@ impl LoadedPlugin {
             }
         };
         let menu = surface_menu(id, manifest)?;
+        let drop = surface_drop(id, manifest)?;
         let exposes = match manifest.get("exposes") {
             // default: exposes is an optional member of plugin.json; a plugin without it declares no entry.
             None => Map::new(),
@@ -314,6 +318,7 @@ impl LoadedPlugin {
             categories,
             overlays,
             menu,
+            drop,
             accounts: crate::accounts::declared(manifest)?,
             data: crate::project_data::declared(manifest)?,
         })
@@ -494,6 +499,31 @@ pub fn choose_opener(plugins: &[LoadedPlugin], file: &str) -> Result<String, Str
     }
 }
 
+/// exposed_commands returns the names of the commands that the manifest exposes.
+fn exposed_commands(manifest: &Value) -> Vec<&str> {
+    manifest["exposes"]["commands"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|command| command["name"].as_str())
+        .collect()
+}
+
+/// surface_drop reads `surface.drop` of the manifest of the plugin id, the command that the plugin exposes and that takes the files
+/// dropped on its surface, and refuses any other value ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+fn surface_drop(id: &str, manifest: &Value) -> Result<Option<String>, String> {
+    match manifest["surface"].get("drop") {
+        // default: surface.drop is an optional member of plugin.json; a plugin without it takes no dropped files.
+        None => Ok(None),
+        Some(Value::String(command)) if exposed_commands(manifest).contains(&command.as_str()) => {
+            Ok(Some(command.clone()))
+        }
+        Some(drop) => Err(format!(
+            "plugin {id}: surface.drop {drop} is no command that the plugin exposes"
+        )),
+    }
+}
+
 /// surface_menu reads `surface.menu` of the manifest of the plugin id: a non-empty list of at most 16 items `{command, title}`, each
 /// command a command that the plugin exposes and different from the others, each title 1 to 40 characters, and refuses any other
 /// form with the item that breaks it ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
@@ -514,12 +544,7 @@ fn surface_menu(id: &str, manifest: &Value) -> Result<Vec<(String, String)>, Str
             ));
         }
     };
-    let exposed: Vec<&str> = manifest["exposes"]["commands"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|command| command["name"].as_str())
-        .collect();
+    let exposed = exposed_commands(manifest);
     let mut menu: Vec<(String, String)> = Vec::new();
     for item in items {
         let (Some(command), Some(title)) = (item["command"].as_str(), item["title"].as_str())

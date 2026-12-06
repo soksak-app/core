@@ -174,6 +174,10 @@ impl App {
                 shell.view_call(payload, cx);
                 Ok(())
             }
+            "files-dropped" => {
+                shell.files_dropped(payload, cx);
+                Ok(())
+            }
             "view-stopped" => {
                 shell.view_stopped(payload, cx);
                 Ok(())

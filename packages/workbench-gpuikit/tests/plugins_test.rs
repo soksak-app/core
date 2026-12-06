@@ -59,3 +59,35 @@ fn a_surface_menu_holds_exposed_commands_with_titles() {
         assert_eq!(read(notes(menu)), Err(error.to_string()));
     }
 }
+
+/// `surface.drop` names a command that the plugin exposes, which takes the files dropped on its surface; a plugin without it takes
+/// none ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
+#[test]
+fn a_surface_drop_names_an_exposed_command() {
+    let read = |drop: Value| {
+        let mut manifest = notes(json!([{"command": "notes.save", "title": "저장"}]));
+        manifest["surface"]["drop"] = drop;
+        LoadedPlugin::read(&manifest).map(|plugin| plugin.drop)
+    };
+    assert_eq!(
+        read(json!("notes.clear")),
+        Ok(Some("notes.clear".to_string()))
+    );
+    let mut plain = notes(json!([{"command": "notes.save", "title": "저장"}]));
+    assert_eq!(
+        LoadedPlugin::read(&plain).map(|plugin| plugin.drop),
+        Ok(None)
+    );
+    plain["surface"]["drop"] = json!(3);
+    assert_eq!(
+        LoadedPlugin::read(&plain).map(|plugin| plugin.drop),
+        Err("plugin notes: surface.drop 3 is no command that the plugin exposes".to_string())
+    );
+    assert_eq!(
+        read(json!("notes.open")),
+        Err(
+            "plugin notes: surface.drop \"notes.open\" is no command that the plugin exposes"
+                .to_string()
+        )
+    );
+}
