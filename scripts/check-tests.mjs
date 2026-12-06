@@ -21481,6 +21481,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1918",
+    implementation: [{ file: "native/darwin/src/webview_geometry.m", symbol: "if (!self.awaitsRegion || self.window.firstResponder != self) return;" }],
+    tests: [{ file: "native/darwin/tests/surface_keyboard_test.m", id: "a surface that waits for no region keeps no key that a region passed to it" }],
+    expected: "A surface host keeps only the keys that come to it while it holds the keyboard for its region, so a key passed up the responder chain is not dropped at the close.",
+    levels: ["unit"],
+  },
+  {
     id: "F1910",
     implementation: [
       { file: "packages/window-check/run-gate.mjs", symbol: "export function judgeRecords" },
