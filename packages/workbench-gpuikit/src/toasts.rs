@@ -37,7 +37,7 @@ impl Model {
             .into_iter()
             .map(|failure| {
                 json!({
-                    "id": failure.id.to_string(), "kind": "error", "title": notice_line(&failure.text).0, "count": 1,
+                    "id": failure.notice, "kind": "error", "title": notice_line(&failure.text).0, "count": 1,
                     "remaining": null,
                 })
             })

@@ -286,7 +286,7 @@ fn escape_closes_the_toast_list_and_the_notice_center() {
     window.press("core.toasts.list", json!({"open": false}));
     assert!(!window.model(|model| model.toast_list));
     window.run("core.notices.toggle", json!({}));
-    assert!(window.model(|model| model.notices));
+    assert!(window.model(|model| model.notices.open));
     window.press("core.notices.toggle", json!({}));
-    assert!(!window.model(|model| model.notices));
+    assert!(!window.model(|model| model.notices.open));
 }

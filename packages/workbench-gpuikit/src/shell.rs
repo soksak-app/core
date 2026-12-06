@@ -48,6 +48,7 @@ use crate::{
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
     modified_tabs::{Settle, Unsettled},
+    notices::{self, Clock, Notices, system_clock},
     owned_sessions,
     placement::{self, Held},
     plugin_counts::PluginCounts,
@@ -133,12 +134,14 @@ pub struct InstalledPlugin {
     pub enabled: bool,
 }
 
-/// Failure is an error that the window shows as a toast: its identity, the place where it happened and its text.
+/// Failure is an error that the window shows as a toast: its identity, the place where it happened, its text and the id of its error
+/// notice in the notice center ([notices](../../../docs/spec/notifications.md#notices)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Failure {
     pub id: u64,
     pub place: String,
     pub text: String,
+    pub notice: String,
 }
 
 /// SettingChange is a change of settings that its checks accepted: the project whose overrides it writes, or None for the common
@@ -286,7 +289,10 @@ pub struct Model {
     /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
     pub left: BTreeMap<String, Left>,
     pub settings: SettingsTab,
-    pub notices: bool,
+    /// notices is the notice center of the window ([notice center](../../../docs/spec/notifications.md#notice-center)).
+    pub notices: Notices,
+    /// clock is the source of the time of the window, which dates the notices.
+    pub clock: Clock,
     pub debug: debug::DebugView,
     pub failures: Vec<Failure>,
     /// grid is the `workspace.grid` of the environment declaration, from which a new space takes its layout
@@ -520,7 +526,9 @@ impl Model {
                 confirming: None,
                 find: String::new(),
             },
-            notices: false,
+            // A random prefix of the notice ids keeps the ids of this window apart from those that notices.json keeps.
+            notices: Notices::new(issue_id("ntc-", &|_| false, Random(system_random))?),
+            clock: Clock(system_clock),
             debug: debug::DebugView::default(),
             failures: Vec::new(),
             grid,
@@ -778,9 +786,9 @@ impl Model {
             .iter()
             .map(|setting| format!("settings {}", setting.key))
             .collect();
-        self.failures.retain(|failure| {
-            !places.contains(&failure.place)
-                || missing.iter().any(|(place, _)| *place == failure.place)
+        self.withdraw(|failure| {
+            places.contains(&failure.place)
+                && !missing.iter().any(|(place, _)| *place == failure.place)
         });
         for (place, error) in missing {
             if !self.failures.iter().any(|failure| failure.place == place) {
@@ -1539,11 +1547,30 @@ impl Model {
     /// cannot leave through the writer.
     pub(crate) fn show_failure(&mut self, place: &str, text: String) {
         self.next_failure += 1;
+        let notice = self.note_error(&text);
         self.failures.push(Failure {
             id: self.next_failure,
             place: place.to_string(),
             text,
+            notice,
         });
+    }
+
+    /// withdraw removes the errors that gone names from the toasts and marks their center entries read, as a pending or recovered
+    /// state withdraws the notices that it owns ([places](../../../docs/spec/notifications.md#places)).
+    pub(crate) fn withdraw(&mut self, gone: impl Fn(&Failure) -> bool) {
+        let withdrawn: Vec<String> = self
+            .failures
+            .iter()
+            .filter(|failure| gone(failure))
+            .map(|failure| failure.notice.clone())
+            .collect();
+        if withdrawn.is_empty() {
+            return;
+        }
+        self.failures.retain(|failure| !gone(failure));
+        self.notices
+            .mark_read(|entry| withdrawn.contains(&entry.id));
     }
 
     /// run runs the command command of the model with its parameters params and returns its answer, null for a command whose result
@@ -1742,14 +1769,16 @@ impl Model {
             ModelCommand::SettingsTabEdit => self.edit_set(params)?,
             ModelCommand::SettingsTabFind => self.settings.find = text("query")?,
             ModelCommand::SettingsTabFilter => self.filter_installed(params)?,
-            ModelCommand::NoticesToggle => self.notices = !self.notices,
+            ModelCommand::NoticesToggle => match self.notices.open {
+                true => self.notices.open = false,
+                false => self.open_center(),
+            },
             ModelCommand::NoticesClose => {
-                // The declared id of a notice is a text: the number of the failure in decimal.
                 let id = text("id")?;
                 let before = self.failures.len();
-                self.failures.retain(|failure| failure.id.to_string() != id);
+                self.failures.retain(|failure| failure.notice != id);
                 if self.failures.len() == before {
-                    return Err(format!("{name}: no notice {id}"));
+                    return Err(format!("notice {id} is not shown"));
                 }
             }
             ModelCommand::DebugClose => self.debug_close(),
@@ -2910,7 +2939,47 @@ impl Shell {
             }
             cx.notify();
         }
+        self.write_notices(cx);
         self.send_events(cx);
+    }
+
+    /// read_notices reads the entries of `notices.json` through `workspace {kind: notices}` when the window starts; the stored entries
+    /// come before the notices that the window gave before the answer, and a refused file shows its error at the place `notices.json`
+    /// and keeps the window from writing it ([notice center](../../../docs/spec/notifications.md#notice-center)).
+    pub fn read_notices(&mut self, cx: &mut Context<Self>) {
+        self.call_in_order(
+            notices::ORDER,
+            notices::FILE,
+            |calls| calls("workspace", json!({"kind": "notices"})),
+            |model, answer| {
+                let now = model.now();
+                answer.and_then(|document| model.notices.take_stored(&document, &now))
+            },
+            cx,
+        );
+    }
+
+    /// write_notices writes the entries of the notice center through `workspace {kind: noticesPut}` after a frame that follows a change
+    /// of the entries, one write after the other. A refused write shows its error at the place `notices.json`; that error is no change
+    /// that the window writes again, so a write that keeps failing does not repeat by itself, and the next change writes again.
+    fn write_notices(&mut self, cx: &mut Context<Self>) {
+        let now = self.model.now();
+        let Some(request) = self.model.notices.take_write(&now) else {
+            return;
+        };
+        self.call_in_order(
+            notices::ORDER,
+            notices::FILE,
+            move |calls| calls("workspace", request),
+            |model, written| {
+                if let Err(error) = written {
+                    model.fail(notices::FILE, error);
+                    model.notices.unwritten = false;
+                }
+                Ok(())
+            },
+            cx,
+        );
     }
 
     /// send_events delivers the queued events of the workbench to the writer of the host, one batch of at most
@@ -3055,9 +3124,7 @@ impl Shell {
         self.model.forget_left_activities();
         match self.model.activity_publications() {
             Ok(publications) => {
-                self.model
-                    .failures
-                    .retain(|failure| failure.place != "activity");
+                self.model.withdraw(|failure| failure.place == "activity");
                 for publication in publications {
                     // default: each publication names its project id.
                     let place = format!(
@@ -3080,9 +3147,7 @@ impl Shell {
                     .iter()
                     .any(|failure| failure.place == "activity" && failure.text == error)
                 {
-                    self.model
-                        .failures
-                        .retain(|failure| failure.place != "activity");
+                    self.model.withdraw(|failure| failure.place == "activity");
                     self.model.fail("activity", error);
                 }
             }
@@ -3430,6 +3495,13 @@ impl Shell {
                     message: format!("{command}: {error}"),
                 }),
             ));
+            cx.notify();
+            return;
+        }
+        // A command of the notice center refuses its params with -32602, which the error text of a command cannot carry.
+        if notices::NOTICE_COMMANDS.contains(&command.as_str()) {
+            let answer = self.model.notice_command(&command, &params);
+            self.replies.push((asker, answer));
             cx.notify();
             return;
         }
@@ -5017,6 +5089,10 @@ impl Shell {
             Checked::Modal => self.model.modal_command(command, params, self.plane),
             Checked::Rename => self.model.rename_command(command, params, self.plane),
             Checked::AccountField => self.model.account_field(command, params),
+            Checked::Notice => self
+                .model
+                .notice_command(command, params)
+                .map_err(|refusal| refusal.message),
             Checked::Model(command) => self.model.run(command, params),
             Checked::Shell(shell) => match shell {
                 CheckedCommand::RenameCommit => {
@@ -5948,6 +6024,7 @@ fn read_status(
             None => Err("the system appearance is read before the host reported it".to_string()),
         }),
         "core.toasts" => Some(Ok(model.toasts_status())),
+        "core.notices" => Some(Ok(model.notices_status())),
         "core.home" => Some(Ok(model.home_status())),
         "core.chrome" => Some(Ok(
             json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
@@ -6123,7 +6200,7 @@ impl Render for Shell {
             true => root,
             false => root.part(screens::error_toasts(&draw, width, top, height - bar)),
         };
-        let root = match model.notices {
+        let root = match model.notices.open {
             true => root.part(screens::notice_center(&draw, top, height - top)),
             false => root,
         };

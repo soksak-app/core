@@ -10,6 +10,7 @@ use crate::{
     layout_operations::LAYOUT_COMMANDS,
     layout_plan::PLAN_COMMANDS,
     modals::MODAL_COMMANDS,
+    notices::NOTICE_COMMANDS,
     rename::RENAME_COMMANDS,
     text_size::TEXT_COMMANDS,
 };
@@ -186,10 +187,12 @@ pub enum Checked {
     Rename,
     /// A command of [FIELD_COMMANDS].
     AccountField,
+    /// A command of [NOTICE_COMMANDS].
+    Notice,
 }
 
 /// TABLES are the tables of the modules whose function runs each command of its table, with the runner of their commands.
-const TABLES: [(&[&str], Runner); 9] = [
+const TABLES: [(&[&str], Runner); 10] = [
     (&CARD_COMMANDS, Runner::Checked(Checked::Card)),
     (&LAYOUT_COMMANDS, Runner::Checked(Checked::Layout)),
     (&MOVE_COMMANDS, Runner::Checked(Checked::Move)),
@@ -197,6 +200,7 @@ const TABLES: [(&[&str], Runner); 9] = [
     (&MODAL_COMMANDS, Runner::Checked(Checked::Modal)),
     (&RENAME_COMMANDS, Runner::Checked(Checked::Rename)),
     (&FIELD_COMMANDS, Runner::Checked(Checked::AccountField)),
+    (&NOTICE_COMMANDS, Runner::Checked(Checked::Notice)),
     (&ACCOUNT_COMMANDS, Runner::Account),
     (&TEXT_COMMANDS, Runner::Text),
 ];

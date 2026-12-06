@@ -289,11 +289,11 @@ impl Model {
         self.activities
             .background
             .retain(|tab, _| held.contains(tab));
-        self.failures.retain(|failure| {
+        self.withdraw(|failure| {
             ["activity ", "background activity "]
                 .iter()
                 .find_map(|source| failure.place.strip_prefix(source))
-                .is_none_or(|tab| held.contains(tab))
+                .is_some_and(|tab| !held.contains(tab))
         });
     }
 
@@ -431,7 +431,7 @@ impl Model {
         {
             return;
         }
-        self.failures.retain(|failure| failure.place != place);
+        self.withdraw(|failure| failure.place == place);
         if let Some(text) = text {
             self.fail(place, text);
         }

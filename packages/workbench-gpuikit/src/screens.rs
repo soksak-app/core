@@ -48,9 +48,9 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         toast_close(
             draw.binder,
             &draw.look,
-            failure.id.to_string(),
+            failure.notice.clone(),
             "닫기",
-            draw.press("core.notices.close", json!({"id": failure.id.to_string()})),
+            draw.press("core.notices.close", json!({"id": failure.notice})),
         )
         .into_any_element()
     };

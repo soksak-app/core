@@ -303,7 +303,7 @@ impl Model {
             When::QueryHeld => self.screen() == Screen::Home && !self.query.is_empty(),
             When::WorkUntyped => self.screen() == Screen::Work && !typing,
             When::ToastList => self.toast_list,
-            When::Notices => self.notices,
+            When::Notices => self.notices.open,
         }
     }
 

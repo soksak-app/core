@@ -85,14 +85,23 @@ const ERRORS: [&str; 5] = [
 #[gpui_kit::test]
 fn the_card_form_shows_three_toasts_and_counts_the_rest(app: &mut TestAppContext) {
     let (shell, binder, cx) = open(app, "card", &ERRORS);
+    // The id of a toast is the id of the error notice of its error in the notice center.
+    let ids: Vec<String> = cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        model
+            .failures
+            .iter()
+            .map(|failure| failure.notice.clone())
+            .collect()
+    });
     assert_eq!(
         toasts(&shell, cx),
         json!({"toasts": [
-            {"id": "5", "kind": "error", "title": "fifth", "count": 1, "remaining": null},
-            {"id": "4", "kind": "error", "title": "fourth", "count": 1, "remaining": null},
-            {"id": "3", "kind": "error", "title": "third error", "count": 1, "remaining": null},
-            {"id": "2", "kind": "error", "title": "second", "count": 1, "remaining": null},
-            {"id": "1", "kind": "error", "title": "core.home.pin", "count": 1, "remaining": null},
+            {"id": ids[4], "kind": "error", "title": "fifth", "count": 1, "remaining": null},
+            {"id": ids[3], "kind": "error", "title": "fourth", "count": 1, "remaining": null},
+            {"id": ids[2], "kind": "error", "title": "third error", "count": 1, "remaining": null},
+            {"id": ids[1], "kind": "error", "title": "second", "count": 1, "remaining": null},
+            {"id": ids[0], "kind": "error", "title": "core.home.pin", "count": 1, "remaining": null},
         ], "listOpen": false})
     );
     assert_eq!(count(&binder, "core.notices.close"), 3);

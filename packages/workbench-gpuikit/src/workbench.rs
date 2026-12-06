@@ -47,6 +47,7 @@ pub mod layout_operations;
 pub mod layout_plan;
 pub mod modals;
 pub mod modified_tabs;
+pub mod notices;
 pub mod owned_sessions;
 pub mod placement;
 pub mod plane_drag;

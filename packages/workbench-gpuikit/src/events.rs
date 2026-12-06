@@ -69,14 +69,27 @@ impl Model {
     /// record_error queues the record `workbench.record.error` of the error text of the place place that the window shows, its place
     /// and its text cut to their bounds with `truncated` when a cut took bytes ([bounds](../../../docs/spec/logging.md#bounds)).
     pub fn record_error(&mut self, place: &str, text: &str) {
+        self.record("error", "workbench.record.error", place, text);
+    }
+
+    /// record_notice queues the record `workbench.record.info` of a notice of the kind kind, other than `error`, with the title title
+    /// that appeared at the place place: its text is the log line `notice <kind>: <where>: <title>`
+    /// ([notices](../../../docs/spec/notifications.md#notices)).
+    pub fn record_notice(&mut self, place: &str, kind: &str, title: &str) {
+        let line = format!("notice {kind}: {place}: {title}");
+        self.record("info", "workbench.record.info", place, &line);
+    }
+
+    /// record queues the record event at level with its place and its text cut to their bounds, with `truncated` when a cut took
+    /// bytes ([bounds](../../../docs/spec/logging.md#bounds)).
+    fn record(&mut self, level: &'static str, event: &'static str, place: &str, text: &str) {
         let (place, place_cut) = cut_text(place, RECORD_PLACE_BYTES);
         let (text, text_cut) = cut_text(text, RECORD_TEXT_BYTES);
         let mut fields = json!({"where": place, "text": text});
         if place_cut || text_cut {
             fields["truncated"] = json!(true);
         }
-        self.events
-            .push(Event::now("error", "workbench.record.error", fields));
+        self.events.push(Event::now(level, event, fields));
     }
 
     /// record_tab_state_stored queues `workbench.tab.state.stored` with the key tab of the entry that the tab state store wrote and

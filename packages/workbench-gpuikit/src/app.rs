@@ -123,6 +123,7 @@ impl App {
             .connect(Rc::new(WindowLayout(window.clone())));
         shell.update(cx, |shell, cx| {
             shell.read_workspace(cx);
+            shell.read_notices(cx);
             shell.recover_sessions(cx);
             shell.window_ready(cx);
         });

@@ -125,15 +125,14 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 .on_press(draw.press("core.settings.open", json!({}))),
         );
     }
-    let unread = model.failures.len();
     bar.tool(
         Bell::new(
             draw.binder,
             "core.chrome.notices",
-            (unread, unread > 0),
+            (model.notices.unread(), model.notices.problems()),
             look,
         )
-        .open(model.notices)
+        .open(model.notices.open)
         .on_press(draw.press("core.notices.toggle", json!({}))),
     )
 }

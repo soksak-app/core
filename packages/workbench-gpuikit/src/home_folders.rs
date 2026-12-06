@@ -84,8 +84,7 @@ impl Model {
         for root in gone {
             self.folders.latest.remove(&root);
             self.folders.settled.remove(&root);
-            self.failures
-                .retain(|failure| failure.place != folder_place(&root));
+            self.withdraw(|failure| failure.place == folder_place(&root));
         }
         let round = roots
             .iter()
@@ -112,7 +111,7 @@ impl Model {
             return;
         }
         let place = folder_place(root);
-        self.failures.retain(|failure| failure.place != place);
+        self.withdraw(|failure| failure.place == place);
         if let Some(message) = &error {
             self.fail(&place, folder_reason(message));
         }
@@ -150,7 +149,7 @@ impl Model {
         for (root, error) in &shown {
             if errors.get(root) != Some(error) {
                 let place = layout_place(root);
-                self.failures.retain(|failure| failure.place != place);
+                self.withdraw(|failure| failure.place == place);
             }
         }
         for (root, error) in &errors {

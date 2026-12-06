@@ -682,7 +682,11 @@ impl Model {
                 Some(id)
             }
         };
-        self.shown_layout_mut()?["focusedId"] = focused.map_or(Value::Null, Value::from);
+        self.shown_layout_mut()?["focusedId"] = focused.clone().map_or(Value::Null, Value::from);
+        // Focusing a card marks its notices read ([places](../../../docs/spec/notifications.md#places)).
+        if let Some(id) = &focused {
+            self.read_card_notices(id);
+        }
         Ok(Value::Null)
     }
 
