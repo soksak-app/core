@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
-    plugin_state::{Loaded, Release, StateRead, releases, status},
+    plugin_state::{Left, Loaded, Release, StateRead, accept, status},
     plugins::LoadedPlugin,
     registry::Changed,
     shell::{Model, Shell},
@@ -66,12 +66,13 @@ fn the_loaded_plugins_are_listed_before_the_state_is_read() {
         json!({"id": "notes", "name": "Notes", "description": "Notes.", "mark": "N", "icon": "<path/>",
                "surface": {"composition": {"kind": "view", "page": "index.html"}}, "dependencies": {"@x/tty": "^2.0.0"}}),
     ]);
-    let releases = BTreeMap::new();
+    let (releases, left) = (BTreeMap::new(), BTreeMap::new());
     let value = status(
         None,
         &Loaded {
             plugins: &plugins,
             releases: &releases,
+            left: &left,
         },
         None,
     )
@@ -137,16 +138,29 @@ fn the_list_joins_the_loaded_the_installed_and_the_registry_plugins() {
         json!({"id": "alpha", "name": "Alpha", "description": "Alpha."}),
         json!({"id": "zeta", "name": "Zeta"}),
     ]);
-    let releases = releases(&[
-        json!({"id": "alpha", "package": "@x/alpha", "version": "1.0.0", "manifest": {}}),
-        json!({"id": "zeta", "package": "@x/zeta", "version": "1.0.0", "manifest": {}}),
-    ])
-    .expect("the releases");
+    let releases = BTreeMap::from([
+        (
+            "alpha".to_string(),
+            Release {
+                package: "@x/alpha".to_string(),
+                version: "1.0.0".to_string(),
+            },
+        ),
+        (
+            "zeta".to_string(),
+            Release {
+                package: "@x/zeta".to_string(),
+                version: "1.0.0".to_string(),
+            },
+        ),
+    ]);
+    let left = BTreeMap::new();
     let value = status(
         Some(&Ok(read)),
         &Loaded {
             plugins: &plugins,
             releases: &releases,
+            left: &left,
         },
         None,
     )
@@ -249,9 +263,12 @@ fn a_state_of_another_form_is_refused() {
         )]),
     );
     let read = StateRead::read(&unknown, &json!([])).expect("the read");
-    let releases = BTreeMap::<String, Release>::new();
+    let (releases, left) = (
+        BTreeMap::<String, Release>::new(),
+        BTreeMap::<String, Left>::new(),
+    );
     assert_eq!(
-        status(Some(&Ok(read)), &Loaded { plugins: &[], releases: &releases }, None).map(drop),
+        status(Some(&Ok(read)), &Loaded { plugins: &[], releases: &releases, left: &left }, None).map(drop),
         Err("registry index: plugin gamma 1.0.0: plugins names @x/nobody, which no plugin of the index has".to_string())
     );
 }
@@ -260,12 +277,24 @@ fn a_state_of_another_form_is_refused() {
 /// appearance as dark and the application update without a candidate.
 type Host = Arc<Mutex<Result<Value, String>>>;
 
+/// environment returns the environment declaration of the windows of the tests, whose new space holds one empty card.
+fn environment() -> Value {
+    json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}})
+}
+
 /// open opens a window whose host is host and returns its shell.
 fn open(app: &mut TestAppContext, host: Host) -> (Entity<Shell>, &mut VisualTestContext) {
+    let model = Model::declared("main", &environment(), &[]).expect("the declared model");
+    open_model(app, host, model)
+}
+
+/// open_model opens a window of model whose host is host and returns its shell.
+fn open_model(
+    app: &mut TestAppContext,
+    host: Host,
+    model: Model,
+) -> (Entity<Shell>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
-    let environment =
-        json!({"workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}}});
-    let model = Model::declared("main", &environment, &[]).expect("the declared model");
     let calls: Calls = Arc::new(move |name, _| match name {
         "pluginsState" => host.lock().map_err(|error| error.to_string())?.clone(),
         "sidecarsOutdated" => Ok(json!([])),
@@ -353,4 +382,129 @@ fn the_failures_of_the_state_show_once_through_the_error_display() {
     let value = plugins(&shell, cx);
     assert_eq!(value["error"], json!("index.json: not found"));
     assert_eq!(value["plugins"][0]["state"], json!("disabled"));
+}
+
+/// manifest returns a plugin.json of the plugin id with a view surface and the members members.
+fn manifest(id: &str, members: Value) -> Value {
+    let mut manifest = json!({"id": id, "name": format!("Name {id}"), "description": format!("About {id}."), "maker": "soksak",
+        "mark": "N", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}});
+    for (key, value) in members.as_object().expect("the members") {
+        manifest[key] = value.clone();
+    }
+    manifest
+}
+
+/// document returns the installed plugins document of entries `(id, manifest)`, each of version 1.0.0 and the package `@x/<id>`.
+fn document(entries: Vec<(&str, Value)>) -> Value {
+    json!({"plugins": entries.into_iter().map(|(id, manifest)| json!({
+        "id": id, "package": format!("@x/{id}"), "version": "1.0.0", "folder": format!("/plugins/{id}/1.0.0"), "manifest": manifest,
+    })).collect::<Vec<_>>()})
+}
+
+/// A refused manifest leaves its plugin out with its reason instead of failing the start, and a plugin whose required category no
+/// loaded plugin serves is not loaded, also when the plugin that would serve it is itself left out for its requirement; the window
+/// shows each refusal through the error display, starts the other plugins, and `core.plugins` reports the states `refused` and
+/// `requires`, neither of which sets `reload`.
+#[test]
+fn a_refused_manifest_and_a_missing_category_leave_their_plugin_out() {
+    let mut viewer = manifest(
+        "viewer",
+        json!({"categories": ["web"], "requires": ["terminal"]}),
+    );
+    viewer["surface"]["params"] =
+        json!({"type": "object", "properties": {"url": {"type": "string"}}});
+    let mut broken = manifest("broken", json!({}));
+    broken
+        .as_object_mut()
+        .expect("the manifest")
+        .remove("maker");
+    let accepted = accept(&document(vec![
+        ("broken", broken),
+        ("chain", manifest("chain", json!({"requires": ["web"]}))),
+        ("notes", manifest("notes", json!({}))),
+        ("viewer", viewer),
+    ]))
+    .expect("the accepted plugins");
+    let model = Model::accepted("main", &environment(), accepted).expect("the model of the window");
+    assert_eq!(
+        model
+            .plugins
+            .iter()
+            .map(|plugin| plugin.id.as_str())
+            .collect::<Vec<_>>(),
+        ["notes"]
+    );
+    let host: Host = Arc::new(Mutex::new(Ok(state(
+        Value::from_iter(
+            ["broken", "chain", "notes", "viewer"]
+                .map(|id| (id.to_string(), installed("1.0.0", true, json!({})))),
+        ),
+        Value::Null,
+    ))));
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open_model(&mut app, host, model);
+    assert_eq!(
+        errors(&shell, cx),
+        [
+            "installed plugin broken 1.0.0 (@x/broken): plugin broken: maker is required",
+            "installed plugin chain: plugin chain requires a web plugin, and no loaded plugin is one",
+            "installed plugin viewer: plugin viewer requires a terminal plugin, and no loaded plugin is one",
+        ]
+    );
+    let value = plugins(&shell, cx);
+    let states: Vec<(&Value, &Value)> = value["plugins"]
+        .as_array()
+        .expect("the plugins")
+        .iter()
+        .map(|row| (&row["id"], &row["state"]))
+        .collect();
+    assert_eq!(
+        states,
+        [
+            (&json!("broken"), &json!("refused")),
+            (&json!("chain"), &json!("requires")),
+            (&json!("notes"), &json!("loaded")),
+            (&json!("viewer"), &json!("requires")),
+        ]
+    );
+    assert_eq!(value["reload"], json!(false));
+}
+
+/// An installed plugins document that names the error of an installation that cannot be read starts the window with no plugin and
+/// shows `installed plugins: <error>`; an entry without a text id is refused without a plugin, two accepted plugins of one id fail
+/// the start, and a document of another form fails it.
+#[test]
+fn the_installed_plugins_document_is_accepted_or_refused_by_its_form() {
+    let accepted = accept(&json!({"error": "installed.json: format must be 3"}))
+        .expect("the accepted plugins");
+    assert_eq!(
+        (accepted.entries.len(), accepted.errors),
+        (
+            0,
+            vec![(
+                "installed plugins".to_string(),
+                "installed.json: format must be 3".to_string()
+            )]
+        )
+    );
+    let accepted = accept(
+        &json!({"plugins": [{"id": 7, "package": "@x/seven", "version": "1.0.0", "manifest": {}}]}),
+    )
+    .expect("the accepted plugins");
+    assert_eq!(
+        accepted.errors,
+        [(
+            "installed plugins".to_string(),
+            "the id of an entry is 7, not a plugin id".to_string()
+        )]
+    );
+    let notes = manifest("notes", json!({}));
+    assert_eq!(
+        accept(&document(vec![("notes", notes.clone()), ("notes", notes)])).map(drop),
+        Err("installed plugins: two plugins have the id notes".to_string())
+    );
+    assert_eq!(
+        accept(&json!([])).map(drop),
+        Err("installed plugins: the document is [], not {plugins} or {error}".to_string())
+    );
 }

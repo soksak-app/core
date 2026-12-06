@@ -50,7 +50,7 @@ use crate::{
     owned_sessions,
     placement::{self, Held},
     plugin_counts::PluginCounts,
-    plugin_state::{self, Loaded, Release, StateRead},
+    plugin_state::{self, Accepted, Left, Loaded, Release, StateRead},
     plugins::LoadedPlugin,
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
@@ -278,6 +278,9 @@ pub struct Model {
     pub releases: BTreeMap<String, Release>,
     /// plugin_operation is the latest plugin operation that a command of the window ran, None before the first one.
     pub plugin_operation: Option<plugin_state::Operation>,
+    /// left holds each plugin of the installed plugins document that the window left out by its id
+    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    pub left: BTreeMap<String, Left>,
     pub settings: SettingsTab,
     pub notices: bool,
     pub debug: debug::DebugView,
@@ -395,6 +398,25 @@ pub struct Model {
 }
 
 impl Model {
+    /// accepted returns the declared model of the window named window of the environment declaration environment that loaded the
+    /// plugins that accepted starts, with their releases, the sidecars of their sessions and the plugins that it left out, and shows
+    /// each error of accepted through the error display path ([serving installed plugins](../../../docs/spec/installation.md#serving-installed-plugins)).
+    pub fn accepted(window: &str, environment: &Value, accepted: Accepted) -> Result<Self, String> {
+        let manifests: Vec<Value> = accepted
+            .entries
+            .iter()
+            .map(|entry| entry["manifest"].clone())
+            .collect();
+        let mut model = Self::declared(window, environment, &manifests)?;
+        model.sessions.plugins = owned_sessions::session_plugins(&accepted.entries);
+        model.releases = accepted.releases;
+        model.left = accepted.left;
+        for (place, text) in accepted.errors {
+            model.fail(&place, text);
+        }
+        Ok(model)
+    }
+
     /// declared returns the model of the window named window without projects of the environment declaration environment that
     /// loaded the plugins of the plugin.json manifests, at the default settings, with the settings tab on its first page. The
     /// defaults are those of `workbench.json`, the sets and links of the sidebars of the environment or of the plugins, and the
@@ -467,6 +489,7 @@ impl Model {
             plugin_state: None,
             releases: BTreeMap::new(),
             plugin_operation: None,
+            left: BTreeMap::new(),
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -775,6 +798,7 @@ impl Model {
             &Loaded {
                 plugins: &self.plugins,
                 releases: &self.releases,
+                left: &self.left,
             },
             self.plugin_operation.as_ref(),
         )

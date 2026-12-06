@@ -49,24 +49,14 @@ fn workbench(frontend: &soksak_host_gpuikit::StagedFrontend) -> Result<Port, Str
     Ok(Port(App::new(environment, Box::new(installed))))
 }
 
-/// The entries `{id, package, version, manifest}` of the plugins that the configuration folder of the application installs, as
-/// `/installed-plugins.json` gives them to a main page.
-fn installed(window: &Window) -> Result<Vec<Value>, String> {
+/// The installed plugins document of the configuration folder of the application, as `/installed-plugins.json` gives it to a main
+/// page: `{plugins}`, or `{error}` for an installation that cannot be read.
+fn installed(window: &Window) -> Result<Value, String> {
     let folder =
         soksak_host::config_directory(window.app_handle()).map_err(|error| error.to_string())?;
     let document =
         soksak_host::installed::installed_plugins_document(&folder, cfg!(feature = "diagnostics"));
-    let mut document: Value =
-        serde_json::from_slice(&document).map_err(|error| format!("installed plugins: {error}"))?;
-    if let Some(error) = document.get("error") {
-        return Err(format!("installed plugins: {error}"));
-    }
-    match document["plugins"].take() {
-        Value::Array(plugins) => Ok(plugins),
-        plugins => Err(format!(
-            "installed plugins: plugins is {plugins}, not an array"
-        )),
-    }
+    serde_json::from_slice(&document).map_err(|error| format!("installed plugins: {error}"))
 }
 
 /// Port connects the workbench of the application to the framework adapter.

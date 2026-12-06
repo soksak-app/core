@@ -14,8 +14,7 @@ use soksak_host::surface_elements::{element_of, open_layout};
 
 use crate::binder::Binder;
 use crate::host_calls::window_calls;
-use crate::owned_sessions::session_plugins;
-use crate::plugin_state::releases;
+use crate::plugin_state::accept;
 use crate::shell::{Model, Shell};
 use crate::surfaces::{FrameLayout, Slot};
 
@@ -46,9 +45,9 @@ impl FrameLayout for WindowLayout {
     }
 }
 
-/// The entries `{id, package, version, manifest}` of the installed plugins that the workbench of a window loads, as the installed
-/// plugins document of the host lists them, which the application reads for the window.
-pub type Installed = Box<dyn Fn(&Window) -> Result<Vec<Value>, String>>;
+/// The installed plugins document of the host, `{plugins}` or `{error}`, which the application reads for the window and whose
+/// plugins the workbench of the window loads ([serving installed plugins](../../../docs/spec/installation.md#serving-installed-plugins)).
+pub type Installed = Box<dyn Fn(&Window) -> Result<Value, String>>;
 
 /// EVENTS_LEFT are the events of the host that a window of the workbench leaves, because nothing it draws reads them, as the mygo
 /// workbench leaves them (`eventsLeft` of `packages/workbench-mygo/src/app.go`).
@@ -103,22 +102,18 @@ impl App {
         }
     }
 
-    /// build builds the shell of window and returns its view. It fails when the installed plugins cannot be read or the model of the
-    /// window refuses the environment declaration or a manifest.
+    /// build builds the shell of window and returns its view. A plugin whose entry or manifest the window refuses or whose required
+    /// category no loaded plugin serves is left out with its error, and an installation that cannot be read starts no plugin and shows
+    /// its error. The build fails when the installed plugins document cannot be read or has another form, or the model of the window
+    /// refuses the environment declaration.
     pub fn build(
         &self,
         window: &Window,
         gpui_window: &mut GpuiWindow,
         cx: &mut GpuiApp,
     ) -> Result<AnyView, String> {
-        let entries = (self.installed)(window)?;
-        let manifests: Vec<Value> = entries
-            .iter()
-            .map(|entry| entry["manifest"].clone())
-            .collect();
-        let mut model = Model::declared(window.label(), &self.environment, &manifests)?;
-        model.releases = releases(&entries)?;
-        model.sessions.plugins = session_plugins(&entries);
+        let accepted = accept(&(self.installed)(window)?)?;
+        let model = Model::accepted(window.label(), &self.environment, accepted)?;
         let calls = window_calls(window.clone());
         let binder = Rc::new(Binder::default());
         let shell = cx.new(|cx| Shell::new(binder, model, calls, gpui_window, cx));

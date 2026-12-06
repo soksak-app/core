@@ -49,7 +49,7 @@ fn open(app: &mut TestAppContext) -> &mut VisualTestContext {
 fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
     let mut app = TestAppContext::single();
     let cx = open(&mut app);
-    let workbench = App::new(environment(), Box::new(|_| Ok(Vec::new())));
+    let workbench = App::new(environment(), Box::new(|_| Ok(json!({"plugins": []}))));
     let host = window();
     let built = cx.update(|window, cx| workbench.build(&host, window, cx).map(drop));
     assert_eq!(built, Ok(()));
@@ -104,18 +104,39 @@ fn the_workbench_builds_the_shell_of_a_window_and_delivers_its_events() {
     );
 }
 
+/// An installation that cannot be read starts the window without plugins, while an installed plugins document that cannot be read or
+/// has another form, or an environment declaration that the model refuses, builds no workbench
+/// ([serving installed plugins](../../../docs/spec/installation.md#serving-installed-plugins)).
 #[test]
-fn a_window_whose_installed_plugins_cannot_be_read_builds_no_workbench() {
+fn a_window_whose_installed_plugins_document_cannot_be_read_builds_no_workbench() {
     let mut app = TestAppContext::single();
     let cx = open(&mut app);
+    let host = window();
+    let unread = App::new(
+        environment(),
+        Box::new(|_| Ok(json!({"error": "installed.json is not valid JSON"}))),
+    );
+    let built = cx.update(|window, cx| unread.build(&host, window, cx).map(drop));
+    assert_eq!(built, Ok(()));
     let workbench = App::new(
         environment(),
-        Box::new(|_| Err("installed.json is not valid JSON".to_string())),
+        Box::new(|_| Err("installed plugins: expected value at line 1 column 1".to_string())),
     );
-    let host = window();
     let built = cx.update(|window, cx| workbench.build(&host, window, cx).map(drop));
-    assert_eq!(built, Err("installed.json is not valid JSON".to_string()));
-    let refused = App::new(json!({}), Box::new(|_| Ok(Vec::new())));
+    assert_eq!(
+        built,
+        Err("installed plugins: expected value at line 1 column 1".to_string())
+    );
+    let other = App::new(environment(), Box::new(|_| Ok(json!({"plugins": 1}))));
+    let built = cx.update(|window, cx| other.build(&host, window, cx).map(drop));
+    assert_eq!(
+        built,
+        Err(
+            r#"installed plugins: the document is {"plugins":1}, not {plugins} or {error}"#
+                .to_string()
+        )
+    );
+    let refused = App::new(json!({}), Box::new(|_| Ok(json!({"plugins": []}))));
     let built = cx.update(|window, cx| refused.build(&host, window, cx).map(drop));
     assert_eq!(
         built,

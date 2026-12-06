@@ -9,9 +9,13 @@ use serde_json::{Value, json};
 use soksak_sok::{
     install::{Index, InstalledState, PluginVersion, RegistryPlugin, parse_version},
     plugins::newest_accepted,
+    validate_manifest,
 };
 
-use crate::{plugin_counts::PluginCounts, plugins::LoadedPlugin};
+use crate::{
+    plugin_counts::PluginCounts,
+    plugins::{LoadedPlugin, is_plugin_id},
+};
 
 /// Release is the package and the version of a plugin that the window loaded, as the installed plugins document of the host lists it.
 #[derive(Clone, Debug, PartialEq)]
@@ -20,29 +24,184 @@ pub struct Release {
     pub version: String,
 }
 
-/// releases reads the release of each entry `{id, package, version, manifest}` of the installed plugins document by its id, and
-/// refuses an entry without a text id, package or version, naming the entry.
-pub fn releases(entries: &[Value]) -> Result<BTreeMap<String, Release>, String> {
-    entries
-        .iter()
-        .map(|entry| {
-            let text = |name: &str| {
-                entry[name].as_str().map(str::to_string).ok_or_else(|| {
-                    format!(
-                        "installed plugins: the {name} of the entry {} is {}, not a text",
-                        entry["id"], entry[name]
-                    )
-                })
-            };
-            Ok((
-                text("id")?,
-                Release {
-                    package: text("package")?,
-                    version: text("version")?,
-                },
-            ))
+/// Left is a plugin of the installed plugins document that the window did not load: the version of its entry, None for an entry
+/// without a text version, and why the window left it out
+/// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Left {
+    pub version: Option<String>,
+    pub reason: Reason,
+}
+
+/// Reason is why the window left a plugin out: it refused the entry or the manifest of the plugin, or no loaded plugin serves the
+/// category that the plugin requires.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Reason {
+    Refused,
+    Requires(String),
+}
+
+/// Accepted is what the window loads of the installed plugins document: the entries `{id, package, version, manifest}` of the
+/// plugins that it starts in the order of the document, the release of each of them by its id, the plugins that it leaves out by their id, and each error that it shows for
+/// them as `(place, text)` ([serving installed plugins](../../../docs/spec/installation.md#serving-installed-plugins)).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Accepted {
+    pub entries: Vec<Value>,
+    pub releases: BTreeMap<String, Release>,
+    pub left: BTreeMap<String, Left>,
+    pub errors: Vec<(String, String)>,
+}
+
+/// accept reads the installed plugins document of the host. The document `{error}` gives no plugin and the error of the place
+/// `installed plugins`. Of the document `{plugins}`, an entry without a plugin id is refused without a plugin; an entry without a
+/// text package or version, whose manifest names another id, or whose manifest the reader of plugin.json refuses is refused as its
+/// plugin, a refused manifest at the place `installed plugin <id> <version> (<package>)`; and a plugin that requires a category that
+/// no remaining plugin serves is left out, until each remaining plugin finds its categories
+/// ([plugin categories](../../../docs/spec/plugins.md#plugin-categories)). A document of another form and two accepted plugins with
+/// one id or package fail the start, as they fail the start of a main page.
+pub fn accept(document: &Value) -> Result<Accepted, String> {
+    let entries = match document {
+        Value::Object(members) if members.len() == 1 && members.contains_key("error") => {
+            let error = members["error"].as_str().ok_or_else(|| {
+                format!(
+                    "installed plugins: the error is {}, not a text",
+                    members["error"]
+                )
+            })?;
+            return Ok(Accepted {
+                errors: vec![("installed plugins".to_string(), error.to_string())],
+                ..Accepted::default()
+            });
+        }
+        Value::Object(members) if members.len() == 1 && members["plugins"].is_array() => {
+            members["plugins"].as_array().into_iter().flatten()
+        }
+        other => {
+            return Err(format!(
+                "installed plugins: the document is {other}, not {{plugins}} or {{error}}"
+            ));
+        }
+    };
+    let mut accepted = Accepted::default();
+    let mut loaded: Vec<(String, &Value)> = Vec::new();
+    for entry in entries {
+        let Some(id) = entry["id"].as_str().filter(|id| is_plugin_id(id)) else {
+            accepted.errors.push((
+                "installed plugins".to_string(),
+                format!("the id of an entry is {}, not a plugin id", entry["id"]),
+            ));
+            continue;
+        };
+        match entry_release(id, entry) {
+            Ok(release) => {
+                if loaded.iter().any(|(held, _)| held == id) {
+                    return Err(format!("installed plugins: two plugins have the id {id}"));
+                }
+                if accepted
+                    .releases
+                    .values()
+                    .any(|held| held.package == release.package)
+                {
+                    return Err(format!(
+                        "installed plugins: two plugins have the package {}",
+                        release.package
+                    ));
+                }
+                accepted.releases.insert(id.to_string(), release);
+                loaded.push((id.to_string(), entry));
+            }
+            Err(error) => {
+                accepted.errors.push(error);
+                accepted.left.insert(
+                    id.to_string(),
+                    Left {
+                        version: entry["version"].as_str().map(str::to_string),
+                        reason: Reason::Refused,
+                    },
+                );
+            }
+        }
+    }
+    // A plugin that would serve a category can itself be left out for its own requirement, so the check runs until no plugin leaves.
+    let mut requirers = BTreeMap::new();
+    loop {
+        let served: BTreeSet<&str> = loaded
+            .iter()
+            .flat_map(|(_, entry)| texts(&entry["manifest"]["categories"]))
+            .collect();
+        let missing: Vec<(String, String)> = loaded
+            .iter()
+            .filter_map(|(id, entry)| {
+                texts(&entry["manifest"]["requires"])
+                    .find(|category| !served.contains(category))
+                    .map(|category| (id.clone(), category.to_string()))
+            })
+            .collect();
+        if missing.is_empty() {
+            break;
+        }
+        loaded.retain(|(id, _)| !missing.iter().any(|(left, _)| left == id));
+        requirers.extend(missing);
+    }
+    for (id, category) in requirers {
+        let release = accepted.releases.remove(&id);
+        accepted.errors.push((
+            format!("installed plugin {id}"),
+            format!("plugin {id} requires a {category} plugin, and no loaded plugin is one"),
+        ));
+        accepted.left.insert(
+            id,
+            Left {
+                version: release.map(|release| release.version),
+                reason: Reason::Requires(category),
+            },
+        );
+    }
+    accepted.entries = loaded.into_iter().map(|(_, entry)| entry.clone()).collect();
+    Ok(accepted)
+}
+
+/// entry_release returns the release of the entry of the plugin id, and refuses an entry without a text package or version, whose
+/// manifest names another id, or whose manifest the reader of plugin.json or the reader of the window refuses, with the place and
+/// the text of its error.
+fn entry_release(id: &str, entry: &Value) -> Result<Release, (String, String)> {
+    let place = format!("installed plugin {id}");
+    let text = |name: &str| {
+        entry[name].as_str().map(str::to_string).ok_or_else(|| {
+            (
+                place.clone(),
+                format!("the {name} is {}, not a text", entry[name]),
+            )
         })
-        .collect()
+    };
+    let release = Release {
+        package: text("package")?,
+        version: text("version")?,
+    };
+    let manifest = &entry["manifest"];
+    if manifest["id"] != id {
+        return Err((
+            place,
+            format!("plugin.json names the id {}", manifest["id"]),
+        ));
+    }
+    let refused = format!(
+        "installed plugin {id} {} ({})",
+        release.version, release.package
+    );
+    validate_manifest(manifest).map_err(|reason| (refused.clone(), reason))?;
+    LoadedPlugin::read(manifest).map_err(|reason| (refused, reason))?;
+    Ok(release)
+}
+
+/// texts returns the texts of the list value, and none for another value: the reader of plugin.json checked `categories` and
+/// `requires` before.
+fn texts(value: &Value) -> impl Iterator<Item = &str> {
+    value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
 }
 
 /// StateRead is a read of the plugin state: the answer of `pluginsState` with the version of the running core, the registry index
@@ -183,10 +342,12 @@ fn check_days(index: &Index) -> Result<(), String> {
     Ok(())
 }
 
-/// Loaded is what the window loaded: its plugins with the manifest of each, and the release of each by its id.
+/// Loaded is what the window loaded: its plugins with the manifest of each, the release of each by its id, and the plugins that it
+/// left out by their id.
 pub struct Loaded<'a> {
     pub plugins: &'a [LoadedPlugin],
     pub releases: &'a BTreeMap<String, Release>,
+    pub left: &'a BTreeMap<String, Left>,
 }
 
 /// rows returns the plugin list of read, one entry `{id, name, description, state, composition, installed, latest, incompatible,
@@ -276,7 +437,22 @@ pub fn rows(
                     }
                 }
                 (Some(_), None) => "reload",
-                (None, Some(installed)) if installed.enabled => "reload",
+                // A plugin that the window left out keeps its state while installed.json lists the version that the window read,
+                // because a reload leaves it out again.
+                (None, Some(installed)) if installed.enabled => match loaded.left.get(id) {
+                    Some(left)
+                        if left
+                            .version
+                            .as_ref()
+                            .is_none_or(|version| *version == installed.version) =>
+                    {
+                        match left.reason {
+                            Reason::Refused => "refused",
+                            Reason::Requires(_) => "requires",
+                        }
+                    }
+                    _ => "reload",
+                },
                 (None, Some(_)) => "disabled",
                 (None, None) => "available",
             };

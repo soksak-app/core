@@ -54,7 +54,7 @@ mod user_path;
 pub mod version;
 pub use agent_window::CONFIG_DIR_VARIABLE;
 pub use logged::{Command, logged, run_logged, start_tool_event_log};
-pub use manifest::matches_schema;
+pub use manifest::{matches_schema, validate_manifest};
 pub use output::current_platform;
 pub use routine::PANIC_STATUS;
 
