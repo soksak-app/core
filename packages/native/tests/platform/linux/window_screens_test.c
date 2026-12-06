@@ -4,12 +4,11 @@
 // its own mode no dot clock, so a window on its monitor has no rate. The composition window of a GPUI window has the rate of the
 // monitor that holds it in root coordinates. Screen coordinates have their origin at the top left of the primary display: the
 // check gives the CRTC a mode of a quarter of the screen at (640, 400) of the root window and reads the display list, the frame
-// and the pointer of the facts and the move of a window and of a foreign top-level window in screen coordinates. The check
-// restores the mode of Xvfb and removes its modes, so the next check of the display finds the monitor of Xvfb.
-#include "composition_window.h"
+// and the pointer of the facts and the move of a window and of the GPUI window of a composition window in screen coordinates. The
+// check restores the mode of Xvfb and removes its modes, so the next check of the display finds the monitor of Xvfb.
 #include "host_api_window.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/main_window.h"
 #include "window_facts.h"
 
@@ -237,45 +236,21 @@ int main(int argc, char **argv) {
     eventWait("the window lies on the monitor again", positionIs, &back);
     check(main_sp_window_refresh_rate((uintptr_t)paged.window) == 60, "the window on the monitor again has its refresh rate");
 
-    // A container window reads the size and the monitor of its top-level window.
-    Display *framework = XOpenDisplay(NULL);
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
-    mainWindow contained = mainWindowCreate(40, 30, 320, 240, "<body style=\"margin:0;background:#0000ff\"></body>");
-    foreignContainer(contained.window, top, 40, 30, 320, 240);
-    check(main_sp_window_content_size((uintptr_t)contained.window, size) && size[0] == 640 && size[1] == 480,
-          "the content size of a window in a foreign top-level window is the size of the top-level window");
-    check(main_sp_window_refresh_rate((uintptr_t)contained.window) == 60,
-          "a window in a foreign top-level window has the refresh rate of the monitor of the top-level window");
-    XMoveWindow(framework, top, SCREEN_WIDTH + 100, 0);
-    XSync(framework, False);
-    check(main_sp_window_refresh_rate((uintptr_t)contained.window) == 0,
-          "a window in a foreign top-level window that no monitor holds has no refresh rate");
-
-    // The composition window of a GPUI window reads the monitor that holds it in root coordinates: GDK keeps the position of its
-    // GdkWindow relative to the GPUI window, its X parent.
-    Window gpuiTop = XCreateSimpleWindow(framework, DefaultRootWindow(framework), SCREEN_WIDTH + 100, 0, 320, 240, 0, 0, 0);
-    Window gpuiProxy = XCreateWindow(framework, gpuiTop, -1, -1, 1, 1, 0, 0, InputOnly, CopyFromParent, 0, NULL);
-    XMapWindow(framework, gpuiProxy);
-    XMapWindow(framework, gpuiTop);
-    XSync(framework, False);
-    char *failure = NULL;
-    GtkWindow *composition = sp_composition_window_create(gpuiTop, gpuiProxy, &failure);
-    if (composition == NULL) {
-        fprintf(stderr, "FAIL: the composition window is not created: %s\n", failure != NULL ? failure : "(no reason)");
-        return 1;
-    }
-    check(main_sp_window_refresh_rate((uintptr_t)composition) == 0,
+    // The composition window of a GPUI window reads the size of the GPUI window and the monitor that holds it in root coordinates:
+    // GDK keeps the position of its GdkWindow relative to the GPUI window, its X parent.
+    gpuiWindow gpui = gpuiWindowOpen(10, 20, 640, 480);
+    check(main_sp_window_content_size((uintptr_t)gpui.window, size) && size[0] == 640 && size[1] == 480,
+          "the content size of a composition window is the size of its GPUI window");
+    check(main_sp_window_refresh_rate((uintptr_t)gpui.window) == 60,
+          "a composition window has the refresh rate of the monitor of its GPUI window");
+    XMoveWindow(gpui.client, gpui.top, SCREEN_WIDTH + 100, 0);
+    XSync(gpui.client, False);
+    check(main_sp_window_refresh_rate((uintptr_t)gpui.window) == 0,
           "the composition window of a GPUI window that no monitor holds has no refresh rate");
-    XMoveWindow(framework, gpuiTop, 100, 50);
-    XSync(framework, False);
-    check(main_sp_window_refresh_rate((uintptr_t)composition) == 60,
-          "the composition window of a GPUI window on the monitor has the refresh rate of the monitor");
-    gtk_widget_destroy(GTK_WIDGET(composition));
-    XSync(GDK_DISPLAY_XDISPLAY(gdk_display_get_default()), False);
-    XDestroyWindow(framework, gpuiTop);
-    XSync(framework, False);
+    XMoveWindow(gpui.client, gpui.top, 100, 50);
+    XSync(gpui.client, False);
+    check(main_sp_window_refresh_rate((uintptr_t)gpui.window) == 60,
+          "the composition window of a GPUI window on the monitor again has the refresh rate of the monitor");
 
     // The primary display, the one monitor, at (640, 400) of the root window.
     RRMode quarter = placeMode(&state, "soksak-quarter", 640, 400, 640, 400);
@@ -305,20 +280,18 @@ int main(int argc, char **argv) {
     positionWait moved = {paged.window, 650, 420};
     eventWait("the moved window lies at 650,420 of the root window", positionIs, &moved);
     check(true, "the move places the window at the point of the screen coordinates");
-    check(main_sp_window_move((uintptr_t)contained.window, 30, 40), "a foreign top-level window moves to a point in screen coordinates");
+    check(main_sp_window_move((uintptr_t)gpui.window, 30, 40), "a composition window moves to a point in screen coordinates");
     XWindowAttributes attributes;
-    XSync(framework, False);
-    check(XGetWindowAttributes(framework, top, &attributes) && attributes.x == 670 && attributes.y == 440,
-          "the move places the foreign top-level window at the point of the screen coordinates");
+    XSync(gpui.client, False);
+    check(XGetWindowAttributes(gpui.client, gpui.top, &attributes) && attributes.x == 670 && attributes.y == 440,
+          "the move places the GPUI window of a composition window at the point of the screen coordinates");
 
     setMode(&state, state.original);
     removeMode(&state, fast);
     removeMode(&state, slow);
     removeMode(&state, quarter);
     XCloseDisplay(state.display);
-    foreignContainerEnd(contained.window);
+    gpuiWindowClose(&gpui);
     mainWindowEnd();
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
     return failures ? 1 : 0;
 }

@@ -368,23 +368,6 @@ static xcb_connection_t *gdkConnection(GdkWindow *native) {
     return XGetXCBConnection(display);
 }
 
-// Sets *parent and *root to the parent and the root window of the X window window. Returns false and sets *failure (freed with
-// free) when the X server answers with an error, such as for a window that it no longer knows.
-static bool windowParent(xcb_connection_t *connection, uint32_t window, uint32_t *parent, uint32_t *root, char **failure) {
-    xcb_generic_error_t *error = NULL;
-    xcb_query_tree_reply_t *tree = xcb_query_tree_reply(connection, xcb_query_tree(connection, window), &error);
-    if (tree == NULL) {
-        if (error != NULL && error->error_code == XCB_WINDOW) *failure = failureText("the X server knows no window %u", window);
-        else *failure = error ? xError("QueryTree", error) : failureText("the connection to the X server ended");
-        free(error);
-        return false;
-    }
-    *parent = tree->parent;
-    *root = tree->root;
-    free(tree);
-    return true;
-}
-
 bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure) {
     *top = 0;
     *failure = NULL;
@@ -393,57 +376,19 @@ bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure) {
         *failure = failureText("the window has no X window of GDK");
         return false;
     }
-    if (gdk_window_get_window_type(native) != GDK_WINDOW_TOPLEVEL) return true;
-    xcb_connection_t *connection = gdkConnection(native);
-    uint32_t container = (uint32_t)gdk_x11_window_get_xid(native), current = 0, root = 0;
-    if (!windowParent(connection, container, &current, &root, failure)) return false;
-    // GDK treats a foreign parent as the root window (gdk_window_reparent), so the X server names the parent, and the foreign
-    // GdkWindow that GDK keeps for it until its destruction marks the X window that wry received. The frame of a reparenting window
-    // manager is no window of GDK.
-    GdkWindow *parent = current != root ? gdk_x11_window_lookup_for_display(gdk_window_get_display(native), current) : NULL;
-    if (parent == NULL || gdk_window_get_window_type(parent) != GDK_WINDOW_FOREIGN) return true;
-    xcb_atom_t state = existingAtom(connection, "WM_STATE", failure);
-    if (*failure != NULL) return false;
-    for (;;) {
-        // No client of the X server named WM_STATE when its atom does not exist, so no window holds it.
-        if (state != XCB_NONE && holdsProperty(connection, current, state, failure)) {
-            *top = current;
-            return true;
-        }
-        if (*failure != NULL) return false;
-        uint32_t parentWindow = 0;
-        if (!windowParent(connection, current, &parentWindow, &root, failure)) return false;
-        if (parentWindow == root) {
-            *top = current;
-            return true;
-        }
-        current = parentWindow;
-    }
+    *top = (uint32_t)sp_composition_window_gpui(window);
+    return true;
 }
 
-// Sets *focused to whether the input focus of the X server lies in the top-level window of a container window
-// (sp_window_foreign_top), as in the window of GPUI, which no GtkWindow of the application is, so GTK makes no toplevel active
-// then. A composition window counts while its GPUI window has the focus as GDK counts it (sp_composition_window_key), so a
-// keyboard grab of another window makes no composition window count. Returns false and sets *failure (freed with free) when the X
-// server answers a read with an error.
-static bool foreignTopFocused(bool *focused, char **failure) {
-    *focused = false;
-    *failure = NULL;
+// Whether the GPUI window of a composition window has the focus as GDK counts it (sp_composition_window_key): the X server focuses
+// that GPUI window, which no GtkWindow of the application is, so GTK makes no toplevel of its own active then, and a keyboard grab
+// of another window makes no composition window count.
+static bool compositionFocused(void) {
+    bool focused = false;
     GList *toplevels = gtk_window_list_toplevels();
-    for (GList *item = toplevels; item != NULL && !*focused && *failure == NULL; item = item->next) {
-        GdkWindow *native = gtk_widget_get_window(item->data);
-        if (native == NULL || !GDK_IS_X11_WINDOW(native)) continue;
-        if (sp_composition_window_is(item->data)) {
-            *focused = sp_composition_window_key(item->data);
-            continue;
-        }
-        uint32_t top = 0;
-        if (!sp_window_foreign_top(item->data, &top, failure)) break;
-        if (top == 0) continue;
-        sp_foreign_top_focused(top, focused, failure);
-    }
+    for (GList *item = toplevels; item != NULL && !focused; item = item->next) focused = sp_composition_window_key(item->data);
     g_list_free(toplevels);
-    return *failure == NULL;
+    return focused;
 }
 
 bool sp_window_top_focused(GtkWindow *window, bool *focused, char **failure) {
@@ -458,16 +403,14 @@ bool sp_window_top_focused(GtkWindow *window, bool *focused, char **failure) {
     return sp_foreign_top_focused(top, focused, failure);
 }
 
-// Sets *active to whether a window of the application holds the focus: a toplevel that GTK made active, really or as the virtual
-// key window (input_virtual.h), or the foreign top-level window of a container window (foreignTopFocused).
-// Returns false and sets *failure (freed with free) when the X server answers a read with an error.
-static bool applicationActive(bool *active, char **failure) {
-    *active = false;
-    *failure = NULL;
+// Whether a window of the application holds the focus: a toplevel that GTK made active, really or as the virtual key window
+// (input_virtual.h), or the GPUI window of a composition window (compositionFocused).
+static bool applicationActive(void) {
+    bool active = false;
     GList *toplevels = gtk_window_list_toplevels();
-    for (GList *item = toplevels; item != NULL && !*active; item = item->next) *active = gtk_window_is_active(item->data);
+    for (GList *item = toplevels; item != NULL && !active; item = item->next) active = gtk_window_is_active(item->data);
     g_list_free(toplevels);
-    return *active || foreignTopFocused(active, failure);
+    return active || compositionFocused();
 }
 
 bool sp_window_number(GtkWindow *window, uint32_t *number, char **failure) {
@@ -565,7 +508,7 @@ static bool windowOnScreen(GtkWidget *window, bool *shows, char **failure) {
         (gdk_window_get_state(native) & (GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_WITHDRAWN)) != 0))
         return true;
     if (foreignTop != 0) {
-        // GDK does not follow the map state of the ancestors of a container window, so the X server judges it: a window is
+        // GDK does not follow the map state of the ancestors of a composition window, so the X server judges it: a window is
         // viewable while it and every ancestor are mapped, and a window manager unmaps an iconified client window.
         xcb_generic_error_t *error = NULL;
         xcb_get_window_attributes_reply_t *attributes = xcb_get_window_attributes_reply(connection,
@@ -620,16 +563,10 @@ bool sp_window_on_screen(void *handle) {
 
 // The application is really active while the X server focuses a top-level window of it: a toplevel that is active and is not the
 // virtual key window, because GTK makes a toplevel active at the focus change of the X server and the virtual key window only within
-// the application (input_virtual.h), or the top-level window of a container window (foreignTopFocused). The X
-// input focus, not _NET_ACTIVE_WINDOW, decides, because GTK follows the focus changes of the X server for its own toplevels and the
-// X server keeps the input focus also without a window manager of the Extended Window Manager Hints.
-bool sp_application_active(void) {
-    if (sp_input_virtual_real_active()) return true;
-    bool focused = false;
-    char *failure = NULL;
-    if (!foreignTopFocused(&focused, &failure)) reportFailure("application active", failure);
-    return focused;
-}
+// the application (input_virtual.h), or the GPUI window of a composition window (compositionFocused). The X input focus, not
+// _NET_ACTIVE_WINDOW, decides, because GTK follows the focus changes of the X server for its own toplevels and the X server keeps
+// the input focus also without a window manager of the Extended Window Manager Hints.
+bool sp_application_active(void) { return sp_input_virtual_real_active() || compositionFocused(); }
 
 bool sp_screen_origin(GdkDisplay *display, int *x, int *y, char **failure) {
     GdkMonitor *primary = gdk_display_get_primary_monitor(display);
@@ -645,17 +582,15 @@ bool sp_screen_origin(GdkDisplay *display, int *x, int *y, char **failure) {
 }
 
 // Adds the window coordinates of widget: relative to the top left of the top-level window, which is the X window of window, or
-// the top-level window that holds the container window window at (left, top) of it. Returns false and sets *failure (freed with
-// free) when the place of widget in window cannot be read, as for a widget that is not realized.
-static bool addWindowRect(JsonBuilder *builder, GtkWidget *widget, GtkWidget *window, int left, int top, char **failure) {
+// the GPUI window that holds the composition window window at its top left. Returns false and sets *failure (freed with free) when
+// the place of widget in window cannot be read, as for a widget that is not realized.
+static bool addWindowRect(JsonBuilder *builder, GtkWidget *widget, GtkWidget *window, char **failure) {
     int x = 0, y = 0;
     if (!gtk_widget_translate_coordinates(widget, window, 0, 0, &x, &y)) {
         *failure = failureText("the position of the %s %p cannot be read: %s", G_OBJECT_TYPE_NAME(widget), (void *)widget,
             gtk_widget_get_realized(widget) ? "it is not in the window" : "it is not realized");
         return false;
     }
-    x += left;
-    y += top;
     json_builder_set_member_name(builder, "x");
     json_builder_add_int_value(builder, x);
     json_builder_set_member_name(builder, "y");
@@ -665,33 +600,6 @@ static bool addWindowRect(JsonBuilder *builder, GtkWidget *widget, GtkWidget *wi
     json_builder_set_member_name(builder, "height");
     json_builder_add_int_value(builder, gtk_widget_get_allocated_height(widget));
     return true;
-}
-
-// Sets *left and *up to the position of the X window of native in the X window top, in the coordinates of GDK of a window of the
-// scale factor scale. Returns false and sets *failure (freed with free) when the X server answers with an error.
-static bool foreignPlace(xcb_connection_t *connection, GdkWindow *native, uint32_t top, int scale, int *left, int *up,
-    char **failure) {
-    xcb_generic_error_t *error = NULL;
-    xcb_translate_coordinates_reply_t *place = xcb_translate_coordinates_reply(connection,
-        xcb_translate_coordinates(connection, (xcb_window_t)GDK_WINDOW_XID(native), top, 0, 0), &error);
-    if (place == NULL) {
-        *failure = error != NULL ? xError("TranslateCoordinates", error) : failureText("the connection to the X server ended");
-        free(error);
-        return false;
-    }
-    *left = place->dst_x / scale;
-    *up = place->dst_y / scale;
-    free(place);
-    return true;
-}
-
-bool sp_window_top_place(GtkWindow *window, int *x, int *y, char **failure) {
-    *x = *y = 0;
-    uint32_t foreignTop = 0;
-    if (!sp_window_foreign_top(window, &foreignTop, failure)) return false;
-    if (foreignTop == 0) return true;
-    GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
-    return foreignPlace(gdkConnection(native), native, foreignTop, gdk_window_get_scale_factor(native), x, y, failure);
 }
 
 static void collectWebViews(GtkWidget *widget, gpointer found) {
@@ -745,28 +653,24 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     if (!sp_window_foreign_top(GTK_WINDOW(window), &foreignTop, error)) return NULL;
     GdkRectangle frame;
     int contentWidth = 0, contentHeight = 0;
-    // The place of the X window of the window in its top-level window, which the window coordinates of its widgets add.
-    int placeX = 0, placeY = 0;
     if (foreignTop == 0) {
         gdk_window_get_frame_extents(native, &frame);
         contentWidth = gdk_window_get_width(native);
         contentHeight = gdk_window_get_height(native);
     } else if (!foreignFrame(gdkConnection(native), foreignTop, gdk_window_get_scale_factor(native), &frame, &contentWidth,
-                   &contentHeight, error) ||
-               !foreignPlace(gdkConnection(native), native, foreignTop, gdk_window_get_scale_factor(native), &placeX, &placeY,
-                   error)) {
+                   &contentHeight, error)) {
         return NULL;
     }
-    // The window state of a container window is the state of its top-level window: the maximized state of
-    // the client window and the input focus of the X server in it, besides the active state that GTK gives the container itself.
-    bool zoomed = gtk_window_is_maximized(GTK_WINDOW(window)), key = gtk_window_is_active(GTK_WINDOW(window)), active = false;
+    // The window state of a composition window is the state of its GPUI window: the maximized state of that client window and its
+    // focus as GDK counts it (sp_composition_window_key), besides the active state that GTK gives the composition window itself.
+    bool zoomed = gtk_window_is_maximized(GTK_WINDOW(window)), key = gtk_window_is_active(GTK_WINDOW(window));
     if (foreignTop != 0) {
         sp_foreign_top_state top;
         if (!sp_foreign_top_read(foreignTop, &top, error)) return NULL;
         zoomed = top.maximized;
-        key = key || (sp_composition_window_is(GTK_WINDOW(window)) ? sp_composition_window_key(GTK_WINDOW(window)) : top.focused);
+        key = key || sp_composition_window_key(GTK_WINDOW(window));
     }
-    if (!applicationActive(&active, error)) return NULL;
+    bool active = applicationActive();
     // The frame and the pointer are screen coordinates, the coordinates of the root window minus the origin.
     int originX = 0, originY = 0;
     if (!sp_screen_origin(display, &originX, &originY, error)) return NULL;
@@ -884,7 +788,7 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
         GdkRGBA background;
         webkit_web_view_get_background_color(WEBKIT_WEB_VIEW(webview), &background);
         json_builder_begin_object(builder);
-        if (!addWindowRect(builder, webview, window, placeX, placeY, error)) {
+        if (!addWindowRect(builder, webview, window, error)) {
             g_ptr_array_unref(views);
             g_object_unref(builder);
             return NULL;
@@ -925,7 +829,7 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     for (guint at = 0; at < hosts->len; at++) {
         GtkWidget *host = g_ptr_array_index(hosts, at);
         json_builder_begin_object(builder);
-        if (!addWindowRect(builder, host, window, placeX, placeY, error)) {
+        if (!addWindowRect(builder, host, window, error)) {
             g_ptr_array_unref(hosts);
             g_ptr_array_unref(views);
             g_object_unref(builder);
@@ -1032,8 +936,8 @@ static GtkWidget *realizedWindow(void *handle) {
 
 // Sets *area to the rectangle of the realized window on the screen and *width and *height to the size of its content, in the units
 // of GDK. A window of GDK gives the position and the size that GDK keeps from the configure events of the X server, in root
-// coordinates for a toplevel, so the read asks the X server nothing; a container window gives the frame and the
-// size of its top-level window, which the X server answers (foreignFrame). Returns false and sets *failure (freed with free) when
+// coordinates for a toplevel, so the read asks the X server nothing; a composition window gives the frame and the size of its
+// GPUI window, which the X server answers (foreignFrame). Returns false and sets *failure (freed with free) when
 // the X server answers a read with an error.
 static bool windowArea(GtkWidget *window, GdkRectangle *area, int *width, int *height, char **failure) {
     GdkWindow *native = gtk_widget_get_window(window);
@@ -1199,17 +1103,10 @@ char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
         sp_log_error("window facts", "the point of a hit test is not finite");
         return NULL;
     }
-    // The point and the frame are window coordinates of the top-level window, as in the facts: a container window lies at its
-    // place in its top-level window, and the widgets of the window are found relative to its own X window.
-    int placeX = 0, placeY = 0;
-    char *failure = NULL;
-    if (!sp_window_top_place(GTK_WINDOW(window), &placeX, &placeY, &failure)) {
-        sp_log_error("window facts", failure);
-        free(failure);
-        return NULL;
-    }
+    // The point and the frame are window coordinates of the top-level window, as in the facts: a composition window lies at the
+    // top left of its GPUI window, so they are the coordinates of the window itself.
     int left = 0, top = 0;
-    GtkWidget *hit = widgetAt(window, window, (int)floor(x) - placeX, (int)floor(y) - placeY, &left, &top);
+    GtkWidget *hit = widgetAt(window, window, (int)floor(x), (int)floor(y), &left, &top);
     GtkWidget *owner = hit;
     while (owner != NULL && !WEBKIT_IS_WEB_VIEW(owner)) owner = gtk_widget_get_parent(owner);
     // The workbench is the registered main web view; a window without one draws its workbench in the widgets outside its web views
@@ -1235,7 +1132,7 @@ char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
         addMember(builder, "class");
         json_builder_add_string_value(builder, G_OBJECT_TYPE_NAME(hit));
         GdkRectangle frame = {
-            left + placeX, top + placeY, gtk_widget_get_allocated_width(hit), gtk_widget_get_allocated_height(hit)};
+            left, top, gtk_widget_get_allocated_width(hit), gtk_widget_get_allocated_height(hit)};
         addMember(builder, "frame");
         addRect(builder, &frame);
         json_builder_end_object(builder);

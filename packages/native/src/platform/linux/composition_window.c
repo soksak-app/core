@@ -355,6 +355,11 @@ GtkWindow *sp_composition_window_create(unsigned long gpui, unsigned long focusP
 
 bool sp_composition_window_is(GtkWindow *window) { return window && g_object_get_data(G_OBJECT(window), recordKey) != NULL; }
 
+unsigned long sp_composition_window_gpui(GtkWindow *window) {
+    const compositionWindow *record = window ? g_object_get_data(G_OBJECT(window), recordKey) : NULL;
+    return record ? record->gpui : None;
+}
+
 // The top inset of an open composition window: the call of the framework adapter and its context, which the native view holds
 // until it is destroyed.
 typedef struct {

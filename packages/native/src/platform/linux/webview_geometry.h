@@ -147,23 +147,21 @@ void sp_composition_view_raise(void *view);
 // The radius changes no point where the view takes the pointer, as the corner radius of a layer on macOS does not.
 void sp_composition_view_radius(void *view, double radius);
 
-// The web views of a framework, such as the modal web views of the Tauri and gpuikit hosts, are web views that the framework puts
-// in its window outside the window composition: Tauri puts each web view of a window in a GtkFixed with a GdkWindow of its own, and
-// wry puts a child web view of an X window in a container window, a GtkWindow whose GdkWindow it reparents into that X window
-// (sp_window_foreign_top of window_facts_linux.h). The host calls these functions on the main thread. A function that refuses its
-// web view returns false and sets *error to the reason, which the caller frees with free.
+// The web views of a framework, such as the modal web views of the Tauri host, are web views that the framework puts in its window
+// outside the window composition: Tauri puts each web view of a window in a GtkFixed with a GdkWindow of its own. The gpuikit host
+// has no web view of a framework on Linux: its web views are the native web views and the document regions of the composition
+// window (composition_window.h). The host calls these functions on the main thread. A function that refuses its web view returns
+// false and sets *error to the reason, which the caller frees with free; a web view that is in no GtkFixed is refused with "the web
+// view is not in a GtkFixed".
 
 // Places view at the frame in the coordinates of the page of the main web view of its window, with the edges rounded to the logical
 // pixels of GTK. In a GtkFixed the frame starts at the place of the window composition when the composition is a child of the same
-// GtkFixed, and at the origin of the GtkFixed otherwise; the size request of view is the size of the frame. A container window
-// takes the frame in its parent window, in which wry puts the container of the main web view at the origin; X11 gives a window a
-// size of at least 1 pixel, so an empty frame makes a container of 1 pixel.
+// GtkFixed, and at the origin of the GtkFixed otherwise; the size request of view is the size of the frame.
 bool sp_webview_place(void *view, double x, double y, double width, double height, char **error);
 
 // Puts view on top of the views beside it: in a GtkFixed its GdkWindow on top of the GdkWindows of the other children, which
-// GtkContainer draws in the order of their GdkWindows and GDK gives the pointer in the same order, and a container window on top of
-// the other children of its parent X window. A web view that is not realized has no GdkWindow yet, and GDK puts the window that its
-// realize makes on top of its siblings, as it does at each show of a window.
+// GtkContainer draws in the order of their GdkWindows and GDK gives the pointer in the same order. A web view that is not realized
+// has no GdkWindow yet, and GDK puts the window that its realize makes on top of its siblings, as it does at each show of a window.
 bool sp_webview_raise(void *view, char **error);
 
 // view draws inside the rectangle of its allocation with corners of radius, in logical pixels, as a native web view does

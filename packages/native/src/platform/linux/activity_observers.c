@@ -147,8 +147,8 @@ static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpoin
 // The data key that marks a GdkWindow of a foreign top-level window whose focus changes the observers select.
 static const char *const topFocusKey = "sp-activity-top-focus";
 
-// Selects the focus changes of the foreign top-level window of window when window is a container window (sp_window_foreign_top),
-// such as a container in the window of GPUI, on the connection of GDK, and judges the active state once, because the focus could
+// Selects the focus changes of the GPUI window of window when window is a composition window (sp_window_foreign_top) on the
+// connection of GDK, and judges the active state once, because the focus could
 // change before the selection. The X server sends the focus changes of a window only to the clients that selected them on it, and
 // the input focus of an application without a window manager moves without a change of _NET_ACTIVE_WINDOW. GDK keeps the GdkWindow
 // of an X window in its table and returns it again, so each top-level window is selected once; the structure events make GDK forget
@@ -188,7 +188,7 @@ static void watchTopFocus(GtkWindow *window) {
     g_object_unref(surface);
 }
 
-// A GtkWindow that is mapped is realized, and the GdkWindow of a container is reparented before the container is mapped.
+// A GtkWindow that is mapped is realized, and sp_composition_window_create reparents a composition window before it maps it.
 static gboolean windowMapped(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
     (void)hint;
     (void)data;

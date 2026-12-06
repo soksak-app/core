@@ -10,7 +10,7 @@
 #include "window_facts.h"
 #include "window_observation_linux.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/input_page.h"
 #include "support/main_window.h"
 #include "support/records.h"
@@ -215,52 +215,49 @@ static void cursorCases(void) {
     check(nativeWindowObserveCursor(0, 8) == NULL, "no window is refused", NULL);
 }
 
-// The gpuikit host holds its web view in a container that wry makes in the top-level window of GPUI, which a client of its own
-// creates (support/foreign_window.h). The GdkWindow of the container is a top-level GdkWindow of GDK in that foreign window, so the
-// top-level GdkWindow of the web view is the GdkWindow of the container.
-static void foreignCursorCases(void) {
-    Display *framework = XOpenDisplay(NULL);
-    if (!framework) {
-        fprintf(stderr, "FAIL: the client of the framework opens no connection to the X server\n");
-        exit(1);
-    }
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
-    inputPage *page = inputPageCreate(40, 30);
-    foreignContainer(page->window, top, 40, 30, 400, 300);
+// The gpuikit host holds its web views in the composition window of a GPUI window (support/gpui_window.h). The GdkWindow of the
+// composition window is a top-level GdkWindow of GDK in the X window of GPUI, so the top-level GdkWindow of a web view in it is the
+// GdkWindow of the composition window.
+static void compositionCursorCases(void) {
+    // Without a window manager the input focus PointerRoot gives the GPUI window under the pointer the focus, which makes the
+    // composition window active; the focus None leaves it to the virtual key window that the case makes.
+    Display *xdisplay = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+    XSetInputFocus(xdisplay, None, RevertToNone, CurrentTime);
+    XSync(xdisplay, False);
+    gpuiWindow gpui = gpuiWindowOpen(10, 20, 640, 480);
+    inputPage *page = inputPageCreate(0, 0);
+    gpuiWindowTakeView(&gpui, page->window, page->view, 40, 30, 400, 300);
+    page->window = gpui.window;
     inputPageWaitLoaded(page);
     GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(page->view));
     check(gdk_window_get_toplevel(surface) == gtk_widget_get_window(GTK_WIDGET(page->window)),
-        "the top-level GdkWindow of the web view of a foreign container is the GdkWindow of the container", NULL);
+        "the top-level GdkWindow of a web view of a composition window is the GdkWindow of the composition window", NULL);
     void *observation = nativeWindowObserveCursor((uintptr_t)page->window, 9);
-    check(observation != NULL, "the cursor of a window in a foreign top-level window is observed", NULL);
-    if (!sp_input_virtual_enter(page->window)) {
-        fprintf(stderr, "FAIL: the window in a foreign top-level window does not become the virtual key window\n");
+    check(observation != NULL, "the cursor of a composition window is observed", NULL);
+    if (!sp_input_virtual_enter(page->window) || !sp_input_virtual_is(page->window)) {
+        fprintf(stderr, "FAIL: the composition window does not become the virtual key window\n");
         exit(1);
     }
     GdkCursor *crosshair = gdk_cursor_new_from_name(gdk_window_get_display(surface), "crosshair");
     gdk_window_set_cursor(surface, crosshair);
-    check(cursorChanges[9] == 1, "a cursor of the web view of a foreign container calls the change of its window", NULL);
-    // The text field of the page lies at (50, 215) of the page, which lies at (40, 30) of the top-level window.
+    check(cursorChanges[9] == 1, "a cursor of a web view of a composition window calls the change of its window", NULL);
+    // The text field of the page lies at (50, 215) of the page, which lies at (40, 30) of the GPUI window.
     int before = cursorChanges[9];
     check(sp_input_pointer(page->window, 90, 245, 0, 0, 0, 0) == SP_INPUT_DELIVERED,
-        "the pointer moves over the text field of the page of a foreign container", NULL);
+        "the pointer moves over the text field of the page of a composition window", NULL);
     if (cursorChanges[9] > 0) {
         countWait wait = {&cursorChanges[9], before + 1};
-        eventWait("the change of the cursor of the page of a foreign container", countReached, &wait);
+        eventWait("the change of the cursor of the page of a composition window", countReached, &wait);
         GdkCursor *text = gdk_cursor_new_from_name(gdk_window_get_display(surface), "text");
         check(gdk_window_get_cursor(surface) == text,
-            "the cursor of the page of a foreign container under the pointer is the cursor that the change reports", NULL);
+            "the cursor of the page of a composition window under the pointer is the cursor that the change reports", NULL);
         g_object_unref(text);
     }
     main_sp_input_virtual_end_cursor_observation(observation);
     sp_input_virtual_end("the check ends the virtual key window");
     g_object_unref(crosshair);
-    foreignContainerEnd(page->window);
+    gpuiWindowClose(&gpui);
     inputPageForget(page);
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
 }
 
 static void occlusionCases(void) {
@@ -395,7 +392,7 @@ int main(int argc, char **argv) {
     responderCases();
     sheetCases();
     cursorCases();
-    foreignCursorCases();
+    compositionCursorCases();
     occlusionCases();
     scaleCases();
     mainWindowEnd();

@@ -6,7 +6,7 @@
 // The state and the operations of a foreign top-level window: a top-level X window that another client of the X server created and
 // maps, such as the window of GPUI, which draws through a connection of its own (docs/spec/hosts.md#linux-state). GDK keeps no
 // GtkWindow for such a window, so the functions take its X window id and act on it through the Xlib connection of the default
-// GdkDisplay after its pending requests, the connection through which the window facts read the top-level window of a container
+// GdkDisplay after its pending requests, the connection through which the window facts read the GPUI window of a composition
 // window (window_facts_linux.h). The requests go through the XCB connection of that Xlib connection, so the error of a request
 // returns to the caller instead of reaching the error handler of GDK. The changes follow the Extended Window Manager Hints and
 // ICCCM as GPUI sends them for the same requests (gpui-pre-linux 0.3.15, `src/linux/x11/window.rs`), so a window manager answers
@@ -22,7 +22,7 @@ typedef struct {
     // The size of the window without its border.
     uint32_t width;
     uint32_t height;
-    // Whether the input focus of the X server lies in the window or in a window inside it, such as the container of a web view.
+    // Whether the input focus of the X server lies in the window or in a window inside it, such as a composition window.
     bool focused;
     // Whether _NET_WM_STATE of the window holds both _NET_WM_STATE_MAXIMIZED_VERT and _NET_WM_STATE_MAXIMIZED_HORZ, which a window
     // manager sets on a maximized client window.
@@ -43,14 +43,14 @@ bool sp_foreign_top_title(uint32_t top, char **title, char **failure);
 // Sets WM_NAME and _NET_WM_NAME of top to the UTF-8 text title, as GPUI sets the title of its window.
 bool sp_foreign_top_set_title(uint32_t top, const char *title, char **failure);
 
-// Raises top and gives it the input focus as the show of a container window activates its top-level window
+// Raises top and gives it the input focus as the show of a composition window activates its GPUI window
 // (sp_window_activate_top of window_reveal.h): through _NET_ACTIVE_WINDOW when a window manager supports it, and from the X server
 // otherwise.
 bool sp_foreign_top_focus(uint32_t top, char **failure);
 
 // Sets *focused to whether the input focus of the X server lies in top or in a window inside it, read along the window tree from
 // the focus toward the root window; the focus None or PointerRoot names no window. It is the focused member of
-// sp_foreign_top_read, which the window facts also read for the top-level window of a container window (window_facts_linux.h).
+// sp_foreign_top_read, which the window facts also read for the GPUI window of a composition window (window_facts_linux.h).
 bool sp_foreign_top_focused(uint32_t top, bool *focused, char **failure);
 
 // Sends WM_DELETE_WINDOW of WM_PROTOCOLS to top, the close request of a window manager, which the client of top answers.

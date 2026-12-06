@@ -126,17 +126,15 @@ unsigned long sp_input_person_buttons(void) { return sp_input_virtual_any() ? 0 
 
 // The top left of the content of window in the coordinates of its GdkWindow, which the toplevel coordinates of this file are. The
 // content of a window of GDK is the child of the window, which a framework fills with its widgets; a decoration that GTK draws in
-// the window lies outside it. The content of a container window is its top-level window (sp_window_foreign_top), as in the window
-// facts (window_facts.h), whose top left lies at the place of the GdkWindow in it (sp_window_top_place) subtracted from the origin.
-// Returns false and sets *failure (freed with free) when the window has no content or the place cannot be read.
+// the window lies outside it. The content of a composition window is its GPUI window (sp_window_foreign_top), as in the window
+// facts (window_facts.h), which holds the composition window at its top left, so its origin is the origin of the GdkWindow.
+// Returns false and sets *failure (freed with free) when the window has no content.
 bool sp_input_content_origin(GtkWindow *window, int *x, int *y, char **failure) {
     uint32_t top = 0;
     if (!sp_window_foreign_top(window, &top, failure)) return false;
     if (top != 0) {
-        int placeX = 0, placeY = 0;
-        if (!sp_window_top_place(window, &placeX, &placeY, failure)) return false;
-        *x = -placeX;
-        *y = -placeY;
+        *x = 0;
+        *y = 0;
         return true;
     }
     GtkWidget *child = gtk_bin_get_child(GTK_BIN(window));
@@ -416,8 +414,7 @@ bool sp_input_window_shown(GtkWindow *window) {
 }
 
 // The target of an input of pointer: for a drag and a release the GdkWindow of the press of the pointer and button, otherwise the
-// GdkWindow at the toplevel point, or NULL for a point outside top, where GDK routes no input of a person to the window, as for a
-// point of the top-level window of a container window outside the container. The point of the target is written to localX, localY.
+// GdkWindow at the toplevel point, or NULL for a point outside top, where GDK routes no input of a person to the window. The point of the target is written to localX, localY.
 static GdkWindow *pointerTarget(pointerState *pointer, GdkWindow *top, double x, double y, int phase, int button, double *localX,
     double *localY) {
     if (phase == 2 || phase == 3) {

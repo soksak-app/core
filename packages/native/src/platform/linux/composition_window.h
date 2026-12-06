@@ -36,7 +36,8 @@
 //
 // No window manager manages the composition window, so the window operations that concern its top-level window, the window
 // number, the frame, the stacking, the show and the activation, take the GPUI window as that window (sp_window_foreign_top of
-// window_facts_linux.h). The library gives the GPUI window the focus only through its show and activation. The show asks through
+// window_facts_linux.h). The composition window is the only GtkWindow that the library takes as a window inside the X window of
+// another client. The library gives the GPUI window the focus only through its show and activation. The show asks through
 // _NET_ACTIVE_WINDOW when a window manager supports it and the X server otherwise. The show names the later of the user time
 // of GDK and _NET_WM_USER_TIME of the GPUI window, which GPUI sets from its keys and presses, or either alone when the other is
 // absent, and without a window manager the current time; without a window manager, the show of an application that is not active
@@ -81,6 +82,10 @@ bool main_sp_composition_window_close(void *window, char **error);
 
 // Whether window is a composition window that sp_composition_window_create made.
 bool sp_composition_window_is(GtkWindow *window);
+
+// The X window id of the GPUI window of window, which holds the composition window at its top left and is its top-level window
+// (sp_window_foreign_top of window_facts_linux.h), or 0 when window is no composition window.
+unsigned long sp_composition_window_gpui(GtkWindow *window);
 
 // Whether window is a composition window whose GPUI window has the focus: the focus of the X server lies in the GPUI window and no
 // keyboard grab of another window holds it, as GDK counts the focus of a toplevel from the focus changes that it read. The

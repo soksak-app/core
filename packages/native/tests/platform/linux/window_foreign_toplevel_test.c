@@ -1,10 +1,10 @@
-// The window operations of a container window, a GtkWindow whose GdkWindow GDK created and reparented into an X window of another
-// client, act on the top-level window that holds it (packages/native/src/platform/linux/window_reveal.h,
-// docs/spec/hosts.md#linux-state). The wry fork makes each child web view of an X window this way (new_x11 and create_gtk_window in
-// src/webkitgtk/mod.rs), which support/foreign_window.c repeats. The check makes that structure in a top-level window that a client
-// of its own creates, as GPUI creates its window through a connection of its own. Xvfb runs no window manager, so the top-level
-// window is a child of the root window and the stacking order, the position and the input focus are the ones that the library
-// requests.
+// The window operations of the composition window of a GPUI window, a GtkWindow whose GdkWindow GDK created and the library
+// reparented into the X window of GPUI (composition_window.h), act on the GPUI window, its top-level window
+// (packages/native/src/platform/linux/window_reveal.h, docs/spec/hosts.md#linux-state). The check makes the composition window in
+// a GPUI window that a client of its own creates with its focus proxy (support/gpui_window.h), and puts two web views in it as
+// native web views of its composition. A GtkWindow that another client reparented into a foreign X window is no composition window
+// and stays its own top-level window. Xvfb runs no window manager, so the GPUI window is a child of the root window and the stacking
+// order, the position and the input focus are the ones that the library requests.
 #include "capture.h"
 #include "host_api_capture.h"
 #include "host_api_system.h"
@@ -12,10 +12,11 @@
 #include "host_api_window.h"
 #include "observe.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/main_window.h"
 #include "surface_layout_linux.h"
 #include "window_facts.h"
+#include "window_facts_linux.h"
 #include "window_reveal.h"
 
 #include <X11/Xatom.h>
@@ -38,8 +39,6 @@ enum {
     MAIN_WIDTH = 320,
     MAIN_HEIGHT = 240,
     SIDE_X = 400,
-    // The height of a bar above the main web view in its container, as the gpuikit host puts its menu bar there.
-    BAR_HEIGHT = 24,
 };
 
 static int failures;
@@ -117,17 +116,6 @@ static bool noneActive(void *unused) {
     (void)unused;
     return !anyActive();
 }
-
-typedef struct {
-    bool answered;
-    bool revealed;
-} revealWait;
-static void answered(void *context, bool revealed) {
-    revealWait *wait = context;
-    wait->answered = true;
-    wait->revealed = revealed;
-}
-static bool waitAnswered(void *context) { return ((revealWait *)context)->answered; }
 
 static const char *page(const char *color) {
     static char html[256];
@@ -225,106 +213,128 @@ static long imagePixel(const char *path, int x, int y, int *width, int *height) 
     return pixel;
 }
 
+// Whether every GtkWindow of the check but the composition window is inactive while the composition window is active.
+static bool onlyCompositionActive(void *window) {
+    GList *toplevels = gtk_window_list_toplevels();
+    bool only = gtk_window_is_active(window);
+    for (GList *item = toplevels; item; item = item->next)
+        if (item->data != window) only = only && !gtk_window_is_active(item->data);
+    g_list_free(toplevels);
+    return only;
+}
+
+static bool viewMapped(void *view) { return gtk_widget_get_mapped(view); }
+
 int main(int argc, char **argv) {
     mainWindowStart(&argc, &argv);
 
-    // The top-level window of the framework, which a client of its own creates and maps, as GPUI does.
-    Display *framework = openClient("the client of the framework");
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, TOP_WIDTH, TOP_HEIGHT, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
+    // A GtkWindow whose GdkWindow another client reparented into a foreign X window is no composition window: it is its own
+    // top-level window, and its number is its own X window.
+    Display *stranger = openClient("the client of a foreign X window");
+    Window strangerTop = XCreateSimpleWindow(stranger, DefaultRootWindow(stranger), 0, 0, 200, 200, 0, 0, 0);
+    XMapWindow(stranger, strangerTop);
+    XSync(stranger, False);
+    GtkWindow *reparented = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
+    gtk_widget_realize(GTK_WIDGET(reparented));
+    GdkWindow *strangerParent = gdk_x11_window_foreign_new_for_display(gdk_display_get_default(), strangerTop);
+    gdk_window_reparent(gtk_widget_get_window(GTK_WIDGET(reparented)), strangerParent, 10, 10);
+    g_object_unref(strangerParent);
+    XSync(display(), False);
+    uint32_t reparentedTop = 1, reparentedNumber = 0;
+    char *topFailure = NULL;
+    check(sp_window_foreign_top(reparented, &reparentedTop, &topFailure) && topFailure == NULL && reparentedTop == 0,
+          "a GtkWindow in a foreign X window that is no composition window has no foreign top-level window");
+    free(topFailure);
+    topFailure = NULL;
+    check(sp_window_number(reparented, &reparentedNumber, &topFailure) && reparentedNumber == xid(reparented),
+          "the window number of a GtkWindow in a foreign X window that is no composition window is its own X window");
+    free(topFailure);
+    gtk_widget_destroy(GTK_WIDGET(reparented));
+    XSync(display(), False);
+    XDestroyWindow(stranger, strangerTop);
+    XCloseDisplay(stranger);
 
-    // The container of the main web view and a second container in the same top-level window above it, as wry makes one for each
-    // child web view.
-    mainWindow main = mainWindowCreate(MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT, page("#00ff00"));
-    GtkWidget *bar = gtk_drawing_area_new();
-    gtk_widget_set_size_request(bar, -1, BAR_HEIGHT);
-    GtkWidget *box = gtk_bin_get_child(GTK_BIN(main.window));
-    gtk_box_pack_start(GTK_BOX(box), bar, FALSE, FALSE, 0);
-    gtk_box_reorder_child(GTK_BOX(box), bar, 0);
-    foreignContainer(main.window, top, MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT);
-    mainWindow side = mainWindowCreate(SIDE_X, MAIN_Y, 200, 200, page("#0000ff"));
-    foreignContainer(side.window, top, SIDE_X, MAIN_Y, 200, 200);
-    check(gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(main.window))) == GDK_WINDOW_TOPLEVEL,
-          "the GdkWindow of the container is a top-level window of GDK");
-    long mainPlace = childIndex(top, xid(main.window));
-    check(mainPlace >= 0 && childIndex(top, xid(side.window)) == mainPlace + 1,
-          "the second container lies directly above the container of the main web view in the top-level window");
-    char *failure = nativeWindowSetMainWebview((uintptr_t)main.window);
-    if (failure) {
-        fprintf(stderr, "FAIL: the main web view is not registered: %s\n", failure);
-        return 1;
-    }
-
-    // The reveal makes the top-level window transparent until the page is drawn.
-    char *error = NULL;
-    check(main_sp_window_reveal_after_load((uintptr_t)main.window, &error) && error == NULL,
-          "the reveal of a window in a foreign top-level window starts");
-    free(error);
-    error = NULL;
-    revealWait reveal = {false, false};
-    sp_window_after_reveal(main.window, answered, &reveal);
-    check(requestedOpacity(top) == 0, "the top-level window asks for opacity 0 while the reveal is pending");
-    check(requestedOpacity(xid(main.window)) == -1, "the container asks for no opacity");
-
-    // A new window of an application without another top-level window goes to the center of the primary monitor; the containers
-    // of the same top-level window are no other window.
-    check(main_sp_window_place_new((uintptr_t)main.window, &error) && error == NULL,
-          "the placement of a window in a foreign top-level window succeeds");
-    free(error);
-    error = NULL;
+    // The composition window in the GPUI window, with the main page and a second page in its composition.
+    gpuiWindow gpui = gpuiWindowOpen(10, 20, TOP_WIDTH, TOP_HEIGHT);
+    Window top = gpui.top;
+    mainWindow main = mainWindowCreate(0, 0, MAIN_WIDTH, MAIN_HEIGHT, page("#00ff00"));
+    gpuiWindowTakeView(&gpui, main.window, main.webview, MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT);
+    main.window = gpui.window;
+    mainWindow side = mainWindowCreate(0, 0, 200, 200, page("#0000ff"));
+    gpuiWindowTakeView(&gpui, side.window, side.webview, SIDE_X, MAIN_Y, 200, 200);
+    side.window = gpui.window;
+    GtkWidget *box = gtk_bin_get_child(GTK_BIN(gpui.window));
+    check(gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(gpui.window))) == GDK_WINDOW_TOPLEVEL,
+          "the GdkWindow of the composition window is a top-level window of GDK");
     int x = 0, y = 0;
-    positionOf(top, &x, &y);
-    printf("top-level window at %d,%d\n", x, y);
-    check(x == (SCREEN_WIDTH - TOP_WIDTH) / 2 && y == (SCREEN_HEIGHT - TOP_HEIGHT) / 2,
-          "the placement centers the top-level window on the primary monitor");
-    positionOf(xid(main.window), &x, &y);
-    printf("container at %d,%d\n", x, y);
-    check(x == MAIN_X && y == MAIN_Y, "the placement leaves the container at its position in the top-level window");
+    positionOf(xid(gpui.window), &x, &y);
+    check(childIndex(top, xid(gpui.window)) >= 0 && x == 0 && y == 0,
+          "the composition window lies at the top left of the GPUI window");
 
-    // An active application: a GTK window of the application has the input focus and lies above the top-level window.
+    // The composition window has no main web view, so it shows without a reveal after a load.
+    char *error = NULL;
+    check(!main_sp_window_reveal_after_load((uintptr_t)gpui.window, &error) && error != NULL &&
+              strcmp(error, "window reveal needs a registered main webview") == 0,
+          "the reveal of a composition window, which has no main web view, is refused");
+    free(error);
+    error = NULL;
+    check(requestedOpacity(top) == -1, "the refused reveal leaves the GPUI window opaque");
+
+    // A new window of an application without another top-level window goes to the center of the primary monitor.
+    check(main_sp_window_place_new((uintptr_t)gpui.window, &error) && error == NULL,
+          "the placement of a composition window succeeds");
+    free(error);
+    error = NULL;
+    positionOf(top, &x, &y);
+    printf("GPUI window at %d,%d\n", x, y);
+    check(x == (SCREEN_WIDTH - TOP_WIDTH) / 2 && y == (SCREEN_HEIGHT - TOP_HEIGHT) / 2,
+          "the placement centers the GPUI window on the primary monitor");
+    positionOf(xid(gpui.window), &x, &y);
+    check(x == 0 && y == 0, "the placement leaves the composition window at the top left of the GPUI window");
+
+    // An active application: a GTK window of the application has the input focus and lies above the GPUI window.
     mainWindow other = mainWindowCreate(0, 0, 320, 240, page("#ff0000"));
     gtk_widget_show(GTK_WIDGET(other.window));
     gtk_window_present(other.window);
     eventWait("the other window takes the input focus", active, other.window);
-    check(stackIndex(xid(other.window)) > stackIndex(top), "the other window of the application lies above the top-level window");
-    main_sp_window_show((uintptr_t)main.window);
+    check(stackIndex(xid(other.window)) > stackIndex(top), "the other window of the application lies above the GPUI window");
+    main_sp_window_show((uintptr_t)gpui.window);
     XSync(display(), False);
     Window focus;
     int revert;
     XGetInputFocus(display(), &focus, &revert);
     check(stackIndex(top) > stackIndex(xid(other.window)),
-          "an active application shows the top-level window in front of its other windows");
-    check(focus == top, "an active application gives the input focus to the top-level window");
-    check(childIndex(top, xid(side.window)) == childIndex(top, xid(main.window)) + 1,
-          "the show of an active application leaves the order of the containers in the top-level window");
-    positionOf(xid(main.window), &x, &y);
-    check(x == MAIN_X && y == MAIN_Y, "the show leaves the container at its position in the top-level window");
+          "an active application shows the GPUI window in front of its other windows");
+    check(focus == top, "an active application gives the input focus to the GPUI window");
+    positionOf(xid(gpui.window), &x, &y);
+    check(x == 0 && y == 0, "the show leaves the composition window at the top left of the GPUI window");
 
-    // The top-level window, which no GtkWindow of the application is, holds the input focus, so GTK reports no active window.
-    eventWait("the GTK windows lose the input focus to the top-level window", noneActive, NULL);
-    // The window state is the state of the top-level window: it is the key window of an active application while it holds the
-    // input focus.
-    check(factOf(main.window, box, "key"), "a window whose top-level window holds the input focus is the key window");
-    check(factOf(main.window, box, "active"), "the application whose top-level window holds the input focus is active");
-    check(!factOf(main.window, box, "zoomed"), "a window whose top-level window has no maximized state is not zoomed");
+    // The GPUI window, which no GtkWindow of the application is, holds the input focus, so GTK makes only the composition window
+    // active, which follows the focus of its GPUI window.
+    eventWait("the composition window alone is active while its GPUI window holds the input focus", onlyCompositionActive,
+              gpui.window);
+    // The window state is the state of the GPUI window: it is the key window of an active application while it holds the input
+    // focus.
+    check(factOf(gpui.window, box, "key"), "a composition window whose GPUI window holds the input focus is the key window");
+    check(factOf(gpui.window, box, "active"), "the application whose GPUI window holds the input focus is active");
+    check(!factOf(gpui.window, box, "zoomed"), "a composition window whose GPUI window has no maximized state is not zoomed");
     const char *const maximized[] = {"_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"};
-    setWindowStates(framework, top, maximized, 2);
-    check(factOf(main.window, box, "zoomed"), "a window whose top-level window has the maximized state is zoomed");
-    setWindowStates(framework, top, maximized, 1);
-    check(!factOf(main.window, box, "zoomed"), "a window whose top-level window is maximized only vertically is not zoomed");
-    setWindowStates(framework, top, NULL, 0);
-    // The application is really active while the X server focuses its top-level window, so the show of another window of it gives
-    // that window the input focus.
-    check(main_sp_application_active(), "the application whose top-level window holds the input focus is really active");
+    setWindowStates(gpui.client, top, maximized, 2);
+    check(factOf(gpui.window, box, "zoomed"), "a composition window whose GPUI window has the maximized state is zoomed");
+    setWindowStates(gpui.client, top, maximized, 1);
+    check(!factOf(gpui.window, box, "zoomed"), "a composition window whose GPUI window is maximized only vertically is not zoomed");
+    setWindowStates(gpui.client, top, NULL, 0);
+    // The application is really active while the X server focuses the GPUI window, so the show of another window of it gives that
+    // window the input focus.
+    check(main_sp_application_active(), "the application whose GPUI window holds the input focus is really active");
     gtk_widget_hide(GTK_WIDGET(other.window));
     main_sp_window_show((uintptr_t)other.window);
     XSync(display(), False);
     XGetInputFocus(display(), &focus, &revert);
     check(focus == xid(other.window),
-          "the show of a window of an application whose top-level window holds the input focus gives it the input focus");
+          "the show of a window of an application whose GPUI window holds the input focus gives it the input focus");
 
-    // Another application takes the input focus, and the other window of the application lies in front of the top-level window.
+    // Another application takes the input focus, and the other window of the application lies in front of the GPUI window.
     gtk_window_present(other.window);
     XSync(display(), False);
     eventWait("the other window takes the input focus again", active, other.window);
@@ -336,92 +346,91 @@ int main(int argc, char **argv) {
     XSync(client, False);
     eventWait("the application loses the input focus to the other client", noneActive, NULL);
     check(stackIndex(xid(other.window)) > stackIndex(top) && stackIndex(foreign) > stackIndex(xid(other.window)),
-          "the other window of the application lies above the top-level window and below the other application");
-    main_sp_window_show((uintptr_t)main.window);
+          "the other window of the application lies above the GPUI window and below the other application");
+    main_sp_window_show((uintptr_t)gpui.window);
     XSync(display(), False);
     XGetInputFocus(display(), &focus, &revert);
     long topPlace = stackIndex(top);
     check(topPlace == stackIndex(xid(other.window)) + 1 && topPlace < stackIndex(foreign),
-          "an application that is not active orders the top-level window directly above its own frontmost window, below the "
-          "other application");
+          "an application that is not active orders the GPUI window directly above its own frontmost window, below the other "
+          "application");
     check(focus == foreign, "an application that is not active leaves the input focus with the other application");
-    check(childIndex(top, xid(side.window)) == childIndex(top, xid(main.window)) + 1,
-          "the show of an application that is not active leaves the order of the containers in the top-level window");
+    positionOf(xid(gpui.window), &x, &y);
+    check(x == 0 && y == 0,
+          "the show of an application that is not active leaves the composition window at the top left of the GPUI window");
 
-    // The reveal ends after the load and a paint of the container and makes the top-level window opaque.
-    eventWait("the reveal of the window in a foreign top-level window answers its wait", waitAnswered, &reveal);
-    check(reveal.revealed, "the window in a foreign top-level window is revealed");
-    check(requestedOpacity(top) == -1, "the revealed top-level window asks for no opacity, which is opaque");
-    check(requestedOpacity(xid(main.window)) == -1, "the revealed container asks for no opacity");
-    mainWindowWaitPixel(main.window, 100, 100, 0x00ff00, "the container of the revealed window shows its page");
+    eventWait("the main page shows in the composition window", viewMapped, main.webview);
+    mainWindowWaitLoaded(main);
+    mainWindowWaitLoaded(side);
+    mainWindowWaitPixel(gpui.window, MAIN_X + 100, MAIN_Y + 100, 0x00ff00, "the composition window shows its main page");
 
     // The presentation waits of the layout transactions and the still of the window wait for the paints of the frame clock of the
-    // GdkWindow of the container, which GDK created.
+    // GdkWindow of the composition window, which GDK created.
     layoutAnswer presented = {0};
     sp_surface_layout_after_presentation(main.webview, layoutDone, &presented);
-    eventWait("the presentation wait of the main web view in a foreign top-level window", layoutAnswered, &presented);
-    check(presented.failure == NULL, "the presentation wait of the main web view in a foreign top-level window ends at its paint");
+    eventWait("the presentation wait of a web view of a composition window", layoutAnswered, &presented);
+    check(presented.failure == NULL, "the presentation wait of a web view of a composition window ends at its paint");
     if (presented.failure) fprintf(stderr, "presentation failure: %s\n", presented.failure);
     g_free(presented.failure);
     unsigned long long settledFrames = sp_observe_count("surface_layout.settled_frame");
     layoutAnswer settled = {0};
-    sp_surface_layout_after_settled(main.window, sp_surface_layout_main_presentation(main.webview), layoutTimed, &settled);
-    eventWait("the settled wait of a window in a foreign top-level window", layoutAnswered, &settled);
+    sp_surface_layout_after_settled(gpui.window, sp_surface_layout_main_presentation(main.webview), layoutTimed, &settled);
+    eventWait("the settled wait of a composition window", layoutAnswered, &settled);
     check(settled.failure == NULL && sp_observe_count("surface_layout.settled_frame") == settledFrames + 1,
-          "the settled wait of a window in a foreign top-level window ends at the paint of the next frame");
+          "the settled wait of a composition window ends at the paint of the next frame");
     g_free(settled.failure);
     // Xvfb reports no refresh rate of its monitor, so the refresh wait ends at the frame with the failure that names the monitor
-    // that holds the top-level window.
+    // that holds the GPUI window.
     unsigned long long refreshFrames = sp_observe_count("surface_layout.refresh_frame");
     layoutAnswer refreshed = {0};
-    sp_surface_layout_after_refresh(main.window, layoutTimed, &refreshed);
-    eventWait("the refresh wait of a window in a foreign top-level window", layoutAnswered, &refreshed);
+    sp_surface_layout_after_refresh(gpui.window, layoutTimed, &refreshed);
+    eventWait("the refresh wait of a composition window", layoutAnswered, &refreshed);
     check(refreshed.failure != NULL && strstr(refreshed.failure, "no refresh rate of monitor 0") != NULL &&
               sp_observe_count("surface_layout.refresh_frame") == refreshFrames + 1,
-          "the refresh wait of a window in a foreign top-level window ends at a frame and reads the monitor of the window");
+          "the refresh wait of a composition window ends at a frame and reads the monitor of its GPUI window");
     if (refreshed.failure) printf("refresh failure: %s\n", refreshed.failure);
     g_free(refreshed.failure);
     surfaceLayoutTraceStart();
     layoutAnswer begun = {0};
-    sp_surface_layout_begin(main.window, 70, layoutReady, &begun);
-    eventWait("the traced transaction of a window in a foreign top-level window starts", layoutAnswered, &begun);
+    sp_surface_layout_begin(gpui.window, 70, layoutReady, &begun);
+    eventWait("the traced transaction of a composition window starts", layoutAnswered, &begun);
     size_t tracePaints = sp_surface_layout_trace_paints();
     unsigned long long tracePainted = sp_observe_count("surface_layout.trace_paint");
-    check(begun.failure == NULL && surfaceLayoutCommit(main.window, 70), "the traced transaction of a window in a foreign top-level window commits");
+    check(begun.failure == NULL && surfaceLayoutCommit(gpui.window, 70), "the traced transaction of a composition window commits");
     bool traceWaits = sp_surface_layout_trace_paints() == tracePaints + 1;
-    check(traceWaits, "the traced commit of a window in a foreign top-level window waits for the paint that shows it");
+    check(traceWaits, "the traced commit of a composition window waits for the paint that shows it");
     if (traceWaits) {
         countWait painted = {"surface_layout.trace_paint", tracePainted + 1};
-        eventWait("the paint that shows the traced commit of a window in a foreign top-level window", counted, &painted);
+        eventWait("the paint that shows the traced commit of a composition window", counted, &painted);
     }
     double records[SURFACE_LAYOUT_TRACE_STAGES];
     check(surfaceLayoutTraceStop(records, 1) == 1 && records[0] == 70 && records[8] > 0 && records[9] > 0,
-          "the trace of a window in a foreign top-level window records the paint that shows its commit");
+          "the trace of a composition window records the paint that shows its commit");
     char *folder = g_dir_make_tmp("window-foreign-toplevel-XXXXXX", NULL);
     char *path = g_build_filename(folder, "still.png", NULL);
     long numbers[2] = {0};
-    check(windowNumbers((uintptr_t)main.window, numbers, 2) == 1 && numbers[0] == (long)top,
-          "the window number of a window in a foreign top-level window is the top-level window");
+    check(windowNumbers((uintptr_t)gpui.window, numbers, 2) == 1 && numbers[0] == (long)top,
+          "the window number of a composition window is its GPUI window");
     stillCall still = {numbers[0], path, false, NULL, false};
     GThread *stillThread = g_thread_new("still", takeStill, &still);
-    eventWait("the still of a window in a foreign top-level window", stillDone, &still);
+    eventWait("the still of a composition window", stillDone, &still);
     g_thread_join(stillThread);
-    check(still.written, "the still of a window in a foreign top-level window is written");
+    check(still.written, "the still of a composition window is written");
     if (!still.written) fprintf(stderr, "still error: %s\n", still.error ? still.error : "(none)");
     free(still.error);
     int width = 0, height = 0;
     check(imagePixel(path, MAIN_X + 100, MAIN_Y + 100, &width, &height) == 0x00ff00,
-          "the still of a window in a foreign top-level window shows its page");
-    check(width == TOP_WIDTH && height == TOP_HEIGHT, "the still of a window in a foreign top-level window is the top-level window");
+          "the still of a composition window shows its main page");
+    check(width == TOP_WIDTH && height == TOP_HEIGHT, "the still of a composition window is its GPUI window");
     check(imagePixel(path, SIDE_X + 100, MAIN_Y + 100, &width, &height) == 0x0000ff,
-          "the still of a window in a foreign top-level window shows the other container of the top-level window");
+          "the still of a composition window shows its second page");
     g_remove(path);
     g_rmdir(folder);
     g_free(path);
     g_free(folder);
 
-    // The facts of the window are those of the top-level window.
-    char *text = sp_window_facts(main.window, gtk_bin_get_child(GTK_BIN(main.window)));
+    // The facts of the window are those of the GPUI window.
+    char *text = sp_window_facts(gpui.window, box);
     JsonParser *parser = json_parser_new();
     if (text == NULL || !json_parser_load_from_data(parser, text, -1, NULL)) {
         fprintf(stderr, "FAIL: the window facts are no JSON object: %s\n", text ? text : "(null)");
@@ -434,21 +443,25 @@ int main(int argc, char **argv) {
     JsonObject *content = json_object_get_object_member(facts, "content");
     check(memberIs(frame, "x", (SCREEN_WIDTH - TOP_WIDTH) / 2) && memberIs(frame, "y", (SCREEN_HEIGHT - TOP_HEIGHT) / 2) &&
               memberIs(frame, "width", TOP_WIDTH) && memberIs(frame, "height", TOP_HEIGHT),
-          "the frame of the facts is the frame of the top-level window");
+          "the frame of the facts is the frame of the GPUI window");
     check(memberIs(content, "width", TOP_WIDTH) && memberIs(content, "height", TOP_HEIGHT),
-          "the content of the facts is the size of the top-level window");
+          "the content of the facts is the size of the GPUI window");
     JsonNode *order = json_object_get_member(facts, "order");
-    // The window of the other application, which lies in front of the top-level window, is a window of this process too, so the
-    // order counts it in front without otherInFront.
+    // The window of the other application, which lies in front of the GPUI window, is a window of this process too, so the order
+    // counts it in front without otherInFront.
     check(order != NULL && JSON_NODE_HOLDS_OBJECT(order) && memberIs(json_node_get_object(order), "index", 1),
-          "the order of the facts places the top-level window behind the window of the other application");
-    check(!json_object_get_boolean_member(facts, "occluded"), "the top-level window that a part of shows is not occluded");
-    // The position of the web view is its place in the container plus the place of the container in the top-level window.
+          "the order of the facts places the GPUI window behind the window of the other application");
+    check(!json_object_get_boolean_member(facts, "occluded"), "the GPUI window that a part of shows is not occluded");
+    // The position of a web view is its place in the composition window, which lies at the top left of the GPUI window.
     JsonArray *webviews = json_object_get_array_member(facts, "webviews");
-    JsonObject *view = webviews != NULL && json_array_get_length(webviews) == 1 ? json_array_get_object_element(webviews, 0) : NULL;
-    check(view != NULL && memberIs(view, "x", MAIN_X) && memberIs(view, "y", MAIN_Y + BAR_HEIGHT) &&
-              memberIs(view, "width", MAIN_WIDTH) && memberIs(view, "height", MAIN_HEIGHT - BAR_HEIGHT),
-          "the web view of the facts lies below the bar of its container at its place in the top-level window");
+    JsonObject *view = NULL;
+    for (guint at = 0; webviews != NULL && at < json_array_get_length(webviews); at++) {
+        JsonObject *row = json_array_get_object_element(webviews, at);
+        if (memberIs(row, "x", MAIN_X)) view = row;
+    }
+    check(webviews != NULL && json_array_get_length(webviews) == 2 && view != NULL && memberIs(view, "y", MAIN_Y) &&
+              memberIs(view, "width", MAIN_WIDTH) && memberIs(view, "height", MAIN_HEIGHT),
+          "the web views of the facts lie at their place in the composition window and the GPUI window");
     g_object_unref(parser);
     // GTK realizes a widget that is added to a realized container, so the check unrealizes the hidden main web view: a web view
     // that is not realized has no position in the window, and the read fails and names it.
@@ -456,7 +469,7 @@ int main(int argc, char **argv) {
     gtk_widget_unrealize(GTK_WIDGET(main.webview));
     long orderWindow = 0;
     char *readError = NULL;
-    void *read = sp_window_facts_begin(main.window, box, &orderWindow, &readError);
+    void *read = sp_window_facts_begin(gpui.window, box, &orderWindow, &readError);
     char *expected =
         g_strdup_printf("the position of the WebKitWebView %p cannot be read: it is not realized", (void *)main.webview);
     check(read == NULL && g_strcmp0(readError, expected) == 0, "a read of the facts fails with the web view that is not realized");
@@ -464,17 +477,14 @@ int main(int argc, char **argv) {
     g_free(expected);
     free(readError);
     gtk_widget_show(GTK_WIDGET(main.webview));
-    // A window of the other application over the whole top-level window covers it, also where no container lies.
+    // A window of the other application over the whole GPUI window covers it.
     XMoveResizeWindow(client, foreign, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
     XSync(client, False);
-    check(!main_sp_window_on_screen((uintptr_t)main.window), "a top-level window that another window covers is not on screen");
+    check(!main_sp_window_on_screen((uintptr_t)gpui.window), "a GPUI window that another window covers is not on screen");
 
     XDestroyWindow(client, foreign);
     XCloseDisplay(client);
-    foreignContainerEnd(main.window);
-    foreignContainerEnd(side.window);
+    gpuiWindowClose(&gpui);
     mainWindowEnd();
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
     return failures ? 1 : 0;
 }

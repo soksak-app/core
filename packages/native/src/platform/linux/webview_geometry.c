@@ -199,11 +199,10 @@ static void intersectShown(cairo_region_t *region, GtkWidget *fixed, GtkWidget *
     cairo_region_destroy(moved);
 }
 
-// The GdkWindow of a container window (sp_window_foreign_top), which the library reparents into the X window of GPUI for a
-// composition window (composition_window.h), is a native X window (docs/spec/hosts.md#linux-state): the X server draws its
-// background, black, wherever the window paints nothing, and covers the drawing of GPUI with it, because an X window without a
-// compositing manager shows no window below it.
-// The GdkWindow of the container then takes the bounding shape of the X Shape extension (gdk_window_shape_combine_region) of what
+// The GdkWindow of a composition window (composition_window.h), which the library reparents into the X window of GPUI, is a native
+// X window (docs/spec/hosts.md#linux-state): the X server draws its background, black, wherever the window paints nothing, and covers
+// the window below it with it, because an X window without a compositing manager shows no window below it. The GdkWindow of the
+// container then takes the bounding shape of the X Shape extension (gdk_window_shape_combine_region) of what
 // draws in it: the children of the native planes of the shown surface hosts, inside the drawing regions of their plane, their host
 // and the container. The X server clips the windows of the hosts to it as well. A GdkWindow that GDK draws on the client side draws
 // through the cairo context of its toplevel, where the clipping widgets clip it, so only a native window takes the shape. The layer
@@ -962,19 +961,6 @@ static bool refuse(char **error, const char *reason) {
     return false;
 }
 
-// Sets *container to the container window that holds view (sp_window_foreign_top), or to NULL when the toplevel of view is
-// no container window. Returns false and sets *error (freed with free) when the X server answers the read of the window tree with
-// an error.
-static bool containerWindow(GtkWidget *view, GtkWidget **container, char **error) {
-    *container = NULL;
-    GtkWidget *top = gtk_widget_get_toplevel(view);
-    if (!GTK_IS_WINDOW(top) || !gtk_widget_get_realized(top)) return true;
-    uint32_t foreignTop = 0;
-    if (!sp_window_foreign_top(GTK_WINDOW(top), &foreignTop, error)) return false;
-    if (foreignTop != 0) *container = top;
-    return true;
-}
-
 bool sp_webview_place(void *view, double x, double y, double width, double height, char **error) {
     if (!WEBKIT_IS_WEB_VIEW(view)) return refuse(error, "the placement names no web view");
     if (!(isfinite(x) && isfinite(y) && isfinite(width) && isfinite(height) && width >= 0 && height >= 0))
@@ -993,28 +979,14 @@ bool sp_webview_place(void *view, double x, double y, double width, double heigh
         gtk_widget_set_size_request(widget, frameWidth, frameHeight);
         return true;
     }
-    GtkWidget *container = NULL;
-    if (!containerWindow(widget, &container, error)) return false;
-    if (!container) return refuse(error, "the web view is neither in a GtkFixed nor in a container window");
-    gdk_window_move_resize(gtk_widget_get_window(container), (int)left, (int)top, MAX(frameWidth, 1), MAX(frameHeight, 1));
-    // The container takes its new size through an allocation at once, as wry gives it in set_bounds, before GTK reads the configure
-    // event of the X server.
-    GtkAllocation allocation = {0, 0, MAX(frameWidth, 1), MAX(frameHeight, 1)};
-    gtk_widget_size_allocate(container, &allocation);
-    return true;
+    return refuse(error, "the web view is not in a GtkFixed");
 }
 
 bool sp_webview_raise(void *view, char **error) {
     if (!WEBKIT_IS_WEB_VIEW(view)) return refuse(error, "the raise names no web view");
     GtkWidget *widget = view;
-    if (GTK_IS_FIXED(gtk_widget_get_parent(widget))) {
-        if (gtk_widget_get_realized(widget)) gdk_window_raise(gtk_widget_get_window(widget));
-        return true;
-    }
-    GtkWidget *container = NULL;
-    if (!containerWindow(widget, &container, error)) return false;
-    if (!container) return refuse(error, "the web view is neither in a GtkFixed nor in a container window");
-    gdk_window_raise(gtk_widget_get_window(container));
+    if (!GTK_IS_FIXED(gtk_widget_get_parent(widget))) return refuse(error, "the web view is not in a GtkFixed");
+    if (gtk_widget_get_realized(widget)) gdk_window_raise(gtk_widget_get_window(widget));
     return true;
 }
 

@@ -12,7 +12,7 @@
 
 // The full screen requests of one window, held as data of the GtkWindow from its first request until its destroy. surface is the
 // GdkWindow of top, whose filter reads the property changes and the destroy of top: the window of the GtkWindow for a window of
-// GDK, and a GdkWindow that GDK makes for the top-level window of a container window.
+// GDK, and a GdkWindow that GDK makes for the GPUI window of a composition window.
 typedef struct {
     GtkWindow *window;
     Window top;
@@ -127,7 +127,7 @@ static fullscreenState *stateOf(GtkWindow *window, Window top, bool foreign) {
 }
 
 // The cause for which the request of window is refused, or NULL, with *top set to the top-level window and *foreign to whether it
-// holds a container window. *failed is true when the X server answered a read with an error, which the application log holds.
+// is the GPUI window of a composition window. *failed is true when the X server answered a read with an error, which the application log holds.
 static const char *refusal(GtkWindow *window, Window *top, bool *foreign, bool *failed) {
     *top = None;
     *foreign = false;

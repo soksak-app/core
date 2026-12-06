@@ -10,8 +10,8 @@
 bool sp_input_window_shown(GtkWindow *window);
 
 // The top left of the content of window in the coordinates of its GdkWindow, the toplevel coordinates of the input: a point x, y
-// of the content is the point *x + x, *y + y of the GdkWindow. Returns false and sets *failure (freed with free) when the window
-// has no content or the place of a container window cannot be read.
+// of the content is the point *x + x, *y + y of the GdkWindow; the content of a composition window is its GPUI window, which
+// holds it at its top left. Returns false and sets *failure (freed with free) when the window has no content.
 bool sp_input_content_origin(GtkWindow *window, int *x, int *y, char **failure);
 
 // The deepest shown GdkWindow under window at its point x, y that holds the point in its input region, as GDK routes the event of
