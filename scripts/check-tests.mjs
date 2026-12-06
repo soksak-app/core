@@ -21312,6 +21312,26 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1891",
+    implementation: [
+      { file: "packages/host/go/src/documents.go", symbol: "func recordViewCallPeerLost(plugin, command string, counted bool, caller string) {" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "pub(crate) fn record_view_calls_reloaded(open_calls: &[(String, String)]) {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_call_peer_test.go", id: "TestViewReloadWritesPeerLostAtInfoWithTheReasonViewReloaded" },
+      { file: "packages/host/rust/src/view_call_peer_test.rs", id: "a_reload_ends_each_open_view_call_with_the_reason_view_reloaded_at_info" },
+    ],
+    expected: "A call that a view had open when a reload ended the view ends with the reason view-reloaded at info; the end of a view process still writes process-ended at error, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1890",
+    implementation: [{ file: "packages/plugin-api/view.js", symbol: "    if (event?.kind === \"late-reply\") {" }],
+    tests: [{ file: "packages/plugin-api/test/view-reporter.test.mjs", id: "a late reply after the cancel of its call is a console info record, not an error" }],
+    expected: "The view reporter writes a reply that came after the cancel of its call as a console info record and passes it to no error hook.",
+    levels: ["unit"],
+  },
+  {
     id: "F1887",
     implementation: [
       { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) answerRoot(source *sidecar, name, surface string) string {" },
