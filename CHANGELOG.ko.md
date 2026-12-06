@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit workbench가 modal을 배치하고 닫고 해제하며 그 status를 알린다.
 - F1798-420-2: Rust host가 objc2와 block2 대신 native library를 호출한다. gpuikit은 모든 창의 window event를 한 번만 관찰하고, deep link를 event의 direct object에서 읽는다.
 - F1798-1-5: gpuikit workbench가 `core.layout.move`로 tab을 옮긴다.
 - F1798-1-5: gpuikit workbench가 `core.layout.open`으로 tab을 연다.

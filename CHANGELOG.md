@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench places, closes and dismisses modals and reports their statuses.
 - F1798-420-2: The Rust hosts call the native library in place of objc2 and block2; gpuikit observes the window events once for all windows and reads deep links from the direct object of the event.
 - F1798-1-5: The gpuikit workbench moves tabs through `core.layout.move`.
 - F1798-1-5: The gpuikit workbench opens tabs through `core.layout.open`.
