@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     layout::stored::{LoadedPlugin, check_stored_layout},
+    plugin_counts::plugins_status,
     shell::Model,
 };
 
@@ -117,7 +118,7 @@ impl Model {
 
     /// home_status returns the value of `core.home`: the search text, the project id of the selected row or null, the project ids of
     /// the rows in the order shown, the error of the stored layout of the active space and the folder message of each project by id,
-    /// and the numbers of the projects and of the projects that a window has open.
+    /// the numbers of the projects and of the projects that a window has open, and the plugin counts.
     pub fn home_status(&self) -> Value {
         let plugins: Vec<LoadedPlugin> = self
             .plugins
@@ -148,6 +149,7 @@ impl Model {
             "folderErrors": folders,
             "projects": self.projects.len(),
             "open": self.open.len(),
+            "plugins": plugins_status(self.plugin_counts.as_ref()),
         })
     }
 }

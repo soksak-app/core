@@ -39,6 +39,7 @@ use crate::{
     host_calls::Calls,
     layout::spaces::{new_space_layout, space_tab_ids},
     layout_operations, layout_plan, modals,
+    plugin_counts::PluginCounts,
     plugins::LoadedPlugin,
     program_state::ProgramState,
     projects::{
@@ -228,6 +229,8 @@ pub struct Model {
     pub cloning: Option<Option<String>>,
     /// folders holds the folder checks of the rows of the project home.
     pub folders: HomeFolders,
+    /// plugin_counts is the last read of the plugin counts through `pluginsState`, None before the first read answers.
+    pub plugin_counts: Option<Result<PluginCounts, String>>,
     pub settings: SettingsTab,
     pub notices: bool,
     pub debug: bool,
@@ -368,6 +371,7 @@ impl Model {
             confirming: None,
             cloning: None,
             folders: HomeFolders::default(),
+            plugin_counts: None,
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -1584,6 +1588,7 @@ impl Shell {
             cx,
         );
         shell.read_app_update(cx);
+        shell.read_plugins(cx);
         shell
     }
 
@@ -1596,6 +1601,21 @@ impl Shell {
             "workspace",
             |calls| calls("workspace", json!({"kind": "snapshot"})),
             |model, answer| answer.and_then(|snapshot| model.take_snapshot(&snapshot)),
+            cx,
+        );
+    }
+
+    /// read_plugins reads the plugin counts of the status line of the project home through `pluginsState`; the reads answer in the
+    /// order of their calls, so the last read stands, and `core.home` reports a failed read as its error.
+    pub fn read_plugins(&mut self, cx: &mut Context<Self>) {
+        self.call_in_order(
+            "plugins",
+            "pluginsState",
+            |calls| calls("pluginsState", Value::Null).and_then(|state| PluginCounts::read(&state)),
+            |model, read| {
+                model.plugin_counts = Some(read);
+                Ok(())
+            },
             cx,
         );
     }

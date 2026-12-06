@@ -37,7 +37,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "motion",
     "overlay-pick",
     "page-ready",
-    "plugins-changed",
     "project-activate",
     "run-began",
     "run-ended",
@@ -51,7 +50,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "view-process-ended",
     "view-reply",
     "view-stopped",
-    "window-active",
 ];
 
 /// App is the workbench of the application.
@@ -145,6 +143,12 @@ impl App {
             }
             "project-activity" => {
                 shell.project_activity(payload, cx);
+                Ok(())
+            }
+            // The plugin counts follow each change of the plugins and each activation of the window, since the registry sends no
+            // event of its own.
+            "plugins-changed" | "window-active" => {
+                shell.read_plugins(cx);
                 Ok(())
             }
             _ if EVENTS_LEFT.contains(&name) || name.starts_with("notification-") => Ok(()),

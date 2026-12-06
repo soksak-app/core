@@ -229,13 +229,18 @@ fn core_app_reports_the_candidate_and_the_plugins_that_do_not_take_it() {
     );
 }
 
-/// A window without a candidate reads no plugins, and `core.app.update` fails without a host call.
+/// A window without a candidate reads the plugins only for the counts of the project home, and `core.app.update` fails without a host
+/// call.
 #[test]
 fn core_app_update_without_a_candidate_fails() {
     let mut app = TestAppContext::single();
     let host = Host::listing(None);
     let (shell, cx) = open(&mut app, &host);
-    assert_eq!(host.made("plugins"), []);
+    assert_eq!(
+        host.made("plugins"),
+        [("pluginsState".to_string(), Value::Null)],
+        "the one read of the plugins is that of the counts of the project home"
+    );
     assert_eq!(status(&shell, cx)["available"], Value::Null);
     perform(&shell, cx, "core.app.update");
     assert_eq!(

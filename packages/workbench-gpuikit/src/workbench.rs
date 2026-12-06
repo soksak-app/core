@@ -39,6 +39,7 @@ pub mod layout_plan;
 pub mod modals;
 #[path = "platform/platform.rs"]
 pub mod platform;
+pub mod plugin_counts;
 pub mod plugins;
 pub mod program_state;
 pub mod projects;

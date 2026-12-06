@@ -57,6 +57,12 @@ fn project(id: &str, pinned: bool) -> Project {
     }
 }
 
+/// plugins_state returns the answer of `pluginsState` whose installation holds the enabled plugin alpha and the disabled plugin beta.
+fn plugins_state() -> Value {
+    let plugin = |enabled: bool| json!({"version": "1.0.0", "path": "/plugins/x/1.0.0", "enabled": enabled, "sidecars": {}});
+    json!({"installed": {"format": 3, "plugins": {"alpha": plugin(true), "beta": plugin(false)}, "sidecars": {}}})
+}
+
 /// PROJECTS is the folder that holds the folders of the projects of the workspace of the tests.
 const PROJECTS: &str = "/projects/";
 
@@ -79,7 +85,7 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "projectShown" => decode::<windows::ProjectShown>("request", argument).map(drop),
         "projectRelease" | "projectRemoveAsk" => decode::<String>("id", argument).map(drop),
         "folderChoose" if argument.is_null() => Ok(()),
-        "appearance" | "appUpdateState" if argument.is_null() => Ok(()),
+        "appearance" | "appUpdateState" | "pluginsState" if argument.is_null() => Ok(()),
         "folderSave" => decode::<file_place::FolderSaveRequest>("request", argument).map(drop),
         "projectCreate" => decode::<projects::CreateProject>("request", argument).map(drop),
         "projectClone" => decode::<projects::CloneProject>("request", argument).map(drop),
@@ -121,6 +127,7 @@ impl Default for Host {
             "appUpdateState",
             json!({"version": "1.0.0", "available": null}),
         );
+        host.answer("pluginsState", plugins_state());
         host
     }
 }
@@ -188,13 +195,16 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system and of the application update that the shell makes when the window opens, and the checks of the folders of the
+    /// of the system, of the application update and of the plugin state that the shell makes when the window opens, and the checks of the folders of the
     /// projects of the workspace, which the project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
             .into_iter()
             .filter(|(name, argument)| {
-                name != "appearance" && name != "appUpdateState" && !checks_folder(name, argument)
+                name != "appearance"
+                    && name != "appUpdateState"
+                    && name != "pluginsState"
+                    && !checks_folder(name, argument)
             })
             .collect()
     }
@@ -749,7 +759,7 @@ fn the_home_checks_the_folder_and_the_layout_of_each_project() {
             "query": "", "selected": "p", "rows": ["p", "q"],
             "previewErrors": {"q": "obsolete window sidebar state"},
             "folderErrors": {"p": missing, "q": missing},
-            "projects": 2, "open": 0,
+            "projects": 2, "open": 0, "plugins": {"enabled": 1, "installed": 2},
         })
     );
     let mut shown = failures(&shell, cx);
@@ -790,6 +800,30 @@ fn the_home_checks_the_folder_and_the_layout_of_each_project() {
         [("core.home.open".to_string(), missing.to_string())],
         "a readable folder removes the error of its folder"
     );
+}
+
+/// The window reads the plugin state through `pluginsState` when it opens: the status line of the project home shows the enabled and
+/// the installed plugins, and `core.home` reports them; a read that fails shows no counts, and `core.home` reports its error
+/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)).
+#[test]
+fn the_status_line_of_the_home_counts_the_enabled_and_the_installed_plugins() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        home(&shell, cx)["plugins"],
+        json!({"enabled": 1, "installed": 2})
+    );
+    assert_eq!(count(&binder, "core.home.status.plugins"), 1);
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.refuse("pluginsState", "the installation is unreadable");
+    let (binder, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        home(&shell, cx)["plugins"],
+        json!({"error": "the installation is unreadable"})
+    );
+    assert_eq!(count(&binder, "core.home.status.plugins"), 0);
 }
 
 /// switches returns the on state of each window sidebar switch of the last frame from the accessibility tree, in the order of the
@@ -1489,7 +1523,8 @@ fn a_change_of_the_text_size_scales_the_chrome_of_the_window() {
 
 /// The shell reads the appearance of the system through the host call `appearance` when the window opens, as the page reads it when
 /// its settings connect ([theme](../../../docs/spec/settings.md#theme)), and the candidate of the application update through
-/// `appUpdateState` ([application update](../../../docs/spec/installation.md#application-update)).
+/// `appUpdateState` ([application update](../../../docs/spec/installation.md#application-update)), and the plugin state through
+/// `pluginsState` for the status line of the project home.
 #[test]
 fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let mut app = TestAppContext::single();
@@ -1503,7 +1538,8 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
             .collect::<Vec<_>>(),
         [
             ("appearance".to_string(), Value::Null),
-            ("appUpdateState".to_string(), Value::Null)
+            ("appUpdateState".to_string(), Value::Null),
+            ("pluginsState".to_string(), Value::Null),
         ],
         "the host calls of the shell of an opened window"
     );
