@@ -1939,6 +1939,10 @@ struct Settling {
 /// SettleDone is what runs when a settle ends, with whether every tab was answered so that the operation proceeds.
 type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 
+/// HELD is the order of the operations that hold the answers of the requests that run while they wait for the questions of
+/// modified tabs ([Shell::hold]).
+const HELD: &str = "held";
+
 /// SettleStep is what a settle waits for: the open of the project of its next tab, the frame that draws the space of the tab, or
 /// the answer to the question of the tab.
 #[derive(Clone)]
@@ -4686,6 +4690,14 @@ impl Shell {
                     self.remove_project("core.home.remove", id, cx);
                 }
             }),
+            ShellCommand::ProjectClose => params["id"]
+                .as_str()
+                .ok_or_else(|| format!("{command}: the parameter id is no text"))
+                .and_then(|id| match self.model.project(id) {
+                    Some(_) => Ok(id.to_string()),
+                    None => Err(format!("{command}: no project {id}")),
+                })
+                .map(|id| self.close_project(command, id, cx)),
             ShellCommand::HomeRemove => params["project"]
                 .as_str()
                 .ok_or_else(|| format!("{command}: the parameter project is no text"))
@@ -5243,23 +5255,89 @@ impl Shell {
     }
 
     /// remove_project removes the project id from the registry through the host calls of command after the questions of its modified
-    /// tabs ([Shell::settle_modified]), and takes it out of the window when the host removed it; a kept tab keeps it. A window that showed the project then opens the first other project that it
-    /// holds as a project tab, or shows the project home without one ([settings](../../../docs/spec/projects.md#settings)).
+    /// tabs ([Shell::settle_modified]), and takes it out of the window when the host removed it; a kept tab keeps it. A window that
+    /// showed the project then opens the first other project that it holds as a project tab, or shows the project home without one
+    /// ([settings](../../../docs/spec/projects.md#settings)).
     fn remove_project(&mut self, command: &str, id: String, cx: &mut Context<Self>) {
         let command = command.to_string();
         self.settle_modified(
             Settle::Project(id.clone()),
             move |shell, settled, cx| {
                 if settled {
-                    shell.remove_settled(&command, id, cx);
+                    shell.remove_settled(&command, id, false, cx);
                 }
             },
             cx,
         );
     }
 
-    /// remove_settled removes the project id, whose modified tabs were answered, as remove_project states.
-    fn remove_settled(&mut self, command: &str, id: String, cx: &mut Context<Self>) {
+    /// close_project runs `core.project.close {id}`: it removes the project id as remove_project removes it, and the request
+    /// answers after the questions and the removal with `{closed}`, false when a kept tab or the host kept the project.
+    fn close_project(&mut self, command: &str, id: String, cx: &mut Context<Self>) {
+        let command = command.to_string();
+        let end = self.hold(cx);
+        self.settle_modified(
+            Settle::Project(id.clone()),
+            move |shell, settled, cx| {
+                if settled {
+                    shell.remove_settled(&command, id, true, cx);
+                } else {
+                    shell
+                        .model
+                        .answers
+                        .insert(command, json!({"closed": false}));
+                }
+                shell.release_after("projects", end, cx);
+            },
+            cx,
+        );
+    }
+
+    /// hold holds the answer of each request that runs now until the returned end is sent or dropped: a request answers when the
+    /// host calls that it started have answered, and an operation that waits for the questions of modified tabs starts its host
+    /// calls only after the person answered them.
+    fn hold(&mut self, cx: &mut Context<Self>) -> futures::channel::oneshot::Sender<()> {
+        let previous = self.orders.remove(HELD);
+        let (end, ended) = futures::channel::oneshot::channel();
+        let task = cx.spawn(async move |_, _| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            // default: an end that was dropped ended with its operation, which holds the requests no longer.
+            let _ = ended.await;
+        });
+        self.orders.insert(HELD, task);
+        end
+    }
+
+    /// release_after sends end, which hold returned, after the host calls of order that the window started so far have answered.
+    fn release_after(
+        &mut self,
+        order: &'static str,
+        end: futures::channel::oneshot::Sender<()>,
+        cx: &mut Context<Self>,
+    ) {
+        self.then_in_order(
+            order,
+            |_| (),
+            move |_, (), _| {
+                // default: a request whose answer waited for end ended with its window and reads it no more.
+                let _ = end.send(());
+            },
+            cx,
+        );
+    }
+
+    /// remove_settled removes the project id, whose modified tabs were answered, as remove_project states, and with answering it
+    /// stores the answer `{closed}` of command.
+    fn remove_settled(
+        &mut self,
+        command: &str,
+        id: String,
+        answering: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let answered = answering.then(|| command.to_string());
         let model = &self.model;
         // The window holds the next project as a project tab already, so its open asks for no separate window.
         let next = (model.shown.as_deref() == Some(id.as_str()))
@@ -5286,8 +5364,14 @@ impl Shell {
                 });
                 Ok(Some((id, opened)))
             },
-            |model, answer: Result<Option<Removed>, String>| {
-                let Some((id, opened)) = answer? else {
+            move |model, answer: Result<Option<Removed>, String>| {
+                let removed = answer?;
+                if let Some(command) = answered {
+                    model
+                        .answers
+                        .insert(command, json!({"closed": removed.is_some()}));
+                }
+                let Some((id, opened)) = removed else {
                     return Ok(());
                 };
                 model.drop_project(&id);

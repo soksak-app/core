@@ -325,3 +325,63 @@ fn a_settle_of_a_space_asks_only_the_tabs_of_that_space() {
     assert_eq!(settled.get(), Some(true));
     assert!(!question(&shell, cx).0);
 }
+
+/// request sends the exposure request `command.run` id of command with params to the window, draws the frames that follow it, and
+/// returns the reply that the window sent for it through `exposureReply`, or None while the request waits.
+fn request(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    record: &Record,
+    id: u64,
+    command: &str,
+    params: Value,
+) -> Option<Value> {
+    let request = json!({"id": id, "method": "command.run", "params": {"name": command, "params": params, "caller": {"kind": "outside"}}});
+    cx.update(|window, cx| {
+        shell.update(cx, |shell, cx| shell.exposure_request(&request, window, cx))
+    });
+    settle(cx);
+    reply(record, id)
+}
+
+/// reply returns the reply that the window sent for the request id through `exposureReply`, or None.
+fn reply(record: &Record, id: u64) -> Option<Value> {
+    called(record, "exposureReply")
+        .into_iter()
+        .find_map(|sent| {
+            let reply: Value = serde_json::from_str(sent.as_str()?).ok()?;
+            (reply["id"] == json!(id)).then_some(reply)
+        })
+}
+
+/// `core.project.close {id}` asks about each modified tab of the project and answers after the questions: closed false when a tab
+/// is kept, and closed true after the removal ([settings](../../../docs/spec/projects.md#settings)).
+#[test]
+fn a_project_close_answers_whether_the_project_closed_after_the_questions() {
+    let mut app = TestAppContext::single();
+    let projects_held = vec![project("p", &["tab-aaaaaa", "tab-bbbbbb"], &["tab-ffffff"])];
+    let (shell, cx, record) = open(&mut app, model(projects_held, &["tab-bbbbbb"]));
+    let close = json!({"id": "p"});
+    assert_eq!(
+        request(&shell, cx, &record, 7, "core.project.close", close.clone()),
+        None
+    );
+    assert_eq!(question(&shell, cx), asked("tab-bbbbbb"));
+    run(&shell, cx, "core.picker.pick", json!({"index": 1}));
+    assert_eq!(
+        reply(&record, 7),
+        Some(json!({"id": 7, "result": {"closed": false}}))
+    );
+    assert_eq!(projects(&shell, cx), ["p"]);
+    assert_eq!(
+        request(&shell, cx, &record, 8, "core.project.close", close),
+        None
+    );
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(
+        reply(&record, 8),
+        Some(json!({"id": 8, "result": {"closed": true}}))
+    );
+    assert!(projects(&shell, cx).is_empty());
+    assert_eq!(called(&record, "projectRemoveAsk"), [json!("p")]);
+}
