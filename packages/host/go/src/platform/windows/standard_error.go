@@ -53,11 +53,15 @@ func (implementation) ReplaceStandardError(file *os.File) error {
 		return nil
 	}
 	result, _, callErr := dupDescriptor.Call(descriptor, 2)
-	// silent: _close of the descriptor whose duplicate is descriptor 2 closes only its own handle, and the C runtime reports no
-	// error of it that changes the standard error.
-	_, _, _ = closeCRT.Call(descriptor)
-	if int32(result) != 0 {
+	// _close of the descriptor whose duplicate is descriptor 2 closes only its own handle; it returns 0, or -1 when it fails.
+	closed, _, closeErr := closeCRT.Call(descriptor)
+	switch {
+	case int32(result) != 0 && int32(closed) != 0:
+		return fmt.Errorf("replace standard error of the C runtime: _dup2: %w; _close of descriptor %d: %w", callErr, descriptor, closeErr)
+	case int32(result) != 0:
 		return fmt.Errorf("replace standard error of the C runtime: _dup2: %w", callErr)
+	case int32(closed) != 0:
+		return fmt.Errorf("replace standard error of the C runtime: _close of descriptor %d: %w", descriptor, closeErr)
 	}
 	return nil
 }
