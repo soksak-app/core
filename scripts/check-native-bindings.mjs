@@ -1,7 +1,8 @@
 // Checks that no host source or manifest binds an operating system framework in its own language (docs/spec/hosts.md, native
-// hosts): a Cargo manifest under packages/ or apps/ declares no `objc2`, `block2` or `objc2-*` dependency in any dependency table,
-// and a Go file under packages/ or apps/ has no `import "C"`. Native functionality lives in packages/native, which the Rust hosts
-// link and the Go hosts load through purego.
+// hosts): a Cargo manifest under packages/ or apps/ declares no `objc2`, `block2` or `objc2-*` dependency, no crate of gtk-rs
+// (`gtk`, `gdk`, `gdkx11`, `glib`, `gio`, `webkit2gtk`, `javascriptcore-rs`) and no `muda` in any dependency table, and a Go file
+// under packages/ or apps/ has no `import "C"`. Native functionality lives in packages/native, which the Rust hosts link and the
+// Go hosts load through purego.
 //
 // No host use is allowed; framework code outside this repository is no host source and is not read. A use passes only through an
 // entry of PENDING, which names the open checklist item that moves the use into packages/native. An entry without its item, an
@@ -36,10 +37,22 @@ export const PENDING = [
   { file: "packages/host/wailsv3/src/platform/darwin/bindings/callback_bindings_diagnostics.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", binding: CGO, item: "F1798-420-3" },
   { file: "packages/host/wailsv3/src/platform/darwin/bindings/native_api_diagnostics.go", binding: CGO, item: "F1798-420-3" },
-  { file: "packages/host/wailsv3/src/platform/darwin/main_thread.go", binding: CGO, item: "F1798-420-3" },];
+  { file: "packages/host/wailsv3/src/platform/darwin/main_thread.go", binding: CGO, item: "F1798-420-3" },
+  { file: "packages/host/gpuikit/Cargo.toml", binding: "gtk", item: "F1798-1-16" },
+  { file: "packages/host/gpuikit/Cargo.toml", binding: "gdkx11", item: "F1798-1-16" },
+  { file: "packages/host/gpuikit/Cargo.toml", binding: "muda", item: "F1798-1-16" },
+  { file: "packages/host/gpuikit/Cargo.toml", binding: "webkit2gtk", item: "F1798-1-16" },
+  { file: "packages/host/tauriv2/Cargo.toml", binding: "gtk", item: "F1798-422" },
+  { file: "packages/host/tauriv2/Cargo.toml", binding: "webkit2gtk", item: "F1798-422" },
+  { file: "packages/host/tauriv2/tests/fixtures/window-race/Cargo.toml", binding: "gtk", item: "F1798-422" },
+];
 
-/** Whether the package name of a Rust dependency is a binding of the Apple frameworks. */
-const bindingCrate = (name) => name === "objc2" || name === "block2" || name.startsWith("objc2-");
+/** The crates of gtk-rs that declare the C interfaces of GTK, GDK, GLib, GIO, WebKitGTK and JavaScriptCore in Rust, and muda, the
+ * menu library that builds GTK menus through them. */
+const TOOLKIT_CRATES = new Set(["gtk", "gdk", "gdkx11", "glib", "gio", "webkit2gtk", "javascriptcore-rs", "muda"]);
+
+/** Whether the package name of a Rust dependency is a binding of the Apple frameworks or of the Linux toolkit. */
+const bindingCrate = (name) => name === "objc2" || name === "block2" || name.startsWith("objc2-") || TOOLKIT_CRATES.has(name);
 
 const DEPENDENCY_TABLES = ["dependencies", "dev-dependencies", "build-dependencies"];
 

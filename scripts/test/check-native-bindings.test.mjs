@@ -1,6 +1,6 @@
-// Tests of scripts/check-native-bindings.mjs: a host manifest that declares an objc2, block2 or objc2-* dependency and a host Go
-// file that imports "C" are findings unless a pending entry with an open item lists them, and an entry without its item or use is
-// a finding.
+// Tests of scripts/check-native-bindings.mjs: a host manifest that declares an objc2, block2, objc2-*, gtk-rs or muda dependency and
+// a host Go file that imports "C" are findings unless a pending entry with an open item lists them, and an entry without its item
+// or use is a finding.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -49,6 +49,26 @@ test("a new objc2, block2 or objc2-* dependency in any dependency table of a man
   const findings = bindingFindings(uses, [], OPEN);
   assert.equal(findings.length, 4);
   assert.match(findings[0], /^packages\/host\/x\/Cargo\.toml: objc2-foundation \(\[build-dependencies\]\) binds an operating system framework/);
+});
+
+test("a gtk-rs or muda dependency of a manifest fails with the file and the binding, also under a renamed key", { timeout: 5000 }, () => {
+  const manifest = [
+    "[package]",
+    'name = "host"',
+    "[target.'cfg(target_os = \"linux\")'.dependencies]",
+    'gtk = "0.19"',
+    'gdk = "0.19"',
+    'gdkx11 = "0.19"',
+    'glib = "0.22"',
+    'gio = "0.22"',
+    'webkit2gtk = "3"',
+    'jsc = { package = "javascriptcore-rs", version = "1" }',
+    'muda = "0.22"',
+    'x11rb = "0.13"',
+  ].join("\n");
+  const uses = cargoBindings("packages/host/x/Cargo.toml", manifest);
+  assert.deepEqual(uses.map(({ binding }) => binding), ["gtk", "gdk", "gdkx11", "glib", "gio", "webkit2gtk", "javascriptcore-rs", "muda"]);
+  assert.match(bindingFindings(uses, [], OPEN)[0], /^packages\/host\/x\/Cargo\.toml: gtk \(\[target\.'cfg\(target_os = "linux"\)'\.dependencies\]\) binds an operating system framework/);
 });
 
 test("a manifest that is no TOML document is an error that names the file", { timeout: 5000 }, () => {
