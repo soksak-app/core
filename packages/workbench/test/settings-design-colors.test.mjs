@@ -1,29 +1,257 @@
 // Every rule of settings.css takes the colors of the settings design (docs/design/settings-projects-plugins.html) through one mapping,
 // which the comment at the head of settings.css states: a design color that a key of the theme takes is that key (bg3 bg, bg2 card,
 // line rule, line2 edge, fg3 muted, acc rail, err no, docs/spec/settings.md#theme), and the design colors that no key takes (bg0, bg1,
-// bg4, fg2, acc-soft) are the theme tokens of their own names.
+// bg4, fg2, acc-soft) are the theme tokens of their own names. The table RULES pairs every rule of settings.css that sets a color with the
+// object of the design that it draws, and each pair compares the colors of the rule with the colors of that object through the mapping.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const source = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
 const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
+const designFile = readFileSync(new URL("../../../docs/design/settings-projects-plugins.html", import.meta.url), "utf8");
+const design = designFile.slice(designFile.indexOf("<style>"), designFile.indexOf("</style>")).replace(/\/\*[\s\S]*?\*\//g, "");
+const workbench = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
+const app = readFileSync(new URL("../app.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
-/** The declarations of every rule whose selector list names exactly selector. */
-function declarationsOf(selector) {
-  const found = [];
-  for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (rule[1].split(",").some((part) => part.trim() === selector)) found.push(rule[2]);
-  }
-  assert.ok(found.length > 0, `no rule for ${selector}`);
-  return found.join("\n");
+/** The design color names and the theme token that each one is (docs/spec/settings.md#theme); --t is the tone of .c-badge. */
+const MAPPING = Object.freeze({
+  bg3: "bg", bg2: "card", line: "rule", line2: "edge", fg3: "muted", acc: "rail", err: "no",
+  bg0: "bg0", bg1: "bg1", bg4: "bg4", fg: "fg", fg2: "fg2", "acc-soft": "acc-soft", "acc-fg": "acc-fg", ok: "ok", warn: "warn",
+  t: "tone", dot: "dot",
+});
+
+// The color custom properties of the workbench: the color tokens of the theme (themeTokens of workbench.json without the shape, font and
+// size tokens), the color values of app.css, the badge tone, the swatch dot, and the letter color of a Mark.
+const OURS = new Set([
+  ...workbench.themeTokens.map((name) => name.slice(2)).filter((name) => !/^(r|half-gap|bw|size)$|font/.test(name)),
+  ...[...app.matchAll(/--([a-z0-9-]+):[^;{}]*(?:color-mix|#[0-9a-f]{3}|rgb\(|hsl\()/gi)].map((match) => match[1]),
+  "tone", "dot", "mark-fg",
+]);
+
+/** The color properties, each with the channel that it sets. */
+function channelOf(property) {
+  if (property === "--t" || property === "--tone") return "--tone";
+  if (/^background(-color|-image)?$/.test(property)) return "background";
+  const side = property.match(/^border(-top|-right|-bottom|-left)?(-color)?$/);
+  if (side) return `border${side[1] ?? ""}`;
+  if (/^outline(-color)?$/.test(property)) return "outline";
+  if (["color", "box-shadow", "fill", "stroke", "text-decoration-color"].includes(property)) return property;
+  return null;
 }
 
-/** The declared value of a property in the rules of selector. */
-function valueOf(selector, property) {
-  const match = declarationsOf(selector).match(new RegExp(`(?:^|[\\s;])${property}\\s*:\\s*([^;]+);`));
-  assert.ok(match, `${selector} does not declare ${property}`);
-  return match[1].trim();
+/** The colors that a value names, in order: the color tokens, currentColor, black and hex values; none, transparent, inherit and 0 name none. */
+function colorsOf(value, side) {
+  const found = [];
+  for (const match of value.matchAll(/var\(--([a-z0-9-]+)|currentColor|rgba?\(\s*0[\s,]+0[\s,]+0\b|#[0-9a-f]{3,8}\b/gi)) {
+    if (match[1] !== undefined) {
+      if (side === "design" && match[1] in MAPPING) found.push(MAPPING[match[1]]);
+      if (side === "ours" && OURS.has(match[1])) found.push(match[1]);
+    } else if (match[0].startsWith("#")) found.push(match[0].toLowerCase());
+    else found.push(match[0].startsWith("rgb") ? "black" : "currentColor");
+  }
+  return found;
+}
+
+/** The declarations of every rule of a stylesheet, by its whole selector list, with the space around a combinator removed. */
+function rulesOf(text) {
+  const rules = new Map();
+  for (const rule of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = rule[1].trim().replace(/\s*([>+~])\s*/g, "$1").replace(/\s+/g, " ");
+    const declarations = rule[2].split(";").map((line) => line.trim()).filter(Boolean).map((line) => {
+      const at = line.indexOf(":");
+      return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+    });
+    rules.set(selector, [...(rules.get(selector) ?? []), ...declarations]);
+  }
+  return rules;
+}
+
+/** The colors of each channel that the declarations set; a later declaration of a channel replaces it, and a background image adds to it. */
+function channelsOf(declarations, side) {
+  const channels = new Map();
+  for (const [property, value] of declarations) {
+    const channel = channelOf(property);
+    if (channel === null) continue;
+    const colors = colorsOf(value, side);
+    channels.set(channel, property === "background-image" ? [...(channels.get(channel) ?? []), ...colors] : colors);
+  }
+  return channels;
+}
+
+const OUR_RULES = rulesOf(css);
+const DESIGN_RULES = new Map();
+for (const [list, declarations] of rulesOf(design)) {
+  for (const one of list.split(",").map((part) => part.trim())) DESIGN_RULES.set(one, [...(DESIGN_RULES.get(one) ?? []), ...declarations]);
+}
+
+/** The design draws a glyph with ico() (docs/design/settings-projects-plugins.html line 561): an svg with fill none and stroke currentColor. */
+const ICO = [["fill", "none"], ["stroke", "currentColor"]];
+
+/**
+ * Every rule of settings.css that sets a color: its selector list, the design object that it draws (design, one selector or the selectors
+ * whose rules the object takes in order; each, the objects of the parts of its selector list in order), the channels compared when the
+ * object sets more than the rule draws (only), and inherit when the object takes its text color from body{color:var(--fg)}. A rule with no
+ * object in the design has none, and why states the reason.
+ */
+const RULES = [
+  { css: ".settings-tab", design: ["body", ".win"], only: ["background", "color"] },
+  { css: ".set-menu", design: ".c-nav" },
+  { css: ".set-menu__label", design: ".c-nav-h" },
+  { css: ".set-button--nav", design: ".c-nav-i" },
+  { css: ".set-button--nav:hover", design: ".c-nav-i:hover" },
+  { css: '.set-button--nav[data-on="true"]', design: ".c-nav-i.on" },
+  { css: ".set-head", design: ".c-head" },
+  { css: ".set-link", design: ".vs-link" },
+  { css: ".set-back", design: ".vs-link" },
+  { css: ".set-back:focus-visible", design: ".vs-link:focus-visible" },
+  { css: ".set-head__desc", design: ".c-head p" },
+  { css: ".set-caption", design: ".c-desc" },
+  { css: ".set-caption--help", design: ".c-desc" },
+  { css: ".set-group__name", design: ".c-grp-t" },
+  { css: ".set-group__desc", design: ".c-grp-d" },
+  { css: ".set-fold", why: "the design draws no fold of a section; the head keeps the title color of .c-grp-t (docs/spec/settings.md#controls)" },
+  { css: ".set-fold:hover", why: "the design draws no fold of a section; its hover fill is the hover fill of the design's borderless buttons" },
+  { css: ".set-fold>svg", why: "the design draws no fold of a section; its chevron is the muted chevron of .c-select .ico" },
+  { css: ".set-fold__summary", why: "the design draws no fold of a section; its summary is the muted text of .c-desc" },
+  { css: ".set-box", design: ".c-card" },
+  { css: ".set-box>.set-row", design: ".c-row" },
+  { css: ".set-box>.set-row--indent::before", design: ".c-row.sub::before" },
+  { css: ".set-box>.set-choice", design: ".c-row" },
+  { css: ".set-choice__text", design: ".c-lab", inherit: true },
+  { css: ".set-row__name", design: ".c-lab", inherit: true },
+  { css: ".set-set", design: ".set-row" },
+  { css: ".set-set--on", design: ".set-row.on" },
+  { css: ".set-edit", design: ".set-edit" },
+  { css: ".set-button--name", design: ".bl-n", inherit: true },
+  { css: ".set-chip--neutral", design: ".c-chip", only: ["color"], inherit: true },
+  { css: ".ui-button:focus-visible", design: ":focus-visible" },
+  { css: ".set-browse-card", design: ".pl-browse" },
+  { css: ".set-plugin-row", design: ".c-row" },
+  { css: ".set-plugin-row:first-child", design: ".c-row:first-child" },
+  { css: ".mark", why: "the design fills .p-ic with a hue of the id in an inline style and draws its letter in #fff; the Mark takes both from its declared metrics (docs/spec/projects.md#mark)" },
+  { css: ".set-plugin-meta", design: ".pl-meta" },
+  { css: ".set-needs", design: ".pl-v" },
+  { css: ".set-preview", design: ".c-pv" },
+  { css: ".set-preview__card", design: ".card" },
+  { css: ".set-preview__head", design: ".card-h" },
+  { css: ".set-preview__head::before", design: ".card-h i" },
+  { css: ".set-preview__body b", design: ".card-b b" },
+  { css: ".set-preview__body em", design: ".card-b em" },
+  { css: ".set-preview__body", design: ".card-b" },
+  { css: ".set-foot", design: ".c-foot" },
+  { css: ".set-foot__ok", design: ".c-foot .ico" },
+  { css: ".set-toast", design: ".c-toast" },
+  { css: ".set-dot", design: ".c-dot" },
+  { css: ".set-count", design: ".c-desc" },
+  { css: ".set-value", why: "the design draws no read-only value of a setting row; the Value is the text color of docs/spec/settings.md#controls" },
+  { css: ".set-path", design: ".ln-path" },
+  { css: ".set-surface", design: "body", only: ["color"] },
+  { css: ".set-icon", attrs: ICO },
+  { css: ".set-btn", design: ".c-btn" },
+  { css: ".set-btn:hover:not(:disabled)", design: ".c-btn:hover:not(:disabled)" },
+  { css: ".set-btn:focus-visible, .set-toggle:focus-visible, .set-segmented__b:focus-visible, .set-chip__x:focus-visible, .set-select:focus-visible, .set-fold:focus-visible", design: ":focus-visible" },
+  { css: '.set-btn[data-variant="primary"]', design: ".c-btn.primary" },
+  { css: '.set-btn[data-variant="ghost"]', design: ".c-btn.ghost" },
+  { css: '.set-btn[data-variant="ghost"]:hover:not(:disabled)', design: ".c-btn.ghost:hover:not(:disabled)" },
+  { css: '.set-btn[data-variant="danger"]', design: ".c-btn.danger" },
+  { css: '.set-btn[data-variant="danger"]:hover:not(:disabled)', design: ".c-btn.danger:hover:not(:disabled)" },
+  { css: ".set-toggle", design: ".c-toggle" },
+  { css: ".set-toggle::after", design: ".c-toggle::after" },
+  { css: '.set-toggle[aria-checked="true"]', design: ".c-toggle[aria-checked=true]" },
+  { css: '.set-toggle[aria-checked="true"]::after', design: ".c-toggle[aria-checked=true]::after" },
+  { css: ".set-segmented", design: ".c-seg" },
+  { css: ".set-segmented__b", design: ".c-seg-b" },
+  { css: ".set-segmented__b:hover:not(:disabled)", design: ".c-seg-b:hover:not(:disabled)" },
+  { css: '.set-segmented__b[data-on="true"]', design: ".c-seg-b.on" },
+  { css: ".set-badge", design: ".c-badge" },
+  { css: '.set-badge[data-tone="ok"]', design: ".t-ok" },
+  { css: '.set-badge[data-tone="acc"]', design: ".t-acc" },
+  { css: '.set-badge[data-tone="warn"]', design: ".t-warn" },
+  { css: '.set-badge[data-tone="err"]', design: ".t-err" },
+  { css: '.set-badge[data-tone="neutral"]', design: ".t-neutral" },
+  { css: ".set-chip", design: ".c-chip", inherit: true },
+  { css: ".set-chip__x", design: ".c-chip-x" },
+  { css: ".set-chip__x:hover", design: ".c-chip-x:hover" },
+  { css: ".set-chip--missing", design: ".c-chip.miss" },
+  { css: ".set-input", design: ".c-input" },
+  { css: ".set-input::placeholder", design: ".c-input::placeholder" },
+  { css: ".set-input:hover:not(:disabled), .set-select:hover:not(:disabled)", each: [".c-input:hover:not(:disabled)", ".c-select:hover:not(:disabled)"] },
+  { css: '.set-input:focus, .set-select[aria-expanded="true"], .set-stepper:focus-within', each: [".c-input:focus", ".c-select[aria-expanded=true]", ".c-stepper:focus-within"] },
+  { css: ".set-input--invalid, .set-input--invalid:focus", design: ".c-input.invalid" },
+  { css: ".set-input--invalid:focus", design: ".c-input.invalid:focus" },
+  { css: ".set-help--err", design: ".c-help.err" },
+  { css: ".set-help--warn", design: ".c-help.warn" },
+  { css: ".set-select", design: ".c-select", inherit: true },
+  { css: ".set-select svg", design: ".c-select .ico" },
+  { css: ".set-pop", design: ".c-pop" },
+  { css: ".set-opt", design: ".c-opt" },
+  { css: ".set-opt--hi", design: ".c-opt.hi" },
+  { css: ".set-opt__check", design: ".c-opt-check" },
+  { css: ".set-opt__hint", design: ".c-opt-hint" },
+  { css: ".set-range", design: ".c-range" },
+  { css: ".set-range::-webkit-slider-thumb", design: ".c-range::-webkit-slider-thumb" },
+  { css: ".set-unit", design: ".c-unit" },
+  { css: ".set-stepper", design: ".c-stepper" },
+  { css: ".set-step", design: ".c-step" },
+  { css: ".set-step:hover:not(:disabled)", design: ".c-step:hover:not(:disabled)" },
+  { css: ".set-num", design: [".c-input", ".c-stepper .c-num"] },
+  { css: ".set-num:focus", design: ".c-input:focus", only: ["outline"] },
+  { css: ".set-unit-in", design: ".c-stepper .c-unit-in" },
+  { css: ".set-search-c>svg", design: ".c-search>.ico" },
+  { css: ".set-kbd", design: ".c-kbd" },
+  { css: ".set-order", design: ".c-order" },
+  { css: ".set-keys", design: ".lay-cap" },
+  { css: ".set-keys kbd", design: ".lay-cap kbd" },
+  { css: ".set-order-row", design: ".c-order-row" },
+  { css: ".set-order-row:first-child", design: ".c-order-row:first-child" },
+  { css: ".set-order__n", design: ".c-order-n" },
+  { css: ".set-side-row", design: ".sl-r" },
+  { css: ".set-side-row:first-child", design: ".sl-r:first-child" },
+  { css: ".set-side__n", design: ".sl-n" },
+  { css: ".set-side__note", design: ".c-desc" },
+  { css: ".set-theme", design: ".c-theme" },
+  { css: ".set-theme:hover", design: ".c-theme:hover" },
+  { css: '.set-theme[aria-checked="true"]', design: ".c-theme.on" },
+  { css: ".set-theme__pv", design: ".c-theme-pv" },
+  { css: ".set-theme__pv b", design: ".c-theme-pv b" },
+  { css: ".set-theme__pv b:first-of-type::after", design: ".c-theme-pv b:first-of-type::after" },
+  { css: ".set-theme__n", design: ".c-theme-n" },
+  { css: '.set-theme[aria-checked="true"] .set-theme__n', design: ".c-theme.on .c-theme-n" },
+  { css: ".set-status", design: ".integ-list" },
+  { css: ".set-status__row", design: ".integ-row" },
+  { css: ".set-status__row:first-child", design: ".integ-row:first-child" },
+  { css: ".set-status__p", design: ".integ-p" },
+  { css: ".set-cat", design: ".bl-cat" },
+  { css: ".set-cat:hover:not(:disabled)", design: ".bl-cat:hover:not(:disabled)" },
+  { css: '.set-cat[data-on="true"]', design: ".bl-cat.on" },
+  { css: ".set-cat__n", design: ".bl-cat span" },
+  { css: '.set-cat[data-on="true"] .set-cat__n', design: ".bl-cat.on span" },
+];
+
+/** The colors of a design object by channel: its rules in order, with the text color of body when it inherits one. */
+function designChannels(selectors, entry) {
+  const declarations = [];
+  for (const selector of selectors) {
+    const found = DESIGN_RULES.get(selector);
+    assert.ok(found, `the design has no rule ${selector}`);
+    declarations.push(...found);
+  }
+  const channels = channelsOf(declarations, "design");
+  if (entry.inherit && !channels.has("color")) channels.set("color", channelsOf(DESIGN_RULES.get("body"), "design").get("color"));
+  return channels;
+}
+
+/** The differences between the colors of a rule of settings.css and the colors of its design object, one line for each channel. */
+function differences(ours, theirs, only) {
+  const names = only ?? [...new Set([...ours.keys(), ...theirs.keys()])];
+  const lines = [];
+  for (const name of names) {
+    const have = [...(ours.get(name) ?? [])].sort();
+    const want = [...(theirs.get(name) ?? [])].sort();
+    if (have.join(" ") !== want.join(" ")) lines.push(`${name}: settings.css [${have.join(" ")}], design [${want.join(" ")}]`);
+  }
+  return lines;
 }
 
 test("the head comment of settings.css states the mapping of the design colors", () => {
@@ -32,33 +260,41 @@ test("the head comment of settings.css states the mapping of the design colors",
   assert.match(head.replace(/\s+/g, " "), /bg0, bg1, bg4, fg2 and acc-soft/);
 });
 
-test("no rule of settings.css names a design color that a key of the theme takes, or a workbench fill in place of a design color", () => {
-  // chip-on is the accent at the chip mix of the workbench chrome (app.css), which the settings design draws as acc-soft.
-  for (const name of ["bg3", "bg2", "line", "line2", "fg3", "acc", "err", "chip-on"]) {
-    const uses = [...css.matchAll(new RegExp(`var\\(--${name}\\)`, "g"))].length;
-    assert.equal(uses, 0, `settings.css names var(--${name}) ${uses} times`);
+test("every color that settings.css names is a design color through the mapping", () => {
+  const allowed = new Set([...Object.values(MAPPING), "mark-fg"]);
+  const named = [];
+  for (const [selector, declarations] of OUR_RULES) {
+    for (const [property, value] of declarations) {
+      if (channelOf(property) === null) continue;
+      for (const color of colorsOf(value, "ours")) if (OURS.has(color) && !allowed.has(color)) named.push(`${selector} ${property}: var(--${color})`);
+    }
+  }
+  assert.deepEqual(named, []);
+});
+
+test("the table pairs every rule of settings.css that sets a color, once", () => {
+  const colored = [...OUR_RULES].filter(([, declarations]) => declarations.some(([property]) => channelOf(property) !== null)).map(([selector]) => selector);
+  assert.deepEqual(RULES.map((entry) => entry.css).sort(), colored.sort());
+  for (const entry of RULES) {
+    const kinds = ["design", "each", "attrs", "why"].filter((key) => key in entry);
+    assert.equal(kinds.length, 1, `${entry.css} names one design object or the reason that it has none`);
   }
 });
 
-test("the selection fills of the design are acc-soft", () => {
-  // .c-nav-i.on, .c-seg-b.on, .c-opt.hi, and the ring of .c-input:focus, .c-select[aria-expanded=true] and .c-stepper:focus-within.
-  assert.equal(valueOf('.set-button--nav[data-on="true"]', "background"), "var(--acc-soft)");
-  assert.equal(valueOf('.set-segmented__b[data-on="true"]', "background"), "var(--acc-soft)");
-  assert.equal(valueOf(".set-opt--hi", "background"), "var(--acc-soft)");
-  assert.equal(valueOf(".set-input:focus", "box-shadow"), "0 0 0 var(--set-focus-ring) var(--acc-soft)");
-});
-
-test("the fg2 texts and the bg4 hover of the design are fg2 and bg4", () => {
-  // .c-nav-i, .c-nav-i:hover, .c-seg-b, .c-step and .t-neutral.
-  assert.equal(valueOf(".set-button--nav", "color"), "var(--fg2)");
-  assert.equal(valueOf(".set-button--nav:hover", "background"), "var(--bg4)");
-  assert.equal(valueOf(".set-segmented__b", "color"), "var(--fg2)");
-  assert.equal(valueOf(".set-step", "color"), "var(--fg2)");
-  assert.equal(valueOf('.set-badge[data-tone="neutral"]', "--tone"), "var(--fg2)");
-});
-
-test("the box of an Order is the line2 edge on the bg3 surface of the design", () => {
-  // .c-order{border:1px solid var(--line2);background:var(--bg3)} (docs/spec/settings.md#order-rows).
-  assert.equal(valueOf(".set-order", "border"), "var(--bw) solid var(--edge)");
-  assert.equal(valueOf(".set-order", "background"), "var(--bg)");
-});
+for (const entry of RULES) {
+  if ("why" in entry) continue;
+  test(`${entry.css} takes the colors of its design object`, () => {
+    const ours = channelsOf(OUR_RULES.get(entry.css), "ours");
+    let lines;
+    if ("each" in entry) {
+      const parts = entry.css.split(",").map((part) => part.trim());
+      assert.equal(parts.length, entry.each.length, `${entry.css} names a design object for each part`);
+      lines = entry.each.flatMap((selector) => differences(ours, designChannels([selector], entry), entry.only).map((line) => `${selector}: ${line}`));
+    } else if ("attrs" in entry) {
+      lines = differences(ours, channelsOf(entry.attrs, "design"), entry.only);
+    } else {
+      lines = differences(ours, designChannels([entry.design].flat(), entry), entry.only);
+    }
+    assert.deepEqual(lines, []);
+  });
+}
