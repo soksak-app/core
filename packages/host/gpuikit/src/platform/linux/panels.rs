@@ -39,6 +39,7 @@ extern "C" fn answered(context: *mut c_void, path: *const c_char, error: *const 
     let chosen = if !error.is_null() {
         // SAFETY: the library lends a NUL-terminated text for the call.
         let error = unsafe { CStr::from_ptr(error) };
+        // default: an error text that is not UTF-8 is reported with its bytes, so the error of the panel still reaches the caller.
         Err(error.to_str().map(str::to_owned).unwrap_or_else(|_| {
             format!("the panel gave an error text that is not UTF-8: {error:?}")
         }))

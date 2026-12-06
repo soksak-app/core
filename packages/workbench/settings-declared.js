@@ -376,8 +376,10 @@ function itemParts(item) {
   const { control, wide = false, labels = null, marks = [] } = drawn;
   // default: an item without a key keeps no key on its row and has no scope marks; a component may name the row key of its item.
   const key = drawn.rowKey ?? (stored ? item.key : null);
+  // default: a row without a keychain refusal shows the declared description.
+  const description = refusal ?? item.description;
   const el = row({
-    label: item.label, description: refusal ?? item.description, control, key, wide, indent: depends !== null,
+    label: item.label, description, control, key, wide, indent: depends !== null,
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit) : []), ...marks],
   });
   el.dataset.component = item.component;

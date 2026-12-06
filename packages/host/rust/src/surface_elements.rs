@@ -222,6 +222,7 @@ pub fn element_surface(window: &Window, view: Handle) -> Option<Handle> {
 pub fn detaching_surfaces(window: &Window) -> Vec<String> {
     window_data_if_registered(window)
         .map(|data| data.images.pending_detach_surfaces())
+        // default: a window whose record is gone was destroyed, and a destroyed window detaches no surface.
         .unwrap_or_default()
 }
 

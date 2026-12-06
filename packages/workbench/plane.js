@@ -2482,6 +2482,7 @@ export function openCardTools(id) {
   const anchor = holder?.querySelector(".chrome__more");
   // ⋯ shows only in the stages menu and all, and the command is its press, so a head in the stage bar refuses it
   // (docs/spec/example-model.md#card-tools).
+  // default: a head that has not folded its tools draws them in the bar.
   if (!anchor || (anchor.parentElement.dataset.tools ?? "bar") === "bar") throw new Error(`card ${id} has no tool menu button`);
   if (picker?.anchor === anchor) { closePicker("toggle"); return; }
   const acts = holder.querySelector(".chrome__acts");

@@ -113,8 +113,9 @@ fn projects_folder(window: &Window) -> Result<PathBuf, String> {
         .state::<crate::workspace::Workspace>()
         .directory()
         .to_path_buf();
-    let common =
-        crate::workspace::common_settings(&directory.join("settings.json"))?.unwrap_or_default();
+    let stored = crate::workspace::common_settings(&directory.join("settings.json"))?;
+    // default: a missing common settings file holds no setting, so the declared default of the projects folder applies.
+    let common = stored.unwrap_or_default();
     let declaration: serde_json::Value =
         serde_json::from_str(crate::workspace::WORKBENCH_DECLARATION)
             .map_err(|error| format!("workbench.json: {error}"))?;

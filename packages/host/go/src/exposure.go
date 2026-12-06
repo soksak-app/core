@@ -1277,12 +1277,12 @@ func surfaceFramesInWindow(value json.RawMessage, main point) (json.RawMessage, 
 			if object[member] == nil {
 				continue
 			}
-			frame, _ := object[member].(map[string]any)
+			frame, isObject := object[member].(map[string]any)
 			x, xRead := frame["x"].(json.Number)
 			y, yRead := frame["y"].(json.Number)
 			left, xErr := x.Float64()
 			top, yErr := y.Float64()
-			if !xRead || !yRead || xErr != nil || yErr != nil {
+			if !isObject || !xRead || !yRead || xErr != nil || yErr != nil {
 				surface, named := object["surface"].(string)
 				if !named {
 					surface = string(mustJSON(object["surface"]))

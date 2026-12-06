@@ -2669,6 +2669,7 @@ fn snapshot_in_window(mut snapshot: Value, facts: &Value) -> Result<Value, Strin
             let Some(name) = entry.get("name").and_then(Value::as_str).map(String::from) else {
                 return Err(format!(
                     "page exposure.snapshot element entry has no name: {}",
+                    // default: the error message shows a missing name as null, the value that a present null name shows.
                     entry.get("name").unwrap_or(&Value::Null)
                 ));
             };
@@ -2842,6 +2843,7 @@ fn surface_frames_in_window(value: &mut Value, (x, y): (f64, f64)) -> Result<(),
         };
         let surface = match object.get("surface") {
             Some(Value::String(surface)) => surface.clone(),
+            // default: the error message names an entry without a surface as null, as one whose surface is null.
             surface => surface.unwrap_or(&Value::Null).to_string(),
         };
         for member in ["declared", "applied"] {

@@ -176,6 +176,7 @@ void sp_log_fatal_exception(void *thrown) {
 void sp_log_end_on_exception(void (*body)(void *context), void *context) {
     @try {
         body(context);
+        // default: an Objective-C exception that the body throws goes to the fatal log, which records it and ends the process.
     } @catch (id thrown) {
         sp_log_fatal_exception(thrown);
     }

@@ -22,6 +22,8 @@ import (
 
 	"github.com/ebitengine/purego"
 	"golang.org/x/sys/unix"
+
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 )
 
 // library is the soname of the shared native library. The dynamic loader finds it through the run path of the executable, which
@@ -118,12 +120,12 @@ func StartMainThread(call, enter uintptr) (MainThread, error) {
 		*each.address = address
 	}
 	mainThreadStart(call, enter)
-	go func() {
+	routine.Go("main-thread-worker", func() {
 		// The goroutine holds its thread until the process ends: the worker loop does not return, and Go code that a step enters
 		// runs on this goroutine.
 		runtime.LockOSThread()
 		mainThreadWorker()
-	}()
+	})
 	mainThreadStarted.started = true
 	return addresses, nil
 }

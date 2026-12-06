@@ -108,14 +108,13 @@ impl WindowFrames {
         };
         let previous = self.settled.swap(state, Ordering::Relaxed);
         if previous != state || state == SETTLED_YES {
-            // default: a lock that a panicking thread poisoned still holds the notice, which is only read; the panic hook
-            // records the panic.
-            if let Some(notify) = self
+            let notice = self
                 .on_settled
                 .read()
-                .unwrap_or_else(PoisonError::into_inner)
-                .as_ref()
-            {
+                // default: a lock that a panicking thread poisoned still holds the notice, which is only read; the panic hook
+                // records the panic.
+                .unwrap_or_else(PoisonError::into_inner);
+            if let Some(notify) = notice.as_ref() {
                 notify();
             }
         }
@@ -177,11 +176,12 @@ impl WindowFrames {
     /// Runs notify after a frame that leaves the window settled and after a frame that ends its rest: each frame changes the
     /// counters of the status of the window, and a watcher hears of them when a burst of frames ends, not at each frame.
     pub fn on_settled(&self, notify: impl Fn() + Send + Sync + 'static) {
-        // default: a lock that a panicking thread poisoned holds a notice that this one replaces; the panic hook records the panic.
-        *self
+        let mut notice = self
             .on_settled
             .write()
-            .unwrap_or_else(PoisonError::into_inner) = Some(Box::new(notify));
+            // default: a lock that a panicking thread poisoned holds a notice that this one replaces; the panic hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner);
+        *notice = Some(Box::new(notify));
     }
 
     /// The counters of `host.window`. A window that drew no frame has counted none, and has not settled.
