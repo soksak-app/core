@@ -1084,6 +1084,78 @@ fn a_sidebar_switch_writes_the_negated_value_to_the_scope_of_its_applied_value()
     assert_eq!(project.get("right"), Some(&json!(true)));
 }
 
+/// `core.sidebar.toggle {side}` negates the applied value of the side and writes it to the scope of that value, as its switch does; the
+/// project home has no window sidebars, so the command refuses it there
+/// ([window tools](../../../docs/spec/external-sidebars.md#window-tools)). The switches of the four sides carry their element names.
+#[test]
+fn the_sidebar_toggle_writes_the_negated_value_and_refuses_the_project_home() {
+    let mut app = TestAppContext::single();
+    let mut model = workspace();
+    model.projects[0]
+        .settings
+        .insert("right".into(), json!(false));
+    let host = Host::default();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    perform(&shell, cx, "core.sidebar.toggle", json!({"side": "left"}));
+    assert_eq!(
+        failures(&shell, cx),
+        [(
+            "core.sidebar.toggle".to_string(),
+            "the work screen is not shown".to_string()
+        )]
+    );
+    press(&binder, cx, "core.home.open", 0);
+    for side in ["left", "right", "top", "bottom"] {
+        assert_eq!(count(&binder, &format!("core.chrome.{side}")), 1, "{side}");
+    }
+    perform(&shell, cx, "core.sidebar.toggle", json!({"side": "left"}));
+    perform(&shell, cx, "core.sidebar.toggle", json!({"side": "right"}));
+    assert_eq!(
+        failures(&shell, cx).len(),
+        1,
+        "the two toggles add no error"
+    );
+    assert_eq!(
+        host.settings(),
+        [
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "patch": {"left": false}})
+            ),
+            (
+                "workspace".to_string(),
+                json!({"kind": "settings", "id": "p", "patch": {"right": true}})
+            ),
+        ]
+    );
+    assert_eq!(
+        switches(cx),
+        [Some(false), Some(true), Some(false), Some(false)]
+    );
+}
+
+/// `core.chrome` reports the width that the window controls keep at the start of the chrome and the applied place of the project tabs.
+#[test]
+fn the_chrome_status_reports_the_controls_width_and_the_place_of_the_project_tabs() {
+    let mut app = TestAppContext::single();
+    let mut model = workspace();
+    model.controls_width = 72.;
+    model.common.insert("projectTabs".into(), json!("bottom"));
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, model, &host);
+    let (changed, _) = receiver();
+    assert_eq!(
+        request(
+            &shell,
+            cx,
+            "status.get",
+            json!({"name": "core.chrome"}),
+            &changed
+        ),
+        Ok(json!({"controlsWidth": 72.0, "projectTabs": "bottom"}))
+    );
+}
+
 /// `core.settings.change` takes a value of the form of its setting, or the text of a control, which becomes the boolean or the number
 /// that the setting declares; a value of another form, an unknown key and a global key in the project scope fail with their error and
 /// change nothing, and so does a write that the host refuses ([values](../../../docs/spec/settings.md#values)).

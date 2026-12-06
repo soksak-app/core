@@ -13,12 +13,13 @@ use crate::{
     shell::{Draw, Screen},
 };
 
-/// The window sidebars in the order of their switches, with the names that the labels of the switches give them.
-const SIDES: [(&str, &str); 4] = [
-    ("left", "왼쪽"),
-    ("right", "오른쪽"),
-    ("top", "위"),
-    ("bottom", "아래"),
+/// The window sidebars in the order of their switches, with the element names of the switches and the names that their labels give
+/// the sidebars.
+const SIDES: [(&str, &str, &str); 4] = [
+    ("left", "core.chrome.left", "왼쪽"),
+    ("right", "core.chrome.right", "오른쪽"),
+    ("top", "core.chrome.top", "위"),
+    ("bottom", "core.chrome.bottom", "아래"),
 ];
 
 /// chrome_bar draws the bar of the window, width wide: the brand, the tabs of the projects of the window with the button that adds
@@ -100,24 +101,19 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
         );
     }
     if screen == Screen::Work {
-        for (side, title) in SIDES {
+        for (side, name, title) in SIDES {
             let (value, scope) = model.applied(side);
             let on = value.as_bool().unwrap_or_else(|| {
                 panic!("the applied setting {side} of the {scope} scope is no boolean: {value}")
             });
             bar = bar.tool(
-                Act::new(
-                    draw.binder,
-                    format!("core.chrome.{side}"),
-                    format!("panel-{side}"),
-                    look,
-                )
-                .title(format!("{title} 사이드바 보이기"))
-                .on(on)
-                .on_press(draw.press(
-                    "core.settings.change",
-                    json!({"key": side, "value": !on, "scope": scope}),
-                )),
+                Act::new(draw.binder, name, format!("panel-{side}"), look)
+                    .title(format!("{title} 사이드바 보이기"))
+                    .on(on)
+                    .on_press(draw.press(
+                        "core.settings.change",
+                        json!({"key": side, "value": !on, "scope": scope}),
+                    )),
             );
         }
         bar = bar.tool(ToolSeparator::new(look));

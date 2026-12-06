@@ -741,6 +741,23 @@ impl Model {
         }
     }
 
+    /// sidebar_toggle returns the change of `core.sidebar.toggle {side}`: the negated applied value of the side, written to the scope
+    /// of that value, as the switch of the side writes it. The project home has no window sidebars, so the command fails there
+    /// ([window tools](../../../docs/spec/external-sidebars.md#window-tools)).
+    pub fn sidebar_toggle(&self, params: &Value) -> Result<SettingChange, String> {
+        if self.browsing || self.opened().is_none() {
+            return Err("the work screen is not shown".to_string());
+        }
+        let side = params["side"]
+            .as_str()
+            .ok_or_else(|| "core.sidebar.toggle: the parameter side is no text".to_string())?;
+        let (value, scope) = self.applied(side);
+        let on = value.as_bool().ok_or_else(|| {
+            format!("the applied setting {side} of the {scope} scope is no boolean: {value}")
+        })?;
+        self.setting_change(&json!({"key": side, "value": !on, "scope": scope}))
+    }
+
     /// setting_change checks the parameters of `core.settings.change {key, value, scope}` and returns the change that they ask for,
     /// which changes nothing yet: the scope is `common` when params name none, and `project` writes an override of the project that
     /// the window shows. The value is the value of the setting, or the text of a control, which becomes the boolean or the number
@@ -1746,9 +1763,11 @@ impl Shell {
             // A theme stores the theme, the mode and the shape of the theme in one write, as the page and mygo store them, the
             // diagnostic switch stores its two settings in one write, and a reset removes the project values of its keys in one write.
             "core.settings.change"
+            | "core.sidebar.toggle"
             | "core.settings.theme"
             | "core.settings.debug"
             | "core.settings.reset" => match command {
+                "core.sidebar.toggle" => self.model.sidebar_toggle(params),
                 "core.settings.theme" => self.model.theme_change(params),
                 "core.settings.debug" => self.model.debug_change(params),
                 "core.settings.reset" => self.model.reset_change(params),
@@ -2156,6 +2175,9 @@ fn read_status(
             None => Err("the system appearance is read before the host reported it".to_string()),
         }),
         "core.toasts" => Some(Ok(model.toasts_status())),
+        "core.chrome" => Some(Ok(
+            json!({"controlsWidth": model.controls_width, "projectTabs": model.applied("projectTabs").0}),
+        )),
         _ => None,
     }
 }
