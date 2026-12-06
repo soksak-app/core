@@ -76,7 +76,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "surface-input",
     "surface-pressed",
     "theme",
-    "view-call",
     "view-process-ended",
     "view-reply",
     "view-responsiveness",
@@ -162,6 +161,10 @@ impl App {
             ));
         };
         shell.update(cx, |shell, cx| match name {
+            "view-call" => {
+                shell.view_call(payload, cx);
+                Ok(())
+            }
             "exposure-request" => {
                 shell.exposure_request(payload, gpui_window, cx);
                 Ok(())

@@ -47,6 +47,9 @@ sys-locale = "0.3"
 # debugRead answers a PNG file as a base64 data address, which the debug view decodes (src/debug.rs).
 base64 = "0.22"
 
+# A shell draws the identity of its start, which the replies to its views carry, as a UUID (src/shell.rs).
+uuid = { version = "1", features = ["v4"] }
+
 # presentSurfaces waits for the presentation mark of the host, a future, on the thread of its host call (src/host_calls.rs).
 futures = { version = "0.3", default-features = false, features = ["executor"] }
 

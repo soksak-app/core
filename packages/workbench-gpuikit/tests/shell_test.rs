@@ -525,6 +525,91 @@ fn a_placement_that_sends_no_preparation_cancels_the_transaction_that_its_frame_
     );
 }
 
+/// A view call of the window is answered through `viewReply` with the start of the window, the surface, the generation and the id
+/// of the call: `tab.params` stores the params with the tab and writes the layout, a core command runs as `command.run` runs it, a
+/// core command that the declaration does not hold is refused, and a call that the window does not serve is refused
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[test]
+fn a_view_call_is_answered_through_view_reply() {
+    let environment = json!({"workspace": {"focus": "a", "grid": {
+        "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
+    }}});
+    let notes = json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M0 0h16v16H0z\"/>",
+        "surface": {"composition": {"kind": "view", "page": "index.html"},
+            "params": {"type": "object", "properties": {"file": {"type": "string"}}}}});
+    let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
+    model.projects = vec![project("p", true)];
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open_on(&mut app, model, &host);
+    press(&binder, cx, "core.home.open", 0);
+    let before = host.made().len();
+    let call = |id: u64, command: &str, params: Value| json!({"surface": "a1", "plugin": "notes", "generation": 2, "id": id, "command": command, "params": params});
+    for (id, command, params) in [
+        (1, "tab.params", json!({"params": {"file": "a.md"}})),
+        (2, "core.sidebar.toggle", json!({"side": "left"})),
+        (3, "core.absent", json!({})),
+        (4, "runtime.theme", Value::Null),
+    ] {
+        cx.update(|_, cx| {
+            shell.update(cx, |shell, cx| {
+                shell.view_call(&call(id, command, params), cx)
+            })
+        });
+        redraw(cx);
+    }
+    cx.run_until_parked();
+    let made = host.made()[before..].to_vec();
+    let replies: Vec<Value> = made
+        .iter()
+        .filter(|(name, _)| name == "viewReply")
+        .map(|(_, argument)| {
+            let mut reply = argument.clone();
+            assert!(
+                reply["page"].as_str().is_some_and(|page| page.len() == 36),
+                "the start of the window is a UUID: {reply}"
+            );
+            reply["page"] = json!("start");
+            reply
+        })
+        .collect();
+    let answer = |id: u64, member: &str, value: Value| json!({"page": "start", "surface": "a1", "generation": 2, "id": id, member: value});
+    assert_eq!(
+        replies,
+        [
+            answer(1, "result", Value::Null),
+            answer(2, "result", Value::Null),
+            answer(
+                3,
+                "error",
+                json!({"code": FAILED, "message": "command core.absent is not registered"})
+            ),
+            answer(
+                4,
+                "error",
+                json!({"code": FAILED, "message": "view call runtime.theme is not served"})
+            ),
+        ]
+    );
+    let written = made
+        .iter()
+        .find(|(name, argument)| name == "workspace" && argument["kind"] == "patch")
+        .expect("the layout write of tab.params");
+    assert_eq!(
+        written.1["patch"]["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]["tabs"]
+            [0]["params"],
+        json!({"file": "a.md"}),
+        "{written:?}"
+    );
+    assert!(
+        host.settings()
+            .iter()
+            .any(|(_, argument)| argument.to_string().contains("left")),
+        "the core command of the view wrote its setting: {:?}",
+        host.settings()
+    );
+}
+
 /// The active tab of each card of a plugin with a surface shows that surface through the native view element of the surface, whose
 /// id is the id of the tab, in the body of its card between the head and the status line
 /// ([native views](../../../docs/spec/hosts.md#native-views)).

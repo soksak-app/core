@@ -58,6 +58,7 @@ use crate::{
     shortcuts::window_rows,
     surfaces::SurfaceSlots,
     text_size,
+    view_calls::{self, Call, Incoming, Route},
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -1581,9 +1582,12 @@ pub struct Shell {
     /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
     /// and the shell has not sent yet: the statuses give a value while the shell runs, so the shell sends it after.
     changes: Rc<RefCell<Vec<Value>>>,
-    /// replies holds the answers of the requests `command.run` that the shell sends after the next frame that the window draws, each
-    /// with the id of its request.
-    replies: Vec<(u64, Result<Value, Refusal>)>,
+    /// replies holds the answers of the requests `command.run` and of the core commands that views call, which the shell sends after
+    /// the next frame that the window draws, each with the request or the view call that it answers.
+    replies: Vec<(Asker, Result<Value, Refusal>)>,
+    /// start is the identity of this start of the workbench of the window, a UUID that the shell draws once, which the replies to
+    /// the views carry as the page identity of a main page ([event](../../../docs/spec/logging.md#event)).
+    start: String,
     /// plane is the size of the plane that the last frame that drew the work area gave it, which the plane keeps while the settings
     /// tab or the project home stands in front of it; None before the window drew the work area.
     plane: Option<Size<Pixels>>,
@@ -1648,6 +1652,7 @@ impl Shell {
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
+            start: uuid::Uuid::new_v4().to_string(),
             plane: None,
             drawn: None,
             layer_held: None,
@@ -2145,8 +2150,11 @@ impl Shell {
                 .map(|error| ("surface layout".to_string(), error)),
         );
         self.send_changes(cx);
-        for (id, answer) in std::mem::take(&mut self.replies) {
-            self.send_reply(id, &answer, cx);
+        for (asker, answer) in std::mem::take(&mut self.replies) {
+            match asker {
+                Asker::Request(id) => self.send_reply(id, &answer, cx),
+                Asker::View(call) => self.send_view_reply(&call, &answer, cx),
+            }
         }
         self.place(cx);
         if failures.is_empty() {
@@ -2373,7 +2381,9 @@ impl Shell {
         }
         if request.method == "command.run" {
             match registry::command_run(&request.params) {
-                Ok((command, params)) => self.run_request(request.id, command, params, cx),
+                Ok((command, params)) => {
+                    self.run_request(Asker::Request(request.id), command, params, cx)
+                }
                 Err(refusal) => self.send_reply(request.id, &Err(refusal), cx),
             }
             return;
@@ -2395,7 +2405,13 @@ impl Shell {
     /// command changed ([registration](../../../docs/spec/exposure.md#registration)). A command that calls the host answers once
     /// every host call that the window started before it ended, with the first failure that the window showed for the command since
     /// it started.
-    fn run_request(&mut self, id: u64, command: String, params: Value, cx: &mut Context<Self>) {
+    fn run_request(
+        &mut self,
+        asker: Asker,
+        command: String,
+        params: Value,
+        cx: &mut Context<Self>,
+    ) {
         let shown = self.model.next_failure;
         self.model.answers.remove(&command);
         let started = self.start(&command, &params, cx);
@@ -2406,7 +2422,7 @@ impl Shell {
                     code: registry::FAILED,
                     message: error,
                 });
-            self.replies.push((id, answer));
+            self.replies.push((asker, answer));
             cx.notify();
             return;
         };
@@ -2430,7 +2446,7 @@ impl Shell {
                         }),
                         None => Ok(shell.model.answers.remove(&command).unwrap_or_default()),
                     };
-                    shell.replies.push((id, answer));
+                    shell.replies.push((asker, answer));
                     cx.notify();
                 })
                 // default: an update fails only for a shell that ended, whose window closed, and the close of the window ends
@@ -2486,6 +2502,62 @@ impl Shell {
             requests::ORDER,
             "exposure reply",
             move |calls| calls("exposureReply", reply),
+            |_, sent| sent.map(drop),
+            cx,
+        );
+    }
+
+    /// view_call answers payload, the value of the event `view-call` that the host sent to the window
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): a core command runs as the request `command.run`
+    /// runs it and is answered after the next frame, `tab.params` changes the params of the tab of the view and writes the layout,
+    /// and every other call is refused. A cancel ends nothing, because the window answers each call before it reads the next event.
+    /// An event of another form shows its error.
+    pub fn view_call(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let call = match view_calls::read(payload) {
+            Ok(Incoming::Call(call)) => call,
+            Ok(Incoming::Cancel { .. }) => return,
+            Err(error) => {
+                self.model.fail("view call", error);
+                cx.notify();
+                return;
+            }
+        };
+        let answer = match view_calls::route(&call.command) {
+            Route::Command => {
+                if let Some(refusal) = declarations().params_refusal(&call.command, &call.params) {
+                    Err(view_calls::failed(refusal))
+                } else {
+                    let (command, params) = (call.command.clone(), call.params.clone());
+                    self.run_request(Asker::View(call), command, params, cx);
+                    return;
+                }
+            }
+            Route::TabParams => {
+                let before = self.model.layout_write();
+                let changed = self.model.replace_tab_params(&call.surface, &call.params);
+                if changed.is_ok() {
+                    self.write_layout(before, "tab.params", cx);
+                    cx.notify();
+                }
+                changed.map(|()| Value::Null).map_err(view_calls::failed)
+            }
+            Route::Refused(error) => Err(view_calls::failed(error)),
+        };
+        self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// send_view_reply sends answer, the answer of the view call call, as the host call `viewReply`, in the order of the replies.
+    fn send_view_reply(
+        &mut self,
+        call: &Call,
+        answer: &Result<Value, Refusal>,
+        cx: &mut Context<Self>,
+    ) {
+        let reply = view_calls::reply(&self.start, call, answer);
+        self.call_in_order(
+            view_calls::ORDER,
+            "view reply",
+            move |calls| calls("viewReply", reply),
             |_, sent| sent.map(drop),
             cx,
         );
@@ -3236,6 +3308,12 @@ impl Shell {
         });
         self.orders.insert(order, task);
     }
+}
+
+/// Asker is what an answer that the shell sends after a frame answers: the request `command.run` of its id, or a call of a view.
+enum Asker {
+    Request(u64),
+    View(Call),
 }
 
 /// PlacementWork is the host calls of a placement, which a thread of the background executor runs.
