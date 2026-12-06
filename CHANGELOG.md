@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-07
+- F1960: `sok capture --covered` writes on the standard error each visible image region that it waits for and why, when the wait starts and at each change, in the Go and the Rust `sok`. The image regions contract states in each place that a supplier draws one raster when its region starts drawing, also of a screen that did not change, which the wait of `sok capture --covered` needs to end.
+
 ## 2026-12-06
 - F1952: The core tests and records name a test stand-in a mock; the stand-in word list of the test check is unchanged.
 - F1949: The quit and services steps of `test-app-replacement.test.mjs` name the sok that the run waits with, so the test passes again.

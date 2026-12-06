@@ -1176,7 +1176,7 @@ fn execute(
     #[cfg(feature = "diagnostics")]
     if let Mode::Covered(window) = &request.mode {
         let config_dir = config_dir_of(&a.values, options)?;
-        let outcome = diagnostics::capture_covered(&mut client, window, config_dir, stdout);
+        let outcome = diagnostics::capture_covered(&mut client, window, config_dir, stdout, stderr);
         let closed = client.close();
         outcome?;
         return closed.map_err(Error::Failed);

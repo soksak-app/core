@@ -309,6 +309,19 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1960",
+    implementation: [
+      { file: "packages/sok/go/src/diagnostics.go", symbol: "func regionsWaiting(before map[[2]string]regionDrawing, now json.RawMessage) ([]string, error) {" },
+      { file: "packages/sok/rust/src/diagnostics.rs", symbol: "fn regions_waiting(" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/capture_covered_test.go", id: "TestCaptureCoveredNamesTheRegionsThatItWaitsFor" },
+      { file: "packages/sok/rust/tests/capture_covered_test.rs", id: "capture_covered_names_the_regions_that_it_waits_for" },
+    ],
+    expected: "While sok capture --covered waits, it writes on the standard error each visible image region that it waits for and why, when the wait starts and at each change of that set, and nothing for a change of host.window that leaves the set as it was; a region that keeps the frame it held before the covered drawing keeps the wait open.",
+    levels: ["unit"],
+  },
+  {
     id: "F1959",
     implementation: [{ file: "packages/host/mygo/src/frontend.go", symbol: "func heldReport(asked, answered holdState) string {" }],
     tests: [{ file: "packages/host/mygo/src/frontend_test.go", id: "TestAHeldPresentationNamesItsHold" }],
@@ -603,7 +616,7 @@ const FEATURE_LINKS = [
   {
     id: "F1922",
     implementation: [
-      { file: "packages/sok/go/src/diagnostics.go", symbol: "func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout io.Writer) (err error) {" },
+      { file: "packages/sok/go/src/diagnostics.go", symbol: "func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout, stderr io.Writer) (err error) {" },
       { file: "packages/sok/rust/src/diagnostics.rs", symbol: "pub(crate) fn capture_covered(" },
       { file: "packages/host/go/src/images.go", symbol: "func (i *Images) SetOnScreen(onScreen bool) {" },
       { file: "packages/host/rust/src/images.rs", symbol: "pub fn set_on_screen(&self, on_screen: bool) {" },

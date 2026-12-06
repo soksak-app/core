@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-07
+- F1960: Go와 Rust `sok`의 `sok capture --covered`는 기다리는 보이는 각 image region과 그 까닭을 기다림이 시작될 때와 바뀔 때마다 표준 오류에 쓴다. image region 계약은 region이 그리기 상태가 될 때 공급자가 바뀌지 않은 화면이라도 raster를 하나 그린다고 모든 곳에서 말하며, `sok capture --covered`의 기다림이 끝나려면 그것이 필요하다.
+
 ## 2026-12-06
 - F1952: core의 test와 기록은 시험 대역을 mock이라 부른다. test 검사의 stand-in 단어 목록은 그대로다.
 - F1949: `test-app-replacement.test.mjs`의 quit 단계와 services 단계가 run이 기다릴 때 쓰는 sok을 지정하므로, test가 다시 통과한다.

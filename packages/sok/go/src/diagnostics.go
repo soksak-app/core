@@ -13,6 +13,8 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"sort"
+	"strings"
 	"syscall"
 )
 
@@ -55,27 +57,49 @@ func (r regionDrawing) presented() bool {
 	return len(r.Presented) > 0 && !bytes.Equal(r.Presented, []byte("null"))
 }
 
-// regionsDrawn reports whether every visible image region of the host.window value `now` draws and presents a frame that it drew
-// for the covered drawing: a region that drew before the drawing started keeps its frame, and any other region presents a frame
-// other than the one it held before (docs/spec/cli.md#commands).
-func regionsDrawn(before map[[2]string]regionDrawing, now json.RawMessage) (bool, error) {
+// regionsWaiting returns each visible image region of the host.window value `now` that has not drawn and presented a frame for the
+// covered drawing, as `<surface>/<name> (<reason>)` sorted by surface and name: a region that drew before the drawing started keeps
+// its frame, and any other region presents a frame other than the one it held before (docs/spec/cli.md#commands). The regions drew
+// when it returns none.
+func regionsWaiting(before map[[2]string]regionDrawing, now json.RawMessage) ([]string, error) {
 	regions, err := regionsOf(now)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	for key, region := range regions {
+	keys := make([][2]string, 0, len(regions))
+	for key := range regions {
+		keys = append(keys, key)
+	}
+	sort.Slice(keys, func(a, b int) bool {
+		return keys[a][0] < keys[b][0] || keys[a][0] == keys[b][0] && keys[a][1] < keys[b][1]
+	})
+	waiting := []string{}
+	for _, key := range keys {
+		region := regions[key]
 		if !region.Visible {
 			continue
 		}
-		if !region.Drawing || !region.presented() {
-			return false, nil
-		}
+		reason := ""
 		earlier, known := before[key]
-		if known && !(earlier.Drawing && earlier.presented()) && bytes.Equal(earlier.Presented, region.Presented) {
-			return false, nil
+		switch {
+		case !region.Drawing:
+			reason = "it does not draw"
+		case !region.presented():
+			reason = "it has presented no frame"
+		case known && !(earlier.Drawing && earlier.presented()) && bytes.Equal(earlier.Presented, region.Presented):
+			var frame struct {
+				Sequence *json.Number `json:"sequence"`
+			}
+			if err := json.Unmarshal(region.Presented, &frame); err != nil || frame.Sequence == nil {
+				return nil, fmt.Errorf("host.window has unexpected regions: the presented frame of %s/%s has no sequence", key[0], key[1])
+			}
+			reason = fmt.Sprintf("it presents the frame of sequence %s that it held before the covered drawing", frame.Sequence.String())
+		default:
+			continue
 		}
+		waiting = append(waiting, fmt.Sprintf("%s/%s (%s)", key[0], key[1], reason))
 	}
-	return true, nil
+	return waiting, nil
 }
 
 // errRegionsDrawn ends the listening of the covered capture once the regions drew.
@@ -83,10 +107,11 @@ var errRegionsDrawn = errors.New("the image regions drew")
 
 // runCaptureCovered makes the image regions of the window draw while it is covered (diagnostics.window.draw-covered), waits through a
 // watch of host.window until every visible region presented a frame of that drawing, writes the still of the window and prints its
-// path. The covered drawing ends when the command ends, also after a failure; an interrupt ends it through another connection,
-// because the interrupt closes the connection of the wait. The wait has no time limit: it ends by the change of host.window, a
-// failure of the endpoint or an interrupt.
-func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout io.Writer) (err error) {
+// path. While it waits, it writes to stderr the regions that it waits for and why, when the wait starts and at each change of that
+// set, so a wait that a region keeps open names the region. The covered drawing ends when the command ends, also after a failure;
+// an interrupt ends it through another connection, because the interrupt closes the connection of the wait. The wait has no time
+// limit: it ends by the change of host.window, a failure of the endpoint or an interrupt.
+func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout, stderr io.Writer) (err error) {
 	target := map[string]any{"window": window, "name": "host.window"}
 	raw, err := client.Request("status.get", target)
 	if err != nil {
@@ -144,6 +169,17 @@ func runCaptureCovered(client *Client, window string, reconnect func() (*Client,
 	// A change that shows the regions drawn while a request waits for its answer is noted, so the answer is still read; only the
 	// listening after the requests ends at such a change.
 	listening, drawnSeen := false, false
+	// report writes the regions that the wait waits for when they differ from those it wrote last.
+	reported := ""
+	report := func(waiting []string) error {
+		line := "sok: capture waits for image regions " + strings.Join(waiting, ", ") + "\n"
+		if line == reported {
+			return nil
+		}
+		reported = line
+		_, err := io.WriteString(stderr, line)
+		return err
+	}
 	client.Notify = func(method string, raw json.RawMessage) error {
 		if method != "status.changed" && method != "status.ended" {
 			return nil
@@ -164,9 +200,15 @@ func runCaptureCovered(client *Client, window string, reconnect func() (*Client,
 		if method == "status.ended" {
 			return fmt.Errorf("status host.window ended: %s", notice.Reason)
 		}
-		drawn, err := regionsDrawn(before, notice.Value)
-		if err != nil || !drawn {
+		waiting, err := regionsWaiting(before, notice.Value)
+		if err != nil {
 			return err
+		}
+		if len(waiting) > 0 {
+			if listening {
+				return report(waiting)
+			}
+			return nil
 		}
 		drawnSeen = true
 		if listening {
@@ -181,11 +223,14 @@ func runCaptureCovered(client *Client, window string, reconnect func() (*Client,
 	if err != nil {
 		return err
 	}
-	drawn, err := regionsDrawn(before, current)
+	waiting, err := regionsWaiting(before, current)
 	if err != nil {
 		return err
 	}
-	if !drawn && !drawnSeen {
+	if len(waiting) > 0 && !drawnSeen {
+		if err := report(waiting); err != nil {
+			return err
+		}
 		listening = true
 		if err := client.Listen(); !errors.Is(err, errRegionsDrawn) {
 			return err

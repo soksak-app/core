@@ -223,7 +223,7 @@ var captureRequest func(window string) (request, error)
 
 // captureCovered is the covered capture that diagnostics.go defines in a diagnostic build (`capture --covered`). It is nil in a
 // regular build. reconnect opens another connection to the endpoint, which ends the covered drawing when an interrupt closes the first.
-var captureCovered func(client *Client, window string, reconnect func() (*Client, error), stdout io.Writer) error
+var captureCovered func(client *Client, window string, reconnect func() (*Client, error), stdout, stderr io.Writer) error
 
 type request struct {
 	method string
@@ -894,7 +894,7 @@ func run(args []string, stdout, stderr io.Writer, options Options) (err error) {
 		return watch(c, req.params, req.until, stdout)
 	}
 	if req.covered != "" {
-		return captureCovered(c, req.covered, func() (*Client, error) { return connectTo(a.values, options) }, stdout)
+		return captureCovered(c, req.covered, func() (*Client, error) { return connectTo(a.values, options) }, stdout, stderr)
 	}
 	for n, step := range req.steps {
 		if _, err := c.Request(step.method, step.params); err != nil {

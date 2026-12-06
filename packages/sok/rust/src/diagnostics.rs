@@ -64,28 +64,46 @@ fn regions_of(window: &Value) -> Result<HashMap<(String, String), RegionDrawing>
     Ok(regions)
 }
 
-/// Whether every visible image region of the host.window value `now` draws and presents a frame that it drew for the covered
-/// drawing: a region that drew before the drawing started keeps its frame, and any other region presents a frame other than the one
-/// it held before (docs/spec/cli.md#commands).
-fn regions_drawn(
+/// Each visible image region of the host.window value `now` that has not drawn and presented a frame for the covered drawing, as
+/// `<surface>/<name> (<reason>)` sorted by surface and name: a region that drew before the drawing started keeps its frame, and any
+/// other region presents a frame other than the one it held before (docs/spec/cli.md#commands). The regions drew when it returns none.
+fn regions_waiting(
     before: &HashMap<(String, String), RegionDrawing>,
     now: &Value,
-) -> Result<bool, String> {
-    for (key, region) in regions_of(now)? {
+) -> Result<Vec<String>, String> {
+    let mut regions: Vec<_> = regions_of(now)?.into_iter().collect();
+    regions.sort_by(|(a, _), (b, _)| a.cmp(b));
+    let mut waiting = Vec::new();
+    for ((surface, name), region) in regions {
         if !region.visible {
             continue;
         }
-        if !region.drawing || region.presented.is_null() {
-            return Ok(false);
-        }
-        if let Some(earlier) = before.get(&key)
+        let earlier = before.get(&(surface.clone(), name.clone()));
+        let reason = if !region.drawing {
+            "it does not draw".to_string()
+        } else if region.presented.is_null() {
+            "it has presented no frame".to_string()
+        } else if let Some(earlier) = earlier
             && !(earlier.drawing && !earlier.presented.is_null())
             && earlier.presented == region.presented
         {
-            return Ok(false);
-        }
+            let sequence = match region.presented.get("sequence") {
+                Some(sequence @ Value::Number(_)) => sequence.to_string(),
+                _ => {
+                    return Err(format!(
+                        "host.window has unexpected regions: the presented frame of {surface}/{name} has no sequence"
+                    ));
+                }
+            };
+            format!(
+                "it presents the frame of sequence {sequence} that it held before the covered drawing"
+            )
+        } else {
+            continue;
+        };
+        waiting.push(format!("{surface}/{name} ({reason})"));
     }
-    Ok(true)
+    Ok(waiting)
 }
 
 /// The end of the listening of the covered capture once the regions drew.
@@ -105,14 +123,17 @@ fn end_covered(client: &mut Client, window: &str) -> Result<(), String> {
 
 /// `capture --covered`: makes the image regions of the window draw while it is covered (diagnostics.window.draw-covered), waits
 /// through a watch of host.window until every visible region presented a frame of that drawing, writes the still of the window and
-/// prints its path. The covered drawing ends when the command ends, also after a failure; an interrupt ends it through another
-/// connection to the endpoint of `config_dir`, because the connection of the wait stays in its read until the process ends. The
-/// wait has no time limit: it ends by the change of host.window, a failure of the endpoint or an interrupt.
+/// prints its path. While it waits, it writes to `stderr` the regions that it waits for and why, when the wait starts and at each
+/// change of that set, so a wait that a region keeps open names the region. The covered drawing ends when the command ends, also
+/// after a failure; an interrupt ends it through another connection to the endpoint of `config_dir`, because the connection of the
+/// wait stays in its read until the process ends. The wait has no time limit: it ends by the change of host.window, a failure of
+/// the endpoint or an interrupt.
 pub(crate) fn capture_covered(
     client: &mut Client,
     window: &str,
     config_dir: PathBuf,
     stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
 ) -> Result<(), Error> {
     let mut quiet = |_: &str, _: &RawValue| Ok(());
     let target = json!({"window": window, "name": "host.window"});
@@ -152,7 +173,7 @@ pub(crate) fn capture_covered(
             crate::routine::interrupted(ending);
         }))?;
     }
-    let outcome = wait_and_capture(client, window, &target, &before, stdout);
+    let outcome = wait_and_capture(client, window, &target, &before, stdout, stderr);
     // default: a poisoned lock still holds whether the command ended.
     *ended.lock().unwrap_or_else(PoisonError::into_inner) = true;
     if stopped.load(Ordering::SeqCst) {
@@ -166,6 +187,26 @@ pub(crate) fn capture_covered(
     off.map_err(Error::Failed)
 }
 
+/// Writes the regions that the wait waits for to `stderr` when they differ from those that `reported` holds, the line written last.
+fn report_waiting(
+    waiting: &[String],
+    reported: &mut String,
+    stderr: &mut dyn Write,
+) -> Result<(), String> {
+    let line = format!(
+        "sok: capture waits for image regions {}\n",
+        waiting.join(", ")
+    );
+    if line == *reported {
+        return Ok(());
+    }
+    stderr
+        .write_all(line.as_bytes())
+        .map_err(|error| error.to_string())?;
+    *reported = line;
+    Ok(())
+}
+
 /// Watches host.window of the window until the regions drew, ends the watch, writes the still and prints its path.
 fn wait_and_capture(
     client: &mut Client,
@@ -173,15 +214,19 @@ fn wait_and_capture(
     target: &Value,
     before: &HashMap<(String, String), RegionDrawing>,
     stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
 ) -> Result<(), Error> {
     // A change that shows the regions drawn while a request waits for its answer is noted, so the answer is still read; only the
     // listening after the requests ends at such a change.
     let mut listening = false;
     let mut drawn_seen = false;
+    let mut reported = String::new();
     let notify = |method: &str,
                   raw: &RawValue,
                   listening: bool,
-                  drawn_seen: &mut bool|
+                  drawn_seen: &mut bool,
+                  reported: &mut String,
+                  stderr: &mut dyn Write|
      -> Result<(), String> {
         if method != "status.changed" && method != "status.ended" {
             return Ok(());
@@ -203,7 +248,11 @@ fn wait_and_capture(
             };
             return Err(format!("status host.window ended: {reason}"));
         }
-        if !regions_drawn(before, &notice["value"])? {
+        let waiting = regions_waiting(before, &notice["value"])?;
+        if !waiting.is_empty() {
+            if listening {
+                return report_waiting(&waiting, reported, stderr);
+            }
             return Ok(());
         }
         *drawn_seen = true;
@@ -213,16 +262,40 @@ fn wait_and_capture(
         Ok(())
     };
     client.request("status.watch", Some(target.clone()), &mut |method, raw| {
-        notify(method, raw, listening, &mut drawn_seen)
+        notify(
+            method,
+            raw,
+            listening,
+            &mut drawn_seen,
+            &mut reported,
+            stderr,
+        )
     })?;
     let current = client.request("status.get", Some(target.clone()), &mut |method, raw| {
-        notify(method, raw, listening, &mut drawn_seen)
+        notify(
+            method,
+            raw,
+            listening,
+            &mut drawn_seen,
+            &mut reported,
+            stderr,
+        )
     })?;
     let current: Value = serde_json::from_str(&current).map_err(|error| error.to_string())?;
-    if !regions_drawn(before, &current)? && !drawn_seen {
+    let waiting = regions_waiting(before, &current)?;
+    if !waiting.is_empty() && !drawn_seen {
         listening = true;
-        let reason =
-            client.listen(&mut |method, raw| notify(method, raw, listening, &mut drawn_seen));
+        report_waiting(&waiting, &mut reported, stderr)?;
+        let reason = client.listen(&mut |method, raw| {
+            notify(
+                method,
+                raw,
+                listening,
+                &mut drawn_seen,
+                &mut reported,
+                stderr,
+            )
+        });
         if reason != REGIONS_DRAWN {
             return Err(Error::Failed(reason));
         }
