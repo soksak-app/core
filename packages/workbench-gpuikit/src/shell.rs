@@ -2875,6 +2875,14 @@ impl Shell {
                 }
                 changed.map(|()| Value::Null).map_err(view_calls::failed)
             }
+            // The tab of a view is the tab whose identifier is the surface of the view.
+            Route::TabModified => view_calls::modified(&call.params)
+                .map(|modified| {
+                    self.model.set_modified(&call.surface, modified);
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             Route::Data => match self.data_call(&call, cx) {
                 Ok(Some(answer)) => Ok(answer),
                 Ok(None) => return,

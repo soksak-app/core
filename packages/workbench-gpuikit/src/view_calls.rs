@@ -81,6 +81,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 pub enum Route {
     Command,
     TabParams,
+    TabModified,
     Data,
     DataOn,
     Native,
@@ -89,7 +90,8 @@ pub enum Route {
 }
 
 /// route returns the route of command, the command of a call of a view: a `core.*` command runs as `runtime.command` runs it,
-/// `tab.params` changes the params of the tab of the view, `runtime.data.get`, `set` and `replace` read and write the project data
+/// `tab.params` changes the params of the tab of the view, `tab.modified` reports whether the tab of the view holds changes that are
+/// not saved, `runtime.data.get`, `set` and `replace` read and write the project data
 /// of the plugin of the view, `runtime.data.on` follows its changes, `runtime.native.call` passes the exposure of the view to the
 /// host and `runtime.native.on` subscribes the view to a host event. `runtime.theme` and `runtime.log.levels` are refused as not
 /// served, as every host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no
@@ -98,6 +100,7 @@ pub fn route(command: &str) -> Route {
     match command {
         _ if command.starts_with("core.") => Route::Command,
         "tab.params" => Route::TabParams,
+        "tab.modified" => Route::TabModified,
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
         "runtime.data.on" => Route::DataOn,
         "runtime.native.call" => Route::Native,
@@ -109,6 +112,14 @@ pub fn route(command: &str) -> Route {
             "view call {command} is not implemented in the gpuikit workbench"
         )),
     }
+}
+
+/// modified reads the params of the view call `tab.modified`, true or false, as the surface context entry `tab.modified(value)` takes
+/// its value, and refuses any other value ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub fn modified(params: &Value) -> Result<bool, String> {
+    params
+        .as_bool()
+        .ok_or_else(|| format!("view call tab.modified requires true or false, not {params}"))
 }
 
 /// KINDS are the kinds of a registration, and the kind of the declarations of the start values that holds each

@@ -1189,6 +1189,47 @@ fn a_request_for_an_entry_of_a_view_goes_to_the_view_and_returns_its_reply() {
     );
 }
 
+/// A view reports through `tab.modified` whether its tab holds changes that are not saved, which `core.grid` reports for the tab, and
+/// a value that is not true or false is refused and changes nothing ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_view_reports_its_tab_modified_and_clean_and_another_value_is_refused() {
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let modified = |shell: &Entity<Shell>, cx: &mut VisualTestContext, id: u64| -> Value {
+        deliver(
+            shell,
+            cx,
+            json!({"id": id, "method": "status.get", "params": {"name": "core.grid"}}),
+        );
+        let (_, reply) = sent(&host).pop().expect("the reply of core.grid");
+        reply["result"]["cards"]
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .flat_map(|card| card["tabs"].as_array().expect("the tabs").iter())
+            .find(|tab| tab["tab"] == "a1")
+            .unwrap_or_else(|| panic!("no tab a1 in {reply}"))["modified"]
+            .clone()
+    };
+    assert_eq!(modified(&shell, cx, 1), json!(false));
+    assert_eq!(
+        view_call(&shell, cx, &host, 1, "tab.modified", json!(true)),
+        Ok(Value::Null)
+    );
+    assert_eq!(modified(&shell, cx, 2), json!(true));
+    assert_eq!(
+        view_call(&shell, cx, &host, 2, "tab.modified", json!("yes")),
+        Err("view call tab.modified requires true or false, not \"yes\"".to_string())
+    );
+    assert_eq!(modified(&shell, cx, 3), json!(true));
+    assert_eq!(
+        view_call(&shell, cx, &host, 3, "tab.modified", json!(false)),
+        Ok(Value::Null)
+    );
+    assert_eq!(modified(&shell, cx, 4), json!(false));
+}
+
 /// `core.surfaces` lists the surface of each view of the placement with its frames in window points and the entries that it
 /// registered, and the rectangle that a view answers to a forwarded `element.rect` moves by the applied origin of its view
 /// ([plugin processes](../../../docs/spec/exposure.md#plugin-processes), [methods](../../../docs/spec/exposure.md#methods)).

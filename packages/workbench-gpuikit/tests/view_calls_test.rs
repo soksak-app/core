@@ -6,8 +6,8 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, Native, Registration, Route, native, native_on, read, registration, reply,
-        route,
+        Call, Incoming, Native, Registration, Route, modified, native, native_on, read,
+        registration, reply, route,
     },
 };
 
@@ -67,6 +67,7 @@ fn a_view_call_event_reads_as_a_call_or_a_cancel_and_another_form_is_refused() {
 fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("core.layout.open"), Route::Command);
     assert_eq!(route("tab.params"), Route::TabParams);
+    assert_eq!(route("tab.modified"), Route::TabModified);
     assert_eq!(
         route("runtime.theme"),
         Route::Refused("view call runtime.theme is not served".to_string())
@@ -85,6 +86,18 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
         Route::Refused(
             "view call tab.state.read is not implemented in the gpuikit workbench".to_string()
         )
+    );
+}
+
+/// `tab.modified` takes true or false as its params, as the surface context entry takes its value
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_modified_report_is_true_or_false() {
+    assert_eq!(modified(&json!(true)), Ok(true));
+    assert_eq!(modified(&json!(false)), Ok(false));
+    assert_eq!(
+        modified(&Value::Null),
+        Err("view call tab.modified requires true or false, not null".to_string())
     );
 }
 
