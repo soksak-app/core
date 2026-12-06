@@ -1,7 +1,9 @@
 //! The timeline of the debug view ([timeline](../../../docs/spec/debug.md#timeline)): the rows of the event files of `logs/` that the
 //! host call `logQuery` answers page by page, each the text line of its event in the form of `sok debug query`, which the crate of the
 //! query writes. The view holds at most `HOLD_LIMIT` rows in the order of their key; a filter, an older page and the rows around a
-//! row change them, and the selected rows save as their lines.
+//! row change them, and the selected rows save as their lines. While it is shown with following on, the timeline adds the rows that
+//! `debug-log-changed` announces and tells the host through `debugFollow` that it follows
+//! ([following](../../../docs/spec/debug.md#timeline-following)).
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -96,6 +98,13 @@ pub const CHOICES: [(&str, &str, &str, &[&str]); 3] = [
         ],
     ),
 ];
+
+/// EVENT_FILE matches the path of an event file of `logs/`: `<role>-<boot>.jsonl` with its generations `.<n>`, the boot holding
+/// `.debug` of a debug file ([files](../../../docs/spec/logging.md#query)).
+static EVENT_FILE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^logs/[a-z]+-[^/]+\.jsonl(\.[1-9][0-9]*)?$")
+        .unwrap_or_else(|error| panic!("the pattern of an event file: {error}"))
+});
 
 /// QUERIED are the members of the filter that the query takes by the same name, each left out while it is empty.
 const QUERIED: [&str; 8] = [
@@ -254,12 +263,12 @@ struct Answered {
     rejected: Vec<String>,
 }
 
-/// Page is a page that `logQuery` answered: its rows in the order of the query with whether each is a neighbour, whether a row
-/// follows it, the greatest seq of each process, and the error of each event file that the query left out.
+/// Page is a page that `logQuery` answered: its rows in the order of the query with whether each is a neighbour, the cursor of the
+/// page after it, the greatest seq of each process, and the error of each event file that the query left out.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Page {
     pub rows: Vec<(Row, bool)>,
-    pub more: bool,
+    pub next: Option<LogCursor>,
     pub tail: BTreeMap<String, i64>,
     pub rejected: Vec<String>,
 }
@@ -293,7 +302,7 @@ pub fn read_page(answer: Value) -> Result<Page, String> {
         .collect::<Result<_, String>>()?;
     Ok(Page {
         rows,
-        more: answered.next.is_some(),
+        next: answered.next,
         tail: answered.tail,
         rejected: answered.rejected,
     })
@@ -386,6 +395,33 @@ impl Timeline {
     }
 }
 
+/// read_growth asks `logQuery` with request for the rows after the tail page by page until no page follows, and returns the rows of
+/// the pages with the tail and the rejected files of the last page.
+pub fn read_growth(
+    calls: &dyn Fn(&str, Value) -> Result<Value, String>,
+    request: Map<String, Value>,
+) -> Result<Page, String> {
+    let mut grown = read_page(calls("logQuery", Value::Object(request.clone()))?)?;
+    while let Some(next) = grown.next.take() {
+        let mut after = request.clone();
+        after.insert(
+            "after".into(),
+            serde_json::to_value(&next).map_err(|error| format!("the cursor {next:?}: {error}"))?,
+        );
+        let page = read_page(calls("logQuery", Value::Object(after))?)?;
+        grown.rows.extend(page.rows);
+        grown.next = page.next;
+        grown.tail = page.tail;
+        grown.rejected = page.rejected;
+    }
+    Ok(grown)
+}
+
+/// is_event_file returns whether path is an event file of `logs/`.
+pub fn is_event_file(path: &str) -> bool {
+    EVENT_FILE.is_match(path)
+}
+
 /// Reading is a read of the timeline that a command starts: the request of `logQuery` and the token of the timeline that it reads for.
 pub struct Reading {
     pub request: Map<String, Value>,
@@ -442,7 +478,7 @@ impl Model {
             filter,
             rows,
             context: HashSet::new(),
-            older: page.more,
+            older: page.next.is_some(),
             start: page.tail.clone(),
             tail: page.tail.clone(),
             following,
@@ -542,7 +578,7 @@ impl Model {
         };
         let omitted = timeline.omitted;
         timeline.with_page(&page.rows, false);
-        timeline.older = page.more || timeline.omitted > omitted;
+        timeline.older = page.next.is_some() || timeline.omitted > omitted;
         self.timeline_rejected(&page);
         Ok(())
     }
@@ -635,6 +671,102 @@ impl Model {
         });
         self.debug.error = None;
         Ok(json!({"name": name, "text": text}))
+    }
+
+    /// debug_following returns whether the view follows the event files: it is open, its timeline is shown and following is on.
+    pub fn debug_following(&self) -> bool {
+        self.debug.open
+            && self
+                .debug
+                .timeline
+                .as_ref()
+                .is_some_and(|timeline| timeline.following)
+    }
+
+    /// debug_growth returns the read of the rows after the tail of the shown timeline while it follows, or None.
+    pub fn debug_growth(&self) -> Result<Option<Reading>, String> {
+        let Some(timeline) = self
+            .debug
+            .timeline
+            .as_ref()
+            .filter(|_| self.debug_following())
+        else {
+            return Ok(None);
+        };
+        let mut request = timeline.filter.query()?;
+        request.insert("order".into(), "asc".into());
+        request.insert("limit".into(), PAGE_ROWS.into());
+        request.insert("since".into(), json!(timeline.tail));
+        Ok(Some(Reading {
+            request,
+            token: timeline.token,
+        }))
+    }
+
+    /// debug_grown takes the rows that the files grew by and returns whether the timeline changed: the rows that it does not hold are
+    /// added and counted, and the tail of the read is kept. A read for a timeline that was replaced or stopped following is dropped,
+    /// and a read that fails stops following.
+    pub fn debug_grown(&mut self, token: u64, read: Result<Page, String>) -> Result<bool, String> {
+        let page = match read {
+            Ok(page) => page,
+            Err(error) => {
+                if let Some(timeline) = self.debug.timeline.as_mut() {
+                    timeline.following = false;
+                }
+                return Err(self.timeline_failed("follow", error));
+            }
+        };
+        let Some(timeline) = self
+            .debug
+            .timeline
+            .as_mut()
+            .filter(|timeline| timeline.token == token && timeline.following)
+        else {
+            return Ok(false);
+        };
+        let held = timeline.rows.len() + timeline.omitted;
+        timeline.with_page(&page.rows, false);
+        let added = timeline.rows.len() + timeline.omitted - held;
+        timeline.appended += added;
+        let moved = timeline.tail != page.tail;
+        timeline.tail = page.tail.clone();
+        self.timeline_rejected(&page);
+        Ok(added > 0 || moved || !page.rejected.is_empty())
+    }
+
+    /// debug_follow runs `core.debug.timeline.follow {on}` and returns whether it resumed following, which first reads what grew;
+    /// the same state again changes nothing.
+    pub fn debug_follow(&mut self, params: &Value) -> Result<bool, String> {
+        let on = params["on"]
+            .as_bool()
+            .ok_or_else(|| format!("timeline follow must be a boolean, found {}", params["on"]))?;
+        self.shown_timeline()?;
+        let Some(timeline) = self
+            .debug
+            .timeline
+            .as_mut()
+            .filter(|timeline| timeline.following != on)
+        else {
+            return Ok(false);
+        };
+        timeline.following = on;
+        self.debug.error = None;
+        Ok(on)
+    }
+
+    /// debug_told keeps whether the host was told that the view follows and returns the state to tell when it changed.
+    pub fn debug_told(&mut self) -> Option<bool> {
+        let following = self.debug_following();
+        (following != self.debug.told).then(|| {
+            self.debug.told = following;
+            following
+        })
+    }
+
+    /// debug_follow_refused shows the error of a refused `debugFollow`.
+    pub fn debug_follow_refused(&mut self, error: String) {
+        let text = self.timeline_failed("follow", error);
+        self.fail("debug", text);
     }
 
     /// timeline_status returns the value of the shown timeline in the status `core.debug`, or null.

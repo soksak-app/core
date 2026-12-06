@@ -2674,6 +2674,76 @@ impl Shell {
         if let Err(error) = self.start(command, params, cx) {
             self.model.fail(command, error);
         }
+        self.tell_following(cx);
+    }
+
+    /// tell_following tells the host through `debugFollow` each change of whether the debug view follows the event files, so the host
+    /// sends `debug-log-changed` only to a window that follows; a refused call is the error of the view
+    /// ([following](../../../docs/spec/debug.md#following)).
+    fn tell_following(&mut self, cx: &mut Context<Self>) {
+        let Some(following) = self.model.debug_told() else {
+            return;
+        };
+        let previous = self.orders.remove("debug-follow");
+        let calls = self.calls.clone();
+        let task = cx.spawn(async move |shell, cx| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            let told = cx
+                .background_executor()
+                .spawn(async move { calls("debugFollow", json!({ "following": following })) })
+                .await;
+            if let Err(error) = told {
+                shell
+                    .update(cx, |shell, cx| {
+                        shell.model.debug_follow_refused(error);
+                        cx.notify();
+                    })
+                    // default: an update fails only for a shell that ended, whose window closed before the answer.
+                    .unwrap_or_default();
+            }
+        });
+        self.orders.insert("debug-follow", task);
+    }
+
+    /// debug_log_changed takes the host event `debug-log-changed {path, size, notices, coalesced}`: a notice of an event file reads the
+    /// rows that the files grew by while the timeline follows, and a payload without a path shows as an error of the event
+    /// ([following](../../../docs/spec/debug.md#timeline-following)).
+    pub fn debug_log_changed(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let Some(path) = payload["path"].as_str() else {
+            self.model.fail(
+                "debug-log-changed",
+                format!("debug-log-changed carries {payload}, which names no file"),
+            );
+            cx.notify();
+            return;
+        };
+        if debug_timeline::is_event_file(path) {
+            self.follow_growth("debug", cx);
+        }
+    }
+
+    /// follow_growth reads the rows that the files grew by while the timeline follows, with the error place place; a read that adds no
+    /// row draws nothing.
+    fn follow_growth(&mut self, place: &str, cx: &mut Context<Self>) {
+        let reading = match self.model.debug_growth() {
+            Ok(Some(reading)) => reading,
+            Ok(None) => return,
+            Err(error) => {
+                self.model.fail(place, error);
+                cx.notify();
+                return;
+            }
+        };
+        let token = reading.token;
+        self.read_in_order(
+            "debug",
+            place,
+            move |calls| debug_timeline::read_growth(calls.as_ref(), reading.request),
+            move |model, read| model.debug_grown(token, read),
+            cx,
+        );
     }
 
     /// start runs the declared command command with params, which its declared schema takes, and returns its answer, or None for a
@@ -2880,6 +2950,11 @@ impl Shell {
                 }
             }),
             "core.debug.timeline.select" => self.model.debug_select(params),
+            "core.debug.timeline.follow" => self.model.debug_follow(params).map(|resumed| {
+                if resumed {
+                    self.follow_growth(command, cx);
+                }
+            }),
             "core.debug.timeline.context" => self.model.debug_context(params).map(|reading| {
                 let token = reading.token;
                 self.call_in_order(
@@ -3397,6 +3472,7 @@ impl Shell {
                         shell.model.fail(&command, error);
                         true
                     });
+                    shell.tell_following(cx);
                     if changed {
                         cx.notify();
                     }

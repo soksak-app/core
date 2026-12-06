@@ -356,8 +356,8 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     debug_view(window, cx, binder, &style, "디버그", close, head, pane).into_any_element()
 }
 
-/// timeline_pane returns the bar and the body of the shown timeline: the bar with the list button and, while an older row exists, the
-/// older button; the body with the selection boxes and the text fields of the filter, the save button of the selected rows with its
+/// timeline_pane returns the bar and the body of the shown timeline: the bar with the list button, the button that stops or resumes
+/// following, while an older row exists the older button, and while following left rows out the note that counts them; the body with the selection boxes and the text fields of the filter, the save button of the selected rows with its
 /// warning, and the rows, each after its selection and context buttons ([timeline](../../../docs/spec/debug.md#timeline)).
 fn timeline_pane(
     draw: &Draw,
@@ -365,11 +365,25 @@ fn timeline_pane(
     timeline: &Timeline,
 ) -> (impl IntoElement, impl IntoElement) {
     let binder = draw.binder;
-    let mut buttons = vec![DebugButton::new(
-        "core.debug.timeline.list",
-        "목록",
-        draw.press("core.debug.list", json!({})),
-    )];
+    let follow = match timeline.following {
+        true => "따라가기 멈춤",
+        false => "따라가기 다시 시작",
+    };
+    let mut buttons = vec![
+        DebugButton::new(
+            "core.debug.timeline.list",
+            "목록",
+            draw.press("core.debug.list", json!({})),
+        ),
+        DebugButton::new(
+            "core.debug.timeline.follow",
+            follow,
+            draw.press(
+                "core.debug.timeline.follow",
+                json!({"on": !timeline.following}),
+            ),
+        ),
+    ];
     if timeline.older {
         buttons.push(DebugButton::new(
             "core.debug.timeline.older",
@@ -377,7 +391,11 @@ fn timeline_pane(
             draw.press("core.debug.timeline.older", json!({})),
         ));
     }
-    let bar = debug_bar(binder, style, buttons, None, None);
+    let omitted = (timeline.omitted > 0).then(|| DebugNote {
+        name: Some("core.debug.timeline.omitted".into()),
+        text: format!("앞쪽 {}행은 보관하지 않음", timeline.omitted).into(),
+    });
+    let bar = debug_bar(binder, style, buttons, None, omitted);
     let selects = CHOICES.iter().map(|(member, name, label, values)| {
         debug_filter_select(
             binder,

@@ -185,6 +185,10 @@ impl App {
                 shell.debug_event(name, payload, cx);
                 Ok(())
             }
+            "debug-log-changed" => {
+                shell.debug_log_changed(payload, cx);
+                Ok(())
+            }
             "window-active" => {
                 shell.window_active(cx);
                 Ok(())

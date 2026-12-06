@@ -121,7 +121,8 @@ pub struct DebugOperation {
 
 /// DebugView is the debug view of a window: whether it is open, the state file and the captures that its opening recorded, the listed
 /// files, the shown file and whether the pane shows its end in the next frame, the shown timeline and the count of the timelines it
-/// showed, the shown state file, the scroll position of the pane, the save operation and the error of the last failed step or operation.
+/// showed, whether the host was told that the view follows the event files, the shown state file, the scroll position of the pane, the
+/// save operation and the error of the last failed step or operation.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DebugView {
     pub open: bool,
@@ -132,6 +133,7 @@ pub struct DebugView {
     pub tail: bool,
     pub timeline: Option<Timeline>,
     pub tokens: u64,
+    pub told: bool,
     pub state: Option<StateShown>,
     pub scroll: f32,
     pub operation: Option<DebugOperation>,
@@ -149,6 +151,7 @@ impl Model {
         self.settings.front = false;
         self.debug = DebugView {
             open: true,
+            told: self.debug.told,
             ..DebugView::default()
         };
         true

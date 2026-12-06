@@ -3,8 +3,9 @@
 //! that `debugRead` answers, `core.debug.list` shows the list again, `core.debug.save` saves a file through `debugSave`, and the
 //! status `core.debug` reports the view. `core.debug.state` shows a state file as a tree and `core.debug.state.compare` lists the
 //! paths whose values differ from another state file. `core.debug.timeline` shows the rows of the event files that `logQuery` answers,
-//! which the filter, the older page and the context of a row change, and `core.debug.timeline.save` saves the selected rows. A failed
-//! step is the error of the view, which the error display shows, and the other steps still run.
+//! which the filter, the older page and the context of a row change, and `core.debug.timeline.save` saves the selected rows. The shown
+//! timeline follows the event files on `debug-log-changed` and tells the host through `debugFollow` whether it follows. A failed step
+//! is the error of the view, which the error display shows, and the other steps still run.
 
 use std::{
     collections::HashMap,
@@ -15,7 +16,7 @@ use std::{
 use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
 use jiff::tz::TimeZone;
 use serde_json::{Value, json};
-use soksak_host::{arguments::decode, debug};
+use soksak_host::{arguments::decode, debug, windows::FollowRequest};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     debug::{
@@ -86,6 +87,7 @@ impl Host {
                 "logQuery" => {
                     decode::<serde_json::Map<String, Value>>("request", &argument).map(drop)
                 }
+                "debugFollow" => decode::<FollowRequest>("request", &argument).map(drop),
                 _ => Ok(()),
             };
             decoded.map_err(|error| format!("{name}: {error}"))?;
@@ -1178,4 +1180,160 @@ fn a_timeline_refuses_commands_without_rows_and_past_the_hold_limit() {
             "core.debug.timeline: timeline: logs/host-1.jsonl:4: not JSON: {",
         ]
     );
+}
+
+/// notice delivers `debug-log-changed` of the file path to the window of shell, as the application does, and draws the next frame.
+fn notice(shell: &Entity<Shell>, cx: &mut VisualTestContext, path: &str) {
+    let payload = json!({"path": path, "size": 400, "notices": 1, "coalesced": 0});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.debug_log_changed(&payload, cx)));
+    redraw(cx);
+}
+
+/// follows returns the state of each `debugFollow` call of host, in its order.
+fn follows(host: &Host) -> Vec<Value> {
+    host.made("debugFollow")
+        .into_iter()
+        .map(|call| call["following"].clone())
+        .collect()
+}
+
+/// A notice of an event file asks for the rows after the tail page by page until no page follows and adds them; a notice of another
+/// file and a notice while following stops ask for nothing, and resuming first reads what grew.
+#[test]
+fn a_followed_timeline_adds_the_rows_that_the_files_grew_by() {
+    let mut app = TestAppContext::single();
+    let host = timeline();
+    let (shell, binder, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    assert_eq!(count(&binder, "core.debug.timeline.follow"), 1);
+    host.pages.lock().expect("the pages").extend([
+        page(vec![row(4, 4)], cursor(4, 4), 4),
+        page(vec![row(5, 5)], Value::Null, 5),
+    ]);
+    notice(&shell, cx, "logs/host-1.jsonl");
+    let since = json!({"channel": "other", "level": "trace", "order": "asc", "limit": 500, "since": {"host-1": 3}});
+    let mut after = since.clone();
+    after["after"] = cursor(4, 4);
+    assert_eq!(host.made("logQuery")[1..], [since, after]);
+    assert_eq!(
+        lines(&shell, cx),
+        [line(2, 2), line(3, 3), line(4, 4), line(5, 5)]
+    );
+    let shown = status(&shell, cx)["timeline"].clone();
+    assert_eq!(
+        (&shown["appended"], &shown["start"], &shown["tail"]),
+        (&json!(2), &json!({"host-1": 3}), &json!({"host-1": 5}))
+    );
+    notice(&shell, cx, "logs/state-20261206T050000Z.json");
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.follow",
+        json!({"on": false}),
+    );
+    notice(&shell, cx, "logs/host-1.jsonl");
+    assert_eq!(host.made("logQuery").len(), 3, "no notice asked for rows");
+    assert_eq!(status(&shell, cx)["timeline"]["following"], false);
+    host.pages
+        .lock()
+        .expect("the pages")
+        .push(page(vec![row(6, 6)], Value::Null, 6));
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.follow",
+        json!({"on": true}),
+    );
+    assert_eq!(
+        host.made("logQuery")[3]["since"],
+        json!({"host-1": 5}),
+        "resuming reads what grew while stopped"
+    );
+    assert_eq!(status(&shell, cx)["timeline"]["appended"], 3);
+    assert_eq!(failures(&shell, cx), Vec::<String>::new());
+}
+
+/// Following past the hold limit leaves the oldest rows out and counts them in the note; a read that fails stops following and is the
+/// error of the view.
+#[test]
+fn following_past_the_hold_limit_leaves_the_oldest_rows_out() {
+    let mut app = TestAppContext::single();
+    let host = Host::logs();
+    let full = (1..=2000).rev().map(|seq| row(seq, seq)).collect();
+    host.pages.lock().expect("the pages").extend([
+        page(full, Value::Null, 2000),
+        page(vec![row(2001, 2001), row(2002, 2002)], Value::Null, 2002),
+    ]);
+    let (shell, binder, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    assert_eq!(count(&binder, "core.debug.timeline.omitted"), 0);
+    notice(&shell, cx, "logs/host-1.debug.jsonl.2");
+    let shown = status(&shell, cx)["timeline"].clone();
+    assert_eq!(
+        (&shown["held"], &shown["omitted"], &shown["older"]),
+        (&json!(2000), &json!(2), &json!(true))
+    );
+    assert_eq!(count(&binder, "core.debug.timeline.omitted"), 1);
+    assert_eq!(lines(&shell, cx)[0], line(3, 3));
+    host.pages
+        .lock()
+        .expect("the pages")
+        .push(Err("logs/host-1.jsonl:9: not JSON: {".to_string()));
+    notice(&shell, cx, "logs/host-1.jsonl");
+    assert_eq!(status(&shell, cx)["timeline"]["following"], false);
+    assert_eq!(
+        status(&shell, cx)["error"],
+        "follow: logs/host-1.jsonl:9: not JSON: {"
+    );
+    assert_eq!(follows(&host), [json!(true), json!(false)]);
+}
+
+/// Only a window that follows receives the notices of the event log, so the view tells the host each start and stop of following:
+/// the shown timeline, a stop and a resume, the list of files and the close of the view; the same state again tells nothing, and a
+/// refused call shows as `follow: <text>` ([following](../../../docs/spec/debug.md#following)).
+// contract: debug.follow.view-tells-whether-it-follows
+#[test]
+fn the_view_tells_the_host_whether_it_follows() {
+    let mut app = TestAppContext::single();
+    let host = timeline();
+    host.pages.lock().expect("the pages").extend([
+        page(Vec::new(), Value::Null, 3),
+        page(vec![row(3, 3)], Value::Null, 3),
+        page(vec![row(3, 3)], Value::Null, 3),
+    ]);
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.follow",
+        json!({"on": false}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.follow",
+        json!({"on": false}),
+    );
+    perform(
+        &shell,
+        cx,
+        "core.debug.timeline.follow",
+        json!({"on": true}),
+    );
+    perform(&shell, cx, "core.debug.list", json!({}));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    perform(&shell, cx, "core.debug.close", json!({}));
+    assert_eq!(
+        follows(&host),
+        [true, false, true, false, true, false].map(Value::from)
+    );
+    host.refuse("debugFollow", "refused");
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(&shell, cx, "core.debug.timeline", json!({}));
+    assert_eq!(failures(&shell, cx), ["debug: follow: refused"]);
+    assert_eq!(status(&shell, cx)["error"], "follow: refused");
 }
