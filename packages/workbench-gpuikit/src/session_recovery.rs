@@ -14,7 +14,7 @@ use crate::{
     events::Event,
     layout::spaces::{space_tab_ids, space_tabs},
     owned_sessions::{OwnedSession, SessionSend, Taken},
-    placement::{SERVICE, SurfaceKind},
+    placement::{SERVICE, SurfaceKind, overlay_id},
     shell::Model,
 };
 
@@ -44,14 +44,14 @@ impl Model {
     /// adopt_sessions takes listed, the answer `{sessions}` of `sidecarSessions` of sidecar, entry by entry in order. An entry whose
     /// plugin is not an installed plugin that declares sessions of the sidecar ends with `plugin-absent`. An entry whose owner is
     /// the service of another window is neither adopted nor ended. An entry whose owner is a tab of a layout of a project of the
-    /// workspace, or the service of a loaded plugin in this window, is adopted as a session of its plugin with the program state,
+    /// workspace, the surface of an overlay that such a tab stores, or the service of a loaded plugin in this window, is adopted as a session of its plugin with the program state,
     /// the params and the flags `deferred` and `started` of the entry; each other entry ends with `owner-absent`. A session that the
     /// window holds already is left as it is. An answer of another form is refused with what it holds.
     pub fn adopt_sessions(&mut self, sidecar: &str, listed: &Value) -> Result<(), String> {
         let entries = listed["sessions"].as_array().ok_or_else(|| {
             format!("sidecarSessions {sidecar} answered {listed}, not {{sessions}}")
         })?;
-        let tabs = self.layout_tabs()?;
+        let surfaces = self.layout_surfaces()?;
         for entry in entries {
             let text = |member: &str| {
                 entry[member]
@@ -89,9 +89,8 @@ impl Model {
                         .iter()
                         .any(|loaded| loaded.id == of && loaded.service.is_some())
                 }
-                // A tab overlay is in no layout, so an overlay of an ended window does not return.
-                SurfaceKind::Overlay => false,
-                SurfaceKind::Tab => tabs.contains(&owner),
+                // An overlay that a tab of a layout stores returns with its tab.
+                SurfaceKind::Overlay | SurfaceKind::Tab => surfaces.contains(&owner),
             };
             let reason = match (declares, owned) {
                 (false, _) => "plugin-absent",
@@ -143,16 +142,46 @@ impl Model {
     }
 
     /// retained_surfaces returns the retain snapshot `{surface, root, plugin}` of each tab of every space of every project of the
-    /// workspace, with the root of its project, and refuses a layout that it cannot read, because a partial snapshot would close
-    /// the sessions of the tabs that it leaves out.
+    /// workspace, with the root of its project, each followed by the surface of each overlay that the tab stores in its member
+    /// `overlays` or `overlay`, once, with the plugin whose id the overlay name holds before its last `.`
+    /// ([owned sessions](../../../docs/spec/persistent-services.md#owned-sessions)). It refuses a layout that it cannot read,
+    /// because a partial snapshot would close the sessions of the surfaces that it leaves out.
     pub fn retained_surfaces(&self) -> Result<Vec<Value>, String> {
         let mut surfaces = Vec::new();
         for project in &self.projects {
             let tabs = space_tabs(&project.record)
                 .map_err(|error| format!("project {}: {error}", project.id))?;
-            surfaces.extend(tabs.into_iter().map(
-                |tab| json!({"surface": tab["id"], "root": project.root, "plugin": tab["plugin"]}),
-            ));
+            for tab in tabs {
+                surfaces.push(
+                    json!({"surface": tab["id"], "root": project.root, "plugin": tab["plugin"]}),
+                );
+                let id = tab["id"].as_str().ok_or_else(|| {
+                    format!("project {}: the tab {tab} has no text id", project.id)
+                })?;
+                let mut stored: Vec<&str> = Vec::new();
+                let names = tab["overlays"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .chain(tab.get("overlay"));
+                for name in names {
+                    // The stored layout refuses a member overlay or overlays that is not an overlay name
+                    // (`tab <id> member overlay is invalid`), so each name is a text `<plugin id>.<id>`.
+                    let Some((name, plugin)) = name
+                        .as_str()
+                        .and_then(|name| name.rsplit_once('.').map(|(plugin, _)| (name, plugin)))
+                    else {
+                        return Err(format!(
+                            "project {}: tab {id} stores the overlay {name}, which is no overlay name",
+                            project.id
+                        ));
+                    };
+                    if !stored.contains(&name) {
+                        stored.push(name);
+                        surfaces.push(json!({"surface": overlay_id(id, name), "root": project.root, "plugin": plugin}));
+                    }
+                }
+            }
         }
         Ok(surfaces)
     }
@@ -168,8 +197,9 @@ impl Model {
         }
     }
 
-    /// layout_tabs returns the ids of the tabs of every space of every project of the workspace.
-    fn layout_tabs(&self) -> Result<HashSet<String>, String> {
+    /// layout_surfaces returns the ids of the surfaces of the retain snapshot: the tabs of every space of every project of the
+    /// workspace and the overlays that they store.
+    fn layout_surfaces(&self) -> Result<HashSet<String>, String> {
         Ok(self
             .retained_surfaces()?
             .into_iter()

@@ -35,7 +35,7 @@ fn entry(session: &str, surface: &str, plugin: &str) -> Value {
 
 /// listing returns the sessions that the sidecar holds: one of a tab of the layout, one of the service of relay in this window, one
 /// of the service of relay in the window other, one of a tab that no layout holds, one of a plugin that is not installed and one of
-/// a tab overlay.
+/// a tab overlay that a1 does not store.
 fn listing() -> Value {
     json!({"sessions": [
         entry("ses-tab", "a1", "term"),
@@ -75,8 +75,8 @@ fn model() -> Model {
 }
 
 /// A session of a tab of a layout and of the service of this window is adopted with its program state, params and flags; the service
-/// of another window keeps its session; a session of a tab that no layout holds and of a tab overlay ends with owner-absent and a
-/// session of a plugin that is not installed with plugin-absent; a second listing adopts nothing twice.
+/// of another window keeps its session; a session of a tab that no layout holds and of an overlay that a1 does not store ends with
+/// owner-absent and a session of a plugin that is not installed with plugin-absent; a second listing adopts nothing twice.
 // contract: service.keeps-its-sessions
 #[test]
 fn a_listing_adopts_the_sessions_of_the_surfaces_of_the_window_and_ends_the_others() {
@@ -166,6 +166,67 @@ fn a_listing_adopts_the_sessions_of_the_surfaces_of_the_window_and_ends_the_othe
             json!({"surface": "c1", "root": "/projects/p", "plugin": "term"}),
         ]),
         "the retain snapshot holds the tabs of every space"
+    );
+}
+
+/// The retain snapshot lists after each tab the surface of each overlay that the tab stores in `overlays` or `overlay`, once, with
+/// the plugin that the overlay name holds; a session of such an overlay is adopted, and a session of an overlay that its tab does not
+/// store, or of a tab that no layout holds, ends with owner-absent.
+// contract: tab-overlay.keeps-its-sessions
+#[test]
+fn the_stored_overlays_of_a_tab_keep_their_sessions() {
+    let mut model = model();
+    let tab =
+        &mut model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["data"]["tabs"][0];
+    tab["overlays"] = json!(["lens.gui", "peek.view"]);
+    tab["overlay"] = json!("lens.gui");
+    let surface = |surface: &str, plugin: &str| json!({"surface": surface, "root": "/projects/p", "plugin": plugin});
+    assert_eq!(
+        model.retained_surfaces(),
+        Ok(vec![
+            surface("a1", "term"),
+            surface("overlay/a1/lens.gui", "lens"),
+            surface("overlay/a1/peek.view", "peek"),
+            surface("c1", "term"),
+        ]),
+        "a1 is followed by its stored overlays, lens.gui once"
+    );
+    let listed = json!({"sessions": [
+        entry("ses-lens", "overlay/a1/lens.gui", "term"),
+        entry("ses-unstored", "overlay/a1/gone.gui", "term"),
+        entry("ses-closed", "overlay/a9/lens.gui", "term"),
+    ]});
+    assert_eq!(model.adopt_sessions(SIDECAR, &listed), Ok(()));
+    let adopted: Vec<(&str, &str)> = model
+        .sessions
+        .open
+        .iter()
+        .map(|open| (open.session.as_str(), open.owner.as_str()))
+        .collect();
+    assert_eq!(adopted, [("ses-lens", "overlay/a1/lens.gui")]);
+    assert_eq!(
+        model.sessions.recovery.listens,
+        [(SIDECAR.to_string(), "overlay/a1/lens.gui".to_string())]
+    );
+    let ends: Vec<(String, String)> = model
+        .sessions
+        .recovery
+        .ends
+        .iter()
+        .map(|(end, reason)| (end.owner.clone(), reason.clone()))
+        .collect();
+    assert_eq!(
+        ends,
+        [
+            (
+                "overlay/a1/gone.gui".to_string(),
+                "owner-absent".to_string()
+            ),
+            (
+                "overlay/a9/lens.gui".to_string(),
+                "owner-absent".to_string()
+            ),
+        ]
     );
 }
 
