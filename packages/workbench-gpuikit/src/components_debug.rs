@@ -5,10 +5,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, BoxShadow, CursorStyle, ElementId, FontWeight, Hsla, ImageSource, InteractiveElement,
-    IntoElement, ParentElement, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement,
-    Styled, Window,
-    base::{Button, Dialog, Progress, Scrollbar, TestTextExt},
+    App, BoxShadow, FontWeight, Hsla, ImageSource, InteractiveElement, IntoElement, ParentElement,
+    Pixels, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window,
+    base::{Dialog, Progress, Scrollbar, TestTextExt},
     div, img, point,
     prelude::FluentBuilder,
     px, relative,
@@ -18,22 +17,23 @@ use crate::{
     binder::{Binder, Press},
     components::{Look, Palette},
     components_binder::Bound,
+    components_controls::WorkbenchButton,
     components_notice::notice_progress,
     declarations::declarations,
 };
 
 /// DebugStyle holds the measures, the text sizes and the colors of the debug view, each read from the declaration of the workbench by
 /// its token: the chrome metrics, the colors of the theme in the color scheme, and the shape of the theme. A text size grows with the
-/// size setting.
+/// size setting. The buttons of the view are workbench buttons, which draw with the look of the theme at the size setting.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DebugStyle {
+    /// The look of the theme in the color scheme at the size setting, which the buttons take.
+    pub look: Look,
     /// The scrim over the window, black at scrim-alpha.
     pub scrim: Hsla,
-    /// The colors of the theme: the card, the background of a button, the edge, the hovered edge, the text and the muted text.
+    /// The colors of the theme: the card, the edge, the text and the muted text.
     pub card: Hsla,
-    pub background: Hsla,
     pub edge: Hsla,
-    pub rail: Hsla,
     pub fg: Hsla,
     pub muted: Hsla,
     /// The line width of the theme shape.
@@ -67,19 +67,17 @@ pub struct DebugStyle {
     pub row_h: Pixels,
     pub act_w: Pixels,
     pub bar_gap: Pixels,
-    /// The space under the caption, the gap and the space under the actions, and the padding of a button above and below
-    /// (set-caption-gap, set-actions-gap, set-actions-margin, field-pad-y).
+    /// The space under the caption, and the gap and the space under the actions (set-caption-gap, set-actions-gap,
+    /// set-actions-margin).
     pub caption_gap: Pixels,
     pub actions_gap: Pixels,
     pub actions_margin: Pixels,
-    pub field_pad_y: Pixels,
     /// The spaces space-1, space-2 and space-3.
     pub space1: Pixels,
     pub space2: Pixels,
     pub space3: Pixels,
-    /// The line height of the text (line-height) and the opacity of a disabled button (button-disabled-opacity).
+    /// The line height of the text (line-height).
     pub line_height: f32,
-    pub disabled_opacity: f32,
     /// The control text size and the small text size at the size setting (text-control-at-base, text-small-at-base).
     pub text_control: Pixels,
     pub text_small: Pixels,
@@ -96,6 +94,7 @@ impl DebugStyle {
         let radius = f32::from(palette.r);
         let corner = |name: &str| px((radius * declared.number(name)).round());
         Ok(Self {
+            look: Look { palette, size },
             scrim: Hsla {
                 h: 0.,
                 s: 0.,
@@ -103,9 +102,7 @@ impl DebugStyle {
                 a: declared.number("scrim-alpha"),
             },
             card: palette.card.into(),
-            background: palette.bg.into(),
             edge: palette.edge.into(),
-            rail: palette.rail.into(),
             fg: palette.fg.into(),
             muted: palette.muted.into(),
             border: px(f32::from(palette.bw)),
@@ -131,12 +128,10 @@ impl DebugStyle {
             caption_gap: declared.length("set-caption-gap"),
             actions_gap: declared.length("set-actions-gap"),
             actions_margin: declared.length("set-actions-margin"),
-            field_pad_y: declared.length("field-pad-y"),
             space1: declared.length("space-1"),
             space2: declared.length("space-2"),
             space3: declared.length("space-3"),
             line_height: declared.number("line-height"),
-            disabled_opacity: declared.number("button-disabled-opacity"),
             text_control: text("text-control-at-base"),
             text_small: text("text-small-at-base"),
         })
@@ -348,58 +343,19 @@ impl DebugButton {
     }
 }
 
-/// debug_button draws a button of the view, the .ui-button of the design, with the role button: padded by field-pad-y and space-3,
-/// with the edge line, which the rail color takes while the pointer is over it, the corner of a button and the background color, and its
-/// text at the control text size in the text color. A disabled button is at button-disabled-opacity with the not-allowed cursor and runs
-/// no press. A width sets the width of the button, the width of an action of a file row.
+/// debug_button draws a button of the view, the workbench button with the role button, which runs the press of button unless it is
+/// disabled. A width sets the width of the button, the width of an action of a file row.
 fn debug_button(
     binder: &Rc<Binder>,
     style: &DebugStyle,
     button: DebugButton,
     width: Option<Pixels>,
 ) -> impl IntoElement {
-    let press = button.press.clone();
-    let disabled = button.disabled;
-    let label = button.label.clone();
-    let rail = style.rail;
-    let drawn = Button::new(ElementId::Name(button.name.clone()))
-        .accessibility_label(button.accessible.clone().unwrap_or_else(|| label.clone()))
-        .disabled(disabled)
-        .on_click(move |_, window, cx| press(window, cx))
-        .flex()
-        .flex_row()
-        .flex_shrink_0()
-        .justify_center()
-        .items_center()
-        .py(style.field_pad_y)
-        .px(style.space3)
-        .border(style.border)
-        .border_color(style.edge)
-        .rounded(style.button_radius)
-        .bg(style.background)
-        .text_size(style.text_control)
-        .text_color(style.fg)
-        .when_some(width, |button, width| button.w(width))
-        .when(disabled, |button| {
-            button
-                .opacity(style.disabled_opacity)
-                .cursor(CursorStyle::OperationNotAllowed)
-        })
-        .when(!disabled, |button| {
-            button.hover(move |hovered| hovered.border_color(rail))
-        })
-        .child(
-            div()
-                .whitespace_nowrap()
-                .child(label.clone())
-                .test_text(label),
-        );
-    let bound = Bound::new(binder.clone(), button.name, drawn).role("button");
-    if disabled {
-        bound
-    } else {
-        bound.on_press(button.press)
-    }
+    WorkbenchButton::new(binder, button.name, button.label, style.look)
+        .accessible(button.accessible)
+        .disabled(button.disabled)
+        .width(width)
+        .on_press(button.press)
 }
 
 /// debug_actions draws the row of the actions of the list: its buttons set-actions-gap apart, wrapping, set-actions-margin above the

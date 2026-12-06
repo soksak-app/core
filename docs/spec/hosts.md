@@ -1117,7 +1117,7 @@ A component reports the role of the table in the element tree (`role` of the ele
 
 | Component | Role | Behavior | Reason |
 | --- | --- | --- | --- |
-| Button, ChipOpen, ChipClose, the remove control of a Chip, the Badge with a press of the chip of a project value ([scope of a control](settings.md#scope-of-a-control)), the card tools, the rail controls and the tabs of a card | `button` | `gpui_base::Button` | press, focus and the disabled state |
+| Button, the workbench button (`.ui-button`), ChipOpen, ChipClose, the remove control of a Chip, the Badge with a press of the chip of a project value ([scope of a control](settings.md#scope-of-a-control)), the card tools, the rail controls and the tabs of a card | `button` | `gpui_base::Button` | press, focus and the disabled state |
 | MenuItem | `menuitem` | `gpui_base::Button` with that role | press, focus and the disabled state; the role is a parameter of the primitive |
 | Toggle | `switch` | `gpui_base::Switch` | the checked state |
 | Segmented | `radiogroup` with `radio` | `gpui_base::RadioGroup` and `Radio` | one tab stop, and the arrow keys move and check, as the ARIA radio group states; `ToggleGroup` gives the role `toolbar` |

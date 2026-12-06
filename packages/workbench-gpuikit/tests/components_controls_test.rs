@@ -20,7 +20,7 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
-        Select, SelectOption, Slider, Text, Toggle, Tone, Variant, button_look,
+        Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton, button_look,
     },
     declarations::declarations,
 };
@@ -178,6 +178,61 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
     assert_eq!(*seen.borrow(), ["md", "icon"]);
     assert!(
         buttons[3].press.is_none(),
+        "a disabled button takes no press"
+    );
+}
+
+/// The workbench button has the measures of `.ui-button` of the page: its label at the control text size in a line of `line-height`,
+/// inside the padding `field-pad-y` and `space-3` and the border of the theme, so a key of buttons of one name runs its press, and a
+/// disabled one takes none.
+#[gpui_kit::test]
+fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppContext) {
+    let (seen, make) = log();
+    let presses = [make("add"), make("held")];
+    let (binder, cx) = draw(app, move |binder| {
+        vec![
+            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
+                .key("a")
+                .on_press(presses[0].clone())
+                .into_any_element(),
+            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
+                .key("b")
+                .disabled(true)
+                .title(Some("held"))
+                .on_press(presses[1].clone())
+                .into_any_element(),
+        ]
+    });
+    let buttons = named(&binder, "core.card.empty-add");
+    assert_eq!(buttons.len(), 2);
+    assert!(buttons.iter().all(|button| button.role == Some("button")));
+    let d = declarations();
+    let text = look().text("text-control-at-base");
+    let line = (f32::from(text) * d.number("line-height") + 1e-3).floor();
+    let frame = f32::from(look().palette.bw);
+    let height = 2. * (f32::from(d.length("field-pad-y")) + frame) + line;
+    let label = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .find(|snapshot| snapshot.text() == "탭 추가")
+            .expect("the label of the button is drawn")
+            .bounds()
+    });
+    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("space-3")) + frame);
+    for button in &buttons {
+        let (w, h) = size_of(button);
+        assert!(
+            (f32::from(h) - height).abs() < 0.01 && (f32::from(w) - width).abs() < 1.,
+            "the workbench button is {w:?} by {h:?}, want {width} by {height}"
+        );
+    }
+    press(cx, &buttons[0]);
+    assert_eq!(*seen.borrow(), ["add"]);
+    assert!(
+        buttons[1].press.is_none(),
         "a disabled button takes no press"
     );
 }

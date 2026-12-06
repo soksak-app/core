@@ -14,7 +14,7 @@ use crate::{
         group_focus_color, stage, status_note,
     },
     components_chrome::BarAdd,
-    components_controls::Button,
+    components_controls::WorkbenchButton,
     components_plane::{focus_mark, plane_element, rule},
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
@@ -957,11 +957,12 @@ fn card(
     let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {
-            let button = Button::new(draw.binder, "core.card.empty-add", state.action, draw.look)
-                .key(id.to_string())
-                .disabled(!state.enabled)
-                .title(state.title)
-                .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
+            let button =
+                WorkbenchButton::new(draw.binder, "core.card.empty-add", state.action, draw.look)
+                    .key(id.to_string())
+                    .disabled(!state.enabled)
+                    .title(state.title)
+                    .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
             empty_state(&draw.look, state.line, button).into_any_element()
         });
     card_place(

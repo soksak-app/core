@@ -1086,6 +1086,20 @@ fn an_empty_card_shows_its_empty_state_whose_button_opens_the_add_menu() {
     let buttons = bounds_of(&binder, "core.card.empty-add");
     assert_eq!(buttons.len(), 1, "the empty card e draws one button");
     let button = buttons[0];
+    let look = cx
+        .update(|_, cx| shell.read(cx).model().look())
+        .expect("the look of the window")
+        .expect("the applied settings")
+        .content()
+        .expect("the look of the content");
+    let d = declarations();
+    let line =
+        (f32::from(look.text("text-control-at-base")) * d.number("line-height") + 1e-3).floor();
+    let height = 2. * f32::from(d.length("field-pad-y") + look.palette.bw) + line;
+    assert!(
+        (f32::from(button.size.height) - height).abs() < 0.01,
+        "the button {button:?} is the workbench button, {height} high"
+    );
     assert!(
         lies_in(button, card),
         "the button {button:?} stands inside the card {card:?}"
