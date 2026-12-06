@@ -203,6 +203,7 @@
     "docs/spec/cases/settings-plugin-values.json",
     "docs/spec/cases/settings-sidebars.json",
     "docs/spec/cases/session-program.json",
+    "docs/spec/cases/program-values.json",
     "docs/spec/cases/empty-card.json",
     "docs/spec/cases/url-open.json",
     "docs/spec/cases/form-components-sheet.json",
