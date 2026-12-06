@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- Workbenches: while a card or group card is fullscreen, the group close menu is refused with the text of the card menu, because both of its items change the layout (F1798-376); a status value that arrives after its follow ended is dropped and logged as `workbench.status.late`, because the page and mygo dropped it with no record (F1798-389).
+- gpuikit workbench: views watch core and plugin statuses through `runtime.status.watch` and `runtime.status.unwatch`, a window sends the retained sessions after a tab, space or project leaves, the memory saver states the reasons that keep a tab, and the look preview is a group named by its section label (F1798-1-5, F1798-1-6, F1798-441, F1798-394).
+- mygo workbench: a secret item with `dependsOn` is the disabled sub row of its switch (F1798-451); the drop shell of the drop target tests asks for no frame once settled, because a loading ring in every view made the test draw 23820 frames (F1798-400).
 - gpuikit workbench: the window resolves the plugin contributions and reports `core.contributions`, keeps the notice center in `notices.json`, defines and removes agent roles through the host, opens a project file with `core.file.open`, and shows a stopped view with its reload button, because these statuses and commands ran no handler in gpuikit and a stopped view left an empty surface (F1798-1-5).
 - gpuikit workbench: the settings pane, the sidebars and the debug view state the text of their items, so the snapshot carries what each item draws, and a workspace snapshot keeps a project data write that the store has not answered, so a read that the write outran keeps the write (F1798-1-6).
 - gpuikit workbench: a new tab takes the directory that the surface of its source tab reports, because every new tab had a null origin directory (F1798-343); the plane draws its dividers and grips, cut at the group headers, as the shared layout cases state (F1798-371).

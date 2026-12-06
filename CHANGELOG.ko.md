@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- Workbench: card나 group card가 fullscreen인 동안 group close menu는 card menu의 문구로 거부된다. 두 item 모두 layout을 바꾸기 때문이다(F1798-376). follow가 끝난 뒤 도착한 status 값은 버려지고 `workbench.status.late`로 log에 남는다. page와 mygo가 기록 없이 버렸기 때문이다(F1798-389).
+- gpuikit workbench: view가 `runtime.status.watch`와 `runtime.status.unwatch`로 core와 plugin status를 감시하고, tab, space 또는 project가 떠난 뒤 window가 유지할 session을 보내며, memory saver가 tab을 유지하는 이유를 밝히고, look preview는 section label을 이름으로 가진 group이다(F1798-1-5, F1798-1-6, F1798-441, F1798-394).
+- mygo workbench: `dependsOn`을 가진 secret item은 그 switch의 비활성 sub row다(F1798-451). drop target test의 drop shell은 안정되면 frame을 요청하지 않는다. 모든 view의 loading ring 때문에 test가 frame 23820개를 그렸기 때문이다(F1798-400).
 - gpuikit workbench: 창은 plugin contribution을 풀어 `core.contributions`를 보고하고, notice center를 `notices.json`에 유지하며, host를 거쳐 agent role을 정의하고 제거하고, `core.file.open`으로 project 파일을 열며, 멈춘 view를 다시 불러오기 button과 함께 보인다. 이 status와 command가 gpuikit에서 handler를 실행하지 않았고 멈춘 view가 빈 surface를 남겼기 때문이다(F1798-1-5).
 - gpuikit workbench: settings pane, sidebar, debug view는 item의 text를 적어 snapshot이 각 item이 그리는 것을 가지고, workspace snapshot은 store가 답하지 않은 project data 쓰기를 유지해 쓰기가 앞선 읽기가 그 쓰기를 지킨다(F1798-1-6).
 - gpuikit workbench: 새 tab은 source tab의 surface가 보고하는 directory를 받는데, 모든 새 tab의 origin directory가 null이었기 때문이다(F1798-343). plane은 공유 layout case가 적은 대로 group header에서 잘린 divider와 grip을 그린다(F1798-371).
