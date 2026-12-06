@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { bindingFindings, cargoBindings, CGO, checkedFiles, goBindings } from "../check-native-bindings.mjs";
+import { bindingFindings, cargoBindings, cfgSystems, CGO, checkedFiles, FRAMEWORKS, frameworkClosure, goBindings, SYSTEMS, unbroughtBindings } from "../check-native-bindings.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const OPEN = new Map([["F1", " "], ["F2", "o"], ["F3", "-"]]);
@@ -69,6 +69,58 @@ test("a gtk-rs or muda dependency of a manifest fails with the file and the bind
   const uses = cargoBindings("packages/host/x/Cargo.toml", manifest);
   assert.deepEqual(uses.map(({ binding }) => binding), ["gtk", "gdk", "gdkx11", "glib", "gio", "webkit2gtk", "javascriptcore-rs", "muda"]);
   assert.match(bindingFindings(uses, [], OPEN)[0], /^packages\/host\/x\/Cargo\.toml: gtk \(\[target\.'cfg\(target_os = "linux"\)'\.dependencies\]\) binds an operating system framework/);
+});
+
+test("the systems of a target table follow its cfg expression, and a form that the check does not read is an error", { timeout: 1000 }, () => {
+  assert.deepEqual(cfgSystems("a/Cargo.toml", 'cfg(target_os = "linux")'), ["linux"]);
+  assert.deepEqual(cfgSystems("a/Cargo.toml", 'cfg(any(target_os = "macos", windows))'), ["macos", "windows"]);
+  assert.deepEqual(cfgSystems("a/Cargo.toml", "cfg(unix)"), ["macos", "linux"]);
+  assert.deepEqual(cfgSystems("a/Cargo.toml", 'cfg(all(unix, not(target_os = "macos")))'), ["linux"]);
+  assert.throws(() => cfgSystems("a/Cargo.toml", 'cfg(target_arch = "x86_64")'), /^Error: a\/Cargo\.toml: the target table .* has a cfg form/);
+  assert.throws(() => cfgSystems("a/Cargo.toml", "x86_64-unknown-linux-gnu"), /^Error: a\/Cargo\.toml: the target table .* is no cfg expression/);
+});
+
+/** Metadata of cargo for one target: host depends on framework-core and on wry; framework-core depends on gtk, and wry on webkit2gtk;
+ * a dev dependency of the framework on muda brings no crate. */
+const METADATA = {
+  packages: ["host", "gpui-pre-core", "wry", "gtk", "webkit2gtk", "muda"].map((name) => ({ id: `${name}#1`, name })),
+  resolve: {
+    nodes: [
+      { id: "host#1", deps: [{ pkg: "gpui-pre-core#1", dep_kinds: [{ kind: null }] }, { pkg: "wry#1", dep_kinds: [{ kind: null }] }] },
+      { id: "gpui-pre-core#1", deps: [{ pkg: "gtk#1", dep_kinds: [{ kind: "build" }] }, { pkg: "muda#1", dep_kinds: [{ kind: "dev" }] }] },
+      { id: "wry#1", deps: [{ pkg: "webkit2gtk#1", dep_kinds: [{ kind: null }] }] },
+      { id: "gtk#1", deps: [] },
+      { id: "webkit2gtk#1", deps: [] },
+      { id: "muda#1", deps: [] },
+    ],
+  },
+};
+
+test("the framework closure holds the crates that the framework crates of the host reach, without dev dependencies", { timeout: 1000 }, () => {
+  const closure = frameworkClosure(METADATA, "host", { crate: (name) => name.startsWith("gpui-pre-") });
+  assert.deepEqual([...closure].sort(), ["gpui-pre-core", "gtk"]);
+});
+
+test("a binding that the framework of its host brings on each system of its table passes, and any other use stays", { timeout: 1000 }, () => {
+  const closure = frameworkClosure(METADATA, "host", { crate: (name) => name.startsWith("gpui-pre-") });
+  const closures = { macos: () => new Set(), linux: () => closure, windows: () => new Set() };
+  const use = (pkg, binding, systems) => ({ file: "x/Cargo.toml", binding, where: "[dependencies]", package: pkg, systems });
+  const uses = [
+    use("soksak-host-gpuikit", "gtk", ["linux"]),
+    use("soksak-host-gpuikit", "webkit2gtk", ["linux"]),
+    use("soksak-host-gpuikit", "gtk", ["linux", "macos"]),
+    use("soksak-host", "gtk", ["linux"]),
+  ];
+  assert.deepEqual(unbroughtBindings(uses, closures), uses.slice(1));
+});
+
+test("the gtk-rs crates of the Tauri adapter are crates of its framework on Linux, and those of gpuikit are none of GPUI", { timeout: 60_000 }, () => {
+  const metadata = JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", SYSTEMS.linux.target],
+    { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }));
+  const tauri = frameworkClosure(metadata, "soksak-host-tauriv2", FRAMEWORKS["soksak-host-tauriv2"]);
+  assert.ok(tauri.has("gtk") && tauri.has("webkit2gtk"));
+  const gpui = frameworkClosure(metadata, "soksak-host-gpuikit", FRAMEWORKS["soksak-host-gpuikit"]);
+  assert.deepEqual(["gtk", "gdkx11", "webkit2gtk", "muda"].filter((crate) => gpui.has(crate)), []);
 });
 
 test("a manifest that is no TOML document is an error that names the file", { timeout: 5000 }, () => {

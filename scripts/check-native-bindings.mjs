@@ -1,8 +1,10 @@
 // Checks that no host source or manifest binds an operating system framework in its own language (docs/spec/hosts.md, native
-// hosts): a Cargo manifest under packages/ or apps/ declares no `objc2`, `block2` or `objc2-*` dependency, no crate of gtk-rs
-// (`gtk`, `gdk`, `gdkx11`, `glib`, `gio`, `webkit2gtk`, `javascriptcore-rs`) and no `muda` in any dependency table, and a Go file
-// under packages/ or apps/ has no `import "C"`. Native functionality lives in packages/native, which the Rust hosts link and the
-// Go hosts load through purego.
+// hosts): a Cargo manifest under packages/ or apps/ declares an `objc2`, `block2` or `objc2-*` dependency, a crate of gtk-rs
+// (`gtk`, `gdk`, `gdkx11`, `glib`, `gio`, `webkit2gtk`, `javascriptcore-rs`) or `muda` in a dependency table only for a system on
+// which the framework of its host crate (FRAMEWORKS) already depends on that crate, and a Go file under packages/ or apps/ has no
+// `import "C"`. Native functionality lives in packages/native, which the Rust hosts link and the Go hosts load through purego.
+// `cargo metadata --locked --offline --filter-platform` reads the resolved dependency graph of Cargo.lock for the target of each
+// system of SYSTEMS, because Cargo.lock itself records no target of a dependency.
 //
 // No host use is allowed; framework code outside this repository is no host source and is not read. A use passes only through an
 // entry of PENDING, which names the open checklist item that moves the use into packages/native. An entry without its item, an
@@ -42,9 +44,6 @@ export const PENDING = [
   { file: "packages/host/gpuikit/Cargo.toml", binding: "gdkx11", item: "F1798-1-16" },
   { file: "packages/host/gpuikit/Cargo.toml", binding: "muda", item: "F1798-1-16" },
   { file: "packages/host/gpuikit/Cargo.toml", binding: "webkit2gtk", item: "F1798-1-16" },
-  { file: "packages/host/tauriv2/Cargo.toml", binding: "gtk", item: "F1798-422" },
-  { file: "packages/host/tauriv2/Cargo.toml", binding: "webkit2gtk", item: "F1798-422" },
-  { file: "packages/host/tauriv2/tests/fixtures/window-race/Cargo.toml", binding: "gtk", item: "F1798-422" },
 ];
 
 /** The crates of gtk-rs that declare the C interfaces of GTK, GDK, GLib, GIO, WebKitGTK and JavaScriptCore in Rust, and muda, the
@@ -56,22 +55,91 @@ const bindingCrate = (name) => name === "objc2" || name === "block2" || name.sta
 
 const DEPENDENCY_TABLES = ["dependencies", "dev-dependencies", "build-dependencies"];
 
-/** The tables of a manifest that declare dependencies, each with its name: the three dependency tables, those of each target, and
- * the dependencies of a workspace. */
-function dependencyTables(manifest) {
+/** The systems of the hosts, each with the Rust target whose dependency graph the check reads and the cfg values of the system. */
+export const SYSTEMS = {
+  macos: { target: "aarch64-apple-darwin", family: "unix" },
+  linux: { target: "x86_64-unknown-linux-gnu", family: "unix" },
+  windows: { target: "x86_64-pc-windows-msvc", family: "windows" },
+};
+
+/**
+ * The framework of each host crate, by package name, and the crates of that framework. A host crate may depend on a binding crate on
+ * a system only when a crate of its framework already depends on it there, directly or through other crates: the framework brings
+ * the binding into the build of the host, so a host that wrote the same calls again in packages/native would remove nothing from
+ * the build (docs/spec/hosts.md). The Tauri crates are those that hold its windows and web views; the crate tauri itself also holds
+ * the menu and the tray, which the Tauri adapter does not reach through a binding of its own.
+ */
+export const FRAMEWORKS = {
+  "soksak-host-gpuikit": { name: "GPUI", crate: (name) => name.startsWith("gpui-pre-") },
+  "soksak-host-tauriv2": { name: "Tauri", crate: (name) => ["tao", "wry", "tauri-runtime-wry"].includes(name) },
+  "sok-window-race": { name: "Tauri", crate: (name) => ["tao", "wry", "tauri-runtime-wry"].includes(name) },
+};
+
+/** The systems of SYSTEMS on which the cfg expression text of a target table holds. The forms are target_os = "<os>", windows,
+ * unix, target_family = "<family>", any(...), all(...) and not(...); any other form is an error that names the file. */
+export function cfgSystems(file, text) {
+  const match = /^cfg\((.*)\)$/s.exec(text.trim());
+  if (!match) throw new Error(`${file}: the target table ${text} is no cfg expression`);
+  const source = match[1];
+  let at = 0;
+  const skip = () => { while (/\s/.test(source[at] ?? "")) at += 1; };
+  const fail = () => { throw new Error(`${file}: the target table ${text} has a cfg form that the check does not read at ${at}`); };
+  const expression = () => {
+    skip();
+    const word = /^[a-z_]+/.exec(source.slice(at))?.[0] ?? fail();
+    at += word.length;
+    skip();
+    if (source[at] === "(") {
+      at += 1;
+      const parts = [];
+      for (skip(); source[at] !== ")"; skip()) {
+        parts.push(expression());
+        skip();
+        if (source[at] === ",") at += 1;
+        else if (source[at] !== ")") fail();
+      }
+      at += 1;
+      if (word === "any") return (system) => parts.some((part) => part(system));
+      if (word === "all") return (system) => parts.every((part) => part(system));
+      if (word === "not" && parts.length === 1) return (system) => !parts[0](system);
+      return fail();
+    }
+    if (source[at] === "=") {
+      at += 1;
+      skip();
+      const value = /^"([^"]*)"/.exec(source.slice(at)) ?? fail();
+      at += value[0].length;
+      if (word === "target_os") return (system) => system === value[1];
+      if (word === "target_family") return (system) => SYSTEMS[system].family === value[1];
+      return fail();
+    }
+    if (word === "windows" || word === "unix") return (system) => SYSTEMS[system].family === word;
+    return fail();
+  };
+  const holds = expression();
+  skip();
+  if (at !== source.length) fail();
+  return Object.keys(SYSTEMS).filter((system) => holds(system));
+}
+
+/** The tables of a manifest that declare dependencies, each with its name and the systems of SYSTEMS on which it applies: the three
+ * dependency tables, those of each target, and the dependencies of a workspace. */
+function dependencyTables(file, manifest) {
+  const every = Object.keys(SYSTEMS);
   const tables = [];
-  for (const kind of DEPENDENCY_TABLES) if (manifest[kind]) tables.push({ name: kind, table: manifest[kind] });
+  for (const kind of DEPENDENCY_TABLES) if (manifest[kind]) tables.push({ name: kind, table: manifest[kind], systems: every });
   for (const [target, declaration] of Object.entries(manifest.target ?? {})) {
     for (const kind of DEPENDENCY_TABLES) {
-      if (declaration[kind]) tables.push({ name: `target.'${target}'.${kind}`, table: declaration[kind] });
+      if (declaration[kind]) tables.push({ name: `target.'${target}'.${kind}`, table: declaration[kind], systems: cfgSystems(file, target) });
     }
   }
-  if (manifest.workspace?.dependencies) tables.push({ name: "workspace.dependencies", table: manifest.workspace.dependencies });
+  if (manifest.workspace?.dependencies) tables.push({ name: "workspace.dependencies", table: manifest.workspace.dependencies, systems: every });
   return tables;
 }
 
-/** The bindings that the Cargo manifest text of file declares: { file, binding, where }. The package name is the `package` key of
- * a renamed dependency, or its key. */
+/** The bindings that the Cargo manifest text of file declares: { file, binding, where, package, systems }. The binding is the
+ * package name, the `package` key of a renamed dependency or its key; package is the name of the package of the manifest, or null
+ * for a manifest without one. */
 export function cargoBindings(file, text) {
   let manifest;
   try {
@@ -80,13 +148,51 @@ export function cargoBindings(file, text) {
     throw new Error(`${file}: the manifest is no TOML document: ${error.message}`);
   }
   const uses = [];
-  for (const { name, table } of dependencyTables(manifest)) {
+  const pkg = manifest.package?.name ?? null;
+  for (const { name, table, systems } of dependencyTables(file, manifest)) {
     for (const [key, value] of Object.entries(table)) {
       const crate = typeof value === "object" && typeof value.package === "string" ? value.package : key;
-      if (bindingCrate(crate)) uses.push({ file, binding: crate, where: `[${name}]` });
+      if (bindingCrate(crate)) uses.push({ file, binding: crate, where: `[${name}]`, package: pkg, systems });
     }
   }
   return uses;
+}
+
+/**
+ * The names of the crates that the framework of the host package depends on in metadata, the output of `cargo metadata
+ * --filter-platform` for one target, which reads the resolved graph of Cargo.lock: the crates that the host reaches through its
+ * normal and build dependencies and that the framework predicate names, and every crate that those reach in the same way.
+ */
+export function frameworkClosure(metadata, host, framework) {
+  const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
+  const names = new Map(metadata.packages.map((pkg) => [pkg.id, pkg.name]));
+  const reach = (roots) => {
+    const seen = new Set();
+    const stack = [...roots];
+    while (stack.length > 0) {
+      const id = stack.pop();
+      if (seen.has(id)) continue;
+      seen.add(id);
+      for (const dependency of nodes.get(id)?.deps ?? []) {
+        if (dependency.dep_kinds.some((kind) => kind.kind !== "dev")) stack.push(dependency.pkg);
+      }
+    }
+    return seen;
+  };
+  const hostIds = metadata.packages.filter((pkg) => pkg.name === host).map((pkg) => pkg.id);
+  if (hostIds.length !== 1) throw new Error(`cargo metadata holds ${hostIds.length} packages named ${host}, where it holds one`);
+  const roots = [...reach(hostIds)].filter((id) => id !== hostIds[0] && framework.crate(names.get(id)));
+  return new Set([...reach(roots)].map((id) => names.get(id)));
+}
+
+/** The uses that the framework of their host does not bring: a use passes when, on each system of its table, the closure of the
+ * framework of its package (closures maps a system to a function of a host package and its framework) holds the binding. */
+export function unbroughtBindings(uses, closures) {
+  return uses.filter((use) => {
+    const framework = use.package === null ? undefined : FRAMEWORKS[use.package];
+    if (!framework) return true;
+    return !use.systems.every((system) => closures[system](use.package, framework).has(use.binding));
+  });
 }
 
 /** The bindings of the Go sources that scripts/cgo-sources.go read: { file, binding, where } for each file that imports "C". */
@@ -127,8 +233,19 @@ export function checkedFiles(paths) {
 function main() {
   const { manifests, goFiles } = checkedFiles(execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" }).split("\0"));
   const sources = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/cgo-sources.go`], { cwd: ROOT, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 28 }));
+  const metadata = {};
+  const closures = {};
+  for (const [system, { target }] of Object.entries(SYSTEMS)) {
+    const cache = new Map();
+    closures[system] = (host, framework) => {
+      metadata[system] ??= JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", target],
+        { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }));
+      if (!cache.has(host)) cache.set(host, frameworkClosure(metadata[system], host, framework));
+      return cache.get(host);
+    };
+  }
   const uses = [
-    ...manifests.flatMap((path) => cargoBindings(path, readFileSync(`${ROOT}${path}`, "utf8"))),
+    ...unbroughtBindings(manifests.flatMap((path) => cargoBindings(path, readFileSync(`${ROOT}${path}`, "utf8"))), closures),
     ...goBindings(sources),
   ];
   const errors = [];
