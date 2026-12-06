@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-1-5: The gpuikit workbench connects 38 host calls of the window, such as the clipboard, debug, notification, plugin, secret and setup calls.
 - F1798-1-5: The gpuikit workbench places, closes and dismisses modals and reports their statuses.
 - F1798-420-2: The Rust hosts call the native library in place of objc2 and block2; gpuikit observes the window events once for all windows and reads deep links from the direct object of the event.
 - F1798-1-5: The gpuikit workbench moves tabs through `core.layout.move`.
