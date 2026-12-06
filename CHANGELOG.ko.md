@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-1-5: gpuikit 창은 key window가 될 때 상태를 다시 읽고, 변경이 있을 때만 다시 그린다.
 - F1798-1-5: gpuikit workbench는 plugin의 account를 실행한다.
 - F1798-1-6: gpuikit workbench는 각 frame에서 surface의 slot을 기록하고, 명세는 view 시작값의 surface 선언을 적는다.
 - F1798-1-5: gpuikit workbench는 surface의 space를 답한다.
