@@ -50,7 +50,7 @@ require (
 // returns errors.ErrUnsupported for a native view on Linux and draws no frame
 // of a window out of sight there. Each patch branch is removed when a mygo
 // release carries its change.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.33.0.20261206042015-105eba4af63f
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.35
 
 // The replacement adds two hooks to purego: a callback that C enters
 // calls an installed function in place of crosscall2, and a call of a
