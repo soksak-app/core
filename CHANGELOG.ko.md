@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1798-416: Go와 Rust sok test가 Linux에서 test namespace 안에 read-only로 다시 mount한 tmpfs로 read-only volume case를 실행한다.
+- F1798-412: Linux에서 gpuikit 창의 web view는 focus를 가진 동안 key를 받는다. library가 그 container를 GPUI의 focus target으로 적기 때문이다.
 - F1798-414: host가 crash report를 보관할 때만 `crash-found.txt`를 쓴다.
 - F1798-415: e2e runner가 끝난 run의 session socket folder를 지운다.
 - F1798-413: Linux e2e session이 socket을 임시 folder root 아래 짧은 folder에 두고, 한도를 넘는 socket 경로를 거부한다.
