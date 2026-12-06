@@ -1211,7 +1211,10 @@ pub(crate) fn set_text(
 
 /// Text is the one-line field of the component set: it runs its submit handler with its text on Enter and when it loses the focus.
 /// A field whose value is refused draws its edge in the no color; the mono form draws its text at the chrome size set-text-sm. The
-/// page owns the input state, so the typed text stays while the field is drawn.
+/// page owns the input state, so the typed text stays while the field is drawn. A field with a value shows the value when it is first
+/// drawn and each time the value changes. A field with a validate function shows the message that it gives for the typed text under
+/// the field, as the element core.settings-tab.text-error, while the text is typed, and submits no text that it gives a message for
+/// ([controls](../../../docs/spec/settings.md#controls)).
 #[derive(IntoElement)]
 pub struct Text {
     binder: Rc<Binder>,
@@ -1222,8 +1225,14 @@ pub struct Text {
     mono: bool,
     invalid: bool,
     disabled: bool,
+    value: Option<SharedString>,
+    placeholder: Option<SharedString>,
+    validate: Option<Validate>,
     submit: Option<Change<SharedString>>,
 }
+
+/// Validate is the function of a Text that gives the message of a typed text that the field does not submit, or none.
+type Validate = Rc<dyn Fn(&str) -> Option<SharedString>>;
 
 impl Text {
     /// new returns the field of the element name name over the input state state.
@@ -1242,12 +1251,33 @@ impl Text {
             mono: false,
             invalid: false,
             disabled: false,
+            value: None,
+            placeholder: None,
+            validate: None,
             submit: None,
         }
     }
 
+    /// validate sets the function that gives the message of a typed text that the field does not submit.
+    pub fn validate(mut self, validate: impl Fn(&str) -> Option<SharedString> + 'static) -> Self {
+        self.validate = Some(Rc::new(validate));
+        self
+    }
+
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = key.into();
+        self
+    }
+
+    /// value sets the stored value that the field shows when it is first drawn and when the value changes.
+    pub fn value(mut self, value: impl Into<SharedString>) -> Self {
+        self.value = Some(value.into());
+        self
+    }
+
+    /// placeholder sets the text that the empty field shows.
+    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+        self.placeholder = Some(placeholder.into());
         self
     }
 
@@ -1277,30 +1307,89 @@ impl Text {
 impl RenderOnce for Text {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let d = declarations();
-        let submit = self.submit.filter(|_| !self.disabled);
+        // A text that validate gives a message for is not submitted, and its message shows under the field while it is typed.
+        let submit = self.submit.filter(|_| !self.disabled).map(|submit| {
+            let validate = self.validate.clone();
+            Rc::new(
+                move |text: SharedString, window: &mut Window, cx: &mut App| {
+                    if validate
+                        .as_ref()
+                        .is_none_or(|validate| validate(&text).is_none())
+                    {
+                        submit(text, window, cx);
+                    }
+                },
+            ) as Change<SharedString>
+        });
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).submit.borrow_mut() = submit.clone();
+        if self.validate.is_some() {
+            *events.read(cx).change.borrow_mut() = Some(Rc::new(|_, window, _| window.refresh()));
+        }
         let look = self.look;
         let disabled = self.disabled;
         self.state.update(cx, |state, cx| {
             state.set_editor_style(editor_style(&look));
             state.set_disabled(disabled, cx);
         });
+        // The placeholder of a field is set once, when its state is made, because a set notifies the field and draws it again.
+        if let Some(placeholder) = self.placeholder.clone() {
+            let state = self.state.clone();
+            window.use_keyed_state(
+                element_id(&self.name, &format!("{}/placeholder", self.key).into()),
+                cx,
+                move |window, cx| {
+                    state.update(cx, |state, cx| {
+                        state.set_placeholder(placeholder, window, cx)
+                    })
+                },
+            );
+        }
+        if let Some(value) = self.value.clone() {
+            let shown = window.use_keyed_state(
+                element_id(&self.name, &format!("{}/shown", self.key).into()),
+                cx,
+                |_, _| None::<SharedString>,
+            );
+            if shown.read(cx).as_ref() != Some(&value) {
+                self.state
+                    .update(cx, |state, cx| state.set_value(value.clone(), window, cx));
+                events.read(cx).sent.replace(value.clone());
+                shown.update(cx, |shown, _| *shown = Some(value));
+            }
+        }
+        let message = self
+            .validate
+            .as_ref()
+            .and_then(|validate| validate(&self.state.read(cx).value()));
         let focused = self.state.focus_handle(cx).is_focused(window);
-        let frame = field_frame(&self.look, focused, self.invalid, disabled)
-            .px(d.length("set-input-pad"))
-            .when(self.mono, |frame| {
-                frame
-                    .text_size(d.length("set-text-sm"))
-                    .stack_font(&mono_font())
-            })
-            .child(Input::new(&self.state));
-        let bound = Bound::new(self.binder, self.name, frame).role("textbox");
-        if disabled {
+        let frame = field_frame(
+            &self.look,
+            focused,
+            self.invalid || message.is_some(),
+            disabled,
+        )
+        .px(d.length("set-input-pad"))
+        .when(self.mono, |frame| {
+            frame
+                .text_size(d.length("set-text-sm"))
+                .stack_font(&mono_font())
+        })
+        .child(Input::new(&self.state));
+        let bound = Bound::new(self.binder.clone(), self.name, frame).role("textbox");
+        let bound = if disabled {
             bound
         } else {
             bound.on_value(set_text(&self.state, &events.read(cx).sent.clone(), submit))
-        }
+        };
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .child(bound)
+            .children(message.map(|message| {
+                crate::components_settings::field_error(&self.binder, &self.look, message)
+            }))
     }
 }
 

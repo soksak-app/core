@@ -134,7 +134,7 @@ pub fn sides() -> &'static [Value] {
 
 /// is_address returns whether text is an address value: empty, or an http or https address with a host of at most VALUE_MAX UTF-16
 /// units, as isSettingAddress of `@soksak/plugin-api` reads it.
-fn is_address(text: &str) -> bool {
+pub fn is_address(text: &str) -> bool {
     if text.is_empty() {
         return true;
     }

@@ -1549,6 +1549,8 @@ pub struct Fields {
     pub settings_find: FieldState,
     /// settings_numbers holds the value field of each Number and Slider item of the settings pages that the tab showed, by its key.
     pub settings_numbers: HashMap<String, FieldState>,
+    /// settings_texts holds the field of each Text item of the settings pages that the tab showed, by its key.
+    pub settings_texts: HashMap<String, FieldState>,
     pub rename: FieldState,
     pub settings_scroll: PaneScroll,
     pub debug_scroll: ScrollHandle,
@@ -1765,6 +1767,7 @@ impl Shell {
                 home_search: FieldState::new(window, cx),
                 settings_find: FieldState::new(window, cx),
                 settings_numbers: HashMap::new(),
+                settings_texts: HashMap::new(),
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
@@ -3786,6 +3789,12 @@ impl Render for Shell {
             for key in settings_tab_view::number_keys(model) {
                 self.fields
                     .settings_numbers
+                    .entry(key)
+                    .or_insert_with(|| FieldState::new(window, cx));
+            }
+            for key in settings_tab_view::text_keys(model) {
+                self.fields
+                    .settings_texts
                     .entry(key)
                     .or_insert_with(|| FieldState::new(window, cx));
             }

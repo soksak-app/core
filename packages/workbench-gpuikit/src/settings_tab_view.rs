@@ -13,7 +13,7 @@ use crate::{
     components::Palette,
     components_controls::{
         Badge, Caption, Choice, Folder, Number, Search, Segmented, Select, SelectOption, Slider,
-        Toggle, Tone,
+        Text, Toggle, Tone,
     },
     components_settings::{
         BackLink, MenuGroup, MenuItem, PageHead, PreviewCard, PreviewLook, PreviewTone, ScopeMark,
@@ -21,6 +21,7 @@ use crate::{
         pane, scope_mark, section, settings_row, settings_tab as tab, theme_swatches, wide_row,
     },
     declarations::declarations,
+    settings_plugins::is_address,
     shell::{Draw, InstalledPlugin, Model},
 };
 
@@ -228,6 +229,23 @@ pub fn number_keys(model: &Model) -> Vec<String> {
         .iter()
         .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
         .filter(|item| matches!(text(&item["component"]), "Number" | "Slider"))
+        .filter_map(|item| {
+            item["key"]
+                .as_str()
+                .map(|key| format!("{}{key}", shown.prefix))
+        })
+        .collect()
+}
+
+/// text_keys returns the setting key of each Text item of kind text or address of the page that the settings tab of model shows,
+/// whose fields the window keeps.
+pub fn text_keys(model: &Model) -> Vec<String> {
+    let shown = shown_page(model);
+    shown
+        .sections
+        .iter()
+        .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
+        .filter(|item| item["component"] == "Text" && item["kind"] != "secret")
         .filter_map(|item| {
             item["key"]
                 .as_str()
@@ -512,6 +530,30 @@ fn page_section(
                 .disabled(disabled)
                 .on_press(draw.press(command, json!({"key": key, "scope": scope})))
                 .into_any_element()
+            }
+            // A Text of kind text or address is one line that stores its text on Enter and on blur; while the text of an address
+            // is not an accepted address, the field shows the line `http:// 또는 https:// 로 시작` and stores nothing
+            // ([controls](../../../docs/spec/settings.md#controls)).
+            "Text" if item["kind"] != "secret" => {
+                let field = draw.fields.settings_texts.get(&key)?.state();
+                let mut text = Text::new(draw.binder, "core.settings-tab.text", field, draw.look)
+                    .key(key.clone())
+                    .value(value.as_str()?.to_string())
+                    .disabled(disabled)
+                    .on_submit(draw.entry(
+                        "core.settings.change",
+                        json!({"key": key, "scope": scope}),
+                        "value",
+                    ));
+                if let Some(placeholder) = item["placeholder"].as_str() {
+                    text = text.placeholder(placeholder.to_string());
+                }
+                if item["kind"] == "address" {
+                    text = text.validate(|typed: &str| {
+                        (!is_address(typed)).then(|| "http:// 또는 https:// 로 시작".into())
+                    });
+                }
+                text.into_any_element()
             }
             "Number" | "Slider" => {
                 let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);

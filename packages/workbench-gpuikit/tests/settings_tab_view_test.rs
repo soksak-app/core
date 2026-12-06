@@ -408,3 +408,79 @@ fn a_plugin_item_opens_the_plugin_page_with_its_rows() {
     assert_eq!(tab.named("core.settings-tab.plugins.about").len(), 0);
     assert_eq!(tab.named("core.settings-tab.set").len(), 0);
 }
+
+/// The Text items of a plugin page, title of kind text and site of kind address, are the fields core.settings-tab.text: a submitted
+/// text is stored as typed, and while the text of the address field is not an accepted address it is not stored and the field shows
+/// the line `http:// 또는 https:// 로 시작` under it as the element core.settings-tab.text-error
+/// ([controls](../../../docs/spec/settings.md#controls)).
+#[test]
+fn a_text_row_stores_its_text_and_refuses_an_address() {
+    let mut app = TestAppContext::single();
+    let links = json!({
+        "id": "links",
+        "name": "Links",
+        "settings": [{
+            "id": "main",
+            "label": "링크",
+            "description": "링크 설정.",
+            "sections": [{
+                "id": "main",
+                "label": "링크",
+                "items": [
+                    {"component": "Text", "kind": "text", "key": "title", "label": "제목", "maxLength": 40,
+                     "default": "Links"},
+                    {"component": "Text", "kind": "address", "key": "site", "label": "주소", "default": "",
+                     "placeholder": "https://"}
+                ]
+            }]
+        }]
+    });
+    let (tab, cx) = open_loaded(&mut app, "look", &[links]);
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.plugin-item",
+        0,
+        json!({"action": "click"}),
+    )
+    .expect("the item of links");
+    let fields = tab.named("core.settings-tab.text");
+    assert_eq!(fields.len(), 2);
+    assert!(fields.iter().all(|field| field.role == Some("textbox")));
+
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.text",
+        0,
+        json!({"action": "input", "value": "My links"}),
+    )
+    .expect("the title");
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.text",
+        1,
+        json!({"action": "input", "value": "ftp://example.com"}),
+    )
+    .expect("the refused address");
+    assert_eq!(tab.written(), [json!({"links.title": "My links"})]);
+    assert_eq!(tab.named("core.settings-tab.text-error").len(), 1);
+
+    act(
+        &tab,
+        cx,
+        "core.settings-tab.text",
+        1,
+        json!({"action": "input", "value": "https://example.com"}),
+    )
+    .expect("the address");
+    assert_eq!(
+        tab.written(),
+        [
+            json!({"links.title": "My links"}),
+            json!({"links.site": "https://example.com"})
+        ]
+    );
+    assert!(tab.named("core.settings-tab.text-error").is_empty());
+}
