@@ -149,6 +149,9 @@ export function createViewBridge({ handler, report }) {
   const channel = createViewChannel({ handler });
   let onCall = null;
   let onCoreExposure = null;
+  // The listener of the core surface entries on exposure-request, which keeps the one native subscription of the view; dispatch hands
+  // the requests of those entries to onCoreExposure, so it receives none itself.
+  const coreRequests = () => {};
   // The listeners of the view by key (see keyOf), and the last theme that the host sent. A key has one subscription call on the
   // page, made by its first listener; a theme has none, because the host sends it.
   const listeners = new Map();
@@ -605,6 +608,17 @@ export function createViewBridge({ handler, report }) {
       onCoreExposure(message.data);
       return;
     }
+    // The exposure of the plugin answers a snapshot, and it listens for exposure requests from its first registered entry. A view whose
+    // plugin registered no entry has no such listener, so the bridge answers the part of the plugin, which holds no entry; the snapshot
+    // of the window would otherwise wait for an answer that never comes (docs/spec/exposure.md#window-snapshot).
+    const exposureListeners = listeners.get("native:exposure-request");
+    if (message.event === "exposure-request" && message.data?.method === "exposure.snapshot"
+      && !(exposureListeners !== undefined && [...exposureListeners].some((listener) => listener !== coreRequests))) {
+      const { id } = message.data;
+      exposure.reply(id, { result: { status: [], commands: [], element: [] } }).catch((error) =>
+        report({ where: "core surface entries", text: `exposure reply ${id}`, error }));
+      return;
+    }
     if (message.event === "theme") {
       lastTheme = message.data;
       applyTheme(window.document.documentElement, lastTheme);
@@ -733,7 +747,7 @@ export function createViewBridge({ handler, report }) {
       onRequest: async (answer) => {
         onCoreExposure = answer;
         // One native subscription is shared with plugin listeners; dispatch above reserves the core document requests.
-        const stop = await runtime.native.on("exposure-request", () => {});
+        const stop = await runtime.native.on("exposure-request", coreRequests);
         return () => { onCoreExposure = null; stop(); };
       },
     }, () => view.sokSurface.declarations);

@@ -324,3 +324,26 @@ test("the view records each theme that it applies with its scheme and its source
   const applied = themes(await loggedUntil((events) => themes(events).length >= 2)).map(({ level, fields }) => ({ level, ...fields }));
   assert.deepEqual(applied, [{ level: "info", scheme: "dark", source: "start" }, { level: "info", scheme: "light", source: "host" }]);
 });
+
+// A view whose plugin registered no entry has no exposure answer of its plugin, so the snapshot that the main page forwards to it waited
+// for an answer that never came: the bridge answers it with the part of the plugin, which holds no entry (docs/spec/exposure.md#window-snapshot).
+test("a view whose plugin registered no entry answers the snapshot with an empty part", { timeout: 5000 }, async (t) => {
+  const { registrations, request } = setup(t);
+  await turn();
+  assert.deepEqual(registrations(), coreNames, "the view registered only the entries of its document");
+  assert.deepEqual(await request("exposure.snapshot"), { status: [], commands: [], element: [] });
+});
+
+// A plugin that listens for exposure requests answers the snapshot itself, so the bridge adds no second answer.
+test("the bridge leaves the snapshot to the exposure listener of the plugin", { timeout: 5000 }, async (t) => {
+  const { bridge, posted, request } = setup(t);
+  const pluginRequests = [];
+  await bridge.runtime.native.on("exposure-request", (value) => {
+    pluginRequests.push(value.method);
+    bridge.exposure.reply(value.id, { result: { status: [], commands: [{ name: "probe.press" }], element: [] } });
+  });
+  await turn();
+  assert.deepEqual(await request("exposure.snapshot"), { status: [], commands: [{ name: "probe.press" }], element: [] });
+  assert.deepEqual(pluginRequests, ["exposure.snapshot"]);
+  assert.equal(posted.filter((message) => message.params?.name === "exposureReply").length, 1, "one answer of the snapshot");
+});
