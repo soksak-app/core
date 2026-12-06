@@ -156,6 +156,33 @@ int main(int argc, char **argv) {
     gtk_widget_destroy(GTK_WIDGET(closed.window));
     check(ended.answered && !ended.revealed, "the destroy of a window that waits for its reveal answers its wait as not revealed");
 
+    // A main web view that is destroyed while the reveal of its window waits for its load: GObject removes the handlers of the
+    // web view at its dispose, so the reveal disconnects none of them later. The support makes a GLib critical message fatal.
+    mainWindow orphaned = mainWindowCreate(0, 0, 320, 240, green);
+    registerMain(orphaned);
+    check(reveal(orphaned.window, &error) && error == NULL, "the reveal of a window whose main web view will be destroyed starts");
+    revealWait orphanedWait = {.window = orphaned.window};
+    sp_window_after_reveal(orphaned.window, answered, &orphanedWait);
+    gtk_widget_destroy(GTK_WIDGET(orphaned.webview));
+    check(!orphanedWait.answered, "the destroy of the main web view leaves the reveal of its window pending");
+    gtk_widget_destroy(GTK_WIDGET(orphaned.window));
+    check(orphanedWait.answered && !orphanedWait.revealed,
+          "the destroy of a window whose main web view was destroyed answers its wait as not revealed");
+
+    // A main web view that is destroyed while the reveal of its mapped window waits for its paint.
+    mainWindow unpaintedMain = mainWindowCreate(400, 300, 320, 240, green);
+    registerMain(unpaintedMain);
+    main_sp_window_show((uintptr_t)unpaintedMain.window);
+    eventWait("the window of the destroyed main web view is mapped", mapped, unpaintedMain.window);
+    mainWindowWaitLoaded(unpaintedMain);
+    check(reveal(unpaintedMain.window, &error) && error == NULL, "the reveal of a mapped window whose main web view will go starts");
+    revealWait paintWait = {.window = unpaintedMain.window};
+    sp_window_after_reveal(unpaintedMain.window, answered, &paintWait);
+    gtk_widget_destroy(GTK_WIDGET(unpaintedMain.webview));
+    gtk_widget_destroy(GTK_WIDGET(unpaintedMain.window));
+    check(paintWait.answered && !paintWait.revealed,
+          "the destroy of a window whose main web view went during the paint wait answers its wait as not revealed");
+
     mainWindowEnd();
     return failures ? 1 : 0;
 }

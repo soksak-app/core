@@ -588,6 +588,7 @@ typedef struct {
     gulong mapHandler;
     gulong paintHandler;
     gulong unrealizeHandler;
+    gulong mainDestroyHandler;
     gulong destroyHandler;
 } windowReveal;
 
@@ -603,6 +604,7 @@ static void revealFree(gpointer data) {
     if (reveal->mapHandler) g_signal_handler_disconnect(reveal->main, reveal->mapHandler);
     if (reveal->destroyHandler) g_signal_handler_disconnect(reveal->window, reveal->destroyHandler);
     if (reveal->unrealizeHandler) g_signal_handler_disconnect(reveal->main, reveal->unrealizeHandler);
+    if (reveal->mainDestroyHandler) g_signal_handler_disconnect(reveal->main, reveal->mainDestroyHandler);
     if (reveal->paintHandler) g_signal_handler_disconnect(reveal->clock, reveal->paintHandler);
     if (reveal->clock) g_object_unref(reveal->clock);
     g_object_unref(reveal->main);
@@ -688,6 +690,22 @@ static void revealRealized(GtkWidget *widget, gpointer data) {
     gdk_window_set_opacity(gtk_widget_get_window(widget), 0);
 }
 
+// GObject removes the handlers of the main web view at its dispose, which follows its destroy signal, and the reveal holds a
+// reference to the web view, so the reveal disconnects its handlers of the main web view here and none later. The unrealize of the
+// main web view, which comes before its destroy, already ended a paint wait. The load of a destroyed web view never ends, so the
+// reveal stays pending until the destroy of its window.
+static void revealMainDestroyed(GtkWidget *widget, gpointer data) {
+    windowReveal *reveal = data;
+    if (reveal->loadHandler) g_signal_handler_disconnect(widget, reveal->loadHandler);
+    if (reveal->mapHandler) g_signal_handler_disconnect(widget, reveal->mapHandler);
+    if (reveal->unrealizeHandler) g_signal_handler_disconnect(widget, reveal->unrealizeHandler);
+    g_signal_handler_disconnect(widget, reveal->mainDestroyHandler);
+    reveal->loadHandler = 0;
+    reveal->mapHandler = 0;
+    reveal->unrealizeHandler = 0;
+    reveal->mainDestroyHandler = 0;
+}
+
 static void revealDestroyed(GtkWidget *widget, gpointer data) {
     (void)widget;
     revealEnd(data, false);
@@ -709,6 +727,7 @@ bool sp_window_reveal_after_load(GtkWindow *window, char **error) {
     reveal->waiters = g_array_new(FALSE, FALSE, sizeof(revealWaiter));
     g_object_set_data_full(G_OBJECT(window), revealKey, reveal, revealFree);
     reveal->destroyHandler = g_signal_connect(window, "destroy", G_CALLBACK(revealDestroyed), reveal);
+    reveal->mainDestroyHandler = g_signal_connect(main, "destroy", G_CALLBACK(revealMainDestroyed), reveal);
     if (!gtk_widget_get_realized(GTK_WIDGET(window))) {
         reveal->realizeHandler = g_signal_connect_after(window, "realize", G_CALLBACK(revealRealized), reveal);
     }

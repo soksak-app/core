@@ -37,7 +37,8 @@ bool sp_window_place_new(GtkWindow *window, char **error);
 //
 // Call it on the thread that runs the default GLib main context. Returns false when no main web view is registered for the window,
 // and writes an error string that the caller releases with free() to error. On success error is NULL. A call while a reveal of
-// the window is pending changes nothing and returns true.
+// the window is pending changes nothing and returns true. A main web view that is destroyed while the reveal is pending ends no
+// load, so the reveal stays pending until the destroy of the window.
 bool sp_window_reveal_after_load(GtkWindow *window, char **error);
 
 // The call of sp_window_after_reveal: revealed is true when the window was revealed, and false when the window was destroyed while
