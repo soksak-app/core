@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-06
+- F1948: job core-node가 Go를 설치하므로, Go `sok`을 build하는 창 검사 harness의 test가 CI에서 돈다.
 - F1947: `make check-host-contracts`가 어느 시스템에서나 darwin target의 Go test source를 나열하므로, 정적 검사가 Linux에서 통과한다.
 - F1943: 창 다시 읽기와 regular, diagnostic build session의 Rust 검사가 Go 파일에 맞는 파일에 있어서 `check-host-files`가 통과한다.
 - F1942: `sok process wait`가 Linux에서 동작한다. Go와 Rust `sok`은 `pidfd_open`과 시간 한도 없는 `poll`로 process 종료를 기다리므로, process 종료를 기다리는 창 검사가 Linux에서 돈다.

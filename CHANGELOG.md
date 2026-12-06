@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1948: The job core-node installs Go, so the tests of the window-check harness, which build the Go `sok`, run in CI.
 - F1947: `make check-host-contracts` lists the Go test sources of the darwin target on any system, so the static check passes on Linux.
 - F1943: The Rust checks of the reload of a window and of the session of the regular and the diagnostic build are in the files that match their Go files, so `check-host-files` passes.
 - F1942: `sok process wait` works on Linux: the Go and the Rust `sok` wait for the exit of the process through `pidfd_open` and `poll` without a timeout, so the window checks that wait for a process end run on Linux.

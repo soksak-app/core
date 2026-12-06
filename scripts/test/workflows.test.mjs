@@ -453,6 +453,17 @@ test('the structure step of CI checks the names of the commands', () => {
   assert.match(read('Makefile'), /^check-commands:\n\t@pnpm exec sok-check commands$/m);
 });
 
+test('the core Node gate sets up Go before its package tests, which build the Go sok', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const core = /  core-node:\n([\s\S]*?)(?=\n  [a-z][a-z0-9-]+:\s*$)/m.exec(ci)?.[1] ?? '';
+  // The tests of the window-check harness connect through the sok that packages/client/testing/sok-build.js builds with go.
+  assert.match(read('packages/client/testing/sok-build.js'), /execFileSync\("go", \["build"/);
+  const setup = core.indexOf('uses: ./core/.github/actions/setup-go');
+  assert.notEqual(setup, -1, 'core-node installs no Go toolchain');
+  assert.ok(setup < core.indexOf('name: Core package tests'), 'core-node installs Go after its package tests');
+  assert.match(core, /^ {4}env:\n {6}GOTOOLCHAIN: local$/m, 'core-node lets go download another toolchain');
+});
+
 test('the core Node gate runs changed-owner required mutations and retains their evidence', { timeout: 1000 }, () => {
   const ci = read('.github/workflows/ci.yml');
   const core = /  core-node:\n([\s\S]*?)(?=\n  [a-z][a-z0-9-]+:\s*$)/m.exec(ci)?.[1] ?? '';

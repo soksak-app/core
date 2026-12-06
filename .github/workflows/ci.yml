@@ -14,6 +14,8 @@ permissions:
 jobs:
   core-node:
     runs-on: macos-15
+    env:
+      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -22,6 +24,11 @@ jobs:
       - uses: ./core/.github/actions/setup-node
         with:
           root: core
+      # The tests of the window-check harness connect through the Go sok, which packages/client/testing/sok-build.js builds.
+      - uses: ./core/.github/actions/setup-go
+        with:
+          root: core
+          module: packages/sok/go
       # Setup tests of the core packages run cargo metadata; the job installs the toolchain that rust-toolchain.toml declares,
       # so no test installs it through the rustup proxy while another test does.
       - uses: ./core/.github/actions/setup-rust

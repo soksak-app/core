@@ -309,6 +309,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1948",
+    implementation: [{ file: ".github/workflows/ci.yml", symbol: "module: packages/sok/go" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the core Node gate sets up Go before its package tests, which build the Go sok" }],
+    expected: "The job core-node installs the Go toolchain before its package tests, whose window-check harness tests build the Go sok.",
+    levels: ["unit"],
+  },
+  {
     id: "F1947",
     implementation: [{ file: "scripts/test-hosts.mjs", symbol: "const darwinRuns = " }],
     tests: [{ file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the Go test sources of the darwin target on any system" }],
