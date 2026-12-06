@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-06
+- F1798-405, F1798-406: gpuikit draws the focus border of the active tab of the focused card and the focus mark of the mode `corner`.
+- F1798-404: The gpuikit component set holds the page button `WorkbenchButton`, which the empty card and the debug view use.
 - F1798-385: gpuikit draws the focus ring of the focused content card.
 - F1798-386: An empty gpuikit card shows the line 열린 탭이 없습니다. above the button 탭 추가, which runs `core.card.empty-add`, checked by `empty-card.json`.
 - F1798-396: mygo gives the stage and the plane no negative size at a small window and keeps the grid size for a plane without room.
