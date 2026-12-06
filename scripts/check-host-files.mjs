@@ -11,8 +11,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { parse as parseToml } from "smol-toml";
 import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
 import { HOST_API, hostApiFunctions } from "./host-api-declaration.mjs";
 import { readRust } from "./check-components.mjs";
@@ -263,6 +264,99 @@ export function moduleBuildConditionErrors(tracked, pairs, read) {
           errors.push(`${goPath}: built in ${BUILD_CONDITIONS[go]}, while its counterpart ${module} is built in ${BUILD_CONDITIONS[rust]} (${declaring}:${index + 1})`);
         }
       });
+    }
+  }
+  return errors;
+}
+
+// The places of the test file of a module src/<folder>/<module>, as untestedModules finds it.
+const testPlaces = (folder, module) => [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
+
+/**
+ * Returns the build condition of each Rust test file of the package root: the condition of the cfg attributes of the declarations
+ * `mod <name>;` that include it, of the file that declares it, of its own inner cfg attributes, and of the required features of its
+ * Cargo test target. A declaration with a path attribute names its file relative to the folder of the declaring file; one without
+ * names <name>.rs beside the declaring file or in the folder of its stem. The first condition other than every build decides.
+ */
+function rustTestConditions(root, tracked, read) {
+  const sources = tracked.filter((path) => path.startsWith(`${root}/`) && path.endsWith(".rs"));
+  const files = new Set(sources);
+  const own = new Map();
+  const declared = new Map();
+  for (const declaring of sources) {
+    const text = withoutComments(read(declaring), "rust");
+    own.set(declaring, rustCfgCondition([...text.matchAll(/^\s*#!\[cfg\([^\n]*\]/gm)].map((match) => match[0]).join("\n")));
+    const lines = text.split("\n");
+    const folder = declaring.slice(0, declaring.lastIndexOf("/") + 1);
+    const stem = declaring.slice(folder.length, -3);
+    lines.forEach((line, index) => {
+      const declaration = /^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/.exec(line);
+      if (!declaration) return;
+      let first = index;
+      while (first > 0 && /^\s*(?:#\[.*)?$/.test(lines[first - 1])) first -= 1;
+      const attributes = lines.slice(first, index).join("\n");
+      const named = /#\[\s*path\s*=\s*"([^"]+)"\s*\]/.exec(attributes);
+      const candidates = named
+        ? [posix.normalize(posix.join(folder, named[1]))]
+        : [`${folder}${declaration[1]}.rs`, `${folder}${stem}/${declaration[1]}.rs`];
+      const module = candidates.find((path) => files.has(path));
+      if (module !== undefined) declared.set(module, { declaring, condition: rustCfgCondition(attributes) });
+    });
+  }
+  const required = new Map();
+  if (tracked.includes(`${root}/Cargo.toml`)) {
+    const manifest = parseToml(read(`${root}/Cargo.toml`));
+    for (const target of manifest.test ?? []) {
+      const features = target["required-features"] ?? [];
+      required.set(`${root}/${target.path ?? `tests/${target.name}.rs`}`, features.includes("diagnostics") ? "diagnostics" : "every");
+    }
+  }
+  const conditions = new Map();
+  const condition = (path, seen = new Set()) => {
+    if (conditions.has(path)) return conditions.get(path);
+    if (seen.has(path)) return "every";
+    seen.add(path);
+    const declaration = declared.get(path);
+    const found = [own.get(path), required.get(path) ?? "every", declaration?.condition ?? "every",
+      declaration ? condition(declaration.declaring, seen) : "every"].find((entry) => entry !== "every") ?? "every";
+    conditions.set(path, found);
+    return found;
+  };
+  return condition;
+}
+
+/**
+ * Returns an error for each pair of test files of one module whose two files run under different build conditions
+ * (docs/spec/verification.md#language-parity, rule 3). The counterpart of a test file of the left package is the test file of the
+ * same module in the right package, in any place of testPlaces; a test file without one is the concern of the file comparison. A Go
+ * test file runs under its //go:build line and a Rust test file under the conditions that rustTestConditions reads. tracked are
+ * repository-relative paths and read(path) is their text.
+ */
+export function testBuildConditionErrors(tracked, pairs, read) {
+  const files = new Set(tracked);
+  const rust = new Map();
+  const conditionOf = (root, path) => {
+    if (path.endsWith(".go")) return goBuildCondition(read(path));
+    if (!rust.has(root)) rust.set(root, rustTestConditions(root, tracked, read));
+    return rust.get(root)(path);
+  };
+  const errors = [];
+  for (const pair of pairs) {
+    for (const left of tracked.filter((path) => path.startsWith(`${pair.left}/`) && /_test\.(go|rs)$/.test(path))) {
+      const match = /^(src|tests)\/(.*\/)?([^/]+)_test\.(go|rs)$/.exec(left.slice(pair.left.length + 1));
+      if (!match) continue;
+      const [, top, parent = "", module] = match;
+      const folders = [parent];
+      if (top === "tests" && parent.endsWith(`${module}/`)) folders.push(parent.slice(0, -module.length - 1));
+      const right = folders.flatMap((folder) => testPlaces(folder, module))
+        .flatMap((place) => ["go", "rs"].map((ext) => `${pair.right}/${place}${module}_test.${ext}`))
+        .find((path) => files.has(path));
+      if (right === undefined) continue;
+      const leftCondition = conditionOf(pair.left, left);
+      const rightCondition = conditionOf(pair.right, right);
+      if (leftCondition !== rightCondition) {
+        errors.push(`${left}: runs in ${BUILD_CONDITIONS[leftCondition]}, while the test file ${right} of the same module runs in ${BUILD_CONDITIONS[rightCondition]}`);
+      }
     }
   }
   return errors;
@@ -1847,8 +1941,8 @@ function compareBinding(binding, probe, resolved) {
 
 /**
  * Returns the errors of every audit of the host structure for tracked, the repository paths that Git tracks or would track, whose
- * text read(path) returns: errors holds the findings of the prefix, pair, untested module, library, build condition and command
- * argument audits, then those of the
+ * text read(path) returns: errors holds the findings of the prefix, pair, untested module, library, module and test build condition
+ * and command argument audits, then those of the
  * main-thread audit and, on Linux, those of the binding audit of the Linux layer, and markerErrors those of the unimplemented-marker
  * check. The audits other than the main-thread audit and the binding audit read only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
  * platform does not implement it, its PlatformOperationNotImplemented is the last error, so the run fails with the operation that
@@ -1865,6 +1959,7 @@ export async function hostStructureErrors(tracked, read, {
   errors.push(...auditLibraryImports(tracked, read));
   errors.push(...auditLibraryNames(tracked, read));
   errors.push(...moduleBuildConditionErrors(tracked, pairs, read));
+  errors.push(...testBuildConditionErrors(tracked, pairs, read));
   for (const file of tracked.filter((path) => path.startsWith(COMMAND_SOURCES) && path.endsWith(".rs"))) {
     errors.push(...findUndecodedCommandArguments(read(file), file));
   }

@@ -235,6 +235,65 @@ test("host structure audit lists each module of a Go and Rust pair whose files b
   ]);
 });
 
+test("host structure audit lists the two test files of one module of a pair that run under different build conditions", { timeout: 1000 }, async () => {
+  const { testBuildConditionErrors } = await import("../check-host-files.mjs");
+  const files = {
+    // A Rust test file runs under the cfg attributes of its declaration, of the file that declares it and of its own file, and under
+    // the required features of its Cargo test target.
+    "packages/host/rust/Cargo.toml": [
+      "[package]",
+      "name = \"soksak-host\"",
+      "",
+      "[[test]]",
+      "name = \"fatal_test\"",
+      "required-features = [\"diagnostics\"]",
+      "",
+      "[[test]]",
+      "name = \"crash_test\"",
+      "path = \"tests/platform/darwin/crash_test.rs\"",
+      "required-features = [\"host-test\", \"diagnostics\"]",
+      "",
+    ].join("\n"),
+    "packages/host/rust/src/hook.rs": "pub fn hook() {}\n\n#[cfg(test)]\n#[path = \"hook_test.rs\"]\nmod tests;\n",
+    "packages/host/rust/src/hook_test.rs": "",
+    "packages/host/go/src/hook.go": "package host\n\nfunc Hook() {}\n",
+    "packages/host/go/src/hook_test.go": "//go:build diagnostics\n\npackage host\n",
+    "packages/host/rust/tests/endpoint_test.rs": "#![cfg(target_os = \"linux\")]\n#![cfg(feature = \"diagnostics\")]\n",
+    "packages/host/go/tests/endpoint_test.go": "//go:build diagnostics\n\npackage host_test\n",
+    "packages/host/rust/tests/menu_test.rs": "#![cfg(not(feature = \"diagnostics\"))]\n",
+    "packages/host/go/tests/menu_test.go": "package host_test\n",
+    "packages/host/rust/tests/platform/linux/linux_test.rs": "#![cfg(feature = \"diagnostics\")]\n\n#[path = \"capture_test.rs\"]\nmod capture_test;\n",
+    "packages/host/rust/tests/platform/linux/capture_test.rs": "",
+    "packages/host/go/tests/platform/linux/capture_test.go": "//go:build linux\n\npackage linux_test\n",
+    "packages/host/rust/tests/fatal_test.rs": "",
+    "packages/host/go/tests/fatal_test.go": "//go:build diagnostics\n\npackage host_test\n",
+    "packages/host/rust/tests/platform/darwin/crash_test.rs": "",
+    "packages/host/go/tests/platform/darwin/crash_test.go": "//go:build darwin\n\npackage darwin_test\n",
+    // The test files of one module are paired by their module when they sit in different folders.
+    "packages/host/rust/src/theme.rs": "pub fn theme() {}\n",
+    "packages/host/rust/tests/theme_test.rs": "",
+    "packages/host/go/src/theme.go": "package host\n\nfunc Theme() {}\n",
+    "packages/host/go/src/theme_test.go": "//go:build diagnostics\n\npackage host\n",
+    // A test file on one side only is the concern of the file comparison.
+    "packages/host/go/src/view_test.go": "//go:build diagnostics\n\npackage host\n",
+    // The pairs of the framework table compare their test files as well.
+    "packages/host/wailsv3/src/host.go": "package adapter\n\nfunc Run() {}\n",
+    "packages/host/wailsv3/tests/host_test.go": "//go:build !diagnostics\n\npackage adapter_test\n",
+    "packages/host/tauriv2/src/host.rs": "pub fn run() {}\n",
+    "packages/host/tauriv2/tests/host_test.rs": "",
+    "packages/host/mygo/src/host.go": "package adapter\n\nfunc Run() {}\n",
+    "packages/host/mygo/tests/host_test.go": "//go:build !diagnostics\n\npackage adapter_test\n",
+  };
+  assert.deepEqual(testBuildConditionErrors(Object.keys(files), languagePairs(PARITY), (path) => files[path]), [
+    "packages/host/go/src/hook_test.go: runs in diagnostic builds only, while the test file packages/host/rust/src/hook_test.rs of the same module runs in every build",
+    "packages/host/go/tests/menu_test.go: runs in every build, while the test file packages/host/rust/tests/menu_test.rs of the same module runs in builds without diagnostics only",
+    "packages/host/go/tests/platform/linux/capture_test.go: runs in every build, while the test file packages/host/rust/tests/platform/linux/capture_test.rs of the same module runs in diagnostic builds only",
+    "packages/host/go/tests/platform/darwin/crash_test.go: runs in every build, while the test file packages/host/rust/tests/platform/darwin/crash_test.rs of the same module runs in diagnostic builds only",
+    "packages/host/go/src/theme_test.go: runs in diagnostic builds only, while the test file packages/host/rust/tests/theme_test.rs of the same module runs in every build",
+    "packages/host/wailsv3/tests/host_test.go: runs in builds without diagnostics only, while the test file packages/host/tauriv2/tests/host_test.rs of the same module runs in every build",
+  ]);
+});
+
 test("host structure audit rejects a language host library that imports a package of a framework", { timeout: 1000 }, async () => {
   const { auditLibraryImports } = await import("../check-host-files.mjs");
   const files = {
