@@ -204,6 +204,8 @@ impl RenderOnce for HeadButton {
         if !self.shown {
             let absent = Bound::absent(self.binder, self.name)
                 .role("button")
+                .text("")
+                .disabled(!self.enabled)
                 .command(self.command);
             return match press {
                 Some(press) => absent.on_press(press),
@@ -256,6 +258,8 @@ impl RenderOnce for HeadButton {
             });
         let bound = Bound::new(self.binder, self.name, button)
             .role("button")
+            .text("")
+            .disabled(!self.enabled)
             .command(self.command);
         match press {
             Some(press) => bound.on_press(press),
@@ -695,13 +699,15 @@ impl RenderOnce for OverlayToggle {
             .whitespace_nowrap()
             .tipped(tip, self.look)
             .on_click(move |_, window, cx| press(window, cx))
-            .child(self.label);
+            .child(self.label.clone());
             Bound::new(self.binder, "core.tab.overlay", button)
         } else {
             Bound::absent(self.binder, "core.tab.overlay")
         };
         bound
             .role("button")
+            .text(self.label)
+            .disabled(false)
             .command("core.tab.overlay")
             .on_press(self.press)
     }
@@ -1065,8 +1071,9 @@ impl RenderOnce for GroupHead {
                         _ => press(window, cx),
                     },
                 )
-                .child(self.name),
+                .child(self.name.clone()),
         )
+        .text(self.name)
         .on_press(self.presses.name);
         let name = match self.field {
             Some(field) => field.into_any_element(),
@@ -1436,7 +1443,10 @@ impl CardTab {
 impl RenderOnce for CardTab {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if !self.shown {
-            let mut tab = Bound::absent(self.binder.clone(), "core.card.tab").role("button");
+            let mut tab = Bound::absent(self.binder.clone(), "core.card.tab")
+                .role("button")
+                .text(self.title)
+                .disabled(self.press.is_none());
             if let Some(press) = self.press {
                 tab = tab.on_press(press);
             }
@@ -1444,6 +1454,8 @@ impl RenderOnce for CardTab {
                 tab = tab.part(
                     Bound::absent(self.binder, "core.card.tab-close")
                         .role("button")
+                        .text(TAB_CLOSE_MARK)
+                        .disabled(false)
                         .on_press(close),
                 );
             }
@@ -1484,6 +1496,8 @@ impl RenderOnce for CardTab {
                 .child(TAB_CLOSE_MARK);
             Bound::new(self.binder.clone(), "core.card.tab-close", mark)
                 .role("button")
+                .text(TAB_CLOSE_MARK)
+                .disabled(false)
                 .on_press(close)
         });
         let press = self.press.clone();
@@ -1532,7 +1546,7 @@ impl RenderOnce for CardTab {
                     .text_size(size)
                     .line_height(line)
                     .text_color(color)
-                    .child(self.title),
+                    .child(self.title.clone()),
             )
             .children(closing)
             .when(ring, |tab| {
@@ -1549,6 +1563,8 @@ impl RenderOnce for CardTab {
             });
         let bound = Bound::new(self.binder, "core.card.tab", tab)
             .role("button")
+            .text(self.title)
+            .disabled(self.press.is_none())
             .report(self.key, json!({ "ring": ring }));
         match self.press {
             Some(press) => bound.on_press(press),

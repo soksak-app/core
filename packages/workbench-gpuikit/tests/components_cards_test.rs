@@ -201,6 +201,10 @@ fn a_group_header_draws_the_icon_of_its_activity_before_its_name(app: &mut TestA
     assert_eq!(icons.len(), 1, "the header draws one activity icon");
     assert_eq!(icons[0].role, Some("img"));
     let icon = icons[0].bounds.expect("the icon is drawn");
+    assert_eq!(
+        named(&binder, "core.group.name")[0].facts.text.as_deref(),
+        Some("그룹 1")
+    );
     let name = named(&binder, "core.group.name")[0]
         .bounds
         .expect("the name is drawn");
@@ -714,6 +718,22 @@ fn the_buttons_of_a_card_head_run_their_presses_and_a_refused_tool_runs_none(
     let pressed = Rc::new(Cell::new(0));
     let width = Rc::new(Cell::new(600.));
     let (binder, cx) = head(app, width.clone(), pressed.clone());
+    let facts = |name: &str| {
+        let element = &named(&binder, name)[0];
+        (element.facts.text.clone(), element.facts.disabled)
+    };
+    assert_eq!(facts("core.card.tab"), (Some(TABS[0].into()), Some(false)));
+    assert_eq!(
+        facts("core.card.tab-close"),
+        (Some("✕".into()), Some(false))
+    );
+    for (name, .., enabled) in TOOLS {
+        assert_eq!(
+            facts(name),
+            (Some(String::new()), Some(!enabled)),
+            "a tool draws an icon and no text, and a refused tool does not act: {name}"
+        );
+    }
     let act = |cx: &mut VisualTestContext, name: &str| {
         cx.update(|window, cx| {
             soksak_workbench_gpuikit::registry::answer(
@@ -831,6 +851,12 @@ fn a_card_head_draws_the_toggles_of_its_overlays_after_its_tabs_and_before_its_t
         second.1 <= add.0,
         "the toggles {second:?} stand before the tools {add:?}"
     );
+    for (toggle, (label, _)) in toggles.iter().zip(OVERLAYS) {
+        assert_eq!(
+            (toggle.facts.text.as_deref(), toggle.facts.disabled),
+            (Some(label), Some(false))
+        );
+    }
     for toggle in &toggles {
         assert_eq!(toggle.role, Some("button"));
         assert_eq!(toggle.command.as_deref(), Some("core.tab.overlay"));
