@@ -1132,14 +1132,24 @@ pub fn stage(
 /// card_place draws a content card at its rectangle rect in the stage, the element `core.card` of the key key with the role `group`,
 /// which runs press when a person or the binder presses it; the card, the frame of [card_frame], fills the rectangle. The element
 /// reports for key `ring`, whether the frame of the card draws the focus ring, as the page marks the focused card with
-/// `data-focused` ([focus](../../../docs/spec/groups.md#focus)).
+/// `data-focused`, and `mark`, the rectangle of the focus mark of the card in plane points or null without one, as `core.rail` reports
+/// `focusMark` ([focus](../../../docs/spec/groups.md#focus)).
 pub fn card_place(
     binder: &Rc<Binder>,
     (key, rect): (impl Into<SharedString>, Bounds<Pixels>),
     press: Press,
-    (ring, card): (bool, impl IntoElement),
+    (ring, mark, card): (bool, Option<Bounds<Pixels>>, impl IntoElement),
 ) -> impl IntoElement {
     let key: SharedString = key.into();
+    let number = |pixels: Pixels| f64::from(f32::from(pixels));
+    let mark = mark.map(|mark| {
+        json!({
+            "x": number(mark.origin.x),
+            "y": number(mark.origin.y),
+            "w": number(mark.size.width),
+            "h": number(mark.size.height),
+        })
+    });
     let click = press.clone();
     div()
         .absolute()
@@ -1159,7 +1169,7 @@ pub fn card_place(
             )
             .role("group")
             .on_press(press)
-            .report(key, json!({ "ring": ring })),
+            .report(key, json!({ "ring": ring, "mark": mark })),
         )
 }
 

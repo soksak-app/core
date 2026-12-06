@@ -15,7 +15,7 @@ use crate::{
     },
     components_chrome::BarAdd,
     components_controls::Button,
-    components_plane::{plane_element, rule},
+    components_plane::{focus_mark, plane_element, rule},
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, work_area, work_column},
@@ -122,7 +122,8 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
 /// group card stands below the cards inside it, and at the seam the rules where the cards break on a line, cut where they would
 /// cross a group header ([drawing](../../../docs/spec/groups.md#drawing)); a fullscreen card stands alone across the plane, and a
 /// fullscreen group card with the cards inside it, without rules
-/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). While `focusInd` is `corner`, the focus mark of the
+/// focused content card that shows a tab stands over every card ([focus](../../../docs/spec/groups.md#focus)).
 fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
     let p = draw.palette();
     let gap = draw.applied.gap;
@@ -156,6 +157,11 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 },
             };
             let fullscreen = fullscreen.filter(|id| tree.holds(id));
+            let focused = project
+                .active_space()
+                .and_then(|space| space["layout"]["focusedId"].as_str());
+            let corner = draw.model.applied("focusInd").0 == "corner";
+            let mut marks = Vec::new();
             if seam && fullscreen.is_none() {
                 let heads: Vec<Rect> = tree
                     .cards()
@@ -191,11 +197,55 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     .and_then(|cell| cell.data.clone())
                     .unwrap_or(Value::Null);
                 let whole = fullscreen == Some(id.as_str());
-                parts.push(card(draw, &id, &data, rect, (seam, whole), tools).into_any_element());
+                let border = if seam { px(0.) } else { p.bw };
+                let mark = (corner
+                    && focused == Some(id.as_str())
+                    && card_data::active_tab(&data).is_some())
+                .then(|| focus_mark_rect(rect, border));
+                marks.extend(mark);
+                let mark = mark.map(|mark| Bounds {
+                    origin: Point {
+                        x: mark.origin.x - px(inset),
+                        y: mark.origin.y - px(inset),
+                    },
+                    size: mark.size,
+                });
+                parts.push(
+                    card(draw, &id, &data, rect, (seam, whole), (tools, mark)).into_any_element(),
+                );
             }
+            parts.extend(
+                marks
+                    .into_iter()
+                    .map(|mark| focus_mark(&draw.look, mark).into_any_element()),
+            );
         }
     }
     stage(width, height, parts)
+}
+
+/// focus_mark_rect returns the rectangle of the focus mark of the content card at rect whose frame has the border width border: the
+/// body of the card, inside the border below the head of `head-h` and above the status line of `foot-h`, outside it on every side by
+/// `focus-mark-t`, so the arms of the mark lie outside the body, as the page places `.focus-mark` around the slot of the card
+/// ([focus](../../../docs/spec/groups.md#focus)).
+fn focus_mark_rect(rect: Bounds<Pixels>, border: Pixels) -> Bounds<Pixels> {
+    let d = declarations();
+    let (head, foot, out) = (
+        d.length("head-h"),
+        d.length("foot-h"),
+        d.length("focus-mark-t"),
+    );
+    let body = (rect.size.height - border * 2. - head - foot).max(px(0.));
+    Bounds {
+        origin: Point {
+            x: rect.origin.x + border - out,
+            y: rect.origin.y + border + head - out,
+        },
+        size: Size {
+            width: (rect.size.width - border * 2.).max(px(0.)) + out * 2.,
+            height: body + out * 2.,
+        },
+    }
 }
 
 /// shown_cards returns the content cards and the group cards that the plane of tree draws, in workbench order, each at its drawn
@@ -827,14 +877,15 @@ fn group(
 /// `border`, also at the seam ([focus](../../../docs/spec/groups.md#focus)), the head with the tabs of the card, whose active tab draws the focus border while the card is focused
 /// ([card tabs](../../../docs/spec/example-model.md#card-tabs)), and its tools, with the space apps button in place of ≡ while
 /// the card is fullscreen, the body, which shows the empty state of a card without tabs, its line and the add button that runs
-/// `core.card.empty-add` ([empty card](../../../docs/spec/example-model.md#empty-card)), and the status line of its active tab.
+/// `core.card.empty-add` ([empty card](../../../docs/spec/example-model.md#empty-card)), and the status line of its active tab. The card
+/// reports mark, the rectangle of its focus mark in plane points, which the plane draws.
 fn card(
     draw: &Draw,
     id: &str,
     data: &Value,
     rect: Bounds<Pixels>,
     (seam, fullscreen): (bool, bool),
-    tools: Vec<HeadTool>,
+    (tools, mark): (Vec<HeadTool>, Option<Bounds<Pixels>>),
 ) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
@@ -919,6 +970,7 @@ fn card(
         draw.press("core.card.focus", json!({"card": id})),
         (
             ring,
+            mark,
             card_frame(
                 &draw.look,
                 frame,

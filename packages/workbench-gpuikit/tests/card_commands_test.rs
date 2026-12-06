@@ -930,6 +930,100 @@ fn the_focused_card_draws_the_focus_ring() {
     );
 }
 
+/// within returns the bounds of the elements of name that lie inside outer in the last frame.
+fn lying_in(binder: &Binder, name: &str, outer: Bounds<Pixels>) -> Vec<Bounds<Pixels>> {
+    bounds_of(binder, name)
+        .into_iter()
+        .filter(|inner| lies_in(*inner, outer))
+        .collect()
+}
+
+/// With `focusInd` `corner` the focused card draws the focus mark around its body, outside it on every side by `focus-mark-t`, and
+/// every other card none; the mark follows `core.card.focus`, and with `focusInd` `border` no card draws it. Each card reports the
+/// rectangle of its mark in plane points in `mark`, as `core.rail` reports `focusMark`
+/// ([focus](../../../docs/spec/groups.md#focus)).
+#[test]
+fn the_focused_card_draws_the_focus_mark_with_the_focus_indicator_corner() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(nested()), 1400.);
+    let marks = |binder: &Binder| {
+        ["a", "b", "c", "d"].map(|id| {
+            binder
+                .reported("core.card", id)
+                .unwrap_or_else(|| panic!("the card {id} reported its mark"))["mark"]
+                .clone()
+        })
+    };
+    assert_eq!(
+        marks(&binder),
+        [Value::Null, Value::Null, Value::Null, Value::Null],
+        "the focus indicator border draws no mark"
+    );
+    perform(
+        &shell,
+        cx,
+        "core.settings.change",
+        json!({"key": "focusInd", "value": "corner", "scope": "common"}),
+    );
+    for id in ["a", "b"] {
+        perform(&shell, cx, "core.card.focus", json!({"card": id}));
+        let grid = status(&shell, cx, "core.grid");
+        let number = |value: &Value| value.as_f64().expect("a number") as f32;
+        let (left, top) = (number(&grid["plane"]["x"]), number(&grid["plane"]["y"]));
+        let card = grid["cards"]
+            .as_array()
+            .expect("the cards of core.grid")
+            .iter()
+            .find(|card| card["id"] == id)
+            .unwrap_or_else(|| panic!("core.grid reports no card {id}"));
+        let rect = Bounds::new(
+            gpui_kit::point(px(left + number(&card["x"])), px(top + number(&card["y"]))),
+            size(px(number(&card["w"])), px(number(&card["h"]))),
+        );
+        let (header, foot) = (
+            lying_in(&binder, "core.card.header", rect)[0],
+            lying_in(&binder, "core.card.status", rect)[0],
+        );
+        let out = f32::from(declarations().length("focus-mark-t"));
+        let body_top = f32::from(header.origin.y + header.size.height);
+        let want = [
+            ("x", f32::from(header.origin.x) - left - out),
+            ("y", body_top - top - out),
+            ("w", f32::from(header.size.width) + 2. * out),
+            ("h", f32::from(foot.origin.y) - body_top + 2. * out),
+        ];
+        let got = marks(&binder);
+        for (index, each) in ["a", "b", "c", "d"].into_iter().enumerate() {
+            if each != id {
+                assert_eq!(
+                    got[index],
+                    Value::Null,
+                    "with {id} focused the card {each} draws no mark"
+                );
+                continue;
+            }
+            for (key, value) in want {
+                let mark = got[index][key].as_f64().unwrap_or_else(|| {
+                    panic!(
+                        "with {id} focused the card {id} draws no mark: {}",
+                        got[index]
+                    )
+                });
+                assert!(
+                    (mark as f32 - value).abs() < 0.01,
+                    "the mark of {id} has {key} {mark}, want {value}"
+                );
+            }
+        }
+    }
+    perform(&shell, cx, "core.card.focus", json!({"card": null}));
+    assert_eq!(
+        marks(&binder),
+        [Value::Null, Value::Null, Value::Null, Value::Null],
+        "no card is focused"
+    );
+}
+
 /// The line of the empty state of an empty card, `empty` of `cardTools`.
 const EMPTY_LINE: &str = "열린 탭이 없습니다.";
 

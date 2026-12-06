@@ -315,6 +315,7 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
                         count(100),
                         (
                             false,
+                            None,
                             card_frame(
                                 &look,
                                 Frame {
