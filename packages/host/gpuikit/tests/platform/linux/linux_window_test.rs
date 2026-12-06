@@ -29,6 +29,8 @@ fn main() {
         a_task_of_gpui_runs_while_a_panel_shows,
         a_child_web_view_of_the_gpui_window_loads_its_page_and_answers,
         the_window_operations_act_on_the_gpui_window_through_the_native_library,
+        each_change_of_the_gpui_window_is_an_event_of_the_frontend,
+        a_web_view_outside_a_window_has_no_native_window,
         a_window_task_that_fails_after_the_focus_ends_its_window_and_answers_its_error,
         the_main_web_view_registers_the_gtk_window_that_holds_it,
         the_gtk_window_of_the_container_takes_the_focus_of_its_x_window,

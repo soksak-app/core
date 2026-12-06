@@ -900,6 +900,109 @@ pub fn the_window_operations_act_on_the_gpui_window_through_the_native_library()
     })
 }
 
+// The adapter reports each change of the X window that the shared native library observes, and the end of the window, to the
+// listener of the window that the host library gives it, as the window events of the Frontend port.
+// contract: application.framework.window-events-are-port-events
+pub fn each_change_of_the_gpui_window_is_an_event_of_the_frontend() -> Result<(), String> {
+    use soksak_host::framework::{LogicalPosition, LogicalSize, WindowEvent};
+    use soksak_host_gpuikit::platform::linux::foreign_top;
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+
+    let _watch = end_after_limit("each_change_of_the_gpui_window_is_an_event_of_the_frontend");
+    let (all_sender, mut all) = futures::channel::mpsc::unbounded();
+    with_window_task(move |parent| async move {
+        let id = parent.id();
+        let (sender, mut events) = futures::channel::mpsc::unbounded();
+        foreign_top::observe(
+            id,
+            Some(Box::new(move |event: &WindowEvent| {
+                // default: the receivers read the events until the test ends.
+                let _ = sender.unbounded_send(*event);
+                let _ = all_sender.unbounded_send(*event);
+            })),
+        )?;
+        foreign_top::set_size(id, LogicalSize::new(400.0, 300.0))?;
+        next_event(&mut events, WindowEvent::Resized).await?;
+        foreign_top::set_position(id, LogicalPosition::new(30.0, 40.0))?;
+        next_event(&mut events, WindowEvent::Moved).await?;
+        foreign_top::focus(id)?;
+        next_event(&mut events, WindowEvent::Focused(true)).await?;
+        let (connection, _) = x11rb::connect(None)
+            .map_err(|error| format!("the X display does not answer: {error}"))?;
+        connection
+            .set_input_focus(
+                xproto::InputFocus::POINTER_ROOT,
+                x11rb::NONE,
+                x11rb::CURRENT_TIME,
+            )
+            .map_err(|error| error.to_string())?;
+        connection.flush().map_err(|error| error.to_string())?;
+        next_event(&mut events, WindowEvent::Focused(false)).await
+    })?;
+    // The end of the window runs after the task, so its event is read from the events that the listener received.
+    let mut received = Vec::new();
+    while let Ok(event) = all.try_recv() {
+        received.push(event);
+    }
+    for expected in [
+        WindowEvent::Resized,
+        WindowEvent::Moved,
+        WindowEvent::Focused(true),
+        WindowEvent::Focused(false),
+    ] {
+        if !received.contains(&expected) {
+            return Err(format!(
+                "the listener received {received:?}, without {expected:?}"
+            ));
+        }
+    }
+    if received.last() != Some(&WindowEvent::Destroyed)
+        || received
+            .iter()
+            .filter(|event| **event == WindowEvent::Destroyed)
+            .count()
+            != 1
+    {
+        return Err(format!(
+            "the listener received {received:?}, want one Destroyed at the end of the window"
+        ));
+    }
+    Ok(())
+}
+
+// The window that the host library reads for a web view is the GtkWindow that holds it, so a web view that no window holds has no
+// window, which is an error that its callers propagate.
+// contract: gpuikit.platform.view-outside-a-window-has-no-window
+pub fn a_web_view_outside_a_window_has_no_native_window() -> Result<(), String> {
+    use gtk::prelude::{ContainerExt as _, GtkWindowExt as _, WidgetExtManual as _};
+    use soksak_host_gpuikit::platform::linux;
+
+    let _watch = end_after_limit("a_web_view_outside_a_window_has_no_native_window");
+    with_window_task(|_| async move {
+        let view = webkit2gtk::WebView::new();
+        if let Ok(window) = linux::gtk_window_for_test(&view) {
+            return Err(format!(
+                "a web view outside a window has the window {:?}",
+                window.title()
+            ));
+        }
+        let window = gtk::Window::new(gtk::WindowType::Toplevel);
+        window.add(&view);
+        let held = linux::gtk_window_for_test(&view);
+        let answer = match held {
+            Ok(holder) if holder == window => Ok(()),
+            other => Err(format!(
+                "a web view in a window has the window {:?}, want the window that holds it",
+                other.map(|holder| holder.title())
+            )),
+        };
+        // SAFETY: the window is a top level that this test made and no other code holds.
+        unsafe { window.destroy() };
+        answer
+    })
+}
+
 // A task of GPUI ends a window outside a dispatch of the GLib main context, and the end of the window queues the close of its
 // web views on the main-thread queue of the shared native library, which attaches a source to that context. The task here
 // fails right after the window took the focus, so no event of the X server follows the end, and the test answers the error

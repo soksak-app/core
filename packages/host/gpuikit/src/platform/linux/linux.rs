@@ -131,7 +131,13 @@ pub fn application() -> Result<gpui::Application, String> {
 /// container, reparented into the X window of the GPUI window (`new_x11` in `src/webkitgtk/mod.rs`), so the web view has a
 /// GTK top level as in a window of the other hosts.
 fn gtk_window(view: &WebView) -> Result<gtk::Window, String> {
-    view.webview()
+    gtk_window_of(&view.webview())
+}
+
+/// The GtkWindow that holds webview, or an error when no window holds it: a web view outside a window has no window that the host
+/// library reads.
+fn gtk_window_of(webview: &webkit2gtk::WebView) -> Result<gtk::Window, String> {
+    webview
         .toplevel()
         .ok_or("the web view is in no window")?
         .downcast::<gtk::Window>()
@@ -141,6 +147,12 @@ fn gtk_window(view: &WebView) -> Result<gtk::Window, String> {
                 widget.type_().name()
             )
         })
+}
+
+/// The GtkWindow of a web view for the main-thread window test. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+pub fn gtk_window_for_test(webview: &webkit2gtk::WebView) -> Result<gtk::Window, String> {
+    gtk_window_of(webview)
 }
 
 unsafe extern "C" {
