@@ -392,8 +392,7 @@ impl Platform for Windows {
     /// Takes the exclusive LockFileEx of every byte of the file through `File::lock`, which excludes the other open files of the same
     /// file in every process and is the lock of the Go library. Windows releases it when the file is closed or the process ends.
     fn lock_file(&self, file: &std::fs::File) -> Result<(), String> {
-        file.lock()
-            .map_err(|error| format!("the file cannot be locked: {error}"))
+        std::fs::File::lock(file).map_err(|error| format!("the file cannot be locked: {error}"))
     }
 
     /// Takes `LockFileEx(LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY)` on the byte at PROCESS_LOCK_OFFSET, the lock

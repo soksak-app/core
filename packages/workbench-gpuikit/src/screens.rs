@@ -387,9 +387,12 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
                 draw.binder,
                 &draw.look,
                 entry.id.clone(),
+                // default: the check of an action admits only a text label and a text command, so the defaults are not reached.
                 action["label"].as_str().unwrap_or_default().to_string(),
                 draw.press(
+                    // default: as the label above; an action without params runs its command with an empty object.
                     action["command"].as_str().unwrap_or_default(),
+                    // default: an action without params runs its command with an empty object.
                     action.get("params").cloned().unwrap_or_else(|| json!({})),
                 ),
             )

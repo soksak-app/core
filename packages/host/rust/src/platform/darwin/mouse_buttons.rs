@@ -20,6 +20,7 @@ static RECEIVER: Mutex<Option<Receiver>> = Mutex::new(None);
 fn receiver() -> Option<Receiver> {
     RECEIVER
         .lock()
+        // default: a lock that a panicking thread poisoned still holds the receiver, which one assignment replaces whole.
         .unwrap_or_else(PoisonError::into_inner)
         .clone()
 }
@@ -33,6 +34,7 @@ extern "C" fn changed(_context: *mut c_void, mask: u64) {
 /// Installs the watch with sp_mouse_buttons_watch of packages/native. Call it on the main thread.
 pub fn watch(receive: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
     {
+        // default: a lock that a panicking thread poisoned still holds the receiver, which one assignment replaces whole.
         let mut held = RECEIVER.lock().unwrap_or_else(PoisonError::into_inner);
         if held.is_some() {
             return Err("the mouse buttons are already watched".to_string());
@@ -43,6 +45,7 @@ pub fn watch(receive: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
     if unsafe { sp_mouse_buttons_watch(changed, std::ptr::null_mut()) } {
         Ok(())
     } else {
+        // default: a lock that a panicking thread poisoned still holds the receiver, which one assignment replaces whole.
         *RECEIVER.lock().unwrap_or_else(PoisonError::into_inner) = None;
         Err("AppKit did not install the mouse button event monitors (sp_mouse_buttons_watch must run once on the main thread)".into())
     }

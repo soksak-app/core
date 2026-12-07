@@ -6,6 +6,7 @@
 
 use std::sync::OnceLock;
 
+use super::Checked;
 use ::windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey,
     RegCreateKeyExW, RegSetValueExW,
@@ -61,7 +62,7 @@ pub(super) fn register(identifier: &str) -> Result<(), String> {
             None,
         )
     }
-    .ok()
+    .checked()
     .map_err(|error| format!("registry key {path}: {error}"))?;
     let value: Vec<u8> = DISPLAY_NAME
         .encode_utf16()
@@ -78,11 +79,11 @@ pub(super) fn register(identifier: &str) -> Result<(), String> {
             Some(&value),
         )
     }
-    .ok()
+    .checked()
     .map_err(|error| format!("registry value {path}\\DisplayName: {error}"));
     // SAFETY: the key was opened above and is closed once.
     let closed = unsafe { RegCloseKey(key) }
-        .ok()
+        .checked()
         .map_err(|error| format!("registry key {path}: close: {error}"));
     written.and(closed)
 }

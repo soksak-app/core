@@ -968,6 +968,7 @@ impl Model {
     /// ([notice center](../../../docs/spec/notifications.md#notice-center)).
     pub fn notice_card(&self, entry: &Notice) -> Option<String> {
         let card = entry.source["card"].as_str()?;
+        // default: a card that no longer exists answers an error, and the entry then has no card.
         self.card_data(card).ok().map(|_| card.to_string())
     }
 
@@ -976,8 +977,10 @@ impl Model {
     pub fn notice_chip(&self, entry: &Notice) -> String {
         let source = &entry.source;
         match source["kind"].as_str() {
+            // default: the check of a source (source_shape) admits a card source only with a text label, so the default is not reached.
             Some("card") => source["label"].as_str().unwrap_or_default().to_string(),
             Some("plugin") => {
+                // default: the check of a source admits a plugin source only with a text plugin, so the default is not reached.
                 let id = source["plugin"].as_str().unwrap_or_default();
                 self.plugins
                     .iter()

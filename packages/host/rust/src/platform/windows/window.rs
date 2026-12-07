@@ -358,8 +358,9 @@ fn focus_in(window: HWND) -> Option<HWND> {
         cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
         ..Default::default()
     };
-    // GetGUIThreadInfo of the foreground thread fails while no thread is in the foreground, which leaves the focus of the UI thread.
     let foreground = unsafe { GetGUIThreadInfo(0, &mut info) }
+        // default: GetGUIThreadInfo of the foreground thread fails while no thread is in the foreground, which leaves the focus of
+        // the UI thread.
         .ok()
         .map(|()| info.hwndFocus);
     let own = unsafe { GetFocus() };
@@ -446,7 +447,7 @@ fn owned_windows(window: HWND) -> Result<usize, String> {
     Ok(top_level_windows()?
         .into_iter()
         .filter(|each| {
-            // A window without an owner answers an error, which leaves it out.
+            // default: a window without an owner answers an error, which leaves it out.
             unsafe { GetWindow(*each, GW_OWNER) }.ok() == Some(window)
                 && unsafe { IsWindowVisible(*each) }.as_bool()
         })

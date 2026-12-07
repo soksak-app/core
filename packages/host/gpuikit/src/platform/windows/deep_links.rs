@@ -11,6 +11,8 @@
 
 use std::cell::OnceCell;
 
+use soksak_host::platform::Checked;
+
 use ::windows::Win32::Foundation::{
     ERROR_CLASS_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, WPARAM,
 };
@@ -61,7 +63,7 @@ fn set_string(key: HKEY, name: Option<&str>, value: &str) -> Result<(), String> 
         .map_or(PCWSTR::null(), |name| PCWSTR(name.as_ptr()));
     // SAFETY: the key is open for writing, and the name and the bytes live during the call.
     unsafe { RegSetValueExW(key, name, None, REG_SZ, Some(&bytes)) }
-        .ok()
+        .checked()
         .map_err(|error| format!("registry value: {error}"))
 }
 
@@ -82,14 +84,14 @@ fn write_key(path: &str, values: &[(Option<&str>, &str)]) -> Result<(), String> 
             None,
         )
     }
-    .ok()
+    .checked()
     .map_err(|error| format!("registry key {path}: {error}"))?;
     let written = values
         .iter()
         .try_for_each(|(name, value)| set_string(key, *name, value));
     // SAFETY: the key was opened above and is closed once.
     let closed = unsafe { RegCloseKey(key) }
-        .ok()
+        .checked()
         .map_err(|error| format!("registry key {path}: close: {error}"));
     written.and(closed)
 }
@@ -146,6 +148,7 @@ unsafe extern "system" fn procedure(
 pub fn running_window(id: &str) -> Option<HWND> {
     let class = class_name(id);
     // SAFETY: the class name lives during the call; a message-only window is found under HWND_MESSAGE.
+    // default: FindWindowExW answers an error when no window of the class exists, and that absence is the answer None.
     unsafe { FindWindowExW(Some(HWND_MESSAGE), None, &class, PCWSTR::null()) }.ok()
 }
 

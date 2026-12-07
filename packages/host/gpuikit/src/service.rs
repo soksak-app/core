@@ -179,8 +179,10 @@ fn test_main_thread() -> &'static Mutex<TestMainSender> {
     THREAD.get_or_init(|| {
         let (sender, receiver) = std::sync::mpsc::channel::<Box<dyn FnOnce() + Send>>();
         let (named, ready) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let _ = named.send(MAIN_THREAD.set(std::thread::current().id()).is_ok());
+        soksak_host::routine::spawn_named("test main thread", move || {
+            named
+                .send(MAIN_THREAD.set(std::thread::current().id()).is_ok())
+                .expect("the start of the main thread of the tests waits for its name");
             for work in receiver {
                 work();
             }
@@ -199,7 +201,9 @@ pub(crate) fn on_test_main<T: Send + 'static>(work: impl FnOnce() -> T + Send + 
     let (sender, receiver) = std::sync::mpsc::channel();
     crate::frontend::locked(test_main_thread(), "test main thread")
         .send(Box::new(move || {
-            let _ = sender.send(work());
+            sender
+                .send(work())
+                .expect("the caller of on_test_main waits for the result");
         }))
         .expect("the main thread of the tests runs");
     receiver

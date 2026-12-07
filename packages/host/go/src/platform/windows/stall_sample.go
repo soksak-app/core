@@ -243,6 +243,7 @@ func (implementation) SampleThreads(path string) error {
 	start := time.Now()
 	for i := range stallSnapshots {
 		if wait := time.Until(start.Add(time.Duration(i) * stallSnapshotEvery)); wait > 0 {
+			// timer clock stall sample: the snapshots are taken at fixed instants of the clock, which no event of the system marks.
 			time.Sleep(wait)
 		}
 		samples, err := snapshotThreads(names)

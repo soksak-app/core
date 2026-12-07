@@ -166,8 +166,8 @@ importers:
         specifier: workspace:*
         version: link:../client
       '@soksak/kit':
-        specifier: https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz
-        version: https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz
+        specifier: https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz
+        version: https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz
       '@soksak/log-contract':
         specifier: workspace:*
         version: link:../log-contract

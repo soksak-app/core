@@ -29,6 +29,32 @@ pub enum WindowFactsRead {}
 const RECEIVE_WAIT: Duration = Duration::from_secs(2);
 const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 
+/// The status of a system call as a result whose error keeps the status, so the caller names the call in its error. The `ok` of
+/// the status type converts the same way; the name states that the status is checked, not dropped.
+pub trait Checked {
+    fn checked(self) -> ::windows::core::Result<()>;
+}
+
+impl Checked for ::windows::Win32::Foundation::WIN32_ERROR {
+    fn checked(self) -> ::windows::core::Result<()> {
+        if self.is_ok() {
+            Ok(())
+        } else {
+            Err(self.to_hresult().into())
+        }
+    }
+}
+
+impl Checked for ::windows::Win32::Foundation::NTSTATUS {
+    fn checked(self) -> ::windows::core::Result<()> {
+        if self.is_ok() {
+            Ok(())
+        } else {
+            Err(self.to_hresult().into())
+        }
+    }
+}
+
 #[path = "activity_observers.rs"]
 mod activity_observers;
 #[path = "application_appearance.rs"]

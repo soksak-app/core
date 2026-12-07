@@ -136,6 +136,7 @@ pub fn reply(payload: &Value) -> Result<Reply, String> {
         (None, Some(error)) => {
             let code = error["code"]
                 .as_i64()
+                // default: a code outside the range of i32 is no code, which the match below refuses as an invalid answer.
                 .and_then(|code| i32::try_from(code).ok());
             match (code, error["message"].as_str()) {
                 (Some(code), Some(message)) => Err(Refusal {

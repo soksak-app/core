@@ -185,6 +185,7 @@ pub(super) fn dropped_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
         lindex: -1,
         tymed: TYMED_HGLOBAL.0 as u32,
     };
+    // default: data that offers no CF_HDROP answers an error, and that data offers no file paths.
     let mut medium = unsafe { data.GetData(&format) }.ok()?;
     let files = HDROP(unsafe { medium.u.hGlobal }.0);
     let count = unsafe { DragQueryFileW(files, u32::MAX, None) };

@@ -3752,9 +3752,9 @@ impl Shell {
                 if self.client_status(&request, &surface, cx) {
                     return;
                 }
-                let name = request.params["name"].as_str().unwrap_or_default();
+                let name = request.params["name"].as_str();
                 match request.method.as_str() {
-                    "command.run" if view_commands::delivered(name) => {
+                    "command.run" if name.is_some_and(view_commands::delivered) => {
                         let id = request.id;
                         self.run_view_request(
                             request,
@@ -4507,9 +4507,9 @@ impl Shell {
         surface: String,
         cx: &mut Context<Self>,
     ) {
-        let name = request.params["name"].as_str().unwrap_or_default();
+        let name = request.params["name"].as_str();
         if request.method == "command.run"
-            && view_commands::delivered(name)
+            && let Some(name) = name.filter(|name| view_commands::delivered(name))
             && self.model.registrations.iter().any(|entry| {
                 entry.surface == surface && entry.kind == "command" && entry.name == name
             })
@@ -4619,6 +4619,7 @@ impl Shell {
             // default: the caller found the name among the commands that the view registered, and a command.run without params
             // runs its command with null.
             command: params["name"].as_str().unwrap_or_default().to_string(),
+            // default: a command.run without params runs its command with null.
             params: params.get("params").cloned().unwrap_or(Value::Null),
             caller: params["caller"].clone(),
             cids: params.get("cids").cloned(),
@@ -5332,10 +5333,8 @@ impl Shell {
         record: &mut Value,
     ) -> Result<(String, String, Vec<Value>), String> {
         let invalid = || "the application sent an invalid file drop".to_string();
-        let dropped: Value = payload
-            .as_str()
-            .and_then(|text| serde_json::from_str(text).ok())
-            .ok_or_else(invalid)?;
+        let dropped: Value = serde_json::from_str(payload.as_str().ok_or_else(invalid)?)
+            .map_err(|error| format!("{}: {error}", invalid()))?;
         let urls = dropped["urls"]
             .as_array()
             .filter(|urls| urls.iter().all(Value::is_string))
@@ -7376,6 +7375,7 @@ fn read_status(
         "core.modal" => Some(Ok(model.modal_status())),
         "core.rename" => Some(Ok(model.rename_status())),
         "core.drag" => Some(Ok(model.drag_status())),
+        // default: the state of the last drop is null before the first drop.
         "core.drop" => Some(Ok(model.last_drop.clone().unwrap_or(Value::Null))),
         "core.app" => Some(Ok(model.app.status())),
         "core.layout" => Some(Ok(model.layout_status(plane))),

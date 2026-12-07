@@ -151,6 +151,7 @@ pub fn sample_threads(path: &std::path::Path) -> Result<(), String> {
     for i in 0..SNAPSHOTS {
         let due = start + SNAPSHOT_EVERY * i;
         if let Some(wait) = due.checked_duration_since(Instant::now()) {
+            // timer clock stall sample: the snapshots are taken at fixed instants of the clock, which no event of the system marks.
             std::thread::sleep(wait);
         }
         snapshots.push(

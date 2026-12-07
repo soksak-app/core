@@ -107,6 +107,12 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Linux에서 gpuikit host의 GLib main context의 기다림이 실패하거나 그 dispatch가 실패하거나 끝나서 GTK가 더 이상 callback을 실행하지 않는다 | 실패한 기다림은 `sp_log_error`의 `error native glib main context: poll: <error>`, 거부된 dispatch나 끝난 dispatch task는 `error host glib main context: <error>` |
 | GPUI host가 page에 전달하는 script를 evaluate할 수 없다 | `error host page delivery: <error>` |
 | GPUI host가 window에 추가하는 web view를 만들 수 없다 | `error host add child webview: <error>` |
+| macOS의 GPUI host가 page의 창 drag 요청을 main thread 밖에서 받거나, 기록된 primary button 누름 없이 받거나, 어느 창에도 속하지 않는 누름으로 받는다 | `error host window drag: <reason>`. 요청은 아무것도 옮기지 않는다 |
+| Windows에서 host가 presentation을 기다리는 창의 main web view를 읽지 못하거나, presentation 대기가 실패한다 | `error host native presentation: <error>`. 실패한 대기도 page 준비의 끝으로 대기를 끝낸다 |
+| Windows에서 host가 시스템 알림의 event를 UI thread로 전달하지 못한다 | `error host notifications: the event <event> is not delivered to the UI thread: <error>` |
+| Windows에서 host가 process의 끝을 기다리지 못하거나 그 끝을 UI thread로 전달하지 못한다 | `error host process exit wait: <error>`, process 하나의 대기는 `error host process exit wait <pid>: <error>` |
+| Windows에서 host가 stall heartbeat를 위해 monotonic 시계를 읽지 못하거나 heartbeat를 UI thread에 보내지 못한다 | `error host stall heartbeat: <error>`. 응답은 늦은 채로 남고 stall 감시가 stall을 기록한다 |
+| Windows의 Wails host가 창의 WebView2를 platform에 주거나 놓지 못하거나, 창의 page가 끝났는데 그 handle을 가진 열린 창이 없다 | `error host window web view: <error>` |
 | main page가 첫 화면 뒤에 던지거나 reject한다 | page 오류 표시의 `error workbench <where>: <text>` |
 | view가 자기 page에 오류를 보여 준다 | view call `runtime.error`가 쓰는 `error workbench surface <surface> <where>: <text>`([native surfaces](native-surfaces.ko.md#view-표면)) |
 | Wails host에서 modal의 WebContent process가 끝난다 | `error native surface webview: web content process terminated: <address>`. Tauri host는 surface와 modal을 포함한 모든 web view의 종료를 `error host page process: <label>: terminated`로 쓴다 |

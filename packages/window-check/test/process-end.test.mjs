@@ -3,12 +3,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { fileURLToPath } from "node:url";
 import { builtSok } from "@soksak/client/testing/sok-build";
 import { untilProcessEnd } from "../process-end.mjs";
 
 // A process that runs until its standard input ends.
 async function waitingProcess(t) {
-  const child = spawn(process.execPath, [new URL("../fixtures/wait-stdin.mjs", import.meta.url).pathname], { stdio: ["pipe", "ignore", "ignore"] });
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../fixtures/wait-stdin.mjs", import.meta.url))], { stdio: ["pipe", "ignore", "ignore"] });
   t.after(() => child.kill("SIGKILL"));
   await once(child, "spawn");
   return child;
@@ -30,7 +31,7 @@ test("the wait ends when the process ends, by the exit event that sok reports", 
 
 test("a process that has already ended ends the wait at once", { timeout: 60000 }, async () => {
   // Without a standard input the waiting process ends at once.
-  const child = spawn(process.execPath, [new URL("../fixtures/wait-stdin.mjs", import.meta.url).pathname], { stdio: "ignore" });
+  const child = spawn(process.execPath, [fileURLToPath(new URL("../fixtures/wait-stdin.mjs", import.meta.url))], { stdio: "ignore" });
   await once(child, "exit");
   await untilProcessEnd({ sok: builtSok(), pid: child.pid, limitMs: 60000 });
 });

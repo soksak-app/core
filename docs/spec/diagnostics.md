@@ -107,6 +107,12 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | on Linux the wait of the GLib main context of the gpuikit host fails, or its dispatch fails or ends, so GTK runs no further callbacks | `error native glib main context: poll: <error>` from `sp_log_error` for a failed wait, or `error host glib main context: <error>` for a refused dispatch or an ended task of the dispatch |
 | the GPUI host cannot evaluate a script that it delivers to a page | `error host page delivery: <error>` |
 | the GPUI host cannot create a web view that it adds to a window | `error host add child webview: <error>` |
+| the GPUI host on macOS receives a window drag request of the page off the main thread, without a recorded press of the primary button, or for a press that belongs to no window | `error host window drag: <reason>`; the request moves nothing |
+| the host cannot read the main web view of a window whose presentation it waits for on Windows, or the wait for the presentation fails | `error host native presentation: <error>`; a failed wait still ends the wait, as the end of the readiness of the page |
+| the host on Windows cannot deliver an event of the system notifications to the UI thread | `error host notifications: the event <event> is not delivered to the UI thread: <error>` |
+| the host on Windows cannot wait for the end of a process or deliver that end to the UI thread | `error host process exit wait: <error>`, or `error host process exit wait <pid>: <error>` for the wait of one process |
+| the host on Windows cannot read its monotonic clock for the stall heartbeat or post the heartbeat to the UI thread | `error host stall heartbeat: <error>`; the answer stays late and the stall watch records the stall |
+| the Wails host on Windows cannot give the WebView2 of a window to the platform or release it, or the page of a window ends and no open window has its handle | `error host window web view: <error>` |
 | the main page throws or rejects after its first screen | `error workbench <where>: <text>` of the page's error display |
 | a view shows an error on its own page | `error workbench surface <surface> <where>: <text>`, written by the view call `runtime.error` ([native surfaces](native-surfaces.md#view-surfaces)) |
 | the WebContent process of a modal ends in the Wails host | `error native surface webview: web content process terminated: <address>`; the Tauri host writes the end of every web view, including a surface and a modal, as `error host page process: <label>: terminated` |

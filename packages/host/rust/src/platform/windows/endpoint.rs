@@ -46,6 +46,7 @@ use windows::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
 use windows::core::{PCWSTR, PWSTR};
 
 use super::super::{Connection, Listener, PersistentStream, ProcessEntry};
+use super::Checked;
 
 /// The size in bytes of the input and the output buffer of each pipe instance.
 const PIPE_BUFFER: u32 = 64 * 1024;
@@ -622,7 +623,7 @@ fn process_table() -> Result<Vec<u64>, String> {
             continue;
         }
         status
-            .ok()
+            .checked()
             .map_err(|error| format!("cannot read the process table: {error}"))?;
         return Ok(buffer);
     }

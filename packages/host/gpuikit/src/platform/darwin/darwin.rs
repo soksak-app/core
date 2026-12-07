@@ -208,7 +208,7 @@ fn retains_around<const N: usize>(
     let before = objc2::rc::autoreleasepool(|_| counts());
     objc2::rc::autoreleasepool(|_| {
         for _ in 0..reads {
-            let _ = read();
+            read();
         }
     });
     let after = objc2::rc::autoreleasepool(|_| counts());

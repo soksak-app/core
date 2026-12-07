@@ -147,6 +147,8 @@ pub use linux::{IMAGE_TOKEN_KIND, TransferImage};
 pub use darwin::WindowFactsRead;
 
 #[cfg(windows)]
+pub use windows::Checked;
+#[cfg(windows)]
 pub use windows::WindowFactsRead;
 
 #[cfg(target_os = "linux")]
