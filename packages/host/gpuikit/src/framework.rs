@@ -72,9 +72,30 @@ impl port::Framework for Framework {
         crate::blocking(task)
     }
 
+    /// Asks the host for the exit, as the event loop of Tauri asks it for `exit(0)`: the host keeps the application running while
+    /// a ready window answers its close request or the quit stop of the sidecars runs, and asks for the quit again after them
+    /// (docs/spec/hosts.md#process-lifecycle). An exit that the host accepts ends the host with its exit event, which stops the
+    /// sidecars and the endpoint and flushes the event log, before GPUI ends the application. The request runs outside an update
+    /// of the application, because the close requests of the host update the application.
     fn quit(&self) {
         // default: a quit that the service can no longer reach ends nothing, because the application already ended.
-        let _ = service::post(Box::new(|cx: &mut App| cx.quit()));
+        let _ = service::post_step(Box::new(|| {
+            let app = application();
+            let api = soksak_host::ExitRequestApi::default();
+            soksak_host::run_event(
+                &app,
+                soksak_host::RunEvent::ExitRequested {
+                    code: Some(0),
+                    api: api.clone(),
+                },
+            );
+            if api.prevented() {
+                return;
+            }
+            soksak_host::run_event(&app, soksak_host::RunEvent::Exit);
+            // default: the application ended already when the service can no longer reach it.
+            let _ = service::post(Box::new(|cx: &mut App| cx.quit()));
+        }));
     }
 
     /// The user configuration directory of the system, which `dirs` reads as the path API of Tauri does.
