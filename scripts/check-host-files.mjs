@@ -940,7 +940,8 @@ async function auditFolder(folder, paths, platform) {
           && (node.name?.startsWith("sp_host_callback_") || node.name?.startsWith("sp_host_diagnostic_callback_"))) callbackEntries.add(node.name);
       if (place?.file !== main && place?.file !== unit.file) continue;
       const line = unit.line(place.line);
-      if (node.kind === "FunctionDecl" && LINUX_HOST_API_UNITS.test(unit) && node.inner?.some((child) => child.kind === "CompoundStmt")) {
+      // Each function that a unit of the macOS layer defines, such as a main_ wrapper of host_api_*.m, is followed through its body.
+      if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
         definitions.set(node.name, { path: unit.path, line });
         continue;
       }
