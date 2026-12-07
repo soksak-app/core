@@ -331,3 +331,41 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
         );
     }
 }
+
+// A window without a redirection bitmap, as GPUI creates its windows, gets its window buttons as every other window does: the measurement
+// above shows the pixels of a layered child window over such a window.
+// contract: platform.windows.titlebar.buttons-fill-the-title-bar
+#[test]
+fn a_window_without_a_redirection_bitmap_gets_its_window_buttons() {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        CW_USEDEFAULT, CreateWindowExW, WS_EX_NOREDIRECTIONBITMAP,
+    };
+    let _desktop = hold_desktop();
+    let window = TestWindow(
+        unsafe {
+            CreateWindowExW(
+                WS_EX_NOREDIRECTIONBITMAP,
+                ::windows::core::w!("STATIC"),
+                ::windows::core::w!("soksak test window"),
+                WS_OVERLAPPEDWINDOW,
+                CW_USEDEFAULT,
+                CW_USEDEFAULT,
+                640,
+                480,
+                None,
+                None,
+                None,
+                None,
+            )
+        }
+        .expect("the test window was not created"),
+    );
+    assert_eq!(set_titlebar_height(window.handle(), 40.0), Ok(()));
+    let buttons = window_buttons_of(window.0);
+    let extended = unsafe { GetWindowLongPtrW(buttons, GWL_EXSTYLE) } as u32;
+    assert_ne!(
+        extended & WS_EX_LAYERED.0,
+        0,
+        "the window buttons have the extended style {extended:#x}, want a layered window"
+    );
+}

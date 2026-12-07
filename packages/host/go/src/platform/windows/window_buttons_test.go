@@ -4,6 +4,7 @@ package windows
 
 import (
 	"math"
+	"runtime"
 	"testing"
 	"unsafe"
 
@@ -190,5 +191,29 @@ func TestTheTopWindowsOfAWindowStayBelowItsWindowButtons(t *testing.T) {
 	// The system places a new child window at the bottom of its siblings, so the buttons stay on top and the later child window is last.
 	if order := childrenFromTop(window); len(order) != 5 || order[0] != buttons || order[4] != later {
 		t.Fatalf("the order from the top is %#x, want the buttons %#x on top and the later child window %#x last", order, buttons, later)
+	}
+}
+
+// A window without a redirection bitmap, as GPUI creates its windows, gets its window buttons as every other window does: the
+// measurement of the Rust host shows the pixels of a layered child window over such a window.
+// contract: platform.windows.titlebar.buttons-fill-the-title-bar
+func TestAWindowWithoutARedirectionBitmapGetsItsWindowButtons(t *testing.T) {
+	holdDesktop(t)
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	class, _ := sys.UTF16PtrFromString("STATIC")
+	title, _ := sys.UTF16PtrFromString("soksak test window")
+	window, _, err := procCreateWindowExW.Call(wsExNoRedirectionBitmap, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)),
+		wsOverlappedWindow, 0, 0, 640, 480, 0, 0, 0, 0)
+	if window == 0 {
+		t.Fatalf("the test window was not created: %v", err)
+	}
+	defer destroyTestWindow(t, window)
+	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {
+		t.Fatal(err)
+	}
+	buttons := windowButtonsOf(t, window)
+	if style, _, _ := procGetWindowLongPtrW.Call(buttons, gwlExStyle); style&wsExLayered == 0 {
+		t.Fatalf("the window buttons have the extended style %#x, want a layered window", style)
 	}
 }
