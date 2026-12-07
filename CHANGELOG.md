@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-103: The integration tests of the Rust host compile and pass clippy for Windows: the test of the link of the `sok`, which the Windows host does not write, and the test of a real crash, whose report only macOS writes, run in test targets of their systems, a defect that origin/main has too, and the case of the crash report folder judges on Windows the local dumps folder of Windows Error Reporting instead of failing.
 - F1798-90-2-102: The gpuikit application on Windows leaves no WebView2 process after it quits: the quit closes the web views of every window after the exit of the host and waits up to 5 seconds for their browser processes to end before GPUI ends the application, where the process used to exit with the web views open and the browser process, its crashpad handler and its GPU process outlived it.
 
 ## 2026-12-07

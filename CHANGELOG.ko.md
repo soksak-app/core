@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-103: Rust host의 integration test가 Windows용으로 compile되고 clippy를 통과한다. Windows host가 쓰지 않는 `sok` link의 test와 macOS만 report를 쓰는 실제 crash의 test는 그 system의 test target에서 실행되며(origin/main에도 있는 결함이다), crash report 폴더 case는 Windows에서 실패하는 대신 Windows Error Reporting의 local dump 폴더를 판정한다.
 - F1798-90-2-102: Windows의 gpuikit application은 끝난 뒤 WebView2 process를 남기지 않는다. 종료는 host가 끝난 뒤 모든 창의 web view를 닫고, GPUI가 application을 끝내기 전에 그 browser process가 끝나기를 최대 5초 기다린다. 이전에는 web view가 열린 채 process가 끝나 browser process와 그 crashpad handler, GPU process가 남았다.
 
 ## 2026-12-07
