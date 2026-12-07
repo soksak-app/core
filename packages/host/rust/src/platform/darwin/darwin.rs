@@ -172,6 +172,9 @@ mod system;
 mod system_test;
 #[path = "termination.rs"]
 mod termination;
+#[cfg(test)]
+#[path = "termination_test.rs"]
+mod termination_test;
 #[path = "webview.rs"]
 mod webview;
 #[path = "window.rs"]

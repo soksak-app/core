@@ -6,6 +6,9 @@
 use soksak_host_test_support::main_thread::{self, MainTest};
 
 #[cfg(target_os = "macos")]
+#[path = "application_appearance_test.rs"]
+mod application_appearance_test;
+#[cfg(target_os = "macos")]
 #[path = "memory_pressure_test.rs"]
 mod memory_pressure_test;
 #[cfg(target_os = "macos")]
@@ -53,6 +56,10 @@ fn tests() -> Vec<MainTest> {
         (
             "the_button_watch_reports_the_held_buttons_at_its_start",
             mouse_buttons_test::the_button_watch_reports_the_held_buttons_at_its_start,
+        ),
+        (
+            "the_appearance_is_the_application_appearance_and_has_one_observer",
+            application_appearance_test::the_appearance_is_the_application_appearance_and_has_one_observer,
         ),
         (
             "enqueued_work_runs_on_the_main_thread_in_its_order",
