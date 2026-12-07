@@ -176,3 +176,5 @@ release-check = node scripts/check-release.mjs $(if $(1),--host $(1) )--macos-mi
 
 # A target that runs only on a Linux host fails with its reason, which the argument states.
 linux-host = echo "$(1), not on $(SYSTEM)" >&2; exit 1
+# A target that runs only on a Windows host fails with its reason, which the argument states.
+windows-host = echo "$(1), not on $(SYSTEM)" >&2; exit 1

@@ -30,8 +30,13 @@ const OPERATIONS = [
 /** The operations of OPERATIONS that the Linux implementation provides; the others reject on Linux with their named error. */
 const LINUX_OPERATIONS = new Set(['applicationArtifact', 'applicationExecutables', 'quitApplication', 'waitForLockRelease', 'listProcesses',
   'openDisplaySession', 'removeEndedDisplaySession']);
+/** The operations of OPERATIONS that the Windows implementation provides; the others reject on Windows with their named error. */
+const WINDOWS_OPERATIONS = new Set(['applicationArtifact', 'applicationExecutables', 'quitApplication', 'waitForLockRelease', 'listProcesses',
+  'openDisplaySession', 'removeEndedDisplaySession']);
+/** The operations of OPERATIONS that each platform implements. */
+const IMPLEMENTED = new Map([['linux', LINUX_OPERATIONS], ['win32', WINDOWS_OPERATIONS]]);
 /** The operations of OPERATIONS that `platform` does not implement. */
-const unimplemented = (platform) => OPERATIONS.filter(([operation]) => platform !== 'linux' || !LINUX_OPERATIONS.has(operation));
+const unimplemented = (platform) => OPERATIONS.filter(([operation]) => !IMPLEMENTED.get(platform)?.has(operation));
 
 test('application update registry fixtures select the declared release platform without architecture fallback', { timeout: 10000 }, () => {
   for (const fixture of ['operation-chains.test.mjs', 'app-update.test.mjs']) {
@@ -92,6 +97,31 @@ test('the Linux application artifact is the application folder of the build outp
   assert.deepEqual(await applicationExecutables(artifact, 'tauriv2', { platform: 'linux' }),
     { application: '/work/target/debug/tauriv2/soksak/sok-tauriv2', sok: '/work/target/debug/tauriv2/soksak/sok' });
   assert.equal(releaseKey('tauriv2', { platform: 'linux', arch: 'x64' }), 'linux-x64-tauriv2');
+});
+
+test('the Windows application artifact is the application folder of the build output, which holds the application and sok', { timeout: 10000 }, async () => {
+  const artifact = await applicationArtifact('C:\\work\\target\\debug', 'tauriv2', { platform: 'win32' });
+  assert.equal(artifact, 'C:\\work\\target\\debug\\tauriv2\\soksak');
+  assert.deepEqual(await applicationExecutables(artifact, 'tauriv2', { platform: 'win32' }),
+    { application: 'C:\\work\\target\\debug\\tauriv2\\soksak\\sok-tauriv2.exe', sok: 'C:\\work\\target\\debug\\tauriv2\\soksak\\sok.exe' });
+  assert.equal(releaseKey('tauriv2', { platform: 'win32', arch: 'x64' }), 'windows-x64-tauriv2');
+});
+
+test('on Windows a quit by the key sends Control+Q, and the display session is the desktop of the logon, which starts and leaves nothing', { timeout: 10000 }, async () => {
+  const requests = [];
+  const client = { async request(method, params) {
+    requests.push([method, params]);
+    if (method === 'windows.list') return [{ window: 'main' }];
+    return null;
+  } };
+  assert.equal(await quitApplication(client, 'key', { platform: 'win32' }), 'Control+Q');
+  assert.deepEqual(requests.slice(1).map(([, params]) => params), [
+    { window: 'main', key: 'q', text: 'q', modifiers: ['control'], phase: 'down' },
+    { window: 'main', key: 'q', text: 'q', modifiers: ['control'], phase: 'up' }]);
+  const session = await openDisplaySession('C:\\work\\target\\e2e\\run\\session', { platform: 'win32' });
+  assert.deepEqual(session.env, {});
+  await session.end();
+  assert.deepEqual(await removeEndedDisplaySession('C:\\work\\target\\e2e\\run\\session', { platform: 'win32' }), []);
 });
 
 test('on Linux a quit by the key sends Control+Q, and a quit by the menu selects the item whose key equivalent is cmd+q', { timeout: 10000 }, async () => {

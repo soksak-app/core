@@ -46,7 +46,7 @@ test("the wait resolves once the holder of the lock releases it", { timeout: 200
 
 test("a lock that is still held after the seconds of the wait rejects and names the lock", { timeout: 20000 }, async (t) => {
   const { lock } = heldLock(t);
-  await assert.rejects(waitForLockRelease(lock, 0.3, { platform: "win32" }), { message: `${lock}: a process still holds the lock after 0.3 s` });
+  await assert.rejects(waitForLockRelease(lock, 0.3, { platform: "win32" }), { message: `${lock}: a process still holds the lock after 0.3 s`, code: "ELOCKHELD" });
 });
 
 test("a lock file that no longer exists is held by no process", { timeout: 20000 }, async (t) => {

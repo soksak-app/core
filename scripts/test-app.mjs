@@ -15,8 +15,8 @@
 // first. Each step prints `running`, then `passed` or `failed` with its elapsed time, or `skipped` with the failed step that skipped it.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { connectThroughSok } from '@soksak/client';
@@ -115,9 +115,12 @@ export function parseDefaults(entries) {
  * `Name=Value` entries of `--defaults`: each started application gets the pair `-Name Value` of the macOS argument domain
  * (docs/spec/hosts.md#application-arguments), so the value holds for that process alone, and the window checks read the entries as
  * the JSON object SOKSAK_DEFAULTS. `app` names the one application of the run, and the window checks then cover that application
- * through SOKSAK_APP; without it the run starts every application. `plugins` false starts the applications with no registry and no
- * plugin, for a check that reads the start alone (`--without-plugins`); the registry certificates stay, because each application
- * reads the certificate authority of `--registry-ca` at its start.
+ * through SOKSAK_APP; without it the run starts every application. `plugins` false starts the applications with no registry, no
+ * plugin and no registry certificates, for a check that reads the start alone (`--without-plugins`): `--registry-ca` is optional and
+ * serves only a download from the registry (docs/spec/hosts.md#application-arguments), so such a run passes none and starts each
+ * application as a person starts it. After the quits, `collect logs` copies the output and the folder `logs` of each application
+ * into `<root>/target/e2e-logs/<run>`, which stays whether the run passes or fails, and writes each record of level `error` of
+ * their event logs.
  */
 export async function e2ePlan({ root, configRoot, script, native, only, platform, app: selected, plugins = true, fixtures = fixturePluginIds(), defaults = [] }) {
   if (selected !== undefined && !SELECTABLE_APPS.includes(selected)) {
@@ -142,7 +145,7 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
   const registry = join(root, 'target', 'fixture-registry', 'index.json');
   return [
     { name: 'display session', phase: 'prepare', kind: 'session', folder: join(configRoot, 'session'), platform },
-    { name: 'registry certificates', phase: 'prepare', kind: 'run', argv: ['make', 'create-test-certificates'], env },
+    ...(plugins ? [{ name: 'registry certificates', phase: 'prepare', kind: 'run', argv: ['make', 'create-test-certificates'], env }] : []),
     ...(plugins ? apps : []).flatMap((app) => {
       const { sok } = executables.get(app);
       const config = ['--config-dir', configDir(configRoot, app)];
@@ -159,7 +162,7 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
       { name: `verify artifact ${app}`, phase: 'prepare', kind: 'verify', artifact: located.get(app), platform },
       {
         name: `start ${app}`, phase: 'prepare', kind: 'start', app, configDir: configDir(configRoot, app), output: join(configRoot, `${app}.out`),
-        argv: [appBinary(app), '--config-dir', configDir(configRoot, app), '--registry-ca', ca, '--system-notifications', 'off',
+        argv: [appBinary(app), '--config-dir', configDir(configRoot, app), ...(plugins ? ['--registry-ca', ca] : []), '--system-notifications', 'off',
           ...Object.entries(defaultsPairs).flatMap(([name, value]) => [`-${name}`, value])],
       },
     ]),
@@ -181,6 +184,8 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
       name: `quit ${app}`, phase: 'cleanup', kind: 'quit', by: index === apps.length - 1 ? 'key' : 'menu', app, configDir: configDir(configRoot, app),
       sok: executables.get(app).sok, platform,
     })),
+    { name: 'collect logs', phase: 'cleanup', kind: 'collect', folder: join(root, 'target', 'e2e-logs', basename(configRoot)),
+      applications: apps.map((app) => ({ app, output: join(configRoot, `${app}.out`), configDir: configDir(configRoot, app) })) },
     // A persistent service exits when its folder is removed, or by SIGTERM (docs/spec/persistent-services.md), and a quit keeps the services,
     // so the run ends them before its audit of the processes.
     { name: 'persistent services end', phase: 'cleanup', kind: 'services', directories: apps.map((app) => join(configDir(configRoot, app), 'services')),
@@ -197,6 +202,43 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
 export function remainingProcesses(processes, paths, self = process.pid) {
   return processes.filter(({ pid, executable, arguments: line }) => pid !== self
     && paths.some((path) => (executable !== null && executable.includes(path)) || line.includes(path))).map(({ pid, arguments: line }) => `${pid} ${line}`);
+}
+
+/** The name of a main event log of a host, `host-<boot>.jsonl` (docs/spec/logging.md#files), which holds the levels error, warn and info. */
+const EVENT_LOG = /^host-.+(?<!\.debug)\.jsonl$/;
+
+/**
+ * Copies the output `<app>.out` of each application of the step, which holds its output from its start, and the folder `logs` of its
+ * configuration folder, which holds its event logs, its standard error and its stills (docs/spec/hosts.md#application-log), into
+ * `<folder>/<app>`, and writes each record of level `error` of its event logs as `error <app>: <record>`. A file or folder that the
+ * application did not write is named and not copied; a failed copy or a line that is no JSON record rejects with its reason.
+ */
+export function collectLogs(item, write) {
+  for (const { app, output, configDir: config } of item.applications) {
+    const target = join(item.folder, app);
+    mkdirSync(target, { recursive: true });
+    if (existsSync(output)) cpSync(output, join(target, basename(output)));
+    else write(`${app} wrote no ${output}`);
+    const logs = join(config, 'logs');
+    if (!existsSync(logs)) {
+      write(`${app} wrote no ${logs}`);
+      continue;
+    }
+    cpSync(logs, join(target, 'logs'), { recursive: true });
+    for (const name of readdirSync(logs).filter((entry) => EVENT_LOG.test(entry)).sort()) {
+      for (const line of readFileSync(join(logs, name), 'utf8').split(/\r?\n/)) {
+        if (line.trim() === '') continue;
+        let record;
+        try {
+          record = JSON.parse(line);
+        } catch (error) {
+          throw new Error(`${join(logs, name)}: a line is no JSON record: ${error.message}`, { cause: error });
+        }
+        if (record.level === 'error') write(`error ${app}: ${line}`);
+      }
+    }
+  }
+  write(`kept the logs of the run in ${item.folder}`);
 }
 
 /** The end of a child: `{code, signal}` once it exits, also when it exited before the call. */
@@ -586,6 +628,7 @@ export async function runPlan(steps, { write, children = new Map(), interrupted,
       else if (item.kind === 'quit') await quitApplication(item, children, since, write, connectClient, lockRelease, quitLimitMs, processes, interrupted);
       else if (item.kind === 'native') await runNative(item, item.phase === 'cleanup' ? undefined : interrupted, session?.env);
       else if (item.kind === 'services') await endServices(item, processes, serviceLimitMs, serviceFolderLimitMs);
+      else if (item.kind === 'collect') collectLogs(item, write);
       else if (item.kind === 'remaining') await checkRemaining(item, processes);
       else throw new Error(`unknown step kind ${JSON.stringify(item.kind)}`);
       if (interrupted?.aborted && item.phase !== 'cleanup') throw interruptedBy(interrupted);

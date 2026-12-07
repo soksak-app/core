@@ -100,3 +100,4 @@ RELEASE_BUILDS =
 release-build =
 release-check = $(error $@ is not implemented on windows)
 linux-host = $(error $(1), not on $(SYSTEM))
+windows-host =

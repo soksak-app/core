@@ -152,3 +152,5 @@ release-build =
 release-check = echo "$@ reads the macOS application bundles that the macOS release publishes (Info.plist, Contents/MacOS, Mach-O executables); the Linux release publishes folder applications, which it does not read, so it runs on macOS, not on Linux" >&2; exit 1
 
 linux-host =
+# A target that runs only on a Windows host fails with its reason, which the argument states.
+windows-host = echo "$(1), not on $(SYSTEM)" >&2; exit 1

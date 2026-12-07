@@ -3,10 +3,11 @@
 // folder `frontend` of the pages of an application that reads its pages beside its executable; the build adds the executables;
 // installation verifies the staging folder and puts it in the place of the folder. The make file of Windows runs this script, so a
 // recipe changes no folder with a command of sh or of cmd.exe (make/platform/windows/windows.mk).
-import { cpSync, existsSync, mkdirSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
+import { verifyApplicationArtifact } from "./artifacts.mjs";
 
 const APPLICATIONS = new Set(["gpuikit", "mygo", "tauriv2", "wailsv3"]);
 
@@ -51,29 +52,6 @@ export function prepareFolder(folder, application, { frontend, platform = proces
   return staging;
 }
 
-/** Rejects unless `path` is a regular file. */
-function requireFile(path) {
-  if (!existsSync(path) || !statSync(path).isFile()) throw new Error(`${path} is not a regular file`);
-}
-
-/**
- * Verifies that the application folder `folder` holds the executables that a start runs: exactly one executable `sok-<host>.exe`, the
- * only entry whose name begins with `sok-`, and the command line `sok.exe`. It throws with an error that names the folder and the
- * reason otherwise.
- */
-export function verifyApplicationFolder(folder) {
-  try {
-    const executables = readdirSync(folder).filter((name) => name.startsWith("sok-"));
-    if (executables.length !== 1 || !executables[0].endsWith(".exe")) {
-      throw new Error(`the application folder holds ${JSON.stringify(executables)}, not one executable sok-<host>.exe`);
-    }
-    requireFile(join(folder, executables[0]));
-    requireFile(join(folder, "sok.exe"));
-  } catch (error) {
-    throw new Error(`the application folder ${folder} does not verify: ${error.message}`);
-  }
-}
-
 /**
  * Installs the staging folder of `folder` at `folder`, unless a process executes from `folder` or the staging folder does not
  * verify: it renames the earlier folder into the staging folder, renames the staging folder to `folder` and removes the earlier
@@ -86,7 +64,7 @@ export function installFolder(folder, { platform = process.platform } = {}) {
   const staging = stagingFolder(folder);
   refuseRunning(folder);
   try {
-    verifyApplicationFolder(staging);
+    verifyApplicationArtifact(staging);
   } catch (error) {
     throw new Error(`refusing to install ${staging} at ${absolute}: ${error.message}`);
   }

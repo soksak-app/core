@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { startCasePlayer } from "@soksak/client/testing";
 import { builtSok } from "@soksak/client/testing/sok-build";
-import { e2ePlan, finishRoot, newConfigRoot, remainingProcesses, runPlan, quitApplication } from "../test-app.mjs";
+import { collectLogs, e2ePlan, finishRoot, newConfigRoot, remainingProcesses, runPlan, quitApplication } from "../test-app.mjs";
 import { applicationArtifact, applicationExecutables } from "../platform/platform.js";
 import { fixturePluginIds } from "../fixture-registry.mjs";
 import { MENUS, QUIT_TEST_LIMIT_MS, recorder, workspace } from "./fixtures/test-app-run.mjs";
@@ -122,6 +122,7 @@ test("the plan prepares, starts the three applications, checks and quits them in
     ["cleanup", "quit wailsv3"],
     ["cleanup", "quit tauriv2"],
     ["cleanup", "quit mygo"],
+    ["cleanup", "collect logs"],
     ["cleanup", "persistent services end"],
     ["cleanup", "display session end"],
     ["cleanup", "remaining processes"],
@@ -191,8 +192,8 @@ test("--application runs one application, and the window checks cover that appli
   const plan = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app:start", platform: "linux",
     fixtures: ["probe"], app: "tauriv2" });
   assert.deepEqual(plan.map((item) => item.name), ["display session", "registry certificates", "registry tauriv2", "install probe tauriv2",
-    "verify artifact tauriv2", "start tauriv2", "window checks", "quit tauriv2", "persistent services end", "display session end",
-    "remaining processes"]);
+    "verify artifact tauriv2", "start tauriv2", "window checks", "quit tauriv2", "collect logs", "persistent services end",
+    "display session end", "remaining processes"]);
   const checks = plan.find((item) => item.name === "window checks");
   assert.equal(checks.env.SOKSAK_APP, "tauriv2");
   assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_TAURIV2"]);
@@ -214,13 +215,18 @@ test("--application gpuikit runs the gpuikit application alone, which a run with
   assert.equal(all.some((item) => item.name === "start gpuikit"), false);
 });
 
-test("--without-plugins starts the applications with the registry certificates and without a registry or a plugin", { timeout: 5000 }, async () => {
+test("--without-plugins starts the applications without the registry certificates, a registry or a plugin", { timeout: 5000 }, async () => {
   const plan = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app:start", platform: "linux",
     fixtures: ["probe"], app: "tauriv2", plugins: false });
-  assert.deepEqual(plan.map((item) => item.name), ["display session", "registry certificates", "verify artifact tauriv2", "start tauriv2",
-    "window checks", "quit tauriv2", "persistent services end", "display session end", "remaining processes"]);
-  // Each application reads the certificate authority of --registry-ca at its start, so the certificates stay.
-  assert.ok(plan.find((item) => item.name === "start tauriv2").argv.includes(W("target/e2e/run/soksak-check-registry-tls/ca.pem")));
+  assert.deepEqual(plan.map((item) => item.name), ["display session", "verify artifact tauriv2", "start tauriv2",
+    "window checks", "quit tauriv2", "collect logs", "persistent services end", "display session end", "remaining processes"]);
+  // --registry-ca serves only a download from the registry, so the application starts without it, as a person starts it.
+  assert.deepEqual(plan.find((item) => item.name === "start tauriv2").argv, [W("target/debug/tauriv2/soksak/sok-tauriv2"),
+    "--config-dir", W("target/e2e/run/soksak-check-tauriv2"), "--system-notifications", "off"]);
+  // The logs of the run go to its output folder under target/e2e-logs, which outlives the configuration root.
+  assert.deepEqual(plan.find((item) => item.name === "collect logs"), { name: "collect logs", phase: "cleanup", kind: "collect",
+    folder: W("target/e2e-logs/run"), applications: [{ app: "tauriv2", output: W("target/e2e/run/tauriv2.out"),
+      configDir: W("target/e2e/run/soksak-check-tauriv2") }] });
   assert.equal(Object.hasOwn(plan.find((item) => item.name === "window checks").env, "SOKSAK_CANDIDATE_REGISTRY"), false);
 });
 
@@ -661,4 +667,30 @@ test("the plan installs every fixture plugin of e2e/fixtures by default", { time
   const installs = plan.filter((item) => item.name.startsWith("install ") && item.name.endsWith(" mygo")).map((item) => item.argv[3]);
   assert.deepEqual(installs, fixturePluginIds());
   assert.ok(installs.includes("layoutprobe"), "the default tab of fresh is a fixture plugin");
+});
+
+test("collect logs copies the output and the logs of each application and writes each error record of their event logs", { timeout: 5000 }, (t) => {
+  const root = workspace(t);
+  const configDir = join(root, "run", "soksak-check-tauriv2");
+  const logs = join(configDir, "logs");
+  mkdirSync(join(logs, "captures"), { recursive: true });
+  writeFileSync(join(root, "run", "tauriv2.out"), "started\n");
+  const failure = JSON.stringify({ level: "error", layer: "workbench", text: "surface presentation failed: lost" });
+  writeFileSync(join(logs, "host-1-2.jsonl"), `${JSON.stringify({ level: "info", text: "host run" })}\r\n${failure}\n`);
+  writeFileSync(join(logs, "host-1-2.debug.jsonl"), `${JSON.stringify({ level: "error", text: "not a main log" })}\n`);
+  writeFileSync(join(logs, "host-1-2.stderr"), "native fatal\n");
+  writeFileSync(join(logs, "captures", "main.png"), "still");
+  const folder = join(root, "e2e-logs", "run");
+  const { lines, write } = recorder();
+  collectLogs({ folder, applications: [{ app: "tauriv2", output: join(root, "run", "tauriv2.out"), configDir },
+    { app: "mygo", output: join(root, "run", "mygo.out"), configDir: join(root, "run", "soksak-check-mygo") }] }, write);
+  assert.equal(readFileSync(join(folder, "tauriv2", "tauriv2.out"), "utf8"), "started\n");
+  assert.equal(readFileSync(join(folder, "tauriv2", "logs", "host-1-2.stderr"), "utf8"), "native fatal\n");
+  assert.equal(readFileSync(join(folder, "tauriv2", "logs", "captures", "main.png"), "utf8"), "still");
+  assert.deepEqual(lines, [`error tauriv2: ${failure}`, `mygo wrote no ${join(root, "run", "mygo.out")}`,
+    `mygo wrote no ${join(root, "run", "soksak-check-mygo", "logs")}`, `kept the logs of the run in ${folder}`]);
+  // A line that is no record is an error that names the file.
+  writeFileSync(join(logs, "host-1-2.jsonl"), "{cut\n");
+  assert.throws(() => collectLogs({ folder, applications: [{ app: "tauriv2", output: join(root, "run", "tauriv2.out"), configDir }] }, write),
+    (error) => error.message.startsWith(`${join(logs, "host-1-2.jsonl")}: a line is no JSON record: `));
 });

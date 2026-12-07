@@ -30,6 +30,8 @@ const ERROR_FILE_NOT_FOUND = 2;
 const ERROR_IO_PENDING = 997;
 const WAIT_OBJECT_0 = 0;
 const WAIT_TIMEOUT = 0x102;
+/** The code of the error of a lock that a process still holds when the wait ends, which a caller tells from a failure of the wait. */
+export const LOCK_HELD = "ELOCKHELD";
 
 /** WaitForSingleObject of `handle` for `milliseconds` on a thread of koffi. */
 const waitFor = (handle, milliseconds) => new Promise((resolve, reject) => {
@@ -60,7 +62,9 @@ export async function waitForLockRelease(lock, seconds) {
         // The canceled request ends before the handle closes; a request that took the lock before the cancel took effect is a lock
         // that no process held any more.
         if (CancelIoEx(file, overlapped) === 0) throw new Error(`${lock}: CancelIoEx failed (error ${GetLastError()})`);
-        if (GetOverlappedResult(file, overlapped, [0], 1) === 0) throw new Error(`${lock}: a process still holds the lock after ${seconds} s`);
+        if (GetOverlappedResult(file, overlapped, [0], 1) === 0) {
+          throw Object.assign(new Error(`${lock}: a process still holds the lock after ${seconds} s`), { code: LOCK_HELD });
+        }
       } else if (waited !== WAIT_OBJECT_0) {
         throw new Error(`${lock}: WaitForSingleObject returned ${waited} (error ${GetLastError()})`);
       } else if (GetOverlappedResult(file, overlapped, [0], 0) === 0) {
