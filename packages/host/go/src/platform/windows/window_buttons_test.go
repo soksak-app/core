@@ -194,6 +194,9 @@ func TestTheTopWindowsOfAWindowStayBelowItsWindowButtons(t *testing.T) {
 	}
 }
 
+// wsExNoRedirectionBitmap is WS_EX_NOREDIRECTIONBITMAP (winuser.h).
+const wsExNoRedirectionBitmap = 0x00200000
+
 // A window without a redirection bitmap, as GPUI creates its windows, gets its window buttons as every other window does: the
 // measurement of the Rust host shows the pixels of a layered child window over such a window.
 // contract: platform.windows.titlebar.buttons-fill-the-title-bar

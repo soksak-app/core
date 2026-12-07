@@ -312,7 +312,7 @@ Tauri, gpuikit, Wails의 창에는 그런 framework 기능이 없으므로, 그 
 - 각 크기 변경(최대화와 복원의 glyph도 바뀐다), 각 DPI 변경, 각 활성화 때 단추를 다시 두고 그리며, 전체 화면에서는 숨기고 그때 window controls는 비어 있다.
 - window controls에 page 좌표의 단추 자리로 답한다.
 
-GPUI가 DirectComposition을 위해 창을 만들 때와 Wails가 solid가 아닌 배경의 창을 만들 때처럼 redirection bitmap이 없는 창(`WS_EX_NOREDIRECTIONBITMAP`)은 `UpdateLayeredWindow`가 child 창에 준 것을 보이지 않을 수 있다. Rust host의 test가 그런 창의 합성된 pixel을 측정하고, 단추가 보이지 않으면 Rust layer는 DirectComposition으로 단추를 그린다. Go host의 Wails 창은 solid 배경을 가지며, Go layer는 redirection bitmap이 없는 창을 그것을 밝히는 error로 거부한다.
+GPUI가 DirectComposition을 위해 창을 만들 때와 Wails가 solid가 아닌 배경의 창을 만들 때처럼 redirection bitmap이 없는 창(`WS_EX_NOREDIRECTIONBITMAP`)도 같은 단추의 layered child 창을 받고, 두 layer는 그것을 같은 방식으로 그린다. Rust host의 test가 이를 측정한다: `UpdateLayeredWindow`가 불투명한 빨강 pixel을 준 layered child 창은 Windows 10에서 `WS_EX_NOREDIRECTIONBITMAP`인 top-level 창 위에서도 redirection bitmap이 있는 창 위에서처럼 그 빨강을 화면에 보인다. GPUI는 DirectComposition target을 `topmost` false로 만들어(`CreateTargetForHwnd`) 창의 visual을 child 창 아래에 두므로, 단추는 GPUI가 그린 것 위에 보인다. gpuikit application의 capture가 이를 확인한다.
 
 이 결정이 답한 반론: 여러 host가 필요로 하는 기능은 공유 native library에 속하지만, 두 host가 Win32를 직접 호출하므로 Windows는 그것을 쓰지 않는다. layer가 child 창의 맨 위에 두는 창은 단추를 덮으므로 그 아래에 간다. alpha 0의 pixel은 pointer를 받지 않으므로 backplate는 alpha 1을 유지한다. 기본 window procedure는 누름에서 system 단추를 실행하므로 layer는 누름을 넘기지 않고 이동은 넘긴다. 넓힌 frame이 창의 그림자를 주었지만 caption과 sizing frame이 그것 없이 그림자를 준다. Snap layouts는 Windows 11에만 있으므로 그 확인은 Windows 11 기계를 기다린다. system의 caption 단추는 UI Automation element를 내놓지만 그린 단추는 layer가 그것을 줄 때까지 내놓지 않으며, 이는 checklist의 별도 항목이다.
 

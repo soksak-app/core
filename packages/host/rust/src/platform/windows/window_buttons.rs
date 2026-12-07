@@ -34,7 +34,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     SendMessageW, SetWindowPos, ULW_ALPHA, UpdateLayeredWindow, WM_NCHITTEST, WM_NCLBUTTONDBLCLK,
     WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WM_NCRBUTTONDBLCLK,
     WM_NCRBUTTONDOWN, WM_NCRBUTTONUP, WM_SYSCOMMAND, WNDCLASSEXW, WS_CHILD, WS_CLIPSIBLINGS,
-    WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
+    WS_EX_LAYERED, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
 };
 use ::windows::core::{PCWSTR, w};
 
@@ -142,16 +142,10 @@ fn register_class() -> Result<(), String> {
         .clone()
 }
 
-/// Creates the window of the buttons of window, hidden, as a layered child window of window. A window without a redirection bitmap
-/// shows nothing that UpdateLayeredWindow gives a child window, so such a window is refused.
+/// Creates the window of the buttons of window, hidden, as a layered child window of window. The desktop window manager shows the pixels
+/// of a layered child window over a window without a redirection bitmap, as GPUI creates its windows, as over a window with one
+/// (docs/spec/hosts.md#window-buttons).
 pub(super) fn create_buttons(window: HWND) -> Result<HWND, String> {
-    // A window that exists answers its extended style.
-    if unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) } as u32 & WS_EX_NOREDIRECTIONBITMAP.0 != 0 {
-        return Err(format!(
-            "the window {:#x} has no redirection bitmap, which the window buttons are drawn in",
-            window.0 as Handle
-        ));
-    }
     register_class()?;
     let instance = unsafe { GetModuleHandleW(PCWSTR::null()) }.map_err(|e| error("module", e))?;
     let buttons = unsafe {

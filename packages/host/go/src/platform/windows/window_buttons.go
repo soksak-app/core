@@ -51,34 +51,33 @@ const (
 
 // The values of the window buttons (winuser.h, wingdi.h).
 const (
-	htMinButton             = 8
-	htMaxButton             = 9
-	htClose                 = 20
-	wmNcMouseMove           = 0x00A0
-	wmNcLButtonDown         = 0x00A1
-	wmNcLButtonUp           = 0x00A2
-	wmNcLButtonDblClk       = 0x00A3
-	wmNcRButtonDown         = 0x00A4
-	wmNcRButtonUp           = 0x00A5
-	wmNcRButtonDblClk       = 0x00A6
-	wmNcMouseLeave          = 0x02A2
-	wmMouseLeave            = 0x02A3
-	wmSysCommand            = 0x0112
-	scMinimize              = 0xF020
-	scMaximize              = 0xF030
-	scClose                 = 0xF060
-	scRestore               = 0xF120
-	tmeLeave                = 0x00000002
-	tmeNonClient            = 0x00000010
-	wsMinimizeBox           = 0x00020000
-	wsMaximizeBox           = 0x00010000
-	wsExNoRedirectionBitmap = 0x00200000
-	ulwAlpha                = 0x2
-	dtCenter                = 0x1
-	dtVCenter               = 0x4
-	dtSingleLine            = 0x20
-	dtNoPrefix              = 0x800
-	bkTransparent           = 1
+	htMinButton       = 8
+	htMaxButton       = 9
+	htClose           = 20
+	wmNcMouseMove     = 0x00A0
+	wmNcLButtonDown   = 0x00A1
+	wmNcLButtonUp     = 0x00A2
+	wmNcLButtonDblClk = 0x00A3
+	wmNcRButtonDown   = 0x00A4
+	wmNcRButtonUp     = 0x00A5
+	wmNcRButtonDblClk = 0x00A6
+	wmNcMouseLeave    = 0x02A2
+	wmMouseLeave      = 0x02A3
+	wmSysCommand      = 0x0112
+	scMinimize        = 0xF020
+	scMaximize        = 0xF030
+	scClose           = 0xF060
+	scRestore         = 0xF120
+	tmeLeave          = 0x00000002
+	tmeNonClient      = 0x00000010
+	wsMinimizeBox     = 0x00020000
+	wsMaximizeBox     = 0x00010000
+	ulwAlpha          = 0x2
+	dtCenter          = 0x1
+	dtVCenter         = 0x4
+	dtSingleLine      = 0x20
+	dtNoPrefix        = 0x800
+	bkTransparent     = 1
 )
 
 // windowButton is one of the window buttons.
@@ -167,14 +166,10 @@ var registerWindowButtonsClass = sync.OnceValue(func() error {
 	return nil
 })
 
-// createWindowButtons creates the window of the buttons of window, hidden, as a layered child window of window. A window without a
-// redirection bitmap shows nothing that UpdateLayeredWindow gives a child window, and the Go host shows only the windows of Wails,
-// which have one, so it refuses such a window.
+// createWindowButtons creates the window of the buttons of window, hidden, as a layered child window of window. The desktop window
+// manager shows the pixels of a layered child window over a window without a redirection bitmap as over a window with one
+// (docs/spec/hosts.md#window-buttons).
 func createWindowButtons(window uintptr) (uintptr, error) {
-	// default: GetWindowLongPtrW of a window that exists answers its extended style.
-	if style, _, _ := procGetWindowLongPtrW.Call(window, gwlExStyle); style&wsExNoRedirectionBitmap != 0 {
-		return 0, fmt.Errorf("the window %#x has no redirection bitmap, which the window buttons are drawn in", window)
-	}
 	if err := registerWindowButtonsClass(); err != nil {
 		return 0, fmt.Errorf("window buttons: %w", err)
 	}
