@@ -56,11 +56,14 @@ thread_local! {
     /// The functions of the observer that observe_layout registered: the start and the end of each transaction.
     static OBSERVER: RefCell<Option<(LayoutReport, LayoutReport)>> = RefCell::default();
     /// The function that receives the window of each ended transaction for the waits of the host, beside the observer.
-    static ENDED: RefCell<Option<Box<dyn Fn(Handle) + Send + Sync>>> = RefCell::default();
+    static ENDED: RefCell<Option<EndedWatch>> = RefCell::default();
 }
 
 /// A function that receives the window of a layout transaction.
 type LayoutReport = Rc<dyn Fn(Handle) + Send + Sync>;
+
+/// The function that receives the window of each ended transaction for the waits of the host.
+type EndedWatch = Box<dyn Fn(Handle) + Send + Sync>;
 
 fn hwnd(window: Handle) -> HWND {
     HWND(window as *mut _)
