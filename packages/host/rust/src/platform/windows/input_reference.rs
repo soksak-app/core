@@ -308,11 +308,12 @@ fn open_reference(window: Handle) -> Result<(), String> {
         )
     }
     .map_err(|e| format!("input reference: CreateWindowExW of the edit control: {e}"))?;
-    // The control stands above the web view and the other child windows, which take the input of a point before the windows below.
+    // The control stands above the web view and the other child windows, which take the input of a point before the windows below, and
+    // below the window buttons of the window.
     let placed = unsafe {
         SetWindowPos(
             edit,
-            Some(HWND(std::ptr::null_mut())),
+            Some(super::window_buttons::top_place(native)),
             0,
             0,
             0,

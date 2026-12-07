@@ -21,11 +21,11 @@ use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GW_CHILD, GW_HWNDNEXT, GWL_STYLE, GetWindow,
-    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, HWND_TOP, IsWindow,
-    RegisterClassExW, SW_HIDE, SW_SHOWNA, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, SWP_SHOWWINDOW, SetWindowPos, ShowWindow, WINDOW_EX_STYLE, WINDOWPOS, WM_CREATE,
-    WM_DESTROY, WM_NCDESTROY, WM_PARENTNOTIFY, WM_SHOWWINDOW, WM_WINDOWPOSCHANGED, WNDCLASSEXW,
-    WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
+    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsWindow, RegisterClassExW,
+    SW_HIDE, SW_SHOWNA, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SWP_SHOWWINDOW, SetWindowPos, ShowWindow, WINDOW_EX_STYLE, WINDOWPOS, WM_CREATE, WM_DESTROY,
+    WM_NCDESTROY, WM_PARENTNOTIFY, WM_SHOWWINDOW, WM_WINDOWPOSCHANGED, WNDCLASSEXW, WS_CHILD,
+    WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
 };
 use ::windows::core::{PCWSTR, w};
 
@@ -464,7 +464,7 @@ pub fn set_surface_overlays(surface: Handle, overlays: &[DOMOverlay]) -> Result<
 }
 
 /// Creates a hidden surface host in window, the top-level window of a registered main web view. The host lies above every child window
-/// of window, or directly below its dialog host while it has one.
+/// of window but its window buttons, or directly below its dialog host while it has one.
 pub fn create_surface(window: Handle) -> Result<Handle, String> {
     let parent = hwnd(window);
     if !unsafe { IsWindow(Some(parent)) }.as_bool() {
@@ -499,8 +499,8 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
             .iter()
             .find(|(_, host)| host.parent == parent && host.dialog)
             .map(|(dialog, _)| hwnd(*dialog))
-            // default: without a dialog host the new host lies above every child window.
-            .unwrap_or(HWND_TOP);
+            // default: without a dialog host the new host lies above every child window, below the window buttons of the parent.
+            .unwrap_or_else(|| super::window_buttons::top_place(parent));
         hosts.insert(
             handle,
             SurfaceHost {
@@ -533,14 +533,15 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
     Ok(handle)
 }
 
-/// Marks surface as the dialog host of its parent and raises it above every child window of the parent, so the hosts created after it
-/// stand below it.
+/// Marks surface as the dialog host of its parent and raises it above every child window of the parent but its window buttons, so the hosts
+/// created after it stand below it.
 pub fn mark_dialog_surface(surface: Handle) -> Result<(), String> {
     let window = host_of(surface, "the dialog mark")?;
+    let parent = HOSTS.with(|hosts| hosts.borrow()[&surface].parent);
     unsafe {
         SetWindowPos(
             window,
-            Some(HWND_TOP),
+            Some(super::window_buttons::top_place(parent)),
             0,
             0,
             0,
