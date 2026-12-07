@@ -205,13 +205,16 @@ fn runtime_device(device: &ID3D11Device) -> Result<IDirect3DDevice, String> {
 }
 
 /// The state of the frames of a source, which the thread of the pool changes: the newest frame, the size that the pool allocates its
-/// frames at, the close of the window and the failure of the frames.
+/// frames at, the close of the window and the failure of the frames. A still reads the newest frame without the lock of the state
+/// (picture), so a frame that a newer one replaces while stills read it waits in retired until the last of them ended.
 struct SourceState {
     frame: Option<Direct3D11CaptureFrame>,
     size: SizeInt32,
     closed: bool,
     failure: Option<String>,
     released: bool,
+    readers: usize,
+    retired: Vec<Direct3D11CaptureFrame>,
 }
 
 /// The state of a source with the condition that announces each change of it.
@@ -238,53 +241,122 @@ impl SourceFrames {
     }
 
     /// Takes the frames that the pool holds and keeps the newest; the earlier ones go back to the pool. A content size that is not
-    /// the size of the pool allocates the frames after it at that size, so they hold the whole window.
+    /// the size of the pool allocates the frames after it at that size, so they hold the whole window. The pool calls this handler
+    /// while it holds the lock of the device, so the handler takes the lock of the state only around its changes of the state and
+    /// makes no call to the pool, a frame or the device while it holds it; a still that reads a frame takes the lock of the device
+    /// without the lock of the state (picture), so the two locks are never taken in the other order.
     fn arrived(&self, pool: &Direct3D11CaptureFramePool) {
-        let mut state = lock(&self.state);
-        if state.released || state.failure.is_some() {
-            return;
+        let size = {
+            let state = lock(&self.state);
+            if state.released || state.failure.is_some() {
+                return;
+            }
+            state.size
+        };
+        let newest = Self::newest(pool, &self.device, size);
+        let mut closing = Vec::new();
+        {
+            let mut state = lock(&self.state);
+            match newest {
+                Err(failure) => state.failure = Some(failure),
+                // The pool announces its frames, so an announcement whose frames an earlier take emptied finds none.
+                Ok(None) => {}
+                Ok(Some((frame, _))) if state.released => closing.push(frame),
+                Ok(Some((frame, size))) => {
+                    state.size = size;
+                    if let Some(kept) = state.frame.replace(frame) {
+                        if state.readers > 0 {
+                            state.retired.push(kept);
+                        } else {
+                            closing.push(kept);
+                        }
+                    }
+                }
+            }
+            self.changed.notify_all();
         }
-        if let Err(failure) = Self::take(&mut state, pool, &self.device) {
-            state.failure = Some(failure);
-        }
-        self.changed.notify_all();
+        self.close_frames(closing);
     }
 
-    fn take(
-        state: &mut SourceState,
+    /// The newest frame that the pool holds, with the size that the pool allocates its frames at after it; the earlier frames go back
+    /// to the pool, and a content size that is not size recreates the pool at that size.
+    fn newest(
         pool: &Direct3D11CaptureFramePool,
         device: &ID3D11Device,
-    ) -> Result<(), String> {
+        size: SizeInt32,
+    ) -> Result<Option<(Direct3D11CaptureFrame, SizeInt32)>, String> {
+        let mut newest: Option<Direct3D11CaptureFrame> = None;
         loop {
             let frame = match pool.TryGetNextFrame() {
                 Ok(frame) => frame,
                 // A pool without a frame answers null, which windows-rs answers as an error without a code.
                 Err(e) if e.code() == HRESULT(0) => break,
-                Err(e) => return Err(error("Direct3D11CaptureFramePool.TryGetNextFrame", e)),
+                Err(e) => {
+                    return Err(close_failure(
+                        newest,
+                        error("Direct3D11CaptureFramePool.TryGetNextFrame", e),
+                    ));
+                }
             };
-            if let Some(kept) = state.frame.replace(frame) {
-                kept.Close()
+            if let Some(earlier) = newest.replace(frame) {
+                earlier
+                    .Close()
                     .map_err(|e| error("Direct3D11CaptureFrame.Close", e))?;
             }
         }
-        // The pool announces its frames, so an announcement whose frames an earlier take emptied finds none.
-        let Some(frame) = &state.frame else {
-            return Ok(());
+        let Some(frame) = newest else {
+            return Ok(None);
         };
-        let content = frame
-            .ContentSize()
-            .map_err(|e| error("Direct3D11CaptureFrame.ContentSize", e))?;
-        if content != state.size && content.Width > 0 && content.Height > 0 {
+        let content = match frame.ContentSize() {
+            Ok(content) => content,
+            Err(e) => {
+                return Err(close_failure(
+                    Some(frame),
+                    error("Direct3D11CaptureFrame.ContentSize", e),
+                ));
+            }
+        };
+        if content == size || content.Width <= 0 || content.Height <= 0 {
+            return Ok(Some((frame, size)));
+        }
+        let recreated = runtime_device(device).and_then(|runtime| {
             pool.Recreate(
-                &runtime_device(device)?,
+                &runtime,
                 DirectXPixelFormat::B8G8R8A8UIntNormalized,
                 FRAME_POOL_BUFFERS,
                 content,
             )
-            .map_err(|e| error("Direct3D11CaptureFramePool.Recreate", e))?;
-            state.size = content;
+            .map_err(|e| error("Direct3D11CaptureFramePool.Recreate", e))
+        });
+        match recreated {
+            Ok(()) => Ok(Some((frame, content))),
+            Err(failure) => Err(close_failure(Some(frame), failure)),
         }
-        Ok(())
+    }
+
+    /// Gives frames back to the pool, without the lock of the state; a failed close is the failure of the frames.
+    fn close_frames(&self, frames: Vec<Direct3D11CaptureFrame>) {
+        let failures: Vec<String> = frames
+            .into_iter()
+            .filter_map(|frame| frame.Close().err())
+            .map(|e| error("Direct3D11CaptureFrame.Close", e))
+            .collect();
+        if failures.is_empty() {
+            return;
+        }
+        let mut state = lock(&self.state);
+        if state.failure.is_none() {
+            state.failure = Some(failures.join("; "));
+        }
+        self.changed.notify_all();
+    }
+}
+
+/// failure, with the failure of the close of frame when a frame is given back to the pool and its close fails.
+fn close_failure(frame: Option<Direct3D11CaptureFrame>, failure: String) -> String {
+    match frame.map(|frame| frame.Close()) {
+        Some(Err(e)) => format!("{failure}; {}", error("Direct3D11CaptureFrame.Close", e)),
+        _ => failure,
     }
 }
 
@@ -350,6 +422,8 @@ impl WindowSource {
             frames: Arc::new(SourceFrames {
                 state: Mutex::new(SourceState {
                     frame: None,
+                    readers: 0,
+                    retired: Vec::new(),
                     size,
                     closed: false,
                     failure: None,
@@ -441,7 +515,9 @@ impl WindowSource {
     }
 
     /// Waits until the window has a frame and copies the newest one. ended answers the end of the wait, None while it waits: a frame,
-    /// the close of the window, a failure of the frames and that end end it.
+    /// the close of the window, a failure of the frames and that end end it. The copy takes the lock of the device, which the pool
+    /// holds while it calls arrived, so it runs without the lock of the state; the frame stays open until the copy ended, because a
+    /// newer frame moves it to retired while the source has readers.
     pub(super) fn picture(&self, ended: &dyn Fn() -> Option<String>) -> Result<StillImage, String> {
         if self.item.is_none() {
             return printed_picture(self.window);
@@ -466,12 +542,30 @@ impl WindowSource {
                 self.window
             ));
         }
-        let Some(frame) = &state.frame else {
+        let Some(frame) = state.frame.clone() else {
             return Err(match end {
                 Some(end) => format!("window {} showed no frame before {end}", self.window),
                 None => format!("window {} closed before its first frame", self.window),
             });
         };
+        state.readers += 1;
+        drop(state);
+        let picture = self.copy(&frame);
+        let retired = {
+            let mut state = lock(&self.frames.state);
+            state.readers -= 1;
+            if state.readers == 0 {
+                std::mem::take(&mut state.retired)
+            } else {
+                Vec::new()
+            }
+        };
+        self.frames.close_frames(retired);
+        picture
+    }
+
+    /// Copies the pixels of frame. Call it without the lock of the state.
+    fn copy(&self, frame: &Direct3D11CaptureFrame) -> Result<StillImage, String> {
         let content = frame
             .ContentSize()
             .map_err(|e| error("Direct3D11CaptureFrame.ContentSize", e))?;
@@ -497,12 +591,16 @@ impl WindowSource {
     /// Ends the capture of the window and gives its objects back; the parts that open did not make are skipped.
     pub(super) fn release(&mut self) -> Result<(), String> {
         let mut failures = Vec::new();
-        {
+        // The frames are closed without the lock of the state, which arrived takes while the pool holds the lock of the device.
+        let closing = {
             let mut state = lock(&self.frames.state);
             state.released = true;
-            if let Some(frame) = state.frame.take()
-                && let Err(e) = frame.Close()
-            {
+            let mut closing = std::mem::take(&mut state.retired);
+            closing.extend(state.frame.take());
+            closing
+        };
+        for frame in closing {
+            if let Err(e) = frame.Close() {
                 failures.push(error("Direct3D11CaptureFrame.Close", e));
             }
         }

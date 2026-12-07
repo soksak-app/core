@@ -242,25 +242,37 @@ var pendingFailure = fmt.Errorf("capture pending writer capacity exceeded (%d by
 // sourcesOf are the capture sources of windows, opened on first use; the source of the recorded window ends the recording when the
 // window closes.
 func (r *recording) sourcesOf(windows []uintptr) ([]*windowSource, error) {
+	sources, recorded, err := r.openSources(windows)
+	// A window that closed already calls the function at once, and the end of the recording wakes the sources under sourcesMu, so
+	// the function is given after sourcesMu is released.
+	if recorded != nil {
+		recorded.whenClosed(func() { recordedWindowClosed(r) })
+	}
+	return sources, err
+}
+
+// openSources is the sources of windows, opened on first use, and the source of the recorded window when this call opened it.
+func (r *recording) openSources(windows []uintptr) ([]*windowSource, *windowSource, error) {
 	r.sourcesMu.Lock()
 	defer r.sourcesMu.Unlock()
+	var recorded *windowSource
 	sources := make([]*windowSource, 0, len(windows))
 	for _, window := range windows {
 		source := r.sources[window]
 		if source == nil {
 			opened, err := openSource(r.device, window)
 			if err != nil {
-				return nil, err
+				return nil, recorded, err
 			}
 			source = opened
 			r.sources[window] = source
 			if window == r.window {
-				source.whenClosed(func() { recordedWindowClosed(r) })
+				recorded = source
 			}
 		}
 		sources = append(sources, source)
 	}
-	return sources, nil
+	return sources, recorded, nil
 }
 
 // wakeSources makes the waits of the stills for a first frame read the end of the recording.

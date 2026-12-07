@@ -263,6 +263,10 @@ type windowSource struct {
 	onClosed func()
 	failure  error
 	released bool
+	// readers counts the stills that copy frame without mu (picture); a frame that a newer one replaces while they read it waits in
+	// retired until the last of them ended.
+	readers int
+	retired []uintptr
 }
 
 // framedWindow reports whether Windows.Graphics.Capture takes window: CreateForWindow accepts the windows that the task switcher
@@ -362,56 +366,107 @@ func withoutBorder(session uintptr) error {
 }
 
 // arrived takes the frames that the pool holds and keeps the newest; the earlier ones go back to the pool. A content size that is not
-// the size of the pool allocates the frames after it at that size, so they hold the whole window.
+// the size of the pool allocates the frames after it at that size, so they hold the whole window. The pool calls this handler while
+// it holds the lock of the device, so the handler takes mu only around its changes of the state and makes no call to the pool, a
+// frame or the device while it holds it; a still that reads a frame takes the lock of the device without mu (picture), so the two
+// locks are never taken in the other order.
 func (s *windowSource) arrived() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.released || s.failure != nil {
+		s.mu.Unlock()
 		return
 	}
-	defer s.changed.Broadcast()
+	size := s.size
+	s.mu.Unlock()
+	frame, size, err := s.newestFrame(size)
+	var closing []uintptr
+	s.mu.Lock()
+	switch {
+	case err != nil:
+		s.failure = err
+	case frame == 0:
+		// The pool announces its frames, so an announcement whose frames an earlier take emptied finds none.
+	case s.released:
+		closing = append(closing, frame)
+	default:
+		s.size = size
+		if s.frame != 0 && s.readers > 0 {
+			s.retired = append(s.retired, s.frame)
+		} else if s.frame != 0 {
+			closing = append(closing, s.frame)
+		}
+		s.frame = frame
+	}
+	s.changed.Broadcast()
+	s.mu.Unlock()
+	s.closeFrames(closing)
+}
+
+// newestFrame is the newest frame that the pool holds, 0 for none, with the size that the pool allocates its frames at after it; the
+// earlier frames go back to the pool, and a content size that is not size recreates the pool at that size. Call it without mu.
+func (s *windowSource) newestFrame(size sizeInt32) (uintptr, sizeInt32, error) {
+	var newest uintptr
 	for {
 		var frame uintptr
 		if result := comCall(s.pool, framePoolTryGetNextFrame, uintptr(unsafe.Pointer(&frame))); failedResult(result) {
-			s.failure = resultError("Direct3D11CaptureFramePool.TryGetNextFrame", result)
-			return
+			return 0, size, closeFailure(newest, resultError("Direct3D11CaptureFramePool.TryGetNextFrame", result))
 		}
 		if frame == 0 {
 			break
 		}
-		if s.frame != 0 {
-			if err := s.dropFrame(); err != nil {
-				s.failure = err
-				release(frame)
-				return
+		if newest != 0 {
+			if err := closeFrame(newest); err != nil {
+				return 0, size, closeFailure(frame, err)
 			}
 		}
-		s.frame = frame
+		newest = frame
 	}
-	// The pool announces its frames, so an announcement whose frames an earlier take emptied finds none.
-	if s.frame == 0 {
-		return
+	if newest == 0 {
+		return 0, size, nil
 	}
 	var content sizeInt32
-	if result := comCall(s.frame, frameContentSize, uintptr(unsafe.Pointer(&content))); failedResult(result) {
-		s.failure = resultError("Direct3D11CaptureFrame.ContentSize", result)
-		return
+	if result := comCall(newest, frameContentSize, uintptr(unsafe.Pointer(&content))); failedResult(result) {
+		return 0, size, closeFailure(newest, resultError("Direct3D11CaptureFrame.ContentSize", result))
 	}
-	if content != s.size && content.width > 0 && content.height > 0 {
-		if result := comCall(s.pool, framePoolRecreate, s.device.runtime, pixelFormatB8G8R8A8, framePoolBuffers, content.register()); failedResult(result) {
-			s.failure = resultError("Direct3D11CaptureFramePool.Recreate", result)
-			return
-		}
-		s.size = content
+	if content == size || content.width <= 0 || content.height <= 0 {
+		return newest, size, nil
 	}
+	if result := comCall(s.pool, framePoolRecreate, s.device.runtime, pixelFormatB8G8R8A8, framePoolBuffers, content.register()); failedResult(result) {
+		return 0, size, closeFailure(newest, resultError("Direct3D11CaptureFramePool.Recreate", result))
+	}
+	return newest, content, nil
 }
 
-// dropFrame gives the kept frame back to the pool. Call it with mu held.
-func (s *windowSource) dropFrame() error {
-	frame := s.frame
-	s.frame = 0
+// closeFrame gives frame back to the pool and releases it.
+func closeFrame(frame uintptr) error {
 	defer release(frame)
 	return closeObject(frame, "Direct3D11CaptureFrame")
+}
+
+// closeFailure is err, with the failure of the close of frame when a frame is given back to the pool and its close fails.
+func closeFailure(frame uintptr, err error) error {
+	if frame == 0 {
+		return err
+	}
+	return errors.Join(err, closeFrame(frame))
+}
+
+// closeFrames gives frames back to the pool without mu; a failed close is the failure of the frames.
+func (s *windowSource) closeFrames(frames []uintptr) {
+	var failures []error
+	for _, frame := range frames {
+		failures = append(failures, closeFrame(frame))
+	}
+	err := errors.Join(failures...)
+	if err == nil {
+		return
+	}
+	s.mu.Lock()
+	if s.failure == nil {
+		s.failure = err
+	}
+	s.changed.Broadcast()
+	s.mu.Unlock()
 }
 
 // windowClosed records that the window of the item closed and calls the function that whenClosed gave.
@@ -454,13 +509,14 @@ func (s *windowSource) wake() {
 }
 
 // picture waits until the window has a frame and copies the newest one. ended answers the end of the wait, an empty text while it
-// waits: a frame, the close of the window, a failure of the frames and that end end it.
+// waits: a frame, the close of the window, a failure of the frames and that end end it. The copy takes the lock of the device, which
+// the pool holds while it calls arrived, so it runs without mu; the frame stays open until the copy ended, because a newer frame
+// moves it to retired while the source has readers.
 func (s *windowSource) picture(ended func() string) (stillImage, error) {
 	if s.printed {
 		return printedPicture(s.window)
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	end := ""
 	for s.frame == 0 && !s.closed && s.failure == nil {
 		if end = ended(); end != "" {
@@ -468,20 +524,42 @@ func (s *windowSource) picture(ended func() string) (stillImage, error) {
 		}
 		s.changed.Wait()
 	}
+	var err error
 	switch {
 	case s.failure != nil:
-		return stillImage{}, fmt.Errorf("the frames of window %d failed: %w", s.window, s.failure)
+		err = fmt.Errorf("the frames of window %d failed: %w", s.window, s.failure)
 	case s.frame == 0 && s.closed:
-		return stillImage{}, fmt.Errorf("window %d closed before its first frame", s.window)
+		err = fmt.Errorf("window %d closed before its first frame", s.window)
 	case s.frame == 0:
-		return stillImage{}, fmt.Errorf("window %d showed no frame before %s", s.window, end)
+		err = fmt.Errorf("window %d showed no frame before %s", s.window, end)
 	}
+	if err != nil {
+		s.mu.Unlock()
+		return stillImage{}, err
+	}
+	frame := s.frame
+	s.readers++
+	s.mu.Unlock()
+	picture, err := s.copyFrame(frame)
+	s.mu.Lock()
+	s.readers--
+	var retired []uintptr
+	if s.readers == 0 {
+		retired, s.retired = s.retired, nil
+	}
+	s.mu.Unlock()
+	s.closeFrames(retired)
+	return picture, err
+}
+
+// copyFrame copies the pixels of frame. Call it without mu.
+func (s *windowSource) copyFrame(frame uintptr) (stillImage, error) {
 	var content sizeInt32
-	if result := comCall(s.frame, frameContentSize, uintptr(unsafe.Pointer(&content))); failedResult(result) {
+	if result := comCall(frame, frameContentSize, uintptr(unsafe.Pointer(&content))); failedResult(result) {
 		return stillImage{}, resultError("Direct3D11CaptureFrame.ContentSize", result)
 	}
 	var surface uintptr
-	if result := comCall(s.frame, frameSurface, uintptr(unsafe.Pointer(&surface))); failedResult(result) {
+	if result := comCall(frame, frameSurface, uintptr(unsafe.Pointer(&surface))); failedResult(result) {
 		return stillImage{}, resultError("Direct3D11CaptureFrame.Surface", result)
 	}
 	defer release(surface)
@@ -500,13 +578,20 @@ func (s *windowSource) picture(ended func() string) (stillImage, error) {
 
 // release ends the capture of the window and gives its objects back; the parts that openSource did not make are skipped.
 func (s *windowSource) release() error {
+	// The frames are closed without mu, which arrived takes while the pool holds the lock of the device.
 	s.mu.Lock()
 	s.released = true
-	var failures []error
+	closing := s.retired
+	s.retired = nil
 	if s.frame != 0 {
-		failures = append(failures, s.dropFrame())
+		closing = append(closing, s.frame)
+		s.frame = 0
 	}
 	s.mu.Unlock()
+	var failures []error
+	for _, frame := range closing {
+		failures = append(failures, closeFrame(frame))
+	}
 	if s.arrivedToken != 0 {
 		if result := comCall(s.pool, framePoolRemoveFrameArrived, uintptr(s.arrivedToken)); failedResult(result) {
 			failures = append(failures, resultError("Direct3D11CaptureFramePool.RemoveFrameArrived", result))

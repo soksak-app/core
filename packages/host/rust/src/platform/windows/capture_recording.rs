@@ -288,22 +288,31 @@ impl Recording {
     /// The capture sources of windows, opened on first use; the source of the recorded window ends the recording when the window
     /// closes.
     fn sources_of(self: &Arc<Self>, windows: &[Handle]) -> Result<Vec<Arc<WindowSource>>, String> {
-        let mut sources = lock(&self.sources);
-        let mut taken = Vec::with_capacity(windows.len());
-        for window in windows {
-            let source = match sources.get(window) {
-                Some(source) => source.clone(),
-                None => {
-                    let source = Arc::new(WindowSource::open(&self.device, *window)?);
-                    sources.insert(*window, source.clone());
-                    if *window == self.window {
-                        let recording = self.clone();
-                        source.when_closed(Box::new(move || recorded_window_closed(&recording)));
+        let mut recorded = None;
+        let taken = {
+            let mut sources = lock(&self.sources);
+            let mut taken = Vec::with_capacity(windows.len());
+            for window in windows {
+                let source = match sources.get(window) {
+                    Some(source) => source.clone(),
+                    None => {
+                        let source = Arc::new(WindowSource::open(&self.device, *window)?);
+                        sources.insert(*window, source.clone());
+                        if *window == self.window {
+                            recorded = Some(source.clone());
+                        }
+                        source
                     }
-                    source
-                }
-            };
-            taken.push(source);
+                };
+                taken.push(source);
+            }
+            taken
+        };
+        // A window that closed already calls the function at once, and the end of the recording wakes the sources under their lock,
+        // so the function is given after the lock of the sources is released.
+        if let Some(source) = recorded {
+            let recording = self.clone();
+            source.when_closed(Box::new(move || recorded_window_closed(&recording)));
         }
         Ok(taken)
     }
