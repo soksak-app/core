@@ -296,10 +296,6 @@ func (implementation) SetWindowOverlays(platform.Window, []platform.WindowOverla
 	return unsupported("window DOM overlays")
 }
 
-func (implementation) SetSurfaceOverlays(unsafe.Pointer, []platform.DOMOverlay) {
-	unreachable("surface DOM overlays")
-}
-
 func (implementation) ConfigureModal(unsafe.Pointer, string, float64) {
 	unreachable("modal configuration")
 }

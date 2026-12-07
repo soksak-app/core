@@ -391,6 +391,7 @@
 - F1826: Core 0.0.71 is released; v0.0.71 lists the three application zips and the five packages.
 
 ## 2026-12-04
+- F1798-90-8-1-3: On Windows the window region of a surface host leaves out each visible DOM overlay of its surface in the Go and Rust hosts, so the page of the main web view draws and takes the pointer there; before, `SetSurfaceOverlays` stopped the Go host and `set_surface_overlays` returned `not implemented on windows`.
 - F1798-90-8-1-2: On Windows the Go and Rust hosts create, order, place, show, hide and close the surface hosts of a window as child windows above the main web view, and the window region of each host follows its shown child windows; before, each of these operations returned `not implemented on windows`.
 - F1798-90-8-1-1: The specification decides that a surface host on Windows is a child window above the main web view, whose window region holds only its shown native content, and rejects WebView2 visual hosting for it.
 - F1798-90-2-61: The Node checks, scripts and tests start npm, npx and pnpm through `nodeProgramCommand` of `@soksak/window-check/platform/platform.mjs`, which on Windows starts the `bin` script of the package of a command script with the Node of the run, because Node starts no `<name>.cmd` without a shell; before, every such start failed on Windows with `ENOENT`, among them the three pack tests of plugin-api.

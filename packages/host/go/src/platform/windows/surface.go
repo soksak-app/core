@@ -5,7 +5,7 @@ package windows
 // The surface hosts of a window on Windows (docs/spec/native-surfaces.md#surface-hosts-on-windows). A surface host is a hidden child
 // window of the class surfaceHostClass in the top-level window of a window with a registered main web view, or in the native view of a
 // window without one. Its native content is made of its child windows, which Windows moves, hides, clips and destroys with it. Its
-// window region is the union of its shown child windows, cut to its clip, so the page of the main web view shows and takes the pointer
+// window region is the union of its shown child windows, cut to its clip and without its visible DOM overlays, so the page of the main web view shows and takes the pointer
 // wherever the host shows no content. The host watches each child window of its thread through a subclass procedure and sets the
 // region again when the child is placed, shown, hidden or destroyed. Call every function on the UI thread, which owns the windows.
 
@@ -70,6 +70,9 @@ type surfaceHost struct {
 	// clipped tells whether the host has a clip, and clip is that clip in the pixels of the host.
 	clipped bool
 	clip    rect
+	// overlays are the DOM overlays of the page of the surface, as insets of the frame in device-independent pixels; the region leaves
+	// out each visible one.
+	overlays []platform.DOMOverlay
 }
 
 // surfaceHosts holds each surface host that exists, by its window.
@@ -259,12 +262,73 @@ func (h *surfaceHost) setRegion(changed uintptr, state int) error {
 		procCombineRgn.Call(region, region, clip, rgnAnd)
 		deleteRegion(clip)
 	}
+	if len(h.overlays) > 0 {
+		scale, err := h.scale()
+		if err != nil {
+			deleteRegion(region)
+			return err
+		}
+		width, height := origin.right-origin.left, origin.bottom-origin.top
+		for _, overlay := range h.overlays {
+			if !overlay.Visible {
+				continue
+			}
+			hole := overlayEdges(overlay, width, height, scale)
+			if hole.right <= hole.left || hole.bottom <= hole.top {
+				continue
+			}
+			cut, _, err := procCreateRectRgn.Call(uintptr(hole.left), uintptr(hole.top), uintptr(hole.right), uintptr(hole.bottom))
+			if cut == 0 {
+				deleteRegion(region)
+				return fmt.Errorf("DOM overlay of the host %#x: %w", h.window, err)
+			}
+			// default: as above.
+			procCombineRgn.Call(region, region, cut, rgnDiff)
+			deleteRegion(cut)
+		}
+	}
 	// The system owns the region after SetWindowRgn succeeded.
 	if done, _, err := procSetWindowRgn.Call(h.window, region, 1); done == 0 {
 		deleteRegion(region)
 		return fmt.Errorf("region of the host %#x: %w", h.window, err)
 	}
 	return nil
+}
+
+// overlayEdges returns the rectangle of overlay in the pixels of a host of width × height pixels at scale: each inset is rounded to the
+// nearest pixel, as the edges of the frame are.
+func overlayEdges(overlay platform.DOMOverlay, width, height int32, scale float64) rect {
+	return rect{
+		left: int32(math.Round(overlay.Left * scale)), top: int32(math.Round(overlay.Top * scale)),
+		right: width - int32(math.Round(overlay.Right*scale)), bottom: height - int32(math.Round(overlay.Bottom*scale)),
+	}
+}
+
+// SetSurfaceOverlays sets the DOM overlays of surface: the window region of the host leaves out each visible overlay, so the page of
+// the main web view below the host draws and takes the pointer there. An overlay whose insets are not finite refuses the whole set and
+// leaves the region unchanged.
+func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []platform.DOMOverlay) {
+	if err := setSurfaceOverlays(surface, overlays); err != nil {
+		reportSurface(err)
+	}
+}
+
+func setSurfaceOverlays(surface unsafe.Pointer, overlays []platform.DOMOverlay) error {
+	host, err := surfaceOf(surface, "the DOM overlays")
+	if err != nil {
+		return err
+	}
+	for index, overlay := range overlays {
+		for _, inset := range []float64{overlay.Left, overlay.Top, overlay.Right, overlay.Bottom} {
+			if math.IsNaN(inset) || math.IsInf(inset, 0) {
+				return fmt.Errorf("the DOM overlay %d of the host %#x has no finite insets", index, host.window)
+			}
+		}
+	}
+	surfaceHosts.Lock()
+	host.overlays = append([]platform.DOMOverlay(nil), overlays...)
+	surfaceHosts.Unlock()
+	return host.setRegion(0, surfaceContentUnchanged)
 }
 
 // CreateSurface creates a hidden surface host in the window that holds the surface hosts of window: window itself when it has a
@@ -444,7 +508,8 @@ func placeSurface(surface unsafe.Pointer, x, y, width, height float64) error {
 	host.frame = platform.Rect{X: float64(edges.left) / scale, Y: float64(edges.top) / scale, W: float64(edges.right-edges.left) / scale,
 		H: float64(edges.bottom-edges.top) / scale}
 	surfaceHosts.Unlock()
-	return nil
+	// The right and bottom insets of the DOM overlays count from the edges of the frame, so a new size moves their rectangles.
+	return host.setRegion(0, surfaceContentUnchanged)
 }
 
 // SurfaceFrame returns the placed frame of surface in device-independent pixels, the declared frame rounded to pixels.

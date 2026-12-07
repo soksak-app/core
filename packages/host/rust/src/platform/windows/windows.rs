@@ -442,7 +442,7 @@ impl Platform for Windows {
         file_drop::file_drop(main, receive)
     }
     fn set_surface_overlays(&self, surface: Handle, overlays: &[DOMOverlay]) -> Result<(), String> {
-        unsupported::set_surface_overlays(surface, overlays)
+        surface::set_surface_overlays(surface, overlays)
     }
     fn sample_threads(&self, path: &std::path::Path) -> Result<(), String> {
         stall_sample::sample_threads(path)

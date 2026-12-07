@@ -394,3 +394,78 @@ fn a_closed_surface_host_is_refused() {
         "a destroyed host is still a surface host"
     );
 }
+
+// contract: platform.windows.surface-host.region-leaves-out-the-dom-overlays
+#[test]
+fn the_region_of_a_surface_host_leaves_out_its_visible_dom_overlays() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    let host = surface.window();
+    let scale = f64::from(unsafe { GetDpiForWindow(window.0) }) / 96.0;
+    let overlay = |left: f64, top: f64, right: f64, bottom: f64, visible: bool| DOMOverlay {
+        insets: crate::platform::Insets {
+            left: left / scale,
+            top: top / scale,
+            right: right / scale,
+            bottom: bottom / scale,
+        },
+        visible,
+    };
+    place_surface(surface.0, 0.0, 0.0, 400.0 / scale, 300.0 / scale)
+        .expect("the host was not placed");
+    let _content = child(host, WS_CHILD | WS_VISIBLE, 0, 0, 400, 300);
+    require_region(host, "no overlay", SIMPLEREGION, rect(0, 0, 400, 300));
+    set_surface_overlays(surface.0, &[overlay(200.0, 0.0, 0.0, 0.0, true)])
+        .expect("the overlays were not set");
+    require_region(
+        host,
+        "an overlay over the right half",
+        SIMPLEREGION,
+        rect(0, 0, 200, 300),
+    );
+    let hidden = overlay(200.0, 0.0, 0.0, 0.0, false);
+    set_surface_overlays(surface.0, &[hidden]).expect("the overlays were not set");
+    require_region(host, "a hidden overlay", SIMPLEREGION, rect(0, 0, 400, 300));
+    set_surface_overlays(
+        surface.0,
+        &[hidden, overlay(100.0, 100.0, 100.0, 100.0, true)],
+    )
+    .expect("the overlays were not set");
+    require_region(
+        host,
+        "an overlay in the middle",
+        COMPLEXREGION,
+        rect(0, 0, 400, 300),
+    );
+    set_surface_overlays(surface.0, &[overlay(0.0, 0.0, 200.0, 0.0, true)])
+        .expect("the overlays were not set");
+    require_region(
+        host,
+        "an overlay over the left half",
+        SIMPLEREGION,
+        rect(200, 0, 400, 300),
+    );
+    // The right inset counts from the right edge of the frame, so the overlay narrows with the host.
+    place_surface(surface.0, 0.0, 0.0, 300.0 / scale, 300.0 / scale)
+        .expect("the host was not placed");
+    require_region(
+        host,
+        "the overlay of a narrower host",
+        SIMPLEREGION,
+        rect(100, 0, 400, 300),
+    );
+    let mut infinite = overlay(0.0, 0.0, 0.0, 0.0, true);
+    infinite.insets.left = f64::NAN;
+    let refused = set_surface_overlays(surface.0, &[infinite])
+        .expect_err("the overlay without finite insets was accepted");
+    assert!(refused.contains("has no finite insets"), "{refused}");
+    require_region(
+        host,
+        "a refused overlay",
+        SIMPLEREGION,
+        rect(100, 0, 400, 300),
+    );
+    set_surface_overlays(surface.0, &[]).expect("the overlays were not set");
+    require_region(host, "no overlay again", SIMPLEREGION, rect(0, 0, 400, 300));
+}

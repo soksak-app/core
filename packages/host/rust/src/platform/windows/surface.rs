@@ -1,7 +1,7 @@
 //! The surface hosts of a window on Windows (docs/spec/native-surfaces.md#surface-hosts-on-windows). A surface host is a hidden child
 //! window of the class `soksak-surface-host` in the top-level window of a window with a registered main web view. Its native content is
 //! made of its child windows, which Windows moves, hides, clips and destroys with it. Its window region is the union of its shown child
-//! windows, so the page of the main web view shows and takes the pointer wherever the host shows no content. The host watches each
+//! windows without its visible DOM overlays, so the page of the main web view shows and takes the pointer wherever the host shows no content. The host watches each
 //! child window of its thread through a subclass procedure and sets the region again when the child is placed, shown, hidden or
 //! destroyed. The Rust host has no native view and no clip, which only the mygo host of the Go host library uses. Call every function on
 //! the UI thread, which owns the windows.
@@ -12,8 +12,8 @@ use std::sync::OnceLock;
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use ::windows::Win32::Graphics::Gdi::{
-    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, HRGN, RGN_OR, ScreenToClient,
-    SetWindowRgn,
+    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, HRGN, RGN_DIFF, RGN_OR,
+    ScreenToClient, SetWindowRgn,
 };
 use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use ::windows::Win32::System::Threading::GetCurrentThreadId;
@@ -30,7 +30,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 use ::windows::core::{PCWSTR, w};
 
 use super::ui_thread::error;
-use crate::platform::Handle;
+use crate::platform::{DOMOverlay, Handle};
 
 /// The class of the surface hosts.
 const CLASS: PCWSTR = w!("soksak-surface-host");
@@ -54,6 +54,9 @@ struct SurfaceHost {
     dialog: bool,
     /// The placed frame in device-independent pixels.
     frame: [f64; 4],
+    /// The DOM overlays of the page of the surface, as insets of the frame in device-independent pixels; the region leaves out each
+    /// visible one.
+    overlays: Vec<DOMOverlay>,
 }
 
 thread_local! {
@@ -236,7 +239,7 @@ impl Drop for Region {
     }
 }
 
-/// Sets the window region of the surface host window: the union of its shown child windows. changed is a child window whose state the
+/// Sets the window region of the surface host window: the union of its shown child windows without its visible DOM overlays. changed is a child window whose state the
 /// message that calls this function gives, because the window may not show it yet.
 fn set_region(window: HWND, changed: HWND, state: Content) -> Result<(), String> {
     let origin = window_rect(window)?;
@@ -266,7 +269,64 @@ fn set_region(window: HWND, changed: HWND, state: Content) -> Result<(), String>
         // default: GetWindow fails after the last child window, which ends the walk.
         child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
     }
+    let (parent, overlays) = HOSTS.with(|hosts| {
+        hosts
+            .borrow()
+            .get(&(window.0 as Handle))
+            .map(|host| (host.parent, host.overlays.clone()))
+            // default: a window that is no longer a host, during its destruction, has no overlays to leave out.
+            .unwrap_or_default()
+    });
+    if overlays.iter().any(|overlay| overlay.visible) {
+        let scale = scale_of(parent)?;
+        let size = (origin.right - origin.left, origin.bottom - origin.top);
+        for overlay in overlays.iter().filter(|overlay| overlay.visible) {
+            let [left, top, right, bottom] = overlay_edges(overlay, size, scale);
+            if right <= left || bottom <= top {
+                continue;
+            }
+            let cut = Region::new(left, top, right, bottom)?;
+            // CombineRgn answers the kind of the region, ERROR only for an invalid region, which the regions above are not.
+            let _kind =
+                unsafe { CombineRgn(Some(region.0), Some(region.0), Some(cut.0), RGN_DIFF) };
+        }
+    }
     region.give(window)
+}
+
+/// The rectangle of overlay in the pixels of a host of size (width, height) in pixels at scale: each inset is rounded to the nearest
+/// pixel, as the edges of the frame are.
+fn overlay_edges(overlay: &DOMOverlay, size: (i32, i32), scale: f64) -> [i32; 4] {
+    let inset = |value: f64| (value * scale).round() as i32;
+    [
+        inset(overlay.insets.left),
+        inset(overlay.insets.top),
+        size.0 - inset(overlay.insets.right),
+        size.1 - inset(overlay.insets.bottom),
+    ]
+}
+
+/// Sets the DOM overlays of surface: the window region of the host leaves out each visible overlay, so the page of the main web view
+/// below the host draws and takes the pointer there. An overlay whose insets are not finite refuses the whole set and leaves the
+/// region unchanged.
+pub fn set_surface_overlays(surface: Handle, overlays: &[DOMOverlay]) -> Result<(), String> {
+    let window = host_of(surface, "the DOM overlays")?;
+    if let Some(index) = overlays.iter().position(|overlay| {
+        let insets = overlay.insets;
+        ![insets.left, insets.top, insets.right, insets.bottom]
+            .iter()
+            .all(|value| value.is_finite())
+    }) {
+        return Err(format!(
+            "the DOM overlay {index} of the host {surface:#x} has no finite insets"
+        ));
+    }
+    HOSTS.with(|hosts| {
+        if let Some(host) = hosts.borrow_mut().get_mut(&surface) {
+            host.overlays = overlays.to_vec();
+        }
+    });
+    set_region(window, HWND::default(), Content::Unchanged)
 }
 
 /// Creates a hidden surface host in window, the top-level window of a registered main web view. The host lies above every child window
@@ -313,6 +373,7 @@ pub fn create_surface(window: Handle) -> Result<Handle, String> {
                 parent,
                 dialog: false,
                 frame: [0.0; 4],
+                overlays: Vec::new(),
             },
         );
         above
@@ -444,7 +505,8 @@ pub fn place_surface(surface: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<
             ];
         }
     });
-    Ok(())
+    // The right and bottom insets of the DOM overlays count from the edges of the frame, so a new size moves their rectangles.
+    set_region(window, HWND::default(), Content::Unchanged)
 }
 
 /// The placed frame of surface in device-independent pixels, the declared frame rounded to pixels.

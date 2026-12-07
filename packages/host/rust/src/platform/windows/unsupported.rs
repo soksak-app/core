@@ -5,8 +5,8 @@ use crate::framework::PlatformWebview;
 use serde_json::Value;
 
 use super::super::{
-    ClipboardValue, DOMOverlay, DocumentOptions, Frame, Handle, Hit, ImagePresentation,
-    ImageReleased, Insets, ProcessFootprint, Raster, WindowOverlay,
+    ClipboardValue, DocumentOptions, Frame, Handle, Hit, ImagePresentation, ImageReleased, Insets,
+    ProcessFootprint, Raster, WindowOverlay,
 };
 
 /// Returns an error that contains operation in its name.
@@ -89,10 +89,6 @@ pub fn set_surface_alpha_handle(_surface: Handle, _alpha: f64) -> Result<(), Str
 }
 pub fn set_window_overlays(_window: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
     missing("window DOM overlays")
-}
-
-pub fn set_surface_overlays(_surface: Handle, _overlays: &[DOMOverlay]) -> Result<(), String> {
-    missing("surface DOM overlays")
 }
 
 pub fn stall_main_stack() -> Result<String, String> {
