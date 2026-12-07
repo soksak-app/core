@@ -605,8 +605,10 @@ fn a_document_web_view_in_a_layered_surface_host_follows_its_opacity() {
 }
 
 // The measurement that decides the paint of an image region (docs/spec/native-surfaces.md#image-regions-on-windows): a layered child
-// window of a surface host that holds a red frame with the alpha 128 in premultiplied B, G, R, A, given with UpdateLayeredWindow,
-// shows over a blue main page the red frame blended with the blue page below.
+// window of the main window above its surface host, as a sibling of the host and of the web view container, that holds a red frame
+// with the alpha 128 in premultiplied B, G, R, A, given with UpdateLayeredWindow, shows over a blue main page the red frame blended
+// with the blue page below, and its window region cut to its left half shows the blue page in the right half. A layered child of the
+// surface host itself blends with the white background of the host instead, since the host is opaque where its region shows.
 #[test]
 fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
     use ::windows::Win32::Foundation::{COLORREF, SIZE};
@@ -614,6 +616,7 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
         AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
         CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, SelectObject,
     };
+    use ::windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
     use ::windows::Win32::UI::WindowsAndMessaging::{
         ULW_ALPHA, UpdateLayeredWindow, WS_EX_LAYERED,
     };
@@ -655,17 +658,29 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
             w!("STATIC"),
             None,
             WS_CHILD | WS_VISIBLE,
-            0,
-            0,
+            100,
+            100,
             WIDTH,
             HEIGHT,
-            Some(surface.window()),
+            Some(window.0),
             None,
             None,
             None,
         )
     }
     .expect("the layered child window was not created");
+    unsafe {
+        SetWindowPos(
+            view,
+            Some(HWND_TOP),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    }
+    .expect("the layered child window was not raised over the host");
     let info = BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: size_of::<BITMAPINFOHEADER>() as u32,
@@ -719,7 +734,10 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
     let _deleted = unsafe { DeleteDC(memory) };
     let _freed = unsafe { DeleteObject(bitmap.into()) };
     updated.expect("the layered child window took no frame");
-    let inside = (origin.x + 200, origin.y + 175);
+    let left = unsafe { CreateRectRgn(0, 0, WIDTH / 2, HEIGHT) };
+    // SetWindowRgn owns the region once it succeeds, and a failure leaves the whole window, which the read of the right half reports.
+    let _cut = unsafe { SetWindowRgn(view, Some(left), true) };
+    let inside = (origin.x + 150, origin.y + 175);
     let start = Instant::now();
     let mut color = screen_color(inside.0, inside.1);
     while !near(color, [128, 0, 127]) && start.elapsed() < Duration::from_secs(5) {
@@ -729,6 +747,11 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
     assert!(
         near(color, [128, 0, 127]),
         "the screen shows {color:?} inside the layered child window, want the red frame blended with the blue page [128, 0, 127]"
+    );
+    let cut = screen_color(origin.x + 250, origin.y + 175);
+    assert!(
+        near(cut, [0, 0, 255]),
+        "the screen shows {cut:?} in the part that the window region of the layered child window cuts, want the blue page [0, 0, 255]"
     );
 }
 
