@@ -730,6 +730,15 @@ type occlusion struct {
 // occlusions holds the occlusion observations of the windows of the UI thread, by window. Only the UI thread reads and changes it.
 var occlusions = map[uintptr]*occlusion{}
 
+// The WinEvents of this process that change whether a window is on the screen: its destruction, its show and its hide, the start and
+// the end of its minimize, and its cloak and the end of its cloak.
+const (
+	eventObjectDestroy   = 0x8001
+	eventObjectHide      = 0x8003
+	eventObjectCloaked   = 0x8017
+	eventObjectUncloaked = 0x8018
+)
+
 // occlusionEvents are the events of this process that change whether a window is on the screen, as ranges of WinEvents: the
 // destruction, the show and the hide of a window, the start and the end of its minimize, and its cloak and the end of its cloak.
 var occlusionEvents = [][2]uintptr{

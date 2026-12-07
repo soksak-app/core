@@ -244,11 +244,11 @@ func (v *nativeWebview) currentPageProcess() uint32 {
 // readPageProcess reads the page process of the web view again and records it when WebView2 answers. WebView2 names no renderer of a
 // web view: GetProcessExtendedInfos of the environment lists the frames that each renderer runs, and the renderer that runs the main
 // frame of the web view (ICoreWebView2_20::FrameId) is its page process. WebView2 answers on the UI thread in a later turn of the message
-// loop, so the facts of the window give the answer of the last read that completed. A failure is written to standard error, as the
-// other failures of the events of the web view are.
+// loop, so the facts of the window give the answer of the last read that completed. A failure is stored as a native record, as
+// the other failures of the events of the web view are.
 func (v *nativeWebview) readPageProcess() {
 	if err := v.requestPageProcess(); err != nil {
-		fmt.Fprintf(os.Stderr, "web view process: window %#x: %v\n", v.window, err)
+		logError("web view process", fmt.Sprintf("window %#x: %v", v.window, err))
 	}
 }
 
@@ -274,12 +274,12 @@ func (v *nativeWebview) requestPageProcess() error {
 	webviewsMu.Unlock()
 	handler := newHandler(handlerVtables().valued, func(result, infos uintptr) {
 		if failedResult(result) {
-			fmt.Fprintf(os.Stderr, "web view process: window %#x: %v\n", v.window, resultError("GetProcessExtendedInfos", result))
+			logError("web view process", fmt.Sprintf("window %#x: %v", v.window, resultError("GetProcessExtendedInfos", result)))
 			return
 		}
 		process, err := rendererOf(frame, infos)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "web view process: window %#x: %v\n", v.window, err)
+			logError("web view process", fmt.Sprintf("window %#x: %v", v.window, err))
 			return
 		}
 		webviewsMu.Lock()

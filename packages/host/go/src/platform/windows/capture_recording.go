@@ -864,15 +864,6 @@ func captureReleaseNewWindow() {
 	}
 }
 
-// The WinEvents of this process that change whether a window is on the screen: its destruction, its show and its hide, the start and
-// the end of its minimize, and its cloak and the end of its cloak.
-const (
-	eventObjectDestroy   = 0x8001
-	eventObjectHide      = 0x8003
-	eventObjectCloaked   = 0x8017
-	eventObjectUncloaked = 0x8018
-)
-
 // shownWaits are the waits of showHeldWindow, by window, with their WinEvent hooks. Only the UI thread reads and changes them.
 var shownWaits = map[uintptr]*shownWait{}
 
