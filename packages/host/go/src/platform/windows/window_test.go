@@ -418,6 +418,10 @@ func TestTheFactsReadTheFrameTheStatesAndTheOrderOfTheWindow(t *testing.T) {
 	if facts["pageProcess"] != float64(0) {
 		t.Fatalf("page process %v of a window without a main web view, want 0", facts["pageProcess"])
 	}
+	// No surface host holds the focus of a Windows window.
+	if responder, _ := facts["responder"].(map[string]any); responder["surface"] != float64(0) {
+		t.Fatalf("responder %v, want the surface 0", facts["responder"])
+	}
 }
 
 // contract: platform.windows.window.facts-read-the-window

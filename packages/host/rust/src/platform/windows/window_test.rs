@@ -530,6 +530,8 @@ fn the_facts_read_the_frame_the_states_and_the_order_of_the_window() {
     assert_eq!(facts["children"], 0);
     // A window without a main web view has no page process.
     assert_eq!(facts["pageProcess"], 0);
+    // No surface host holds the focus of a Windows window.
+    assert_eq!(facts["responder"]["surface"], 0);
 }
 
 // contract: platform.windows.window.facts-read-the-window

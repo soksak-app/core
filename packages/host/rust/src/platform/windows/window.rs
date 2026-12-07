@@ -556,7 +556,9 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
     unsafe { GetCursorPos(&mut pointer) }.map_err(|e| format!("pointer: {e}"))?;
     let foreground = unsafe { GetForegroundWindow() };
     let focus = focus_in(window);
-    let mut responder = json!({"class": "", "webview": 0, "main": false, "reference": false});
+    // A Windows window holds no native surface host, so no surface holds its focus.
+    let mut responder =
+        json!({"class": "", "webview": 0, "surface": 0, "main": false, "reference": false});
     if let Some(focus) = focus {
         responder["class"] = Value::from(class_name(focus)?);
     }

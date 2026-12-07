@@ -153,13 +153,14 @@ func TestASectionIsRefusedByItsChecks(t *testing.T) {
 	if err := os.WriteFile(path, make([]byte, 32), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	file, err := os.Open(path)
+	// The access rights of a section, SECTION_QUERY and SECTION_MAP_READ, are FILE_READ_DATA and FILE_APPEND_DATA of a file, so the
+	// handle of a file opened for reading and writing is duplicated and found to be no section; a file opened only for reading lacks
+	// FILE_APPEND_DATA and is refused at the duplication, as the Rust test states.
+	file, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer file.Close()
-	// The access rights of a section are FILE_READ_DATA and FILE_APPEND_DATA of a file, which its owner may open, so the handle of
-	// the file is duplicated and found to be no section.
 	refused("the handle of a file", windows.Handle(file.Fd()), 4, 2, "unsupported", "names no section")
 	fileSection, err := windows.CreateFileMapping(windows.Handle(file.Fd()), nil, windows.PAGE_READONLY, 0, 0, nil)
 	if err != nil {

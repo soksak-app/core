@@ -640,7 +640,8 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 	zoomed, _, _ := procIsZoomed.Call(window)
 	foreground := uintptr(sys.GetForegroundWindow())
 	focus := focusIn(window)
-	responder := map[string]any{"class": "", "webview": uint64(0), "main": false, "reference": false}
+	// A Windows window holds no native surface host, so no surface holds its focus.
+	responder := map[string]any{"class": "", "webview": uint64(0), "surface": uint64(0), "main": false, "reference": false}
 	if focus != 0 {
 		class, err := className(focus)
 		if err != nil {
