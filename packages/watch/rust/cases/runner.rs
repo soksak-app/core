@@ -296,8 +296,12 @@ impl CaseRun<'_> {
         self.backend.as_deref().unwrap()
     }
 
+    /// The absolute path of a path of the case file, whose elements `/` separates: each element is joined with the separator of the
+    /// platform, so the path is clean on Windows too, where `/` in a path is no clean separator.
     fn path(&self, relative: &str, round: Option<usize>) -> PathBuf {
-        self.shared.root.join(text(relative, round))
+        text(relative, round)
+            .split('/')
+            .fold(self.shared.root.clone(), |path, element| path.join(element))
     }
 
     fn event_count(&self) -> usize {

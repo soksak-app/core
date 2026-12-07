@@ -397,7 +397,7 @@ func (r *caseRun) expectation(s step, round int) {
 		got := make([]string, 0, len(held))
 		for _, path := range held {
 			relative, err := filepath.Rel(r.root, path)
-			if err != nil || relative == ".." || strings.HasPrefix(relative, "../") {
+			if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 				relative = path
 			}
 			got = append(got, filepath.ToSlash(relative))

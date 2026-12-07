@@ -517,7 +517,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1933",
-    implementation: [{ file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2" }],
+    implementation: [{ file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.3" }],
     tests: [
       { file: "packages/watch/go/tests/created_file_test.go", id: "TestAWriteAtTheEventOfACreatedFileGivesAnEvent" },
       { file: "packages/watch/rust/tests/created_file_test.rs", id: "a_write_at_the_event_of_a_created_file_gives_an_event" },
@@ -816,7 +816,7 @@ const FEATURE_LINKS = [
       { file: "packages/watch/go/src/watch.go", symbol: "func (w *Watcher) Watch(paths []string, recursive bool) (Watch, error) {" },
       { file: "packages/watch/rust/src/watch.rs", symbol: "pub fn watch(&self, paths: &[PathBuf], recursive: bool) -> Result<Watch, String> {" },
       { file: "packages/watch/rust/src/platform/darwin/kqueue.rs", symbol: "fn read_folder(&mut self, path: &Path, report: bool, events: &mut Vec<SystemEvent>) {" },
-      { file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2" },
+      { file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.3" },
     ],
     tests: [
       { file: "packages/watch/go/tests/cases_test.go", id: "TestTheFileWatchLibraryPassesTheContractCases" },
