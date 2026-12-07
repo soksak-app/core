@@ -639,6 +639,28 @@ Windows에는 공유 native library가 없다. Go와 Rust host의 platform code(
 
 Windows에는 아직 document view와 surface host가 없으므로 어떤 view도 transaction에 join하지 않는다. join은 다른 system처럼 그 ticket의 transaction이 열려 있지 않다고 답하거나, 그 ticket의 transaction이 열려 있으면 구현되지 않았다고 거절되며, commit은 transaction을 곧바로 끝낸다. 창의 input hold가 없으므로 press나 key down이 transaction을 끝내지 않는다. Windows는 모든 창의 화면 변경을 붙잡지 않는다. settle state는 hold가 없음, join이 없는 각 열린 transaction과 그 기다리는 preparation, 그리고 settled wait가 없음을 알린다. Windows에는 settled wait가 구현되지 않았기 때문이다. layout trace는 begin, main page의 presentation 요청과 그 presentation, drawing presentation, commit과 그 경로를 기록한다. commit 뒤의 paint를 관찰하지 않으므로 open at commit은 0이고 flushed, displayed, refreshed는 NaN이다.
 
+#### Windows의 surface host
+
+Windows의 surface host는 class `soksak-surface-host`의 child window(`WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS`, `WS_VISIBLE` 없이 만들어지므로 새 host는 다른 system처럼 숨은 채 시작한다)이고, 그 창의 surface host를 담는 창 안에 있다. 등록된 main web view가 있는 창에서는 그 top-level window이고, 없는 창에서는 그 창의 [native view](hosts.ko.md#windows-상태)이다. macOS에서 mygo host의 native view가 surface host의 container를 담는 것과 같다. host의 native content는 host의 child window로 이루어진다. document region은 parent window가 host인 windowed hosting(`ICoreWebView2Controller`)의 WebView2이고, image view는 host의 child window이다([Windows의 image frame](#windows의-image-frame)). Windows는 창의 child window를 그 창과 함께 옮기고, 숨기고, 자르고, 파괴하므로, region은 host의 별도 단계 없이 [영역](#영역)이 요구하는 대로 surface와 함께 움직이고, 숨고, 잘리고, 닫힌다.
+
+- **순서.** 생성은 host를 parent의 모든 child window 위에 넣는다(`SetWindowPos`의 `HWND_TOP`). 그래서 host는 framework가 먼저 만든 main web view의 창 위에 놓인다. wry는 각 WebView2의 container window를 `HWND_TOP`에 만들고 그 뒤에는 `SWP_NOZORDER`로 배치하므로(wry 0.58.2), framework의 이후 배치가 그것을 host 위로 올리지 않는다. dialog host가 있는 동안 새 host는 그 바로 아래에 들어간다(`hWndInsertAfter`가 dialog host). dialog host의 표시는 그것을 parent의 모든 child window 위로 한 번 올리고, 다른 어떤 연산도 host를 올리지 않는다. [surface host container](#surface-host-container)와 같다.
+- **Frame.** host의 frame은 main web view의 page 좌표, 또는 native view의 client area 좌표로 된 device-independent pixel의 사각형이다. host는 그것을 창의 DPI(`GetDpiForWindow`, scale 1이면 96)와 host들의 parent의 client area 안에서 main web view의 위치(controller의 parent window 안의 controller bounds를 `MapWindowPoints`로 옮긴 것)로 바꾸고, Linux가 각 변을 logical pixel로 반올림하듯 각 변을 가장 가까운 physical pixel로 반올림한 뒤 `SetWindowPos`(`SWP_NOZORDER | SWP_NOACTIVATE`)로 창을 배치한다. host가 읽는 frame은 그 반올림한 사각형을 device-independent pixel로 나타낸 것이다.
+- **보임.** 숨는 host는 `ShowWindow`(`SW_HIDE`)로 숨고, 보이는 host는 어떤 창도 활성화하지 않고 keyboard focus도 옮기지 않는 `SW_SHOWNA`로 보인다.
+- **Window region.** child window는 그 아래 창을 덮고 자기 사각형 전체에서 pointer를 받는다. main web view의 page는 WebView2 browser process의 창에 그려지고, native view가 주는 hit test 답 `HTTRANSPARENT`는 같은 thread의 아래 창에만 pointer를 넘기므로 main page에는 아무것도 넘기지 않는다. 그래서 host는 자기 native content 위에서만 보이고 pointer를 받는다. host의 window region(`SetWindowRgn`)은 보이는 child window 사각형들의 합집합이고, clip이 있으면 그 clip으로 잘리며, DOM overlay는 빠진다. Windows는 host의 child window도 그 region으로 자른다. 보이는 content가 없는 host의 region은 비어 있으므로, 그 자리에서는 main web view의 page가 보이고 pointer를 받는다. Linux에서 host의 pass-through 창이 pointer를 통과시키는 것과 같다. host의 child window를 배치하거나 보이거나 숨기거나 없애는 host의 각 연산과 clip이나 DOM overlay의 각 변경은 region을 다시 정한다.
+- **닫기.** 닫기는 host 창을 파괴하고 그와 함께 그 content를 파괴하며, host들을 담는 창의 파괴도 같은 방식으로 host를 파괴한다. host는 존재하는 각 host를 기억하므로, 파괴된 host의 handle로 한 연산은 오류로 거절된다. 결과가 없는 연산은 Linux처럼 그 오류를 standard error에 쓴다.
+
+이유:
+
+- main web view는 windowed hosting의 WebView2이다. Tauri와 gpuikit adapter가 그것을 만드는 wry는 창의 container child window 안에 windowed controller(`CreateCoreWebView2Controller`)를 만든다. surface host와 그 document는 같은 종류의 child window이고, 창의 child window 순서로 main web view 위에 쌓인다. Tauri는 자기 child web view(wry의 `build_as_child`)를 같은 방식으로 main web view 위에 두고, Electron은 창의 `BrowserView`를 child window로 main view 위에 두었다.
+- `SetWindowRgn`은 host의 content 밖에서 host의 pointer와 그림을 한 번의 호출로 빼며, system은 그것을 host와 그 child window의 hit test와 그림에 적용한다.
+
+거절한 것:
+
+- surface host를 DirectComposition visual로 두는 WebView2 visual hosting(`ICoreWebView2CompositionController`): 창의 visual은 그 창의 DirectComposition target이 그리는데, target은 창의 모든 child window 아래나 모든 child window 위에 그린다(`CreateTargetForHwnd`의 `topmost`). 그래서 surface host의 visual은 main web view의 창 위에 있으면서 modal web view 아래에 있을 수 없다. 또 visual hosting에서는 host가 각 mouse와 pointer 입력을 넘기고(`SendMouseInput`, `SendPointerInput`), 각 cursor 변경을 적용하며, 각 document의 UI Automation tree를 직접 제공해야 한다. windowed hosting은 이것을 system에 맡긴다. main web view까지 visual hosting으로 두면 wry와 그것을 쓰는 framework의 hosting을 바꾸게 된다.
+- macOS와 Linux처럼 모든 host를 담는 client area 위의 container window 하나: client area 위의 child window는 host가 없는 곳에서 main page를 덮고, 그 region은 host들의 region을 되풀이한다.
+- content가 없는 host 부분의 `HTTRANSPARENT`: 같은 thread의 창에만 pointer를 넘긴다.
+- host의 opacity를 layered child window(`WS_EX_LAYERED`, Windows 8 이상)로 두는 것은 아직 정하지 않았다. system은 layered window를 그 redirection surface에서 섞는데, browser process의 창에 DirectComposition으로 그리는 document region의 WebView2가 그 opacity를 따르는지는 Windows에서 확인되지 않았다. 그 결정은 [features](../features.ko.md)에 있다.
+
 #### Windows의 image frame
 
 Windows는 kernel object를 handle로 process 사이에 넘긴다. `DuplicateHandle`이 한 process의 handle table에서 다른 process로 handle을 복사하며, 이때 원본 process와 대상 process의 handle에 `PROCESS_DUP_HANDLE`이 필요하다. 사용자의 process는 같은 integrity level에서 그 사용자의 다른 process를 그 권한으로 열 수 있고, application process의 자손이 아닌 persistent service도 마찬가지다. 그래서 Windows의 image token은 공급자 process 안 handle의 값이며, host가 그 process에서 자기 process로 그 handle을 복제한다.
