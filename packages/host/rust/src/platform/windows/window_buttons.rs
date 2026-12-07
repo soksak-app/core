@@ -165,9 +165,16 @@ pub(super) fn create_buttons(window: HWND) -> Result<HWND, String> {
         )
     }
     .map_err(|e| {
+        // CreateWindowExW of a layered child window in a process whose manifest declares no Windows 8 or later fails without an error
+        // code, which GetLastError then answers as 0.
+        let cause = if e.code().is_ok() {
+            "the system refused the window without an error code".to_string()
+        } else {
+            e.to_string()
+        };
         format!(
-            "window buttons of window {:#x}: {e}; a layered child window needs the declaration of Windows 8 or later in the manifest of \
-             the application",
+            "window buttons of window {:#x}: {cause}; a layered child window needs the declaration of Windows 8 or later in the \
+             manifest of the application",
             window.0 as Handle
         )
     })?;

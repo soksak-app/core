@@ -12,6 +12,7 @@ package windows
 // the Snap layouts of Windows 11, and the release of the left button over the pressed button sends the window its system command.
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -184,8 +185,14 @@ func createWindowButtons(window uintptr) (uintptr, error) {
 	buttons, _, err := procCreateWindowExW.Call(wsExLayered, uintptr(unsafe.Pointer(class)), 0, wsChild|wsClipSiblings, 0, 0, 0, 0,
 		window, 0, instance, 0)
 	if buttons == 0 {
+		// CreateWindowExW of a layered child window in a process whose manifest declares no Windows 8 or later fails without an error
+		// code, which GetLastError then answers as 0.
+		cause := err
+		if errno, ok := err.(syscall.Errno); ok && errno == 0 {
+			cause = errors.New("the system refused the window without an error code")
+		}
 		return 0, fmt.Errorf("the window buttons of window %#x: %w; a layered child window needs the declaration of Windows 8 or later "+
-			"in the manifest of the application", window, err)
+			"in the manifest of the application", window, cause)
 	}
 	// default: GetWindowLongPtrW of a window that exists answers its extended style.
 	if style, _, _ := procGetWindowLongPtrW.Call(buttons, gwlExStyle); style&wsExLayered == 0 {
