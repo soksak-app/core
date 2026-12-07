@@ -189,7 +189,7 @@ test("a target runs in the checkout of its application with its configuration fo
   assert.equal(make.env.SOKSAK_RUN_ID, paths.runId);
   const check = targetCommand("e2e/benchmark/plain-view.test.mjs", { application: baseline, ...paths });
   assert.deepEqual(check.argv, e2eCheckArgv("benchmark/plain-view.test.mjs"));
-  assert.deepEqual(e2eCheckArgv("benchmark/plain-view.test.mjs").slice(-10), ["-F", "@soksak/e2e", "exec", "node", "./run.mjs", "--test", "--test-concurrency=1", "--test-global-setup=./setup.mjs", "benchmark/plain-view.test.mjs"]);
+  assert.deepEqual(e2eCheckArgv("benchmark/plain-view.test.mjs").slice(-9), ["-F", "@soksak/e2e", "exec", "node", "./run.mjs", "--test", "--test-concurrency=1", "--test-global-setup=./setup.mjs", "benchmark/plain-view.test.mjs"]);
   assert.equal(check.cwd, "/baseline");
   assert.equal(check.env.SOKSAK_B3_OUT, paths.out, "a check of e2e/ reads the path of its output from SOKSAK_B3_OUT");
   assert.throws(() => targetCommand("node elsewhere.mjs", { application: baseline, ...paths }), /^Error: the target "node elsewhere\.mjs" is neither a make target nor a check of e2e\/$/);
