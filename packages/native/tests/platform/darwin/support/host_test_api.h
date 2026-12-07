@@ -138,6 +138,13 @@ const char *sp_host_test_wait_handled_crash(uintptr_t handle, int *status, int *
 void *sp_host_test_autorelease_pool_push(void);
 void sp_host_test_autorelease_pool_pop(void *pool);
 
+// Handles the next event of the application as its event loop does, through -[NSApplication sendEvent:], after a wait for one of
+// at most 10 ms in which the run loop of the main thread runs its sources and the main queue. A turn of CFRunLoop alone dispatches
+// no event of the application, so a test whose answer comes from the dispatch of an event, as a wait of window_objects.m does, waits
+// through this call. The call has its own autorelease pool, as each iteration of the event loop has one. Returns NULL, or the error
+// for a thread that is not the main thread.
+const char *sp_host_test_handle_event(void);
+
 // Sends copy to a new NSObject, which does not answer copyWithZone:, so NSObject throws NSInvalidArgumentException out of this
 // function, as a native assertion of the main thread throws an exception into a thread of the host. A Rust caller declares it
 // `extern "C-unwind"`.

@@ -129,6 +129,29 @@ pub fn pump_run_loop() {
     });
 }
 
+/// Handles the events of the application, one at a time, until ready gives a value, and returns it, so a test waits for work that
+/// the platform delivers on the main thread: the run loop of the main thread runs between the events, and the application
+/// dispatches each event as its event loop does (sp_host_test_handle_event of the native test library). The runner of the test
+/// bounds the run.
+pub fn wait_until<T>(mut ready: impl FnMut() -> Option<T>) -> Result<T, String> {
+    loop {
+        if let Some(value) = ready() {
+            return Ok(value);
+        }
+        handle_event()?;
+    }
+}
+
+/// Handles the next event of the application after a wait for one of at most 10 ms (sp_host_test_handle_event of the native test
+/// library). The first call makes the application object of the process, which an application has before its first window.
+pub fn handle_event() -> Result<(), String> {
+    unsafe extern "C" {
+        fn sp_host_test_handle_event() -> *const std::ffi::c_char;
+    }
+    // SAFETY: the call takes no arguments and returns NULL or a static error text.
+    native_error(unsafe { sp_host_test_handle_event() })
+}
+
 /// Runs the work that the application queued on the UI thread before this call. The queue is first in first out, so a marker
 /// queued now runs after every earlier work; the run loop runs until the marker ran (sp_ui_enqueue, packages/native/src/platform/darwin/ui_queue.m).
 pub fn drain_ui_queue() {

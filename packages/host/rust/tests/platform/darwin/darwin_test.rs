@@ -11,6 +11,12 @@ mod memory_pressure_test;
 #[cfg(target_os = "macos")]
 #[path = "mouse_buttons_test.rs"]
 mod mouse_buttons_test;
+#[cfg(all(target_os = "macos", feature = "diagnostics"))]
+#[path = "page_objects_test.rs"]
+mod page_objects_test;
+#[cfg(all(target_os = "macos", feature = "diagnostics"))]
+#[path = "process_exit_test.rs"]
+mod process_exit_test;
 #[cfg(target_os = "macos")]
 #[path = "system_test.rs"]
 mod system_test;
@@ -18,13 +24,20 @@ mod system_test;
 #[path = "titled_window.rs"]
 mod titled_window;
 #[cfg(target_os = "macos")]
+#[path = "ui_queue_test.rs"]
+mod ui_queue_test;
+#[cfg(target_os = "macos")]
 #[path = "webview_test.rs"]
 mod webview_test;
+#[cfg(all(target_os = "macos", feature = "diagnostics"))]
+#[path = "window_objects_test.rs"]
+mod window_objects_test;
 
 /// The tests of the target on macOS.
 #[cfg(target_os = "macos")]
 fn tests() -> Vec<MainTest> {
-    vec![
+    #[allow(unused_mut)]
+    let mut tests: Vec<MainTest> = vec![
         (
             "the_host_places_shapes_on_the_pixels_of_the_window",
             webview_test::the_host_places_shapes_on_the_pixels_of_the_window,
@@ -41,7 +54,29 @@ fn tests() -> Vec<MainTest> {
             "the_button_watch_reports_the_held_buttons_at_its_start",
             mouse_buttons_test::the_button_watch_reports_the_held_buttons_at_its_start,
         ),
-    ]
+        (
+            "enqueued_work_runs_on_the_main_thread_in_its_order",
+            ui_queue_test::enqueued_work_runs_on_the_main_thread_in_its_order,
+        ),
+    ];
+    #[cfg(feature = "diagnostics")]
+    let diagnostic: [MainTest; 3] = [
+        (
+            "the_objects_of_a_page_are_counted_through_the_library",
+            page_objects_test::the_objects_of_a_page_are_counted_through_the_library,
+        ),
+        (
+            "a_wait_answers_the_end_of_the_process_or_its_own_end",
+            process_exit_test::a_wait_answers_the_end_of_the_process_or_its_own_end,
+        ),
+        (
+            "a_count_wait_answers_the_count_or_its_own_end",
+            window_objects_test::a_count_wait_answers_the_count_or_its_own_end,
+        ),
+    ];
+    #[cfg(feature = "diagnostics")]
+    tests.extend(diagnostic);
+    tests
 }
 
 /// Another system has no tests in this target.

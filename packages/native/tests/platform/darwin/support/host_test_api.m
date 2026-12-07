@@ -741,6 +741,17 @@ void *sp_host_test_autorelease_pool_push(void) { return [[NSAutoreleasePool allo
 
 void sp_host_test_autorelease_pool_pop(void *pool) { [(NSAutoreleasePool *)pool drain]; }
 
+const char *sp_host_test_handle_event(void) {
+    if (!pthread_main_np()) return "sp_host_test_handle_event requires the main thread";
+    @autoreleasepool {
+        NSApplication *application = NSApplication.sharedApplication;
+        NSEvent *event = [application nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]
+            inMode:NSDefaultRunLoopMode dequeue:YES];
+        if (event) [application sendEvent:event];
+    }
+    return NULL;
+}
+
 void sp_host_test_throw_unanswered_copy(void) {
     NSObject *object = [[[NSObject alloc] init] autorelease];
     // NSObject implements copy by sending copyWithZone:, which it does not answer, so the call throws.
