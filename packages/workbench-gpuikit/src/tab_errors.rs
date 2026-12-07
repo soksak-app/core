@@ -39,8 +39,8 @@ pub fn reported(params: &Value) -> Result<Option<TabError>, String> {
     }
 }
 
-/// save_failed returns the error of a refused save of the command command with the cause cause: `저장하지 못했습니다 · <command>:
-/// <cause>`, cut by characters to [LIMIT] with an ellipsis, with the full cause when the text cuts it. A control character of the
+/// save_failed returns the error of a refused save of the command command with the cause cause: the text Could not save · <command>:
+/// <cause> in the language of the page, cut by characters to [LIMIT] with an ellipsis, with the full cause when the text cuts it. A control character of the
 /// cause shows as a space, because the text of a tab error holds none.
 pub fn save_failed(command: &str, cause: &str) -> TabError {
     let shown_cause: String = cause

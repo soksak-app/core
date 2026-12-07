@@ -972,7 +972,7 @@ impl Model {
     }
 
     /// notice_chip returns the text of the source chip of the entry entry: the tab label that a card entry keeps, the name of the
-    /// plugin of a plugin entry, its id while the plugin is not loaded, `설정` for the settings and `soksak` for the core.
+    /// plugin of a plugin entry, its id while the plugin is not loaded, the word Settings for the settings and `soksak` for the core.
     pub fn notice_chip(&self, entry: &Notice) -> String {
         let source = &entry.source;
         match source["kind"].as_str() {

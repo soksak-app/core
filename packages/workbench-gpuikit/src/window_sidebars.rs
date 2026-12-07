@@ -149,7 +149,7 @@ const INPUTS: [&str; 8] = [
 ];
 
 /// SidebarHead is what the head of a window sidebar shows: the number of its side in `sidebarOrder` counted from 1, the title of the
-/// set that it shows or the side name without a set, and the layout word of the set, `탭` or `목록`, or None without a set
+/// set that it shows or the side name without a set, and the layout word of the set, Tabs or List, or None without a set
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SidebarHead {

@@ -334,7 +334,7 @@ type GroupCloseItem struct {
 }
 
 // GroupCloseMenu returns what core.group.menu opens for the group card id while the card fullscreen is fullscreen, "" while none is,
-// with the names of the card tools names: the items 그룹 닫기 and 그룹 풀기, neither with an icon, or the refusal of the layout tools while
+// with the names of the card tools names: the items Close group and Ungroup, neither with an icon, or the refusal of the layout tools while
 // a card is fullscreen, because every item changes the layout (docs/spec/groups.md#headers), as groupCloseMenu of
 // packages/workbench/group-cards.js does.
 func GroupCloseMenu(names map[string]string, id, fullscreen string) GroupCloseMenuOf {

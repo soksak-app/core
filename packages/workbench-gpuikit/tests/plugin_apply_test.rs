@@ -183,8 +183,8 @@ fn plugins_changed_starts_the_workbench_again_after_the_projects_are_read() {
     assert_eq!(restarts(&host), 1);
 }
 
-/// `core.plugins.apply` asks for the modified tab a1 at the tab: 적용하지 않기 keeps the workbench and answers `{reloaded: false}`,
-/// and 저장하지 않고 적용 discards the changes, answers `{reloaded: true}` and then starts the workbench again, after the reply.
+/// `core.plugins.apply` asks for the modified tab a1 at the tab: Do not apply keeps the workbench and answers `{reloaded: false}`,
+/// and Apply without saving discards the changes, answers `{reloaded: true}` and then starts the workbench again, after the reply.
 #[test]
 fn the_apply_asks_for_each_modified_tab_before_it_starts_again() {
     let mut app = TestAppContext::single();

@@ -475,7 +475,7 @@ fn a_badge_and_a_chip_have_the_heights_of_the_sheet(app: &mut TestAppContext) {
 }
 
 /// A badge with a tip shows the tip as its tooltip at the pointer after the delay, as the page workbench gives a badge its `title`,
-/// such as the badge 개발 빌드 (docs/spec/settings.md#installed).
+/// such as the badge Development build (docs/spec/settings.md#installed).
 #[gpui_kit::test]
 fn a_badge_shows_its_tip_as_its_tooltip(app: &mut TestAppContext) {
     let (_, cx) = draw(app, |_| {

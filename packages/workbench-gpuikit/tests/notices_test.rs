@@ -6,7 +6,7 @@
 //! notice shows on the status line of its card and merges with a shown notice of the same kind and title there, a warning or an error
 //! of a card without the focus is also a toast, closing removes it from both and keeps its entry, a withdrawal marks its entry read,
 //! and `core.grid` reports the notice of each card. `core.notices.filter` sets the filter of the center, no toast shows while the
-//! center is open, its settings button opens the group 알림 of the page 동작, and the window draws the center with its filter segment,
+//! center is open, its settings button opens the group Notices of the page Behavior, and the window draws the center with its filter segment,
 //! its groups and its entries.
 
 #[path = "support/plugin_state.rs"]

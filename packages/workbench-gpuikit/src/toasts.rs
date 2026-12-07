@@ -1,6 +1,6 @@
 //! The toasts of a window ([toasts](../../../docs/spec/notifications.md#toasts)): each error that the window shows is an error notice
 //! whose title and text come from its error line, each `warning` and `error` notice of a card that does not have the focus shows as a
-//! toast with the action `카드로 가기`, `core.toasts` reports the shown toasts newest first, and `core.toasts.list` shows or hides the
+//! toast with the action Go to card, `core.toasts` reports the shown toasts newest first, and `core.toasts.list` shows or hides the
 //! list of the other toasts of the line form. A toast of a warning or an error waits for the person, so it has no remaining time.
 
 use serde_json::{Value, json};
@@ -17,7 +17,7 @@ const TEXT_MAX: usize = 1024;
 pub const CARD_SHOWN: usize = 3;
 
 /// Toast is a notice that the window shows as a toast: the id of its entry, its kind, its title, its text, its count, and the card
-/// of a card notice, which its action `카드로 가기` focuses.
+/// of a card notice, which its action Go to card focuses.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Toast {
     pub id: String,

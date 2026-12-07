@@ -43,7 +43,7 @@ use crate::{
 /// and the line form shows the newest toast as a line at the centre, toast-line-bottom above the status bar, with the count of the
 /// others in the error color, which shows them as the card column above the line while `core.toasts.list` holds the list open. Each
 /// count runs `core.toasts.list` with the opposite of the list state. A toast holds the title of its notice in the color of its kind
-/// with its count, its text, the action `카드로 가기` of a card notice, which runs `core.card.focus {card}`, and its close control.
+/// with its count, its text, the action Go to card of a card notice, which runs `core.card.focus {card}`, and its close control.
 pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
@@ -165,9 +165,9 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
 }
 
 /// notice_center draws the notice center below the title bar of height top, in the body of height body, as the popover or the drawer
-/// of the setting `noticeCenterStyle` ([notice center](../../../docs/spec/notifications.md#notice-center)): the head with `알림`,
-/// read all, the settings button and the close control; the filter segment with the switch 조용히; the groups of the entries of the
-/// filter, each with its button `지우기`, or the empty state; and the foot with the rule of the lifetime and `모두 지우기`.
+/// of the setting `noticeCenterStyle` ([notice center](../../../docs/spec/notifications.md#notice-center)): the head with the title Notices,
+/// read all, the settings button and the close control; the filter segment with the switch Quiet; the groups of the entries of the
+/// filter, each with its button Clear, or the empty state; and the foot with the rule of the lifetime and Clear all.
 pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement {
     let model = draw.model;
     let center = &model.notices;

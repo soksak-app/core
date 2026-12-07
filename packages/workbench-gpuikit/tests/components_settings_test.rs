@@ -780,7 +780,7 @@ fn the_look_preview_takes_the_fonts_of_the_font_setting() {
 }
 
 /// The box of the look preview is a group of the accessibility tree named by the label of its section, which no text of the page
-/// shows, as the box .c-pv of the design takes aria-label 미리보기 (docs/spec/settings.md#look).
+/// shows, as the box .c-pv of the design takes aria-label Preview (docs/spec/settings.md#look).
 #[gpui_kit::test]
 fn the_look_preview_is_a_group_named_by_the_label_of_its_section(app: &mut TestAppContext) {
     app.update(|cx| read_font_families(cx));

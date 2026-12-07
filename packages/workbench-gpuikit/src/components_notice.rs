@@ -490,7 +490,7 @@ pub fn notice_filters(
 
 /// notice_text_button draws a text button of the center, named name with the role `button` and the params params, in the caption size
 /// and the muted color, fg while the pointer is over it, which runs press when a person or the binder presses it: the button
-/// `지우기` of a group and the button `모두 지우기` of the foot.
+/// Clear of a group and the button Clear all of the foot.
 pub fn notice_text_button(
     binder: &Rc<Binder>,
     look: &Look,

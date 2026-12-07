@@ -1712,7 +1712,7 @@ pub struct GroupCloseItem {
 }
 
 /// group_close_menu returns the items of the close menu of the group card id while the card fullscreen is fullscreen, None while none
-/// is (`docs/spec/cases/group-close-menu.json`): 그룹 닫기 and 그룹 풀기, neither with an icon, because both are actions of the one close
+/// is (`docs/spec/cases/group-close-menu.json`): Close group and Ungroup, neither with an icon, because both are actions of the one close
 /// button of the header and no tool of a head stands for a dissolve; while a card is fullscreen, the refusal of the layout tools,
 /// because every item changes the layout, as `groupCloseMenu` of `packages/workbench/group-cards.js` does.
 pub fn group_close_menu(id: &str, fullscreen: Option<&str>) -> Result<Vec<GroupCloseItem>, String> {

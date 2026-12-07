@@ -1,6 +1,6 @@
 //! The errors of the tabs of the gpuikit workbench ([tab reports](../../../docs/spec/plugins.md#tab-reports)): the view call
 //! `tab.error` sets and removes the error of the tab of the view, `core.grid` reports it as `error` of the tab, the close of the tab
-//! withdraws it, and a refused save gives the text `저장하지 못했습니다 · <command>: <cause>`.
+//! withdraws it, and a refused save gives the text Could not save · <command>: <cause>, in the language of the page.
 
 #[path = "support/roles.rs"]
 mod roles;
