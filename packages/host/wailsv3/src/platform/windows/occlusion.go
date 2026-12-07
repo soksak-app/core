@@ -78,7 +78,7 @@ func (layer) WatchOcclusion(window *application.WebviewWindow, visible bool, cha
 		})
 	}
 	window.OnWindowEvent(events.Windows.WindowShow, func(*application.WindowEvent) { observe() })
-	if window.NativeWindow() != nil {
+	if window.NativeWindow() != 0 {
 		observe()
 	}
 }
