@@ -207,8 +207,10 @@ func TestTheRecordingOfANewWindowShowsTheHeldWindow(t *testing.T) {
 	if err != nil || written != 2 {
 		t.Fatalf("the stop wrote %d frames, %v, want 2", written, err)
 	}
-	if rows := stillRows(t, folder); fmt.Sprint(rows[0]["windows"]) != fmt.Sprintf("[%d]", window) {
-		t.Fatalf("still 0 took %v, want the held window", rows[0]["windows"])
+	// encoding/json reads a number of stills.jsonl as float64, which holds a window handle exactly.
+	took, isList := stillRows(t, folder)[0]["windows"].([]any)
+	if !isList || len(took) != 1 || took[0] != float64(window) {
+		t.Fatalf("still 0 took %v, want the held window %d", took, window)
 	}
 }
 
