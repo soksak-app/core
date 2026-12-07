@@ -222,14 +222,21 @@ fn page() -> Result<&'static dyn MainPage, String> {
 
 /// Runs the work with the native web view with label on the main thread and returns its answer.
 fn with_webview_value<T: Send + 'static>(
-    record: &Record,
+    record: &Arc<Record>,
     label: &str,
     work: impl FnOnce(&'static dyn MainPage, View) -> Result<T, String> + Send + 'static,
 ) -> port::Result<T> {
-    let view = record.webview(label)? as usize;
-    service::on_main(move || work(page()?, view as View))
-        .map_err(port::Error::from)?
-        .map_err(port::Error::from)
+    // A label that is not open is refused at once. The view itself is read in the step that uses it: a close runs on the main
+    // thread too, so a view read before the step could be a view that a close of an earlier step dropped.
+    record.webview(label)?;
+    let record = Arc::clone(record);
+    let label = label.to_string();
+    service::on_main(move || {
+        let view = record.webview(&label).map_err(|error| error.to_string())?;
+        work(page()?, view)
+    })
+    .map_err(port::Error::from)?
+    .map_err(port::Error::from)
 }
 
 /// The script that delivers an event with name and payload to the entry of the page runtime.
@@ -270,12 +277,10 @@ impl port::Frontend for Frontend {
         let Some(background) = background else {
             return Ok(());
         };
-        let view = self.record.raw_webview(&self.record.label).ok_or_else(|| {
-            port::Error::from(format!("webview {} is not open", self.record.label))
-        })? as usize;
-        service::on_main(move || page()?.set_background(view as View, background))
-            .map_err(port::Error::from)?
-            .map_err(port::Error::from)
+        let label = self.record.label.clone();
+        with_webview_value(&self.record, &label, move |page, view| {
+            page.set_background(view, background)
+        })
     }
 
     /// Shows the window. The host shows a window after it holds the window, so the first show starts the workbench of a window
@@ -418,14 +423,12 @@ impl port::Frontend for Frontend {
         if platform().main_page().is_none() {
             return after_frame(&self.record, done);
         }
-        let view = self.record.webview(&self.record.label)? as usize;
-        let answered = service::on_main(move || {
-            let view = page()?.platform_webview(view as View)?;
+        let label = self.record.label.clone();
+        with_webview_value(&self.record, &label, move |page, view| {
+            let view = page.platform_webview(view)?;
             soksak_host::platform::current()?
                 .after_presentation(&view, Box::new(move || done(Ok(()))))
         })
-        .map_err(port::Error::from)?;
-        answered.map_err(port::Error::from)
     }
 
     /// The input notice. A main page handled a pointer input when the receipt of the platform answered; the workbench of a window
@@ -474,15 +477,12 @@ impl port::Frontend for Frontend {
                 .map(|block| block as *mut c_void)
                 .map_err(port::Error::from);
         }
-        let view = self.record.webview(&self.record.label)? as usize;
-        let answered = service::on_main(move || {
-            let view = page()?.platform_webview(view as View)?;
+        let label = self.record.label.clone();
+        with_webview_value(&self.record, &label, move |page, view| {
+            let view = page.platform_webview(view)?;
             soksak_host::platform::current()?.main_presentation(&view)
         })
-        .map_err(port::Error::from)?;
-        answered
-            .map(|block| block as *mut c_void)
-            .map_err(port::Error::from)
+        .map(|block| block as *mut c_void)
     }
 
     /// Reloads the main page. A window without a main page ends its workbench and builds it again, and a window that the host
@@ -553,34 +553,35 @@ impl port::Frontend for Frontend {
         position: LogicalPosition,
         size: LogicalSize,
     ) -> port::Result<String> {
-        let main = self.record.webview(&self.record.label)? as usize;
         let WebviewUrl::External(url) = builder.url;
         let label = builder.label;
         let background = builder.background_color;
         let focused = builder.focused;
         let record = Arc::clone(&self.record);
         let added = label.clone();
-        let added_view = service::on_main(move || {
-            let view = page().and_then(|page| {
-                page.add_child(
-                    main as View,
-                    label.clone(),
-                    url,
-                    background,
-                    focused,
-                    position,
-                    size,
-                )
-            });
-            (view.map(|view| view as usize), label)
+        let created = service::on_main(move || {
+            // The main view is read, and the child is added to the record, in the step that creates the child, as every other
+            // step reads its view: no step reads a main view that a close dropped or misses a child that exists.
+            let main = record
+                .webview(&record.label)
+                .map_err(|error| error.to_string())?;
+            let view = page()?.add_child(
+                main,
+                added.clone(),
+                url,
+                background,
+                focused,
+                position,
+                size,
+            )?;
+            record.add_webview(added, view);
+            Ok::<(), String>(())
         })
         .map_err(port::Error::from)?;
-        let (view, label) = added_view;
-        let view = view.map_err(|error| {
-            soksak_host::application_log::log_error("add child webview", error.clone());
+        created.map_err(|error| {
+            soksak_host::application_log::log_error("add child webview", error);
             port::Error::from("the child web view could not be created")
-        })? as View;
-        record.add_webview(added, view);
+        })?;
         Ok(label)
     }
 
@@ -589,10 +590,9 @@ impl port::Frontend for Frontend {
         webview: &str,
         work: Box<dyn FnOnce(PlatformWebview) + Send>,
     ) -> port::Result<()> {
-        let view = self.record.webview(webview)? as usize;
-        service::on_main(move || page()?.platform_webview(view as View).map(work))
-            .map_err(port::Error::from)?
-            .map_err(port::Error::from)
+        with_webview_value(&self.record, webview, move |page, view| {
+            page.platform_webview(view).map(work)
+        })
     }
 
     fn reload(&self, webview: &str) -> port::Result<()> {
@@ -618,16 +618,14 @@ impl port::Frontend for Frontend {
     }
 
     fn close_webview(&self, webview: &str) -> port::Result<()> {
-        let view = self.record.webview(webview)? as usize;
+        // The view is read, removed and dropped in one step of the main thread, so no earlier step dropped it and no later step
+        // reads it.
         let removed = webview.to_string();
-        service::on_main(move || {
-            let page = page()?;
+        with_webview_value(&self.record, webview, move |page, view| {
             self_record_remove(&removed);
-            page.close_webview(view as View);
-            Ok::<(), String>(())
+            page.close_webview(view);
+            Ok(())
         })
-        .map_err(port::Error::from)?
-        .map_err(port::Error::from)
     }
 
     fn show_webview(&self, webview: &str) -> port::Result<()> {

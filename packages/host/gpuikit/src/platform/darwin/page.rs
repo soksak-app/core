@@ -194,14 +194,19 @@ pub(super) fn context(app: &AppHandle, label: &str) -> Option<(port::Window, por
 /// Runs script in the web view with label. A page that defined no entry drops the delivery; a script that the view refuses is
 /// an error record, because the page waits for its delivery.
 pub(super) fn deliver(label: &str, script: String) {
-    let Some((record, _)) = record_of_webview(label) else {
-        return;
-    };
-    let Some(view) = record.raw_webview(label) else {
-        return;
-    };
-    let view = view as usize;
-    match service::on_main(move || evaluate(view as View, &script)) {
+    let label = label.to_string();
+    // The view is read in the step that runs the script: a close of the view runs on the main thread too, so a view read
+    // before the step could be one that a close of an earlier step dropped.
+    let delivered = service::on_main(move || {
+        let Some((record, _)) = record_of_webview(&label) else {
+            return Ok(());
+        };
+        let Some(view) = record.raw_webview(&label) else {
+            return Ok(());
+        };
+        evaluate(view, &script)
+    });
+    match delivered {
         Ok(Ok(())) => {}
         Ok(Err(error)) | Err(error) => {
             soksak_host::application_log::log_error("page delivery", error)
