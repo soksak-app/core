@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-08
+- F1798-90-2-102: Windows의 gpuikit application은 끝난 뒤 WebView2 process를 남기지 않는다. 종료는 host가 끝난 뒤 모든 창의 web view를 닫고, GPUI가 application을 끝내기 전에 그 browser process가 끝나기를 최대 5초 기다린다. 이전에는 web view가 열린 채 process가 끝나 browser process와 그 crashpad handler, GPU process가 남았다.
+
 ## 2026-12-07
 - F1798-90-2-101: Windows에서 run의 audit이 다시 host event file에서 start와 end mark를 찾는다. log contract의 `processOf`가 마지막 `/`나 `` 뒤를 file 이름으로 잡으므로, Windows가 join한 path 전체를 process로 삼지 않는다.
 - F1798-90-8-9-1: Windows에서 각 surface host의 window region이 그 창의 보이는 window overlay를 빼므로, 그곳에서 workbench가 그리고 pointer를 받으며, surface presentation이 더 이상 `window DOM overlays is not implemented on windows`로 실패하지 않는다. region이 host의 그림과 pointer를 함께 정하므로 `cut`이 없는 overlay도 빠진다.

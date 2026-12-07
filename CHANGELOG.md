@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-08
+- F1798-90-2-102: The gpuikit application on Windows leaves no WebView2 process after it quits: the quit closes the web views of every window after the exit of the host and waits up to 5 seconds for their browser processes to end before GPUI ends the application, where the process used to exit with the web views open and the browser process, its crashpad handler and its GPU process outlived it.
+
 ## 2026-12-07
 - F1798-90-2-101: On Windows the audit of a run finds the start and end marks in the host event files again: `processOf` of the log contract takes the file name after the last `/` or ``, so a path that Windows joined no longer names the whole path as the process.
 - F1798-90-8-9-1: On Windows the window region of each surface host leaves out the visible window overlays of its window, so the workbench draws and takes the pointer there and the surface presentation no longer fails with `window DOM overlays is not implemented on windows`; an overlay without `cut` is left out as well, because the region decides the drawing and the pointer of a host together.
