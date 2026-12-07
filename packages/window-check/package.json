@@ -105,7 +105,7 @@
   "dependencies": {
     "@parcel/watcher": "https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz",
     "@soksak/client": "workspace:*",
-    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz",
+    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz",
     "@soksak/log-contract": "workspace:*",
     "@soksak/plugin-api": "workspace:*",
     "koffi": "3.3.7",
