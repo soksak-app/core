@@ -713,3 +713,7 @@ pub(super) fn top_place(parent: HWND) -> HWND {
         .and_then(|titlebar| titlebar.buttons)
         .unwrap_or(HWND_TOP)
 }
+
+#[cfg(test)]
+#[path = "window_buttons_test.rs"]
+mod tests;
