@@ -425,20 +425,23 @@ test("quit deadline closes a pending RPC and runs the remaining quit and process
 });
 
 /** A started application that exits with status 0 on SIGTERM, as a host ends after its quit, once it handles the signal. */
+// The stand-in of an application quits with status 0 when its standard input receives a line, as an application quits by its Quit
+// item or its quit key. The test does not quit it with SIGTERM, because Windows ends a process at a signal without running its handler.
 async function quittingApplication(t) {
-  const app = spawn(process.execPath, ["-e", "process.on('SIGTERM', () => process.exit(0)); process.stdout.write('ready'); setInterval(() => {}, 1000)"],
-    { stdio: ["ignore", "pipe", "ignore"] });
+  const app = spawn(process.execPath, ["-e", "process.stdin.once('data', () => process.exit(0)); process.stdout.write('ready')"],
+    { stdio: ["pipe", "pipe", "ignore"] });
   t.after(() => app.kill("SIGKILL"));
   await new Promise((resolve) => app.stdout.once("data", resolve));
   return app;
 }
+const quit = (app) => app.stdin.write("quit\n");
 
 test("a quit step by the menu selects the Quit item that host.menu lists and passes when the application exits with status 0", { timeout: 10000 }, async (t) => {
   const app = await quittingApplication(t);
   const player = await startCasePlayer("scripts-quit-menu", { pid: app.pid });
   t.after(() => player.close());
   // The application ends after the reply to host.menu.select, as the Quit item ends it.
-  player.events.on("request", (message) => { if (message.method === "command.run") app.kill("SIGTERM"); });
+  player.events.on("request", (message) => { if (message.method === "command.run") quit(app); });
   const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir, sok: builtSok() }],
     { write: () => {}, children: new Map([["app", app]]) });
   assert.deepEqual(failures, []);
@@ -452,7 +455,7 @@ test("a quit step by the key sends Command+Q down and up to the window and passe
   const player = await startCasePlayer("scripts-quit-key", { pid: app.pid });
   t.after(() => player.close());
   // The application ends after the reply to the key up, as the quit of Command+Q ends it.
-  player.events.on("request", (message) => { if (message.method === "input.key" && message.params.phase === "up") app.kill("SIGTERM"); });
+  player.events.on("request", (message) => { if (message.method === "input.key" && message.params.phase === "up") quit(app); });
   const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "key", app: "app", configDir: player.configDir, sok: builtSok() }],
     { write: () => {}, children: new Map([["app", app]]) });
   assert.deepEqual(failures, []);
