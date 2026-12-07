@@ -795,13 +795,15 @@ var occlusionEvent = syscall.NewCallback(func(_, event, window, object, child, _
 })
 
 // occlusionChanged calls the change of the observation of window when its state changed; the destruction of the window ends its
-// observation. A state that cannot be read is written to standard error, as the other failures of the events of a window are.
+// observation. The hooks run out of context, so an event of a window can arrive after the window is gone: the end of a window ends its
+// observation as its destruction does, and is no failure. A state that cannot be read is written to standard error, as the other
+// failures of the events of a window are.
 func occlusionChanged(event, window uintptr) {
 	observed := occlusions[window]
 	if observed == nil {
 		return
 	}
-	if event == eventObjectDestroy {
+	if event == eventObjectDestroy || !windowExists(window) {
 		delete(occlusions, window)
 		unhookOcclusion(observed)
 		observed.ended()

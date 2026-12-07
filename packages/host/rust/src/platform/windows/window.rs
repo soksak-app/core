@@ -699,10 +699,15 @@ fn unhook(hooks: &[HWINEVENTHOOK]) {
 }
 
 /// Judges the window of an event of an occlusion observation again and calls its change when its state changed; the destruction of the
-/// window ends its observation.
+/// window ends its observation. The hooks run out of context, so an event of a window can arrive after the window is gone: the end of
+/// a window ends its observation as its destruction does, and is no failure. An event of a window without an observation changes
+/// nothing.
 pub(super) fn occlusion_changed(event: u32, window: HWND) {
     let key = window.0 as Handle;
-    if event == EVENT_OBJECT_DESTROY {
+    if !OCCLUSIONS.with(|occlusions| occlusions.borrow().contains_key(&key)) {
+        return;
+    }
+    if event == EVENT_OBJECT_DESTROY || !exists(window) {
         if let Some(ended) = OCCLUSIONS.with(|occlusions| occlusions.borrow_mut().remove(&key)) {
             unhook(&ended.hooks);
         }

@@ -481,3 +481,21 @@ func TestAGoneWindowHasNoOcclusionObservation(t *testing.T) {
 		t.Fatalf("error %v, want %q", err, want)
 	}
 }
+
+// The hooks run out of context, so the hide of a window can arrive after the window is gone; that event ends the observation without
+// a change and without a failure.
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+func TestAnEventOfAGoneWindowEndsItsOcclusionObservation(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	var states []bool
+	ended := 0
+	if err := ObserveWindowOcclusion(platform.Window(window), func(shown bool) { states = append(states, shown) }, func() { ended++ }); err != nil {
+		t.Fatal(err)
+	}
+	destroyTestWindow(t, window)
+	occlusionChanged(eventObjectHide, window)
+	if ended != 1 || occlusions[window] != nil || len(states) != 0 {
+		t.Fatalf("%d ends, observation %v, states %v after an event of the gone window", ended, occlusions[window], states)
+	}
+}

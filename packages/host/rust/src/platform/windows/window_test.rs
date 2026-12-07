@@ -684,3 +684,27 @@ fn a_gone_window_has_no_occlusion_observation() {
         Err(format!("window occlusion: the window {gone:#x} is gone"))
     );
 }
+
+// The hooks run out of context, so the hide of a window can arrive after the window is gone; that event ends the observation without
+// a change and without a failure.
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+#[test]
+fn an_event_of_a_gone_window_ends_its_occlusion_observation() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let states = Rc::new(RefCell::new(Vec::new()));
+    let noting = states.clone();
+    observe_occlusion(
+        window.handle(),
+        Box::new(move |shown| noting.borrow_mut().push(shown)),
+    )
+    .expect("no occlusion observation");
+    let gone = window.0;
+    drop(window);
+    occlusion_changed(EVENT_OBJECT_HIDE, gone);
+    assert!(
+        OCCLUSIONS.with(|occlusions| !occlusions.borrow().contains_key(&(gone.0 as Handle))),
+        "the observation outlived its window"
+    );
+    assert_eq!(*states.borrow(), Vec::<bool>::new());
+}
