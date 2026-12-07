@@ -149,11 +149,12 @@ fn ns_window_of(window: &gpui::Window) -> Result<*mut c_void, String> {
 }
 
 /// The raw NSWindow of a view, or an error when the view is not in a window: a view outside a window has no content view for the
-/// web views of the host.
+/// web views of the host. GPUI holds the window until its close, so the pointer keeps no reference: a reference that it kept would
+/// keep the closed window, its content view and the page of its main web view.
 fn window_pointer(view: &objc2_app_kit::NSView) -> Result<*mut c_void, String> {
     let window: Option<Retained<NSWindow>> = unsafe { msg_send![view, window] };
     window
-        .map(|window| Retained::into_raw(window) as *mut c_void)
+        .map(|window| Retained::as_ptr(&window) as *mut c_void)
         .ok_or_else(|| "the view is not in a window".to_string())
 }
 
@@ -163,13 +164,12 @@ pub fn window_pointer_for_test(view: &objc2_app_kit::NSView) -> Result<*mut c_vo
     window_pointer(view)
 }
 
-/// The retain counts of the WKWebView, its content controller and its window of a web view in a window before and after `reads`
-/// reads of its platform web view, for the main-thread window test. A read that kept a reference would keep the web view, and its
-/// web process, after the close of the web view. Only the test-seam feature compiles it.
+/// Runs work with a wry web view in a new window of the test and the content view of that window, and closes both after it,
+/// for the main-thread window test. Only the test-seam feature compiles it.
 #[cfg(feature = "test-seam")]
-pub fn retains_around_platform_reads_for_test(
-    reads: usize,
-) -> Result<([usize; 3], [usize; 3]), String> {
+fn with_test_webview<T>(
+    work: impl FnOnce(*mut WebView, &objc2_app_kit::NSView) -> Result<T, String>,
+) -> Result<T, String> {
     let mtm = MainThreadMarker::new().ok_or("the test runs off the main thread")?;
     // SAFETY: a new window on the main thread, which the test owns.
     let window = unsafe { NSWindow::new(mtm) };
@@ -184,32 +184,74 @@ pub fn retains_around_platform_reads_for_test(
         .build_as_child(&parent)
         .map_err(|error| format!("the web view of the test: {error}"))?;
     let view = Box::into_raw(Box::new(built));
-    let counts = |read: &PlatformWebview| -> [usize; 3] {
-        // SAFETY: each pointer is a live object that the web view of the test holds.
-        unsafe {
-            [
-                msg_send![read.webview as *mut objc2::runtime::AnyObject, retainCount],
-                msg_send![
-                    read.controller as *mut objc2::runtime::AnyObject,
-                    retainCount
-                ],
-                msg_send![read.window as *mut objc2::runtime::AnyObject, retainCount],
-            ]
-        }
-    };
-    // Each count is read after the pool of the reads before it drained, so an object that a read only autoreleased is not counted.
-    let first = objc2::rc::autoreleasepool(|_| platform_webview(view));
-    let before = objc2::rc::autoreleasepool(|_| counts(&first));
-    objc2::rc::autoreleasepool(|_| {
-        for _ in 0..reads {
-            let _ = platform_webview(view);
-        }
-    });
-    let after = objc2::rc::autoreleasepool(|_| counts(&first));
+    let result = work(view, &content);
     // SAFETY: view is the web view that this function boxed, and it closes here.
     drop(unsafe { Box::from_raw(view) });
     window.close();
-    Ok((before, after))
+    result
+}
+
+/// The retain counts of the objects that read names before and after `reads` more runs of read, each count read after the
+/// autorelease pool of the runs before it drained, so an object that a run only autoreleased is not counted.
+#[cfg(feature = "test-seam")]
+fn retains_around<const N: usize>(
+    reads: usize,
+    mut read: impl FnMut() -> [*mut c_void; N],
+) -> ([usize; N], [usize; N]) {
+    let first = objc2::rc::autoreleasepool(|_| read());
+    // SAFETY: each pointer is a live object that the web view or the window of the test holds.
+    let counts = || -> [usize; N] {
+        first.map(|object| unsafe {
+            msg_send![object as *mut objc2::runtime::AnyObject, retainCount]
+        })
+    };
+    let before = objc2::rc::autoreleasepool(|_| counts());
+    objc2::rc::autoreleasepool(|_| {
+        for _ in 0..reads {
+            let _ = read();
+        }
+    });
+    let after = objc2::rc::autoreleasepool(|_| counts());
+    (before, after)
+}
+
+/// The retain counts of the WKWebView, its content controller and its window of a web view in a window before and after `reads`
+/// reads of its platform web view, for the main-thread window test. A read that kept a reference would keep the web view, and its
+/// web process, after the close of the web view. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+pub fn retains_around_platform_reads_for_test(
+    reads: usize,
+) -> Result<([usize; 3], [usize; 3]), String> {
+    with_test_webview(|view, _| {
+        Ok(retains_around(reads, || {
+            let read = platform_webview(view);
+            [read.webview, read.controller, read.window]
+        }))
+    })
+}
+
+/// The retain counts of the WKWebView of a web view in a window and of that window before and after `reads` reads of the raw
+/// WKWebView (`raw_wk`) and of the window of the content view (`window_pointer`), which the open of each window reads, for the
+/// main-thread window test. A read that kept a reference would keep the window and its main web view after the close of the
+/// window. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+pub fn retains_around_window_reads_for_test(
+    reads: usize,
+) -> Result<([usize; 2], [usize; 2]), String> {
+    with_test_webview(|view, content| {
+        let mut failure = None;
+        let counts = retains_around(reads, || match window_pointer(content) {
+            Ok(window) => [raw_wk(view), window],
+            Err(error) => {
+                failure = Some(error);
+                [std::ptr::null_mut(); 2]
+            }
+        });
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(counts),
+        }
+    })
 }
 
 /// The screen of the window, or the main screen of a window that no screen holds.
@@ -326,9 +368,12 @@ fn add_child(
     Ok(view)
 }
 
-/// The raw WKWebView of a wry web view.
+/// The raw WKWebView of a wry web view. The wry web view holds the WKWebView until its close and the window registration of
+/// native keeps it without a reference, so the pointer keeps none: a reference that it kept would keep the page of a closed window.
 fn raw_wk(view: *mut WebView) -> *mut c_void {
-    unsafe { Retained::into_raw((*view).webview()) as *mut c_void }
+    // SAFETY: view is a web view that the host boxed and has not closed.
+    let webview = unsafe { (*view).webview() };
+    Retained::as_ptr(&webview) as *mut c_void
 }
 
 /// The content view of a window.
@@ -602,8 +647,8 @@ impl Platform for Darwin {
     }
 
     /// Every close of a window of the adapter asks the closing hook of GPUI, whose allowed close calls this function before
-    /// AppKit closes the window, so the close is reported to the listeners of the window here; the web views close with their
-    /// window, so GPUI closes the window now.
+    /// AppKit closes the window, so the close is reported to the listeners of the window here. GPUI closes the window now, and
+    /// the adapter ends the record of the window and closes its web views after this function (frontend::end).
     fn end_window(&self, window: *mut c_void, _remove: Box<dyn FnOnce() + Send>) -> bool {
         fire(window as usize, &WindowEvent::Destroyed);
         crate::frontend::locked(LISTENERS.get_or_init(Default::default), "window listeners")

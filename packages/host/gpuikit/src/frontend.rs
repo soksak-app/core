@@ -202,6 +202,36 @@ pub(crate) fn record(label: &str) -> Option<Arc<Record>> {
     read_locked(windows(), "windows").get(label).cloned()
 }
 
+/// Ends the window with label after its close: removes its record, so the host no longer lists the window, forgets its native
+/// window, so a later operation of the window fails instead of reading a closed window, and closes each web view of the window,
+/// the web views above the main web view first. A web view that its window held ends its page and its web process only when
+/// the host drops it, because the web view of wry holds its native web view. Call it on the main thread, which drops the web
+/// views; a second call for the same window finds no record and does nothing.
+pub(crate) fn end(label: &str) {
+    let Some(record) = write_locked(windows(), "windows").remove(label) else {
+        return;
+    };
+    record.set_window(std::ptr::null_mut());
+    record.set_host_window(std::ptr::null_mut());
+    let mut views: Vec<(String, View)> = locked(&record.webviews, "webviews")
+        .drain()
+        .map(|(view_label, view)| (view_label, view.0))
+        .collect();
+    if views.is_empty() {
+        return;
+    }
+    // The main web view holds the label of the window and closes last, after the web views above it.
+    views.sort_by_key(|(view_label, _)| view_label == label);
+    match page() {
+        Ok(page) => {
+            for (_, view) in views {
+                page.close_webview(view);
+            }
+        }
+        Err(error) => soksak_host::application_log::log_error("window close", error),
+    }
+}
+
 /// The record of the window that holds the web view with label, and the window label.
 pub(crate) fn record_of_webview(label: &str) -> Option<(Arc<Record>, String)> {
     let all = read_locked(windows(), "windows");
@@ -669,10 +699,17 @@ impl Frontend {
         &self,
         work: impl FnOnce(*mut c_void) -> Result<T, String> + Send + 'static,
     ) -> port::Result<T> {
-        let window = self.record.window_handle() as usize;
-        service::on_main(move || work(window as *mut c_void))
-            .map_err(port::Error::from)?
-            .map_err(port::Error::from)
+        // The window is read in the step that uses it: the end of the window runs on the main thread too and forgets it.
+        let record = Arc::clone(&self.record);
+        service::on_main(move || {
+            let window = record.window_handle();
+            if window.is_null() {
+                return Err(format!("window {} is closed", record.label()));
+            }
+            work(window)
+        })
+        .map_err(port::Error::from)?
+        .map_err(port::Error::from)
     }
 }
 

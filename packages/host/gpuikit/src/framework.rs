@@ -285,8 +285,11 @@ fn open_window(
                             }
                         }
                     }
+                    let label = record.label().to_string();
+                    let ended = label.clone();
                     let remove = Box::new(move || {
                         let removed = service::post(Box::new(move |cx: &mut App| {
+                            frontend::end(&ended);
                             // default: a window that already ended needs no removal.
                             let _ = handle.update(cx, |_, window, _| window.remove_window());
                         }));
@@ -294,7 +297,13 @@ fn open_window(
                             soksak_host::application_log::log_error("window close", error);
                         }
                     });
-                    crate::platform::current().end_window(record.window_handle(), remove)
+                    // A platform that closes the window at once ends it here; another ends it in its removal.
+                    let closes =
+                        crate::platform::current().end_window(record.window_handle(), remove);
+                    if closes {
+                        frontend::end(&label);
+                    }
+                    closes
                 }
             });
         })

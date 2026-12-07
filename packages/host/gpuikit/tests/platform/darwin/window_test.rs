@@ -34,3 +34,18 @@ pub fn a_closed_web_view_ends_after_reads_of_its_platform_web_view() -> Result<(
     }
     Ok(())
 }
+
+/// The open of each window reads the raw WKWebView of its main web view and the window of its content view, and gives both to the
+/// host library, which keeps them without a reference. A read that kept a reference kept the window and its main web view after the
+/// close of the window. Reads of both leave the retain counts of the WKWebView and the window as they were.
+// contract: gpuikit.platform.window-read-keeps-no-reference
+pub fn a_closed_window_ends_after_reads_of_its_window_and_main_web_view() -> Result<(), String> {
+    let (before, after) =
+        soksak_host_gpuikit::platform::darwin::retains_around_window_reads_for_test(3)?;
+    if before != after {
+        return Err(format!(
+            "three reads of the raw web view and the window changed the retain counts of the web view and the window from {before:?} to {after:?}"
+        ));
+    }
+    Ok(())
+}

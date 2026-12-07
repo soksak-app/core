@@ -20,5 +20,9 @@ fn main() {
             "a_closed_web_view_ends_after_reads_of_its_platform_web_view",
             window_test::a_closed_web_view_ends_after_reads_of_its_platform_web_view,
         ),
+        (
+            "a_closed_window_ends_after_reads_of_its_window_and_main_web_view",
+            window_test::a_closed_window_ends_after_reads_of_its_window_and_main_web_view,
+        ),
     ]);
 }
