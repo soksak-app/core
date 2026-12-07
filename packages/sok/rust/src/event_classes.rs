@@ -136,6 +136,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "host.view.reply.dispatch" => Some(Class::Call),
         "host.view.sidecar.discard" => Some(Class::Call),
         "host.view.theme.deferred" => Some(Class::Lifecycle),
+        "host.window.drag" => Some(Class::Input),
         "host.window.event" => Some(Class::Lifecycle),
         "host.workspace.plugin-data" => Some(Class::Lifecycle),
         "host.workspace.settings" => Some(Class::Lifecycle),

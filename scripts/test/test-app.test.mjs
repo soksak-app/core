@@ -195,7 +195,18 @@ test("--application runs one application, and the window checks cover that appli
   assert.equal(plan.find((item) => item.name === "quit tauriv2").by, "key");
   assert.deepEqual(plan.find((item) => item.name === "remaining processes").paths, ["/work/target/e2e/run", "/work/target/debug/tauriv2/soksak"]);
   await assert.rejects(() => e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "linux", app: "browser" }),
-    /^Error: --application browser is not one of wailsv3, tauriv2, mygo$/);
+    /^Error: --application browser is not one of wailsv3, tauriv2, mygo, gpuikit$/);
+});
+
+test("--application gpuikit runs the gpuikit application alone, which a run without --application does not start", { timeout: 5000 }, async () => {
+  const plan = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "darwin",
+    fixtures: ["probe"], app: "gpuikit" });
+  const checks = plan.find((item) => item.name === "window checks");
+  assert.equal(checks.env.SOKSAK_APP, "gpuikit");
+  assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_GPUIKIT"]);
+  assert.equal(plan.find((item) => item.name === "start gpuikit").argv[0], "/work/target/debug/sok-gpuikit.app/Contents/MacOS/sok-gpuikit");
+  const all = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "darwin", fixtures: ["probe"] });
+  assert.equal(all.some((item) => item.name === "start gpuikit"), false);
 });
 
 test("--without-plugins starts the applications with the registry certificates and without a registry or a plugin", { timeout: 5000 }, async () => {

@@ -3,7 +3,7 @@
 //     [--defaults Name=Value]...
 // The e2e targets of the Makefile build the three debug applications, and then run this script with the window-check script of their
 // tier (`verify`, `test-app:activation`) and the native end-to-end target of that tier; `--application` runs one application of the three
-// instead, and the window checks then cover that application (SOKSAK_APP). Each run opens the display and the session of its platform,
+// or gpuikit instead, and the window checks then cover that application (SOKSAK_APP). Each run opens the display and the session of its platform,
 // makes a new configuration root under target/e2e, prepares the registry certificates in it and installs every plugin of the fixture
 // registry of the core fixtures (`make build-fixture-registry`, target/fixture-registry) into the configuration of each application with
 // the `sok` of that application (`--without-plugins` installs none), starts the applications with that root, runs the window checks and the native end-to-end target, quits the
@@ -26,7 +26,13 @@ import { applicationArtifact, applicationExecutables, crashReports, listProcesse
 import { fixturePluginIds } from './fixture-registry.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+/** The applications of a run without --application. */
 const APPS = ['wailsv3', 'tauriv2', 'mygo'];
+/**
+ * The applications that --application may name: those of a run, and gpuikit, whose window checks run only when a run names it,
+ * because the window checks of the three applications do not all hold for gpuikit yet.
+ */
+const SELECTABLE_APPS = [...APPS, 'gpuikit'];
 /** The limit of a start step: the time that an application has to write endpoint.json. */
 const START_LIMIT_MS = 60_000;
 /** The limit of a services step: the time that a persistent service has to exit after its folder is removed. */
@@ -112,7 +118,9 @@ export function parseDefaults(entries) {
  * reads the certificate authority of `--registry-ca` at its start.
  */
 export async function e2ePlan({ root, configRoot, script, native, only, platform, app: selected, plugins = true, fixtures = fixturePluginIds(), defaults = [] }) {
-  if (selected !== undefined && !APPS.includes(selected)) throw new Error(`--application ${selected} is not one of ${APPS.join(', ')}`);
+  if (selected !== undefined && !SELECTABLE_APPS.includes(selected)) {
+    throw new Error(`--application ${selected} is not one of ${SELECTABLE_APPS.join(', ')}`);
+  }
   const apps = selected === undefined ? APPS : [selected];
   // `only` is one file selector or the list of a repeated --only, which scripts/node-tests.mjs widens to the files that hold any of them.
   const onlies = only === undefined ? [] : [only].flat();

@@ -86,8 +86,11 @@ fn watch_presses() {
 }
 
 /// Moves the window of the press of the primary button that is still held, as the title bar of AppKit does, for the request of
-/// the page (page::WINDOW_DRAG). A release before the request arrives was a click and moves nothing.
-fn start_window_drag() {
+/// the page (page::WINDOW_DRAG) of the web view webview. A release before the request arrives was a click and moves nothing. Each
+/// request that it decides writes `host.window.drag` with its result: `started` when AppKit takes the press, `not-held` when the
+/// person holds no primary button, which a click and a synthetic press of `sok input` both leave, because AppKit reports the buttons
+/// of a synthetic press only while that press is delivered (docs/spec/exposure.md#named-pointers).
+fn start_window_drag(webview: &str) {
     let Some(mtm) = MainThreadMarker::new() else {
         soksak_host::application_log::log_error(
             "window drag",
@@ -96,10 +99,7 @@ fn start_window_drag() {
         return;
     };
     if NSEvent::pressedMouseButtons() & 1 == 0 {
-        soksak_host::application_log::log_info(
-            "window drag",
-            "the press ended before the request of the page arrived",
-        );
+        drag_result(webview, "not-held");
         return;
     }
     let Some(press) = LAST_PRESS.with(|last| last.borrow().clone()) else {
@@ -116,7 +116,17 @@ fn start_window_drag() {
         );
         return;
     };
+    drag_result(webview, "started");
     window.performWindowDragWithEvent(&press);
+}
+
+/// Writes the result of a drag request of the page of the web view webview.
+fn drag_result(webview: &str, result: &str) {
+    soksak_host::event_record::emit_host(
+        soksak_host::event_log::Level::Info,
+        "host.window.drag",
+        serde_json::json!({"webview": webview, "result": result}),
+    );
 }
 
 /// The NSWindow of a raw NSWindow pointer. The record of the window holds the NSWindow for its lifetime.

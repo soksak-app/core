@@ -9324,7 +9324,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/window-check/test/required-apps.test.mjs", id: "requiredApps accepts mygo as SOKSAK_APP" },
       { file: "packages/window-check/test/required-apps.test.mjs", id: "requiresAll is true only when the required set holds every application" },
-      { file: "packages/window-check/test/window-position.test.mjs", id: "windowPosition gives each of the three applications its own position inside the visible area" },
+      { file: "packages/window-check/test/window-position.test.mjs", id: "windowPosition gives each of the four applications its own position inside the visible area" },
       { file: "packages/window-check/test/window-position.test.mjs", id: "windowPosition centres mygo on whole points in an area of odd remaining width" },
       { file: "packages/window-check/test/window-position.test.mjs", id: "windowPosition rejects an application that has no window position" },
       { file: "packages/window-check/test/view-metrics.test.mjs", id: "domMountBaselineMs gives each recorded host its value and mygo the lower of the two" },

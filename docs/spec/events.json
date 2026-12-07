@@ -4225,6 +4225,34 @@
       },
       "description": "A message of a sidecar that names the correlation identifiers of a request or states an error, or the failure of a sidecar that ends the requests it did not answer."
     },
+    "host.window.drag": {
+      "layer": "host",
+      "class": "input",
+      "level": [
+        "info"
+      ],
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "webview": {
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "started",
+              "not-held"
+            ]
+          }
+        },
+        "required": [
+          "webview",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "description": "A request of the page of a web view of the gpuikit application on macOS to move its window by a press on its drag region (docs/spec/native-host.md). started: AppKit takes the press and moves the window with it; not-held: the person holds no primary button when the request arrives, which a click and a synthetic press of sok input both leave, and the window does not move."
+    },
     "host.window.event": {
       "layer": "host",
       "class": "lifecycle",

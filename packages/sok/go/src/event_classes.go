@@ -93,6 +93,7 @@ var eventClasses = map[string]Class{
 	"host.view.reply.dispatch":               ClassCall,
 	"host.view.sidecar.discard":              ClassCall,
 	"host.view.theme.deferred":               ClassLifecycle,
+	"host.window.drag":                       ClassInput,
 	"host.window.event":                      ClassLifecycle,
 	"host.workspace.plugin-data":             ClassLifecycle,
 	"host.workspace.settings":                ClassLifecycle,

@@ -79,6 +79,7 @@ const EXACT = new Map([
   ["host.view.reply.dispatch", "call"],
   ["host.view.sidecar.discard", "call"],
   ["host.view.theme.deferred", "lifecycle"],
+  ["host.window.drag", "input"],
   ["host.window.event", "lifecycle"],
   ["host.workspace.plugin-data", "lifecycle"],
   ["host.workspace.settings", "lifecycle"],

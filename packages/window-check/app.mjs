@@ -1410,8 +1410,9 @@ export async function keepCommonSettings(s) {
 
 /**
  * The window position that is fixed for each check application, in the visible work area `area` of the main screen,
- * for a window of the frame `frame`. All three sit at the top edge of the area: wailsv3 at the left edge, tauriv2 at the
- * right edge and mygo horizontally centred, at `area.x + floor((area.width - frame.width) / 2)`. The centre differs from
+ * for a window of the frame `frame`. All four sit at the top edge of the area: wailsv3 at the left edge, tauriv2 at the
+ * right edge, mygo horizontally centred, at `area.x + floor((area.width - frame.width) / 2)`, and gpuikit halfway between
+ * mygo and tauriv2, at `area.x + floor(3 * (area.width - frame.width) / 4)`. The centre differs from
  * both edge positions whenever the window is narrower than the area, and it keeps the window inside the area as the two
  * edge positions do; it is rounded down so that, like the edge positions of an area and a frame in whole points, it is
  * a whole point. The window position of a check therefore does not depend on the position that an earlier check moved
@@ -1424,6 +1425,7 @@ export function windowPosition(name, area, frame) {
     wailsv3: area.x,
     tauriv2: area.x + area.width - frame.width,
     mygo: area.x + Math.floor((area.width - frame.width) / 2),
+    gpuikit: area.x + Math.floor((3 * (area.width - frame.width)) / 4),
   };
   if (!Object.hasOwn(left, name)) throw new Error(`windowPosition: unknown application ${name}`);
   return { x: left[name], y: area.y };

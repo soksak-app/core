@@ -229,7 +229,7 @@ pub(super) fn webview_builder<'a>(
         .with_initialization_script(BOOTSTRAP)
         .with_ipc_handler(move |request| {
             if request.body() == WINDOW_DRAG {
-                super::start_window_drag();
+                super::start_window_drag(&label_text);
                 return;
             }
             super::bindings::route(&app, &label_text, request.body().to_string());
