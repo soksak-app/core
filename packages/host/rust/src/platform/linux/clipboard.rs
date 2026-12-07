@@ -112,7 +112,8 @@ pub fn read(kind: &str) -> Result<ClipboardValue, String> {
 
 /// Writes text to the clipboard of the person.
 pub fn write_text(text: &str) -> Result<(), String> {
-    let text = CString::new(text).map_err(|_| "clipboard text contains NUL".to_string())?;
+    let text =
+        CString::new(text).map_err(|_| "clipboard text holds a NUL character".to_string())?;
     let value = with_clipboard(|clipboard| {
         // SAFETY: the clipboard is open and the text lives during the call, which copies it.
         response(unsafe { main_sp_clipboard_write_text(clipboard, text.as_ptr()) })

@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -96,6 +97,10 @@ func (implementation) ClipboardRead(kind string) (platform.ClipboardValue, error
 }
 
 func (implementation) ClipboardWriteText(text string) error {
+	// A C text ends at its first NUL, so the library would write the text cut there.
+	if strings.IndexByte(text, 0) >= 0 {
+		return fmt.Errorf("clipboard text holds a NUL character")
+	}
 	board := native.MainSpClipboardOpen(nil)
 	if board == nil {
 		return fmt.Errorf("cannot open system clipboard")

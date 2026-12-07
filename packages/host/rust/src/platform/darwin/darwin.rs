@@ -34,6 +34,9 @@ mod child_process;
 mod child_process_test;
 #[path = "clipboard.rs"]
 mod clipboard;
+#[cfg(test)]
+#[path = "clipboard_test.rs"]
+mod clipboard_test;
 #[path = "diagnostic_reports.rs"]
 mod diagnostic_reports;
 #[cfg(test)]
