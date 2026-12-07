@@ -30,7 +30,7 @@ func TestTheWindowButtonsFillTheTitleBarAtTheHeightOfTheRow(t *testing.T) {
 			row = buttons.TitlebarHeight(window)
 			controls = buttons.WindowControls(window)
 		})
-		width, _ := window.Size()
+		width, _ := window.ContentSize()
 		if row != height {
 			t.Errorf("the title bar is %v after the set of %v", row, height)
 		}

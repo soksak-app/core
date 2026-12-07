@@ -15,6 +15,7 @@ import (
 	adapterplatform "github.com/soksak-app/core/packages/host/mygo/src/platform"
 	_ "github.com/soksak-app/core/packages/host/mygo/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/host/mygo/src/platform/linux"
+	_ "github.com/soksak-app/core/packages/host/mygo/src/platform/windows"
 )
 
 // ErrNoWorkbench is the error of a start without a Workbench.

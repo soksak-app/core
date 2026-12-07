@@ -26,6 +26,10 @@ func (Framework) RegisteredCallbacks() int64 { return 0 }
 // MainPage is true: a window shows the workbench in a main page.
 func (Framework) MainPage() bool { return true }
 
+// WindowButtons is nil: the operating system layer of the host gives the title bar, and the system draws the window buttons
+// (docs/spec/hosts.md#window-buttons).
+func (Framework) WindowButtons() host.WindowButtons { return nil }
+
 // running is set by Run just before the framework runs. The step of the framework reads the platform of the application, which
 // only its run sets; before the run, the host runs on the main goroutine, which the framework locks to the main thread in its
 // init (docs/spec/hosts.md, main thread of the Wails host).

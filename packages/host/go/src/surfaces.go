@@ -1354,7 +1354,7 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 						return s.applyShapes(win.NativeWindow(), req.Shapes)
 					}, func() (func() error, error) {
 						var err error
-						chrome, restore, err = titlebarChrome(win.NativeWindow(), req.Titlebar)
+						chrome, restore, err = titlebarChrome(win, req.Titlebar)
 						return restore, err
 					}), func() error {
 						var err error
