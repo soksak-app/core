@@ -101,3 +101,52 @@ fn a_request_of_the_reference_is_judged_before_the_window() {
         Err("input reference is closed".into())
     );
 }
+
+// The control of the reference stands above the other child windows of its window and below its window buttons.
+// contract: platform.windows.titlebar.top-windows-stay-below-the-buttons
+#[test]
+fn the_reference_stands_below_the_window_buttons() {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowExW, GW_CHILD, GW_HWNDNEXT, GetWindow,
+    };
+    use ::windows::core::w;
+
+    use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let content = TestWindow::child_of(&window);
+    super::titlebar::set_titlebar_height(window.handle(), 40.0).expect("the title bar was not set");
+    // default: FindWindowExW fails when the window has no child window of the class, which the test reports.
+    let buttons =
+        unsafe { FindWindowExW(Some(window.0), None, super::window_buttons::CLASS, None) }
+            .expect("the window has no window of the class of the window buttons");
+    let opened: Rc<RefCell<Option<Result<Value, String>>>> = Rc::default();
+    let kept = opened.clone();
+    call(
+        window.handle(),
+        "open",
+        None,
+        Box::new(move |value| *kept.borrow_mut() = Some(value)),
+    );
+    let answer = opened
+        .borrow_mut()
+        .take()
+        .expect("the open answers at once");
+    let edit = unsafe { FindWindowExW(Some(window.0), None, w!("EDIT"), None) };
+    let mut order = Vec::new();
+    // default: GetWindow answers a null window, which windows reports as an error, after the last child window.
+    let mut child = unsafe { GetWindow(window.0, GW_CHILD) }.ok();
+    while let Some(current) = child {
+        order.push(current);
+        child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
+    }
+    call(window.handle(), "close", None, Box::new(|_| {}));
+    assert!(answer.is_ok(), "the reference was not opened: {answer:?}");
+    let edit = edit.expect("the window has no control of the reference");
+    assert_eq!(
+        order,
+        [buttons, edit, content.0],
+        "the reference is not between the buttons and the content"
+    );
+}

@@ -204,6 +204,52 @@ fn a_surface_host_lies_above_the_other_child_windows_and_below_the_dialog_host()
     );
 }
 
+// A surface host and the dialog host of a window with window buttons stand below the buttons, and a child window that the framework
+// creates after the buttons, as the window of a WebView2 that it creates again, leaves them on top.
+// contract: platform.windows.titlebar.top-windows-stay-below-the-buttons
+#[test]
+fn the_top_windows_of_a_window_stay_below_its_window_buttons() {
+    use ::windows::Win32::UI::WindowsAndMessaging::FindWindowExW;
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    super::super::titlebar::set_titlebar_height(window.handle(), 40.0)
+        .expect("the title bar was not set");
+    // default: FindWindowExW fails when the window has no child window of the class, which the test reports.
+    let buttons = unsafe {
+        FindWindowExW(
+            Some(window.0),
+            None,
+            super::super::window_buttons::CLASS,
+            None,
+        )
+    }
+    .expect("the window has no window of the class of the window buttons");
+    assert_eq!(
+        children_from_top(window.0)[0],
+        buttons,
+        "the buttons are not above the windows of the main web view"
+    );
+    let first = TestSurface::new(&window);
+    assert_eq!(
+        &children_from_top(window.0)[..2],
+        &[buttons, first.window()],
+        "the host is not directly below the buttons"
+    );
+    mark_dialog_surface(first.0).expect("the dialog mark failed");
+    let second = TestSurface::new(&window);
+    assert_eq!(
+        &children_from_top(window.0)[..3],
+        &[buttons, first.window(), second.window()],
+        "the dialog host is not directly below the buttons with the later host below it"
+    );
+    let later = TestWindow::child_of(&window);
+    assert_eq!(
+        &children_from_top(window.0)[..2],
+        &[buttons, later.0],
+        "the buttons are not above the later child window"
+    );
+}
+
 // The main web view of a framework changes its bounds at each size of its window, follows the appearance of the application and takes
 // the keyboard; WebView2 moves no window of its own over the surface hosts at any of them.
 // contract: platform.windows.surface-host.stays-above-the-main-web-view
