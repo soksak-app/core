@@ -772,14 +772,46 @@ fn log_unfinished_line(sidecar: &str, bytes: usize) {
     );
 }
 
-/// Records a sidecar message that is dropped because no window owns it, together with its body. A dropped transfer
-/// image is answered `closed`, so the sidecar releases the frame and does not match a later answer of a reopened
+/// Returns whether the host sent `closed` for surface to sidecar and the sidecar has not answered it yet, also for a close that
+/// a stop moved out of closing (the process pid).
+fn close_pending<O>(state: &State<O>, sidecar: &str, pid: Option<u32>, surface: &str) -> bool {
+    state
+        .closing
+        .get(sidecar)
+        .is_some_and(|surfaces| surfaces.contains_key(surface))
+        || pid.is_some_and(|pid| {
+            state
+                .stopping
+                .get(&pid)
+                .is_some_and(|stopping| stopping.closing.contains_key(surface))
+        })
+}
+
+/// Records a sidecar message that is dropped because no window owns it, together with its body. A message that the sidecar sent
+/// before its answer to the `closed` of the surface is the race that the protocol allows, so it is recorded at info; a message
+/// without an owner after that answer, or without a close, is recorded at warn (docs/spec/sidecars.md#messages). A dropped
+/// transfer image is answered `closed`, so the sidecar releases the frame and does not match a later answer of a reopened
 /// surface of the same id to it (docs/spec/native-surfaces.md#image-regions).
-fn drop_message(sender: &dyn ResponseSender, sidecar: &str, surface: &str, body: &str) {
-    crate::application_log::log_warn(
-        &format!("sidecar {sidecar}"),
-        format!("message for surface {surface} dropped: no window owns the surface: {body}"),
-    );
+fn drop_message(
+    sender: &dyn ResponseSender,
+    sidecar: &str,
+    surface: &str,
+    body: &str,
+    close_pending: bool,
+) {
+    if close_pending {
+        crate::application_log::log_info(
+            &format!("sidecar {sidecar}"),
+            format!(
+                "message for surface {surface} discarded: the sidecar sent it before its answer to closed: {body}"
+            ),
+        );
+    } else {
+        crate::application_log::log_warn(
+            &format!("sidecar {sidecar}"),
+            format!("message for surface {surface} dropped: no window owns the surface: {body}"),
+        );
+    }
     let Some((name, answer)) = closed_image_answer(body) else {
         return;
     };
@@ -5261,14 +5293,15 @@ impl<O: Owner> Core<O> {
                     };
                     let body = MessageBody::read(event.body.get());
                     record_reply(&state, &sidecar, &event, &body);
-                    let owner = state
-                        .lock()
+                    let (owner, pending) = {
                         // default: a lock that a panicking thread poisoned still holds the owner record, which is only
                         // read; the panic hook records the panic.
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .owners
-                        .get(&event.surface)
-                        .cloned();
+                        let state = state.lock().unwrap_or_else(PoisonError::into_inner);
+                        (
+                            state.owners.get(&event.surface).cloned(),
+                            close_pending(&state, &sidecar, None, &event.surface),
+                        )
+                    };
                     if let Some(owner) = owner {
                         let response_sender = ReadThreadResponseSender {
                             sidecar_name: sidecar.clone(),
@@ -5319,7 +5352,13 @@ impl<O: Owner> Core<O> {
                             tx: tx_clone.clone(),
                             state: Arc::clone(&state),
                         };
-                        drop_message(&response_sender, &sidecar, &event.surface, event.body.get());
+                        drop_message(
+                            &response_sender,
+                            &sidecar,
+                            &event.surface,
+                            event.body.get(),
+                            pending,
+                        );
                         wake.count_as("service-messages.dropped");
                     }
                 }
@@ -6026,10 +6065,11 @@ fn relay<O: Owner>(
         };
         let body = MessageBody::read(event.body.get());
         record_reply(state, sidecar, &event, &body);
-        let (owner, addressed) = {
+        let (owner, addressed, pending) = {
             // default: a lock that a panicking thread poisoned still holds the sidecar state, which is only read; the
             // panic hook records the panic.
             let state = state.lock().unwrap_or_else(PoisonError::into_inner);
+            let pending = close_pending(&state, sidecar, Some(pid), &event.surface);
             let granted = state
                 .running
                 .get(sidecar)
@@ -6059,6 +6099,7 @@ fn relay<O: Owner>(
                     })
                 },
                 addressed,
+                pending,
             )
         };
         // A message for a surface that was never sent to this process is a protocol violation. A surface that was sent
@@ -6073,7 +6114,13 @@ fn relay<O: Owner>(
             state: Arc::clone(state),
         };
         let Some(owner) = owner else {
-            drop_message(&response_sender, sidecar, &event.surface, event.body.get());
+            drop_message(
+                &response_sender,
+                sidecar,
+                &event.surface,
+                event.body.get(),
+                pending,
+            );
             continue;
         };
         // Checks and handles whether it is an image envelope.
@@ -6487,7 +6534,7 @@ fn try_handle_image_envelope<O: Owner>(
         ImageEnvelopeDecision::NotImage => false,
         ImageEnvelopeDecision::Handled => true,
         ImageEnvelopeDecision::OwnerRetired => {
-            drop_message(response_sender, sidecar_name, surface, body.raw);
+            drop_message(response_sender, sidecar_name, surface, body.raw, false);
             true
         }
     }

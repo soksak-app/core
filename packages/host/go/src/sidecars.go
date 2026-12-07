@@ -3127,6 +3127,7 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 		if process.closedSurfaces[event.Surface] {
 			owner = nil
 		}
+		pending := c.closePending(process, event.Surface)
 		// A surface that sent only grant requests has no session, and its replies go to the window that sent them.
 		if granted, ok := process.grants[event.Surface]; ok && !addressed {
 			addressed, owner = true, granted
@@ -3147,7 +3148,7 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 			}
 			owner.DeliverSidecarMessage(SidecarMessage{Sidecar: process.name, Surface: event.Surface, Cids: output.Cids, Body: event.Body})
 		} else {
-			c.dropMessage(process, event)
+			c.dropMessage(process, event, pending)
 		}
 	}
 	if err := scanner.Err(); errors.Is(err, bufio.ErrTooLong) {
@@ -3389,6 +3390,7 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte) (string, 
 	c.deliverReply(process.name, event.Surface, output.Cids, event.Body)
 	c.mu.Lock()
 	owner := c.owners[event.Surface]
+	pending := c.closePending(process, event.Surface)
 	c.mu.Unlock()
 	if owner != nil {
 		if ReceiveSidecarMessage(
@@ -3401,7 +3403,7 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte) (string, 
 		owner.DeliverSidecarMessage(SidecarMessage{Sidecar: process.name, Surface: event.Surface, Cids: output.Cids, Body: event.Body})
 		kind = "message"
 	} else {
-		c.dropMessage(process, event)
+		c.dropMessage(process, event, pending)
 		kind = "dropped"
 	}
 	return "", false
@@ -3658,11 +3660,23 @@ func (e sidecarEnded) Error() string { return fmt.Sprintf("sidecar %s is not run
 
 func (e sidecarEnded) Is(target error) bool { return target == ErrSidecarEnded }
 
+// closePending reports whether the host sent closed for surface to process and the process has not answered it, including a
+// close that Stop moved to stopClosing. It is called with c.mu held.
+func (c *Sidecars) closePending(process *sidecar, surface string) bool {
+	return c.closing[process.name][surface] > 0 || process.stopClosing[surface] > 0
+}
+
 // dropMessage records, with its body, a sidecar message that is discarded because there is no owner window, and answers a
 // transfer image among them with the error closed, because the supplier keeps a transfer image until the host answers it
-// (docs/spec/native-surfaces.md#image-regions).
-func (c *Sidecars) dropMessage(process *sidecar, event sidecarEvent) {
-	LogWarn("sidecar "+process.name, fmt.Sprintf("message for surface %s dropped: no window owns the surface: %s", event.Surface, event.Body))
+// (docs/spec/native-surfaces.md#image-regions). A message that the sidecar sent before its answer to closed is the race that
+// the protocol allows, so it is recorded at info; any other message without an owner is recorded at warn
+// (docs/spec/sidecars.md#messages).
+func (c *Sidecars) dropMessage(process *sidecar, event sidecarEvent, closePending bool) {
+	if closePending {
+		LogInfo("sidecar "+process.name, fmt.Sprintf("message for surface %s discarded: the sidecar sent it before its answer to closed: %s", event.Surface, event.Body))
+	} else {
+		LogWarn("sidecar "+process.name, fmt.Sprintf("message for surface %s dropped: no window owns the surface: %s", event.Surface, event.Body))
+	}
 	name, answer, ok := ClosedImageAnswer(event.Body)
 	if !ok {
 		return

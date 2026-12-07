@@ -1989,60 +1989,86 @@ fn ended_sidecar_leaves_no_closing_surface() {
 
 const DROPPED_LOG_CHILD: &str = "SOKSAK_DROPPED_LOG_CHILD";
 
-// A message of a surface that no window owns is discarded and recorded with its body.
-// contract: sidecars.protocol.dropped-message-is-recorded
-#[test]
-fn a_dropped_sidecar_message_is_recorded() {
-    if let Some(config) = std::env::var_os(DROPPED_LOG_CHILD) {
-        soksak_host::application_log::start_standard_error(
-            std::path::Path::new(&config),
-            "com.soksak.test",
-        )
-        .unwrap();
-        let writer = records::start_writer(std::path::Path::new(&config));
-        let (sidecars, _directory) = fixture_sidecars(
-            r#"skip-line
+/// The scenario of the child process of the dropped message tests: s1 and s2 are opened, s2 is closed by the retain, and the
+/// sidecar writes the lines of `answer` after it read the three requests, then a message of s2 and one of s1, whose arrival
+/// ends the wait. It runs in a child process that nothing else writes in, because the writer of the records is shared by
+/// the process.
+fn dropped_message_child(config: &std::ffi::OsStr, answer: &str) {
+    soksak_host::application_log::start_standard_error(
+        std::path::Path::new(config),
+        "com.soksak.test",
+    )
+    .unwrap();
+    let writer = records::start_writer(std::path::Path::new(config));
+    let (sidecars, _directory) = fixture_sidecars(&format!(
+        r#"skip-line
 skip-line
 skip-line
-write {"surface":"s2","body":"late"}
-write {"surface":"s1","body":"after"}
+{answer}write {{"surface":"s2","body":"late"}}
+write {{"surface":"s1","body":"after"}}
 drain /dev/null
-"#,
-        );
-        let (window, events, _failures) = failing_owner("a", "/projects/a");
-        for surface in ["s1", "s2"] {
-            sidecars
-                .send_as(&window, ECHO, surface, &raw(r#"{"operation":"open"}"#))
-                .unwrap();
-        }
+"#
+    ));
+    let (window, events, _failures) = failing_owner("a", "/projects/a");
+    for surface in ["s1", "s2"] {
         sidecars
-            .retain(&window, &|surface| surface != "s2")
+            .send_as(&window, ECHO, surface, &raw(r#"{"operation":"open"}"#))
             .unwrap();
-        // The message of s1 follows the discarded one, so the record of s2 is written when it arrives.
-        let event = events.recv().expect("no sidecar event; the test stalled");
-        assert_eq!(event.surface, "s1");
-        writer.flush().unwrap();
-        // The sidecar ends at its stop, which ends by that exit; a stop that does not end stops at the limit of the
-        // runner.
-        sidecars.stop();
-        return;
     }
+    sidecars
+        .retain(&window, &|surface| surface != "s2")
+        .unwrap();
+    // The message of s1 follows the discarded one, so the record of s2 is written when it arrives.
+    let event = events.recv().expect("no sidecar event; the test stalled");
+    assert_eq!(event.surface, "s1");
+    writer.flush().unwrap();
+    // The sidecar ends at its stop, which ends by that exit; a stop that does not end stops at the limit of the runner.
+    sidecars.stop();
+}
+
+/// Runs the test named name again as a child process with the dropped message scenario and returns the text of its log.
+fn dropped_message_log(name: &str) -> String {
     let config = folder::Folder::new();
     let output = std::process::Command::new(std::env::current_exe().unwrap())
-        .args([
-            "--exact",
-            "a_dropped_sidecar_message_is_recorded",
-            "--nocapture",
-            "--test-threads=1",
-        ])
+        .args(["--exact", name, "--nocapture", "--test-threads=1"])
         .env(DROPPED_LOG_CHILD, config.path())
         .stdin(std::process::Stdio::null())
         .output()
         .unwrap();
     child::require_success(&output, config.path());
-    let log = records::text_of(&records::read_events(&records::event_log_path(
+    records::text_of(&records::read_events(&records::event_log_path(
         config.path(),
-    )));
+    )))
+}
+
+// A message that the sidecar sent after the host sent closed for its surface and before its answer is the race that the protocol
+// allows: it is discarded and recorded with its body at info (docs/spec/sidecars.md#messages).
+// contract: sidecars.protocol.dropped-message-is-recorded
+#[test]
+fn a_message_before_the_close_answer_is_discarded_at_info() {
+    if let Some(config) = std::env::var_os(DROPPED_LOG_CHILD) {
+        return dropped_message_child(&config, "");
+    }
+    let log = dropped_message_log("a_message_before_the_close_answer_is_discarded_at_info");
+    let want = format!(
+        " info host sidecar {ECHO}: message for surface s2 discarded: the sidecar sent it before its answer to closed: \"late\""
+    );
+    assert!(log.contains(&want), "no {want:?} in {log}");
+    assert!(
+        !log.contains(" warn host sidecar"),
+        "a warn record in {log}"
+    );
+}
+
+// A message of a surface whose close the sidecar already answered has no owner and no close that explains it, so it is recorded
+// with its body at warn (docs/spec/sidecars.md#messages).
+// contract: sidecars.protocol.dropped-message-is-recorded
+#[test]
+fn a_message_after_the_close_answer_is_dropped_at_warn() {
+    if let Some(config) = std::env::var_os(DROPPED_LOG_CHILD) {
+        return dropped_message_child(&config, "write {\"surface\":\"s2\",\"closed\":true}\n");
+    }
+    let log = dropped_message_log("a_message_after_the_close_answer_is_dropped_at_warn");
     let want = format!(
         " warn host sidecar {ECHO}: message for surface s2 dropped: no window owns the surface: \"late\""
     );

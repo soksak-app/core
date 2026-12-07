@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-07
+- F1963: A sidecar message for a surface whose `closed` the sidecar has not answered yet is written at info as `message for surface <surface> discarded: the sidecar sent it before its answer to closed: <body>`, the race that the protocol allows, instead of at warn; any other sidecar message without an owning window stays at warn. Both the Rust and the Go hosts.
 - F1962: A panic of a goroutine or thread of `sok` stores `sok.panic` and `sok.command` through the same once-only end of the run as a signal and the end of the command, so a panic during the end of a run no longer writes a failure of the flush; a panic after the end writes `sok: event log: the panic of <name> was not stored: the run had ended its event file`, in the Go and the Rust `sok`.
 - F1961: A `sok` run that a SIGINT or SIGTERM ends while its command also ends, such as a `sok status --watch` that its caller ends with SIGTERM, ends its event file once and no longer writes `sok: event log: the event writer ended before it answered the flush`; the routine of the signal waits until the record is flushed and the writer ended, in the Go and the Rust `sok`.
 - F1960: `sok capture --covered` writes on the standard error each visible image region that it waits for and why, when the wait starts and at each change, in the Go and the Rust `sok`. The image regions contract states in each place that a supplier draws one raster when its region starts drawing, also of a screen that did not change, which the wait of `sok capture --covered` needs to end.

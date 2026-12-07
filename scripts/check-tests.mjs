@@ -309,6 +309,21 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1963",
+    implementation: [
+      { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) closePending" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn close_pending" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
+      { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestAMessageAfterTheCloseAnswerIsDroppedAtWarn" },
+      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_message_before_the_close_answer_is_discarded_at_info" },
+      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_message_after_the_close_answer_is_dropped_at_warn" },
+    ],
+    expected: "Both hosts write a sidecar message sent before its answer to closed at info and any other message without an owning window at warn.",
+    levels: ["unit"],
+  },
+  {
     id: "F1962",
     implementation: [
       { file: "packages/sok/go/src/logged.go", symbol: "closeLog := func(store func()) (late, failed bool) {" },
@@ -15219,7 +15234,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/go/tests/platform/darwin/system/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
-      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_dropped_sidecar_message_is_recorded" },
+      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_message_before_the_close_answer_is_discarded_at_info" },
       { file: "packages/host/go/tests/platform/darwin/system/flush_test.go", id: "TestEveryPendingReplyIsFlushedAfterTheQueueDrains" },
       { file: "packages/host/rust/tests/flush_test.rs", id: "a_buffered_close_is_recorded" },
     ],

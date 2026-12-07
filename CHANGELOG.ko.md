@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-07
+- F1963: 사이드카가 아직 `closed`에 답하지 않은 표면의 사이드카 메시지는 프로토콜이 허용하는 경쟁이므로 warn 대신 info 수준의 `message for surface <surface> discarded: the sidecar sent it before its answer to closed: <body>`로 쓴다. 소유 창이 없는 그 밖의 사이드카 메시지는 warn으로 남는다. Rust와 Go 호스트 모두 해당한다.
 - F1962: `sok`의 goroutine이나 thread의 panic은 signal과 명령의 끝과 같은 실행의 한 번뿐인 끝을 거쳐 `sok.panic`과 `sok.command`를 저장하므로, 실행이 끝나는 동안의 panic은 더는 flush의 실패를 쓰지 않는다. 끝 뒤의 panic은 `sok: event log: the panic of <name> was not stored: the run had ended its event file`을 쓴다. Go와 Rust `sok` 모두 해당한다.
 - F1961: 명령이 스스로 끝나는 동안 SIGINT나 SIGTERM이 끝내는 `sok` 실행(호출자가 SIGTERM으로 끝내는 `sok status --watch` 등)은 event 파일을 한 번 끝내고, 더는 `sok: event log: the event writer ended before it answered the flush`를 쓰지 않는다. signal의 routine은 기록이 flush되고 writer가 끝날 때까지 기다린다. Go와 Rust `sok` 모두 해당한다.
 - F1960: Go와 Rust `sok`의 `sok capture --covered`는 기다리는 보이는 각 image region과 그 까닭을 기다림이 시작될 때와 바뀔 때마다 표준 오류에 쓴다. image region 계약은 region이 그리기 상태가 될 때 공급자가 바뀌지 않은 화면이라도 raster를 하나 그린다고 모든 곳에서 말하며, `sok capture --covered`의 기다림이 끝나려면 그것이 필요하다.
