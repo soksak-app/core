@@ -44,6 +44,9 @@ mod diagnostic_reports;
 mod diagnostic_reports_test;
 #[path = "dock.rs"]
 mod dock;
+#[cfg(test)]
+#[path = "dock_test.rs"]
+mod dock_test;
 #[path = "document.rs"]
 mod document;
 #[path = "endpoint.rs"]

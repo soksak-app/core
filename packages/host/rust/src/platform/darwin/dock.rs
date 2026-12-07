@@ -12,14 +12,19 @@ use super::window::facts_value;
 pub fn preferred_language() -> Result<String, String> {
     unsafe extern "C" {
         fn sp_preferred_language() -> *mut std::ffi::c_char;
+        fn sp_facts_free(text: *mut std::ffi::c_char);
     }
     let value = unsafe { sp_preferred_language() };
     if value.is_null() {
         return Ok(String::new());
     }
-    // packages/native creates the string with strdup, so releasing it is also done here.
-    let tag = unsafe { std::ffi::CString::from_raw(value) };
-    Ok(tag.to_string_lossy().into_owned())
+    // packages/native creates the string with strdup and the caller frees it with sp_facts_free, not with the allocator of
+    // Rust, so the module copies it first.
+    let tag = unsafe { std::ffi::CStr::from_ptr(value) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { sp_facts_free(value) };
+    Ok(tag)
 }
 
 /// Installs the new window item with the title new_window_title in the Dock menu.
@@ -65,8 +70,9 @@ pub fn menu_select(window: super::Handle, menu: &str, title: &str) -> Result<(),
             title: *const c_char,
         ) -> *const c_char;
     }
-    let menu_text = CString::new(menu).map_err(|e| e.to_string())?;
-    let title_text = CString::new(title).map_err(|e| e.to_string())?;
+    let menu_text = CString::new(menu).map_err(|_| "menu title contains a NUL byte".to_string())?;
+    let title_text =
+        CString::new(title).map_err(|_| "menu item title contains a NUL byte".to_string())?;
     let error = unsafe {
         sp_menu_select(
             window as *mut std::ffi::c_void,
@@ -97,7 +103,8 @@ pub fn select(title: &str) -> Result<(), String> {
     unsafe extern "C" {
         fn sp_dock_select(title: *const c_char) -> bool;
     }
-    let text = CString::new(title).map_err(|e| e.to_string())?;
+    let text =
+        CString::new(title).map_err(|_| "Dock menu item title contains a NUL byte".to_string())?;
     if unsafe { sp_dock_select(text.as_ptr()) } {
         Ok(())
     } else {
