@@ -221,6 +221,31 @@ static void checkTrackingOrders(NSWindow *window, WKWebView *bottom, WKWebView *
 // tests/support/no_activation.m: the run with --monitor activates the app in make test-app-activation.
 void sp_test_declare_activation(void);
 
+// A web view made from the configuration of another web view shares its content controller, as a child web view of the gpuikit
+// host did, and the receipt handler of the first registration already holds its name there. WebKit throws on a second handler of
+// the name, which ended the process; the registration refuses that web view instead (F1798-458).
+static void checkSharedControllerIsRefused(NSWindow *window) {
+    WKWebView *first = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100)] autorelease];
+    WKWebView *second = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100) configuration:first.configuration] autorelease];
+    [window.contentView addSubview:first];
+    [window.contentView addSubview:second];
+    require(first.configuration.userContentController == second.configuration.userContentController,
+        @"a web view made from the configuration of another shares its content controller");
+    require(webviewInputRegister(first), @"the first web view of a content controller registers its input");
+    BOOL registered = YES;
+    @try {
+        registered = webviewInputRegister(second);
+    } @catch (NSException *exception) {
+        require(NO, [NSString stringWithFormat:@"the registration of a web view that shares a content controller raised %@: %@",
+            exception.name, exception.reason]);
+    }
+    require(!registered, @"a web view that shares the content controller of a registered web view is refused");
+    fprintf(stdout, "PASS: a web view that shares the content controller of a registered web view is refused\n");
+    webviewInputUnregister(first);
+    [first removeFromSuperview];
+    [second removeFromSuperview];
+}
+
 int main(int argc, const char **argv) { @autoreleasepool {
     SPMode mode = SPModeRouted;
     for (int i = 1; i < argc; ++i) {
@@ -247,6 +272,7 @@ int main(int argc, const char **argv) { @autoreleasepool {
     window.title = @"WebKit input regression";
     window.acceptsMouseMovedEvents = YES;
     window.ignoresMouseEvents = YES;
+    checkSharedControllerIsRefused(window);
     WKWebView *bottom = [[WKWebView alloc] initWithFrame:NSMakeRect(0,0,500,400)];
     WKWebView *top = [[WKWebView alloc] initWithFrame:NSMakeRect(200,50,250,250)];
     NSArray *views = @[bottom, top];

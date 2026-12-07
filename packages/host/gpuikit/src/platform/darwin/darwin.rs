@@ -210,6 +210,23 @@ fn content_view(window: *mut c_void) -> Result<*mut c_void, String> {
     Ok(Retained::as_ptr(&view) as *mut c_void)
 }
 
+/// The configuration of a child web view of the main web view main: a copy of the configuration of main, which shares its process
+/// pool, its data store and its scheme handlers, with a content controller of its own. A copy shares the content controller of main,
+/// whose script message handlers hold their names, so the input registration of the child would add a second handler of a name
+/// that the registration of main holds, which WebKit refuses (F1798-458).
+fn child_configuration(
+    main: *mut WebView,
+) -> Result<Retained<objc2_web_kit::WKWebViewConfiguration>, String> {
+    let mtm = MainThreadMarker::new().ok_or("the adapter builds web views on the main thread")?;
+    // SAFETY: main is a web view that build_webview boxed, and the main thread builds web views.
+    let configuration = unsafe { (*main).webview().configuration() };
+    // SAFETY: a new content controller on the main thread, set on a configuration that no web view uses yet.
+    unsafe {
+        configuration.setUserContentController(&objc2_web_kit::WKUserContentController::new(mtm));
+    }
+    Ok(configuration)
+}
+
 /// Builds one web view of the host in the parent view: the web view of the shared builder, which takes the first mouse click
 /// of an inactive window and, for a child of the main web view main, the configuration of main, which holds the process pool,
 /// the data store and the scheme handlers of the window. wry gives that configuration in the WebKit type of objc2, which wry
@@ -228,7 +245,7 @@ fn build_webview(
     let mut builder =
         page::webview_builder(base, app, label, url, background).with_accept_first_mouse(true);
     if let Some(main) = main {
-        builder = builder.with_webview_configuration(unsafe { (*main).webview().configuration() });
+        builder = builder.with_webview_configuration(child_configuration(main)?);
     }
     let view = builder
         .build_as_child(&parent)

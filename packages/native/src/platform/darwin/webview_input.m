@@ -526,6 +526,18 @@ BOOL webviewInputRegister(WKWebView *view) {
                 return routePointer(event);
             });
     }
+    // The receipt handler of a registration holds its name in the content controller of the web view, and WebKit throws on a
+    // second handler of that name. A web view made from the configuration of another shares its content controller, so a web view
+    // whose controller another registered web view uses is refused by name instead of ending the process (F1798-458).
+    if (!objc_getAssociatedObject(view, &registrationKey)) {
+        WKUserContentController *controller = view.configuration.userContentController;
+        for (WKWebView *other in inputViews) {
+            if (other != view && other.configuration.userContentController == controller) {
+                sp_log_error("webview input", "the web view shares the content controller of another registered web view");
+                return NO;
+            }
+        }
+    }
     [inputViews addObject:view];
     installReceipts(view);
     // The file inputs and the downloads of every web view of the application go through the dialogs of its window.
