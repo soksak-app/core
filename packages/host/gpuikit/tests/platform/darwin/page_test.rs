@@ -104,3 +104,25 @@ fn a_response_builder_error_is_answered_with_500() {
     let response = super::logged_response("/index.html", built);
     assert_eq!(response.status(), http::StatusCode::INTERNAL_SERVER_ERROR);
 }
+
+/// A close of a web view and a delivery to it both run as steps of the main thread. A delivery that a page call posted after
+/// the close was posted runs after the close dropped the web view, so it reads its view in its own step and finds none there;
+/// a view read on the calling thread before the close would be the freed web view that the eval of wry then reads.
+// contract: gpuikit.page.delivery-reads-its-view-in-its-step
+#[test]
+fn a_delivery_queued_after_the_close_of_its_view_reads_no_view() {
+    let mut queue = crate::service::TestQueue::take();
+    let label = "page-test-closed-view";
+    let record = Arc::new(crate::frontend::Record::new(label.to_string()));
+    // No web view lives at this address: a delivery that evaluated with it would end the test process, as the freed web view
+    // ended the application.
+    record.add_webview(label.to_string(), 0x10 as crate::platform::View);
+    crate::frontend::register(label.to_string(), Arc::clone(&record));
+    // The page call thread posts its delivery; the close was posted before it, so the close runs first.
+    let delivery = std::thread::spawn(move || super::deliver(label, "1".to_string()));
+    let step = queue.next_step();
+    record.remove_webview(label);
+    step();
+    delivery.join().expect("the delivery returned");
+    crate::frontend::write_locked(crate::frontend::windows(), "windows").remove(label);
+}

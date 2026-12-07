@@ -159,6 +159,85 @@ pub fn update<T: Send + 'static>(
         .map_err(|_| "the main thread ended before it updated the application".to_string())
 }
 
+/// The queue of the service for a test that runs the queued steps itself, in the order that it chooses. The queue is one for
+/// the process, so a test that replaces it holds it for its whole run.
+#[cfg(test)]
+pub(crate) struct TestQueue {
+    _serial: std::sync::MutexGuard<'static, ()>,
+    receiver: mpsc::UnboundedReceiver<Request>,
+}
+
+/// The sender of the work that the main thread of the tests runs.
+#[cfg(test)]
+type TestMainSender = std::sync::mpsc::Sender<Box<dyn FnOnce() + Send>>;
+
+/// The main thread of the service in the tests: one thread for the process, because the main thread of the service is set
+/// once, which runs the work that `on_test_main` sends it.
+#[cfg(test)]
+fn test_main_thread() -> &'static Mutex<TestMainSender> {
+    static THREAD: OnceLock<Mutex<TestMainSender>> = OnceLock::new();
+    THREAD.get_or_init(|| {
+        let (sender, receiver) = std::sync::mpsc::channel::<Box<dyn FnOnce() + Send>>();
+        let (named, ready) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = named.send(MAIN_THREAD.set(std::thread::current().id()).is_ok());
+            for work in receiver {
+                work();
+            }
+        });
+        assert!(
+            ready.recv().expect("the main thread of the tests started"),
+            "the main thread of the service was set before the main thread of the tests"
+        );
+        Mutex::new(sender)
+    })
+}
+
+/// Runs work on the main thread of the service in the tests and returns its result.
+#[cfg(test)]
+pub(crate) fn on_test_main<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    crate::frontend::locked(test_main_thread(), "test main thread")
+        .send(Box::new(move || {
+            let _ = sender.send(work());
+        }))
+        .expect("the main thread of the tests runs");
+    receiver
+        .recv()
+        .expect("the main thread of the tests ran the work")
+}
+
+#[cfg(test)]
+static TEST_SERIAL: Mutex<()> = Mutex::new(());
+
+#[cfg(test)]
+impl TestQueue {
+    /// Replaces the queue of the service with one that the test drains. The main thread of the service is the main thread of
+    /// the tests (`on_test_main`), so the posts of the threads of a test go to the queue.
+    pub(crate) fn take() -> Self {
+        let serial = TEST_SERIAL
+            .lock()
+            // default: a test that failed while it held the queue leaves no state that a later test reads; the queue is replaced.
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        test_main_thread();
+        let (sender, receiver) = mpsc::unbounded();
+        *crate::frontend::locked(&REQUESTS, "service requests") = Some(sender);
+        Self {
+            _serial: serial,
+            receiver,
+        }
+    }
+
+    /// Waits for the next posted step and returns it without running it.
+    pub(crate) fn next_step(&mut self) -> Box<dyn FnOnce() + Send> {
+        match futures::executor::block_on(self.receiver.next()) {
+            Some(Request::Step(step)) => step,
+            Some(Request::Task(_)) => panic!("a task was posted where a step was expected"),
+            None => panic!("the queue of the service ended"),
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "../tests/service/service_test.rs"]
 mod service_test;

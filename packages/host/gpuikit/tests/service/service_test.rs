@@ -10,17 +10,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 // contract: gpuikit.service.post-on-the-main-thread-runs-at-once
 #[test]
 fn a_task_posted_on_the_main_thread_runs_before_post_returns() {
-    super::MAIN_THREAD.get_or_init(|| std::thread::current().id());
     // The queue of the service exists and nothing drains it, as while the main thread runs the posting task.
-    let (sender, _queue) = futures::channel::mpsc::unbounded();
-    *super::REQUESTS.lock().expect("service requests") = Some(sender);
+    let _queue = super::TestQueue::take();
     let ran = Arc::new(AtomicBool::new(false));
     let task_ran = Arc::clone(&ran);
-    let result = crate::Framework.post(Box::new(move || task_ran.store(true, Ordering::SeqCst)));
+    let result = super::on_test_main(move || {
+        crate::Framework
+            .post(Box::new(move || task_ran.store(true, Ordering::SeqCst)))
+            .map_err(|error| error.to_string())
+    });
     assert!(
         result.is_ok(),
         "post on the main thread failed: {:?}",
-        result.err().map(|error| error.to_string())
+        result.err()
     );
     assert!(
         ran.load(Ordering::SeqCst),
