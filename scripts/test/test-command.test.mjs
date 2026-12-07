@@ -131,14 +131,16 @@ test('a refused SIGTERM at the limit to a group that holds only zombies still re
   assert.equal(result.error, null);
 });
 
-test('times out and reports timeout', { timeout: 2000, skip: ONLY_SIGNALS }, async () => {
+test('times out and reports timeout', { timeout: 2000 }, async () => {
   const events = [];
   const [command, args] = task(forever);
   const result = await runCommand({ id: 'timeout', command, args, timeoutMs: 50, heartbeatMs: 20, onEvent: (event) => events.push(event) });
   assert.equal(result.status, 'timeout');
   assert.equal(events.at(-1).type, 'timeout');
-  assert.equal(events.at(-1).exitCode, null);
-  assert.equal(events.at(-1).signal, 'SIGTERM');
+  // The timeout ends the group on every system. A process group ends the leader by SIGTERM; a job object of Windows ends it without a
+  // signal, with the exit code 1 of the end of a job (ONLY_SIGNALS).
+  const end = { exitCode: events.at(-1).exitCode, signal: events.at(-1).signal };
+  assert.deepEqual(end, ONLY_SIGNALS ? { exitCode: 1, signal: null } : { exitCode: null, signal: 'SIGTERM' });
   assert.equal(events.at(-1).error, null);
 });
 
