@@ -17,6 +17,10 @@ mod process;
 #[path = "unsupported.rs"]
 mod unsupported;
 
+#[cfg(test)]
+#[path = "windows_test.rs"]
+mod tests;
+
 /// The Windows implementation.
 pub struct Windows;
 
