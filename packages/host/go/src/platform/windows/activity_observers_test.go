@@ -163,6 +163,8 @@ var shownTestWindowClass = sync.OnceValue(func() error {
 })
 
 // shownTestWindow creates a shown top-level window of the UI thread. Call it on the UI thread, which reports a failure with t.Errorf.
+// The show leaves the foreground where it was: a window that its creation activated would add the records of that activation, which
+// the observers record after the creation returned, among the records that a test waits for.
 func shownTestWindow(t *testing.T) uintptr {
 	if err := shownTestWindowClass(); err != nil {
 		t.Errorf("test window class: %v", err)
@@ -170,12 +172,14 @@ func shownTestWindow(t *testing.T) uintptr {
 	}
 	name, _ := sys.UTF16PtrFromString("soksak-activity-test")
 	instance, _, _ := procGetModuleHandleW.Call(0)
-	window, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(name)), wsOverlapped|wsVisible,
+	window, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(name)), wsOverlapped,
 		100, 100, 300, 200, 0, 0, instance, 0)
 	if window == 0 {
 		t.Errorf("test window: %v", err)
 		return 0
 	}
+	// ShowWindow answers whether the window was visible before, which a new window was not, and sets no error.
+	_, _, _ = procShowWindow.Call(window, swShowNoActivate)
 	t.Cleanup(func() { onUI(t, func() { procDestroyWindow.Call(window) }) })
 	return window
 }

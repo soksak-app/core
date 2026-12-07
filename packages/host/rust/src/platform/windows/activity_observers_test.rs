@@ -21,9 +21,9 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetAncestor, GetClientRect, GetCursorPos, GetMessageW, GetShellWindow,
     GetSystemMetrics, GetWindowLongPtrW, HWND_NOTOPMOST, HWND_TOPMOST, IsWindowVisible, MSG,
     RegisterClassExW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
-    SW_MINIMIZE, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW,
-    SetForegroundWindow, SetWindowPos, ShowWindowAsync, WINDOW_EX_STYLE, WNDCLASSEXW,
-    WS_OVERLAPPEDWINDOW, WS_VISIBLE, WindowFromPoint,
+    SW_MINIMIZE, SW_RESTORE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SendMessageW, SetForegroundWindow, SetWindowPos, ShowWindow, ShowWindowAsync, WINDOW_EX_STYLE,
+    WNDCLASSEXW, WS_OVERLAPPEDWINDOW, WindowFromPoint,
 };
 use ::windows::core::{BOOL, PCWSTR};
 use serde_json::Value;
@@ -128,7 +128,9 @@ unsafe extern "system" fn test_window_proc(
     unsafe { DefWindowProcW(window, message, wparam, lparam) }
 }
 
-/// Creates a shown top-level window of the UI thread and returns its handle. Call it on the UI thread.
+/// Creates a shown top-level window of the UI thread and returns its handle. Call it on the UI thread. The show leaves the foreground
+/// where it was: a window that its creation activated would add the records of that activation, which the observers record after
+/// the creation returned, among the records that a test waits for.
 fn test_window() -> usize {
     static CLASS: OnceLock<()> = OnceLock::new();
     let instance =
@@ -153,7 +155,7 @@ fn test_window() -> usize {
             WINDOW_EX_STYLE(0),
             w!("soksak-activity-test"),
             w!("soksak-activity-test"),
-            WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+            WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
             300,
@@ -165,6 +167,8 @@ fn test_window() -> usize {
         )
     }
     .expect("the test window");
+    // ShowWindow answers whether the window was visible before, which a new window was not.
+    let _was_visible = unsafe { ShowWindow(window, SW_SHOWNOACTIVATE) };
     window.0 as usize
 }
 
