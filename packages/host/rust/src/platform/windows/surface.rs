@@ -24,8 +24,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, HWND_TOP, IsWindow,
     RegisterClassExW, SW_HIDE, SW_SHOWNA, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SWP_NOZORDER, SWP_SHOWWINDOW, SetWindowPos, ShowWindow, WINDOW_EX_STYLE, WINDOWPOS, WM_CREATE,
-    WM_DESTROY, WM_NCDESTROY, WM_PARENTNOTIFY, WM_WINDOWPOSCHANGED, WNDCLASSEXW, WS_CHILD,
-    WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
+    WM_DESTROY, WM_NCDESTROY, WM_PARENTNOTIFY, WM_SHOWWINDOW, WM_WINDOWPOSCHANGED, WNDCLASSEXW,
+    WS_CHILD, WS_CLIPCHILDREN, WS_CLIPSIBLINGS, WS_VISIBLE,
 };
 use ::windows::core::{PCWSTR, w};
 
@@ -109,7 +109,9 @@ fn register_class() -> Result<(), String> {
 }
 
 /// The window procedure of a surface host: it watches each child window of its thread from its creation, sets the region again when a
-/// child window is created or destroyed, and forgets the host at its destruction.
+/// child window is created or destroyed and when the host shows, and forgets the host at its destruction. A show of a child window while
+/// the host is hidden only sets the style of the child, without WM_WINDOWPOSCHANGED, so the show of the host reads the shown child
+/// windows again.
 unsafe extern "system" fn host_procedure(
     window: HWND,
     message: u32,
@@ -127,6 +129,9 @@ unsafe extern "system" fn host_procedure(
                 WM_DESTROY => set_region_reported(window, child, Content::Gone),
                 _ => {}
             }
+        }
+        WM_SHOWWINDOW if wparam.0 != 0 => {
+            set_region_reported(window, HWND::default(), Content::Unchanged);
         }
         WM_NCDESTROY => {
             HOSTS.with(|hosts| hosts.borrow_mut().remove(&(window.0 as Handle)));
@@ -169,6 +174,16 @@ unsafe extern "system" fn content_procedure(
     host: usize,
 ) -> LRESULT {
     match message {
+        // ShowWindow sends WM_SHOWWINDOW with lParam 0 before it changes the style, also while the host is hidden, when no
+        // WM_WINDOWPOSCHANGED follows; a show or hide of the parent of the child sends another lParam and changes no style.
+        WM_SHOWWINDOW if lparam.0 == 0 => {
+            let state = if wparam.0 != 0 {
+                Content::Shown
+            } else {
+                Content::Hidden
+            };
+            set_region_reported(hwnd(host), window, state);
+        }
         WM_WINDOWPOSCHANGED => {
             // SAFETY: the system passes a WINDOWPOS with WM_WINDOWPOSCHANGED, valid while the message is handled.
             let flags = unsafe { (*(lparam.0 as *const WINDOWPOS)).flags };

@@ -391,6 +391,7 @@
 - F1826: Core 0.0.71 is released; v0.0.71 lists the three application zips and the five packages.
 
 ## 2026-12-04
+- F1798-90-8-1-8: On Windows the window region of a surface host holds a child window that was shown while the host or an ancestor of it was hidden, in the Go and Rust hosts; before, such a show left the region empty, because it sends no `WM_WINDOWPOSCHANGED`.
 - F1798-264-5-3: On Windows the Go and Rust hosts take a section whose size is `width × 4 × height` bytes rounded up to the page size, which is the size that `NtQuerySection` reads for a section of the paging file; before, they refused every frame whose size was not a whole number of pages as `size`.
 - F1798-90-8-1-5-1: On Windows a move of the keyboard to a surface host gives the keyboard to the workbench of the window of the host in the Go and Rust hosts, and a modal wait keeps the move until its end; before, `FocusSurface` stopped the Go host and `focus_surface` returned `not implemented on windows`.
 - F1798-90-8-1-3: On Windows the window region of a surface host leaves out each visible DOM overlay of its surface in the Go and Rust hosts, so the page of the main web view draws and takes the pointer there; before, `SetSurfaceOverlays` stopped the Go host and `set_surface_overlays` returned `not implemented on windows`.

@@ -221,6 +221,7 @@ func TestTheRegionOfASurfaceHostIsItsShownChildWindows(t *testing.T) {
 	implementation{}.NativeView(window)
 	host := testSurface(t, window)
 	implementation{}.SetSurfaceBounds(windowPointer(host), 0, 0, 400, 300)
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
 	child := testChild(t, host, wsChildShown, 10, 10, 50, 20)
 	requireRegion(t, host, "a shown child", simpleRegion, rect{10, 10, 60, 30})
 	procSetWindowPos.Call(child, 0, 30, 40, 0, 0, swpNoSize|swpNoZOrder|swpNoActivate)
@@ -244,6 +245,11 @@ func TestTheRegionOfASurfaceHostIsItsShownChildWindows(t *testing.T) {
 	requireRegion(t, host, "an unclipped child", simpleRegion, rect{30, 40, 100, 65})
 	procDestroyWindow.Call(child)
 	requireRegion(t, host, "no child", nullRegion, rect{})
+	// A show of a child window of a hidden host sends no WM_WINDOWPOSCHANGED, so the show of the host reads the child.
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), true)
+	testChild(t, host, wsChildShown, 5, 5, 20, 20)
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
+	requireRegion(t, host, "a child shown while the host was hidden", simpleRegion, rect{5, 5, 25, 25})
 }
 
 // contract: platform.windows.surface-host.closed-host-is-refused
@@ -275,6 +281,7 @@ func TestTheRegionOfASurfaceHostLeavesOutItsVisibleDOMOverlays(t *testing.T) {
 	dpi, _, _ := procGetDpiForWindow.Call(uintptr(window))
 	scale := float64(dpi) / 96
 	implementation{}.SetSurfaceBounds(windowPointer(host), 0, 0, 400/scale, 300/scale)
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
 	testChild(t, host, wsChildShown, 0, 0, 400, 300)
 	requireRegion(t, host, "no overlay", simpleRegion, rect{0, 0, 400, 300})
 	right := platform.DOMOverlay{Left: 200 / scale, Visible: true}

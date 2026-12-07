@@ -307,6 +307,7 @@ fn the_region_of_a_surface_host_is_its_shown_child_windows() {
     let surface = TestSurface::new(&window);
     let host = surface.window();
     place_surface(surface.0, 0.0, 0.0, 400.0, 300.0).expect("the host was not placed");
+    set_surface_hidden_handle(surface.0, false).expect("the host did not show");
     let shown = child(host, WS_CHILD | WS_VISIBLE, 10, 10, 50, 20);
     require_region(host, "a shown child", SIMPLEREGION, rect(10, 10, 60, 30));
     unsafe {
@@ -367,6 +368,16 @@ fn the_region_of_a_surface_host_is_its_shown_child_windows() {
     );
     unsafe { DestroyWindow(shown) }.expect("the child was not destroyed");
     require_region(host, "no child", NULLREGION, RECT::default());
+    // A show of a child window of a hidden host sends no WM_WINDOWPOSCHANGED, so the show of the host reads the child.
+    set_surface_hidden_handle(surface.0, true).expect("the host did not hide");
+    let _late = child(host, WS_CHILD | WS_VISIBLE, 5, 5, 20, 20);
+    set_surface_hidden_handle(surface.0, false).expect("the host did not show");
+    require_region(
+        host,
+        "a child shown while the host was hidden",
+        SIMPLEREGION,
+        rect(5, 5, 25, 25),
+    );
 }
 
 // contract: platform.windows.surface-host.closed-host-is-refused
@@ -487,6 +498,33 @@ fn near(got: [u8; 3], want: [u8; 3]) -> bool {
         .all(|(got, want)| got.abs_diff(want) <= 8)
 }
 
+/// Raises window above every window of the desktop without activating it and requires that the point at of the screen shows window,
+/// so a color that a probe reads there is the color of the test window and not of a window in front of it.
+fn expose(window: HWND, at: POINT) {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GA_ROOT, GetAncestor, HWND_TOPMOST, WindowFromPoint,
+    };
+    unsafe {
+        SetWindowPos(
+            window,
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    }
+    .expect("the test window was not raised");
+    run_messages_for(SETTLE);
+    let found = unsafe { WindowFromPoint(at) };
+    assert_eq!(
+        unsafe { GetAncestor(found, GA_ROOT) },
+        window,
+        "the point {at:?} of the screen shows the window {found:?}, not the test window"
+    );
+}
+
 /// Shows html in web and waits until the screen shows the color want at the point at of the screen, or fails after 10 s with the
 /// color that it shows.
 fn show_page(web: &TestWebview, html: &str, at: POINT, want: [u8; 3], what: &str) {
@@ -525,6 +563,7 @@ fn a_document_web_view_in_a_layered_surface_host_follows_its_opacity() {
         x: origin.x + 20,
         y: origin.y + 20,
     };
+    expose(window.0, beside);
     show_page(
         &main,
         "<!doctype html><body style='margin:0;background:#0000ff'></body>",

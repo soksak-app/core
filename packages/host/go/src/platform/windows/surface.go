@@ -31,6 +31,7 @@ const (
 	swShowNA                = 8
 	swpShowWindow           = 0x0040
 	swpHideWindow           = 0x0080
+	wmShowWindow            = 0x0018
 	wmWindowPosChanged      = 0x0047
 	wmNcDestroy             = 0x0082
 	wsVisibleStyle          = 0x10000000
@@ -124,7 +125,9 @@ var registerSurfaceHostClass = sync.OnceValue(func() error {
 })
 
 // surfaceHostProc is the window procedure of a surface host: it watches each child window of its thread from its creation, sets the
-// region again when a child window is created or destroyed, and forgets the host at its destruction.
+// region again when a child window is created or destroyed and when the host shows, and forgets the host at its destruction. A show of
+// a child window while the host is hidden only sets the style of the child, without WM_WINDOWPOSCHANGED, so the show of the host reads
+// the shown child windows again.
 func surfaceHostProc(window, message, wParam, lParam uintptr) uintptr {
 	switch message {
 	case wmParentNotify:
@@ -134,6 +137,10 @@ func surfaceHostProc(window, message, wParam, lParam uintptr) uintptr {
 			setSurfaceRegion(window, lParam, surfaceContentUnchanged)
 		case wmDestroy:
 			setSurfaceRegion(window, lParam, surfaceContentGone)
+		}
+	case wmShowWindow:
+		if wParam != 0 {
+			setSurfaceRegion(window, 0, surfaceContentUnchanged)
 		}
 	case wmNcDestroy:
 		surfaceHosts.Lock()
@@ -164,6 +171,16 @@ var surfaceContentProc = sync.OnceValue(func() uintptr {
 	var procedure uintptr
 	procedure = syscall.NewCallback(func(window, message, wParam, lParam, _, host uintptr) uintptr {
 		switch message {
+		case wmShowWindow:
+			// ShowWindow sends WM_SHOWWINDOW with lParam 0 before it changes the style, also while the host is hidden, when no
+			// WM_WINDOWPOSCHANGED follows; a show or hide of the parent of the child sends another lParam and changes no style.
+			if lParam == 0 {
+				state := surfaceContentHidden
+				if wParam != 0 {
+					state = surfaceContentShown
+				}
+				setSurfaceRegion(host, window, state)
+			}
 		case wmWindowPosChanged:
 			// The WINDOWPOS is memory of the system, which a copy of the system reads, as readAddress reads COM memory.
 			var position windowPos
