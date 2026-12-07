@@ -99,13 +99,15 @@ fn claude_code_file_is_selected_by_cwd() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-project-one-core"))
         .join("session.jsonl");
     write_records(&file, &claude_records(cwd, "question", "answer"));
     let other = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-other"))
         .join("session.jsonl");
     write_records(
@@ -146,11 +148,21 @@ fn codex_file_is_selected_by_payload_cwd() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-session.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-session.jsonl");
     write_records(&file, &codex_records(cwd, "question", "answer"));
     let other = home
         .path()
-        .join(".codex/sessions/2026/11/17/rollout-2026-11-17T10-00-00-other.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("17")
+        .join("rollout-2026-11-17T10-00-00-other.jsonl");
     write_records(
         &other,
         &codex_records(
@@ -189,7 +201,8 @@ fn two_matching_files_choose_the_most_recently_modified() {
     let cwd = cwd.as_str();
     let folder = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-project-one-core"));
     let older = folder.join("a-older.jsonl");
     let newer = folder.join("z-newer.jsonl");
@@ -238,7 +251,8 @@ fn no_matching_file_is_refused_with_the_cwd() {
     write_records(
         &home
             .path()
-            .join(".claude/projects")
+            .join(".claude")
+            .join("projects")
             .join(crate::system::session_folder("-work-other"))
             .join("session.jsonl"),
         &claude_records(
@@ -315,7 +329,8 @@ fn unreadable_file_is_refused_with_its_reason() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-project-one-core"))
         .join("session.jsonl");
     write_records(&file, &claude_records(cwd, "question", "answer"));
@@ -346,7 +361,8 @@ fn claude_cwd_that_is_not_a_string_is_refused() {
     let home = Folder::new("conversation-cwd-type");
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-core"))
         .join("session.jsonl");
     write_records(
@@ -386,7 +402,12 @@ fn codex_file_that_does_not_start_with_session_meta_is_refused() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-first.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-first.jsonl");
     write_records(
         &file,
         &[
@@ -421,7 +442,8 @@ fn malformed_line_after_the_session_record_of_an_unchosen_file_is_not_read() {
     let cwd = cwd.as_str();
     let folder = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-project-one-core"));
     let unchosen = folder.join("a-older.jsonl");
     let chosen = folder.join("z-newer.jsonl");
@@ -466,9 +488,16 @@ fn symbolic_link_to_a_session_file_is_not_a_candidate() {
     let cwd = cwd.as_str();
     let target = home
         .path()
-        .join("elsewhere/rollout-2026-11-18T10-00-00-linked.jsonl");
+        .join("elsewhere")
+        .join("rollout-2026-11-18T10-00-00-linked.jsonl");
     write_records(&target, &codex_records(cwd, "question", "answer"));
-    let folder = home.path().join(".codex/sessions/2026/11/18");
+    let folder = home
+        .path()
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18");
     std::fs::create_dir_all(&folder).expect("session folder");
     crate::system::symlink(
         &target,
@@ -496,7 +525,8 @@ fn claude_text_that_is_not_a_string_is_refused() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-core"))
         .join("session.jsonl");
     write_records(
@@ -533,7 +563,8 @@ fn claude_content_item_that_is_not_an_object_is_refused() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-core"))
         .join("session.jsonl");
     write_records(
@@ -568,7 +599,12 @@ fn codex_content_item_without_a_string_type_is_refused() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-item.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-item.jsonl");
     write_records(
         &file,
         &[
@@ -601,7 +637,8 @@ fn claude_message_content_that_is_neither_string_nor_list_is_refused() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-core"))
         .join("session.jsonl");
     write_records(
@@ -633,7 +670,12 @@ fn codex_message_content_that_is_not_a_list_is_refused() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-content.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-content.jsonl");
     write_records(
         &file,
         &[
@@ -682,7 +724,8 @@ fn check_folder_case(label: &str) {
     let home = Folder::new("conversation-folder-case");
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(folder)
         .join("session.jsonl");
     write_records(&file, &claude_records(cwd, "question", "answer"));
@@ -756,7 +799,12 @@ fn codex_image_only_message_is_emitted_with_its_kind() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".codex/sessions/2026/11/18/rollout-2026-11-18T10-00-00-image.jsonl");
+        .join(".codex")
+        .join("sessions")
+        .join("2026")
+        .join("11")
+        .join("18")
+        .join("rollout-2026-11-18T10-00-00-image.jsonl");
     write_records(
         &file,
         &[
@@ -804,7 +852,8 @@ fn claude_image_only_message_is_emitted_with_its_kind() {
     let cwd = cwd.as_str();
     let file = home
         .path()
-        .join(".claude/projects")
+        .join(".claude")
+        .join("projects")
         .join(crate::system::session_folder("-work-core"))
         .join("session.jsonl");
     write_records(
