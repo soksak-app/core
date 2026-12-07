@@ -152,7 +152,7 @@ $(MYGO_LIBRARY): $(OBJECTS)
 	@clang $(CFLAGS) -dynamiclib -install_name @rpath/libsoksak-darwin.dylib $(OBJECTS) $(FRAMEWORKS) -framework Network -o $@
 
 $(BUILD)/%.o: src/platform/darwin/%.m $(wildcard include/*.h src/platform/darwin/*.h src/platform/darwin/private/*.h) Makefile | $(BUILD)
-	@clang $(CFLAGS) -c $< -o $@
+	@clang $(CFLAGS) -I$(CURDIR)/include -I$(CURDIR)/src/platform/darwin -c $< -o $@
 
 $(LIBRARY): $(OBJECTS)
 	@rm -f $@

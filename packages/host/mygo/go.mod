@@ -43,7 +43,7 @@ require (
 // gives each element of its element tree its text content; on Windows it lets
 // the application decide the show of a window and holds the native view of a
 // window, which the host needs to show and to place its views.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.33
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.35
 
 replace github.com/soksak-app/core/packages/host/go => ../go
 

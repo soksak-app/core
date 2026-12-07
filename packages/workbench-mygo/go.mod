@@ -41,7 +41,7 @@ require (
 // gives each element of its element tree its text content; on Windows it lets
 // the application decide the show of a window and holds the native view of a
 // window, which the host needs to show and to place its views.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.33
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.35
 
 // The local modules of this repository, as go.work maps them. A module-only tidy reads these replacements, since go.work is not part of its module graph.
 replace github.com/soksak-app/core/packages/host/go => ../host/go

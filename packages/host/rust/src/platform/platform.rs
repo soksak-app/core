@@ -106,15 +106,6 @@ impl Drop for StopWatch {
     }
 }
 
-/// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
-/// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
-/// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
-/// dropped unfinished releases its native facts.
-pub struct WindowFactsRead {
-    pub(crate) read: usize,
-    pub(crate) order: i64,
-}
-
 #[cfg(target_os = "macos")]
 #[path = "darwin/darwin.rs"]
 mod darwin;
