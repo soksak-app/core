@@ -265,16 +265,21 @@ pub fn webview_handles(view: &WebView) -> Result<PlatformWebview, String> {
 /// makes its calls run methods of that other interface.
 pub fn main_registration(view: &WebView) -> Result<(usize, usize), String> {
     let handles = webview_handles(view)?;
+    let window = top_level(handles.window)?;
+    let main = soksak_host::platform::current()?.view_id(&handles)?;
+    Ok((window as usize, main))
+}
+
+/// The top-level window of container, the window of a web view on which the host library acts.
+fn top_level(container: *mut c_void) -> Result<*mut c_void, String> {
     // SAFETY: GetAncestor accepts any window handle and answers no window for a handle that names none.
-    let window = unsafe { GetAncestor(HWND(handles.window), GA_ROOT) };
+    let window = unsafe { GetAncestor(HWND(container), GA_ROOT) };
     if window.is_invalid() {
         return Err(format!(
-            "the container {:?} of the web view has no top-level window",
-            handles.window
+            "the container {container:?} of the web view has no top-level window"
         ));
     }
-    let main = soksak_host::platform::current()?.view_id(&handles)?;
-    Ok((window.0 as usize, main))
+    Ok(window.0)
 }
 
 /// Registers view as the main web view of its window in the host library, and shows the application menu in that window.
@@ -347,10 +352,16 @@ fn close_webview(view: *mut WebView) {
     drop(unsafe { Box::from_raw(view) });
 }
 
-/// The native handles of a web view of the host.
+/// The native handles of a web view of the host. Its window is the GPUI window, the top-level window of its container, because the
+/// host library reads it as the window of the web view (`native_window` of the framework) and acts on a top-level window, as the
+/// window of a Tauri web view on Windows is its top-level window.
 fn platform_webview(view: *mut WebView) -> Result<PlatformWebview, String> {
     window_of(view)?;
-    webview_handles(unsafe { &*view })
+    let handles = webview_handles(unsafe { &*view })?;
+    Ok(PlatformWebview {
+        window: top_level(handles.window)?,
+        ..handles
+    })
 }
 
 impl Platform for Windows {
