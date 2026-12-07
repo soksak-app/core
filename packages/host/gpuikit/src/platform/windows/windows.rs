@@ -13,7 +13,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Mutex, OnceLock};
 
-use ::windows::Win32::Foundation::HWND;
+use ::windows::Win32::Foundation::{CloseHandle, HWND, WAIT_OBJECT_0};
+use ::windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
 use ::windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor};
 use ::windows::core::Interface as _;
 use gpui_kit as gpui;
@@ -95,17 +96,29 @@ pub fn parent_window(window: &gpui::Window) -> Result<ParentWindow, String> {
 // The web views.
 
 /// Builds the web view of builder as a child of parent at bounds. WebView2 places the controller of the web view in the client
-/// area of its parent window, above the drawing of GPUI, whose DirectComposition target is not topmost.
+/// area of its parent window, above the drawing of GPUI, whose DirectComposition target is not topmost. The browser process of the
+/// web view is recorded for `end_browsers`.
 pub fn build_child(
     builder: wry::WebViewBuilder<'_>,
     parent: &ParentWindow,
     bounds: Rect,
 ) -> Result<WebView, String> {
-    builder
+    let view = builder
         .with_bounds(bounds)
         .build_as_child(parent)
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    match browser_process(&view) {
+        Ok(process) => {
+            crate::frontend::locked(BROWSERS.get_or_init(Default::default), "browser processes")
+                .insert(process);
+        }
+        Err(error) => soksak_host::application_log::log_error("web view", error),
+    }
+    Ok(view)
 }
+
+/// The browser processes of the web views that `build_child` built, which `end_browsers` waits for.
+static BROWSERS: OnceLock<Mutex<HashSet<u32>>> = OnceLock::new();
 
 /// The identifier of the browser process of WebView2 that holds the web view: the process of its environment and its user data
 /// folder, which ends after the last web view of that environment closes.
@@ -117,9 +130,45 @@ pub fn browser_process(view: &WebView) -> Result<u32, String> {
     Ok(process)
 }
 
-/// Waits up to limit for the browser processes of the web views of the host to end after their web views closed.
-pub fn end_browsers(_limit: std::time::Duration) -> Result<(), String> {
-    Ok(())
+/// Waits up to limit for the browser processes of the web views that `build_child` built to end, after the web views closed. A
+/// browser process ends on its own after the last web view of its environment closes, but not at once: a host that exits right after
+/// the close leaves it running for a while, with its crashpad handler and its GPU process. Each process is waited for once; one
+/// that still runs at the limit is named in the error. Call it after every web view closed, because a browser process of an open
+/// web view runs on.
+pub fn end_browsers(limit: std::time::Duration) -> Result<(), String> {
+    let deadline = std::time::Instant::now() + limit;
+    let processes: Vec<u32> =
+        crate::frontend::locked(BROWSERS.get_or_init(Default::default), "browser processes")
+            .drain()
+            .collect();
+    let mut running = Vec::new();
+    for process in processes {
+        // default: a process that cannot be opened ended, and Windows released its identifier.
+        let Ok(handle) = (unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, process) }) else {
+            continue;
+        };
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        let milliseconds = u32::try_from(left.as_millis()).unwrap_or(u32::MAX);
+        // SAFETY: the handle was just opened with SYNCHRONIZE.
+        let waited = unsafe { WaitForSingleObject(handle, milliseconds) };
+        // SAFETY: the handle was opened above and is closed once.
+        if let Err(error) = unsafe { CloseHandle(handle) } {
+            soksak_host::application_log::log_error(
+                "browser process",
+                format!("close process {process}: {error}"),
+            );
+        }
+        if waited != WAIT_OBJECT_0 {
+            running.push(process);
+        }
+    }
+    if running.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "the browser processes {running:?} of the closed web views still run after {} ms",
+        limit.as_millis()
+    ))
 }
 
 /// The window of each web view of the host and whether the web view follows the size of its window.
