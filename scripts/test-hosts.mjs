@@ -369,7 +369,10 @@ export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
         } else if (filePlatform === null && PLATFORMS.some((item) => !contract.platforms.includes(item))) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}, and the file runs on every platform`);
         } else if (contract.hosts.includes(host.name)) {
-          if (test.platforms === undefined || test.platforms.includes(platform)) declared.get(host.name).add(id);
+          // A test that runs on platform declares on it only a case of platform: a module test of another system that compiles
+          // here, as the Windows module tests of the Go host library do, declares its cases for that system alone.
+          const runsHere = test.platforms === undefined || test.platforms.includes(platform);
+          if (runsHere && contract.platforms.includes(platform)) declared.get(host.name).add(id);
         }
         else if (!declaresOfTheOtherLanguageHost(host.name, test, contract)) errors.push(`${where} declares ${id}, which the specification limits to ${contract.hosts.join(', ')}`);
       }
@@ -558,9 +561,15 @@ function goTestSourceInventory(runs, root) {
   return { files: [...files].sort(), errors };
 }
 
+/**
+ * The Go hosts run their contract on darwin, and the window tests of the Go host library import the darwin test package, so the
+ * inventory lists the test sources of the darwin target on any system, as the Rust declarations are read from every target.
+ */
+const darwinRuns = (runs) => runs.map((run) => ({ ...run, env: { ...run.env, GOOS: 'darwin' } }));
+
 const HOST_SOURCES = {
-  wailsv3: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.wailsv3(), root) },
-  mygo: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.mygo(), root) },
+  wailsv3: { language: 'go', files: (root) => goTestSourceInventory(darwinRuns(GO_RUNS.wailsv3()), root) },
+  mygo: { language: 'go', files: (root) => goTestSourceInventory(darwinRuns(GO_RUNS.mygo()), root) },
 };
 
 /**

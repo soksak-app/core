@@ -116,6 +116,16 @@ test('a case of a platform part needs a test only on its platforms, and a platfo
   assert.ok(run('darwin').includes('tauriv2 runs no passing test for contract case a.darwin'), run('darwin').join('\n'));
 });
 
+test('a module test of another system that runs here declares no case of this platform', { timeout: 1000 }, () => {
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n| \`a.windows\` | Every host does this on Windows. | all on windows: a reason |\n`);
+  // A Go file of platform/windows without a build constraint compiles on macOS, and go list selects it there.
+  const windows = parseDeclarations('// contract: a.windows\nfunc TestWindows(t *testing.T) {}\n', 'go', 'packages/host/go/src/platform/windows/a_test.go');
+  const audit = auditDeclarations(cases, [staticHost('mygo', 'go', windows)], 'darwin');
+  assert.deepEqual(audit.errors, []);
+  assert.deepEqual([...audit.declared.get('mygo')], [], 'a Windows case counts as declared on macOS');
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', windows)], 'windows').declared.get('mygo')], ['a.windows']);
+});
+
 test('a test outside a platform folder runs on every platform and declares only cases of every platform', { timeout: 1000 }, () => {
   const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${[
     '| `a.darwin` | Two hosts do this on macOS. | wailsv3, mygo only on darwin: a reason |',
