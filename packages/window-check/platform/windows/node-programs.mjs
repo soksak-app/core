@@ -3,8 +3,31 @@
 // starts no command script without a shell (CVE-2024-27980), so a start by the name of the program fails with ENOENT. The command
 // starts the script that the package declares in its `bin` with the Node of the run, which is what the command script runs; a
 // program that is an executable (`<name>.exe`) starts as it is.
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path/win32";
+import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
+import { basename, extname, join } from "node:path/win32";
+
+/**
+ * The `{file, args}` that starts the program file `file` with `args`. Windows starts an executable (`.exe` or `.com`) and finds a name
+ * without a folder in PATH, and it reads no interpreter line, so a file with the interpreter line of Node (`#!/usr/bin/env node` or a
+ * path that ends in `node`), such as an npm bin script or a stand-in program of a test, starts with the Node of the run, as the shell of
+ * the other systems starts it. Any other file is an error that names it and its first line.
+ */
+export function programCommand(file, args) {
+  if (basename(file) === file || [".exe", ".com"].includes(extname(file).toLowerCase())) return { file, args };
+  const head = Buffer.alloc(256);
+  const descriptor = openSync(file, "r");
+  let length;
+  try {
+    length = readSync(descriptor, head, 0, head.length, 0);
+  } finally {
+    closeSync(descriptor);
+  }
+  const line = head.subarray(0, length).toString("utf8").split(/\r?\n/)[0];
+  const words = line.startsWith("#!") ? line.slice(2).trim().split(/\s+/) : [];
+  const interpreter = words[0] === "/usr/bin/env" ? words[1] : words[0]?.split("/").at(-1);
+  if (interpreter === "node" && words.length === (words[0] === "/usr/bin/env" ? 2 : 1)) return { file: process.execPath, args: [file, ...args] };
+  throw new Error(`${file}: Windows starts no program file whose first line is ${JSON.stringify(line)}`);
+}
 
 // The package that holds each program that a command script of npm starts: npx comes with npm.
 const PACKAGES = new Map([["npm", "npm"], ["npx", "npm"], ["pnpm", "pnpm"]]);

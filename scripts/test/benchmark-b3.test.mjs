@@ -172,15 +172,15 @@ test("phase 1 reruns with TRACE=1 each target that takes the trace state of the 
 
 test("a target runs in the checkout of its application with its configuration folder, its sok, its trace state and its value file", { timeout: 1000 }, () => {
   const [, , , baseline] = applicationsOf({ root: "/core", baseline: "/baseline" });
-  const paths = { configRoot: "/core/target/b3/s/configs/S1-1-baseline-wailsv3", configDir: "/core/target/b3/s/configs/S1-1-baseline-wailsv3/soksak-check-wailsv3",
-    trace: 0, out: "/core/target/b3/s/outputs/S1/1-baseline-wailsv3/1.json", plugins: ["layoutprobe", "probeplain"], runId: "b3-S1-1-baseline-wailsv3", runFolder: "/core/target/b3/s/outputs/S1/1-baseline-wailsv3" };
+  const paths = { configRoot: join("/core", "target/b3/s/configs/S1-1-baseline-wailsv3"), configDir: join("/core", "target/b3/s/configs/S1-1-baseline-wailsv3/soksak-check-wailsv3"),
+    trace: 0, out: join("/core", "target/b3/s/outputs/S1/1-baseline-wailsv3/1.json"), plugins: ["layoutprobe", "probeplain"], runId: "b3-S1-1-baseline-wailsv3", runFolder: join("/core", "target/b3/s/outputs/S1/1-baseline-wailsv3") };
   const make = targetCommand("make measure-app-usage STATE=S1 STEP=pointer", { application: baseline, ...paths });
   assert.deepEqual(make.argv, ["make", "-s", "--no-print-directory", "measure-app-usage", "STATE=S1", "STEP=pointer", "APP=wailsv3", `CONFIG=${paths.configDir}`,
-    `CONFIG_DIR=${paths.configDir}`, "SOK=/baseline/target/release/wailsv3/soksak.app/Contents/MacOS/sok", "TRACE=0", "PLUGINS=layoutprobe probeplain", `B3_OUT=${paths.out}`]);
+    `CONFIG_DIR=${paths.configDir}`, `SOK=${join("/baseline", "target/release/wailsv3/soksak.app/Contents/MacOS/sok")}`, "TRACE=0", "PLUGINS=layoutprobe probeplain", `B3_OUT=${paths.out}`]);
   assert.equal(make.cwd, "/baseline");
   assert.equal(make.env.SOKSAK_APP, "wailsv3");
   assert.equal(make.env.SOKSAK_CONFIG_ROOT, paths.configRoot);
-  assert.equal(make.env.SOKSAK_BINARY_WAILSV3, "/baseline/target/release/wailsv3/soksak.app/Contents/MacOS/soksak-wailsv3");
+  assert.equal(make.env.SOKSAK_BINARY_WAILSV3, join("/baseline", "target/release/wailsv3/soksak.app/Contents/MacOS/soksak-wailsv3"));
   assert.equal(make.env.SOKSAK_B3_OUT, undefined, "a make target takes B3_OUT as a variable");
   const frameRecords = targetCommand("make benchmark-view-drag TRACE=frame-records", { application: baseline, ...paths });
   assert.deepEqual(frameRecords.argv.filter((word) => word.startsWith("TRACE=")), ["TRACE=frame-records"], "the TRACE argument of the entry is the trace state of the target");
@@ -197,23 +197,23 @@ test("a target runs in the checkout of its application with its configuration fo
 
 test("a run installs the index of its application into a new configuration folder under its session folder and starts the executable of its release bundle", { timeout: 1000 }, () => {
   const [mygo, , , baseline] = applicationsOf({ root: "/core", baseline: "/baseline", index: "/indexes/current.json", baselineIndex: "/indexes/baseline.json" });
-  assert.equal(mygo.executable, "/core/target/release/mygo/soksak.app/Contents/MacOS/sok-mygo");
+  assert.equal(mygo.executable, join("/core", "target/release/mygo/soksak.app/Contents/MacOS/sok-mygo"));
   assert.equal(mygo.index, "/indexes/current.json");
   assert.equal(baseline.index, "/indexes/baseline.json");
-  const configRoot = "/core/target/b3/s/configs/S0-1-baseline-wailsv3";
+  const configRoot = join("/core", "target/b3/s/configs/S0-1-baseline-wailsv3");
   const configDir = `${configRoot}/soksak-check-wailsv3`;
   const plan = unitPlan({ application: baseline, configRoot, configDir, pluginIds: ["layoutprobe", "probeplain"] });
   assert.deepEqual(plan.prepare.map((step) => [step.phase, step.kind, step.argv]), [
     ["prepare", "run", [baseline.sok, "registry", "use", "/indexes/baseline.json", "--config-dir", configDir]],
     ["prepare", "run", [baseline.sok, "plugin", "install", "layoutprobe", "--config-dir", configDir]],
     ["prepare", "run", [baseline.sok, "plugin", "install", "probeplain", "--config-dir", configDir]],
-    ["prepare", "start", ["/baseline/target/release/wailsv3/soksak.app/Contents/MacOS/soksak-wailsv3", "--config-dir", configDir]],
+    ["prepare", "start", [join("/baseline", "target/release/wailsv3/soksak.app/Contents/MacOS/soksak-wailsv3"), "--config-dir", configDir]],
   ]);
   assert.equal(plan.prepare[3].app, "baseline-wailsv3");
   // The release bundles are macOS applications, so the quit and the remaining check use the platform operations of macOS.
   assert.deepEqual(plan.cleanup.map((step) => [step.phase, step.kind, step.by, step.app ?? step.paths, step.platform]), [
     ["cleanup", "quit", "menu", "baseline-wailsv3", "darwin"],
-    ["cleanup", "remaining", undefined, [configRoot, "/baseline/target/release/wailsv3/soksak.app"], "darwin"],
+    ["cleanup", "remaining", undefined, [configRoot, join("/baseline", "target/release/wailsv3/soksak.app")], "darwin"],
   ]);
 });
 
@@ -277,7 +277,8 @@ test("a target writes its measurements under its own keys, and the run records e
     ['G2-S0-frames: make measure-app-usage STATE=S0 IDLE=1 INTERVAL=240 wrote the measurement frames as "passed", expected a number']);
   const run = (file, code = 0) => readTargetOutput(file, { goals, scenario: "S0", target, application: { host: "mygo" }, trace: 0, code, benchmarks: BENCHMARKS }).failures;
   const notJson = outputFile(t, "{");
-  assert.deepEqual(run(notJson).map((failure) => failure.split(":").slice(0, 2).join(":")), [`${notJson}: not JSON`], "readB3Out of scripts/b3-out.mjs reads the output");
+  // The failure starts with the path of the file, which holds a colon after a Windows drive letter, and then the reason.
+  assert.deepEqual(run(notJson).map((failure) => failure.slice(0, `${notJson}: not JSON`.length)), [`${notJson}: not JSON`], "readB3Out of scripts/b3-out.mjs reads the output");
   const form = outputFile(t, { values: {} });
   assert.deepEqual(run(form), [`${form}: the B3 output must have the members measurements and conditions, not values`]);
   const missing = join(folder(t), "1.json");
@@ -645,14 +646,14 @@ test("a baseline host starts by the executable name of its revision and the othe
   const executables = (build) => Object.fromEntries(applicationsOf({ root: "/core", baseline: "/base" }, build)
     .map((application) => [application.name, application.executable]));
   assert.deepEqual(executables("release"), {
-    mygo: "/core/target/release/mygo/soksak.app/Contents/MacOS/sok-mygo",
-    wailsv3: "/core/target/release/wailsv3/soksak.app/Contents/MacOS/sok-wailsv3",
-    tauriv2: "/core/target/release/tauriv2/soksak.app/Contents/MacOS/sok-tauriv2",
-    "baseline-wailsv3": "/base/target/release/wailsv3/soksak.app/Contents/MacOS/soksak-wailsv3",
-    "baseline-tauriv2": "/base/target/release/tauriv2/soksak.app/Contents/MacOS/soksak-tauriv2",
+    mygo: join("/core", "target/release/mygo/soksak.app/Contents/MacOS/sok-mygo"),
+    wailsv3: join("/core", "target/release/wailsv3/soksak.app/Contents/MacOS/sok-wailsv3"),
+    tauriv2: join("/core", "target/release/tauriv2/soksak.app/Contents/MacOS/sok-tauriv2"),
+    "baseline-wailsv3": join("/base", "target/release/wailsv3/soksak.app/Contents/MacOS/soksak-wailsv3"),
+    "baseline-tauriv2": join("/base", "target/release/tauriv2/soksak.app/Contents/MacOS/soksak-tauriv2"),
   });
-  assert.equal(executables("debug")["baseline-wailsv3"], "/base/target/debug/soksak-wailsv3.app/Contents/MacOS/soksak-wailsv3");
-  assert.equal(executables("debug").wailsv3, "/core/target/debug/sok-wailsv3.app/Contents/MacOS/sok-wailsv3");
+  assert.equal(executables("debug")["baseline-wailsv3"], join("/base", "target/debug/soksak-wailsv3.app/Contents/MacOS/soksak-wailsv3"));
+  assert.equal(executables("debug").wailsv3, join("/core", "target/debug/sok-wailsv3.app/Contents/MacOS/sok-wailsv3"));
 });
 
 test("a session builds one host at a time, the Tauri hosts first, and removes the outputs of each build before the next", { timeout: 1000 }, () => {

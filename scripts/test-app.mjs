@@ -25,6 +25,7 @@ import { untilFolderState } from '@soksak/window-check/folder-wait.mjs';
 import { applicationArtifact, applicationExecutables, crashReports, listProcesses, openDisplaySession, quitApplication as requestQuit,
   removeEndedDisplaySession, runNativeTests, verifyApplicationArtifact, waitForLockRelease } from './platform/platform.js';
 import { fixturePluginIds } from './fixture-registry.mjs';
+import { programCommand } from '@soksak/window-check/platform/platform.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** The applications of a run without --application. */
@@ -216,6 +217,20 @@ function limit(ms, message) {
 /** An error that states that a signal interrupted the run; the run stops its checks and runs its cleanup steps. */
 class Interrupted extends Error {}
 
+/**
+ * Starts the program of `argv` without a shell through programCommand, which starts a program file with the interpreter line of Node
+ * on Windows too (docs/spec/verification.md#node-programs). A program that cannot be started is an error that names it.
+ */
+export function spawnProgram(argv, options) {
+  let command;
+  try {
+    command = programCommand(argv[0], argv.slice(1));
+  } catch (error) {
+    throw new Error(`cannot start ${argv[0]}: ${error.message}`, { cause: error });
+  }
+  return spawn(command.file, command.args, options);
+}
+
 const interruptedBy = (signal) => new Interrupted(`interrupted by ${signal.reason}`);
 
 /**
@@ -223,7 +238,7 @@ const interruptedBy = (signal) => new Interrupted(`interrupted by ${signal.reaso
  * command with SIGTERM and rejects with Interrupted.
  */
 async function runCommand(item, interrupted, sessionEnv) {
-  const child = spawn(item.argv[0], item.argv.slice(1), { cwd: ROOT, env: { ...process.env, ...sessionEnv, ...item.env }, stdio: 'inherit' });
+  const child = spawnProgram(item.argv, { cwd: ROOT, env: { ...process.env, ...sessionEnv, ...item.env }, stdio: 'inherit' });
   const stop = () => child.kill('SIGTERM');
   interrupted?.addEventListener('abort', stop, { once: true });
   try {
@@ -249,7 +264,7 @@ async function startApplication(item, children, sessionEnv) {
   mkdirSync(item.configDir, { recursive: true });
   const endpoint = join(item.configDir, 'endpoint.json');
   const output = openSync(item.output, 'a');
-  const child = spawn(item.argv[0], item.argv.slice(1), { cwd: ROOT, env: { ...process.env, ...sessionEnv }, stdio: ['ignore', output, output] });
+  const child = spawnProgram(item.argv, { cwd: ROOT, env: { ...process.env, ...sessionEnv }, stdio: ['ignore', output, output] });
   children.set(item.app, child);
   const ended = new AbortController();
   child.once('error', (error) => ended.abort(new Error(`cannot start ${item.argv[0]}: ${error.message}`)));

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { nodeProgramCommand } from "../../../../platform/platform.mjs";
-import { nodeProgramCommand as windowsCommand } from "../../../../platform/windows/node-programs.mjs";
+import { nodeProgramCommand as windowsCommand, programCommand } from "../../../../platform/windows/node-programs.mjs";
 
 /** A folder of PATH that holds the files `files`, `{ [path]: text }`. */
 function folder(t, files) {
@@ -48,4 +48,15 @@ test("an executable starts as it is, and a missing program or package is named",
 test("the npm of the run starts without a shell and answers its version", () => {
   const { file, args } = nodeProgramCommand("npm", ["--version"]);
   assert.match(execFileSync(file, args, { encoding: "utf8" }).trim(), /^\d+\.\d+\.\d+/);
+});
+
+test("a program file with the interpreter line of Node starts with the Node of the run, and an executable or a name starts as it is", (t) => {
+  const programs = folder(t, { "sok": "#!/usr/bin/env node\nprocess.exit(0);\n", "pack": "#!/usr/local/bin/node\n", "sok.exe": "",
+    "shell": "#!/bin/sh\nexit 0\n", "plain": "text\n" });
+  assert.deepEqual(programCommand(join(programs, "sok"), ["-v"]), { file: process.execPath, args: [join(programs, "sok"), "-v"] });
+  assert.deepEqual(programCommand(join(programs, "pack"), []), { file: process.execPath, args: [join(programs, "pack")] });
+  assert.deepEqual(programCommand(join(programs, "sok.exe"), ["-v"]), { file: join(programs, "sok.exe"), args: ["-v"] });
+  assert.deepEqual(programCommand("make", ["-n"]), { file: "make", args: ["-n"] });
+  assert.throws(() => programCommand(join(programs, "shell"), []), /shell: Windows starts no program file whose first line is "#!\/bin\/sh"$/);
+  assert.throws(() => programCommand(join(programs, "plain"), []), /plain: Windows starts no program file whose first line is "text"$/);
 });

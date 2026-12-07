@@ -149,6 +149,15 @@ export function usageFields() {
   return { ...processTable.USAGE_FIELDS };
 }
 
+/**
+ * The `{file, args}` that starts the program file `file` (a path, or a name that PATH resolves) with `args` through execFile or spawn
+ * without a shell: on Windows a file with the interpreter line of Node starts with the Node of the run (docs/spec/verification.md#node-programs).
+ */
+export function programCommand(file, args) {
+  if (nodeProgram === undefined) throw new PlatformOperationNotImplemented("programCommand", runPlatform());
+  return nodeProgram.programCommand(file, args);
+}
+
 /** The working directory of the process pid, or null when it ended. */
 export function workingDirectory(pid) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("workingDirectory", runPlatform());

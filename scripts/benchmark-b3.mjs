@@ -60,7 +60,7 @@
 // The session folder (described in scripts/b3-judge.mjs) holds session.json, baseline.json, runs.jsonl,
 // attribution.jsonl of phase 1, outputs/ with the output log and the B3_OUT file of each target, and configs/ with the configuration
 // folder of each failed run; a passed run removes its configuration folder.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -74,7 +74,7 @@ import { displayFailures, GOALS_FILE, readGoals, startConditionFailures, targetC
 import { readB3Out } from './b3-out.mjs';
 import { trusted } from '@soksak/window-check/accessibility.mjs';
 import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
-import { runPlan } from './test-app.mjs';
+import { runPlan, spawnProgram } from './test-app.mjs';
 import { FRAME_RECORDS, traceSettings } from './measure-trace.mjs';
 import { B3_MEASUREMENTS, B3_SETTINGS } from '../e2e/benchmark/measurements.mjs';
 
@@ -538,7 +538,7 @@ export function appendRecord(folder, record, file = 'runs.jsonl') {
 async function runTargetCommand(command, { log, interrupted }) {
   const output = openSync(log, 'a');
   try {
-    const child = spawn(command.argv[0], command.argv.slice(1), { cwd: command.cwd, env: { ...process.env, ...command.env }, stdio: ['ignore', output, output] });
+    const child = spawnProgram(command.argv, { cwd: command.cwd, env: { ...process.env, ...command.env }, stdio: ['ignore', output, output] });
     const stop = () => child.kill('SIGTERM');
     interrupted?.addEventListener('abort', stop, { once: true });
     try {

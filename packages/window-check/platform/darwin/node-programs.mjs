@@ -5,3 +5,8 @@
 export function nodeProgramCommand(name, args) {
   return { file: name, args };
 }
+
+/** The `{file, args}` that starts the program file `file` with `args`: the file itself, which the system starts by its interpreter line. */
+export function programCommand(file, args) {
+  return { file, args };
+}
