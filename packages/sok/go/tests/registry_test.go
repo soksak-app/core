@@ -326,7 +326,7 @@ func TestRegistryBuildListsTheCoreReleasesAfterCheckingTheirHashes(t *testing.T)
 
 // contract: cli.registry.lists-core-releases
 func TestRegistryBuildListsTheCoreKeyOfEachHost(t *testing.T) {
-	for _, host := range []string{"tauriv2", "wailsv3", "mygo"} {
+	for _, host := range []string{"tauriv2", "wailsv3", "mygo", "gpuikit"} {
 		dir, _, _ := coreTree(t)
 		replaceIn(t, filepath.Join(dir, "core.json"), `darwin-arm64-wailsv3`, "darwin-arm64-"+host, 1)
 		code, _, stderr := run("registry", "build", dir)

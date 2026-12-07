@@ -57,7 +57,7 @@ Registry index `index.json`은 `format` 4와 다음 목록을 가진다.
 | --- | --- |
 | `plugins` | `{ id, package, name, description, license, repository, maker, categories, updated, installs, versions }`. `maker`와 `categories`는 가장 새로 나열된 version의 `plugin.json`의 `maker`와 `categories`이고, `updated`는 그 version을 처음 나열한 build의 UTC 날짜(`YYYY-MM-DD`)다. 각 version은 `{ version, release: { url, sha256 }, engines: { soksak }, sidecars, plugins }`이다. `sidecars`는 그 version의 `plugin.json`의 sidecar 의존을 범위에 대응시키고, `plugins`는 각 plugin 의존의 package를 범위에 대응시킨다. 의존이 없으면 각각 `{}`다. `installs`는 음이 아닌 정수이며, 나열된 version들이 `release.url`로 가리키는 파일에 GitHub가 보고하는 `download_count` 합이다. build가 이를 읽는다([build](registry.ko.md#build)) |
 | `sidecars` | `{ name, repository, versions }`. 각 version은 `{ version, protocol: 1, releases }`이며, `releases`는 플랫폼마다 `{ url, sha256 }`을 정한다 |
-| `core` | 선택 항목이다. 없는 index는 core release를 나열하지 않는다. `{ versions }`이며, 각 version은 `{ version, releases }`다. `releases`는 `<platform>-<host>`마다 `{ url, sha256 }`을 정한다. 이것은 그 플랫폼과 host(`wailsv3`, `tauriv2` 또는 `mygo`)의 애플리케이션 번들 zip이다. 예: `darwin-arm64-wailsv3`([애플리케이션 업데이트](#애플리케이션-업데이트)) |
+| `core` | 선택 항목이다. 없는 index는 core release를 나열하지 않는다. `{ versions }`이며, 각 version은 `{ version, releases }`다. `releases`는 `<platform>-<host>`마다 `{ url, sha256 }`을 정한다. 이것은 그 플랫폼과 host(`wailsv3`, `tauriv2`, `mygo` 또는 `gpuikit`)의 애플리케이션 번들 zip이다. 예: `darwin-arm64-wailsv3`([애플리케이션 업데이트](#애플리케이션-업데이트)) |
 | `packs` | `{ name, description, plugins }`: 함께 설치하는 plugin id |
 | `revoked` | `{ plugins: [{ id, version, reason }], sidecars: [{ name, version, reason }], core: [{ version, reason }] }` |
 
