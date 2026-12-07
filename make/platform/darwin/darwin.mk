@@ -6,6 +6,11 @@
 CARGO_HOME ?= $(HOME)/.cargo
 export PATH := $(CARGO_HOME)/bin:$(PATH)
 
+# GNU Make 3.81 runs a recipe line without shell characters itself and looks its program up in its own PATH, not in the
+# exported one, and $(shell) does not receive the exported PATH either; so cargo is resolved once with that PATH and every
+# recipe runs $(CARGO).
+export CARGO := $(shell PATH="$(PATH)" command -v cargo)
+
 # go build puts CGO_CFLAGS into the cache key but not the contents of the static libraries that cgo links.
 # Putting the library hash into CGO_CFLAGS recompiles and relinks the cgo packages when a library changes.
 GO_CFLAGS    = -O2 -g -mmacosx-version-min=$(MACOS_MINIMUM)

@@ -526,8 +526,11 @@ check-host-files: check-windows-build check-host-debug
 check-tools:
 	@scripts/check-tools.sh
 
+# make exports the environment of pnpm, because the cmd.exe that runs a recipe on Windows has no assignment before a command.
+install: export CI = 1
+install: export PNPM_DISABLE_SELF_UPDATE_CHECK = 1
 install: check-tools
-	@CI=1 PNPM_DISABLE_SELF_UPDATE_CHECK=1 pnpm install --frozen-lockfile
+	@pnpm install --frozen-lockfile
 
 build: install
 	@pnpm build
@@ -563,19 +566,17 @@ TAURI_DEBUG_FEATURES = diagnostics,dev
 # with $(comma).
 comma := ,
 WAILS_DEBUG_TAGS     = diagnostics dev
-# The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs.
-DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell sed -n 's/^export const RELEASE = "\(.*\)";$$/\1/p' scripts/check-versions.mjs))
+# The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs, which Node reads on every system.
+DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell node --input-type=module -e "import { RELEASE } from './scripts/check-versions.mjs'; console.log(RELEASE)"))
 .PHONY: build-native build-sok build-fixture-registry build-fixture-registry-from-sok copy-frontend-browser run-browser copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo copy-frontend-gpuikit build-gpuikit build-gpuikit-release test-wailsv3 test-tauriv2 test-mygo test-gpuikit test-hosts check-release-wailsv3 check-release-tauriv2 check-release-mygo check-rust-format check-rust-clippy check-go-format run-tauriv2 run-tauriv2-release build-tauriv2 build-tauriv2-release run-wailsv3 run-wailsv3-release build-wailsv3 build-wailsv3-release run-mygo run-mygo-release build-mygo build-mygo-release test-app test-app-start-linux test-app-capture-input-close test-app-host-go test-app-host-go-library test-app-activation test-app-section-design test-app-component-sheet-hosts test-app-kit-row-layout test-app-person-button-elsewhere test-app-activity-icons benchmark-input-latency measure-examples-size run-tauriv2 run-tauriv2-release run-wailsv3 run-wailsv3-release test-app
 
-# GNU Make 3.81 runs a recipe line without shell characters itself and looks its program up in its own PATH, not in the
-# exported one, and $(shell) does not receive the exported PATH either; so cargo is resolved once with that PATH and every
-# recipe runs $(CARGO). The scripts that a recipe starts read the exported CARGO through cargoCommand of
-# @soksak/window-check. check-cargo stops a target that runs cargo when none was found.
-export CARGO := $(shell PATH="$(PATH)" command -v cargo)
-
+# Every recipe runs cargo as $(CARGO), the cargo that the make file of the system resolves with the exported PATH
+# (make/platform/<os>/<os>.mk). The scripts that a recipe starts read the exported CARGO through cargoCommand of
+# @soksak/window-check. check-cargo stops a target that runs cargo when none was found, with a command that sh and the cmd.exe of
+# Windows both run; when cargo was found, its recipe line is empty and runs nothing.
 .PHONY: check-cargo
 check-cargo:
-	@test -n "$(CARGO)" || { echo "make: cargo is on neither PATH nor $(CARGO_HOME)/bin; rustup installs it there" >&2; exit 1; }
+	@$(if $(CARGO),,echo "make: cargo is on neither PATH nor $(CARGO_HOME)/bin; rustup installs it there" 1>&2 && exit 1)
 
 # The command substitution of the target folder that cargo metadata reports: CARGO_TARGET_DIR, the build.target-dir of the cargo
 # configuration, or target/ of the workspace. cargo writes its executables into that folder, so a recipe that copies or runs one takes
@@ -662,8 +663,9 @@ copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend $(1)
 # files inside the module, so the module holds copies of packages/workbench/workbench.json and shortcuts.json and of
 # docs/spec/cases/plugin-categories.json. The copies are generated before each build and test of the
 # Go sok module and are tracked: check-generated-copies fails when a tracked copy differs from its source. Rust sok includes the sources directly.
+# Node copies the files, so the recipe runs in sh and in the cmd.exe of Windows alike.
 copy-sok-json:
-	@cp packages/workbench/workbench.json packages/workbench/shortcuts.json docs/spec/cases/plugin-categories.json packages/sok/go/src/
+	@node -e "const { copyFileSync } = require('fs'), { basename } = require('path'); for (const file of process.argv.slice(1)) copyFileSync(file, 'packages/sok/go/src/' + basename(file))" packages/workbench/workbench.json packages/workbench/shortcuts.json docs/spec/cases/plugin-categories.json
 
 .PHONY: copy-sok-json
 

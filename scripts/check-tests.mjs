@@ -46,6 +46,8 @@ const MATRIX = [
   lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("macOS application bundle preparation", "js-ts", ["scripts/platform/darwin/prepare-app-bundle.mjs"], ["scripts/test/platform/darwin/bundle-preparation.test.mjs", "scripts/test/platform/darwin/system/bundle-installation.test.mjs", "scripts/test/platform/darwin/system/app-icon.test.mjs"], { sharedTests: true }),
   lane("Linux application folder preparation", "js-ts", ["scripts/platform/linux/prepare-app-folder.mjs"], ["scripts/test/platform/linux/folder-preparation.test.mjs"]),
+  lane("Windows application folder preparation", "js-ts", ["scripts/platform/windows/prepare-app-folder.mjs"], ["scripts/test/platform/windows/folder-preparation.test.mjs"]),
+  lane("Windows copy of a cargo executable", "js-ts", ["scripts/platform/windows/copy-cargo-executable.mjs"], ["scripts/test/platform/windows/cargo-executable-copy.test.mjs"]),
   lane("macOS application bundle exchange", "objective-c", ["packages/native/src/platform/darwin/tools/swap_bundle.m"], ["scripts/test/platform/darwin/system/bundle-installation.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("sok agent guidance", "document", ["packages/sok/go/src/agents/SKILL.md", "packages/sok/go/src/agents/mcp.json", "docs/spec/cli.md"], ["scripts/test/submit-guidance.test.mjs", "scripts/test/skill-groups.test.mjs", "scripts/test/message-report-guidance.test.mjs", "scripts/test/skill-captures.test.mjs", "scripts/test/skill-web-pages.test.mjs", "scripts/test/skill-delegation.test.mjs"], { testLanguage: "js-ts" }),
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
@@ -8496,7 +8498,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F708",
-    implementation: [{ file: "Makefile", symbol: "export CARGO := $(shell PATH=\"$(PATH)\" command -v cargo)" }],
+    implementation: [{ file: "make/platform/linux/linux.mk", symbol: "export CARGO := $(shell PATH=\"$(PATH)\" command -v cargo)" }],
     tests: [{ file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" }],
     expected: "The Makefile runs the cargo of the cargo folder of HOME when its PATH holds no cargo folder, which the real cargo of the toolchain linked there shows.",
     levels: ["unit"],
@@ -9029,7 +9031,7 @@ const FEATURE_LINKS = [
     id: "F680",
     implementation: [
       { file: "packages/window-check/cargo.mjs", symbol: "export function cargoCommand(env = process.env)" },
-      { file: "Makefile", symbol: "export CARGO := $(shell PATH=\"$(PATH)\" command -v cargo)" },
+      { file: "make/platform/linux/linux.mk", symbol: "export CARGO := $(shell PATH=\"$(PATH)\" command -v cargo)" },
       { file: "e2e/setup.mjs", symbol: "export function targetDirectory(" },
       { file: "scripts/rust-tests.mjs", symbol: "runBuild(cargoCommand(), args, { cwd })" },
       { file: "scripts/test-discovery.mjs", symbol: "execFileAsync(cargoCommand(environment)" },
@@ -9089,7 +9091,7 @@ const FEATURE_LINKS = [
   {
     id: "F672",
     implementation: [
-      { file: "Makefile", symbol: "CARGO := $(shell PATH=\"$(PATH)\" command -v cargo)" },
+      { file: "make/platform/darwin/darwin.mk", symbol: "export CARGO := $(shell PATH=\"$(PATH)\" command -v cargo)" },
       { file: "Makefile", symbol: "check-cargo:" },
     ],
     tests: [
