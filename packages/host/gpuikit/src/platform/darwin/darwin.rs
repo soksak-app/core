@@ -192,7 +192,7 @@ pub fn retains_around_platform_reads_for_test(
     let before = objc2::rc::autoreleasepool(|_| counts(&first));
     objc2::rc::autoreleasepool(|_| {
         for _ in 0..reads {
-            drop(platform_webview(view));
+            let _ = platform_webview(view);
         }
     });
     let after = objc2::rc::autoreleasepool(|_| counts(&first));
