@@ -15,6 +15,11 @@ pub(in crate::platform) struct TestWebview(pub(in crate::platform) ICoreWebView2
 
 impl TestWebview {
     pub(in crate::platform) fn new(window: &TestWindow) -> Self {
+        Self::in_parent(window.0)
+    }
+
+    /// A WebView2 whose controller lies in parent, such as the document web view of a surface host.
+    pub(in crate::platform) fn in_parent(parent: HWND) -> Self {
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
             .ok()
             .expect("COM did not start on the test thread");
@@ -37,7 +42,6 @@ impl TestWebview {
             .expect("the environment did not arrive")
             .expect("the WebView2 environment is missing");
         let (sent, controller) = mpsc::channel();
-        let parent = window.0;
         CreateCoreWebView2ControllerCompletedHandler::wait_for_async_operation(
             Box::new(move |handler| {
                 unsafe { environment.CreateCoreWebView2Controller(parent, &handler) }

@@ -469,3 +469,98 @@ fn the_region_of_a_surface_host_leaves_out_its_visible_dom_overlays() {
     set_surface_overlays(surface.0, &[]).expect("the overlays were not set");
     require_region(host, "no overlay again", SIMPLEREGION, rect(0, 0, 400, 300));
 }
+
+/// The color of the screen at the point x, y of the screen, as red, green and blue.
+fn screen_color(x: i32, y: i32) -> [u8; 3] {
+    use ::windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};
+    let screen = unsafe { GetDC(None) };
+    assert!(!screen.is_invalid(), "the screen has no device context");
+    let color = unsafe { GetPixel(screen, x, y) }.0;
+    let _released = unsafe { ReleaseDC(None, screen) };
+    [color as u8, (color >> 8) as u8, (color >> 16) as u8]
+}
+
+/// Whether each channel of got lies within 8 of want.
+fn near(got: [u8; 3], want: [u8; 3]) -> bool {
+    got.iter()
+        .zip(want)
+        .all(|(got, want)| got.abs_diff(want) <= 8)
+}
+
+/// Shows html in web and waits until the screen shows the color want at the point at of the screen, or fails after 10 s with the
+/// color that it shows.
+fn show_page(web: &TestWebview, html: &str, at: POINT, want: [u8; 3], what: &str) {
+    let view = unsafe { web.0.CoreWebView2() }.expect("the web view has no ICoreWebView2");
+    let wide: Vec<u16> = html.encode_utf16().chain(Some(0)).collect();
+    unsafe { view.NavigateToString(PCWSTR(wide.as_ptr())) }.expect("the page was not shown");
+    let start = Instant::now();
+    let mut color = screen_color(at.x, at.y);
+    while !near(color, want) && start.elapsed() < Duration::from_secs(10) {
+        run_messages_for(Duration::from_millis(100));
+        color = screen_color(at.x, at.y);
+    }
+    assert!(
+        near(color, want),
+        "the screen shows {color:?} at {at:?}, want the {what} {want:?}"
+    );
+}
+
+// The measurement that decides the opacity of a surface host (docs/spec/native-surfaces.md#surface-hosts-on-windows): a document
+// WebView2 in a surface host with WS_EX_LAYERED and LWA_ALPHA of 128 over a blue main page shows its red page blended with the blue
+// page below. A layered child window needs the Windows 8 declaration of the manifest of the test executable.
+#[test]
+fn a_document_web_view_in_a_layered_surface_host_follows_its_opacity() {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA, SetLayeredWindowAttributes, SetWindowLongPtrW,
+        WS_EX_LAYERED,
+    };
+    let _desktop = hold_desktop();
+    let (window, main) = main_window(whole());
+    let mut origin = POINT::default();
+    assert!(
+        unsafe { ClientToScreen(window.0, &mut origin) }.as_bool(),
+        "the window has no place on the screen"
+    );
+    let beside = POINT {
+        x: origin.x + 20,
+        y: origin.y + 20,
+    };
+    show_page(
+        &main,
+        "<!doctype html><body style='margin:0;background:#0000ff'></body>",
+        beside,
+        [0, 0, 255],
+        "blue main page",
+    );
+    let surface = TestSurface::new(&window);
+    let scale = f64::from(unsafe { GetDpiForWindow(window.0) }) / 96.0;
+    place_surface(
+        surface.0,
+        100.0 / scale,
+        100.0 / scale,
+        200.0 / scale,
+        150.0 / scale,
+    )
+    .expect("the host was not placed");
+    let host = surface.window();
+    let style = unsafe { GetWindowLongPtrW(host, GWL_EXSTYLE) };
+    let _previous_style =
+        unsafe { SetWindowLongPtrW(host, GWL_EXSTYLE, style | WS_EX_LAYERED.0 as isize) };
+    unsafe { SetLayeredWindowAttributes(host, Default::default(), 128, LWA_ALPHA) }
+        .expect("the host did not become a layered window");
+    set_surface_hidden_handle(surface.0, false).expect("the host did not show");
+    let document = TestWebview::in_parent(host);
+    unsafe { document.0.SetBounds(rect(0, 0, 200, 150)) }.expect("the document was not placed");
+    unsafe { document.0.SetIsVisible(true) }.expect("the document did not show");
+    let inside = POINT {
+        x: origin.x + 200,
+        y: origin.y + 175,
+    };
+    show_page(
+        &document,
+        "<!doctype html><body style='margin:0;background:#ff0000'></body>",
+        inside,
+        [128, 0, 127],
+        "red document blended with the blue main page at the opacity 128 / 255",
+    );
+}

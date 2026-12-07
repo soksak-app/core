@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- The manifest of the test executables of the host library on Windows. It declares Windows 10 and 11, because Windows gives the
+     extended style WS_EX_LAYERED to a child window only in a process whose manifest declares Windows 8 or later
+     (docs/spec/native-surfaces.md#surface-hosts-on-windows). It declares nothing else, so the tests keep the DPI awareness and the
+     other defaults of an executable without a manifest. -->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
+    </application>
+  </compatibility>
+</assembly>

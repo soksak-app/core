@@ -28,6 +28,20 @@ fn main() {
             );
         }
     }
+    // The test executables of Windows embed a manifest that declares Windows 10 and 11, without which Windows refuses a layered child
+    // window (tests/platform/windows/test.manifest). The arguments are those of the MSVC linker; the package builds no binary, so
+    // only its tests, examples and benchmarks take them.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
+        && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc")
+    {
+        let manifest = std::path::Path::new(
+            &std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
+        )
+        .join("tests/platform/windows/test.manifest");
+        println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+        println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
+        println!("cargo:rerun-if-changed={}", manifest.display());
+    }
     // The host test library of macOS is linked only into the tests that need it (feature host-test). On Linux the tests load the
     // host test library by its soname at run time and link nothing for the feature.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos")
