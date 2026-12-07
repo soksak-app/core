@@ -108,11 +108,14 @@ fn the_settled_wait_takes_the_main_presentation() {
 /// The answers of the preparations of a test, each with its ticket, in their order.
 type Answers = Rc<std::cell::RefCell<Vec<(u64, bool)>>>;
 
+/// The answer of the preparation of one ticket: whether the preparation allowed it.
+type Answer = Box<dyn Fn(bool)>;
+
 /// The answers of the preparations and the function that makes the answer of a ticket.
-fn answers() -> (Answers, impl Fn(u64) -> Box<dyn Fn(bool)>) {
+fn answers() -> (Answers, impl Fn(u64) -> Answer) {
     let answers = Answers::default();
     let answering = answers.clone();
-    (answers, move |ticket: u64| -> Box<dyn Fn(bool)> {
+    (answers, move |ticket: u64| -> Answer {
         let answers = answering.clone();
         Box::new(move |allowed| answers.borrow_mut().push((ticket, allowed)))
     })

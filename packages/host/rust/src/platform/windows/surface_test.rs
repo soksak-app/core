@@ -873,8 +873,8 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
     // SAFETY: the DIB section holds WIDTH × HEIGHT pixels of 4 bytes.
     let pixels =
         unsafe { std::slice::from_raw_parts_mut(bits.cast::<u8>(), (WIDTH * HEIGHT * 4) as usize) };
-    for pixel in pixels.chunks_exact_mut(4) {
-        pixel.copy_from_slice(&[0, 0, 128, 128]);
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        *pixel = [0, 0, 128, 128];
     }
     let previous = unsafe { SelectObject(memory, bitmap.into()) };
     let blend = BLENDFUNCTION {
