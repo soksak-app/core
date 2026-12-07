@@ -44,6 +44,9 @@ mod document;
 mod endpoint;
 #[path = "identity.rs"]
 mod identity;
+#[cfg(test)]
+#[path = "identity_test.rs"]
+mod identity_test;
 #[path = "image.rs"]
 mod image;
 #[path = "input.rs"]
@@ -80,6 +83,9 @@ mod callback_handlers_test;
 mod connection_activity;
 #[path = "events.rs"]
 mod events;
+#[cfg(test)]
+#[path = "events_test.rs"]
+mod events_test;
 #[path = "file_watch.rs"]
 mod file_watch;
 #[path = "login_shell.rs"]
@@ -107,6 +113,9 @@ mod private_files_test;
 mod process_exit;
 mod process_footprint;
 mod processor_time;
+#[cfg(test)]
+#[path = "processor_time_test.rs"]
+mod processor_time_test;
 #[path = "shapes.rs"]
 mod shapes;
 #[path = "stall_sample.rs"]
@@ -137,6 +146,9 @@ mod secret;
 mod secret_test;
 #[path = "system.rs"]
 mod system;
+#[cfg(test)]
+#[path = "system_test.rs"]
+mod system_test;
 #[path = "termination.rs"]
 mod termination;
 #[path = "webview.rs"]
