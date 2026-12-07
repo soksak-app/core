@@ -17,8 +17,10 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	adapterplatform "github.com/soksak-app/core/packages/host/wailsv3/src/platform"
 	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/linux"
+	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/windows"
 )
 
 // FrameworkLogLevel is the level of the logger of the Wails framework. The asset server of the framework writes the line
@@ -126,7 +128,7 @@ func LaunchWindowsOptions() application.WindowsOptions {
 	}
 }
 
-// setWebview gives the platform the WebView2 of window, with the end of its page as the window event WindowWorkbenchEnded.
+// setWebview gives the platform the WebView2 of window, with the end of its page, which endPage delivers.
 func setWebview(window uintptr, core, controller unsafe.Pointer) {
 	holder, err := webviewHolder()
 	if err == nil {
@@ -159,12 +161,23 @@ func webviewHolder() (platform.WebviewHolder, error) {
 	return holder, nil
 }
 
-// endPage delivers the window event WindowWorkbenchEnded to the window whose handle is window: Wails reports no end of a page on
-// Windows, so the end that the platform reads is the source of the event there.
+// endPage delivers the end of the page of the window whose handle is window to the layer of the system, whose listeners are those of
+// the window event WindowWorkbenchEnded (Frontend.OnWindowEvent): Wails reports no end of a page on Windows, so the end that the
+// platform reads is the source of that event there.
 func endPage(window uintptr) {
+	layer, err := adapterplatform.Current()
+	if err != nil {
+		host.LogError("web view process", err)
+		return
+	}
+	ender, ok := layer.(adapterplatform.PageEnder)
+	if !ok {
+		host.LogError("web view process", fmt.Errorf("the page of the window %#x ended, and the layer of the system takes no end of a page", window))
+		return
+	}
 	for _, each := range application.Get().Window.GetAll() {
 		if webview, ok := each.(*application.WebviewWindow); ok && uintptr(webview.NativeWindow()) == window {
-			webview.HandleWindowEvent(uint(WailsWindowEvent(host.WindowWorkbenchEnded)))
+			ender.EndPage(webview)
 			return
 		}
 	}

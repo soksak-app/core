@@ -5,6 +5,7 @@ package windows
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -715,4 +716,95 @@ func (implementation) WindowFactsFinish(read platform.WindowFactsRead) (string, 
 		return "", fmt.Errorf("window state: %w", err)
 	}
 	return string(text), nil
+}
+
+// occlusion is the occlusion observation of one window: its change and its end, the state that it reported last, and its WinEvent
+// hooks.
+type occlusion struct {
+	changed  func(onScreen bool)
+	ended    func()
+	onScreen bool
+	hooks    []uintptr
+}
+
+// occlusions holds the occlusion observations of the windows of the UI thread, by window. Only the UI thread reads and changes it.
+var occlusions = map[uintptr]*occlusion{}
+
+// occlusionEvents are the events of this process that change whether a window is on the screen, as ranges of WinEvents: the
+// destruction, the show and the hide of a window, the start and the end of its minimize, and its cloak and the end of its cloak.
+var occlusionEvents = [][2]uintptr{
+	{eventObjectDestroy, eventObjectHide}, {eventSystemMinimizeStart, eventSystemMinimizeEnd}, {eventObjectCloaked, eventObjectUncloaked},
+}
+
+// ObserveWindowOcclusion calls changed on the UI thread with whether window is on the screen (onScreen) each time that state changes.
+// Out-of-context WinEvent hooks of this process, which the message loop of the UI thread delivers, judge the state again at each show,
+// hide, minimize and cloak of the window. The observation ends when the window is destroyed or a later observation of the window replaces
+// it, and ended then runs once on the UI thread, after which changed runs no more. Windows reports no cover of a window by other windows,
+// so a cover changes nothing. A framework adapter observes each window whose framework reports no change of its occlusion on Windows.
+// Call it on the UI thread.
+func ObserveWindowOcclusion(window platform.Window, changed func(onScreen bool), ended func()) error {
+	native := uintptr(window)
+	shown, err := onScreen(native)
+	if err != nil {
+		return fmt.Errorf("window occlusion: %w", err)
+	}
+	observed := &occlusion{changed: changed, ended: ended, onScreen: shown}
+	for _, events := range occlusionEvents {
+		hook, _, err := procSetWinEventHook.Call(events[0], events[1], 0, occlusionEvent, uintptr(sys.GetCurrentProcessId()), 0,
+			winEventOutOfContext)
+		if hook == 0 {
+			unhookOcclusion(observed)
+			return fmt.Errorf("window occlusion: SetWinEventHook(%#x..%#x): %w", events[0], events[1], err)
+		}
+		observed.hooks = append(observed.hooks, hook)
+	}
+	replaced := occlusions[native]
+	occlusions[native] = observed
+	if replaced != nil {
+		unhookOcclusion(replaced)
+		replaced.ended()
+	}
+	return nil
+}
+
+// unhookOcclusion removes the WinEvent hooks of an occlusion observation.
+func unhookOcclusion(observed *occlusion) {
+	for _, hook := range observed.hooks {
+		// default: UnhookWinEvent of a hook that the observation installed fails only for a hook that is gone, which calls nothing more.
+		procUnhookWinEvent.Call(hook)
+	}
+}
+
+// occlusionEvent judges the window of a WinEvent of an occlusion observation again. An event of a part of a window, such as its caret or
+// its scroll bar, changes nothing of the window.
+var occlusionEvent = syscall.NewCallback(func(_, event, window, object, child, _, _ uintptr) uintptr {
+	if window != 0 && int32(object) == objectWindow && int32(child) == childSelf {
+		occlusionChanged(event, window)
+	}
+	return 0
+})
+
+// occlusionChanged calls the change of the observation of window when its state changed; the destruction of the window ends its
+// observation. A state that cannot be read is written to standard error, as the other failures of the events of a window are.
+func occlusionChanged(event, window uintptr) {
+	observed := occlusions[window]
+	if observed == nil {
+		return
+	}
+	if event == eventObjectDestroy {
+		delete(occlusions, window)
+		unhookOcclusion(observed)
+		observed.ended()
+		return
+	}
+	shown, err := onScreen(window)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "window occlusion: window %#x: %v\n", window, err)
+		return
+	}
+	if shown == observed.onScreen {
+		return
+	}
+	observed.onScreen = shown
+	observed.changed(shown)
 }
