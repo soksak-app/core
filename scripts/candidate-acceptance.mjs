@@ -6,22 +6,24 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applicationExecutables, releaseKey } from './platform/platform.js';
 import { hashFile, hashTree } from './candidate-identity.mjs';
-import { RELEASE_PACKAGES, releaseFileName } from './pack-release-packages.mjs';
+import { archivePaths, extractReleaseFile, RELEASE_PACKAGES, releaseFileName } from './pack-release-packages.mjs';
 
 /** The hosts of a candidate in sorted order: each has a release job and a release artifact on each candidate platform and its applications in the window checks. */
 export const CANDIDATE_HOSTS = Object.freeze(['mygo', 'tauriv2', 'wailsv3']);
 
 /**
  * The platforms of the candidate release artifacts (docs/spec/installation.md#application-forms): each names the platform operations
- * of its release keys, the extension of its release file, the application that the release holds, and the command that lists the
- * entries of a release and the command that extracts it into a folder.
+ * of its release keys, the extension of its release file, the application that the release holds, the function that lists the
+ * entries of a release and the function that extracts it into a folder. A zip file is read with unzip, and a gzip tar file through the tar
+ * library (docs/spec/verification.md#release-files).
  */
 export const CANDIDATE_PLATFORMS = Object.freeze([
   Object.freeze({ platform: 'darwin', arch: 'arm64', extension: 'zip', application: 'soksak.app',
-    list: (path) => ['unzip', ['-Z1', path]], extract: (path, folder) => ['unzip', ['-q', path, '-d', folder]],
+    list: (path) => execFileSync('unzip', ['-Z1', path], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean),
+    extract: (path, folder) => { execFileSync('unzip', ['-q', path, '-d', folder], { stdio: 'pipe' }); },
     accepted: (entry) => entry.startsWith('soksak.app/') || entry.startsWith('__MACOSX/') }),
   Object.freeze({ platform: 'linux', arch: 'arm64', extension: 'tar.gz', application: 'soksak',
-    list: (path) => ['tar', ['-tzf', path]], extract: (path, folder) => ['tar', ['-xzf', path, '-C', folder]],
+    list: archivePaths, extract: extractReleaseFile,
     accepted: (entry) => entry === 'soksak/' || entry.startsWith('soksak/') }),
 ]);
 
@@ -53,14 +55,12 @@ export async function candidateFiles(root, directory) {
   for (const target of CANDIDATE_PLATFORMS) {
     for (const app of CANDIDATE_HOSTS) {
       const path = join(directory, applicationFile(version, app, target));
-      const [list, listArgs] = target.list(path);
-      const entries = execFileSync(list, listArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(Boolean);
+      const entries = target.list(path);
       if (!entries.length || entries.some((entry) => entry.startsWith('/') || entry.includes('\\') || entry.split('/').includes('..')
         || !target.accepted(entry))) throw new Error(`${path}: unexpected release member path`);
       const temporary = await mkdtemp(join(tmpdir(), 'soksak-publish-bundle-'));
       try {
-        const [extract, extractArgs] = target.extract(path, temporary);
-        execFileSync(extract, extractArgs, { stdio: 'pipe' });
+        target.extract(path, temporary);
         const bundle = join(temporary, target.application);
         bundles.push({ platform: target.platform, app, bundleSha256: await hashTree(bundle),
           executableSha256: await hashFile((await applicationExecutables(bundle, app, target)).application) });

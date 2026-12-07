@@ -5,6 +5,7 @@ import { chmod, cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { create } from 'tar';
 import { hashTree } from '../candidate-identity.mjs';
 import { candidateAssetNames, candidateFiles } from '../candidate-acceptance.mjs';
 
@@ -48,7 +49,7 @@ async function releaseFiles(t) {
     }
     await writeFile(join(folder, 'libsoksak-linux.so'), 'shared object');
     expected.push(['linux', host, await hashTree(folder)]);
-    execFileSync('tar', ['-czf', join(files, `soksak-0.0.39-linux-arm64-${host}.tar.gz`), 'soksak'], { cwd: parent });
+    create({ gzip: true, file: join(files, `soksak-0.0.39-linux-arm64-${host}.tar.gz`), cwd: parent, sync: true }, ['soksak']);
   }
   for (const name of names.filter((name) => name.endsWith('.tgz'))) await writeFile(join(files, name), 'packed release bytes');
   assert.deepEqual(names.filter((name) => name.endsWith('.tgz')), ['soksak-client-0.0.39.tgz', 'soksak-log-contract-0.0.39.tgz',
@@ -69,7 +70,7 @@ test('candidate publication refuses a Linux release whose entries leave the appl
   await mkdir(join(other, 'elsewhere'), { recursive: true });
   await writeFile(join(other, 'elsewhere', 'file'), 'outside');
   const release = join(files, 'soksak-0.0.39-linux-arm64-mygo.tar.gz');
-  execFileSync('tar', ['-czf', release, 'elsewhere'], { cwd: other });
+  create({ gzip: true, file: release, cwd: other, sync: true }, ['elsewhere']);
   await assert.rejects(() => candidateFiles(root, files), new RegExp(`^Error: ${release}: unexpected release member path$`));
 });
 

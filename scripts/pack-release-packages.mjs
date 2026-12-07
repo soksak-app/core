@@ -31,6 +31,13 @@ export function extractReleaseFile(file, folder) {
   extract({ file, cwd: folder, sync: true });
 }
 
+/** The paths of the entries of the gzip tar file `file` in their order, as `tar -tzf` lists them, without reading their bytes. */
+export function archivePaths(file) {
+  const paths = [];
+  list({ file, sync: true, onReadEntry: (entry) => paths.push(entry.path) });
+  return paths;
+}
+
 /** The entries of the gzip tar file `file` in their order: the path, the type, the permission bits, the modification time and, for a file, its bytes. */
 export function archiveEntries(file) {
   const entries = [];
