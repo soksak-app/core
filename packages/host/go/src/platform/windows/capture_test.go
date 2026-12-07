@@ -292,6 +292,30 @@ func TestTheWindowNumbersAreTheWindowAndTheWindowsThatItOwns(t *testing.T) {
 	}
 }
 
+// The owner chain ends at a window without an owner, also while the thread holds the last error of an earlier call, which GetWindow
+// keeps for such a window, and at a window that is gone, which no window owns.
+// contract: platform.windows.capture.still-holds-the-composed-window
+func TestTheOwnerChainEndsAtAWindowWithoutAnOwnerAndAtAWindowThatIsGone(t *testing.T) {
+	holdDesktop(t)
+	shown := showColourWindows(t)
+	var answers []string
+	onUI(t, func() {
+		// SetLastError returns no value.
+		procSetLastError.Call(5) // ERROR_ACCESS_DENIED
+		unowned, err := ownedBy(shown.window, shown.owned)
+		answers = append(answers, fmt.Sprint(unowned, err))
+		held, err := ownedBy(shown.owned, shown.window)
+		answers = append(answers, fmt.Sprint(held, err))
+		gone := colourWindow(t, testRed, wsOverlappedWindow, 0, 120, 120, 200, 150)
+		destroyTestWindow(t, gone)
+		left, err := ownedBy(gone, shown.window)
+		answers = append(answers, fmt.Sprint(left, err))
+	})
+	if want := "[false <nil> true <nil> false <nil>]"; fmt.Sprint(answers) != want {
+		t.Fatalf("the owner chain answered %v, want %v", answers, want)
+	}
+}
+
 // contract: platform.windows.capture.still-of-a-window-off-the-screen-is-refused
 func TestAStillOfAWindowThatIsNotOnTheScreenIsRefused(t *testing.T) {
 	holdDesktop(t)
@@ -381,7 +405,7 @@ func TestAStillOfAWindowThatLeftTheScreenAnswersTheEndOfItsRequest(t *testing.T)
 			return
 		}
 		// silent: ShowWindow answers whether the window was visible before, which the test does not judge.
-		_, _, _ = procShowWindow.Call(window, swMinimize)
+		procShowWindow.Call(window, swMinimize)
 		iconic, _, _ := procIsIconic.Call(window)
 		minimized = iconic != 0
 	})

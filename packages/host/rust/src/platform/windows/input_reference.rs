@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ffi::c_void;
 
-use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, SetLastError, WIN32_ERROR, WPARAM};
 use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use ::windows::Win32::UI::Input::Ime::{
     GCS_COMPSTR, GCS_CURSORPOS, ImmGetCompositionStringW, ImmGetContext, ImmReleaseContext,
@@ -21,7 +21,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetWindowPos, WINDOW_EX_STYLE,
     WINDOW_STYLE, WM_DESTROY,
 };
-use ::windows::core::{PCWSTR, w};
+use ::windows::core::{HRESULT, PCWSTR, w};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -150,8 +150,15 @@ fn composition(edit: HWND) -> (Vec<u16>, usize) {
         };
     }
     let cursor = unsafe { ImmGetCompositionStringW(context, GCS_CURSORPOS, None, 0) };
-    // default: the release of a context that ImmGetContext gave answers nothing that the read needs.
-    let _ = unsafe { ImmReleaseContext(edit, context) };
+    if !unsafe { ImmReleaseContext(edit, context) }.as_bool() {
+        super::application_log::log_error(
+            "input reference",
+            format!(
+                "the input context of the edit control {:#x} was not released",
+                edit.0 as usize
+            ),
+        );
+    }
     let cursor = (cursor.max(0) as usize).min(units.len());
     (units, cursor)
 }
@@ -256,9 +263,19 @@ unsafe extern "system" fn reference_procedure(
                 "input reference closed before the expected document".into()
             ));
         }
-        // default: the removal of a subclass that the system already removed fails, and the control leaves either way.
-        let _ =
-            unsafe { RemoveWindowSubclass(edit, Some(reference_procedure), REFERENCE_SUBCLASS) };
+        // WM_DESTROY comes before WM_NCDESTROY, at which the system removes the subclasses that remain, so the subclass is still
+        // there and a failed removal is a failure.
+        if !unsafe { RemoveWindowSubclass(edit, Some(reference_procedure), REFERENCE_SUBCLASS) }
+            .as_bool()
+        {
+            super::application_log::log_error(
+                "input reference",
+                format!(
+                    "the subclass of the edit control {:#x} was not removed",
+                    edit.0 as usize
+                ),
+            );
+        }
         return result;
     }
     check(window);
@@ -314,9 +331,10 @@ fn open_reference(window: Handle) -> Result<(), String> {
             .ok_or_else(|| "input reference: the edit control was not subclassed".to_string())
         });
     if let Err(failure) = subclassed {
-        // default: DestroyWindow of the control that this call created does not fail.
-        let _ = unsafe { DestroyWindow(edit) };
-        return Err(failure);
+        return Err(match unsafe { DestroyWindow(edit) } {
+            Ok(()) => failure,
+            Err(error) => format!("{failure}; the edit control was not destroyed: {error}"),
+        });
     }
     REFERENCES.with_borrow_mut(|references| {
         references.insert(
@@ -364,8 +382,13 @@ pub fn call(window: Handle, action: &str, document: Option<&str>, done: Done) {
                         "input reference closed before the expected document".into()
                     ));
                 }
-                // default: DestroyWindow of a control of this thread does not fail; its destruction ends the subclass.
-                let _ = unsafe { DestroyWindow(reference.edit) };
+                // The destruction of the control ends its subclass.
+                if let Err(error) = unsafe { DestroyWindow(reference.edit) } {
+                    done(Err(format!(
+                        "input reference: the edit control was not destroyed: {error}"
+                    )));
+                    return;
+                }
             }
             done(Ok(closed));
             return;
@@ -381,10 +404,26 @@ pub fn call(window: Handle, action: &str, document: Option<&str>, done: Done) {
                 done(Err("input reference is closed".into()));
                 return;
             };
-            // default: SetFocus answers the window that had the focus; the read below names whether the control has it.
-            let _ = unsafe { SetFocus(Some(edit)) };
-            if unsafe { GetFocus() } != edit {
-                done(Err("input reference refused the focus".into()));
+            // SetFocus answers the window that had the focus, or no window with the last error, which it sets only when it fails,
+            // so the last error is cleared before the call; the read of the focus after it is the outcome.
+            // SAFETY: SetLastError only writes the error of this thread.
+            unsafe { SetLastError(WIN32_ERROR(0)) };
+            let answer = unsafe { SetFocus(Some(edit)) };
+            let focus = unsafe { GetFocus() };
+            if focus != edit {
+                let answered = match answer {
+                    Ok(previous) => {
+                        format!("the window {:#x} that had the focus", previous.0 as usize)
+                    }
+                    Err(error) if error.code() == HRESULT(0) => {
+                        "no window that had the focus".to_string()
+                    }
+                    Err(error) => error.to_string(),
+                };
+                done(Err(format!(
+                    "input reference refused the focus: the focus is {:#x}, and SetFocus answered {answered}",
+                    focus.0 as usize
+                )));
                 return;
             }
         }

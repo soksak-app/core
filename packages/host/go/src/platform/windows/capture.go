@@ -47,6 +47,7 @@ var (
 	procGetICMProfileW                       = gdi32.NewProc("GetICMProfileW")
 	procSetThreadDpiAwarenessContext         = user32.NewProc("SetThreadDpiAwarenessContext")
 	procPrintWindow                          = user32.NewProc("PrintWindow")
+	procSetLastError                         = kernel32.NewProc("SetLastError")
 	procCreateCompatibleDC                   = gdi32.NewProc("CreateCompatibleDC")
 	procCreateDIBSection                     = gdi32.NewProc("CreateDIBSection")
 	procSelectObject                         = gdi32.NewProc("SelectObject")
@@ -618,18 +619,37 @@ func printedPicture(window uintptr) (picture stillImage, err error) {
 }
 
 // ownedBy reports whether owner owns window, directly or through the windows that own it.
-func ownedBy(window, owner uintptr) bool {
+func ownedBy(window, owner uintptr) (bool, error) {
 	for range ownerChainLimit {
-		// default: GetWindow answers 0 for a window without an owner and sets no error that matters here.
-		window, _, _ = procGetWindow.Call(window, gwOwner)
-		if window == 0 {
-			return false
+		next, err := ownerOf(window)
+		// A window that is gone is owned by no window, and the enumeration that listed it reads it no further.
+		if errors.Is(err, sys.ERROR_INVALID_WINDOW_HANDLE) {
+			return false, nil
 		}
-		if window == owner {
-			return true
+		if err != nil || next == 0 {
+			return false, err
 		}
+		if next == owner {
+			return true, nil
+		}
+		window = next
 	}
-	return false
+	return false, nil
+}
+
+// ownerOf is the owner of window, 0 for a window without an owner. GetWindow answers 0 both for a window without an owner, for which
+// it keeps the last error of the thread (measured on Windows 10 build 19045), and for a failure, which sets the last error, so the
+// last error is cleared before the call, on the thread of the call.
+func ownerOf(window uintptr) (uintptr, error) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	// SetLastError returns no value.
+	procSetLastError.Call(0)
+	owner, _, err := procGetWindow.Call(window, gwOwner)
+	if owner == 0 && err != sys.ERROR_SUCCESS {
+		return 0, fmt.Errorf("the owner of window %#x: GetWindow: %w", window, err)
+	}
+	return owner, nil
 }
 
 // processOf is the process of window, 0 for a window that is gone.
@@ -682,7 +702,16 @@ func stillWindows(window uintptr, display bool) ([]uintptr, rect, error) {
 			return
 		}
 		if each != window {
-			if display && processOf(each) != process || !display && !ownedBy(each, window) || !windowExists(each) {
+			member := display && processOf(each) == process
+			if !display {
+				owned, err := ownedBy(each, window)
+				if err != nil {
+					failure = err
+					return
+				}
+				member = owned
+			}
+			if !member || !windowExists(each) {
 				return
 			}
 			shown, err := onScreen(each)
@@ -749,7 +778,15 @@ func windowNumbers(window uintptr) ([]int, error) {
 	numbers := []int{int(window)}
 	var failure error
 	err := eachTopLevelWindow(func(each uintptr) {
-		if failure != nil || each == window || !ownedBy(each, window) || !windowExists(each) {
+		if failure != nil || each == window {
+			return
+		}
+		owned, err := ownedBy(each, window)
+		if err != nil {
+			failure = err
+			return
+		}
+		if !owned || !windowExists(each) {
 			return
 		}
 		shown, err := onScreen(each)

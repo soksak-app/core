@@ -274,7 +274,8 @@ fn a_step_of_a_composition_becomes_its_composition_call() {
         vec![("Input.insertText", json!({"text": "한"}))]
     );
     assert_eq!(marked, "");
-    let (calls, _) = text_calls(&text_step(TextPhase::Insert, "😀", (0, 0), (1, 2)), "").unwrap();
+    let (calls, marked) =
+        text_calls(&text_step(TextPhase::Insert, "😀", (0, 0), (1, 2)), "").unwrap();
     assert_eq!(
         steps(&calls),
         vec![
@@ -285,6 +286,7 @@ fn a_step_of_a_composition_becomes_its_composition_call() {
             ("Input.insertText", json!({"text": "😀"}))
         ]
     );
+    assert_eq!(marked, "");
     let mut unmark = text_step(TextPhase::Unmark, "", (0, 0), (-1, 0));
     unmark.text = None;
     let (calls, marked) = text_calls(&unmark, "하").unwrap();

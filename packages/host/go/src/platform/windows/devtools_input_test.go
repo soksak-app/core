@@ -190,26 +190,26 @@ func TestAStepOfACompositionBecomesItsCompositionCall(t *testing.T) {
 	if result != platform.PointerDelivered || marked != "한" || !reflect.DeepEqual(textSteps(t, calls), want) {
 		t.Fatalf("a mark gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
 	}
-	calls, marked, _ = textCalls(textInsert, "한", 0, 0, -1, 0, "하")
+	calls, marked, result = textCalls(textInsert, "한", 0, 0, -1, 0, "하")
 	want = []textStep{{"Input.insertText", map[string]any{"text": "한"}}}
-	if marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
-		t.Fatalf("an insert gave %v %q, want %v", textSteps(t, calls), marked, want)
+	if result != platform.PointerDelivered || marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an insert gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
 	}
-	calls, _, _ = textCalls(textInsert, "😀", 0, 0, 1, 2, "")
+	calls, marked, result = textCalls(textInsert, "😀", 0, 0, 1, 2, "")
 	want = []textStep{
 		{"Input.imeSetComposition", map[string]any{"text": "😀", "selectionStart": 2.0, "selectionEnd": 2.0, "replacementStart": 1.0, "replacementEnd": 3.0}},
 		{"Input.insertText", map[string]any{"text": "😀"}},
 	}
-	if !reflect.DeepEqual(textSteps(t, calls), want) {
-		t.Fatalf("an insert over a range gave %v, want %v", textSteps(t, calls), want)
+	if result != platform.PointerDelivered || marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an insert over a range gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
 	}
-	calls, marked, _ = textCalls(textUnmark, "", 0, 0, -1, 0, "하")
+	calls, marked, result = textCalls(textUnmark, "", 0, 0, -1, 0, "하")
 	want = []textStep{{"Input.insertText", map[string]any{"text": "하"}}}
-	if marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
-		t.Fatalf("an unmark gave %v %q, want %v", textSteps(t, calls), marked, want)
+	if result != platform.PointerDelivered || marked != "" || !reflect.DeepEqual(textSteps(t, calls), want) {
+		t.Fatalf("an unmark gave %v %q %v, want %v", textSteps(t, calls), marked, result, want)
 	}
-	if calls, _, result := textCalls(textUnmark, "", 0, 0, -1, 0, ""); len(calls) != 0 || result != platform.PointerDelivered {
-		t.Fatalf("an unmark without marked text gave %v %v", calls, result)
+	if calls, marked, result := textCalls(textUnmark, "", 0, 0, -1, 0, ""); len(calls) != 0 || marked != "" || result != platform.PointerDelivered {
+		t.Fatalf("an unmark without marked text gave %v %q %v", calls, marked, result)
 	}
 }
 

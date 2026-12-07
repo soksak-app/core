@@ -25,7 +25,9 @@ use ::windows::Graphics::Capture::{
 use ::windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use ::windows::Graphics::DirectX::DirectXPixelFormat;
 use ::windows::Graphics::SizeInt32;
-use ::windows::Win32::Foundation::{E_NOINTERFACE, HMODULE, HWND, RECT};
+use ::windows::Win32::Foundation::{
+    E_NOINTERFACE, ERROR_INVALID_WINDOW_HANDLE, HMODULE, HWND, RECT, SetLastError, WIN32_ERROR,
+};
 use ::windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
 use ::windows::Win32::Graphics::Direct3D11::{
     D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_MAP_READ,
@@ -679,17 +681,39 @@ fn print_into(
 }
 
 /// Whether owner owns window, directly or through the windows that own it.
-fn owned_by(window: HWND, owner: HWND) -> bool {
+fn owned_by(window: HWND, owner: HWND) -> Result<bool, String> {
     let mut current = window;
     for _ in 0..OWNER_CHAIN_LIMIT {
-        // A window without an owner answers an error, which ends the chain.
-        match unsafe { GetWindow(current, GW_OWNER) } {
-            Ok(next) if next == owner => return true,
-            Ok(next) if !next.is_invalid() => current = next,
-            _ => return false,
+        match owner_of(current) {
+            Ok(Some(next)) if next == owner => return Ok(true),
+            Ok(Some(next)) => current = next,
+            Ok(None) => return Ok(false),
+            // A window that is gone is owned by no window, and the enumeration that listed it reads it no further.
+            Err(error) if error.code() == ERROR_INVALID_WINDOW_HANDLE.to_hresult() => {
+                return Ok(false);
+            }
+            Err(error) => {
+                return Err(format!(
+                    "the owner of window {:#x}: GetWindow: {error}",
+                    current.0 as usize
+                ));
+            }
         }
     }
-    false
+    Ok(false)
+}
+
+/// The owner of window, None for a window without an owner. GetWindow answers no window both for a window without an owner, for which
+/// it keeps the last error of the thread (measured on Windows 10 build 19045), and for a failure, which sets the last error, so the
+/// last error is cleared before the call.
+fn owner_of(window: HWND) -> Result<Option<HWND>, ::windows::core::Error> {
+    // SAFETY: SetLastError only writes the error of this thread.
+    unsafe { SetLastError(WIN32_ERROR(0)) };
+    match unsafe { GetWindow(window, GW_OWNER) } {
+        Ok(owner) => Ok(Some(owner)),
+        Err(error) if error.code() == HRESULT(0) => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 /// The process of window, 0 for a window that is gone.
@@ -739,7 +763,7 @@ pub(super) fn still_windows(window: Handle, display: bool) -> Result<(Vec<Handle
         if each != native {
             let member = match monitor {
                 Some(_) => process_of(each) == process,
-                None => owned_by(each, native),
+                None => owned_by(each, native)?,
             };
             if !member || !exists(each) || !on_screen(each)? {
                 continue;
@@ -805,7 +829,7 @@ fn numbers_of(window: Handle) -> Result<Vec<isize>, String> {
     let native = hwnd(window);
     let mut numbers = vec![window as isize];
     for each in top_level_windows()? {
-        if each != native && owned_by(each, native) && exists(each) && on_screen(each)? {
+        if each != native && owned_by(each, native)? && exists(each) && on_screen(each)? {
             numbers.push(each.0 as isize);
         }
     }

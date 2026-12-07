@@ -233,12 +233,19 @@ func openInputMethod(conversion uintptr) error {
 	if window == 0 {
 		return fmt.Errorf("the default IME window of the focus %#x: %w", info.Focus, err)
 	}
-	// default: an input method answers WM_IME_CONTROL with 0 for a change that it made, and its answer to another value is no error
-	// that GetLastError reads; the next InputSource reads the result.
-	procSendInputMethodOrder.Call(window, wmIMEControl, imcSetOpenStatus, 1)
-	// default: as for IMC_SETOPENSTATUS.
-	procSendInputMethodOrder.Call(window, wmIMEControl, imcSetConversion, conversion)
-	return nil
+	// An input method answers IMC_SETOPENSTATUS and IMC_SETCONVERSIONMODE of WM_IME_CONTROL with 0 when it made the change, also for
+	// the value that it already has, and with another value when it refused it.
+	order := func(command uintptr, name string, value uintptr) error {
+		// default: SendMessageW sets no error that GetLastError reads for a message that the window answered, so its value is the answer.
+		if answer, _, _ := procSendInputMethodOrder.Call(window, wmIMEControl, command, value); answer != 0 {
+			return fmt.Errorf("the input method of the focus %#x refused %s %#x: it answered %d", info.Focus, name, value, int(answer))
+		}
+		return nil
+	}
+	if err := order(imcSetOpenStatus, "IMC_SETOPENSTATUS", 1); err != nil {
+		return err
+	}
+	return order(imcSetConversion, "IMC_SETCONVERSIONMODE", conversion)
 }
 
 // selectSource activates the profile of identifier for the session and answers adopted when the UI thread adopted it. Call it on

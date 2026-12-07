@@ -233,10 +233,10 @@ fn open_input_method(conversion: isize) -> Result<(), String> {
             ::windows::core::Error::from_thread()
         ));
     }
-    let order = |command: usize, value: isize| {
-        // default: an input method answers WM_IME_CONTROL with 0 for a change that it made, and its answer to another value is no
-        // error that GetLastError reads; the next input_source reads the result.
-        let _ = unsafe {
+    // An input method answers IMC_SETOPENSTATUS and IMC_SETCONVERSIONMODE of WM_IME_CONTROL with 0 when it made the change, also
+    // for the value that it already has, and with another value when it refused it.
+    let order = |command: usize, name: &str, value: isize| {
+        let answer = unsafe {
             SendMessageW(
                 window,
                 WM_IME_CONTROL,
@@ -244,10 +244,16 @@ fn open_input_method(conversion: isize) -> Result<(), String> {
                 Some(LPARAM(value)),
             )
         };
+        if answer.0 != 0 {
+            return Err(format!(
+                "the input method of the focus {:#x} refused {name} {value:#x}: it answered {}",
+                info.hwndFocus.0 as usize, answer.0
+            ));
+        }
+        Ok(())
     };
-    order(IMC_SET_OPEN_STATUS, 1);
-    order(IMC_SET_CONVERSION, conversion);
-    Ok(())
+    order(IMC_SET_OPEN_STATUS, "IMC_SETOPENSTATUS", 1)?;
+    order(IMC_SET_CONVERSION, "IMC_SETCONVERSIONMODE", conversion)
 }
 
 /// Removes the wait of id, while it still waits.

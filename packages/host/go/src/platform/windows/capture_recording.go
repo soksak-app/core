@@ -112,7 +112,7 @@ func init() {
 func captureNow() uint64 {
 	var units uint64
 	// silent: QueryUnbiasedInterruptTimePrecise returns void and sets no last error, so Call has no result and no error to read.
-	_, _, _ = procQueryUnbiasedInterruptTimePrecise.Call(uintptr(unsafe.Pointer(&units)))
+	procQueryUnbiasedInterruptTimePrecise.Call(uintptr(unsafe.Pointer(&units)))
 	return units * 100
 }
 

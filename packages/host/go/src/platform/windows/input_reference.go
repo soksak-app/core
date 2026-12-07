@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"runtime"
 	"sync"
 	"syscall"
 	"unicode/utf16"
@@ -21,6 +22,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	sys "golang.org/x/sys/windows"
 )
 
 var (
@@ -118,8 +120,12 @@ func (r *referenceState) composition() ([]uint16, int) {
 	if context == 0 {
 		return nil, 0
 	}
-	// default: the release of a context that ImmGetContext gave answers nothing that the read needs.
-	defer procImmReleaseContext.Call(r.edit, context)
+	defer func() {
+		// silent: ImmReleaseContext reports its failure in its result alone and sets no last error.
+		if released, _, _ := procImmReleaseContext.Call(r.edit, context); released == 0 {
+			logError("input reference", fmt.Sprintf("the input context of the edit control %#x was not released", r.edit))
+		}
+	}()
 	// default: ImmGetCompositionStringW answers the bytes of the string, 0 without a composition and a negative error code, which
 	// reads as none.
 	size, _, _ := procImmGetCompositionStringW.Call(context, gcsCompStr, 0, 0)
@@ -213,8 +219,12 @@ var referenceProcedure = sync.OnceValue(func() uintptr {
 		if message == wmDestroy {
 			delete(inputReferences, window)
 			reference.finish(errors.New("input reference closed before the expected document"))
-			// default: the removal of a subclass that the system already removed fails, and the control leaves either way.
-			procRemoveWindowSubclass.Call(edit, procedure, referenceSubclass)
+			// WM_DESTROY comes before WM_NCDESTROY, at which the system removes the subclasses that remain, so the subclass is
+			// still there and a failed removal is a failure.
+			// silent: RemoveWindowSubclass reports its failure in its result alone and sets no last error.
+			if removed, _, _ := procRemoveWindowSubclass.Call(edit, procedure, referenceSubclass); removed == 0 {
+				logError("input reference", fmt.Sprintf("the subclass of the edit control %#x was not removed", edit))
+			}
 			return result
 		}
 		reference.check()
@@ -249,15 +259,11 @@ func openReference(window uintptr) (*referenceState, error) {
 	}
 	// The control stands above the web view and the other child windows, which take the input of a point before the windows below.
 	if placed, _, err := procSetWindowPos.Call(edit, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoActivate); placed == 0 { // HWND_TOP
-		// default: DestroyWindow of the control that this call created does not fail.
-		procDestroyReference.Call(edit)
-		return nil, fmt.Errorf("input reference: the order of the edit control: %w", err)
+		return nil, errors.Join(fmt.Errorf("input reference: the order of the edit control: %w", err), destroyReference(edit))
 	}
 	// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.
 	if done, _, _ := procSetWindowSubclass.Call(edit, referenceProcedure(), referenceSubclass, window); done == 0 {
-		// default: as above.
-		procDestroyReference.Call(edit)
-		return nil, errors.New("input reference: the edit control was not subclassed")
+		return nil, errors.Join(errors.New("input reference: the edit control was not subclassed"), destroyReference(edit))
 	}
 	reference := &referenceState{window: window, edit: edit}
 	inputReferences[window] = reference
@@ -285,8 +291,11 @@ func (implementation) InputReference(window platform.Window, action string, docu
 		if reference != nil {
 			delete(inputReferences, handle)
 			reference.finish(errors.New("input reference closed before the expected document"))
-			// default: DestroyWindow of a control of this thread does not fail; its destruction ends the subclass.
-			procDestroyReference.Call(reference.edit)
+			// The destruction of the control ends its subclass.
+			if err := destroyReference(reference.edit); err != nil {
+				done(nil, err)
+				return
+			}
 		}
 		done(closed, nil)
 		return
@@ -304,11 +313,8 @@ func (implementation) InputReference(window platform.Window, action string, docu
 			done(nil, errors.New("input reference is closed"))
 			return
 		}
-		// default: SetFocus answers the window that had the focus; the read below names whether the control has it.
-		procSetFocus.Call(reference.edit)
-		// default: GetFocus sets no error that GetLastError reads, so its value is the whole answer.
-		if focus, _, _ := procGetFocus.Call(); focus != reference.edit {
-			done(nil, errors.New("input reference refused the focus"))
+		if err := focusReference(reference.edit); err != nil {
+			done(nil, err)
 			return
 		}
 	}
@@ -344,4 +350,35 @@ func (implementation) EndInputReferenceWait(window platform.Window, reason strin
 		state = json.RawMessage(err.Error())
 	}
 	reference.finish(fmt.Errorf("input reference did not reach the expected document before %s: %s", reason, state))
+}
+
+// destroyReference destroys the edit control of a reference, nil when DestroyWindow destroyed it.
+func destroyReference(edit uintptr) error {
+	if destroyed, _, err := procDestroyReference.Call(edit); destroyed == 0 {
+		return fmt.Errorf("input reference: the edit control was not destroyed: %w", err)
+	}
+	return nil
+}
+
+// focusReference gives the focus to the edit control of a reference. SetFocus answers the window that had the focus, or 0 with the
+// last error, which it sets only when it fails, so the last error is cleared before the call, on the thread of the call; the read
+// of the focus after it is the outcome.
+func focusReference(edit uintptr) error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	// SetLastError returns no value.
+	procSetLastError.Call(0)
+	previous, _, err := procSetFocus.Call(edit)
+	// default: GetFocus sets no error that GetLastError reads, so its value is the whole answer.
+	focus, _, _ := procGetFocus.Call()
+	if focus == edit {
+		return nil
+	}
+	answered := fmt.Sprintf("the window %#x that had the focus", previous)
+	if previous == 0 && err == sys.ERROR_SUCCESS {
+		answered = "no window that had the focus"
+	} else if previous == 0 {
+		answered = err.Error()
+	}
+	return fmt.Errorf("input reference refused the focus: the focus is %#x, and SetFocus answered %s", focus, answered)
 }

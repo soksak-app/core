@@ -337,6 +337,26 @@ fn the_window_numbers_are_the_window_and_the_windows_that_it_owns() {
     assert_eq!(numbers, [shown.window as isize, shown.owned as isize]);
 }
 
+// The owner chain ends at a window without an owner, also while the thread holds the last error of an earlier call, which GetWindow
+// keeps for such a window, and at a window that is gone, which no window owns.
+// contract: platform.windows.capture.still-holds-the-composed-window
+#[test]
+fn the_owner_chain_ends_at_a_window_without_an_owner_and_at_a_window_that_is_gone() {
+    let _desktop = hold_desktop();
+    let shown = show_colour_windows();
+    let (window, owned) = (shown.window, shown.owned);
+    let answers = on_ui(move || {
+        // SAFETY: SetLastError only writes the error of this thread.
+        unsafe { SetLastError(WIN32_ERROR(5)) };
+        let unowned = owned_by(hwnd(window), hwnd(owned));
+        let held = owned_by(hwnd(owned), hwnd(window));
+        let gone = colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (120, 120, 200, 150));
+        destroy(gone);
+        (unowned, held, owned_by(hwnd(gone), hwnd(window)))
+    });
+    assert_eq!(answers, (Ok(false), Ok(true), Ok(false)));
+}
+
 // contract: platform.windows.capture.still-of-a-window-off-the-screen-is-refused
 #[test]
 fn a_still_of_a_window_that_is_not_on_the_screen_is_refused() {

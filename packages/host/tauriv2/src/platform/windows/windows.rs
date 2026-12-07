@@ -181,8 +181,16 @@ impl Platform for Windows {
                         None => Ok(()),
                     }
                 });
-                // default: a receiver that ended keeps no answer, because its caller already ended.
-                let _ = sender.send(hidden);
+                // The caller waits for the answer until it comes, so only a caller that ended leaves the answer without a reader.
+                if let Err(std::sync::mpsc::SendError(hidden)) = sender.send(hidden) {
+                    log_error(
+                        "application menu",
+                        format!(
+                            "window {}: the hide of the menu bar ended after its caller: {hidden:?}",
+                            held.label()
+                        ),
+                    );
+                }
             })
             .map_err(|e| e.to_string())?;
         answer.recv().map_err(|_| {
