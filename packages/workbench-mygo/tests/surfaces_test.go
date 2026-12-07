@@ -462,6 +462,7 @@ func surfaceShellOn(t testing.TB, document string, stored *surfaceHost) *shellFi
 		Located:     func(string, string) {},
 		Backdrop:    func(string) error { return nil },
 		FirstScreen: func() {},
+		OnScreen:    func(run func()) { run() },
 		Declared:    declared,
 		Calls:       workbench.NewCalls(stored.surfaceTable(), f.pending.post),
 		Environment: surfaceEnvironment(t, stored),

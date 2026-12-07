@@ -38,6 +38,9 @@ type Painted interface {
 	SetBackdrop(color string) error
 	// FirstScreen tells the window that its workbench shows its first screen, so a reloaded window draws again.
 	FirstScreen()
+	// OnScreen runs run in a step of the main thread once the window went on the screen with the first screen of its workbench, or at
+	// once when it did; a window that closes before runs none.
+	OnScreen(run func())
 	// OpenLayout opens the surface layout transaction of the window for the frame being drawn and returns its ticket, or 0 while a
 	// layout transaction holds the frames of the window (docs/spec/hosts.md#native-views).
 	OpenLayout() (uint64, error)
@@ -187,6 +190,7 @@ func (a *App) Build(window host.Frontend) func(c *ui.Context) {
 		Located:     func(shown, held string) { painted.SetAddress(addressOfProject(shown, held)) },
 		Backdrop:    painted.SetBackdrop,
 		FirstScreen: painted.FirstScreen,
+		OnScreen:    painted.OnScreen,
 		OpenLayout:  painted.OpenLayout,
 		Element:     func(id string) (uintptr, uintptr, bool) { return a.options.Element(window, id) }, Invalidate: painted.Invalidate, Elements: painted, Post: a.options.Post, Report: a.options.Report,
 		Name: window.Name(), Random: rand.Reader,

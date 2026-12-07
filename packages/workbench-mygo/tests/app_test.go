@@ -30,6 +30,8 @@ type appWindow struct {
 	address string
 	// shown records each first screen that the workbench of the window shows.
 	shown func()
+	// onScreen takes what waits for the window to go on the screen with its first screen, which runs at once without it.
+	onScreen func(run func())
 }
 
 // note records name among the calls, as a step of the window that the start of the workbench takes between its host calls.
@@ -44,6 +46,15 @@ func (w *appWindow) FirstScreen() {
 	if w.shown != nil {
 		w.shown()
 	}
+}
+
+// OnScreen runs run once the window is on the screen with its first screen: at once, unless the test takes it (onScreen).
+func (w *appWindow) OnScreen(run func()) {
+	if w.onScreen != nil {
+		w.onScreen(run)
+		return
+	}
+	run()
 }
 
 // OpenLayout opens no layout transaction: the fixture window draws no native view element, so no frame of it moves a surface host.
@@ -207,6 +218,26 @@ func TestAStartAtTheHomeShowsItsFirstScreenBeforeTheWindowIsReady(t *testing.T) 
 	snapshot, first, ready := slices.Index(stored.calls, "workspace"), slices.Index(stored.calls, "firstScreen"), slices.Index(stored.calls, "windowReady")
 	if snapshot < 0 || first < snapshot || ready < first || strings.Count(strings.Join(stored.calls, " "), "firstScreen") != 1 {
 		t.Fatalf("the start called %v", stored.calls)
+	}
+}
+
+// A start reports its window ready only once the window is on the screen with its first screen, so a ready window is one that the
+// screen shows (docs/spec/native-host.md#page-start).
+func TestAStartReportsItsWindowReadyOnlyOnceTheWindowIsOnTheScreen(t *testing.T) {
+	stored := &storedHost{}
+	app, window, queue, _ := fixtureApp(t, stored)
+	var onScreen func()
+	window.onScreen = func(run func()) { onScreen = run }
+	app.Build(window)
+	app.Shown(window)
+	queue.drain(t)
+	if onScreen == nil || slices.Contains(stored.calls, "windowReady") {
+		t.Fatalf("the start called %v before its window was on the screen", stored.calls)
+	}
+	onScreen()
+	queue.drain(t)
+	if !slices.Contains(stored.calls, "windowReady") {
+		t.Fatalf("the start called %v once its window was on the screen, without windowReady", stored.calls)
 	}
 }
 

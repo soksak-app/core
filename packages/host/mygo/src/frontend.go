@@ -43,6 +43,9 @@ type Frontend struct {
 	// revealing belongs to the main thread: the next frame of the window draws the first screen of its workbench, and the window goes
 	// on the screen once that frame returns.
 	revealing bool
+	// onScreen belongs to the main thread: what waits for the window to go on the screen with the first screen of its workbench
+	// (OnScreen).
+	onScreen []func()
 	// held, released and closed belong to the main thread: whether the adapter holds the frames of the window, what waits for its
 	// release, and whether the window closed, which no release follows.
 	held     bool
@@ -412,7 +415,28 @@ func (f *Frontend) drawn() {
 		f.revealed = true
 		f.mu.Unlock()
 		f.window.Show()
+		waiting := f.onScreen
+		f.onScreen = nil
+		for _, run := range waiting {
+			run()
+		}
 	})
+}
+
+// OnScreen runs run once the window went on the screen with the first screen of its workbench, or at once when it did, so the
+// workbench reports a ready window only when the screen shows it (docs/spec/native-host.md#page-start). A window that closes before it
+// goes on the screen runs none. Call it on the main thread; run runs there.
+func (f *Frontend) OnScreen(run func()) {
+	f.mu.Lock()
+	revealed := f.revealed
+	f.mu.Unlock()
+	if revealed {
+		run()
+		return
+	}
+	if !f.closed {
+		f.onScreen = append(f.onScreen, run)
+	}
 }
 
 // WindowEventSource adds listener to the mygo event of a window event of the port and reports whether the framework has that
@@ -696,6 +720,8 @@ func (f *Frontend) WhenReleased(run func()) {
 // transaction does not release it, and each wait asks again and hears that the window closed. Call it on the main thread.
 func (f *Frontend) windowClosed() {
 	f.closed = true
+	// A window that closed never goes on the screen, so what waits for that runs never.
+	f.onScreen = nil
 	waiting := f.released
 	f.released = nil
 	for _, run := range waiting {

@@ -920,6 +920,7 @@ func madeShell(t testing.TB, stored *storedHost, declared *workbench.Declaration
 		Located:     func(shown, held string) { stored.located, stored.held = shown, held },
 		Backdrop:    func(color string) error { stored.backdrops = append(stored.backdrops, color); return nil },
 		FirstScreen: func() {},
+		OnScreen:    func(run func()) { run() },
 		Name:        windowName,
 		Random:      &f.ids,
 	})

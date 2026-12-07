@@ -154,6 +154,7 @@ func newTabShellWithState(t *testing.T, stored *storedHost, refused error) *tabS
 		Located:     func(string, string) {},
 		Backdrop:    func(string) error { return nil },
 		FirstScreen: func() {},
+		OnScreen:    func(run func()) { run() },
 		Element:     func(string) (uintptr, uintptr, bool) { return 0, 0, false },
 		// The fixture draws no native view element, so no frame of it has a surface host to move in a layout transaction.
 		OpenLayout:  func() (uint64, error) { return 0, nil },
