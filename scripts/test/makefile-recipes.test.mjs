@@ -107,8 +107,9 @@ test("managed mygo verification prepares declared native fixtures and selects CG
 // Linux, where packages/native builds no macOS object. SYSTEM selects the commands of a system on any system, and MAKE=true prints
 // each make of packages/native without running it; a make of the default goal build prints as "build".
 test("the native build targets select the native library of the system", () => {
+  // The make of Windows writes its output in text mode, which ends each line with CR LF.
   const commands = (system, target) => execFileSync("make", ["-n", "MAKE=true", `SYSTEM=${system}`, target], { cwd: root, encoding: "utf8" })
-    .split("\n").filter((line) => line.startsWith("true -C packages/native "))
+    .split(/\r?\n/).filter((line) => line.startsWith("true -C packages/native "))
     .map((line) => line.replace(/^true -C packages\/native MACOS_MINIMUM=\S+ ?/, "") || "build");
   assert.deepEqual(commands("Darwin", "build-native-tests"), ["build-host-test build-host-callback-abi build-host-callback-worker"]);
   assert.deepEqual(commands("Darwin", "build-native-mygo"), ["build-mygo"]);
@@ -282,7 +283,8 @@ function knownTargets(folder, system) {
   assert.match(result.stderr, new RegExp(`No rule to make target [\`']${goal}'`), result.stderr);
   const explicit = new Set();
   const patterns = [];
-  const lines = result.stdout.split("\n");
+  // The make of Windows writes its output in text mode, which ends each line with CR LF.
+  const lines = result.stdout.split(/\r?\n/);
   for (const [index, line] of lines.entries()) {
     if (lines[index - 1] === "# Not a target:") continue;
     const rule = line.match(/^([^\s#:][^:=]*?)::?(?!=)(.*)$/);
