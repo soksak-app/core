@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-07
+- F1798-90-2-69: Windows에서 Rust host가 page가 정하는 theme의 dark나 light 색으로 창의 caption을 caption 버튼과 함께 그린다(`set_main_appearance`의 `DWMWA_USE_IMMERSIVE_DARK_MODE`). Go host와 같다. 전에는 Tauri와 gpuikit 창이 light caption을 유지해서, system 버튼이 dark인 첫 줄 위 흰 띠에 놓였다.
 - 체크리스트 항목 `F1798-90-9-14` 폐기: gpuikit line이 이 식별자를 다른 user의 process 항목에 주었으므로, Windows의 stall sample case는 F1798-90-9-20으로 추적한다.
 - 체크리스트 항목 `F1798-90-13-1` 폐기: gpuikit line이 F1798-90-13을 Windows의 sok 파일 교체에 주었으므로, 이 application menu 항목은 F1798-90-16-1으로 추적한다.
 - 체크리스트 항목 `F1798-90-13-2` 폐기: gpuikit line이 F1798-90-13을 Windows의 sok 파일 교체에 주었으므로, 이 application menu 항목은 F1798-90-16-2으로 추적한다.

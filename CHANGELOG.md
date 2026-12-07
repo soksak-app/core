@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-07
+- F1798-90-2-69: On Windows the Rust host draws the caption of a window, with its caption buttons, in the dark or the light colors of the theme that the page sets (`DWMWA_USE_IMMERSIVE_DARK_MODE` in `set_main_appearance`), as the Go host does; before, the Tauri and gpuikit windows kept the light caption, so the buttons of the system sat on a white band over a dark first row.
 - Retired checklist entry `F1798-90-9-14`: the gpuikit line gave this identifier to its item of a process of another user, and the stall sample cases on Windows are tracked as F1798-90-9-20.
 - Retired checklist entry `F1798-90-13-1`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-1.
 - Retired checklist entry `F1798-90-13-2`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-2.
