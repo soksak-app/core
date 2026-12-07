@@ -153,6 +153,55 @@ pub fn window_pointer_for_test(view: &objc2_app_kit::NSView) -> Result<*mut c_vo
     window_pointer(view)
 }
 
+/// The retain counts of the WKWebView, its content controller and its window of a web view in a window before and after `reads`
+/// reads of its platform web view, for the main-thread window test. A read that kept a reference would keep the web view, and its
+/// web process, after the close of the web view. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+pub fn retains_around_platform_reads_for_test(
+    reads: usize,
+) -> Result<([usize; 3], [usize; 3]), String> {
+    let mtm = MainThreadMarker::new().ok_or("the test runs off the main thread")?;
+    // SAFETY: a new window on the main thread, which the test owns.
+    let window = unsafe { NSWindow::new(mtm) };
+    // SAFETY: the test owns the window and closes it at its end, so AppKit must not release it a second time.
+    unsafe { window.setReleasedWhenClosed(false) };
+    let content = window
+        .contentView()
+        .ok_or("the window of the test has no content view")?;
+    let parent = ParentView(Retained::as_ptr(&content) as *mut c_void);
+    let built = wry::WebViewBuilder::new()
+        .with_html("<!doctype html>")
+        .build_as_child(&parent)
+        .map_err(|error| format!("the web view of the test: {error}"))?;
+    let view = Box::into_raw(Box::new(built));
+    let counts = |read: &PlatformWebview| -> [usize; 3] {
+        // SAFETY: each pointer is a live object that the web view of the test holds.
+        unsafe {
+            [
+                msg_send![read.webview as *mut objc2::runtime::AnyObject, retainCount],
+                msg_send![
+                    read.controller as *mut objc2::runtime::AnyObject,
+                    retainCount
+                ],
+                msg_send![read.window as *mut objc2::runtime::AnyObject, retainCount],
+            ]
+        }
+    };
+    // Each count is read after the pool of the reads before it drained, so an object that a read only autoreleased is not counted.
+    let first = objc2::rc::autoreleasepool(|_| platform_webview(view));
+    let before = objc2::rc::autoreleasepool(|_| counts(&first));
+    objc2::rc::autoreleasepool(|_| {
+        for _ in 0..reads {
+            drop(platform_webview(view));
+        }
+    });
+    let after = objc2::rc::autoreleasepool(|_| counts(&first));
+    // SAFETY: view is the web view that this function boxed, and it closes here.
+    drop(unsafe { Box::from_raw(view) });
+    window.close();
+    Ok((before, after))
+}
+
 /// The screen of the window, or the main screen of a window that no screen holds.
 fn screen(window: *mut c_void) -> Result<Retained<objc2_app_kit::NSScreen>, String> {
     let mtm = MainThreadMarker::new().ok_or("the adapter reads screens on the main thread")?;
@@ -189,12 +238,15 @@ fn set_webview_auto_resize(view: *mut WebView, auto_resize: bool) {
 
 /// The native handles of a wry web view.
 fn platform_webview(view: *mut WebView) -> PlatformWebview {
-    unsafe {
-        PlatformWebview {
-            webview: Retained::into_raw((*view).webview()) as *mut c_void,
-            controller: Retained::into_raw((*view).manager()) as *mut c_void,
-            window: Retained::into_raw((*view).ns_window()) as *mut c_void,
-        }
+    // The pointers are valid during the work of the read (framework::PlatformWebview), while the web view holds each object, so
+    // the read keeps no reference: a reference that it kept would keep the web view and its web process after its close.
+    // SAFETY: view is a web view that build_webview boxed, and the main thread reads it while it is open.
+    let (webview, controller, window) =
+        unsafe { ((*view).webview(), (*view).manager(), (*view).ns_window()) };
+    PlatformWebview {
+        webview: Retained::as_ptr(&webview) as *mut c_void,
+        controller: Retained::as_ptr(&controller) as *mut c_void,
+        window: Retained::as_ptr(&window) as *mut c_void,
     }
 }
 

@@ -11,8 +11,14 @@ mod window_test;
 
 fn main() {
     #[cfg(target_os = "macos")]
-    main_thread::run(&[(
-        "a_view_outside_a_window_has_no_native_window",
-        window_test::a_view_outside_a_window_has_no_native_window,
-    )]);
+    main_thread::run(&[
+        (
+            "a_view_outside_a_window_has_no_native_window",
+            window_test::a_view_outside_a_window_has_no_native_window,
+        ),
+        (
+            "a_closed_web_view_ends_after_reads_of_its_platform_web_view",
+            window_test::a_closed_web_view_ends_after_reads_of_its_platform_web_view,
+        ),
+    ]);
 }
