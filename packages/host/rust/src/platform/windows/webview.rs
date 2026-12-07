@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
 
-use ::windows::Win32::Foundation::HWND;
+use ::windows::Win32::Foundation::{ERROR_INVALID_STATE, HWND};
 use ::windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, IsWindow};
 use ::windows::core::{BOOL, HSTRING, Interface, PCWSTR};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -218,11 +218,21 @@ fn read_page_process(window: Handle) {
 fn request_page_process(window: Handle, view: &View) -> Result<(), String> {
     let core = unsafe { view.controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
     let mut frame = 0u32;
-    unsafe {
+    let read = unsafe {
         core.cast::<ICoreWebView2_20>()
             .and_then(|core| core.FrameId(&mut frame))
+    };
+    match read {
+        Ok(()) => {}
+        // WebView2 answers ERROR_INVALID_STATE for the main frame of a web view that closed, whose renderers end, or that has no
+        // page yet: no renderer runs its main frame, so it has no page process, and the answer of an earlier read is dropped.
+        Err(failure) if failure.code() == ERROR_INVALID_STATE.to_hresult() => {
+            view.page_reads.set(view.page_reads.get() + 1);
+            view.page_process.set(0);
+            return Ok(());
+        }
+        Err(failure) => return Err(error("main frame", failure)),
     }
-    .map_err(|e| error("main frame", e))?;
     let environment = unsafe {
         core.cast::<ICoreWebView2_2>()
             .and_then(|core| core.Environment())

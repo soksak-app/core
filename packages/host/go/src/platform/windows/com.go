@@ -67,6 +67,10 @@ const (
 	frameInfo2GetFrameId    = 6
 )
 
+// errorInvalidStateResult is HRESULT_FROM_WIN32(ERROR_INVALID_STATE), the answer of WebView2 for a call that the state of the web view
+// does not allow, such as the main frame of a web view that closed.
+const errorInvalidStateResult = 0x8007139F
+
 // processKindRenderer is COREWEBVIEW2_PROCESS_KIND_RENDERER, the kind of a process that runs the pages of frames.
 const processKindRenderer = 1
 

@@ -266,6 +266,15 @@ func (v *nativeWebview) requestPageProcess() error {
 	var frame uint32
 	result := comCall(core, webview20GetFrameId, uintptr(unsafe.Pointer(&frame)))
 	comCall(core, slotRelease)
+	if uint32(result) == errorInvalidStateResult {
+		// WebView2 answers ERROR_INVALID_STATE for the main frame of a web view that closed, whose renderers end, or that has no page
+		// yet: no renderer runs its main frame, so it has no page process, and the answer of an earlier read is dropped.
+		webviewsMu.Lock()
+		v.pageReads++
+		v.pageProcess = 0
+		webviewsMu.Unlock()
+		return nil
+	}
 	if failedResult(result) {
 		return resultError("get_FrameId", result)
 	}
