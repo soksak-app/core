@@ -22,9 +22,6 @@ import (
 	sys "golang.org/x/sys/windows"
 )
 
-// dockNewWindow is the title of the new window item, the title of the item of the Dock menu of macOS.
-const dockNewWindow = "새 창"
-
 // dockNewWindowLink is the deep link with which the task of the new window item starts the program: the declared command that opens
 // a window.
 const dockNewWindowLink = "soksak://core/window.new"
@@ -207,8 +204,11 @@ func fillJumpList(list uintptr, program string, tasks [][2]string) error {
 	return nil
 }
 
-// InstallDock installs the jump list with the new window item, which runs newWindow. Call it on the UI thread.
-func (implementation) InstallDock(newWindow func()) error {
+// InstallDock installs the jump list with the new window item of the title newWindowTitle, which runs newWindow. Call it on the UI
+// thread. The jump list belongs to the application identifier that the process sets at its start (application_identifier.go), so
+// the identifier of the host names nothing more here, and the deep link of a task reaches the running process through the deep link
+// of the application arguments, so openLink is not called.
+func (implementation) InstallDock(_ string, newWindowTitle string, newWindow func(), _ func(string)) error {
 	application, err := currentApplicationIdentifier("the jump list")
 	if err != nil {
 		return err
@@ -217,11 +217,11 @@ func (implementation) InstallDock(newWindow func()) error {
 	if err != nil {
 		return fmt.Errorf("jump list: the program path is unknown: %w", err)
 	}
-	if err := writeJumpList(application, program, [][2]string{{dockNewWindow, dockNewWindowLink}}); err != nil {
+	if err := writeJumpList(application, program, [][2]string{{newWindowTitle, dockNewWindowLink}}); err != nil {
 		return err
 	}
 	dockMu.Lock()
-	dockItems = []dockItem{{title: dockNewWindow, run: newWindow}}
+	dockItems = []dockItem{{title: newWindowTitle, run: newWindow}}
 	dockMu.Unlock()
 	return nil
 }
