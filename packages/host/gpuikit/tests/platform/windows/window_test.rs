@@ -378,6 +378,60 @@ pub fn the_deep_link_of_a_later_start_arrives_at_the_listening_process() -> Resu
     Ok(())
 }
 
+/// Whether the process with the identifier still runs: a process that cannot be opened, because no process has the identifier,
+/// ended.
+fn process_runs(process: u32) -> Result<bool, String> {
+    use ::windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use ::windows::Win32::System::Threading::{
+        OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+    };
+
+    // default: no process has the identifier once the process ended and Windows released it.
+    let Ok(handle) = (unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, process) }) else {
+        return Ok(false);
+    };
+    // SAFETY: the handle was just opened with SYNCHRONIZE.
+    let waited = unsafe { WaitForSingleObject(handle, 0) };
+    // SAFETY: the handle was opened above and is closed once.
+    unsafe { CloseHandle(handle) }.map_err(|error| format!("close process {process}: {error}"))?;
+    match waited {
+        WAIT_OBJECT_0 => Ok(false),
+        WAIT_TIMEOUT => Ok(true),
+        other => Err(format!("the wait for process {process} answered {other:?}")),
+    }
+}
+
+// The browser process of WebView2 outlives the process of its host for a while when the host exits with its web views open, so
+// the end of the web views of the adapter closes them and waits for their browser processes to end: after the wait no browser
+// process of a closed web view runs (docs/spec/hosts.md#windows-state).
+// contract: gpuikit.platform.windows-end-leaves-no-browser-process
+pub fn the_end_of_the_web_views_leaves_no_browser_process() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::windows;
+
+    with_window(|gpui_window, _| {
+        let folder = tempfile::tempdir().map_err(|error| format!("user data folder: {error}"))?;
+        let mut context = wry::WebContext::new(Some(folder.path().to_path_buf()));
+        let parent = windows::parent_window(gpui_window)?;
+        let builder = wry::WebViewBuilder::new_with_web_context(&mut context)
+            .with_html("<!doctype html><body></body>");
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(VIEW.0, VIEW.1).into(),
+            size: wry::dpi::LogicalSize::new(VIEW.2, VIEW.3).into(),
+        };
+        let view = windows::build_child(builder, &parent, bounds)
+            .map_err(|failure| format!("child web view: {failure}"))?;
+        let browser = windows::browser_process(&view)?;
+        drop(view);
+        windows::end_browsers(std::time::Duration::from_secs(10))?;
+        if process_runs(browser)? {
+            return Err(format!(
+                "the browser process {browser} of the closed web view still runs after the end"
+            ));
+        }
+        Ok(())
+    })
+}
+
 // The host library on Windows reads the main web view as an ICoreWebView2Controller, so the registration of the main web view of
 // the adapter passes the controller of a child web view of a GPUI window.
 // contract: gpuikit.platform.windows-main-web-view-registers-its-controller

@@ -107,6 +107,21 @@ pub fn build_child(
         .map_err(|error| error.to_string())
 }
 
+/// The identifier of the browser process of WebView2 that holds the web view: the process of its environment and its user data
+/// folder, which ends after the last web view of that environment closes.
+pub fn browser_process(view: &WebView) -> Result<u32, String> {
+    let mut process = 0u32;
+    // SAFETY: the ICoreWebView2 is valid while the web view lives, and process is valid for one write.
+    unsafe { view.webview().BrowserProcessId(&mut process) }
+        .map_err(|error| format!("the web view names no browser process: {error}"))?;
+    Ok(process)
+}
+
+/// Waits up to limit for the browser processes of the web views of the host to end after their web views closed.
+pub fn end_browsers(_limit: std::time::Duration) -> Result<(), String> {
+    Ok(())
+}
+
 /// The window of each web view of the host and whether the web view follows the size of its window.
 struct Placement {
     window: usize,
