@@ -5,6 +5,7 @@ package windows
 import (
 	"fmt"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"testing"
@@ -540,4 +541,36 @@ func profileManager(t *testing.T) uintptr {
 		t.Error(resultError("the TSF profile manager", result))
 	}
 	return manager
+}
+
+// A focus whose class cannot be read, as a window that is gone, gives the empty class and is recorded as a failure of the activity in
+// the records of the native layer.
+// contract: platform.windows.activity.unreadable-focus-is-recorded
+func TestAFocusWhoseClassCannotBeReadIsRecorded(t *testing.T) {
+	holdDesktop(t)
+	captureNativeRecords()
+	if err := startTestUIThread(); err != nil {
+		t.Fatal(err)
+	}
+	var gone uintptr
+	onUI(t, func() {
+		gone = shownTestWindow(t)
+		procDestroyWindow.Call(gone)
+	})
+	from := recordCount()
+	if class := classOfFocus(gone); class != "" {
+		t.Fatalf("the class of a window that is gone is %q", class)
+	}
+	prefix := fmt.Sprintf("the class of the focus %#x cannot be read: ", gone)
+	nativeRecords.Lock()
+	var records []string
+	for _, record := range nativeRecords.all[from:] {
+		if text, isText := record.fields["text"].(string); isText && record.fields["where"] == "activity" && strings.HasPrefix(text, prefix) {
+			records = append(records, record.event)
+		}
+	}
+	nativeRecords.Unlock()
+	if fmt.Sprint(records) != "[native.record.error]" {
+		t.Fatalf("records %v, want one native.record.error", records)
+	}
 }

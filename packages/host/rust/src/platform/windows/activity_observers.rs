@@ -217,7 +217,7 @@ fn record_window(event: &str, window: HWND) {
 }
 
 /// The class name of the focus window of the thread of window, or the empty text when the thread has no focus window or window is
-/// gone. A focus that cannot be read is reported on the standard error.
+/// gone. A focus that cannot be read is recorded as a failure of the activity.
 fn focus_class(window: HWND) -> String {
     let thread = unsafe { GetWindowThreadProcessId(window, None) };
     if thread == 0 {
@@ -229,22 +229,34 @@ fn focus_class(window: HWND) -> String {
         ..Default::default()
     };
     if let Err(failure) = unsafe { GetGUIThreadInfo(thread, &mut info) } {
-        eprintln!(
-            "activity: the focus of the window {:#x} cannot be read: {failure}",
-            window.0 as usize
+        super::application_log::log_error(
+            "activity",
+            format!(
+                "the focus of the window {:#x} cannot be read: {failure}",
+                window.0 as usize
+            ),
         );
         return String::new();
     }
     if info.hwndFocus.is_invalid() {
         return String::new();
     }
+    class_of_focus(info.hwndFocus)
+}
+
+/// The class name of the focus window focus, or the empty text when it cannot be read, which is recorded as a failure of the
+/// activity.
+fn class_of_focus(focus: HWND) -> String {
     let mut name = [0u16; 256];
-    let copied = unsafe { GetClassNameW(info.hwndFocus, &mut name) };
+    let copied = unsafe { GetClassNameW(focus, &mut name) };
     if copied == 0 {
-        eprintln!(
-            "activity: the class of the focus {:#x} cannot be read: {}",
-            info.hwndFocus.0 as usize,
-            ::windows::core::Error::from_thread()
+        super::application_log::log_error(
+            "activity",
+            format!(
+                "the class of the focus {:#x} cannot be read: {}",
+                focus.0 as usize,
+                ::windows::core::Error::from_thread()
+            ),
         );
         return String::new();
     }

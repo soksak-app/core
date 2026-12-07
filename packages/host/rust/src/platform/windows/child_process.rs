@@ -431,7 +431,7 @@ impl ExitEnd {
     pub fn end(&self) {
         // SAFETY: the end owns a reference to the event, which stays open during the call.
         if let Err(error) = unsafe { SetEvent(HANDLE(self.end.as_raw_handle())) } {
-            crate::application_log::log_info("sidecar output", format!("output end: {error}"));
+            super::application_log::log_error("sidecar output", format!("output end: {error}"));
         }
     }
 }

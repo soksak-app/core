@@ -598,3 +598,31 @@ fn the_change_of_the_keyboard_layout_is_recorded() {
     });
     on_ui(move || destroy(window));
 }
+
+// A focus whose class cannot be read, as a window that is gone, gives the empty class and is recorded as a failure of the activity in
+// the records of the native layer.
+// contract: platform.windows.activity.unreadable-focus-is-recorded
+#[test]
+fn a_focus_whose_class_cannot_be_read_is_recorded() {
+    let _serial = serial();
+    start_test_ui_thread();
+    let gone = on_ui(|| {
+        let window = test_window();
+        destroy(window);
+        window
+    });
+    let from = record_count();
+    assert_eq!(class_of_focus(HWND(gone as *mut _)), "");
+    let prefix = format!("the class of the focus {gone:#x} cannot be read: ");
+    let records: Vec<String> = buffered_events()[from..]
+        .iter()
+        .filter(|(_, fields)| {
+            fields["where"] == "activity"
+                && fields["text"]
+                    .as_str()
+                    .is_some_and(|text| text.starts_with(&prefix))
+        })
+        .map(|(name, _)| name.clone())
+        .collect();
+    assert_eq!(records, ["native.record.error"]);
+}

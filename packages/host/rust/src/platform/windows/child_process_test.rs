@@ -301,3 +301,28 @@ fn a_declared_program_receives_its_declared_name_as_its_first_argument() {
     assert_eq!(lines.next().map(str::trim_end), Some("marked"));
     end_process_group(id).expect("the group of an ended program ends");
 }
+
+// An end of the reads of an output that the system refuses, here an end whose handle is a file and no event, is a failure of the
+// sidecar output in the records of the native layer.
+// contract: platform.windows.child-process.refused-output-end-is-recorded
+#[test]
+fn a_refused_end_of_an_output_is_recorded_as_an_error() {
+    let file = std::fs::File::open(std::env::current_exe().expect("the test program"))
+        .expect("the test program is opened");
+    let end = ExitEnd {
+        end: std::sync::Arc::new(OwnedHandle::from(file)),
+    };
+    let from = crate::event_record::buffered_events().len();
+    end.end();
+    let records: Vec<String> = crate::event_record::buffered_events()[from..]
+        .iter()
+        .filter(|(_, fields)| {
+            fields["where"] == "sidecar output"
+                && fields["text"]
+                    .as_str()
+                    .is_some_and(|text| text.starts_with("output end: "))
+        })
+        .map(|(name, _)| name.clone())
+        .collect();
+    assert_eq!(records, ["native.record.error"]);
+}

@@ -4,7 +4,6 @@ package windows
 
 import (
 	"fmt"
-	"os"
 	"sync/atomic"
 	"syscall"
 	"unsafe"
@@ -163,7 +162,7 @@ func recordWindow(event string, window uintptr) {
 }
 
 // focusClass is the class name of the focus window of the thread of window, or the empty text when the thread has no focus window
-// or window is gone. A focus that cannot be read is reported on the standard error.
+// or window is gone. A focus that cannot be read is recorded as a failure of the activity.
 func focusClass(window uintptr) string {
 	// silent: a window that is gone, as the key window that was closed, has no thread and no focus; the error names only that.
 	thread, _ := sys.GetWindowThreadProcessId(sys.HWND(window), nil)
@@ -173,16 +172,22 @@ func focusClass(window uintptr) string {
 	info := sys.GUIThreadInfo{}
 	info.Size = uint32(unsafe.Sizeof(info))
 	if err := sys.GetGUIThreadInfo(thread, &info); err != nil {
-		fmt.Fprintf(os.Stderr, "activity: the focus of the window %#x cannot be read: %v\n", window, err)
+		logError("activity", fmt.Sprintf("the focus of the window %#x cannot be read: %v", window, err))
 		return ""
 	}
 	if info.Focus == 0 {
 		return ""
 	}
+	return classOfFocus(uintptr(info.Focus))
+}
+
+// classOfFocus is the class name of the focus window focus, or the empty text when it cannot be read, which is recorded as a failure
+// of the activity.
+func classOfFocus(focus uintptr) string {
 	var name [256]uint16
-	copied, err := sys.GetClassName(info.Focus, &name[0], int32(len(name)))
+	copied, err := sys.GetClassName(sys.HWND(focus), &name[0], int32(len(name)))
 	if copied == 0 {
-		fmt.Fprintf(os.Stderr, "activity: the class of the focus %#x cannot be read: %v\n", info.Focus, err)
+		logError("activity", fmt.Sprintf("the class of the focus %#x cannot be read: %v", focus, err))
 		return ""
 	}
 	return sys.UTF16ToString(name[:copied])
