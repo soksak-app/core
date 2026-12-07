@@ -651,7 +651,7 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 	}
 	controls := []any{}
 	if windowStyle(window)&wsCaption != 0 {
-		buttons, err := captionButtons(window)
+		buttons, err := windowControls(window)
 		if err != nil {
 			return nil, err
 		}

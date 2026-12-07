@@ -2,14 +2,14 @@
 
 package windows
 
-// The title bar of a window on Windows. The page draws the first row of the window, and the caption buttons stay the buttons of the
-// system, as AppKit keeps its own buttons on macOS (docs/spec/hosts.md#window-buttons): the Snap layouts of Windows 11 open on the hover
-// of the maximize button of the system, which a button that the page draws does not receive. The platform extends the frame of the
-// desktop window manager into the client area by the height of the title bar (DwmExtendFrameIntoClientArea), so the desktop window
-// manager keeps drawing the minimize, maximize and close buttons there, and makes the whole window its client area (WM_NCCALCSIZE),
-// so the page covers the first row. It answers the hit test of the window (WM_NCHITTEST): the buttons through DwmDefWindowProc, the
-// sizing border at the edges, and the caption in the first row, where no child window of the page takes the pointer, so a drag moves
-// the window and the system menu, the double click and Snap work. The platform draws nothing.
+// The title bar of a window on Windows. The page draws the first row of the window, and the platform draws the window buttons over its
+// right end (window_buttons.go), as the mygo fork draws the buttons of a window with a hidden title bar (docs/spec/hosts.md#window-buttons):
+// the caption buttons of the system keep the caption height of the system and lie under the drawing of the window. The platform makes
+// the whole window its client area (WM_NCCALCSIZE) and extends no frame of the desktop window manager, so the desktop window manager
+// draws no caption buttons, and the window keeps its caption and its sizing frame, from which the desktop window manager draws its
+// shadow. It answers the hit test of the window (WM_NCHITTEST): the sizing border at the edges, and the caption in the first row, where
+// no child window of the page takes the pointer, so a drag moves the window and the system menu, the double click and Snap work; the
+// window of the buttons answers the hit test of the buttons.
 
 import (
 	"errors"
@@ -24,15 +24,13 @@ import (
 )
 
 var (
-	procDwmExtendFrameIntoClientArea = dwmapi.NewProc("DwmExtendFrameIntoClientArea")
-	procDwmDefWindowProc             = dwmapi.NewProc("DwmDefWindowProc")
-	procGetSystemMetricsForDpi       = user32.NewProc("GetSystemMetricsForDpi")
-	procClientToScreen               = user32.NewProc("ClientToScreen")
-	procSetWindowRgn                 = user32.NewProc("SetWindowRgn")
-	gdi32                            = sys.NewLazySystemDLL("gdi32.dll")
-	procCreateRectRgn                = gdi32.NewProc("CreateRectRgn")
-	procCombineRgn                   = gdi32.NewProc("CombineRgn")
-	procDeleteObject                 = gdi32.NewProc("DeleteObject")
+	procGetSystemMetricsForDpi = user32.NewProc("GetSystemMetricsForDpi")
+	procClientToScreen         = user32.NewProc("ClientToScreen")
+	procSetWindowRgn           = user32.NewProc("SetWindowRgn")
+	gdi32                      = sys.NewLazySystemDLL("gdi32.dll")
+	procCreateRectRgn          = gdi32.NewProc("CreateRectRgn")
+	procCombineRgn             = gdi32.NewProc("CombineRgn")
+	procDeleteObject           = gdi32.NewProc("DeleteObject")
 )
 
 // The values of the title bar (winuser.h, dwmapi.h).
@@ -61,14 +59,60 @@ const (
 	titlebarSubclass = 0x736f6b74
 )
 
-// errNoTitlebar is the failure of a title bar operation on a window without the caption of the system, which holds the buttons.
+// errNoTitlebar is the failure of a title bar operation on a window without the caption of the system.
 var errNoTitlebar = errors.New("the window has no standard buttons or content view for a title bar")
 
-// titlebars holds the title bar height (pt) of each window whose title bar the page sets.
+// titlebar is the title bar of a window whose title bar or window buttons the page sets.
+type titlebar struct {
+	// height is the title bar height (pt) that the page set, 0 while it set none.
+	height float64
+	// buttons is the window of the window buttons, 0 until the page sets a height.
+	buttons uintptr
+	// dark is the scheme of the theme of the page, and active whether the window is the active window.
+	dark, active bool
+	// hot is the index of the button under the pointer and pressed that of the pressed button, -1 for none; tracking tells that the
+	// leave of the pointer is tracked.
+	hot, pressed int
+	tracking     bool
+}
+
+// titlebars holds the title bar of each window whose title bar or window buttons the page sets.
 var titlebars = struct {
 	sync.Mutex
-	of map[uintptr]float64
-}{of: map[uintptr]float64{}}
+	of map[uintptr]*titlebar
+}{of: map[uintptr]*titlebar{}}
+
+// titlebarOf is the title bar of window, nil for a window whose title bar the page did not touch.
+func titlebarOf(window uintptr) *titlebar {
+	titlebars.Lock()
+	defer titlebars.Unlock()
+	return titlebars.of[window]
+}
+
+// titlebarState is the title bar of window, which it records and whose subclass procedure it installs at the first call, so the
+// destruction of the window forgets it. Call it on the UI thread.
+func titlebarState(window uintptr) (*titlebar, error) {
+	if !windowExists(window) {
+		return nil, fmt.Errorf("the window %#x is gone", window)
+	}
+	if state := titlebarOf(window); state != nil {
+		return state, nil
+	}
+	// default: GetForegroundWindow sets no error, and a window of another thread is no active window of this one.
+	foreground, _, _ := procGetForegroundWindow.Call()
+	state := &titlebar{hot: -1, pressed: -1, active: foreground == window}
+	titlebars.Lock()
+	titlebars.of[window] = state
+	titlebars.Unlock()
+	// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.
+	if done, _, _ := procSetWindowSubclass.Call(window, titlebarProcedure(), titlebarSubclass, 0); done == 0 {
+		titlebars.Lock()
+		delete(titlebars.of, window)
+		titlebars.Unlock()
+		return nil, fmt.Errorf("the window %#x was not subclassed for its title bar", window)
+	}
+	return state, nil
+}
 
 // windowStyle is the style of window.
 func windowStyle(window uintptr) uintptr {
@@ -130,11 +174,8 @@ func titlebarHeight(window uintptr) (float64, error) {
 	if windowStyle(window)&wsCaption == 0 {
 		return 0, errNoTitlebar
 	}
-	titlebars.Lock()
-	height, set := titlebars.of[window]
-	titlebars.Unlock()
-	if set {
-		return height, nil
+	if state := titlebarOf(window); state != nil && state.height > 0 {
+		return state.height, nil
 	}
 	scale, err := windowScale(window)
 	if err != nil {
@@ -143,9 +184,9 @@ func titlebarHeight(window uintptr) (float64, error) {
 	return float64(systemMetric(window, smCyCaption)+systemMetric(window, smCyFrame)+systemMetric(window, smCxPaddedBorder)) / scale, nil
 }
 
-// SetTitlebarHeight sets the title bar of the window to height (pt): the first row of the page covers it and the desktop window manager
-// draws the caption buttons of the system in it. A height outside 32 through 200 points and a window without a caption fail; a window in
-// full screen shows no title bar, so the call succeeds without a change. Call it on the UI thread.
+// SetTitlebarHeight sets the title bar of the window to height (pt): the first row of the page covers it and the window buttons fill
+// it at its right end. A height outside 32 through 200 points and a window without a caption fail; a window in full screen shows no
+// title bar, so the call succeeds without a change. Call it on the UI thread.
 func (implementation) SetTitlebarHeight(window platform.Window, height float64) error {
 	return setTitlebarHeight(uintptr(window), height)
 }
@@ -164,33 +205,36 @@ func setTitlebarHeight(window uintptr, height float64) error {
 	if windowStyle(window)&wsCaption == 0 {
 		return errNoTitlebar
 	}
-	titlebars.Lock()
-	_, subclassed := titlebars.of[window]
-	titlebars.of[window] = height
-	titlebars.Unlock()
-	if !subclassed {
-		// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.
-		if done, _, _ := procSetWindowSubclass.Call(window, titlebarProcedure(), titlebarSubclass, 0); done == 0 {
-			titlebars.Lock()
-			delete(titlebars.of, window)
-			titlebars.Unlock()
-			return fmt.Errorf("the window %#x was not subclassed for its title bar", window)
-		}
-	}
-	if err := extendFrame(window); err != nil {
+	state, err := titlebarState(window)
+	if err != nil {
 		return err
 	}
-	// The frame change makes the system ask the window for its client area again (WM_NCCALCSIZE).
-	if moved, _, err := procSetWindowPos.Call(window, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged); moved == 0 {
-		return fmt.Errorf("window %#x frame change: %w", window, err)
+	titlebars.Lock()
+	first := state.height == 0
+	state.height = height
+	titlebars.Unlock()
+	if state.buttons == 0 {
+		buttons, err := createWindowButtons(window)
+		if err != nil {
+			return err
+		}
+		titlebars.Lock()
+		state.buttons = buttons
+		titlebars.Unlock()
 	}
-	return uncoverButtons(window)
+	if first {
+		// The frame change makes the system ask the window for its client area again (WM_NCCALCSIZE).
+		if moved, _, err := procSetWindowPos.Call(window, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged); moved == 0 {
+			return fmt.Errorf("window %#x frame change: %w", window, err)
+		}
+	}
+	return layoutButtons(window)
 }
 
 // StartPageTitlebar sets the title bar of the window to height (pt) when a new page starts and calls ready with the result of the set.
-// The platform has no layout transaction to commit the title bar with the first display of the new page; the change is shown at once,
-// and the caption buttons, which the desktop window manager draws at the top of the row at the size of the system, keep their place, so
-// the previous page shows only its row under a caption of the new height until the new page draws. Call it on the UI thread.
+// The platform has no layout transaction to commit the title bar with the first display of the new page; the change and the window
+// buttons of the new height are shown at once, so the previous page shows its row under a title bar of the new height until the new
+// page draws. Call it on the UI thread.
 func (implementation) StartPageTitlebar(window platform.Window, _ uint64, height float64, ready func(error)) error {
 	ready(setTitlebarHeight(uintptr(window), height))
 	return nil
@@ -204,32 +248,18 @@ const (
 
 // titlebarPixels is the title bar height of window in pixels, 0 for a window whose title bar the page does not set.
 func titlebarPixels(window uintptr) (int32, error) {
-	titlebars.Lock()
-	height, set := titlebars.of[window]
-	titlebars.Unlock()
-	if !set {
+	state := titlebarOf(window)
+	if state == nil || state.height == 0 {
 		return 0, nil
 	}
+	titlebars.Lock()
+	height := state.height
+	titlebars.Unlock()
 	scale, err := windowScale(window)
 	if err != nil {
 		return 0, err
 	}
 	return int32(math.Round(height * scale)), nil
-}
-
-// extendFrame extends the frame of the desktop window manager into the client area of window by its title bar, where the desktop window
-// manager draws the caption buttons.
-func extendFrame(window uintptr) error {
-	top, err := titlebarPixels(window)
-	if err != nil {
-		return err
-	}
-	margins := [4]int32{0, 0, top, 0} // MARGINS: left, right, top, bottom
-	// default: DwmExtendFrameIntoClientArea reports its failure in the HRESULT that it returns, not through GetLastError.
-	if result, _, _ := procDwmExtendFrameIntoClientArea.Call(window, uintptr(unsafe.Pointer(&margins))); failedResult(result) {
-		return resultError("DwmExtendFrameIntoClientArea", result)
-	}
-	return nil
 }
 
 // titlebarHit answers the hit test of the point (x, y) in screen pixels of window: the sizing border at the edges of a window that is not
@@ -274,13 +304,19 @@ func titlebarHit(window uintptr, x, y int32) (uintptr, error) {
 	return htClient, nil
 }
 
-// titlebarProcedure is the subclass procedure of a window whose title bar the page sets.
+// titlebarProcedure is the subclass procedure of a window whose title bar or window buttons the page sets.
 var titlebarProcedure = sync.OnceValue(func() uintptr {
 	var procedure uintptr
 	procedure = syscall.NewCallback(func(window, message, wParam, lParam, _, _ uintptr) uintptr {
+		set := false
+		if state := titlebarOf(window); state != nil {
+			titlebars.Lock()
+			set = state.height > 0
+			titlebars.Unlock()
+		}
 		switch message {
 		case wmNcCalcSize:
-			if wParam == 0 {
+			if wParam == 0 || !set {
 				break
 			}
 			// The whole window is the client area, so the page covers the first row; a maximized window, which the system places with
@@ -297,32 +333,36 @@ var titlebarProcedure = sync.OnceValue(func() uintptr {
 			}
 			return 0
 		case wmNcHitTest:
-			var answer uintptr
-			// default: DwmDefWindowProc answers whether it handled the message, and a point outside the caption buttons is not handled.
-			if handled, _, _ := procDwmDefWindowProc.Call(window, message, wParam, lParam, uintptr(unsafe.Pointer(&answer))); handled != 0 {
-				return answer
+			if !set {
+				break
 			}
 			hit, err := titlebarHit(window, int32(int16(lParam)), int32(int16(lParam>>16)))
 			if err == nil {
 				return hit
 			}
-		case wmSize, wmParentNotify:
-			// A resize moves the caption buttons, and a new child window, such as the window of a WebView2, covers them until its region
-			// leaves them out; the parent notice of a press or a destruction of a child changes neither.
+			logError("title bar", fmt.Sprintf("window %#x: %v", window, err))
+		case wmSize, wmDpiChanged, wmParentNotify:
+			// A resize moves the window buttons and changes the glyph of maximize and restore, a change of the DPI changes their pixels,
+			// and a new child window, such as the window of a WebView2, covers them until they rise again; the parent notice of a press
+			// or a destruction of a child changes none of them.
 			if message == wmParentNotify && wParam&0xFFFF != wmCreate {
 				break
 			}
 			// default: DefSubclassProc answers the message, and its value is the whole answer.
 			result, _, _ := procDefSubclassProc.Call(window, message, wParam, lParam)
-			if err := uncoverButtons(window); err != nil {
-				logError("title bar", fmt.Sprintf("window %#x: %v", window, err))
+			if err := layoutButtons(window); err != nil {
+				logError("window buttons", fmt.Sprintf("window %#x: %v", window, err))
 			}
 			return result
-		case wmActivate, wmDpiChanged:
-			// The frame of the desktop window manager is extended again at each activation, as its composition asks, and at each change of
-			// the DPI, which changes the title bar in pixels.
-			if err := extendFrame(window); err != nil {
-				logError("title bar", fmt.Sprintf("window %#x: %v", window, err))
+		case wmActivate:
+			// The buttons of an inactive window draw fainter glyphs.
+			if state := titlebarOf(window); state != nil {
+				titlebars.Lock()
+				state.active = wParam&0xFFFF != 0
+				titlebars.Unlock()
+				if err := paintButtons(window); err != nil {
+					logError("window buttons", fmt.Sprintf("window %#x: %v", window, err))
+				}
 			}
 		case wmDestroy:
 			titlebars.Lock()
@@ -338,14 +378,35 @@ var titlebarProcedure = sync.OnceValue(func() uintptr {
 	return procedure
 })
 
-// WindowControls returns the area of the caption buttons of the system in page coordinates (pt), which the desktop window manager reports
-// in the coordinates of the window (DWMWA_CAPTION_BUTTON_BOUNDS); the page reserves it in its first row. Call it on the UI thread.
+// WindowControls returns the area of the window buttons in page coordinates (pt): the room of the buttons that the platform draws in a
+// window whose title bar the page set, which is empty in full screen, and the caption buttons of the system, which the desktop window
+// manager reports in the coordinates of the window (DWMWA_CAPTION_BUTTON_BOUNDS), before the page set it; the page reserves it in its
+// first row. Call it on the UI thread.
 func (implementation) WindowControls(window platform.Window) (platform.Rect, error) {
-	area, err := captionButtons(uintptr(window))
+	area, err := windowControls(uintptr(window))
 	if err != nil {
 		return platform.Rect{}, fmt.Errorf("window controls: %w", err)
 	}
 	return area, nil
+}
+
+func windowControls(window uintptr) (platform.Rect, error) {
+	if buttonsWindow(window) == 0 {
+		return captionButtons(window)
+	}
+	full, err := fullScreen(window)
+	if err != nil || full {
+		return platform.Rect{}, err
+	}
+	left, width, height, err := buttonsArea(window)
+	if err != nil {
+		return platform.Rect{}, err
+	}
+	scale, err := windowScale(window)
+	if err != nil {
+		return platform.Rect{}, err
+	}
+	return platform.Rect{X: float64(left) / scale, W: float64(width) / scale, H: float64(height) / scale}, nil
 }
 
 // captionButtons is the area of the caption buttons of window in the client coordinates of window in points.
@@ -387,68 +448,3 @@ const (
 	gwHwndNext     = 2
 	rgnDiff        = 4
 )
-
-// uncoverButtons gives each child window of window a region without the caption buttons, so a press on a button is delivered to the
-// window, whose hit test answers the button through the desktop window manager, and the buttons show above the page. A child window,
-// such as the window of the main web view, takes the pointer wherever it lies, and the region of a window also bounds its descendant
-// windows, the windows of the browser process of a WebView2 among them.
-func uncoverButtons(window uintptr) error {
-	buttons, err := captionButtonsOnScreen(window)
-	if err != nil {
-		return err
-	}
-	// default: GetWindow answers 0 after the last child window and sets no error that matters here.
-	child, _, _ := procGetWindow.Call(window, gwChild)
-	for child != 0 {
-		if err := leaveOut(child, buttons); err != nil {
-			return err
-		}
-		// default: GetWindow answers 0 after the last child window and sets no error that matters here.
-		next, _, _ := procGetWindow.Call(child, gwHwndNext)
-		child = next
-	}
-	return nil
-}
-
-// captionButtonsOnScreen is the area of the caption buttons of window in screen pixels.
-func captionButtonsOnScreen(window uintptr) (rect, error) {
-	var bounds rect
-	// default: DwmGetWindowAttribute reports its failure in the HRESULT that it returns, not through GetLastError.
-	if result, _, _ := procDwmGetWindowAttribute.Call(window, dwmwaCaptionButtonBounds, uintptr(unsafe.Pointer(&bounds)), unsafe.Sizeof(bounds)); failedResult(result) {
-		return rect{}, resultError("DwmGetWindowAttribute(DWMWA_CAPTION_BUTTON_BOUNDS)", result)
-	}
-	frame, err := windowRect(window)
-	if err != nil {
-		return rect{}, err
-	}
-	return rect{bounds.left + frame.left, bounds.top + frame.top, bounds.right + frame.left, bounds.bottom + frame.top}, nil
-}
-
-// leaveOut sets the region of child to its whole frame without area, in screen pixels.
-func leaveOut(child uintptr, area rect) error {
-	frame, err := windowRect(child)
-	if err != nil {
-		return err
-	}
-	whole, _, err := procCreateRectRgn.Call(0, 0, uintptr(frame.right-frame.left), uintptr(frame.bottom-frame.top))
-	if whole == 0 {
-		return fmt.Errorf("region of window %#x: %w", child, err)
-	}
-	hole, _, err := procCreateRectRgn.Call(uintptr(area.left-frame.left), uintptr(area.top-frame.top), uintptr(area.right-frame.left), uintptr(area.bottom-frame.top))
-	if hole == 0 {
-		// default: DeleteObject of a region that this function made frees it, and its result names only whether it was one.
-		procDeleteObject.Call(whole)
-		return fmt.Errorf("region of the caption buttons: %w", err)
-	}
-	// default: CombineRgn answers the kind of the region, ERROR (0) only for an invalid region, which the regions above are not.
-	procCombineRgn.Call(whole, whole, hole, rgnDiff)
-	// default: as above.
-	procDeleteObject.Call(hole)
-	// The system owns the region after SetWindowRgn succeeded.
-	if done, _, err := procSetWindowRgn.Call(child, whole, 1); done == 0 {
-		// default: as above.
-		procDeleteObject.Call(whole)
-		return fmt.Errorf("region of window %#x: %w", child, err)
-	}
-	return nil
-}

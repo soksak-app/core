@@ -219,7 +219,8 @@ func TestTheWindowButtonsTakeTheSchemeOfThePage(t *testing.T) {
 				if alpha == 0 {
 					t.Fatalf("the pixel %d, %d of the buttons has the alpha 0, which takes no pointer", x, y)
 				}
-				if alpha < 0x80 {
+				// The glyphs of an inactive window, as the hidden test window is, have the alpha 0x72 where they cover a pixel.
+				if alpha < 0x40 {
 					continue
 				}
 				glyph++

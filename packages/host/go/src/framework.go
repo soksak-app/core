@@ -22,8 +22,8 @@ type Framework interface {
 	// no main web view, and the library calls no operation of a main web view on its windows.
 	MainPage() bool
 	// WindowButtons returns the title bar of the windows of a framework that draws their window buttons itself on this system, or
-	// nil when the operating system layer of the library gives the title bar and the system draws the buttons
-	// (docs/spec/hosts.md#window-buttons).
+	// nil when the operating system layer of the library gives the title bar, whose buttons the system or, on Windows, that layer
+	// draws (docs/spec/hosts.md#window-buttons).
 	WindowButtons() WindowButtons
 	// RecordSteps has the main thread record its steps until stop returns, when the framework hands the callbacks of the
 	// main thread to a worker; otherwise it returns nil for both. report and lost run on a goroutine of the framework, and flush

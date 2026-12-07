@@ -484,7 +484,7 @@ func (implementation) MainWebview(window platform.Window) (unsafe.Pointer, error
 }
 
 // ConfigureMainWindow makes the background of the main web view of the window transparent and fits the window to the appearance: the
-// caption of the window through the desktop window manager, and prefers-color-scheme of its pages through the profile of the web view,
+// frame of the window through the desktop window manager, its window buttons, and prefers-color-scheme of its pages through the profile of the web view,
 // as the appearance of the window decides both on the other systems. Call it on the UI thread.
 func (implementation) ConfigureMainWindow(window platform.Window, dark bool) error {
 	view, err := mainWebviewOf(window)
@@ -495,6 +495,9 @@ func (implementation) ConfigureMainWindow(window platform.Window, dark bool) err
 		return err
 	}
 	if err := setDarkCaption(uintptr(window), dark); err != nil {
+		return err
+	}
+	if err := setButtonsDark(uintptr(window), dark); err != nil {
 		return err
 	}
 	scheme := uintptr(colorSchemeLight)

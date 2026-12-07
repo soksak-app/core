@@ -43,14 +43,10 @@ var (
 	procD3D11CreateDevice                    = d3d11.NewProc("D3D11CreateDevice")
 	procCreateDirect3D11DeviceFromDXGIDevice = d3d11.NewProc("CreateDirect3D11DeviceFromDXGIDevice")
 	procCreateDCW                            = gdi32.NewProc("CreateDCW")
-	procDeleteDC                             = gdi32.NewProc("DeleteDC")
 	procGetICMProfileW                       = gdi32.NewProc("GetICMProfileW")
 	procSetThreadDpiAwarenessContext         = user32.NewProc("SetThreadDpiAwarenessContext")
 	procPrintWindow                          = user32.NewProc("PrintWindow")
 	procSetLastError                         = kernel32.NewProc("SetLastError")
-	procCreateCompatibleDC                   = gdi32.NewProc("CreateCompatibleDC")
-	procCreateDIBSection                     = gdi32.NewProc("CreateDIBSection")
-	procSelectObject                         = gdi32.NewProc("SelectObject")
 )
 
 // printWindowRenderFullContent is PW_RENDERFULLCONTENT, and wsExAppWindow is WS_EX_APPWINDOW.
@@ -625,16 +621,6 @@ func frameBounds(window uintptr) (rect, error) {
 		return rect{}, resultError(fmt.Sprintf("DwmGetWindowAttribute(DWMWA_EXTENDED_FRAME_BOUNDS) of window %d", window), result)
 	}
 	return bounds, nil
-}
-
-// bitmapInfoHeader is a BITMAPINFOHEADER.
-type bitmapInfoHeader struct {
-	size                    uint32
-	width, height           int32
-	planes, bitCount        uint16
-	compression, imageSize  uint32
-	xPerMeter, yPerMeter    int32
-	colorsUsed, colorsKnown uint32
 }
 
 // printedPicture is the picture of window that PrintWindow draws with PW_RENDERFULLCONTENT, the content that the desktop window
