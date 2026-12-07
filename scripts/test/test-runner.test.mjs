@@ -412,8 +412,9 @@ test("a test file whose tests each pass within their own limits is not ended by 
     const file = join(directory, "pair.test.mjs");
     const body = "() => new Promise((resolve) => setTimeout(resolve, 600))";
     writeFileSync(file, `import test from "node:test";\ntest("first", { timeout: 5000 }, ${body});\ntest("second", { timeout: 5000 }, ${body});\n`);
-    // Without NODE_TEST_CONTEXT of this test, which would make node --test skip the file with a warning and run no test.
-    const { results } = await run([{ name: "pair", command: "/usr/bin/env", args: ["-u", "NODE_TEST_CONTEXT", process.execPath, "--test", file] }], { concurrency: 1 });
+    // Without NODE_TEST_CONTEXT of this test, which would make node --test skip the file with a warning and run no test; spawn leaves
+    // out a variable whose value is undefined.
+    const { results } = await run([{ name: "pair", command: process.execPath, args: ["--test", file], env: { NODE_TEST_CONTEXT: undefined } }], { concurrency: 1 });
     const result = results.get("pair");
     assert.equal(result.status, "pass", result.detail);
   } finally {
@@ -424,8 +425,8 @@ test("a test file whose tests each pass within their own limits is not ended by 
 // The reporter that writes each test event of a node --test file to the runner (scripts/test-event-reporter.mjs).
 const EVENT_REPORTER = new URL("../test-event-reporter.mjs", import.meta.url).href;
 // The file runs without NODE_TEST_CONTEXT, which would make node --test skip it (the same variable as nodeTestFile).
-const eventsOf = (file, extra = {}) => ({ name: "events", command: "/usr/bin/env",
-  args: ["-u", "NODE_TEST_CONTEXT", process.execPath, "--test", `--test-reporter=${EVENT_REPORTER}`, "--test-reporter-destination=stderr", file], ...extra });
+const eventsOf = (file, extra = {}) => ({ name: "events", command: process.execPath, env: { NODE_TEST_CONTEXT: undefined },
+  args: ["--test", `--test-reporter=${EVENT_REPORTER}`, "--test-reporter-destination=stderr", file], ...extra });
 // The statement that writes a test event line as the reporter does. The line is written with writeSync, because a write to a pipe on
 // macOS is asynchronous and a process that blocks after it would keep the line.
 const eventLine = (type, name) => `require("node:fs").writeSync(2, ${JSON.stringify(`${EVENT_PREFIX}${JSON.stringify({ type, name })}\n`)});`;

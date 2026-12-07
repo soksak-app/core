@@ -50,7 +50,7 @@ test('the language adapter refuses to attribute a pass to inputs changed by its 
 /** A case of the Node adapter that runs the test file `name` of the node fixtures with the flags. */
 function nodeCase(name, flags = []) {
   const file = join(fixtures, 'node', name);
-  return { id: 'node-evidence', language: 'js-ts', command: '/usr/bin/env', args: ['-u', 'NODE_TEST_CONTEXT', process.execPath, '--test', '--test-reporter=tap', ...flags, file], timeoutMs: 30_000, testFiles: [file] };
+  return { id: 'node-evidence', language: 'js-ts', command: process.execPath, args: ['--test', '--test-reporter=tap', ...flags, file], timeoutMs: 30_000, testFiles: [file] };
 }
 
 for (const [label, name] of [

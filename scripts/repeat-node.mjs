@@ -28,9 +28,11 @@ export async function runNodeRepeat({ file, name, count, timeoutMs, cwd, write }
   for (let run = 1; run <= count; run += 1) {
     const item = {
       name: `${file} ${name} (run ${run} of ${count})`,
-      // A repeat started from a test sees NODE_TEST_CONTEXT, and node --test then skips the file; env removes the variable for the repeat.
-      command: '/usr/bin/env',
-      args: ['-u', 'NODE_TEST_CONTEXT', process.execPath, '--test', '--experimental-test-module-mocks', ...NODE_TEST_REPORTERS, `--test-name-pattern=${name}`, `--test-timeout=${timeoutMs}`, file],
+      // A repeat started from a test sees NODE_TEST_CONTEXT, and node --test then skips the file; the environment of the repeat leaves
+      // the variable out, as spawn leaves out a variable whose value is undefined.
+      command: process.execPath,
+      env: { NODE_TEST_CONTEXT: undefined },
+      args: ['--test', '--experimental-test-module-mocks', ...NODE_TEST_REPORTERS, `--test-name-pattern=${name}`, `--test-timeout=${timeoutMs}`, file],
       cwd, timeoutMs, nodeTestFile: resolve(cwd, file),
     };
     const { results } = await runTests({ tests: [item], concurrency: 1, write });
