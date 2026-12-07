@@ -24,7 +24,9 @@ const NATIVE_END_TO_END = /\$\(NATIVE_E2E_TESTS\)|,--activation|,--backspace|--f
 // make file of Linux runs the Linux tests of the native library.
 test("native unit targets run no end-to-end case and native end-to-end targets start with test-app", { timeout: 1000 }, () => {
   const native = rules(read("packages/native/Makefile") + read("packages/native/make/platform/darwin/darwin.mk"));
-  const recipe = (target) => native.find((rule) => rule.target === target)?.recipe ?? "";
+  // A target may have several rules, as packages/native/Makefile declares test and the make file of the system gives its recipe;
+  // make takes the recipe of the one rule that has it.
+  const recipe = (target) => native.filter((rule) => rule.target === target).map((rule) => rule.recipe).join("\n");
   assert.match(recipe("test"), /\$\(NATIVE_TEST_RUNNER\).*\$\(NATIVE_TESTS\)\s*$/m, "make -C packages/native test does not run NATIVE_TESTS");
   assert.match(recipe("test-app"), /\$\(NATIVE_E2E_TESTS\)/, "make -C packages/native test-app does not run NATIVE_E2E_TESTS");
   const misnamed = native.filter((rule) => NATIVE_END_TO_END.test(rule.recipe) && !rule.target.startsWith("test-app")).map((rule) => rule.target);

@@ -94,7 +94,7 @@ soksak-host = { path = "../rust", features = ["test-seam"] }
 windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_Storage_Xps"] }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
-objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSApplication", "NSGraphicsContext"] }
+objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSApplication"] }
 objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
 
 # The Linux window tests read and change the X windows of the test through a client of their own with x11rb, the X protocol library

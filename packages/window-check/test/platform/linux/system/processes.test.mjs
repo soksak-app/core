@@ -1,6 +1,6 @@
 // The count of the CPU time on the performance cores of Linux (docs/spec/verification.md#process-table) over real processes that
 // taskset binds to one CPU, with sysfs files of fixtures that name the performance CPUs. It needs Linux with taskset and perf events,
-// so the native test target of Linux runs it (packages/native/make/platform/linux/linux.mk).
+// so the Linux test target of the native library runs it (its Linux make file).
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";

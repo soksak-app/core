@@ -3,7 +3,9 @@
 
 use gpui_kit as gpui;
 use gpui_kit::AppContext as _;
-use objc2::MainThreadMarker;
+use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
+use objc2::{MainThreadMarker, class, msg_send};
 use objc2_app_kit::{NSApplication, NSEvent, NSEventModifierFlags, NSEventType};
 use objc2_foundation::NSPoint;
 
@@ -45,17 +47,21 @@ fn stop_application() {
     };
     let application = NSApplication::sharedApplication(main);
     application.stop(None);
-    let event = NSEvent::otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2(
-        NSEventType::ApplicationDefined,
-        NSPoint::new(0.0, 0.0),
-        NSEventModifierFlags::empty(),
-        0.0,
-        0,
-        None,
-        0,
-        0,
-        0,
-    );
+    // SAFETY: the class method takes these values and a null graphics context, and returns an autoreleased event or nil.
+    let event: Option<Retained<NSEvent>> = unsafe {
+        msg_send![
+            class!(NSEvent),
+            otherEventWithType: NSEventType::ApplicationDefined,
+            location: NSPoint::new(0.0, 0.0),
+            modifierFlags: NSEventModifierFlags::empty(),
+            timestamp: 0.0f64,
+            windowNumber: 0isize,
+            context: std::ptr::null_mut::<AnyObject>(),
+            subtype: 0i16,
+            data1: 0isize,
+            data2: 0isize
+        ]
+    };
     match event {
         Some(event) => application.postEvent_atStart(&event, true),
         None => {
