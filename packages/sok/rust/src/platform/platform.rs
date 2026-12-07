@@ -138,6 +138,12 @@ pub trait Platform {
         &self,
         path: &std::path::Path,
     ) -> Result<(std::fs::File, PathBuf), String>;
+    /// Moves the file at from over the file at to in one step, so a reader of to finds the earlier file or the new one and an open
+    /// of the earlier file keeps reading it (docs/spec/cli.md#operating-systems).
+    fn replace_file(&self, from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()>;
+    /// Opens the file at path for reading and leaves it free to be replaced or removed while it is open, as a reader of a file
+    /// that another process replaces needs (docs/spec/cli.md#operating-systems).
+    fn open_shared_file(&self, path: &std::path::Path) -> std::io::Result<std::fs::File>;
     /// Opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String>;
     /// Starts a new instance of the application bundle with the arguments. It activates the new instance only when
@@ -208,6 +214,24 @@ pub fn register(platform: Option<std::sync::Arc<dyn Platform + Send + Sync>>) {
 }
 
 /// The registered implementation, or the implementation for the current operating system.
+/// Reads the whole file at path through `open_shared_file` of the current platform, so a replacement of the file by another
+/// process does not fail while it is read (docs/spec/cli.md#operating-systems).
+pub fn read_shared_file(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
+    let mut file = current()
+        .map_err(std::io::Error::other)?
+        .open_shared_file(path)?;
+    let mut data = Vec::new();
+    file.read_to_end(&mut data)?;
+    Ok(data)
+}
+
+/// Moves the file at from over the file at to through `replace_file` of the current platform (docs/spec/cli.md#operating-systems).
+pub fn replace_file(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    current()
+        .map_err(std::io::Error::other)?
+        .replace_file(from, to)
+}
+
 pub fn current() -> Result<std::sync::Arc<dyn Platform + Send + Sync>, String> {
     let registered = REGISTERED.lock();
     // default: a poisoned lock holds a valid registration.

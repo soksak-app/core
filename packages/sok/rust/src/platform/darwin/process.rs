@@ -201,6 +201,16 @@ impl Platform for Darwin {
             .map_err(|error| crate::files::file_error(path.display(), &error))
     }
 
+    /// rename(2) replaces the name in one step while an open of the earlier file keeps reading it.
+    fn replace_file(&self, from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+
+    /// An open file does not keep it from being replaced or removed.
+    fn open_shared_file(&self, path: &std::path::Path) -> std::io::Result<std::fs::File> {
+        std::fs::File::open(path)
+    }
+
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
         use std::os::unix::fs::OpenOptionsExt;
         std::fs::OpenOptions::new()

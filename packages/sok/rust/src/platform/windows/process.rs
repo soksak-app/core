@@ -591,6 +591,14 @@ impl Platform for Windows {
             .map_err(|error| crate::files::file_error(path.display(), &error))
     }
 
+    fn replace_file(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+
+    fn open_shared_file(&self, path: &Path) -> std::io::Result<std::fs::File> {
+        std::fs::File::open(path)
+    }
+
     fn open_process_lock_file(&self, path: &Path) -> Result<std::fs::File, String> {
         open_private(path, READ_WRITE_ACCESS, OPEN_ALWAYS)
     }

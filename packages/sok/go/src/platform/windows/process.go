@@ -367,6 +367,16 @@ func (windows) CreateReplacementFile(path string) (*os.File, error) {
 	return nil, fmt.Errorf("%s: %w after %d unique names", path, os.ErrExist, replacementAttempts)
 }
 
+// ReplaceFile moves the file at from over the file at to.
+func (windows) ReplaceFile(from, to string) error {
+	return os.Rename(from, to)
+}
+
+// OpenSharedFile opens the file at path for reading.
+func (windows) OpenSharedFile(path string) (*os.File, error) {
+	return os.Open(path)
+}
+
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access.
 func (windows) OpenProcessLockFile(path string) (*os.File, error) {
 	return openPrivate(path, sys.GENERIC_READ|sys.GENERIC_WRITE, sys.OPEN_ALWAYS, 0)

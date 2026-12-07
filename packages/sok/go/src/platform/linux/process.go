@@ -298,6 +298,17 @@ func (linux) CreateReplacementFile(path string) (*os.File, error) {
 	return file, nil
 }
 
+// ReplaceFile moves the file at from over the file at to with rename(2), which replaces the name in one step while an open of the
+// earlier file keeps reading it.
+func (linux) ReplaceFile(from, to string) error {
+	return os.Rename(from, to)
+}
+
+// OpenSharedFile opens the file at path for reading; an open file does not keep it from being replaced or removed.
+func (linux) OpenSharedFile(path string) (*os.File, error) {
+	return os.Open(path)
+}
+
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600).
 func (linux) OpenProcessLockFile(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)

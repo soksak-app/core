@@ -2335,6 +2335,8 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `cli.files.reason-is-the-text-of-the-system` | 시스템 오류의 이유는 오류 번호 없는 운영체제의 텍스트이고, 다른 오류의 이유는 그 자신의 텍스트다. | all |
 | `cli.files.cleanup-reports-a-failed-removal` | 실패한 파일 작업의 정리는 임시 경로를 제거하고 작업의 오류를 유지한다. 이미 없는 경로는 제거된 것으로 보고, 실패한 제거는 그 경로와 함께 오류에 더해진다. | all |
 | `cli.files.path-that-is-not-utf8-is-refused` | UTF-8이 아닌 byte의 경로는 그 byte를 출력 가능한 ASCII, 두 번 쓴 backslash, 그리고 다른 byte마다 소문자 16진수 두 자리의 `\x`로 써서 거부되고, UTF-8 경로는 유지된다. | tauriv2, gpuikit only: Rust 경로는 운영체제의 byte를 가지며, 그 byte가 UTF-8이 아니면 Rust string은 그것을 가질 수 없다. Go string은 어떤 byte도 가진다 |
+| `cli.files.replace-over-a-held-file` | platform의 교체는 다른 reader의 공유 open이 잡은 파일 위로 새 파일을 옮기고, 그 open은 경로가 새 파일을 가리키는 동안 이전 내용을 계속 읽는다. | all |
+| `cli.files.shared-read-during-a-replace` | 다른 thread가 거듭 교체하는 파일의 공유 읽기는 매번 하나의 온전한 내용을 읽고, 어떤 교체와 읽기도 실패하지 않는다. | all |
 | `cli.run.targets-the-configuration-directory-of-its-arguments` | `sok` 실행의 configuration directory는 인자 `--` 앞의 `--config-dir` 값이고, 그렇지 않으면 `SOKSAK_CONFIG_DIR`가 가리키는 directory다. | all |
 | `cli.run.keeps-the-first-line-of-the-standard-error` | `sok` command의 standard error는 그대로 그 stream으로 가고, 실행 기록은 그 첫 줄을 유지한다. | all |
 | `cli.run.application-sok-is-beside-the-endpoint-executable` | `SOKSAK_CONFIG_DIR` 애플리케이션의 `sok`은 그 `endpoint.json` 실행 파일 폴더의 `sok`이다. `endpoint.json`이 없거나 그 폴더에 `sok`이 없으면 없고, 실행 파일이 없는 `endpoint.json`은 오류다. | all |

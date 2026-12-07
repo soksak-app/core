@@ -668,6 +668,12 @@ impl Platform for WaitedPlatform {
     ) -> Result<(std::fs::File, std::path::PathBuf), String> {
         self.system.create_replacement_file(path)
     }
+    fn replace_file(&self, from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+        self.system.replace_file(from, to)
+    }
+    fn open_shared_file(&self, path: &std::path::Path) -> std::io::Result<std::fs::File> {
+        self.system.open_shared_file(path)
+    }
     fn open_process_lock_file(&self, path: &std::path::Path) -> Result<std::fs::File, String> {
         self.system.open_process_lock_file(path)
     }

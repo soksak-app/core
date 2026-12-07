@@ -6,6 +6,7 @@ package platform
 
 import (
 	"errors"
+	"io"
 	"net"
 	"os"
 	"time"
@@ -91,6 +92,12 @@ type Platform interface {
 	// CreateReplacementFile creates a new file with a unique name beside path with private access (mode 0600 on Unix): a
 	// replacement of path writes it and renames it over path (docs/spec/cli.md#operating-systems). A failure names path.
 	CreateReplacementFile(path string) (*os.File, error)
+	// ReplaceFile moves the file at from over the file at to in one step, so a reader of to finds the earlier file or the new one and
+	// an open of the earlier file keeps reading it (docs/spec/cli.md#operating-systems). A failure is an *os.LinkError.
+	ReplaceFile(from, to string) error
+	// OpenSharedFile opens the file at path for reading and leaves it free to be replaced or removed while it is open, as a reader of a
+	// file that another process replaces needs (docs/spec/cli.md#operating-systems). A failure is an *os.PathError.
+	OpenSharedFile(path string) (*os.File, error)
 	// OpenProcessLockFile opens or creates the configuration ownership lock with private access (mode 0600 on Unix).
 	OpenProcessLockFile(path string) (*os.File, error)
 	// OpenAgentSetupLockFile opens or creates the user setup lock with mode 0600 and refuses symbolic links.
@@ -106,6 +113,24 @@ type Platform interface {
 }
 
 var current Platform
+
+// ReadSharedFile reads the whole file at path through OpenSharedFile of the current platform, so a replacement of the file by another
+// process does not fail while it is read (docs/spec/cli.md#operating-systems). A failure is an *os.PathError, as of os.ReadFile.
+func ReadSharedFile(path string) ([]byte, error) {
+	system, err := Current()
+	if err != nil {
+		return nil, &os.PathError{Op: "open", Path: path, Err: err}
+	}
+	file, err := system.OpenSharedFile(path)
+	if err != nil {
+		return nil, err
+	}
+	data, readErr := io.ReadAll(file)
+	if readErr != nil {
+		readErr = &os.PathError{Op: "read", Path: path, Err: readErr}
+	}
+	return data, errors.Join(readErr, file.Close())
+}
 
 // Register registers the implementation of the current operating system.
 func Register(platform Platform) { current = platform }
