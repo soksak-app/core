@@ -540,6 +540,9 @@ static void prepareCaptureQueues(void) {
 @property (nonatomic) SPWindowImage function;
 // The rows of stills.jsonl, one per planned still, and the counts of their outcomes. Guarded by the recording.
 @property (nonatomic, retain) NSMutableArray<NSMutableDictionary *> *rows;
+// The planned Mach ticks of each still of a recording without a gap (gap 0), one uint64_t per still: the request of still 0 and the
+// display-link callback that requested each later still, or 0 before its request. Guarded by the recording.
+@property (nonatomic, retain) NSMutableData *framePlanned;
 // The names of the ICC profile files that the stills of the recording wrote. Guarded by the recording.
 @property (nonatomic, retain) NSMutableSet<NSString *> *profiles;
 @property (nonatomic) NSUInteger nextIndex;
@@ -580,6 +583,7 @@ static void prepareCaptureQueues(void) {
 @property (nonatomic) NSUInteger skippedWindowReads;
 - (SPCaptureTarget *)currentTarget;
 - (uint64_t)plannedTicks:(NSUInteger)index;
+- (void)planFrameStill:(NSUInteger)index at:(uint64_t)ticks;
 - (void)startDisplayLinkObservation;
 - (void)stopDisplayLinkObservation;
 - (NSDictionary *)displayLinkRecord;
@@ -597,6 +601,15 @@ static int captureMissed;
 static int captureLate;
 static double captureLongestGap;
 
+static void requestFrameStill(SPCaptureRecording *recording);
+
+// The planned time of still index as a record writes it: the decimal Mach ticks, or null for a still of a recording without a gap
+// that was not requested, which no plan names a time for.
+static id plannedValue(SPCaptureRecording *recording, NSUInteger index) {
+    uint64_t ticks = [recording plannedTicks:index];
+    return recording.gap == 0 && ticks == 0 ? (id)NSNull.null : (id)tickString(ticks);
+}
+
 static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_t level, NSDictionary *still, NSString *reason) {
     if (!sp_event_gate(SP_CLASS_LIFECYCLE, level)) return;
     id null = NSNull.null;
@@ -610,9 +623,9 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
     NSDictionary *fields = @{
         @"session": recording.session ?: @"", @"phase": phase,
         @"windowNumber": @(recording.windowNumber), @"display": @(recording.display),
-        @"gap": @(recording.gap), @"plannedStills": @(recording.planned),
+        @"gap": recording.gap > 0 ? @(recording.gap) : null, @"plannedStills": @(recording.planned),
         @"index": still[@"index"] ?: null,
-        @"plannedMachTicks": still[@"index"] ? tickString([recording plannedTicks:[still[@"index"] unsignedIntegerValue]]) : null,
+        @"plannedMachTicks": still[@"index"] ? plannedValue(recording, [still[@"index"] unsignedIntegerValue]) : null,
         @"requestedMachTicks": still[@"requested"] ?: null,
         @"completedMachTicks": still[@"completed"] ?: null,
         @"machTimebaseNumerator": @(recording.timebase.numer),
@@ -651,6 +664,7 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
     [_session release];
     [_directory release];
     [_rows release];
+    [_framePlanned release];
     [_profiles release];
     [_target release];
     [_displayLinkObservations release];
@@ -679,7 +693,18 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
 }
 
 - (uint64_t)plannedTicks:(NSUInteger)index {
+    if (self.gap == 0) {
+        @synchronized (self) {
+            return index < self.framePlanned.length / sizeof(uint64_t) ? ((const uint64_t *)self.framePlanned.bytes)[index] : 0;
+        }
+    }
     return self.startTicks + (uint64_t)llround((double)index * self.gapTicks);
+}
+
+- (void)planFrameStill:(NSUInteger)index at:(uint64_t)ticks {
+    @synchronized (self) {
+        if (index < self.framePlanned.length / sizeof(uint64_t)) ((uint64_t *)self.framePlanned.mutableBytes)[index] = ticks;
+    }
 }
 
 // The run loop of the thread that receives the display links of recordings. The display link of a run loop wakes that run loop
@@ -773,6 +798,9 @@ static NSRunLoop *displayLinkRunLoop(void) {
         [self observeRefreshOfLink:link timestamp:timestamp targetTimestamp:targetTimestamp duration:duration callbackTime:callbackTime
             mediaClockTime:mediaClockTime mediaClockAfter:mediaClockAfter];
     });
+    // A recording without a gap plans and requests its next still at this refresh, after the callback read the windows that the
+    // still takes, so the stills follow the frames of the window and assume no refresh rate.
+    if (self.gap == 0) requestFrameStill(self);
 }
 
 - (void)observeRefreshOfLink:(CADisplayLink *)link timestamp:(double)timestamp targetTimestamp:(double)targetTimestamp
@@ -1293,32 +1321,71 @@ static void refuseStill(SPCaptureRecording *recording, NSUInteger index, uint64_
 // Requests on the worker queue every still whose planned time has come, then sets the strict timer for the next planned still. A
 // still whose request finds kCaptureInFlight stills in flight fails at once (refuseStill): it does not wait, so the
 // requests after it keep their planned times.
+// Requests the next still of recording on the worker queue, or refuses it into refused when kCaptureInFlight stills are in flight.
+// Call it with the recording locked.
+static void requestNextStillLocked(SPCaptureRecording *recording, NSMutableArray<NSNumber *> *refused) {
+    NSUInteger index = recording.nextIndex;
+    recording.nextIndex = index + 1;
+    if (recording.stillsInFlight >= kCaptureInFlight) {
+        // The stop waits for the group, so it also waits for the refusal, which settles the still after the lock.
+        dispatch_group_enter(recording.inflight);
+        [refused addObject:@(index)];
+        return;
+    }
+    recording.stillsInFlight++;
+    dispatch_group_async(recording.inflight, captureWorkers, ^{
+        @autoreleasepool { takeStill(recording, index, [recording currentTarget]); }
+    });
+}
+
+// Ends the requests of recording when they closed or reached the plan, and returns whether every requested still settled already.
+// Call it with the recording locked.
+static BOOL finishRequestsLocked(SPCaptureRecording *recording) {
+    if (!recording.closed && recording.nextIndex < recording.planned) return NO;
+    if (recording.timer) dispatch_source_cancel(recording.timer);
+    if (recording.requestsDone) return NO;
+    recording.requestsDone = YES;
+    return recording.outcomes == recording.nextIndex;
+}
+
+// Settles the refused stills of a request step after the lock, and tells a waiting stop that every requested still settled.
+static void settleRequestStep(SPCaptureRecording *recording, NSArray<NSNumber *> *refused, uint64_t now, BOOL done) {
+    for (NSNumber *index in refused) {
+        refuseStill(recording, index.unsignedIntegerValue, now);
+        dispatch_group_leave(recording.inflight);
+    }
+    // Every planned still was requested and every one settled already: a stop that waits for a later request learns the end.
+    if (done) dispatch_semaphore_signal(recording.stopSignal);
+}
+
+// Plans still n of a recording without a gap at this display-link callback and requests it. Still 0 is the still of the start, so a
+// callback before the start requested it plans no still.
+static void requestFrameStill(SPCaptureRecording *recording) {
+    uint64_t now = captureTicks();
+    BOOL done = NO;
+    NSMutableArray<NSNumber *> *refused = [NSMutableArray array];
+    @synchronized (recording) {
+        if (!recording.closed && recording.nextIndex > 0 && recording.nextIndex < recording.planned) {
+            [recording planFrameStill:recording.nextIndex at:now];
+            requestNextStillLocked(recording, refused);
+        }
+        done = finishRequestsLocked(recording);
+    }
+    settleRequestStep(recording, refused, now, done);
+}
+
 static void requestDueStills(SPCaptureRecording *recording) {
     uint64_t now = captureTicks();
     BOOL done = NO;
     NSMutableArray<NSNumber *> *refused = [NSMutableArray array];
     @synchronized (recording) {
-        while (!recording.closed && recording.nextIndex < recording.planned && [recording plannedTicks:recording.nextIndex] <= now) {
-            NSUInteger index = recording.nextIndex;
-            recording.nextIndex = index + 1;
-            if (recording.stillsInFlight >= kCaptureInFlight) {
-                // The stop waits for the group, so it also waits for the refusal, which settles the still after the lock.
-                dispatch_group_enter(recording.inflight);
-                [refused addObject:@(index)];
-                continue;
-            }
-            recording.stillsInFlight++;
-            dispatch_group_async(recording.inflight, captureWorkers, ^{
-                @autoreleasepool { takeStill(recording, index, [recording currentTarget]); }
-            });
-        }
+        // A recording without a gap plans a still only at a refresh of the window (requestFrameStill), so no time makes one due.
+        while (recording.gap > 0 && !recording.closed && recording.nextIndex < recording.planned
+            && [recording plannedTicks:recording.nextIndex] <= now)
+            requestNextStillLocked(recording, refused);
         if (recording.closed || recording.nextIndex >= recording.planned) {
-            if (recording.timer) dispatch_source_cancel(recording.timer);
-            if (!recording.requestsDone) {
-                recording.requestsDone = YES;
-                done = recording.outcomes == recording.nextIndex;
-            }
-        } else {
+            done = finishRequestsLocked(recording);
+        } else if (recording.timer) {
             uint64_t next = [recording plannedTicks:recording.nextIndex];
             mach_timebase_info_data_t timebase = recording.timebase;
             uint64_t ticks = next > now ? next - now : 0;
@@ -1326,12 +1393,7 @@ static void requestDueStills(SPCaptureRecording *recording) {
             dispatch_source_set_timer(recording.timer, dispatch_time(DISPATCH_TIME_NOW, nanoseconds), DISPATCH_TIME_FOREVER, 0);
         }
     }
-    for (NSNumber *index in refused) {
-        refuseStill(recording, index.unsignedIntegerValue, now);
-        dispatch_group_leave(recording.inflight);
-    }
-    // Every planned still was requested and every one settled already: a stop that waits for a later request learns the end.
-    if (done) dispatch_semaphore_signal(recording.stopSignal);
+    settleRequestStep(recording, refused, now, done);
 }
 
 // Closes the requests of a recording: no later still is requested. The stills not requested stay not requested, or fail with
@@ -1586,7 +1648,7 @@ static bool writeCaptureStills(SPCaptureRecording *recording) {
         // The planned time of a still follows from the plan (plannedTicks:), so the record names it as it is written.
         for (NSDictionary *row in recording.rows) {
             NSMutableDictionary *copied = [[row mutableCopy] autorelease];
-            copied[@"planned"] = tickString([recording plannedTicks:[row[@"index"] unsignedIntegerValue]]);
+            copied[@"planned"] = plannedValue(recording, [row[@"index"] unsignedIntegerValue]);
             [copies addObject:copied];
         }
         rows = copies;
@@ -1682,7 +1744,8 @@ static int finishRecording(SPCaptureRecording *recording) {
             if ([row[@"requested"] isKindOfClass:NSString.class]) {
                 uint64_t requested = strtoull([row[@"requested"] UTF8String], NULL, 10);
                 uint64_t planned = [recording plannedTicks:[row[@"index"] unsignedIntegerValue]];
-                if (requested > planned && (double)(requested - planned) > recording.gapTicks) late++;
+                // A still of a recording without a gap is planned when it is requested, so it is never late.
+                if (recording.gap > 0 && requested > planned && (double)(requested - planned) > recording.gapTicks) late++;
             }
         }
     }
@@ -1707,10 +1770,12 @@ static int finishRecording(SPCaptureRecording *recording) {
 
 // The plan of a start, or the reason it is refused. The arguments are checked before the prepared window.
 static NSString *planStills(double gap, double seconds, int frames, NSUInteger *planned) {
-    if (!isfinite(gap) || gap < 1 || gap > 1000) return @"gap must be a number of milliseconds from 1 to 1000";
+    // A gap of 0 is a recording without a gap, which takes one still at each frame of the window.
+    if (gap != 0 && (!isfinite(gap) || gap < 1 || gap > 1000)) return @"gap must be a number of milliseconds from 1 to 1000";
     bool hasSeconds = seconds != 0, hasFrames = frames != 0;
     if (hasSeconds && hasFrames) return @"give seconds or frames, not both";
     if (!hasSeconds && !hasFrames) return @"a recording needs seconds or frames";
+    if (gap == 0 && hasSeconds) return @"a recording without a gap takes frames, not seconds";
     if (hasSeconds) {
         if (!(seconds > 0 && seconds <= 600)) return @"seconds must be above 0 and at most 600";
         // Every still whose planned time n·gap is before the length.
@@ -1781,12 +1846,13 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     recording.planned = planned;
     recording.timebase = timebase;
     recording.gapTicks = gap * 1e6 * timebase.denom / timebase.numer;
+    if (gap == 0) recording.framePlanned = [NSMutableData dataWithLength:planned * sizeof(uint64_t)];
     recording.function = function;
     for (NSUInteger index = 0; index < planned; index++) {
         [recording.rows addObject:[NSMutableDictionary dictionaryWithDictionary:@{
             @"index": @(index), @"planned": NSNull.null, @"requested": NSNull.null, @"completed": NSNull.null,
             @"outcome": @"not-requested", @"error": NSNull.null, @"frame": NSNull.null, @"windows": NSNull.null,
-            @"colorSpace": NSNull.null, @"colorProfile": NSNull.null, @"requestedGap": @(gap), @"machTimebaseNumerator": @(timebase.numer), @"machTimebaseDenominator": @(timebase.denom),
+            @"colorSpace": NSNull.null, @"colorProfile": NSNull.null, @"requestedGap": gap > 0 ? @(gap) : NSNull.null, @"machTimebaseNumerator": @(timebase.numer), @"machTimebaseDenominator": @(timebase.denom),
             @"writeStartTime": NSNull.null, @"writeCompleteTime": NSNull.null, @"writerEnqueuedTime": NSNull.null,
             @"writerStartTime": NSNull.null, @"writerCompleteTime": NSNull.null,
         }]];
@@ -1798,12 +1864,13 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     captureFaultStart();
     observeCaptureWindows();
     emitLifecycle(recording, @"start", SP_EVENT_DEBUG, nil, nil);
-    // The strict timer requests stills 1 and later at their planned times.
+    // The strict timer requests stills 1 and later at their planned times. A recording without a gap has no timer: the display link
+    // of the window requests each later still (requestFrameStill).
     // The entrance counts each request of the timer; a refused timer was recorded as native.observe.failed, no still after still 0
     // can be requested, and the start fails once still 0 has settled.
-    recording.timer = sp_observe_dispatch_timer("capture.requests", SP_OBSERVE_COUNT, DISPATCH_TIMER_STRICT, captureRequests,
-        ^{ @autoreleasepool { requestDueStills(recording); } });
-    NSString *timerFailure = recording.timer == NULL ? @"the timer of the still requests could not be made" : nil;
+    recording.timer = gap > 0 ? sp_observe_dispatch_timer("capture.requests", SP_OBSERVE_COUNT, DISPATCH_TIMER_STRICT, captureRequests,
+        ^{ @autoreleasepool { requestDueStills(recording); } }) : NULL;
+    __block NSString *requestFailure = gap > 0 && recording.timer == NULL ? @"the timer of the still requests could not be made" : nil;
     // Still 0 is requested in one main-thread step with the windows it takes: a held window goes on screen first and its order
     // is committed, so still 0 holds the first content that the window server shows of it. The plan starts at that request, and
     // the timer is armed for still 1 before still 0 is taken: still 1 and later are requested at their planned times whether or
@@ -1818,22 +1885,33 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
         [recording startDisplayLinkObservation];
         requested = captureTicks();
         recording.startTicks = requested;
+        [recording planFrameStill:0 at:requested];
         @synchronized (recording) { recording.nextIndex = 1; }
-        if (timerFailure == nil) {
-            if (planned > 1) {
+        // A recording without a gap takes its later stills at the refreshes of the window, so a window without a display link
+        // gives it none.
+        if (gap == 0 && planned > 1 && requestFailure == nil) {
+            @synchronized (recording) {
+                if (recording.displayLink == nil)
+                    requestFailure = [[NSString stringWithFormat:@"the recorded window %ld has no display link: %@", windowNumber,
+                        recording.displayLinkReason] retain];
+            }
+        }
+        if (requestFailure == nil) {
+            if (planned <= 1) {
+                @synchronized (recording) { recording.requestsDone = YES; }
+            } else if (gap > 0) {
                 uint64_t now = captureTicks(), next = [recording plannedTicks:1];
                 int64_t nanoseconds = next > now ? (int64_t)((double)(next - now) * timebase.numer / timebase.denom) : 0;
                 dispatch_source_set_timer(recording.timer, dispatch_time(DISPATCH_TIME_NOW, nanoseconds), DISPATCH_TIME_FOREVER, 0);
-            } else {
-                @synchronized (recording) { recording.requestsDone = YES; }
             }
-            dispatch_resume(recording.timer);
+            if (recording.timer) dispatch_resume(recording.timer);
         }
         if (first.error == nil) image = takeImage(function, first);
         completed = captureTicks();
     });
     [first autorelease];
-    if (timerFailure != nil) closeRequests(recording, nil);
+    if (gap == 0 && requestFailure != nil) [requestFailure autorelease];
+    if (requestFailure != nil) closeRequests(recording, nil);
     @synchronized (recording) {
         NSMutableDictionary *row = recording.rows[0];
         row[@"requested"] = tickString(requested);
@@ -1860,10 +1938,10 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     @synchronized (recording) {
         if (ended == nil && ![recording.rows[0][@"outcome"] isEqual:@"written"]) firstError = recording.rows[0][@"error"];
     }
-    if (ended == nil && firstError == nil && timerFailure == nil) return true;
-    NSString *failure = ended ?: firstError != nil ? [NSString stringWithFormat:@"%@", firstError] : timerFailure;
+    if (ended == nil && firstError == nil && requestFailure == nil) return true;
+    NSString *failure = ended ?: firstError != nil ? [NSString stringWithFormat:@"%@", firstError] : requestFailure;
     if (ended) setCaptureError(ended);
-    else if (firstError == nil) setCaptureError(timerFailure);
+    else if (firstError == nil) setCaptureError(requestFailure);
     finishRecording(recording);
     return captureOperationFailure(errorOut, failure);
 }
