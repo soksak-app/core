@@ -278,26 +278,36 @@ func TestTheRegionOfASurfaceHostLeavesOutItsVisibleDOMOverlays(t *testing.T) {
 	testChild(t, host, wsChildShown, 0, 0, 400, 300)
 	requireRegion(t, host, "no overlay", simpleRegion, rect{0, 0, 400, 300})
 	right := platform.DOMOverlay{Left: 200 / scale, Visible: true}
-	implementation{}.SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{right})
+	if err := (implementation{}).SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{right}); err != nil {
+		t.Fatal(err)
+	}
 	requireRegion(t, host, "an overlay over the right half", simpleRegion, rect{0, 0, 200, 300})
 	hidden := right
 	hidden.Visible = false
-	implementation{}.SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{hidden})
+	if err := (implementation{}).SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{hidden}); err != nil {
+		t.Fatal(err)
+	}
 	requireRegion(t, host, "a hidden overlay", simpleRegion, rect{0, 0, 400, 300})
 	middle := platform.DOMOverlay{Left: 100 / scale, Top: 100 / scale, Right: 100 / scale, Bottom: 100 / scale, Visible: true}
-	implementation{}.SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{hidden, middle})
+	if err := (implementation{}).SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{hidden, middle}); err != nil {
+		t.Fatal(err)
+	}
 	requireRegion(t, host, "an overlay in the middle", complexRegion, rect{0, 0, 400, 300})
 	left := platform.DOMOverlay{Right: 200 / scale, Visible: true}
-	implementation{}.SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{left})
+	if err := (implementation{}).SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{left}); err != nil {
+		t.Fatal(err)
+	}
 	requireRegion(t, host, "an overlay over the left half", simpleRegion, rect{200, 0, 400, 300})
 	// The right inset counts from the right edge of the frame, so the overlay narrows with the host.
 	implementation{}.SetSurfaceBounds(windowPointer(host), 0, 0, 300/scale, 300/scale)
 	requireRegion(t, host, "the overlay of a narrower host", simpleRegion, rect{100, 0, 400, 300})
-	err := setSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{{Left: math.NaN(), Visible: true}})
+	err := implementation{}.SetSurfaceOverlays(windowPointer(host), []platform.DOMOverlay{{Left: math.NaN(), Visible: true}})
 	if err == nil || !strings.Contains(err.Error(), "has no finite insets") {
 		t.Fatalf("the overlay without finite insets answered %v, want its refusal", err)
 	}
 	requireRegion(t, host, "a refused overlay", simpleRegion, rect{100, 0, 400, 300})
-	implementation{}.SetSurfaceOverlays(windowPointer(host), nil)
+	if err := (implementation{}).SetSurfaceOverlays(windowPointer(host), nil); err != nil {
+		t.Fatal(err)
+	}
 	requireRegion(t, host, "no overlay again", simpleRegion, rect{0, 0, 400, 300})
 }

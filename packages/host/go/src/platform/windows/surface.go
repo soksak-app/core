@@ -307,13 +307,7 @@ func overlayEdges(overlay platform.DOMOverlay, width, height int32, scale float6
 // SetSurfaceOverlays sets the DOM overlays of surface: the window region of the host leaves out each visible overlay, so the page of
 // the main web view below the host draws and takes the pointer there. An overlay whose insets are not finite refuses the whole set and
 // leaves the region unchanged.
-func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []platform.DOMOverlay) {
-	if err := setSurfaceOverlays(surface, overlays); err != nil {
-		reportSurface(err)
-	}
-}
-
-func setSurfaceOverlays(surface unsafe.Pointer, overlays []platform.DOMOverlay) error {
+func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []platform.DOMOverlay) error {
 	host, err := surfaceOf(surface, "the DOM overlays")
 	if err != nil {
 		return err

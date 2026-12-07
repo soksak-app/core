@@ -643,8 +643,9 @@ type Platform interface {
 	// SetWindowOverlays gives the window overlays of window to its window composition
 	// (docs/spec/native-surfaces.md#surface-host-container).
 	SetWindowOverlays(window Window, overlays []WindowOverlay) error
-	// SetSurfaceOverlays sets the declared DOM overlays to process before the native input.
-	SetSurfaceOverlays(view unsafe.Pointer, overlays []DOMOverlay)
+	// SetSurfaceOverlays sets the declared DOM overlays to process before the native input, and returns the refusal of overlays that
+	// the platform cannot apply.
+	SetSurfaceOverlays(view unsafe.Pointer, overlays []DOMOverlay) error
 	// ConfigureModal sets the accessibility name and the corner radius of a modal web view.
 	ConfigureModal(view unsafe.Pointer, title string, radius float64)
 	// FocusModal moves the keyboard focus to the modal web view or returns it to the main web view.
