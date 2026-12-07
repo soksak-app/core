@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { designDifferences } from "@soksak/window-check/design-rects.mjs";
+import { APP_NAMES } from "@soksak/window-check/app.mjs";
 
 const rectangle = ({x,y,w,h}) => ({x,y,width:w,height:h});
 
@@ -50,7 +51,7 @@ export function publicHostState({layout,grid,surfaces,modal,hits,normalize=text=
 
 /** Exact public semantics; only cross-host drawn geometry uses the existing design contract. */
 export function comparePublicHostStates(states) {
-  assert.deepEqual(Object.keys(states).sort(),["mygo","tauriv2","wailsv3"],"public parity requires every declared host");
+  assert.deepEqual(Object.keys(states).sort(),[...APP_NAMES].sort(),"public parity requires every declared host");
   const [baseline,...others]=Object.keys(states);
   const stages=Object.keys(states[baseline]);
   for(const name of others) {
