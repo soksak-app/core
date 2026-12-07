@@ -481,6 +481,129 @@ fn the_region_of_a_surface_host_leaves_out_its_visible_dom_overlays() {
     require_region(host, "no overlay again", SIMPLEREGION, rect(0, 0, 400, 300));
 }
 
+// contract: platform.windows.surface-host.region-leaves-out-the-window-overlays
+#[test]
+fn the_region_of_a_surface_host_leaves_out_the_window_overlays_of_its_window() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    let host = surface.window();
+    let scale = f64::from(unsafe { GetDpiForWindow(window.0) }) / 96.0;
+    // A rectangle of the page, given in pixels, as a window overlay.
+    let overlay = |x: f64, y: f64, w: f64, h: f64, visible: bool, cut: bool| WindowOverlay {
+        x: x / scale,
+        y: y / scale,
+        w: w / scale,
+        h: h / scale,
+        visible,
+        cut,
+    };
+    // The host lies at 100, 50 of the page, so the overlays count from that origin in the host.
+    place_surface(
+        surface.0,
+        100.0 / scale,
+        50.0 / scale,
+        400.0 / scale,
+        300.0 / scale,
+    )
+    .expect("the host was not placed");
+    let _content = child(host, WS_CHILD | WS_VISIBLE, 0, 0, 400, 300);
+    require_region(host, "no overlay", SIMPLEREGION, rect(0, 0, 400, 300));
+    set_window_overlays(
+        window.handle(),
+        &[overlay(300.0, 50.0, 200.0, 300.0, true, true)],
+    )
+    .expect("the window overlays were not set");
+    require_region(
+        host,
+        "an overlay over the right half of the host",
+        SIMPLEREGION,
+        rect(0, 0, 200, 300),
+    );
+    // A region decides the drawing and the pointer together, so an overlay without cut is left out as well.
+    set_window_overlays(
+        window.handle(),
+        &[overlay(100.0, 50.0, 200.0, 300.0, true, false)],
+    )
+    .expect("the window overlays were not set");
+    require_region(
+        host,
+        "an overlay without cut over the left half of the host",
+        SIMPLEREGION,
+        rect(200, 0, 400, 300),
+    );
+    set_window_overlays(
+        window.handle(),
+        &[overlay(100.0, 50.0, 200.0, 300.0, false, true)],
+    )
+    .expect("the window overlays were not set");
+    require_region(host, "a hidden overlay", SIMPLEREGION, rect(0, 0, 400, 300));
+    // An overlay outside the host leaves nothing out of it.
+    set_window_overlays(
+        window.handle(),
+        &[overlay(0.0, 0.0, 100.0, 50.0, true, true)],
+    )
+    .expect("the window overlays were not set");
+    require_region(
+        host,
+        "an overlay beside the host",
+        SIMPLEREGION,
+        rect(0, 0, 400, 300),
+    );
+    // A host created after the overlays leaves them out as well.
+    set_window_overlays(
+        window.handle(),
+        &[overlay(0.0, 0.0, 600.0, 150.0, true, true)],
+    )
+    .expect("the window overlays were not set");
+    require_region(
+        host,
+        "an overlay over the top of the host",
+        SIMPLEREGION,
+        rect(0, 100, 400, 300),
+    );
+    let later = TestSurface::new(&window);
+    place_surface(later.0, 0.0, 0.0, 200.0 / scale, 200.0 / scale)
+        .expect("the later host was not placed");
+    let _later_content = child(later.window(), WS_CHILD | WS_VISIBLE, 0, 0, 200, 200);
+    require_region(
+        later.window(),
+        "the overlay of a later host",
+        SIMPLEREGION,
+        rect(0, 150, 200, 200),
+    );
+    let mut infinite = overlay(0.0, 0.0, 10.0, 10.0, true, true);
+    infinite.x = f64::NAN;
+    let refused = set_window_overlays(window.handle(), &[infinite])
+        .expect_err("the overlay without a finite origin was accepted");
+    assert!(refused.contains("is no rectangle"), "{refused}");
+    require_region(
+        host,
+        "a refused overlay",
+        SIMPLEREGION,
+        rect(0, 100, 400, 300),
+    );
+    set_window_overlays(window.handle(), &[]).expect("the window overlays were not set");
+    require_region(host, "no overlay again", SIMPLEREGION, rect(0, 0, 400, 300));
+}
+
+// contract: platform.windows.surface-host.region-leaves-out-the-window-overlays
+#[test]
+fn the_window_overlays_of_no_window_are_refused() {
+    let _desktop = hold_desktop();
+    assert_eq!(
+        set_window_overlays(0, &[]),
+        Err("cannot set window overlays without a window".to_string())
+    );
+    let window = TestWindow::new();
+    let gone = window.handle();
+    drop(window);
+    assert_eq!(
+        set_window_overlays(gone, &[]),
+        Err(format!("window overlays: the window {gone:#x} is gone"))
+    );
+}
+
 /// The color of the screen at the point x, y of the screen, as red, green and blue.
 fn screen_color(x: i32, y: i32) -> [u8; 3] {
     use ::windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};

@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -319,6 +320,70 @@ func TestTheRegionOfASurfaceHostLeavesOutItsVisibleDOMOverlays(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireRegion(t, host, "no overlay again", simpleRegion, rect{0, 0, 400, 300})
+}
+
+// contract: platform.windows.surface-host.region-leaves-out-the-window-overlays
+func TestTheRegionOfASurfaceHostLeavesOutTheWindowOverlaysOfItsWindow(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	implementation{}.NativeView(window)
+	host := testSurface(t, window)
+	dpi, _, _ := procGetDpiForWindow.Call(uintptr(window))
+	scale := float64(dpi) / 96
+	// overlay is a rectangle of the window, given in pixels, as a window overlay.
+	overlay := func(x, y, w, h float64, visible, cut bool) platform.WindowOverlay {
+		return platform.WindowOverlay{X: x / scale, Y: y / scale, W: w / scale, H: h / scale, Visible: visible, Cut: cut}
+	}
+	set := func(step string, overlays ...platform.WindowOverlay) {
+		t.Helper()
+		if err := (implementation{}).SetWindowOverlays(window, overlays); err != nil {
+			t.Fatalf("%s: the window overlays were not set: %v", step, err)
+		}
+	}
+	// The host lies at 100, 50 of the window, so the overlays count from that origin in the host.
+	implementation{}.SetSurfaceBounds(windowPointer(host), 100/scale, 50/scale, 400/scale, 300/scale)
+	testChild(t, host, wsChildShown, 0, 0, 400, 300)
+	requireRegion(t, host, "no overlay", simpleRegion, rect{0, 0, 400, 300})
+	set("right half", overlay(300, 50, 200, 300, true, true))
+	requireRegion(t, host, "an overlay over the right half of the host", simpleRegion, rect{0, 0, 200, 300})
+	// A region decides the drawing and the pointer together, so an overlay without cut is left out as well.
+	set("left half", overlay(100, 50, 200, 300, true, false))
+	requireRegion(t, host, "an overlay without cut over the left half of the host", simpleRegion, rect{200, 0, 400, 300})
+	set("hidden", overlay(100, 50, 200, 300, false, true))
+	requireRegion(t, host, "a hidden overlay", simpleRegion, rect{0, 0, 400, 300})
+	// An overlay outside the host leaves nothing out of it.
+	set("beside", overlay(0, 0, 100, 50, true, true))
+	requireRegion(t, host, "an overlay beside the host", simpleRegion, rect{0, 0, 400, 300})
+	// A host created after the overlays leaves them out as well.
+	set("top", overlay(0, 0, 600, 150, true, true))
+	requireRegion(t, host, "an overlay over the top of the host", simpleRegion, rect{0, 100, 400, 300})
+	later := testSurface(t, window)
+	implementation{}.SetSurfaceBounds(windowPointer(later), 0, 0, 200/scale, 200/scale)
+	testChild(t, later, wsChildShown, 0, 0, 200, 200)
+	requireRegion(t, later, "the overlay of a later host", simpleRegion, rect{0, 150, 200, 200})
+	infinite := overlay(0, 0, 10, 10, true, true)
+	infinite.X = math.NaN()
+	err := implementation{}.SetWindowOverlays(window, []platform.WindowOverlay{infinite})
+	if err == nil || !strings.Contains(err.Error(), "is no rectangle") {
+		t.Fatalf("the overlay without a finite origin answered %v, want its refusal", err)
+	}
+	requireRegion(t, host, "a refused overlay", simpleRegion, rect{0, 100, 400, 300})
+	set("none")
+	requireRegion(t, host, "no overlay again", simpleRegion, rect{0, 0, 400, 300})
+}
+
+// contract: platform.windows.surface-host.region-leaves-out-the-window-overlays
+func TestTheWindowOverlaysOfNoWindowAreRefused(t *testing.T) {
+	holdDesktop(t)
+	if err := (implementation{}).SetWindowOverlays(0, nil); err == nil || err.Error() != "cannot set window overlays without a window" {
+		t.Fatalf("the window overlays of the handle 0: error %v", err)
+	}
+	window := topLevelWindow(t)
+	destroyTestWindow(t, uintptr(window))
+	want := fmt.Sprintf("window overlays: the window %#x is gone", uintptr(window))
+	if err := (implementation{}).SetWindowOverlays(window, nil); err == nil || err.Error() != want {
+		t.Fatalf("the window overlays of a destroyed window: error %v, want %q", err, want)
+	}
 }
 
 var procGetLayeredWindowAttributes = user32.NewProc("GetLayeredWindowAttributes")

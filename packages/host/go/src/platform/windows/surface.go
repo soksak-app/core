@@ -39,6 +39,7 @@ const (
 	rgnOr                   = 2
 	controllerGetParentWin  = 21
 	surfaceContentSubclass  = 0x736f6b63
+	windowOverlaysSubclass  = 0x736f6b6f
 	surfaceContentUnchanged = 0
 	surfaceContentShown     = 1
 	surfaceContentHidden    = 2
@@ -88,6 +89,13 @@ var surfaceHosts = struct {
 	sync.Mutex
 	of map[uintptr]*surfaceHost
 }{of: map[uintptr]*surfaceHost{}}
+
+// windowOverlays holds the window overlays of each window that has them, by that window, in device-independent pixels of the page of its
+// main web view.
+var windowOverlays = struct {
+	sync.Mutex
+	of map[uintptr][]platform.WindowOverlay
+}{of: map[uintptr][]platform.WindowOverlay{}}
 
 // windowPointer gives the handle of a window as the pointer of the platform interface. A window handle is an integer that the system
 // gives, not an address, and it passes through memory, because no conversion of an integer to a pointer is valid.
@@ -290,13 +298,17 @@ func (h *surfaceHost) setRegion(changed uintptr, state int) error {
 	return h.carryImages()
 }
 
-// cut cuts region, in the pixels of the host of width × height pixels, to the clip of the host and leaves out its visible DOM overlays.
+// cut cuts region, in the pixels of the host of width × height pixels, to the clip of the host and leaves out its visible DOM overlays
+// and the visible window overlays of its top-level window.
 func (h *surfaceHost) cut(region uintptr, width, height int32) error {
 	// default: DeleteObject of a region that this function made frees it, and its result names only whether it was one.
 	deleteRegion := func(region uintptr) { procDeleteObject.Call(region) }
 	surfaceHosts.Lock()
-	clipped, clip, overlays := h.clipped, h.clip, h.overlays
+	clipped, clip, overlays, frame := h.clipped, h.clip, h.overlays, h.frame
 	surfaceHosts.Unlock()
+	windowOverlays.Lock()
+	shown := windowOverlays.of[h.top]
+	windowOverlays.Unlock()
 	if clipped {
 		part, _, err := procCreateRectRgn.Call(uintptr(clip.left), uintptr(clip.top), uintptr(clip.right), uintptr(clip.bottom))
 		if part == 0 {
@@ -306,18 +318,25 @@ func (h *surfaceHost) cut(region uintptr, width, height int32) error {
 		procCombineRgn.Call(region, region, part, rgnAnd)
 		deleteRegion(part)
 	}
-	if len(overlays) == 0 {
+	if len(overlays) == 0 && len(shown) == 0 {
 		return nil
 	}
 	scale, err := h.scale()
 	if err != nil {
 		return err
 	}
+	var holes []rect
 	for _, overlay := range overlays {
-		if !overlay.Visible {
-			continue
+		if overlay.Visible {
+			holes = append(holes, overlayEdges(overlay, width, height, scale))
 		}
-		hole := overlayEdges(overlay, width, height, scale)
+	}
+	for _, overlay := range shown {
+		if overlay.Visible {
+			holes = append(holes, windowOverlayEdges(overlay, frame, scale))
+		}
+	}
+	for _, hole := range holes {
 		if hole.right <= hole.left || hole.bottom <= hole.top {
 			continue
 		}
@@ -340,6 +359,80 @@ func overlayEdges(overlay platform.DOMOverlay, width, height int32, scale float6
 		right: width - int32(math.Round(overlay.Right*scale)), bottom: height - int32(math.Round(overlay.Bottom*scale)),
 	}
 }
+
+// windowOverlayEdges returns the rectangle of the window overlay overlay in the pixels of a host whose placed frame is frame, at scale:
+// the edges of the overlay rounded to the nearest pixels of the page, as the edges of the frame are, less the origin of the frame.
+func windowOverlayEdges(overlay platform.WindowOverlay, frame platform.Rect, scale float64) rect {
+	edges := pixelEdges(overlay.X, overlay.Y, overlay.W, overlay.H, scale)
+	x, y := int32(math.Round(frame.X*scale)), int32(math.Round(frame.Y*scale))
+	return rect{left: edges.left - x, top: edges.top - y, right: edges.right - x, bottom: edges.bottom - y}
+}
+
+// SetWindowOverlays sets the window overlays of window, the top-level window of a registered main web view
+// (docs/spec/native-surfaces.md#surface-hosts-on-windows): the window region of each surface host of the window leaves out each visible
+// overlay, so the page of the main web view below the hosts draws and takes the pointer there. A region decides the drawing and the
+// pointer of a window together, so an overlay without cut leaves its rectangle out as well. The overlays replace those of the last call
+// and stay until the destruction of the window, so a host that is created later leaves them out too. The handle 0, a window that is gone
+// and an overlay that is no rectangle are refused, and a refused set leaves the regions unchanged.
+func (implementation) SetWindowOverlays(window platform.Window, overlays []platform.WindowOverlay) error {
+	if window == 0 {
+		return errors.New("cannot set window overlays without a window")
+	}
+	top := uintptr(window)
+	if !windowExists(top) {
+		return fmt.Errorf("window overlays: the window %#x is gone", top)
+	}
+	for index, overlay := range overlays {
+		if !isRectangle(overlay.X, overlay.Y, overlay.W, overlay.H) {
+			return fmt.Errorf("the window overlay %d of the window %#x is no rectangle", index, top)
+		}
+	}
+	windowOverlays.Lock()
+	_, known := windowOverlays.of[top]
+	windowOverlays.Unlock()
+	if !known {
+		// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.
+		if done, _, _ := procSetWindowSubclass.Call(top, windowOverlaysDestroyed(), windowOverlaysSubclass, 0); done == 0 {
+			return fmt.Errorf("the window %#x was not subclassed for its window overlays", top)
+		}
+	}
+	windowOverlays.Lock()
+	windowOverlays.of[top] = append([]platform.WindowOverlay{}, overlays...)
+	windowOverlays.Unlock()
+	surfaceHosts.Lock()
+	var hosts []*surfaceHost
+	for _, host := range surfaceHosts.of {
+		if host.top == top {
+			hosts = append(hosts, host)
+		}
+	}
+	surfaceHosts.Unlock()
+	var failures []error
+	for _, host := range hosts {
+		if err := host.setRegion(0, surfaceContentUnchanged); err != nil {
+			failures = append(failures, err)
+		}
+	}
+	return errors.Join(failures...)
+}
+
+// windowOverlaysDestroyed is the subclass procedure of a window with window overlays: the destruction of the window drops them.
+var windowOverlaysDestroyed = sync.OnceValue(func() uintptr {
+	var procedure uintptr
+	procedure = syscall.NewCallback(func(window, message, wParam, lParam, _, _ uintptr) uintptr {
+		if message == wmDestroy {
+			windowOverlays.Lock()
+			delete(windowOverlays.of, window)
+			windowOverlays.Unlock()
+			// default: the removal of a subclass that the system already removed fails, and the window leaves either way.
+			procRemoveWindowSubclass.Call(window, procedure, windowOverlaysSubclass)
+		}
+		// default: DefSubclassProc answers the message, and its value is the whole answer.
+		result, _, _ := procDefSubclassProc.Call(window, message, wParam, lParam)
+		return result
+	})
+	return procedure
+})
 
 // SetSurfaceOverlays sets the DOM overlays of surface: the window region of the host leaves out each visible overlay, so the page of
 // the main web view below the host draws and takes the pointer there. An overlay whose insets are not finite refuses the whole set and

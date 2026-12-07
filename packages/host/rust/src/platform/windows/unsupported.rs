@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::super::{
     ClipboardValue, DocumentOptions, Frame, Handle, Hit, ImagePresentation, Insets,
-    ProcessFootprint, WindowOverlay,
+    ProcessFootprint,
 };
 
 /// Returns an error that contains operation in its name.
@@ -81,10 +81,6 @@ pub fn release_view(_view: Handle) -> Result<(), String> {
 pub fn focus_surface_for_region(_surface: Handle) -> Result<(), String> {
     missing("surface keyboard")
 }
-pub fn set_window_overlays(_window: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
-    missing("window DOM overlays")
-}
-
 pub fn stall_main_stack() -> Result<String, String> {
     missing("main thread state")
 }

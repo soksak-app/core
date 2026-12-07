@@ -30,12 +30,14 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 use ::windows::core::{PCWSTR, w};
 
 use super::ui_thread::error;
-use crate::platform::{DOMOverlay, Handle};
+use crate::platform::{DOMOverlay, Handle, WindowOverlay};
 
 /// The class of the surface hosts.
 const CLASS: PCWSTR = w!("soksak-surface-host");
 /// The identifier of the subclass procedure that watches a child window of a surface host.
 const CONTENT_SUBCLASS: usize = 0x736f_6b63;
+/// The identifier of the subclass procedure that drops the window overlays of a window at its destruction.
+const OVERLAYS_SUBCLASS: usize = 0x736f_6b6f;
 
 /// The state of a child window that the message which sets the region gives, because the window may not show it yet.
 #[derive(Clone, Copy, PartialEq)]
@@ -62,6 +64,8 @@ struct SurfaceHost {
 thread_local! {
     /// The surface hosts that exist, by their window.
     static HOSTS: RefCell<HashMap<Handle, SurfaceHost>> = RefCell::default();
+    /// The window overlays of each window that has them, by that window, in device-independent pixels of the page of its main web view.
+    static WINDOW_OVERLAYS: RefCell<HashMap<Handle, Vec<WindowOverlay>>> = RefCell::default();
 }
 
 fn hwnd(window: Handle) -> HWND {
@@ -301,30 +305,127 @@ fn set_region(window: HWND, changed: HWND, state: Content) -> Result<(), String>
     image_region::carry_all(window)
 }
 
-/// Leaves out the visible DOM overlays of the host window from region, in the pixels of the host of size (width, height).
+/// Leaves out the visible DOM overlays of the host window and the visible window overlays of its parent from region, in the pixels of
+/// the host of size (width, height).
 fn cut(window: HWND, region: &Region, size: (i32, i32)) -> Result<(), String> {
-    let (parent, overlays) = HOSTS.with(|hosts| {
+    let (parent, frame, overlays) = HOSTS.with(|hosts| {
         hosts
             .borrow()
             .get(&(window.0 as Handle))
-            .map(|host| (host.parent, host.overlays.clone()))
+            .map(|host| (host.parent, host.frame, host.overlays.clone()))
             // default: a window that is no longer a host, during its destruction, has no overlays to leave out.
             .unwrap_or_default()
     });
-    if overlays.iter().any(|overlay| overlay.visible) {
-        let scale = scale_of(parent)?;
-        for overlay in overlays.iter().filter(|overlay| overlay.visible) {
-            let [left, top, right, bottom] = overlay_edges(overlay, size, scale);
-            if right <= left || bottom <= top {
-                continue;
-            }
-            let part = Region::new(left, top, right, bottom)?;
-            // CombineRgn answers the kind of the region, ERROR only for an invalid region, which the regions here are not.
-            let _kind =
-                unsafe { CombineRgn(Some(region.0), Some(region.0), Some(part.0), RGN_DIFF) };
+    let window_overlays = WINDOW_OVERLAYS
+        .with(|all| all.borrow().get(&(parent.0 as Handle)).cloned())
+        // default: a window without window overlays leaves nothing out.
+        .unwrap_or_default();
+    if !overlays.iter().any(|overlay| overlay.visible)
+        && !window_overlays.iter().any(|overlay| overlay.visible)
+    {
+        return Ok(());
+    }
+    let scale = scale_of(parent)?;
+    let holes = overlays
+        .iter()
+        .filter(|overlay| overlay.visible)
+        .map(|overlay| overlay_edges(overlay, size, scale))
+        .chain(
+            window_overlays
+                .iter()
+                .filter(|overlay| overlay.visible)
+                .map(|overlay| window_overlay_edges(overlay, frame, scale)),
+        );
+    for [left, top, right, bottom] in holes {
+        if right <= left || bottom <= top {
+            continue;
         }
+        let part = Region::new(left, top, right, bottom)?;
+        // CombineRgn answers the kind of the region, ERROR only for an invalid region, which the regions here are not.
+        let _kind = unsafe { CombineRgn(Some(region.0), Some(region.0), Some(part.0), RGN_DIFF) };
     }
     Ok(())
+}
+
+/// The rectangle of the window overlay overlay in the pixels of a host whose placed frame is frame, at scale: the edges of the overlay
+/// rounded to the nearest pixels of the page, as the edges of the frame are, less the origin of the frame.
+fn window_overlay_edges(overlay: &WindowOverlay, frame: [f64; 4], scale: f64) -> [i32; 4] {
+    let [left, top, right, bottom] = pixel_edges(overlay.x, overlay.y, overlay.w, overlay.h, scale);
+    let x = (frame[0] * scale).round() as i32;
+    let y = (frame[1] * scale).round() as i32;
+    [left - x, top - y, right - x, bottom - y]
+}
+
+/// Sets the window overlays of window, the top-level window of a registered main web view
+/// (docs/spec/native-surfaces.md#surface-hosts-on-windows): the window region of each surface host of the window leaves out each visible
+/// overlay, so the page of the main web view below the hosts draws and takes the pointer there. A region decides the drawing and the
+/// pointer of a window together, so an overlay without cut leaves its rectangle out as well. The overlays replace those of the last call
+/// and stay until the destruction of the window, so a host that is created later leaves them out too. The handle 0, a window that is
+/// gone and an overlay that is no rectangle are refused, and a refused set leaves the regions unchanged.
+pub fn set_window_overlays(window: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
+    if window == 0 {
+        return Err("cannot set window overlays without a window".into());
+    }
+    let top = hwnd(window);
+    if !unsafe { IsWindow(Some(top)) }.as_bool() {
+        return Err(format!("window overlays: the window {window:#x} is gone"));
+    }
+    if let Some(index) = overlays.iter().position(|overlay| {
+        ![overlay.x, overlay.y, overlay.w, overlay.h]
+            .iter()
+            .all(|value| value.is_finite())
+            || overlay.w < 0.0
+            || overlay.h < 0.0
+    }) {
+        return Err(format!(
+            "the window overlay {index} of the window {window:#x} is no rectangle"
+        ));
+    }
+    let known = WINDOW_OVERLAYS.with(|all| all.borrow().contains_key(&window));
+    if !known
+        && !unsafe { SetWindowSubclass(top, Some(overlays_destroyed), OVERLAYS_SUBCLASS, 0) }
+            .as_bool()
+    {
+        return Err(format!(
+            "the window {window:#x} was not subclassed for its window overlays"
+        ));
+    }
+    WINDOW_OVERLAYS.with(|all| all.borrow_mut().insert(window, overlays.to_vec()));
+    let hosts: Vec<Handle> = HOSTS.with(|hosts| {
+        hosts
+            .borrow()
+            .iter()
+            .filter(|(_, host)| host.parent == top)
+            .map(|(host, _)| *host)
+            .collect()
+    });
+    let failures: Vec<String> = hosts
+        .into_iter()
+        .filter_map(|host| set_region(hwnd(host), HWND::default(), Content::Unchanged).err())
+        .collect();
+    if failures.is_empty() {
+        Ok(())
+    } else {
+        Err(failures.join("; "))
+    }
+}
+
+/// The subclass procedure of a window with window overlays: the destruction of the window drops them.
+unsafe extern "system" fn overlays_destroyed(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _subclass: usize,
+    _data: usize,
+) -> LRESULT {
+    if message == WM_DESTROY {
+        WINDOW_OVERLAYS.with(|all| all.borrow_mut().remove(&(window.0 as Handle)));
+        // The removal of a subclass that the system already removed fails, and the window leaves either way.
+        let _removed =
+            unsafe { RemoveWindowSubclass(window, Some(overlays_destroyed), OVERLAYS_SUBCLASS) };
+    }
+    unsafe { DefSubclassProc(window, message, wparam, lparam) }
 }
 
 /// The rectangle of overlay in the pixels of a host of size (width, height) in pixels at scale: each inset is rounded to the nearest

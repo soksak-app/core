@@ -428,7 +428,7 @@ impl Platform for Windows {
         window: Handle,
         overlays: &[WindowOverlay],
     ) -> Result<(), String> {
-        unsupported::set_window_overlays(window, overlays)
+        surface::set_window_overlays(window, overlays)
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         file_drop::file_drop(main, receive)

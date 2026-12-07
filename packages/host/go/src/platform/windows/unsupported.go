@@ -284,10 +284,6 @@ func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }
 
-func (implementation) SetWindowOverlays(platform.Window, []platform.WindowOverlay) error {
-	return unsupported("window DOM overlays")
-}
-
 func (implementation) ConfigureModal(unsafe.Pointer, string, float64) {
 	unreachable("modal configuration")
 }

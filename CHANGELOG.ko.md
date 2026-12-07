@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-07
+- F1798-90-8-9-1: Windows에서 각 surface host의 window region이 그 창의 보이는 window overlay를 빼므로, 그곳에서 workbench가 그리고 pointer를 받으며, surface presentation이 더 이상 `window DOM overlays is not implemented on windows`로 실패하지 않는다. region이 host의 그림과 pointer를 함께 정하므로 `cut`이 없는 overlay도 빠진다.
 - F1798-90-2-95: Rust host의 lib test가 다시 Windows용으로 compile된다. main의 merge가 `event_record.rs`에 `buffered_events` 두 개를 남겼고, case `endpoint.connection.write-after-its-close-is-its-end`가 Windows에 없는 Unix socket pair로 연결을 만들었다. 이제 case는 platform의 endpoint transport를 쓰고, Windows에서 게시한 toast의 title과 body는 그것을 읽는 test와 diagnostic build에만 있다.
 - F1798-90-2-70: Windows에서 Rust sok은 파일 오류의 이유를 Go sok처럼 쓴다. 곧 오류 code에 대한 system의 English (United States) message, system에 English message가 없으면 system 언어의 message, 둘 다 없으면 `winapi error #<code>`이며, Rust 표준 library가 주는 사용자 interface 언어의 message를 대신한다.
 - F1798-90-2-56: Windows에서 Go sok의 파일 오류는 Rust sok처럼 이유의 첫 글자를 소문자로 쓰고, 감싼 오류를 유지하므로 `errors.Is`가 여전히 찾는다.
