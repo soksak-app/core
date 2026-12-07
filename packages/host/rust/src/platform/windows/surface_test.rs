@@ -564,3 +564,129 @@ fn a_document_web_view_in_a_layered_surface_host_follows_its_opacity() {
         "red document blended with the blue main page at the opacity 128 / 255",
     );
 }
+
+// The measurement that decides the paint of an image region (docs/spec/native-surfaces.md#image-regions-on-windows): a layered child
+// window of a surface host that holds a red frame with the alpha 128 in premultiplied B, G, R, A, given with UpdateLayeredWindow,
+// shows over a blue main page the red frame blended with the blue page below.
+#[test]
+fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
+    use ::windows::Win32::Foundation::{COLORREF, SIZE};
+    use ::windows::Win32::Graphics::Gdi::{
+        AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
+        CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, SelectObject,
+    };
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        ULW_ALPHA, UpdateLayeredWindow, WS_EX_LAYERED,
+    };
+    const WIDTH: i32 = 200;
+    const HEIGHT: i32 = 150;
+    let _desktop = hold_desktop();
+    let (window, main) = main_window(whole());
+    let mut origin = POINT::default();
+    assert!(
+        unsafe { ClientToScreen(window.0, &mut origin) }.as_bool(),
+        "the window has no place on the screen"
+    );
+    show_page(
+        &main,
+        "<!doctype html><body style='margin:0;background:#0000ff'></body>",
+        POINT {
+            x: origin.x + 20,
+            y: origin.y + 20,
+        },
+        [0, 0, 255],
+        "blue main page",
+    );
+    let surface = TestSurface::new(&window);
+    let scale = f64::from(unsafe { GetDpiForWindow(window.0) }) / 96.0;
+    place_surface(
+        surface.0,
+        100.0 / scale,
+        100.0 / scale,
+        f64::from(WIDTH) / scale,
+        f64::from(HEIGHT) / scale,
+    )
+    .expect("the host was not placed");
+    set_surface_hidden_handle(surface.0, false).expect("the host did not show");
+    let view = unsafe {
+        CreateWindowExW(
+            WS_EX_LAYERED,
+            w!("STATIC"),
+            None,
+            WS_CHILD | WS_VISIBLE,
+            0,
+            0,
+            WIDTH,
+            HEIGHT,
+            Some(surface.window()),
+            None,
+            None,
+            None,
+        )
+    }
+    .expect("the layered child window was not created");
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: WIDTH,
+            biHeight: -HEIGHT,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let memory = unsafe { CreateCompatibleDC(None) };
+    assert!(!memory.is_invalid(), "no memory device context");
+    let mut bits = std::ptr::null_mut();
+    let bitmap =
+        unsafe { CreateDIBSection(Some(memory), &info, DIB_RGB_COLORS, &mut bits, None, 0) }
+            .expect("the DIB section was not created");
+    // SAFETY: the DIB section holds WIDTH × HEIGHT pixels of 4 bytes.
+    let pixels =
+        unsafe { std::slice::from_raw_parts_mut(bits.cast::<u8>(), (WIDTH * HEIGHT * 4) as usize) };
+    for pixel in pixels.chunks_exact_mut(4) {
+        pixel.copy_from_slice(&[0, 0, 128, 128]);
+    }
+    let previous = unsafe { SelectObject(memory, bitmap.into()) };
+    let blend = BLENDFUNCTION {
+        BlendOp: AC_SRC_OVER as u8,
+        BlendFlags: 0,
+        SourceConstantAlpha: 255,
+        AlphaFormat: AC_SRC_ALPHA as u8,
+    };
+    let size = SIZE {
+        cx: WIDTH,
+        cy: HEIGHT,
+    };
+    let source = POINT::default();
+    let updated = unsafe {
+        UpdateLayeredWindow(
+            view,
+            None,
+            None,
+            Some(&raw const size),
+            Some(memory),
+            Some(&raw const source),
+            COLORREF(0),
+            Some(&raw const blend),
+            ULW_ALPHA,
+        )
+    };
+    let _bitmap_back = unsafe { SelectObject(memory, previous) };
+    let _deleted = unsafe { DeleteDC(memory) };
+    let _freed = unsafe { DeleteObject(bitmap.into()) };
+    updated.expect("the layered child window took no frame");
+    let inside = (origin.x + 200, origin.y + 175);
+    let start = Instant::now();
+    let mut color = screen_color(inside.0, inside.1);
+    while !near(color, [128, 0, 127]) && start.elapsed() < Duration::from_secs(5) {
+        run_messages_for(Duration::from_millis(100));
+        color = screen_color(inside.0, inside.1);
+    }
+    assert!(
+        near(color, [128, 0, 127]),
+        "the screen shows {color:?} inside the layered child window, want the red frame blended with the blue page [128, 0, 127]"
+    );
+}
