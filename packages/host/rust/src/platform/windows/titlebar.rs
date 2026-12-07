@@ -19,12 +19,12 @@ use ::windows::Win32::Graphics::Gdi::{
 use ::windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use ::windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    GWL_STYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, HTBOTTOM, HTBOTTOMLEFT,
-    HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IsWindow,
-    IsZoomed, NCCALCSIZE_PARAMS, SM_CXFRAME, SM_CXPADDEDBORDER, SM_CYCAPTION, SM_CYFRAME,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SYSTEM_METRICS_INDEX,
-    SetWindowPos, WM_ACTIVATE, WM_CREATE, WM_DESTROY, WM_DPICHANGED, WM_NCCALCSIZE, WM_NCHITTEST,
-    WM_PARENTNOTIFY, WM_SIZE, WS_CAPTION,
+    DefWindowProcW, GWL_STYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, HTBOTTOM,
+    HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT,
+    HTTOPRIGHT, IsWindow, IsZoomed, NCCALCSIZE_PARAMS, SM_CXFRAME, SM_CXPADDEDBORDER, SM_CYCAPTION,
+    SM_CYFRAME, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SYSTEM_METRICS_INDEX, SetWindowPos, WM_ACTIVATE, WM_CREATE, WM_DESTROY, WM_DPICHANGED,
+    WM_NCCALCSIZE, WM_NCHITTEST, WM_PARENTNOTIFY, WM_SIZE, WS_CAPTION,
 };
 
 use super::window_buttons::{buttons_area, create_buttons, layout_buttons, paint_buttons};
@@ -204,11 +204,12 @@ pub fn set_titlebar_height(window: Handle, height: f64) -> Result<(), String> {
         return Err(NO_TITLEBAR.into());
     }
     let before = titlebar_state(native)?;
-    update_titlebar(native, |titlebar| titlebar.height = height);
+    // The buttons come first, so a window whose buttons fail keeps the title bar and the client area that it had.
     if before.buttons.is_none() {
         let buttons = create_buttons(native)?;
         update_titlebar(native, |titlebar| titlebar.buttons = Some(buttons));
     }
+    update_titlebar(native, |titlebar| titlebar.height = height);
     if before.height == 0.0 {
         // The frame change makes the system ask the window for its client area again (WM_NCCALCSIZE).
         set_frame_changed(native)?;
@@ -292,16 +293,25 @@ unsafe extern "system" fn procedure(
     let set = titlebar_of(window).is_some_and(|titlebar| titlebar.height > 0.0);
     match message {
         WM_NCCALCSIZE if wparam.0 != 0 && set => {
-            // The whole window is the client area, so the page covers the first row; a maximized window, which the system places with
-            // its sizing border outside the monitor, keeps its client area on the monitor.
+            // SAFETY: the system passes NCCALCSIZE_PARAMS when wParam is true, whose first rectangle is the new window frame.
+            let params = lparam.0 as *mut NCCALCSIZE_PARAMS;
             if unsafe { IsZoomed(window) }.as_bool() {
+                // A maximized window, which the system places with its sizing border outside the monitor, keeps its client area on
+                // the monitor.
                 let inset = frame_thickness(window);
-                // SAFETY: the system passes NCCALCSIZE_PARAMS when wParam is true, whose first rectangle is the new window frame.
-                let area = unsafe { &mut (*(lparam.0 as *mut NCCALCSIZE_PARAMS)).rgrc[0] };
+                let area = unsafe { &mut (*params).rgrc[0] };
                 area.left += inset;
                 area.top += inset;
                 area.right -= inset;
                 area.bottom -= inset;
+            } else {
+                // The window keeps the sizing border of the default window procedure at the left, the right and the bottom, which
+                // Windows 10 and later draw invisible outside the visible frame, and the client area reaches the top of the window, so
+                // the page covers the first row and the window buttons end at the visible right edge, as the mygo fork and GPUI compute
+                // the client area of a window with a hidden title bar.
+                let top = unsafe { (*params).rgrc[0].top };
+                let _area = unsafe { DefWindowProcW(window, message, wparam, lparam) };
+                unsafe { (*params).rgrc[0].top = top };
             }
             return LRESULT(0);
         }

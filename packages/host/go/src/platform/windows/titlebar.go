@@ -209,11 +209,8 @@ func setTitlebarHeight(window uintptr, height float64) error {
 	if err != nil {
 		return err
 	}
-	titlebars.Lock()
-	first := state.height == 0
-	state.height = height
-	titlebars.Unlock()
-	if state.buttons == 0 {
+	// The buttons come first, so a window whose buttons fail keeps the title bar and the client area that it had.
+	if buttonsWindow(window) == 0 {
 		buttons, err := createWindowButtons(window)
 		if err != nil {
 			return err
@@ -222,6 +219,10 @@ func setTitlebarHeight(window uintptr, height float64) error {
 		state.buttons = buttons
 		titlebars.Unlock()
 	}
+	titlebars.Lock()
+	first := state.height == 0
+	state.height = height
+	titlebars.Unlock()
 	if first {
 		// The frame change makes the system ask the window for its client area again (WM_NCCALCSIZE).
 		if moved, _, err := procSetWindowPos.Call(window, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoZOrder|swpNoActivate|swpFrameChanged); moved == 0 {
@@ -319,18 +320,29 @@ var titlebarProcedure = sync.OnceValue(func() uintptr {
 			if wParam == 0 || !set {
 				break
 			}
-			// The whole window is the client area, so the page covers the first row; a maximized window, which the system places with
-			// its sizing border outside the monitor, keeps its client area on the monitor.
+			var area rect
+			// default: RtlMoveMemory returns nothing and sets no error; the first rectangle of NCCALCSIZE_PARAMS is the new window frame.
+			procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&area)), lParam, unsafe.Sizeof(area))
 			// default: IsZoomed sets no error that GetLastError reads, so its value is the whole answer.
 			if zoomed, _, _ := procIsZoomed.Call(window); zoomed != 0 {
+				// A maximized window, which the system places with its sizing border outside the monitor, keeps its client area on the
+				// monitor.
 				inset := frameThickness(window)
-				var area rect
-				// default: RtlMoveMemory returns nothing and sets no error; the first rectangle of NCCALCSIZE_PARAMS is the new window frame.
-				procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&area)), lParam, unsafe.Sizeof(area))
 				area.left, area.top, area.right, area.bottom = area.left+inset, area.top+inset, area.right-inset, area.bottom-inset
-				// default: RtlMoveMemory returns nothing and sets no error.
-				procRtlMoveMemory.Call(lParam, uintptr(unsafe.Pointer(&area)), unsafe.Sizeof(area))
+			} else {
+				// The window keeps the sizing border of the default window procedure at the left, the right and the bottom, which
+				// Windows 10 and later draw invisible outside the visible frame, and the client area reaches the top of the window, so
+				// the page covers the first row and the window buttons end at the visible right edge, as the mygo fork and GPUI compute
+				// the client area of a window with a hidden title bar.
+				top := area.top
+				// default: DefWindowProcW of WM_NCCALCSIZE writes the client area into the parameters, which are read again below.
+				procDefWindowProcW.Call(window, message, wParam, lParam)
+				// default: as above.
+				procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&area)), lParam, unsafe.Sizeof(area))
+				area.top = top
 			}
+			// default: RtlMoveMemory returns nothing and sets no error.
+			procRtlMoveMemory.Call(lParam, uintptr(unsafe.Pointer(&area)), unsafe.Sizeof(area))
 			return 0
 		case wmNcHitTest:
 			if !set {
