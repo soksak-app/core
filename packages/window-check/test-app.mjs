@@ -36,7 +36,7 @@ import { startGithubStub } from "@soksak/kit/github-stub";
 import { APP_NAMES, requiredApps } from "./app.mjs";
 import { untilFolderState } from "./folder-wait.mjs";
 import { groupRuns, signalGroup } from "./process-group.mjs";
-import { applicationBundle, applicationExecutables, extractApplication, listProcesses, nodeProgramCommand, quitKeys, releaseExtension,
+import { applicationBundle, applicationExecutables, extractApplication, listProcesses, nodeProgramCommand, programCommand, quitKeys, releaseExtension,
   releasePlatform, runPlatform, waitForLockRelease } from "./platform/platform.mjs";
 import { START_PROBE } from "./start.mjs";
 
@@ -247,6 +247,18 @@ export async function step(name, work) {
   }
 }
 
+/**
+ * The `{file, args}` that starts the program file `file` with `args` without a shell, through programCommand, which starts a file with the
+ * interpreter line of Node on Windows too (docs/spec/verification.md#node-programs); a file that cannot start is an error that names it.
+ */
+function startable(file, args) {
+  try {
+    return programCommand(file, args);
+  } catch (error) {
+    throw new Error(`cannot start ${file}: ${error.message}`, { cause: error });
+  }
+}
+
 const describeEnd = (code, signal) => (code === null ? `signal ${signal}` : `status ${code}`);
 
 /**
@@ -256,7 +268,8 @@ const describeEnd = (code, signal) => (code === null ? `signal ${signal}` : `sta
  */
 export async function run(file, args, { cwd, env, signal, timeout, capture = false }) {
   if (!Number.isFinite(timeout) || timeout <= 0) throw new Error(`${file}: a command runs with a time limit`);
-  const child = spawn(file, args, { cwd, env: { ...process.env, ...env }, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", detached: true });
+  const started = startable(file, args);
+  const child = spawn(started.file, started.args, { cwd, env: { ...process.env, ...env }, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", detached: true });
   let out = "";
   let err = "";
   if (capture) {
@@ -487,9 +500,10 @@ export async function installRegistry({ root, folder, executables, configDir, in
 
 /** Starts the application and resolves with its process once its configuration folder holds endpoint.json. */
 async function start(application, configDir, out, root) {
+  const started = startable(application, ["--config-dir", configDir]);
   mkdirSync(configDir, { recursive: true });
   const stream = openSync(out, "a");
-  const child = spawn(application, ["--config-dir", configDir], { cwd: root, stdio: ["ignore", stream, stream] });
+  const child = spawn(started.file, started.args, { cwd: root, stdio: ["ignore", stream, stream] });
   closeSync(stream);
   const ended = new AbortController();
   child.once("error", (error) => ended.abort(new Error(`cannot start ${application}: ${error.message}`)));
