@@ -3,6 +3,7 @@ package workbench_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,7 +36,7 @@ func (r *realAccountRuns) calls() map[string]workbench.HostCall {
 			}
 			outcome, err := host.RunProgram(context.Background(), host.ProgramRun{
 				Name: request.Name, Program: r.program, Args: request.Args, Directory: r.folder,
-				Environment: []string{"PATH=/usr/bin:/bin"},
+				Environment: []string{"PATH=/usr/bin:/bin", statusProgramVariable + "=1"},
 			})
 			if err != nil {
 				return nil, err
@@ -47,16 +48,34 @@ func (r *realAccountRuns) calls() map[string]workbench.HostCall {
 	}
 }
 
-// writeStatusProgram writes the status program of the test: it prints a logged-in state when the home holds the file ready, and otherwise
-// fails with exit status 1 and a last line of its error output.
-func writeStatusProgram(t *testing.T) string {
+// statusProgramVariable makes the test executable the status program of the test (TestMain): a program that this package builds
+// runs on every system, where a shell script runs on none without a shell.
+const statusProgramVariable = "SOKSAK_TEST_STATUS_PROGRAM"
+
+// runStatusProgram is the status program of the test, which receives the kind and the home of its account: it prints a logged-in state
+// when the home holds the file ready, and otherwise fails with exit status 1 and a last line of its error output.
+func runStatusProgram(args []string) int {
+	if len(args) != 2 {
+		fmt.Fprintf(os.Stderr, "the status program takes the kind and the home, not %q\n", args)
+		return 2
+	}
+	if _, err := os.Stat(filepath.Join(args[1], "ready")); err != nil {
+		fmt.Fprintln(os.Stderr, "not logged in")
+		return 1
+	}
+	fmt.Print(`{"login":true,"source":null,"until":null,"usage":[]}`)
+	return 0
+}
+
+// statusProgram is the path of the status program of the test: the test executable, which the variable statusProgramVariable makes
+// that program.
+func statusProgram(t *testing.T) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "status.sh")
-	script := "#!/bin/sh\nif [ -e \"$2/ready\" ]; then\n  printf '%s' '{\"login\":true,\"source\":null,\"until\":null,\"usage\":[]}'\nelse\n  echo 'not logged in' >&2\n  exit 1\nfi\n"
-	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+	executable, err := os.Executable()
+	if err != nil {
 		t.Fatal(err)
 	}
-	return path
+	return executable
 }
 
 // TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState runs the status program of an account for real: the first run fails
@@ -67,7 +86,7 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 	if err := os.Mkdir(filepath.Join(home, "work"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	runs := &realAccountRuns{folder: home, program: writeStatusProgram(t)}
+	runs := &realAccountRuns{folder: home, program: statusProgram(t)}
 	stored := acme()
 	// The manifest of the status fixture names its maker, which docs/spec/plugins.md requires of every plugin.json.
 	stored.installed = strings.Replace(accountsDocument, `"manifest":{"maker": "acme", "id":"agents"`, `"manifest":{"maker":"acme","id":"agents"`, 1)
