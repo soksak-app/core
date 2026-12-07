@@ -1690,7 +1690,11 @@ func TestASectionFramePresentsTheSectionOfItsSupplier(t *testing.T) {
 	if reply, ok := Decide(envelope(section, 2, testImageSupplier{}), "supplier", "tab-1", images).(*Reply); !ok || reply.Reason != "size" {
 		t.Fatalf("a section that the platform refused was decided %+v, want size", reply)
 	}
-	image := transferImageFile(t)
+	// The taken section stands as a file that the decision only passes on.
+	image, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer image.Close()
 	var taken []any
 	takeImageSection = func(supplier platform.ImageSupplier, handle uint64, width, height int) (*os.File, *platform.ImageRefusal) {
