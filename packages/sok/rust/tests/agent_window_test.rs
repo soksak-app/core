@@ -226,7 +226,8 @@ fn context_prints_the_agent_context() {
     assert_eq!(
         stdout,
         format!(
-            "{{\n  \"configDirectory\": \"{dir}\",\n  \"surface\": null,\n  \"window\": null\n}}\n"
+            "{{\n  \"configDirectory\": {},\n  \"surface\": null,\n  \"window\": null\n}}\n",
+            serde_json::to_string(&dir).expect("JSON text of the folder")
         )
     );
     drop(player);
@@ -238,8 +239,8 @@ fn context_prints_the_agent_context() {
             1,
             "",
             format!(
-                "sok: {}/endpoint.json does not exist; the application is not running\n",
-                config.text()
+                "sok: {} does not exist; the application is not running\n",
+                config.join("endpoint.json").display()
             )
         ),
         "without an application"
@@ -298,8 +299,8 @@ fn hands_the_command_to_the_application_sok() {
         (
             1,
             format!(
-                "sok: {}/endpoint.json does not exist; the application is not running\n",
-                config_text
+                "sok: {} does not exist; the application is not running\n",
+                config.join("endpoint.json").display()
             )
         )
     );
