@@ -150,6 +150,8 @@ mod show_windows;
 mod stall_sample;
 #[path = "standard_error.rs"]
 mod standard_error;
+#[path = "surface.rs"]
+mod surface;
 #[path = "system_keys.rs"]
 mod system_keys;
 #[cfg(test)]
@@ -379,10 +381,10 @@ impl Platform for Windows {
         unsupported::render_occluded(view, render)
     }
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
-        unsupported::create_surface(window)
+        surface::create_surface(window)
     }
     fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::mark_dialog_surface(surface)
+        surface::mark_dialog_surface(surface)
     }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
         unsupported::retain_view(view)
@@ -391,16 +393,16 @@ impl Platform for Windows {
         unsupported::release_view(view)
     }
     fn close_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::close_surface(surface)
+        surface::close_surface(surface)
     }
     fn place_surface(&self, surface: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
-        unsupported::place_surface(surface, x, y, w, h)
+        surface::place_surface(surface, x, y, w, h)
     }
     fn surface_frame(&self, surface: Handle) -> Result<[f64; 4], String> {
-        unsupported::surface_frame(surface)
+        surface::surface_frame(surface)
     }
     fn set_surface_hidden_handle(&self, surface: Handle, hidden: bool) -> Result<(), String> {
-        unsupported::set_surface_hidden_handle(surface, hidden)
+        surface::set_surface_hidden_handle(surface, hidden)
     }
     fn focus_surface(&self, surface: Handle) -> Result<(), String> {
         unsupported::focus_surface(surface)

@@ -280,35 +280,6 @@ func (implementation) ReleaseView(unsafe.Pointer) {
 	unreachable("view retention")
 }
 
-func (implementation) CreateSurface(platform.Window) (unsafe.Pointer, error) {
-	return nil, unsupported("surface host")
-}
-
-func (implementation) CloseSurface(unsafe.Pointer) {
-	unreachable("surface host removal")
-}
-
-func (implementation) MarkDialogSurface(unsafe.Pointer) error {
-	return unsupported("dialog surface host")
-}
-
-func (implementation) SetSurfaceBounds(unsafe.Pointer, float64, float64, float64, float64) {
-	unreachable("surface host placement")
-}
-
-func (implementation) SurfaceFrame(unsafe.Pointer) platform.Rect {
-	unreachable("surface host frame")
-	return platform.Rect{}
-}
-
-func (implementation) SetSurfaceClip(unsafe.Pointer, bool, float64, float64, float64, float64) {
-	unreachable("surface host clip")
-}
-
-func (implementation) SetSurfaceHiddenHandle(unsafe.Pointer, bool) {
-	unreachable("surface visibility")
-}
-
 func (implementation) FocusSurface(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }

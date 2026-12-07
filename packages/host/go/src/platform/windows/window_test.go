@@ -23,10 +23,6 @@ const (
 	eInvalidArg        = 0x80070057
 )
 
-var (
-	procDestroyWindow = user32.NewProc("DestroyWindow")
-)
-
 // desktopLock is the name of the desktop lock of the Windows tests of both hosts, a mutex of the session that the Rust tests take
 // under the same name.
 const desktopLock = `Local\soksak-windows-desktop-tests`

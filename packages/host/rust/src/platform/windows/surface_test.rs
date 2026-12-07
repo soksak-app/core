@@ -1,0 +1,396 @@
+use super::*;
+
+use std::time::{Duration, Instant};
+
+use ::windows::Win32::Graphics::Gdi::{
+    COMPLEXREGION, GDI_REGION_TYPE, GetRgnBox, GetWindowRgn, NULLREGION, SIMPLEREGION,
+};
+use ::windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, GetClassNameW, GetParent, MSG, MsgWaitForMultipleObjects, PM_REMOVE,
+    PeekMessageW, QS_ALLINPUT, SW_SHOWNOACTIVATE, TranslateMessage, WINDOW_STYLE,
+};
+use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC;
+
+use crate::framework::PlatformWebview;
+use crate::platform::windows::webview::tests::TestWebview;
+use crate::platform::windows::webview::{set_main, set_main_appearance};
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+
+/// A shown test window with a registered main web view at the bounds left, top, right, bottom of the window.
+fn main_window(bounds: RECT) -> (TestWindow, TestWebview) {
+    let window = TestWindow::new();
+    let _was_shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
+    let main = TestWebview::new(&window);
+    unsafe { main.0.SetBounds(bounds) }.expect("the web view was not placed");
+    set_main(window.handle(), main.id()).expect("the main web view was not registered");
+    (window, main)
+}
+
+fn whole() -> RECT {
+    RECT {
+        left: 0,
+        top: 0,
+        right: 600,
+        bottom: 400,
+    }
+}
+
+/// A surface host of window, which the test closes when it still exists.
+struct TestSurface(Handle);
+
+impl TestSurface {
+    fn new(window: &TestWindow) -> Self {
+        Self(create_surface(window.handle()).expect("the surface host was not created"))
+    }
+
+    fn window(&self) -> HWND {
+        hwnd(self.0)
+    }
+}
+
+impl Drop for TestSurface {
+    fn drop(&mut self) {
+        if unsafe { IsWindow(Some(self.window())) }.as_bool() {
+            unsafe { DestroyWindow(self.window()) }
+                .expect("the test surface host was not destroyed");
+        }
+    }
+}
+
+/// A child window of parent with style at the frame x, y, width, height, in pixels.
+fn child(parent: HWND, style: WINDOW_STYLE, x: i32, y: i32, width: i32, height: i32) -> HWND {
+    unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("STATIC"),
+            None,
+            style,
+            x,
+            y,
+            width,
+            height,
+            Some(parent),
+            None,
+            None,
+            None,
+        )
+    }
+    .expect("the child window was not created")
+}
+
+/// Whether window has the style WS_VISIBLE, which it keeps while its parent is hidden.
+fn is_shown(window: HWND) -> bool {
+    (unsafe { GetWindowLongPtrW(window, GWL_STYLE) }) as u32 & WS_VISIBLE.0 != 0
+}
+
+/// The kind of the window region of window and its bounding box in the pixels of the window.
+fn region_of(window: HWND) -> (GDI_REGION_TYPE, RECT) {
+    let region = Region::new(0, 0, 0, 0).expect("a region was not created");
+    let kind = unsafe { GetWindowRgn(window, region.0) };
+    let mut bounds = RECT::default();
+    let _kind = unsafe { GetRgnBox(region.0, &mut bounds) };
+    (kind, bounds)
+}
+
+fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
+    RECT {
+        left,
+        top,
+        right,
+        bottom,
+    }
+}
+
+/// Fails the test when the window region of host is not of kind with the bounding box want.
+fn require_region(host: HWND, step: &str, kind: GDI_REGION_TYPE, want: RECT) {
+    let (got, bounds) = region_of(host);
+    assert!(
+        got == kind && (kind == NULLREGION || bounds == want),
+        "{step}: the region of the host is of kind {} with the box {bounds:?}, want the kind {} with the box {want:?}",
+        got.0,
+        kind.0
+    );
+}
+
+/// The child windows of parent from the top of their order.
+fn children_from_top(parent: HWND) -> Vec<HWND> {
+    let mut children = Vec::new();
+    let mut child = unsafe { GetWindow(parent, GW_CHILD) }.ok();
+    while let Some(current) = child {
+        children.push(current);
+        child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
+    }
+    children
+}
+
+/// Runs the messages of the test thread for duration, in which a change of the web view that its browser process makes arrives.
+fn run_messages_for(duration: Duration) {
+    let start = Instant::now();
+    while start.elapsed() < duration {
+        let rest = duration.saturating_sub(start.elapsed()).as_millis() as u32;
+        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
+        let mut message = MSG::default();
+        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
+            let _translated = unsafe { TranslateMessage(&message) };
+            unsafe { DispatchMessageW(&message) };
+        }
+    }
+}
+
+/// The time in which a raise of a window of the web view that the browser process makes arrives in the test thread.
+const SETTLE: Duration = Duration::from_millis(500);
+
+// contract: platform.windows.surface-host.hidden-child-of-the-holder
+#[test]
+fn a_surface_host_is_a_hidden_child_of_the_window_of_its_main_web_view() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    assert_eq!(
+        unsafe { GetParent(surface.window()) }.ok(),
+        Some(window.0),
+        "the surface host is no child of the window of the main web view"
+    );
+    let mut name = [0u16; 256];
+    let length = unsafe { GetClassNameW(surface.window(), &mut name) } as usize;
+    assert_eq!(
+        String::from_utf16_lossy(&name[..length]),
+        "soksak-surface-host"
+    );
+    assert!(!is_shown(surface.window()), "a new surface host shows");
+    require_region(surface.window(), "a new host", NULLREGION, RECT::default());
+}
+
+// contract: platform.windows.surface-host.hidden-child-of-the-holder
+#[test]
+fn a_window_without_a_main_web_view_has_no_surface_host() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let refused = create_surface(window.handle())
+        .expect_err("a window without a main web view has a surface host");
+    assert!(
+        refused.contains("has no main web view"),
+        "the creation answered {refused}"
+    );
+}
+
+// contract: surface-host.dialog-host-stays-on-top
+#[test]
+fn a_surface_host_lies_above_the_other_child_windows_and_below_the_dialog_host() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let below = children_from_top(window.0);
+    let first = TestSurface::new(&window);
+    let order = children_from_top(window.0);
+    assert_eq!(
+        order[0],
+        first.window(),
+        "the host is not above the windows of the main web view"
+    );
+    assert_eq!(
+        &order[1..],
+        &below[..],
+        "the host changed the order of the windows of the main web view"
+    );
+    mark_dialog_surface(first.0).expect("the dialog mark failed");
+    let second = TestSurface::new(&window);
+    let third = TestSurface::new(&window);
+    let order = children_from_top(window.0);
+    assert_eq!(
+        &order[..3],
+        &[first.window(), third.window(), second.window()],
+        "the hosts are not the dialog host and the later hosts below it"
+    );
+}
+
+// The main web view of a framework changes its bounds at each size of its window, follows the appearance of the application and takes
+// the keyboard; WebView2 moves no window of its own over the surface hosts at any of them.
+// contract: platform.windows.surface-host.stays-above-the-main-web-view
+#[test]
+fn the_surface_hosts_stay_above_the_main_web_view_when_it_changes() {
+    let _desktop = hold_desktop();
+    let (window, main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    set_surface_hidden_handle(surface.0, false).expect("the host did not show");
+    let require_top = |step: &str| {
+        run_messages_for(SETTLE);
+        assert_eq!(
+            children_from_top(window.0).first(),
+            Some(&surface.window()),
+            "after {step} the host is not above the windows of the main web view"
+        );
+    };
+    unsafe { main.0.SetBounds(rect(0, 0, 500, 300)) }.expect("the web view was not resized");
+    require_top("a resize");
+    let view = PlatformWebview {
+        webview: std::ptr::null_mut(),
+        controller: main.id() as *mut std::ffi::c_void,
+        window: std::ptr::null_mut(),
+    };
+    set_main_appearance(&view, true).expect("the dark appearance was not set");
+    require_top("the dark appearance");
+    set_main_appearance(&view, false).expect("the light appearance was not set");
+    require_top("the light appearance");
+    unsafe {
+        main.0
+            .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)
+    }
+    .expect("the web view did not take the keyboard");
+    require_top("the focus of the main web view");
+}
+
+// contract: platform.windows.surface-host.frame-in-pixels-of-the-window
+#[test]
+fn the_frame_of_a_surface_host_is_rounded_to_the_pixels_of_its_window() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(rect(30, 40, 630, 440));
+    let surface = TestSurface::new(&window);
+    let scale = f64::from(unsafe { GetDpiForWindow(window.0) }) / 96.0;
+    place_surface(surface.0, 10.3, 20.6, 100.2, 50.5).expect("the host was not placed");
+    let want = [
+        (10.3 * scale).round() as i32,
+        (20.6 * scale).round() as i32,
+        (110.5 * scale).round() as i32,
+        (71.1 * scale).round() as i32,
+    ];
+    let mut origin = POINT::default();
+    assert!(unsafe { ClientToScreen(window.0, &mut origin) }.as_bool());
+    let frame = window_rect(surface.window()).expect("the frame of the host");
+    assert_eq!(
+        [
+            frame.left - origin.x,
+            frame.top - origin.y,
+            frame.right - origin.x,
+            frame.bottom - origin.y
+        ],
+        [want[0] + 30, want[1] + 40, want[2] + 30, want[3] + 40],
+        "the host does not lie at the frame in the page of the main web view"
+    );
+    assert_eq!(
+        surface_frame(surface.0),
+        Ok([
+            f64::from(want[0]) / scale,
+            f64::from(want[1]) / scale,
+            f64::from(want[2] - want[0]) / scale,
+            f64::from(want[3] - want[1]) / scale,
+        ])
+    );
+}
+
+// contract: platform.windows.surface-host.shows-without-the-keyboard
+#[test]
+fn a_surface_host_shows_without_taking_the_keyboard_and_hides() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    let focus = unsafe { GetFocus() };
+    set_surface_hidden_handle(surface.0, false).expect("the host did not show");
+    assert!(
+        is_shown(surface.window()),
+        "the host does not show after its show"
+    );
+    assert_eq!(
+        unsafe { GetFocus() },
+        focus,
+        "the show moved the keyboard focus"
+    );
+    set_surface_hidden_handle(surface.0, true).expect("the host did not hide");
+    assert!(!is_shown(surface.window()), "the host shows after its hide");
+}
+
+// contract: platform.windows.surface-host.region-is-its-shown-content
+#[test]
+fn the_region_of_a_surface_host_is_its_shown_child_windows() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    let host = surface.window();
+    place_surface(surface.0, 0.0, 0.0, 400.0, 300.0).expect("the host was not placed");
+    let shown = child(host, WS_CHILD | WS_VISIBLE, 10, 10, 50, 20);
+    require_region(host, "a shown child", SIMPLEREGION, rect(10, 10, 60, 30));
+    unsafe {
+        SetWindowPos(
+            shown,
+            None,
+            30,
+            40,
+            0,
+            0,
+            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+    }
+    .expect("the child was not moved");
+    require_region(host, "a moved child", SIMPLEREGION, rect(30, 40, 80, 60));
+    unsafe {
+        SetWindowPos(
+            shown,
+            None,
+            0,
+            0,
+            70,
+            25,
+            SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+    }
+    .expect("the child was not sized");
+    require_region(host, "a sized child", SIMPLEREGION, rect(30, 40, 100, 65));
+    let _was_shown = unsafe { ShowWindow(shown, SW_HIDE) };
+    require_region(host, "a hidden child", NULLREGION, RECT::default());
+    let _was_shown = unsafe { ShowWindow(shown, SW_SHOWNA) };
+    require_region(
+        host,
+        "a child shown again",
+        SIMPLEREGION,
+        rect(30, 40, 100, 65),
+    );
+    let hidden = child(host, WS_CHILD, 200, 100, 40, 40);
+    require_region(
+        host,
+        "a hidden second child",
+        SIMPLEREGION,
+        rect(30, 40, 100, 65),
+    );
+    let _was_shown = unsafe { ShowWindow(hidden, SW_SHOWNA) };
+    require_region(
+        host,
+        "two shown children",
+        COMPLEXREGION,
+        rect(30, 40, 240, 140),
+    );
+    unsafe { DestroyWindow(hidden) }.expect("the second child was not destroyed");
+    require_region(
+        host,
+        "a destroyed child",
+        SIMPLEREGION,
+        rect(30, 40, 100, 65),
+    );
+    unsafe { DestroyWindow(shown) }.expect("the child was not destroyed");
+    require_region(host, "no child", NULLREGION, RECT::default());
+}
+
+// contract: platform.windows.surface-host.closed-host-is-refused
+#[test]
+fn a_closed_surface_host_is_refused() {
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    close_surface(surface.0).expect("the host was not closed");
+    assert!(
+        !unsafe { IsWindow(Some(surface.window())) }.as_bool(),
+        "the closed host is a window"
+    );
+    let refused =
+        mark_dialog_surface(surface.0).expect_err("the dialog mark of a closed host succeeded");
+    assert!(
+        refused.contains("is no surface host"),
+        "the dialog mark answered {refused}"
+    );
+    // A host that the system destroyed, as with its window, is forgotten as well.
+    let other = TestSurface::new(&window);
+    unsafe { DestroyWindow(other.window()) }.expect("the host was not destroyed");
+    assert!(
+        surface_frame(other.0).is_err(),
+        "a destroyed host is still a surface host"
+    );
+}

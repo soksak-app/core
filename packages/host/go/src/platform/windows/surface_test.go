@@ -1,0 +1,267 @@
+//go:build windows
+
+package windows
+
+import (
+	"math"
+	"strings"
+	"testing"
+	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
+	sys "golang.org/x/sys/windows"
+)
+
+var procGetRgnBox = gdi32.NewProc("GetRgnBox")
+
+const (
+	nullRegion    = 1
+	simpleRegion  = 2
+	complexRegion = 3
+	wsChildShown  = wsChild | wsVisibleStyle
+)
+
+// testSurface creates a surface host of window, which the test closes at its end when it still exists.
+func testSurface(t *testing.T, window platform.Window) uintptr {
+	t.Helper()
+	surface, err := implementation{}.CreateSurface(window)
+	if err != nil {
+		t.Fatalf("the surface host was not created: %v", err)
+	}
+	host := pointerWindow(surface)
+	t.Cleanup(func() {
+		if exists, _, _ := procIsWindow.Call(host); exists != 0 {
+			procDestroyWindow.Call(host)
+		}
+	})
+	return host
+}
+
+// testChild creates a child window of parent with style at the frame x, y, width, height, in pixels.
+func testChild(t *testing.T, parent uintptr, style uintptr, x, y, width, height int32) uintptr {
+	t.Helper()
+	class, _ := sys.UTF16PtrFromString("STATIC")
+	child, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(class)), 0, style, uintptr(x), uintptr(y), uintptr(width),
+		uintptr(height), parent, 0, 0, 0)
+	if child == 0 {
+		t.Fatalf("the child window was not created: %v", err)
+	}
+	return child
+}
+
+// windowClassName returns the class name of window.
+func windowClassName(t *testing.T, window uintptr) string {
+	t.Helper()
+	name := make([]uint16, 256)
+	if length, _, err := procGetClassNameW.Call(window, uintptr(unsafe.Pointer(&name[0])), uintptr(len(name))); length == 0 {
+		t.Fatalf("the class of the window %#x: %v", window, err)
+	}
+	return sys.UTF16ToString(name)
+}
+
+// isShown tells whether window has the style WS_VISIBLE, which it keeps while its parent is hidden.
+func isShown(window uintptr) bool {
+	style, _, _ := procGetWindowLongPtrW.Call(window, gwlStyle)
+	return style&wsVisibleStyle != 0
+}
+
+// regionOf returns the kind of the window region of window and its bounding box in the pixels of the window.
+func regionOf(t *testing.T, window uintptr) (int, rect) {
+	t.Helper()
+	region, _, err := procCreateRectRgn.Call(0, 0, 0, 0)
+	if region == 0 {
+		t.Fatalf("a region was not created: %v", err)
+	}
+	defer procDeleteObject.Call(region)
+	kind, _, _ := procGetWindowRgn.Call(window, region)
+	var box rect
+	procGetRgnBox.Call(region, uintptr(unsafe.Pointer(&box)))
+	return int(kind), box
+}
+
+// requireRegion fails the test when the window region of host is not of kind with the bounding box want.
+func requireRegion(t *testing.T, host uintptr, step string, kind int, want rect) {
+	t.Helper()
+	got, box := regionOf(t, host)
+	if got != kind || (kind != nullRegion && box != want) {
+		t.Fatalf("%s: the region of the host is of kind %d with the box %+v, want the kind %d with the box %+v", step, got, box, kind, want)
+	}
+}
+
+// childrenFromTop returns the child windows of parent from the top of their order.
+func childrenFromTop(parent uintptr) []uintptr {
+	var children []uintptr
+	for child := relatedWindow(parent, gwChild); child != 0; child = relatedWindow(child, gwHwndNext) {
+		children = append(children, child)
+	}
+	return children
+}
+
+// contract: platform.windows.surface-host.hidden-child-of-the-holder
+func TestASurfaceHostIsAHiddenChildOfTheWindowOfItsMainWebView(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	var controller byte
+	registerTestWebview(t, window, unsafe.Pointer(&controller))
+	webviewsMu.Lock()
+	webviews[window].main = true
+	webviewsMu.Unlock()
+	host := testSurface(t, platform.Window(window))
+	if parent, _, _ := procGetParent.Call(host); parent != window {
+		t.Fatalf("the surface host %#x has the parent %#x, want the window of the main web view %#x", host, parent, window)
+	}
+	if name := windowClassName(t, host); name != surfaceHostClass {
+		t.Fatalf("the surface host has the class %q, want %q", name, surfaceHostClass)
+	}
+	if isShown(host) {
+		t.Fatal("a new surface host shows")
+	}
+	requireRegion(t, host, "a new host", nullRegion, rect{})
+}
+
+// contract: platform.windows.surface-host.hidden-child-of-the-holder
+func TestASurfaceHostOfAWindowWithoutAMainWebViewIsInItsNativeView(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	host := testSurface(t, window)
+	if parent, _, _ := procGetParent.Call(host); parent != view {
+		t.Fatalf("the surface host %#x has the parent %#x, want the native view %#x", host, parent, view)
+	}
+}
+
+// contract: platform.windows.surface-host.hidden-child-of-the-holder
+func TestAWindowWithoutAMainWebViewOrANativeViewHasNoSurfaceHost(t *testing.T) {
+	holdDesktop(t)
+	surface, err := implementation{}.CreateSurface(topLevelWindow(t))
+	if err == nil || !strings.Contains(err.Error(), "has no main web view and no native view") {
+		t.Fatalf("the creation answered %p and %v, want the refusal of a window without a holder", surface, err)
+	}
+}
+
+// contract: surface-host.dialog-host-stays-on-top
+func TestASurfaceHostLiesAboveTheOtherChildWindowsAndBelowTheDialogHost(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	// The child window stands for the window of the main web view, which the framework creates before the hosts.
+	content := testChild(t, view, wsChild, 0, 0, 100, 100)
+	first := testSurface(t, window)
+	if order := childrenFromTop(view); len(order) != 2 || order[0] != first || order[1] != content {
+		t.Fatalf("the order from the top is %#x, want the host %#x above the content %#x", order, first, content)
+	}
+	if err := (implementation{}).MarkDialogSurface(windowPointer(first)); err != nil {
+		t.Fatalf("the dialog mark failed: %v", err)
+	}
+	second := testSurface(t, window)
+	third := testSurface(t, window)
+	if order := childrenFromTop(view); len(order) != 4 || order[0] != first || order[1] != third || order[2] != second || order[3] != content {
+		t.Fatalf("the order from the top is %#x, want the dialog host %#x, the hosts %#x and %#x below it, and the content %#x", order,
+			first, third, second, content)
+	}
+}
+
+// contract: platform.windows.surface-host.frame-in-pixels-of-the-window
+func TestTheFrameOfASurfaceHostIsRoundedToThePixelsOfItsWindow(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	host := testSurface(t, window)
+	dpi, _, _ := procGetDpiForWindow.Call(uintptr(window))
+	scale := float64(dpi) / 96
+	implementation{}.SetSurfaceBounds(windowPointer(host), 10.3, 20.6, 100.2, 50.5)
+	want := rect{
+		left: int32(math.Round(10.3 * scale)), top: int32(math.Round(20.6 * scale)),
+		right: int32(math.Round(110.5 * scale)), bottom: int32(math.Round(71.1 * scale)),
+	}
+	origin, err := windowRect(view)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frame, err := windowRect(host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	placed := rect{frame.left - origin.left, frame.top - origin.top, frame.right - origin.left, frame.bottom - origin.top}
+	if placed != want {
+		t.Fatalf("the host lies at %+v in the native view, want %+v", placed, want)
+	}
+	read := implementation{}.SurfaceFrame(windowPointer(host))
+	expected := platform.Rect{X: float64(want.left) / scale, Y: float64(want.top) / scale, W: float64(want.right-want.left) / scale,
+		H: float64(want.bottom-want.top) / scale}
+	if read != expected {
+		t.Fatalf("the frame of the host reads %+v, want %+v", read, expected)
+	}
+}
+
+// contract: platform.windows.surface-host.shows-without-the-keyboard
+func TestASurfaceHostShowsWithoutTakingTheKeyboardAndHides(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	implementation{}.NativeView(window)
+	host := testSurface(t, window)
+	focus, _, _ := procGetFocus.Call()
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), false)
+	if !isShown(host) {
+		t.Fatal("the host does not show after its show")
+	}
+	if now, _, _ := procGetFocus.Call(); now != focus {
+		t.Fatalf("the show moved the keyboard focus from %#x to %#x", focus, now)
+	}
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), true)
+	if isShown(host) {
+		t.Fatal("the host shows after its hide")
+	}
+}
+
+// contract: platform.windows.surface-host.region-is-its-shown-content
+func TestTheRegionOfASurfaceHostIsItsShownChildWindows(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	implementation{}.NativeView(window)
+	host := testSurface(t, window)
+	implementation{}.SetSurfaceBounds(windowPointer(host), 0, 0, 400, 300)
+	child := testChild(t, host, wsChildShown, 10, 10, 50, 20)
+	requireRegion(t, host, "a shown child", simpleRegion, rect{10, 10, 60, 30})
+	procSetWindowPos.Call(child, 0, 30, 40, 0, 0, swpNoSize|swpNoZOrder|swpNoActivate)
+	requireRegion(t, host, "a moved child", simpleRegion, rect{30, 40, 80, 60})
+	procSetWindowPos.Call(child, 0, 0, 0, 70, 25, swpNoMove|swpNoZOrder|swpNoActivate)
+	requireRegion(t, host, "a sized child", simpleRegion, rect{30, 40, 100, 65})
+	procShowWindow.Call(child, swHide)
+	requireRegion(t, host, "a hidden child", nullRegion, rect{})
+	procShowWindow.Call(child, swShowNA)
+	requireRegion(t, host, "a child shown again", simpleRegion, rect{30, 40, 100, 65})
+	hidden := testChild(t, host, wsChild, 200, 100, 40, 40)
+	requireRegion(t, host, "a hidden second child", simpleRegion, rect{30, 40, 100, 65})
+	procShowWindow.Call(hidden, swShowNA)
+	requireRegion(t, host, "two shown children", complexRegion, rect{30, 40, 240, 140})
+	procDestroyWindow.Call(hidden)
+	requireRegion(t, host, "a destroyed child", simpleRegion, rect{30, 40, 100, 65})
+	scale := func() float64 { dpi, _, _ := procGetDpiForWindow.Call(uintptr(window)); return float64(dpi) / 96 }()
+	implementation{}.SetSurfaceClip(windowPointer(host), true, 0, 0, 50/scale, 300/scale)
+	requireRegion(t, host, "a clipped child", simpleRegion, rect{30, 40, 50, 65})
+	implementation{}.SetSurfaceClip(windowPointer(host), false, 0, 0, 0, 0)
+	requireRegion(t, host, "an unclipped child", simpleRegion, rect{30, 40, 100, 65})
+	procDestroyWindow.Call(child)
+	requireRegion(t, host, "no child", nullRegion, rect{})
+}
+
+// contract: platform.windows.surface-host.closed-host-is-refused
+func TestAClosedSurfaceHostIsRefused(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	implementation{}.NativeView(window)
+	host := testSurface(t, window)
+	implementation{}.CloseSurface(windowPointer(host))
+	if exists, _, _ := procIsWindow.Call(host); exists != 0 {
+		t.Fatal("the closed host is a window")
+	}
+	if err := (implementation{}).MarkDialogSurface(windowPointer(host)); err == nil || !strings.Contains(err.Error(), "is no surface host") {
+		t.Fatalf("the dialog mark of a closed host answered %v, want its refusal", err)
+	}
+	other := testSurface(t, window)
+	procDestroyWindow.Call(uintptr(window))
+	if _, err := surfaceOf(windowPointer(other), "the read"); err == nil {
+		t.Fatal("the host of a destroyed window is still a surface host")
+	}
+}

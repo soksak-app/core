@@ -391,6 +391,7 @@
 - F1826: core 0.0.71을 릴리즈했다. v0.0.71은 application zip 세 개와 package 다섯 개를 나열한다.
 
 ## 2026-12-04
+- F1798-90-8-1-2: Windows에서 Go와 Rust host는 창의 surface host를 main web view 위의 child window로 만들고, 순서를 정하고, 배치하고, 보이고, 숨기고, 닫으며, 각 host의 window region은 보이는 child window를 따른다. 전에는 이 연산마다 `not implemented on windows`를 돌려주었다.
 - F1798-90-8-1-1: 명세는 Windows의 surface host를 main web view 위의 child window로 정하고, 그 window region은 보이는 native content만 담으며, 이를 위한 WebView2 visual hosting은 거절한다.
 - F1798-90-2-61: Node 검사, script, test가 `@soksak/window-check/platform/platform.mjs`의 `nodeProgramCommand`로 npm, npx, pnpm을 시작한다. 이 함수는 Windows에서 command script의 package가 선언한 `bin` script를 실행 중인 Node로 시작한다. Node는 shell 없이 `<name>.cmd`를 시작하지 않기 때문이다. 전에는 Windows에서 그런 시작이 모두 `ENOENT`로 실패했고, plugin-api의 세 pack test도 그랬다.
 - F1798-90-2-58: page와 Go, Rust host에서 view origin directory와 탭이 기록하는 작업 폴더가 절대 경로 규칙을 따르므로 `C:\x`, `\\server\share\x`, `\\?\C:\x` 같은 Windows 경로를 받는다. 전에는 규칙이 `/`로 시작하는 경로만 받았으므로 Windows에서 `tab.directory`가 모든 작업 폴더를 거부했고, origin directory가 Windows 경로인 view는 시작하지 않았다.

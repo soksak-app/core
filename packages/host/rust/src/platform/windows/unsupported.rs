@@ -72,29 +72,11 @@ pub fn render_occluded(_view: &PlatformWebview, _render: bool) -> Result<(), Str
     missing("webview rendering while occluded")
 }
 
-pub fn create_surface(_window: Handle) -> Result<Handle, String> {
-    missing("surface host")
-}
-pub fn mark_dialog_surface(_surface: Handle) -> Result<(), String> {
-    missing("dialog surface host")
-}
 pub fn retain_view(_view: Handle) -> Result<(), String> {
     missing("view retain")
 }
 pub fn release_view(_view: Handle) -> Result<(), String> {
     missing("view release")
-}
-pub fn close_surface(_surface: Handle) -> Result<(), String> {
-    missing("surface host removal")
-}
-pub fn place_surface(_surface: Handle, _x: f64, _y: f64, _w: f64, _h: f64) -> Result<(), String> {
-    missing("surface host placement")
-}
-pub fn surface_frame(_surface: Handle) -> Result<[f64; 4], String> {
-    missing("surface host frame")
-}
-pub fn set_surface_hidden_handle(_surface: Handle, _hidden: bool) -> Result<(), String> {
-    missing("surface visibility")
 }
 pub fn focus_surface(_surface: Handle) -> Result<(), String> {
     missing("surface keyboard")

@@ -407,17 +407,8 @@ func nativeViewOf(window uintptr) (uintptr, error) {
 	}
 	nativeViews.Lock()
 	defer nativeViews.Unlock()
-	if view := nativeViews.of[window]; view != 0 {
-		// A view that was destroyed with its window, or a handle that the system gave again to a window inside another window, is
-		// not the view of window.
-		// default: IsWindow and GetAncestor set no error that GetLastError reads, so their values are the whole answer.
-		if valid, _, _ := procIsWindow.Call(view); valid != 0 {
-			// default: GetAncestor of a window answers its root, and its error holds nothing.
-			if root, _, _ := procGetAncestor.Call(view, gaRoot); root == window {
-				return view, nil
-			}
-		}
-		delete(nativeViews.of, window)
+	if view := knownNativeView(window); view != 0 {
+		return view, nil
 	}
 	if err := registerNativeViewClass(); err != nil {
 		return 0, err
@@ -437,4 +428,23 @@ func nativeViewOf(window uintptr) (uintptr, error) {
 	}
 	nativeViews.of[window] = view
 	return view, nil
+}
+
+// knownNativeView returns the native view that window has, or 0 when it has none: a view that was destroyed with its window, or a
+// handle that the system gave again to a window inside another window, is not the view of window and is forgotten. Call it with
+// nativeViews locked.
+func knownNativeView(window uintptr) uintptr {
+	view := nativeViews.of[window]
+	if view == 0 {
+		return 0
+	}
+	// default: IsWindow and GetAncestor set no error that GetLastError reads, so their values are the whole answer.
+	if valid, _, _ := procIsWindow.Call(view); valid != 0 {
+		// default: GetAncestor of a window answers its root, and its error holds nothing.
+		if root, _, _ := procGetAncestor.Call(view, gaRoot); root == window {
+			return view
+		}
+	}
+	delete(nativeViews.of, window)
+	return 0
 }
