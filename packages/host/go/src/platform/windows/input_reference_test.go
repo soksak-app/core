@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"testing"
 	"unicode/utf16"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // contract: platform.windows.input-reference.document-holds-the-composition-at-the-caret
@@ -66,5 +68,33 @@ func TestARequestOfTheReferenceIsJudgedBeforeTheWindow(t *testing.T) {
 		if !reflect.DeepEqual([2]string{reply, failure}, [2]string{c.reply, c.failure}) {
 			t.Fatalf("%s answered %q %q, want %q %q", c.action, reply, failure, c.reply, c.failure)
 		}
+	}
+}
+
+// The input reference of a window with window buttons stands directly below the buttons, above the other child windows.
+// contract: platform.windows.titlebar.top-windows-stay-below-the-buttons
+func TestTheReferenceStandsBelowTheWindowButtons(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	content := testChild(t, window, wsChild, 0, 0, 100, 100)
+	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {
+		t.Fatal(err)
+	}
+	buttons := windowButtonsOf(t, window)
+	var failure error
+	(implementation{}).InputReference(platform.Window(window), "open", nil, func(_ json.RawMessage, err error) { failure = err })
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	t.Cleanup(func() {
+		(implementation{}).InputReference(platform.Window(window), "close", nil, func(_ json.RawMessage, err error) {
+			if err != nil {
+				t.Error(err)
+			}
+		})
+	})
+	edit := inputReferences[window].edit
+	if order := childrenFromTop(window); len(order) != 3 || order[0] != buttons || order[1] != edit || order[2] != content {
+		t.Fatalf("the order from the top is %#x, want the buttons %#x, the reference %#x and the content %#x", order, buttons, edit, content)
 	}
 }

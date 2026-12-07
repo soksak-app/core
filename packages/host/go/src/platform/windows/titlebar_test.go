@@ -82,30 +82,157 @@ func TestTheFirstRowOfThePageCoversTheTitlebar(t *testing.T) {
 		{frame.right - 1, frame.bottom - 1, htBottomRight},
 		{middle, frame.top + border/2, htTop},
 	} {
-		// The hit test of a point that no caption button holds; DwmDefWindowProc answers the points of the buttons.
+		// The hit test of the window at a point that the window buttons do not hold; the window of the buttons answers their own.
 		if got, _, _ := procSendMessageW.Call(window, wmNcHitTest, 0, hitTestPoint(hit.x, hit.y)); got != hit.want {
 			t.Errorf("hit test at %d, %d: %d, want %d", hit.x, hit.y, got, hit.want)
 		}
 	}
 }
 
-// contract: platform.windows.titlebar.controls-are-the-system-buttons
-func TestTheControlsAreTheCaptionButtonsOfTheSystem(t *testing.T) {
+// windowButtonsOf is the window of the window buttons of window, which the set of its title bar made.
+func windowButtonsOf(t *testing.T, window uintptr) uintptr {
+	t.Helper()
+	class, _ := sys.UTF16PtrFromString(windowButtonsClass)
+	// default: FindWindowExW answers 0 when window has no child window of the class, which the test reports.
+	buttons, _, _ := procFindWindowExW.Call(window, 0, uintptr(unsafe.Pointer(class)), 0)
+	if buttons == 0 {
+		t.Fatalf("the window %#x has no window of the class %s", window, windowButtonsClass)
+	}
+	return buttons
+}
+
+// clientFrame is the frame of the child window child in the client pixels of window.
+func clientFrame(t *testing.T, window, child uintptr) rect {
+	t.Helper()
+	frame, err := windowRect(child)
+	if err != nil {
+		t.Fatal(err)
+	}
+	origin := [2]int32{}
+	if converted, _, err := procClientToScreen.Call(window, uintptr(unsafe.Pointer(&origin))); converted == 0 {
+		t.Fatalf("the client origin of window %#x: %v", window, err)
+	}
+	return rect{frame.left - origin[0], frame.top - origin[1], frame.right - origin[0], frame.bottom - origin[1]}
+}
+
+// The window buttons fill the title bar at its right end above the other child windows, one button of 46 points for each command of
+// the window, and the window controls are their room (docs/spec/hosts.md#window-buttons).
+// contract: platform.windows.titlebar.buttons-fill-the-title-bar
+func TestTheWindowButtonsFillTheTitlebar(t *testing.T) {
 	holdDesktop(t)
-	window := transparentShownWindow(t)
+	window := testWindow(t)
+	content := testChild(t, window, wsChild, 0, 0, 100, 100)
+	scale, err := windowScale(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var client rect
+	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
+	for _, step := range []struct {
+		height  float64
+		style   uintptr
+		buttons int32
+	}{{40, wsOverlappedWindow, 3}, {56, wsOverlappedWindow, 3}, {40, wsOverlappedWindow &^ (wsMinimizeBox | wsMaximizeBox), 1}} {
+		procSetWindowLongPtrW.Call(window, gwlStyle, step.style)
+		if err := (implementation{}).SetTitlebarHeight(platform.Window(window), step.height); err != nil {
+			t.Fatal(err)
+		}
+		procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
+		buttons := windowButtonsOf(t, window)
+		if style, _, _ := procGetWindowLongPtrW.Call(buttons, gwlExStyle); style&wsExLayered == 0 {
+			t.Fatalf("the window buttons have the extended style %#x, want a layered window", style)
+		}
+		if order := childrenFromTop(window); len(order) != 2 || order[0] != buttons || order[1] != content {
+			t.Fatalf("the order from the top is %#x, want the buttons %#x above the content %#x", order, buttons, content)
+		}
+		width, height := int32(math.Round(buttonWidth*scale))*step.buttons, int32(math.Round(step.height*scale))
+		if frame := clientFrame(t, window, buttons); frame != (rect{client.right - width, 0, client.right, height}) {
+			t.Fatalf("a title bar of %v with %d buttons: the buttons lie at %+v, want %+v", step.height, step.buttons, frame,
+				rect{client.right - width, 0, client.right, height})
+		}
+		controls, err := (implementation{}).WindowControls(platform.Window(window))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := platform.Rect{X: float64(client.right-width) / scale, W: float64(width) / scale, H: float64(height) / scale}
+		if controls != want {
+			t.Fatalf("a title bar of %v: the window controls are %+v, want the room of the buttons %+v", step.height, controls, want)
+		}
+	}
+}
+
+// buttonCentres are the centres of the window buttons of window in screen pixels, from the left to the right.
+func buttonCentres(t *testing.T, window uintptr, count int32) [][2]int32 {
+	t.Helper()
+	frame, err := windowRect(windowButtonsOf(t, window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	each := (frame.right - frame.left) / count
+	var centres [][2]int32
+	for index := range count {
+		centres = append(centres, [2]int32{frame.left + index*each + each/2, (frame.top + frame.bottom) / 2})
+	}
+	return centres
+}
+
+// The window buttons answer the hit test of minimize, maximize and close, which brings the Snap layouts of Windows 11 over the maximize
+// button and the commands of the buttons.
+// contract: platform.windows.titlebar.buttons-answer-their-hit-test
+func TestTheWindowButtonsAnswerTheHitTestOfTheirCommands(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
 	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {
 		t.Fatal(err)
 	}
-	controls, err := (implementation{}).WindowControls(platform.Window(window))
-	if err != nil {
+	buttons := windowButtonsOf(t, window)
+	for index, want := range []uintptr{htMinButton, htMaxButton, htClose} {
+		centre := buttonCentres(t, window, 3)[index]
+		if got, _, _ := procSendMessageW.Call(buttons, wmNcHitTest, 0, hitTestPoint(centre[0], centre[1])); got != want {
+			t.Errorf("the hit test of button %d at %v answered %d, want %d", index, centre, got, want)
+		}
+	}
+}
+
+// The window buttons draw their glyphs in the text colour of the scheme of the page on a backplate that keeps the alpha 1, so the
+// window of the buttons takes the pointer over each of their pixels.
+// contract: platform.windows.titlebar.buttons-take-the-scheme
+func TestTheWindowButtonsTakeTheSchemeOfThePage(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {
 		t.Fatal(err)
 	}
-	width, _, err := contentSize(window)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if controls.W <= 0 || controls.H <= 0 || controls.X+controls.W > width+1 || controls.X < width/2 {
-		t.Fatalf("controls %+v in a window %v wide, want the buttons at its right end", controls, width)
+	for _, dark := range []bool{true, false, true} {
+		if err := setButtonsDark(window, dark); err != nil {
+			t.Fatal(err)
+		}
+		pixels, width, height, err := renderButtons(window)
+		if err != nil {
+			t.Fatal(err)
+		}
+		glyph := 0
+		for y := range height {
+			for x := range width / 3 {
+				pixel := pixels[y*width+x]
+				alpha, red, green, blue := pixel>>24, pixel>>16&0xFF, pixel>>8&0xFF, pixel&0xFF
+				if alpha == 0 {
+					t.Fatalf("the pixel %d, %d of the buttons has the alpha 0, which takes no pointer", x, y)
+				}
+				if alpha < 0x80 {
+					continue
+				}
+				glyph++
+				// The pixels are premultiplied: white has each channel at the alpha, black at 0.
+				if dark && (red+2 < alpha || green+2 < alpha || blue+2 < alpha) || !dark && (red > 2 || green > 2 || blue > 2) {
+					t.Fatalf("the glyph pixel %d, %d of the scheme dark %v is %#08x, want %s", x, y, dark, pixel,
+						map[bool]string{true: "white", false: "black"}[dark])
+				}
+			}
+		}
+		if glyph == 0 {
+			t.Fatalf("the minimize button of the scheme dark %v holds no glyph pixel", dark)
+		}
 	}
 }
 
@@ -134,10 +261,7 @@ func TestAWindowInFullScreenKeepsNoTitlebar(t *testing.T) {
 	}
 }
 
-var (
-	procGetWindowRgn = user32.NewProc("GetWindowRgn")
-	procPtInRegion   = gdi32.NewProc("PtInRegion")
-)
+var procGetWindowRgn = user32.NewProc("GetWindowRgn")
 
 // contract: platform.windows.titlebar.start-page-sets-the-height
 func TestTheStartPageSetsTheTitlebar(t *testing.T) {
@@ -159,62 +283,35 @@ func TestTheStartPageSetsTheTitlebar(t *testing.T) {
 	}
 }
 
-// coveringChild is a shown child window of window over its whole client area, as the window of a web view lies over it.
-func coveringChild(t *testing.T, window uintptr) uintptr {
-	t.Helper()
-	var client rect
-	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
-	class, _ := sys.UTF16PtrFromString("STATIC")
-	child, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(class)), 0, 0x50000000, 0, 0, uintptr(client.right), uintptr(client.bottom), window, 0, 0, 0)
-	if child == 0 {
-		t.Fatalf("the test child window was not created: %v", err)
-	}
-	return child
-}
-
-// holds reports whether the region of child holds the screen point (x, y).
-func holds(t *testing.T, child uintptr, x, y int32) bool {
-	t.Helper()
-	region, _, _ := procCreateRectRgn.Call(0, 0, 0, 0)
-	defer procDeleteObject.Call(region)
-	if kind, _, _ := procGetWindowRgn.Call(child, region); kind == 0 {
-		t.Fatalf("the child window %#x has no region", child)
-	}
-	frame, err := windowRect(child)
-	if err != nil {
-		t.Fatal(err)
-	}
-	inside, _, _ := procPtInRegion.Call(region, uintptr(x-frame.left), uintptr(y-frame.top))
-	return inside != 0
-}
-
-// contract: platform.windows.titlebar.children-leave-the-buttons-uncovered
-func TestTheChildWindowsLeaveTheCaptionButtonsUncovered(t *testing.T) {
+// A surface host and the dialog host of a window with window buttons stand below the buttons, and a child window that the framework
+// creates after the buttons, as the window of a WebView2 that it creates again, leaves them on top.
+// contract: platform.windows.titlebar.top-windows-stay-below-the-buttons
+func TestTheTopWindowsOfAWindowStayBelowItsWindowButtons(t *testing.T) {
 	holdDesktop(t)
-	window := transparentShownWindow(t)
-	before := coveringChild(t, window)
+	window := testWindow(t)
+	var controller byte
+	registerTestWebview(t, window, unsafe.Pointer(&controller))
+	webviewsMu.Lock()
+	webviews[window].main = true
+	webviewsMu.Unlock()
+	content := testChild(t, window, wsChild, 0, 0, 100, 100)
 	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {
 		t.Fatal(err)
 	}
-	// A child window that the framework adds after the set, as the window of a WebView2, leaves the buttons uncovered too.
-	after := coveringChild(t, window)
-	buttons, err := captionButtonsOnScreen(window)
-	if err != nil {
+	buttons := windowButtonsOf(t, window)
+	first := testSurface(t, platform.Window(window))
+	if order := childrenFromTop(window); len(order) != 3 || order[0] != buttons || order[1] != first || order[2] != content {
+		t.Fatalf("the order from the top is %#x, want the buttons %#x, the host %#x and the content %#x", order, buttons, first, content)
+	}
+	if err := (implementation{}).MarkDialogSurface(windowPointer(first)); err != nil {
 		t.Fatal(err)
 	}
-	centreX, centreY := (buttons.left+buttons.right)/2, (buttons.top+buttons.bottom)/2
-	for _, child := range []uintptr{before, after} {
-		if holds(t, child, centreX, centreY) {
-			t.Errorf("the child window %#x covers the caption buttons", child)
-		}
-		// The points beside the buttons in their row and at the bottom of the child stay in the child; the child keeps the size that
-		// it had at its creation, so the points are taken in its own frame.
-		own, err := windowRect(child)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !holds(t, child, buttons.left-4, centreY) || !holds(t, child, own.left+4, own.bottom-4) {
-			t.Errorf("the child window %#x leaves out more than the caption buttons", child)
-		}
+	second := testSurface(t, platform.Window(window))
+	if order := childrenFromTop(window); len(order) != 4 || order[0] != buttons || order[1] != first || order[2] != second {
+		t.Fatalf("the order from the top is %#x, want the buttons %#x, the dialog host %#x and the host %#x", order, buttons, first, second)
+	}
+	later := testChild(t, window, wsChild, 0, 0, 100, 100)
+	if order := childrenFromTop(window); len(order) != 5 || order[0] != buttons || order[1] != later {
+		t.Fatalf("the order from the top is %#x, want the buttons %#x above the later child window %#x", order, buttons, later)
 	}
 }
