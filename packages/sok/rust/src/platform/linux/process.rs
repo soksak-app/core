@@ -98,7 +98,9 @@ impl Platform for Linux {
         match file.try_lock() {
             Ok(()) => Ok(true),
             Err(std::fs::TryLockError::WouldBlock) => Ok(false),
-            Err(std::fs::TryLockError::Error(error)) => Err(format!("{}: {error}", path.display())),
+            Err(std::fs::TryLockError::Error(error)) => {
+                Err(crate::ownership::lock_failure(path, &error))
+            }
         }
     }
 

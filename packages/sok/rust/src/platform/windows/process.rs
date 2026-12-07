@@ -416,10 +416,9 @@ impl Platform for Windows {
         } {
             Ok(()) => Ok(true),
             Err(error) if error.code() == ERROR_LOCK_VIOLATION.to_hresult() => Ok(false),
-            Err(error) => Err(format!(
-                "{}: {}",
-                path.display(),
-                std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF)
+            Err(error) => Err(crate::ownership::lock_failure(
+                path,
+                &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
             )),
         }
     }

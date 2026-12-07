@@ -72,10 +72,8 @@ pub(crate) fn own_configuration(config_dir: &Path) -> Result<Box<dyn FnOnce() + 
         let file: File = system.open_process_lock_file(&path)?;
         if !system.try_lock_file(&file, &path)? {
             // The owner removes the file before it unlocks, so a file that is gone now was released.
-            let contents = match fs::read(&path) {
-                Ok(contents) => contents,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(error) => return Err(format!("{}: {error}", path.display())),
+            let Some(contents) = held_lock_contents(&path)? else {
+                continue;
             };
             return Err(held_refusal(config_dir, &contents));
         }
@@ -128,7 +126,7 @@ fn held_lock_contents(path: &Path) -> Result<Option<Vec<u8>>, String> {
 }
 
 /// The refusal of a lock call that failed on the lock file at path, in the words of the Go command line.
-fn lock_failure(path: &Path, error: &std::io::Error) -> String {
+pub(crate) fn lock_failure(path: &Path, error: &std::io::Error) -> String {
     crate::files::file_error(path.display(), error)
 }
 

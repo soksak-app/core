@@ -219,14 +219,6 @@ impl SettingsPane {
     }
 }
 
-/// faded is color at share of its opacity, as color-mix in srgb with transparent.
-pub(crate) fn faded(color: Hsla, share: f32) -> Hsla {
-    Hsla {
-        a: color.a * share,
-        ..color
-    }
-}
-
 /// shown is text as the shared text that an element shows.
 fn shown(text: &str) -> SharedString {
     SharedString::from(text.to_string())
