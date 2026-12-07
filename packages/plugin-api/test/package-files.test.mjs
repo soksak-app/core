@@ -6,7 +6,22 @@ import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "es-module-lexer/js";
 import test from "node:test";
+import { extract, list } from "tar";
 import { nodeProgramCommand } from "@soksak/window-check/platform/platform.mjs";
+
+/**
+ * The files of the gzip tar file `file` by their paths, read through the tar library: a shell can put another tar program first in PATH,
+ * such as GNU tar in Git Bash on Windows, which reads a path with a drive letter as a remote host (docs/spec/verification.md#release-files).
+ */
+function archiveFiles(file) {
+  const files = new Map();
+  list({ file, sync: true, onReadEntry: (entry) => {
+    const chunks = [];
+    entry.on("data", (chunk) => chunks.push(chunk));
+    entry.on("end", () => { if (entry.type === "File") files.set(entry.path, Buffer.concat(chunks)); });
+  } });
+  return files;
+}
 
 /** Runs npm with `args` and `options` through execFileSync, which starts no shell (docs/spec/verification.md#node-programs). */
 function npm(args, options) {
@@ -40,7 +55,7 @@ test("the packed SDK contains every current contract file", { timeout: 15000 }, 
     assert.equal(typeof pack?.filename, "string", "npm pack did not report its release filename");
     const releaseFile = join(destination, pack.filename);
     assert.ok(statSync(releaseFile).isFile(), "npm pack did not create its release file");
-    const entries = execFileSync("tar", ["-tzf", releaseFile], { encoding: "utf8", timeout: 5000 }).trim().split(/\r?\n/);
+    const entries = [...archiveFiles(releaseFile).keys()];
     for (const file of contractFiles) {
       assert.ok(entries.includes(`package/${file}`), `${file} is missing from the packed SDK release`);
     }
@@ -94,8 +109,8 @@ test("the release file of the plugin API holds every module that an export reach
       encoding: "utf8",
       timeout: 10000,
     }));
-    const entries = new Set(execFileSync("tar", ["-tzf", join(destination, pack.filename)], { encoding: "utf8", timeout: 5000 })
-      .trim().split(/\r?\n/));
+    const packed = archiveFiles(join(destination, pack.filename));
+    const entries = new Set(packed.keys());
     const targets = Object.entries(manifest.exports).filter(([key]) => key !== "./package.json").map(([, target]) => target);
     for (const target of ["./testing.js", "./view-host.js", "./view-answer.js", "./view-events.js", "./view-commands.js", "./command-route.js"]) {
       assert.ok(targets.includes(target), `${target} is not an export of @soksak/plugin-api`);
@@ -111,7 +126,7 @@ test("the release file of the plugin API holds every module that an export reach
         missing.push(file);
         continue;
       }
-      const text = execFileSync("tar", ["-xzOf", join(destination, pack.filename), `package/${file}`], { encoding: "utf8" });
+      const text = packed.get(`package/${file}`).toString("utf8");
       const [imports] = parse(text, file);
       for (const entry of imports) {
         const specifier = entry.specifier;
@@ -136,7 +151,7 @@ test("an installed copy of the plugin API release resolves @soksak/plugin-api/te
     const consumer = join(work, "consumer");
     const scope = join(consumer, "node_modules", "@soksak", "plugin-api");
     mkdirSync(scope, { recursive: true });
-    execFileSync("tar", ["-xzf", join(work, pack.filename), "-C", scope, "--strip-components=1"]);
+    extract({ file: join(work, pack.filename), cwd: scope, strip: 1, sync: true });
     const probe = ["--input-type=module", "-e", 'await import("@soksak/plugin-api/testing"); console.log("resolved")'];
     // The consumer installs jsdom: the optional peer resolves from the consumer's node_modules.
     symlinkSync(join(packageRoot, "node_modules", "jsdom"), join(consumer, "node_modules", "jsdom"), "dir");

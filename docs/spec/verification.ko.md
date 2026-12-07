@@ -186,6 +186,10 @@ Linux에는 모든 system에 있는 read-only volume이 없으므로, case `cli.
 
 AppArmor가 없거나 Debian의 setting이 없는 kernel처럼 setting이 없는 kernel은 그 setting으로 거부되지 않는다. Linux test target의 display run([Linux 시스템 패키지](../operations/examples.ko.md#linux-시스템-패키지))은 display를 시작하기 전에 `/proc/sys`에서 세 setting을 읽고, 뒤의 두 setting 중 하나가 제한할 때는 자기 process의 effective capability를 `/proc/self/status`에서 읽는다. display run이 시작하는 test는 이 capability를 유지한다. display run은 test의 mount 오류 대신, user namespace를 거부하는 setting마다 한 줄로 실패한다. 예: `display-run: the setting kernel.apparmor_restrict_unprivileged_userns is 1, so AppArmor confines a user namespace that a process without CAP_SYS_ADMIN creates with the profile unprivileged_userns, which denies the mount that the Linux tests of a read-only volume need: set it to 0 (docs/spec/verification.md#user-namespaces)`. file이 10진수를 담지 않은 setting이나 16진수 `CapEff` 줄이 없는 status는 그 file과 찾은 내용으로 실행을 실패시킨다. 검사는 어떤 setting도 바꾸지 않는다. host가 user namespace를 허용할지는 test를 실행하는 사람이 정한다. 건너뛴 case는 case의 증거가 아니므로, test는 거부하는 host에서 건너뛰지 않는다.
 
+## Release files
+
+Node script와 test는 release package의 gzip tar file을 tar program이 아니라 `tar` library로 읽고 쓴다. 이름이 시작하는 program은 shell의 PATH에 따라 달라진다. Windows의 Git Bash에서는 GNU tar가 Windows의 tar보다 앞서고, GNU tar는 `D:/x.tgz`처럼 drive letter가 있는 path를 원격 host `D`의 file로 읽는다. library는 모든 system에서 한 동작을 주고 PATH가 필요 없다. `scripts/pack-release-packages.mjs`는 tar program이 따르던 규칙으로 release file을 쓴다. 각 folder를 그 내용보다 먼저, file system이 나열하는 순서로 두고, 각 entry에 file system의 permission bit와 초 단위 modification time을 둔다. `scripts/test/pack-release-packages.test.mjs`는 쓴 file의 header field를 file system과 비교한다.
+
 ## 앱 인수 검증
 
 창 검사는 frontmost application을 저장하거나 복원하거나 판정하지 않는다. 명세된 애플리케이션 동작은 자기 창을 활성화할 수 있고, 검사 중 사람이 앞으로 가져온 다른 애플리케이션은 검사가 일으킨 것이 아니며, 이전 애플리케이션을 활성화하면 그 사람에게서 활성화를 빼앗기 때문이다. 활성화 상태가 필요한 검사는 시험하는 동작의 선언된 status로 이를 확인한다.

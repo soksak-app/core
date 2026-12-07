@@ -88,7 +88,8 @@
   ],
   "devDependencies": {
     "@soksak/window-check": "workspace:*",
-    "jsdom": "^30.0.1"
+    "jsdom": "^30.0.1",
+    "tar": "7.5.23"
   },
   "peerDependencies": {
     "jsdom": "^30.0.1"

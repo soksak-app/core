@@ -2,14 +2,47 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { installedAddressed, packReleasePackages, RELEASE_PACKAGES, releaseClosure, releaseFileName, releaseManifest } from '../pack-release-packages.mjs';
+import { archiveEntries, extractReleaseFile, installedAddressed, packReleasePackages, writeReleaseFile, RELEASE_PACKAGES, releaseClosure, releaseFileName, releaseManifest } from '../pack-release-packages.mjs';
 import { temporaryFolder } from '../temporary-folder.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CHECK_PACKAGES = ['packages/plugin-api', 'packages/client', 'packages/log-contract', 'packages/window-check'];
+
+// The release file keeps the rule of the tar program that wrote it before: each folder before its contents in the order that the file
+// system lists them, with the permission bits and the modification time to the second of the file system, and the bytes of each file.
+test('a release file holds the folder package in the order of the file system with its permission bits and modification times', { timeout: 10000 }, (t) => {
+  const work = temporaryFolder('soksak-release-file-test-');
+  t.after(work.remove);
+  const put = (path, text, mode, seconds) => {
+    mkdirSync(join(work.path, path, '..'), { recursive: true });
+    writeFileSync(join(work.path, path), text);
+    chmodSync(join(work.path, path), mode);
+    utimesSync(join(work.path, path), seconds, seconds);
+  };
+  put('package/package.json', '{}\n', 0o644, 499162500);
+  put('package/bin/run.mjs', '#!/usr/bin/env node\n', 0o755, 1700000000);
+  put('package/node_modules/@soksak/client/index.js', 'export {};\n', 0o644, 1700000001);
+  utimesSync(join(work.path, 'package/bin'), 1700000002, 1700000002);
+  const expected = [];
+  const walk = (path) => {
+    const stat = statSync(join(work.path, path));
+    expected.push({ path: stat.isDirectory() ? `${path}/` : path, type: stat.isDirectory() ? 'Directory' : 'File', mode: stat.mode & 0o7777,
+      mtime: Math.floor(stat.mtimeMs / 1000) * 1000, data: stat.isDirectory() ? '' : readFileSync(join(work.path, path), 'utf8') });
+    if (stat.isDirectory()) for (const name of readdirSync(join(work.path, path))) walk(`${path}/${name}`);
+  };
+  walk('package');
+  const file = join(work.path, 'release.tgz');
+  writeReleaseFile(work.path, file);
+  assert.deepEqual(archiveEntries(file).map(({ path, type, mode, mtime, data }) => ({ path, type, mode, mtime: mtime.getTime(), data: data.toString('utf8') })), expected);
+  const extracted = join(work.path, 'extracted');
+  mkdirSync(extracted);
+  extractReleaseFile(file, extracted);
+  assert.equal(readFileSync(join(extracted, 'package/bin/run.mjs'), 'utf8'), '#!/usr/bin/env node\n');
+  assert.equal(Math.floor(statSync(join(extracted, 'package/package.json')).mtimeMs / 1000), 499162500);
+});
 
 test('a release file is named by its package and version', { timeout: 1000 }, () => {
   assert.equal(releaseFileName('@soksak/window-check', '0.0.41'), 'soksak-window-check-0.0.41.tgz');
@@ -71,8 +104,9 @@ test('the packed window check packages resolve from the core release and hold th
   const files = packReleasePackages({ root: ROOT, destination: out.path, folders: CHECK_PACKAGES });
   assert.equal(files.length, CHECK_PACKAGES.length);
     for (const file of files) {
-    const entries = new Set(execFileSync('tar', ['-tzf', file], { encoding: 'utf8' }).split('\n').filter(Boolean));
-    const manifest = JSON.parse(execFileSync('tar', ['-xzOf', file, 'package/package.json'], { encoding: 'utf8' }));
+    const packed = new Map(archiveEntries(file).map((entry) => [entry.path, entry]));
+    const entries = new Set(packed.keys());
+    const manifest = JSON.parse(packed.get('package/package.json').data.toString('utf8'));
     assert.equal(file, join(out.path, releaseFileName(manifest.name, manifest.version)));
     for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']) {
       for (const [name, range] of Object.entries(manifest[field] ?? {})) {
@@ -92,7 +126,7 @@ test('the packed window check packages resolve from the core release and hold th
       'fixtures/start-probe/plugin.json', 'fixtures/start-probe/package.json', 'fixtures/start-probe/ui/page.html', 'fixtures/start-probe/ui/app.js']) {
       assert.ok(entries.has(`package/${path}`), `@soksak/window-check does not hold ${path}`);
     }
-    assert.equal(execFileSync('tar', ['-xzOf', file, 'package/core-events.json'], { encoding: 'utf8' }),
+    assert.equal(packed.get('package/core-events.json').data.toString('utf8'),
       readFileSync(join(ROOT, 'docs/spec/events.json'), 'utf8'), 'the core catalog of @soksak/window-check differs from docs/spec/events.json');
     assert.equal(manifest.bin['sok-test-app'], './sok-test-app.mjs');
     // The file watcher is the prebuilt release file of the fork, which an address names, so the window check holds its installed copy
@@ -103,7 +137,7 @@ test('the packed window check packages resolve from the core release and hold th
     for (const name of manifest.bundleDependencies) {
       assert.ok(entries.has(`package/node_modules/${name}/package.json`), `@soksak/window-check does not hold ${name}`);
     }
-    const watcher = JSON.parse(execFileSync('tar', ['-xzOf', file, 'package/node_modules/@parcel/watcher/package.json'], { encoding: 'utf8' }));
+    const watcher = JSON.parse(packed.get('package/node_modules/@parcel/watcher/package.json').data.toString('utf8'));
     assert.equal(manifest.dependencies['@parcel/watcher'], watcher.version);
     assert.deepEqual(watcher.scripts, {}, 'the held file watcher runs an install script');
     assert.ok(entries.has('package/node_modules/@parcel/watcher/node_modules/@parcel/watcher-darwin-arm64/watcher.node'), 'the held file watcher holds no macOS addon');

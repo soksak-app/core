@@ -30,6 +30,9 @@ importers:
       smol-toml:
         specifier: 1.9.1
         version: 1.9.1
+      tar:
+        specifier: 7.5.23
+        version: 7.5.23
       yaml:
         specifier: 2.9.1
         version: 2.9.1
@@ -142,6 +145,9 @@ importers:
       jsdom:
         specifier: ^30.0.1
         version: 30.0.1
+      tar:
+        specifier: 7.5.23
+        version: 7.5.23
 
   packages/process-identity: {}
 
