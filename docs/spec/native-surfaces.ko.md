@@ -655,7 +655,7 @@ Windows의 surface host는 class `soksak-surface-host`의 child window(`WS_CHILD
 
 - main web view는 windowed hosting의 WebView2이다. Tauri와 gpuikit adapter가 그것을 만드는 wry는 창의 container child window 안에 windowed controller(`CreateCoreWebView2Controller`)를 만든다. surface host와 그 document는 같은 종류의 child window이고, 창의 child window 순서로 main web view 위에 쌓인다. Tauri는 자기 child web view(wry의 `build_as_child`)를 같은 방식으로 main web view 위에 두고, Electron은 창의 `BrowserView`를 child window로 main view 위에 두었다.
 - `SetWindowRgn`은 host의 content 밖에서 host의 pointer와 그림을 한 번의 호출로 빼며, system은 그것을 host와 그 child window의 hit test와 그림에 적용한다.
-- layered host 안의 document WebView2는 host의 opacity를 따른다. Windows에서 파란 main page 위 alpha 128인 host 안 WebView2의 빨간 page는 (128, 0, 127)에서 8 이내로 섞인 색을 보였다(`a_document_web_view_in_a_layered_surface_host_follows_its_opacity`, manifest가 Windows 10과 11을 선언한 test 실행 파일). Tauri의 기본 manifest는 어떤 system도 선언하지 않고, Go host library의 test 실행 파일에는 manifest가 없다.
+- layered host 안의 document WebView2는 host의 opacity를 따른다. Windows에서 파란 main page 위 alpha 128인 host 안 WebView2의 빨간 page는 (128, 0, 127)에서 8 이내로 섞인 색을 보였다(`a_document_web_view_in_a_layered_surface_host_follows_its_opacity`, manifest가 Windows 10과 11을 선언한 test 실행 파일). Tauri의 기본 manifest는 어떤 system도 선언하지 않는다. Go host library의 test 실행 파일은 test만 import하는 package `testmanifest`의 object의 resource로 Rust의 것과 같은 manifest를 넣는다(`scripts/windows-test-manifest.mjs`가 그것을 쓴다).
 
 거절한 것:
 

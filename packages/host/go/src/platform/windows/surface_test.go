@@ -9,6 +9,8 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	// The manifest of the test executable declares Windows 10 and 11, so Windows gives a child window WS_EX_LAYERED.
+	_ "github.com/soksak-app/core/packages/host/go/src/platform/windows/testmanifest"
 	sys "golang.org/x/sys/windows"
 )
 
@@ -322,7 +324,7 @@ func TestTheRegionOfASurfaceHostLeavesOutItsVisibleDOMOverlays(t *testing.T) {
 var procGetLayeredWindowAttributes = user32.NewProc("GetLayeredWindowAttributes")
 
 // layeredChildren tells whether this process may make a child window layered, which needs the declaration of Windows 8 or later in the
-// manifest of its executable; a Go test executable has no manifest.
+// manifest of its executable.
 func layeredChildren(t *testing.T, parent uintptr) bool {
 	t.Helper()
 	probe := testChild(t, parent, wsChild, 0, 0, 10, 10)
@@ -366,5 +368,15 @@ func TestTheOpacityOfASurfaceHostIsItsLayeredAlpha(t *testing.T) {
 	}
 	if style, _, _ := procGetWindowLongPtrW.Call(host, gwlExStyle); style&wsExLayered != 0 {
 		t.Fatal("the host at the opacity 1 is a layered window")
+	}
+}
+
+// The test executable embeds the manifest of the package testmanifest, so the tests of layered child windows run their whole
+// measurement instead of the refusal of a process without the declaration.
+func TestTheTestExecutableMakesLayeredChildWindows(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	if !layeredChildren(t, handleOf(implementation{}.NativeView(window))) {
+		t.Fatal("the test executable may not make a child window layered: its manifest declares no Windows 8 or later")
 	}
 }

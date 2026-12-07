@@ -49,6 +49,7 @@ const MATRIX = [
   lane("macOS application bundle exchange", "objective-c", ["packages/native/src/platform/darwin/tools/swap_bundle.m"], ["scripts/test/platform/darwin/system/bundle-installation.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("sok agent guidance", "document", ["packages/sok/go/src/agents/SKILL.md", "packages/sok/go/src/agents/mcp.json", "docs/spec/cli.md"], ["scripts/test/submit-guidance.test.mjs", "scripts/test/skill-groups.test.mjs", "scripts/test/message-report-guidance.test.mjs", "scripts/test/skill-captures.test.mjs", "scripts/test/skill-web-pages.test.mjs", "scripts/test/skill-delegation.test.mjs"], { testLanguage: "js-ts" }),
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
+  lane("Windows test manifest of the Go host", "js-ts", ["scripts/windows-test-manifest.mjs"], ["scripts/test/windows-test-manifest.test.mjs"]),
   lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI toolchain setup actions", "workflow", [".github/actions/setup-*/action.yml"], ["scripts/test/workflow-setup.test.mjs"], { testLanguage: "js-ts" }),
