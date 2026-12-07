@@ -80,8 +80,11 @@ pub(crate) fn check(shapes: &[ShapeRequest]) -> Result<(), String> {
         for (name, color) in [("fill", shape.fill), ("line", shape.line)] {
             let channels = color[..3].iter().all(|c| (0.0..=255.0).contains(c));
             if !(channels && (0.0..=1.0).contains(&color[3])) {
+                // The channels are printed as the Go host prints them: shortest numbers between brackets, apart by spaces.
+                let channels: Vec<String> = color.iter().map(f64::to_string).collect();
                 return Err(format!(
-                    "shape \"{id}\" {name} {color:?} is not an sRGB color"
+                    "shape \"{id}\" {name} [{}] is not an sRGB color",
+                    channels.join(" ")
                 ));
             }
         }
@@ -141,3 +144,7 @@ pub(crate) fn apply(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "shapes_test.rs"]
+mod tests;
