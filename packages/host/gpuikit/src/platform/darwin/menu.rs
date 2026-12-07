@@ -152,9 +152,22 @@ fn menu_item(
                 }
                 unknown => return Err(format!("the menu has unknown item {unknown:?}")),
             };
+            // A predefined item of AppKit has no key equivalent of its own, so the item takes the key of the contract table, as the
+            // predefined items of Tauri take theirs.
+            let key = soksak_host::menu::ITEMS
+                .iter()
+                .find(|row| row.1 == role)
+                .map(|row| row.6)
+                .filter(|key| !key.is_empty())
+                .map(key_equivalent)
+                .transpose()?;
             return Ok(unsafe {
                 if let Some(title) = title {
                     view.setTitle(&NSString::from_str(&title));
+                }
+                if let Some((equivalent, mask)) = key {
+                    view.setKeyEquivalent(&NSString::from_str(&equivalent));
+                    view.setKeyEquivalentModifierMask(mask);
                 }
                 view.setAction(Some(selector));
                 view.setTarget(None);
