@@ -112,6 +112,9 @@ mod private_files_test;
 #[path = "process_exit.rs"]
 mod process_exit;
 mod process_footprint;
+#[cfg(test)]
+#[path = "process_footprint_test.rs"]
+mod process_footprint_test;
 mod processor_time;
 #[cfg(test)]
 #[path = "processor_time_test.rs"]
