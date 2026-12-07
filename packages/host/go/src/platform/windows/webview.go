@@ -168,7 +168,10 @@ func (v *nativeWebview) watchProcessFailures(ended func()) error {
 // watchLoads subscribes to the completed navigations of the web view, which WebView2 raises on the UI thread after a load ended, also
 // after a load that failed.
 func (v *nativeWebview) watchLoads() error {
-	handler := newHandler(handlerVtables().valued, func(_, _ uintptr) { v.loadEnded() })
+	handler := newHandler(handlerVtables().valued, func(_, _ uintptr) {
+		v.loadEnded()
+		v.readPageProcess()
+	})
 	var token int64
 	if result := comCall(v.core, webviewAddNavigationCompleted, handler, uintptr(unsafe.Pointer(&token))); failedResult(result) {
 		comCall(handler, slotRelease)
@@ -178,10 +181,8 @@ func (v *nativeWebview) watchLoads() error {
 	return nil
 }
 
-// loadEnded records the end of a load of the web view, reads its page process again and ends the cloak of a reveal that waits for the
-// first one.
+// loadEnded records the end of a load of the web view and ends the cloak of a reveal that waits for the first one.
 func (v *nativeWebview) loadEnded() {
-	v.readPageProcess()
 	webviewsMu.Lock()
 	v.loaded = true
 	pending := v.revealPending
