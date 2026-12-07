@@ -155,7 +155,8 @@ pub(super) fn end_waits(window: Handle) {
     }
 }
 
-/// The subclass procedure of a window with a main web view: its destruction ends its drawing waits.
+/// The subclass procedure of a window with a main web view: its destruction ends its drawing waits and the subscription of its web
+/// view to the processes of its environment (webview.rs).
 unsafe extern "system" fn destroyed(
     window: HWND,
     message: u32,
@@ -166,6 +167,7 @@ unsafe extern "system" fn destroyed(
 ) -> LRESULT {
     if message == WM_DESTROY {
         end_waits(window.0 as Handle);
+        super::webview::end_process_watch(window.0 as Handle);
         // The removal of a subclass that the system already removed fails, and the window leaves either way.
         let _removed = unsafe { RemoveWindowSubclass(window, Some(destroyed), SUBCLASS) };
     }

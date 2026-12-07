@@ -50,7 +50,8 @@ pub(super) struct View {
 }
 
 /// The subscription of a main web view to the ProcessInfosChanged event of its WebView2 environment. The environment outlives the
-/// web view, so the subscription ends with the entry of the web view.
+/// web view, so the subscription ends at the destruction of the window of the web view (end_process_watch), or with the entry of
+/// the web view when the window is replaced first.
 pub(super) struct ProcessWatch {
     environment: ICoreWebView2Environment8,
     token: i64,
@@ -183,6 +184,15 @@ fn watch_processes(window: Handle, core: &ICoreWebView2) -> Result<ProcessWatch,
     unsafe { environment.add_ProcessInfosChanged(&changed, &mut token) }
         .map_err(|e| error("add_ProcessInfosChanged", e))?;
     Ok(ProcessWatch { environment, token })
+}
+
+/// Ends the subscription of the main web view of window to the processes of its environment, at the destruction of window, while
+/// the UI thread that subscribed still runs: the entry of the web view stays until a later read finds its window gone or the
+/// thread ends, and a call into WebView2 while a thread ends finds its objects gone.
+pub(super) fn end_process_watch(window: Handle) {
+    if let Ok(view) = view_of(window) {
+        drop(view.processes.borrow_mut().take());
+    }
 }
 
 /// The page process of the main web view of window, 0 before a renderer runs its main frame and for a window without a main web
