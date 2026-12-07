@@ -471,12 +471,19 @@ func (r *caseRun) settle() {
 }
 
 // treeDigest reads the case folder: the path, the kind and the bytes of each entry, in the order of the paths. A read that fails
-// fails the case.
+// fails the case. It reads through an os.Root of the case folder, which opens each entry with FILE_SHARE_DELETE on Windows as
+// std::fs of Rust does; os.Open and os.ReadFile open without it, so a removal by a step of the case failed with
+// ERROR_SHARING_VIOLATION while the read held the entry, and the read of an entry failed with it while a removal held the entry.
 func (r *caseRun) treeDigest() [32]byte {
-	root := r.root
 	hash := sha256.New()
+	root, err := os.OpenRoot(r.root)
+	if err != nil {
+		r.t.Errorf("read the case folder: %v", err)
+		return [32]byte{}
+	}
+	defer root.Close()
 	var entries []string
-	walked := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	walked := fs.WalkDir(root.FS(), ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			// An entry that a change removed during the read is read as absent.
 			if errors.Is(err, fs.ErrNotExist) {
@@ -484,21 +491,21 @@ func (r *caseRun) treeDigest() [32]byte {
 			}
 			return err
 		}
-		entries = append(entries, path)
+		entries = append(entries, filepath.FromSlash(path))
 		return nil
 	})
 	if walked != nil {
 		r.t.Errorf("read the case folder: %v", walked)
 	}
 	slices.Sort(entries)
-	for _, path := range entries {
-		info, err := os.Lstat(path)
+	for _, name := range entries {
+		info, err := root.Lstat(name)
 		if err != nil {
 			continue
 		}
-		fmt.Fprintf(hash, "%s\x00%v\x00", path, info.IsDir())
+		fmt.Fprintf(hash, "%s\x00%v\x00", filepath.Join(r.root, name), info.IsDir())
 		if info.Mode().IsRegular() {
-			data, err := os.ReadFile(path)
+			data, err := root.ReadFile(name)
 			if err == nil {
 				hash.Write(data)
 			}
