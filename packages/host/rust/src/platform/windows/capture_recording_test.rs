@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use super::super::capture::frame_bounds;
 use super::super::capture::tests::{
-    TEST_RED, client_point, colour_window, destroy, on_ui, show_colour_windows,
+    TEST_RED, client_point, colour_window, destroy, in_test_time, on_ui, show_colour_windows,
     start_test_ui_thread,
 };
 use super::super::capture::union;
@@ -53,9 +53,15 @@ fn a_recording_writes_a_frame_of_the_window_for_each_planned_still() {
     let folder = tempfile::tempdir().expect("a test folder");
     open(shown.window as isize, false).expect("the open");
     let begun = clock().expect("the clock");
-    start(&folder.path().to_string_lossy(), 20.0, 0.0, 5, token()).expect("the start");
+    in_test_time(token(), |token| {
+        start(&folder.path().to_string_lossy(), 20.0, 0.0, 5, token)
+    })
+    .expect("the start");
     // The stop waits for a still requested at or after the plan of still 4, 80 ms after the start.
-    assert_eq!(stop(begun + 80.0, token()), Ok(5));
+    assert_eq!(
+        in_test_time(token(), |token| stop(begun + 80.0, token)),
+        Ok(5)
+    );
     assert_eq!(missed(), 0);
     let (window, owned) = (shown.window, shown.owned);
     let (area, red) = on_ui(move || {
@@ -109,8 +115,11 @@ fn a_stop_before_the_plan_counts_the_stills_that_were_not_requested() {
     let shown = show_colour_windows();
     let folder = tempfile::tempdir().expect("a test folder");
     open(shown.window as isize, false).expect("the open");
-    start(&folder.path().to_string_lossy(), 1000.0, 10.0, 0, token()).expect("the start");
-    assert_eq!(stop(0.0, token()), Ok(1));
+    in_test_time(token(), |token| {
+        start(&folder.path().to_string_lossy(), 1000.0, 10.0, 0, token)
+    })
+    .expect("the start");
+    assert_eq!(in_test_time(token(), |token| stop(0.0, token)), Ok(1));
     assert_eq!((missed(), late()), (9, 0));
     let rows = still_rows(folder.path());
     assert_eq!(rows.len(), 10);
@@ -149,16 +158,22 @@ fn the_recording_of_a_new_window_shows_the_held_window() {
         !visible(window),
         "the held show put the window on the screen"
     );
-    assert_eq!(wait_new_window(token()), Ok(window as isize));
+    assert_eq!(in_test_time(token(), wait_new_window), Ok(window as isize));
     let folder = tempfile::tempdir().expect("a test folder");
     open(window as isize, false).expect("the open");
     let begun = clock().expect("the clock");
-    start(&folder.path().to_string_lossy(), 20.0, 0.0, 2, token()).expect("the start");
+    in_test_time(token(), |token| {
+        start(&folder.path().to_string_lossy(), 20.0, 0.0, 2, token)
+    })
+    .expect("the start");
     assert!(
         visible(window),
         "the start of the recording showed the held window"
     );
-    assert_eq!(stop(begun + 20.0, token()), Ok(2));
+    assert_eq!(
+        in_test_time(token(), |token| stop(begun + 20.0, token)),
+        Ok(2)
+    );
     let rows = still_rows(folder.path());
     on_ui(move || destroy(window));
     assert_eq!(rows[0]["windows"], serde_json::json!([window]));

@@ -33,6 +33,27 @@ static TEST_TOKENS: AtomicU64 = AtomicU64::new(1 << 41);
 /// The longest wait for a task of the UI thread.
 const WAIT: Duration = Duration::from_secs(5);
 
+/// The time after which a test ends the wait of its capture call, so a capture that waits for a frame that never comes fails the
+/// test with the end of its wait instead of holding the desktop lock for ever.
+const TEST_TIME: Duration = Duration::from_secs(30);
+
+/// Calls call with token and ends the wait of token once TEST_TIME passed, unless call returned before.
+pub(crate) fn in_test_time<T>(token: u64, call: impl FnOnce(u64) -> T) -> T {
+    let (returned, waited) = mpsc::channel::<()>();
+    let timer = std::thread::spawn(move || {
+        if waited.recv_timeout(TEST_TIME) == Err(mpsc::RecvTimeoutError::Timeout) {
+            end_wait(
+                token,
+                &format!("the test time of {} s", TEST_TIME.as_secs()),
+            );
+        }
+    });
+    let answer = call(token);
+    drop(returned);
+    timer.join().expect("the timer of the test time");
+    answer
+}
+
 /// The colours of the windows of the capture tests, as COLORREF (0x00BBGGRR) for their brushes.
 pub(crate) const TEST_RED: u32 = 0x0000_00FF;
 const TEST_BLUE: u32 = 0x00FF_0000;
@@ -264,11 +285,9 @@ fn a_still_holds_the_window_its_child_window_and_its_owned_window() {
     let shown = show_colour_windows();
     let folder = tempfile::tempdir().expect("a test folder");
     let path = folder.path().join("window.png");
-    capture_still(
-        shown.window as isize,
-        &path.to_string_lossy(),
-        TEST_TOKENS.fetch_add(1, Ordering::Relaxed),
-    )
+    in_test_time(TEST_TOKENS.fetch_add(1, Ordering::Relaxed), |token| {
+        capture_still(shown.window as isize, &path.to_string_lossy(), token)
+    })
     .expect("the still");
     let data = std::fs::read(&path).expect("the still file");
     let (samples, width, height, named) = decode(&data);
@@ -326,11 +345,9 @@ fn a_still_of_a_window_that_is_not_on_the_screen_is_refused() {
     let window = on_ui(|| colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (120, 120, 200, 150)));
     let folder = tempfile::tempdir().expect("a test folder");
     let path = folder.path().join("window.png");
-    let refused = capture_still(
-        window as isize,
-        &path.to_string_lossy(),
-        TEST_TOKENS.fetch_add(1, Ordering::Relaxed),
-    );
+    let refused = in_test_time(TEST_TOKENS.fetch_add(1, Ordering::Relaxed), |token| {
+        capture_still(window as isize, &path.to_string_lossy(), token)
+    });
     on_ui(move || destroy(window));
     assert_eq!(
         refused,

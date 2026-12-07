@@ -50,11 +50,14 @@ func TestARecordingWritesAFrameOfTheWindowForEachPlannedStill(t *testing.T) {
 		t.Fatal(err)
 	}
 	begun := capture.CaptureClock()
-	if err := capture.CaptureStart(folder, 20, 0, 5, testTokens.Add(1)); err != nil {
+	var err error
+	inTestTime(testTokens.Add(1), func(token uint64) { err = capture.CaptureStart(folder, 20, 0, 5, token) })
+	if err != nil {
 		t.Fatal(err)
 	}
 	// The stop waits for a still requested at or after the plan of still 4, 80 ms after the start.
-	written, err := capture.CaptureStop(begun+80, testTokens.Add(1))
+	var written int
+	inTestTime(testTokens.Add(1), func(token uint64) { written, err = capture.CaptureStop(begun+80, token) })
 	if err != nil || written != 5 {
 		t.Fatalf("the stop wrote %d frames, %v, want 5", written, err)
 	}
@@ -121,10 +124,13 @@ func TestAStopBeforeThePlanCountsTheStillsThatWereNotRequested(t *testing.T) {
 	if err := capture.CaptureOpen(int(shown.window), false); err != nil {
 		t.Fatal(err)
 	}
-	if err := capture.CaptureStart(folder, 1000, 10, 0, testTokens.Add(1)); err != nil {
+	var err error
+	inTestTime(testTokens.Add(1), func(token uint64) { err = capture.CaptureStart(folder, 1000, 10, 0, token) })
+	if err != nil {
 		t.Fatal(err)
 	}
-	written, err := capture.CaptureStop(0, testTokens.Add(1))
+	var written int
+	inTestTime(testTokens.Add(1), func(token uint64) { written, err = capture.CaptureStop(0, token) })
 	if err != nil || written != 1 {
 		t.Fatalf("the stop wrote %d frames, %v, want 1", written, err)
 	}
@@ -178,7 +184,9 @@ func TestTheRecordingOfANewWindowShowsTheHeldWindow(t *testing.T) {
 	if visible, _, _ := procIsWindowVisible.Call(window); visible != 0 {
 		t.Fatal("the held show put the window on the screen")
 	}
-	number, err := capture.CaptureWaitNewWindow(testTokens.Add(1))
+	var number int
+	var err error
+	inTestTime(testTokens.Add(1), func(token uint64) { number, err = capture.CaptureWaitNewWindow(token) })
 	if err != nil || number != int(window) {
 		t.Fatalf("the wait answered %d, %v, want the held window %d", number, err, window)
 	}
@@ -187,13 +195,16 @@ func TestTheRecordingOfANewWindowShowsTheHeldWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	begun := capture.CaptureClock()
-	if err := capture.CaptureStart(folder, 20, 0, 2, testTokens.Add(1)); err != nil {
+	inTestTime(testTokens.Add(1), func(token uint64) { err = capture.CaptureStart(folder, 20, 0, 2, token) })
+	if err != nil {
 		t.Fatal(err)
 	}
 	if visible, _, _ := procIsWindowVisible.Call(window); visible == 0 {
 		t.Fatal("the start of the recording did not show the held window")
 	}
-	if written, err := capture.CaptureStop(begun+20, testTokens.Add(1)); err != nil || written != 2 {
+	var written int
+	inTestTime(testTokens.Add(1), func(token uint64) { written, err = capture.CaptureStop(begun+20, token) })
+	if err != nil || written != 2 {
 		t.Fatalf("the stop wrote %d frames, %v, want 2", written, err)
 	}
 	if rows := stillRows(t, folder); fmt.Sprint(rows[0]["windows"]) != fmt.Sprintf("[%d]", window) {

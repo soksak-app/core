@@ -21,6 +21,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -40,6 +41,29 @@ var testStillTokens = func() *atomic.Uint64 {
 	tokens.Store(1 << 41)
 	return &tokens
 }()
+
+// testTime is the time after which a test ends the wait of its capture call, so a capture that waits for a frame that never comes
+// fails the test with the end of its wait instead of holding the desktop lock for ever.
+const testTime = 30 * time.Second
+
+// inTestTime calls call with token and ends the wait of token once testTime passed, unless call returned before.
+func inTestTime(token uint64, call func(token uint64)) {
+	returned := make(chan struct{})
+	timer := make(chan struct{})
+	go func() {
+		defer close(timer)
+		select {
+		case <-returned:
+		case <-time.After(testTime):
+			captureEndWait(token, fmt.Sprintf("the test time of %d s", int(testTime/time.Second)))
+		}
+	}()
+	defer func() {
+		close(returned)
+		<-timer
+	}()
+	call(token)
+}
 
 // redrawEverything is RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW: the window and its child windows are drawn before
 // RedrawWindow returns.
@@ -210,7 +234,9 @@ func TestAStillHoldsTheWindowItsChildWindowAndItsOwnedWindow(t *testing.T) {
 	holdDesktop(t)
 	shown := showColourWindows(t)
 	path := filepath.Join(t.TempDir(), "window.png")
-	if err := (implementation{}).CaptureStill(int(shown.window), path, testStillTokens.Add(1)); err != nil {
+	var err error
+	inTestTime(testStillTokens.Add(1), func(token uint64) { err = (implementation{}).CaptureStill(int(shown.window), path, token) })
+	if err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
@@ -276,7 +302,8 @@ func TestAStillOfAWindowThatIsNotOnTheScreenIsRefused(t *testing.T) {
 	onUI(t, func() { window = colourWindow(t, testRed, wsOverlappedWindow, 0, 120, 120, 200, 150) })
 	t.Cleanup(func() { onUI(t, func() { destroyTestWindow(t, window) }) })
 	path := filepath.Join(t.TempDir(), "window.png")
-	err := (implementation{}).CaptureStill(int(window), path, testStillTokens.Add(1))
+	var err error
+	inTestTime(testStillTokens.Add(1), func(token uint64) { err = (implementation{}).CaptureStill(int(window), path, token) })
 	want := fmt.Sprintf("still capture failed: window %d is not on screen", window)
 	if err == nil || err.Error() != want {
 		t.Fatalf("error %v, want %q", err, want)
