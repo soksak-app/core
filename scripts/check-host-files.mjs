@@ -2037,7 +2037,6 @@ export const PENDING_FINDINGS = [
       "packages/sok/rust/tests/platform/windows/access_list: no counterpart in packages/sok/go",
       "packages/sok/go/src/platform/windows/unsupported.go: no test file unsupported_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
       "packages/sok/rust/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
-      "packages/sok/rust/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
       "packages/sok/rust/tests/platform/windows/private_files_test.rs: runs the contract case platform.private.creates-owner-only-directories, which packages/sok/go runs in no file",
     ],
   },
