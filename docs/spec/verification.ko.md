@@ -190,7 +190,7 @@ AppArmor가 없거나 Debian의 setting이 없는 kernel처럼 setting이 없는
 
 ## Release files
 
-Node script와 test는 release package의 gzip tar file을 tar program이 아니라 `tar` library로 읽고 쓴다. 이름이 시작하는 program은 shell의 PATH에 따라 달라진다. Windows의 Git Bash에서는 GNU tar가 Windows의 tar보다 앞서고, GNU tar는 `D:/x.tgz`처럼 drive letter가 있는 path를 원격 host `D`의 file로 읽는다. library는 모든 system에서 한 동작을 주고 PATH가 필요 없다. `scripts/pack-release-packages.mjs`는 tar program이 따르던 규칙으로 release file을 쓴다. 각 folder를 그 내용보다 먼저, file system이 나열하는 순서로 두고, 각 entry에 file system의 permission bit와 초 단위 modification time을 둔다. `scripts/test/pack-release-packages.test.mjs`는 쓴 file의 header field를 file system과 비교한다.
+Node script와 test는 release package의 gzip tar file을 tar program이 아니라 `tar` library로 읽고 쓴다. 이름이 시작하는 program은 shell의 PATH에 따라 달라진다. Windows의 Git Bash에서는 GNU tar가 Windows의 tar보다 앞서고, GNU tar는 `D:/x.tgz`처럼 drive letter가 있는 path를 원격 host `D`의 file로 읽는다. library는 모든 system에서 한 동작을 주고 PATH가 필요 없다. `scripts/pack-release-packages.mjs`는 tar program이 따르던 규칙으로 release file을 쓴다. 각 folder를 그 내용보다 먼저, file system이 나열하는 순서로 두고, 각 entry에 file system의 permission bit와 초 단위 modification time을 둔다. 읽을 수 있는 folder는 library가 쓰는 대로, 읽을 수 있는 각 class의 search bit를 얻는다. Windows에는 permission bit가 없고 Node는 그 file과 folder를 0o666으로 보고하므로, 그곳에서 쓴 file은 각 file에 0o666을, 각 folder에 0o777을 담는다. release job은 macOS에서 release file을 쓰므로, 배포된 file은 macOS의 permission bit를 담는다. `scripts/test/pack-release-packages.test.mjs`는 쓴 file의 header field를 이 규칙으로 file system과 비교한다. test는 Windows에 zip program이 없으므로 fixture의 zip file을 `yazl` library로 쓰고, `scripts/candidate-acceptance.mjs`는 Git for Windows가 제공하는 unzip으로 zip file을 읽는다.
 
 ## 앱 인수 검증
 

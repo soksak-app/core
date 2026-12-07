@@ -29,7 +29,10 @@ test('a release file holds the folder package in the order of the file system wi
   const expected = [];
   const walk = (path) => {
     const stat = statSync(join(work.path, path));
-    expected.push({ path: stat.isDirectory() ? `${path}/` : path, type: stat.isDirectory() ? 'Directory' : 'File', mode: stat.mode & 0o7777,
+    // A folder that can be read can be searched: its entry has the search bit of each class that may read it, which Windows, whose
+    // folders Node reports as 0o666, lacks.
+    const mode = stat.mode & 0o7777;
+    expected.push({ path: stat.isDirectory() ? `${path}/` : path, type: stat.isDirectory() ? 'Directory' : 'File', mode: stat.isDirectory() ? mode | ((mode & 0o444) >> 2) : mode,
       mtime: Math.floor(stat.mtimeMs / 1000) * 1000, data: stat.isDirectory() ? '' : readFileSync(join(work.path, path), 'utf8') });
     if (stat.isDirectory()) for (const name of readdirSync(join(work.path, path))) walk(`${path}/${name}`);
   };

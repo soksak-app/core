@@ -1,15 +1,36 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
-import { chmod, cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { chmod, cp, mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { create } from 'tar';
+import yazl from 'yazl';
 import { hashTree } from '../candidate-identity.mjs';
 import { candidateAssetNames, candidateFiles } from '../candidate-acceptance.mjs';
 
 const BUNDLES = fileURLToPath(new URL('./fixtures/candidate-bundles/', import.meta.url));
+
+/**
+ * Writes the zip file `file` of the folder `name` under `folder` as `zip -r <file> <name>` in `folder` writes it: each folder before its
+ * contents, with the permission bits of the file system. The zip is written through the yazl library, because Windows has no zip program.
+ */
+async function writeZip(folder, name, file) {
+  const zip = new yazl.ZipFile();
+  const add = async (path) => {
+    const full = join(folder, path);
+    if ((await stat(full)).isDirectory()) {
+      zip.addEmptyDirectory(path);
+      for (const entry of await readdir(full)) await add(`${path}/${entry}`);
+    } else {
+      zip.addFile(full, path);
+    }
+  };
+  await add(name);
+  zip.end();
+  await new Promise((resolve, reject) => zip.outputStream.pipe(createWriteStream(file)).on('close', resolve).on('error', reject));
+}
 
 async function rootFixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'soksak-acceptance-files-'));
@@ -36,7 +57,7 @@ async function releaseFiles(t) {
     await cp(join(BUNDLES, host, 'Contents'), join(bundle, 'Contents'), { recursive: true });
     await chmod(join(bundle, 'Contents/MacOS', `sok-${host}`), 0o755);
     expected.push(['darwin', host, await hashTree(bundle)]);
-    execFileSync('zip', ['-q', '-r', join(files, `soksak-0.0.39-darwin-arm64-${host}.zip`), 'soksak.app'], { cwd: folder });
+    await writeZip(folder, 'soksak.app', join(files, `soksak-0.0.39-darwin-arm64-${host}.zip`));
   }
   for (const host of ['mygo', 'tauriv2', 'wailsv3']) {
     const parent = join(root, 'linux', host);
