@@ -7,6 +7,7 @@
 // ReadProcessMemory of the process environment block for the working directory. The structure offsets are those of tlhelp32.h,
 // psapi.h, winnt.h and winternl.h of the Windows SDK for 64-bit processes.
 import koffi from "koffi";
+import { jobGroups } from "./process-group.mjs";
 
 /** The fields of a usage sample (platform.mjs usageFields): the working set and the CPU time; the footprint of macOS has no peer here. */
 export const USAGE_FIELDS = Object.freeze({ residentKb: true, cpuSeconds: true });
@@ -237,8 +238,9 @@ function readHandleFields(row, fields) {
 }
 
 /**
- * The processes of the system: `{pid, ppid, pgid, state, name}` with `pgid` null, because a process of Windows belongs to no process
- * group, `state` `running`, because the snapshot lists no process that ended, and `name` the file name of its executable, and with
+ * The processes of the system: `{pid, ppid, pgid, state, name}` with `pgid` the leader of the job that joinProcessGroup of
+ * process-group.mjs made for the group of the process, or null for a process of no such job, because Windows has no process groups,
+ * `state` `running`, because the snapshot lists no process that ended, and `name` the file name of its executable, and with
  * `command` (the arguments joined by spaces), `executable` (the path that the process executes, or null), `residentKb` (its working
  * set), `cpuSeconds`, `footprintBytes` (its private commit) and `peakFootprintBytes` (the peak of its private commit) when `fields`
  * names them. Windows gives no time that
@@ -253,12 +255,13 @@ export function processes(fields = {}) {
   const handled = fields.command || fields.executable || fields.residentKb || fields.cpuSeconds || fields.footprintBytes
     || fields.peakFootprintBytes;
   const rows = [];
+  const groups = jobGroups();
   for (const entry of allProcesses()) {
     const view = new DataView(entry.buffer);
     const pid = view.getUint32(ENTRY.pid, true);
     // The process 0 is the idle time of the processors, which the system lists as a process and which runs no program.
     if (pid === 0) continue;
-    const row = { pid, ppid: view.getUint32(ENTRY.ppid, true), pgid: null, state: "running", name: wide(entry, ENTRY.exeFile, EXE_FILE_BYTES) };
+    const row = { pid, ppid: view.getUint32(ENTRY.ppid, true), pgid: groups.get(pid) ?? null, state: "running", name: wide(entry, ENTRY.exeFile, EXE_FILE_BYTES) };
     if (handled) {
       const read = readHandleFields(row, fields);
       if (read === ENDED) continue;

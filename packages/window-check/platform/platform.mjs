@@ -106,8 +106,8 @@ const processTables = new Map([["darwin", "./darwin/processes.mjs"], ["linux", "
 const processTable = processTables.has(runPlatform()) ? await import(processTables.get(runPlatform())) : undefined;
 
 /**
- * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie` and `pgid` null on Windows,
- * which has no process groups, and `command`, `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes` and
+ * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, `pgid` on Windows the leader of
+ * the job that joinProcessGroup made for the group of the process or null, because Windows has no process groups, and `command`, `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes` and
  * `runnableSeconds` when `fields` names them (docs/spec/verification.md#process-table).
  */
 export function processes(fields = {}) {
@@ -123,6 +123,29 @@ export function processes(fields = {}) {
 export function countPerformanceCpuTime(pids) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("countPerformanceCpuTime", runPlatform());
   return processTable.countPerformanceCpuTime(pids);
+}
+
+// The process groups are joined and signaled synchronously by the test runner, so their implementation is loaded once with this module.
+const processGroups = new Map([["darwin", "./darwin/process-group.mjs"], ["linux", "./linux/process-group.mjs"],
+  ["win32", "./windows/process-group.mjs"]]);
+const processGroup = processGroups.has(runPlatform()) ? await import(processGroups.get(runPlatform())) : undefined;
+
+/**
+ * Makes the process pid, which the caller started with `detached: true` in this turn of the event loop, the leader of a process group
+ * that holds every process that it starts: on Windows a job object (docs/spec/verification.md#process-groups).
+ */
+export function joinProcessGroup(pid) {
+  if (processGroup === undefined) throw new PlatformOperationNotImplemented("joinProcessGroup", runPlatform());
+  processGroup.joinProcessGroup(pid);
+}
+
+/**
+ * Sends `signal` to the process group pgid by the rule of kill(-pgid, signal): 0 asks whether a member runs, and a group without a
+ * process refuses with ESRCH (docs/spec/verification.md#process-groups).
+ */
+export function signalProcessGroup(pgid, signal) {
+  if (processGroup === undefined) throw new PlatformOperationNotImplemented("signalProcessGroup", runPlatform());
+  processGroup.signalProcessGroup(pgid, signal);
 }
 
 // The start of the Node programs of a package manager is chosen synchronously by the callers that start them with execFileSync, so

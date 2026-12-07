@@ -42,8 +42,10 @@ if (args[0] === "registry" && args[1] === "build") {
     }
     plugins.push({ id: plugin.id, versions: plugin.versions, installs });
   }
-  writeFileSync(`${args[2]}/index.json`, JSON.stringify({ plugins }));
-  process.stdout.write(JSON.stringify({ index: `${args[2]}/index.json`, args }));
+  // The index is named in the path form of the system, as the sok of a release names it.
+  const index = join(args[2], "index.json");
+  writeFileSync(index, JSON.stringify({ plugins }));
+  process.stdout.write(JSON.stringify({ index, args }));
 } else if (args[0] === "registry" && args[1] === "use") {
   process.stdout.write(JSON.stringify({ index: pathToFileURL(args[2]).href }));
 } else {

@@ -156,7 +156,7 @@ Linux는 task의 CPU time을 그것을 실행한 CPU별로 보관하지 않는�
 
 Windows에서 각 값은 system이 주는 범위에서 macOS 값의 의미를 가진다:
 
-- `pgid`는 null이다. Windows의 process는 어떤 process group에도 속하지 않고 group으로 보내는 signal(`process.kill(-pgid)`)이 없으므로, 어떤 행도 test runner의 group signal이 찾을 group을 밝히지 않는다.
+- `pgid`는 이 process가 그 process의 group으로 만든 job object의 leader pid이고([process groups](#process-groups)), 그런 job에 속하지 않는 process에서는 null이다. Windows에는 process group이 없으므로 job이 group이다.
 - `state`는 `running`이다. snapshot은 끝나지 않은 process만 나열하고, handle이 붙잡은 끝난 process는 `STILL_ACTIVE`가 아닌 exit code를 답하므로 빠진다.
 - `name`은 실행 파일의 파일 이름(`szExeFile`), 예컨대 `node.exe`이고, `command`는 공백으로 이은 인자이므로 공백이 있는 경로의 실행 파일은 command line의 따옴표 없이 나온다. system이 이 사용자에게 command line을 주지 않는 process, protected process, System이나 Registry처럼 user address space가 없는 process는 macOS와 같이 괄호 안의 이름을 command로 가진다.
 - `footprintBytes`는 `PrivateUsage`, 곧 process의 private commit이다. 그 process만 가진 memory로 resident이든 page file에 있든 센다. process가 한 번도 쓰지 않은 commit page도 세는데, macOS의 `phys_footprint`는 그것을 뺀다. working set은 실행 파일과 library의 공유 page를 세고 page out된 private memory를 빼므로 채택하지 않았다. `peakFootprintBytes`는 같은 private commit의 peak인 `PeakPagefileUsage`이다.
@@ -167,6 +167,13 @@ Windows에서 각 값은 system이 주는 범위에서 macOS 값의 의미를 �
 macOS는 root가 아닌 process에게 다른 사용자 process의 CPU time을 주지 않는다. `WindowServer`(사용자 `_windowserver`)나 `fseventsd`(root) 같은 process에 대한 `proc_pidinfo` `PROC_PIDTASKINFO`와 `proc_pid_rusage`는 `EPERM`을 돌려준다. `ps`가 그 time을 읽는 것은 `/bin/ps`가 setuid root(mode `rwsr-xr-x`, owner root)이기 때문이며, 어떤 source도 그것을 시작하지 않는다. 권한 없는 process가 호출할 수 있는 어떤 interface도 다른 사용자 process의 CPU time을 읽지 못하므로, 측정은 그런 값을 갖지 않는다. redraw 측정에는 window server의 CPU time이 없고, B3 run에는 fseventsd의 CPU 비율에 대한 시작 조건이 없다.
 
 다른 두 형태는 채택하지 않았다. 표를 읽는 core의 Node addon이나 shared library는 process를 읽는 모든 package에 native build, staging, 배포를 더하는데, system library 호출에는 그것이 필요 없다. 표를 출력하는 helper executable은 표를 다시 읽는 subprocess이며, 이 규칙이 없애는 결함 그 자체다.
+
+## Process groups
+
+test runner(`scripts/test-runner.mjs`), command supervisor(`scripts/test-command.mjs`), bounded command(`packages/soksak/scripts/bounded.mjs`), `sok-test-app`의 command(`packages/window-check/test-app.mjs`)는 각 test file이나 command를 자기 group의 leader로 시작하므로, group의 끝은 test file이나 command가 시작한 모든 process를 끝낸다. 자기 group에서 시작한 process와 끝내라는 요청을 무시하는 process도 끝난다. 이들은 `packages/window-check/process-group.mjs`로 group에 넣고 signal을 보내고 group을 읽으며, 이 module은 platform의 `joinProcessGroup(pid)`와 `signalProcessGroup(pgid, signal)`을 `platform.mjs`에서 가져온다. signal은 `kill(-pgid, signal)`의 규칙을 따른다. signal 0은 실행 중인 member가 있는지 묻고, process가 없는 group은 모든 signal을 `ESRCH`로 거부한다.
+
+- macOS와 Linux에서 group은 system의 process group이다. `detached: true`로 시작하면 child가 새 process group의 leader가 되고, `joinProcessGroup`은 아무것도 하지 않으며, `signalProcessGroup`은 `kill(-pgid, signal)`로 signal을 보낸다.
+- Windows에는 process group도 signal도 없으므로 group은 job object다(`platform/windows/process-group.mjs`, koffi로 kernel32와 ntdll을 호출한다). `joinProcessGroup(pid)`는 마지막 handle이 닫힐 때 자기 process를 끝내는 job(`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`)을 만들고 시작한 process를 그 job에 넣는다. job이 breakaway를 허용하지 않으므로 system은 member가 시작한 모든 process를, `detached: true`로 시작한 process도 job에 넣는다. 따라서 job은 tree 전체를 가지며, 끝난 실행은 자기 process를 남기지 않는다. job은 leader의 pid로 이름하며, process table은 이 pid를 각 member의 `pgid`로 준다. signal 0은 member를 읽고(`QueryInformationJobObject`의 `JobObjectBasicProcessIdList`), `SIGSTOP`은 각 member를 suspend하며(`NtSuspendProcess`), `SIGTERM`과 `SIGKILL`은 모든 member를 끝낸다(`TerminateJobObject`). `detached: true`로 시작한 child는 console 없이 실행되고 그 process들은 window 없이 실행되므로, Go host가 sidecar group에 보내는 두 요청, 곧 window로 가는 `WM_CLOSE`와 console group으로 가는 `CTRL_BREAK_EVENT` 중 어느 것도 이들에게 전달되지 않으며, Go host도 그런 group을 같은 방법으로 끝낸다(docs/spec/sidecars.md#declaration-and-startup). member가 없는 job은 닫히고 그 group은 더 이상 없다. 이 process의 job을 이끌지 않는 pid는 그 자체가 group이다. Node는 process를 suspend하지 않고 시작하므로, 호출하는 쪽은 시작한 event loop turn 안에서 process를 group에 넣는다. child가 할당 전에 시작한 process는 job 밖에 남겠지만, test와 command의 program은 자기 언어의 runtime을 load하기 전에는 process를 시작하지 않으며, 이 load는 할당보다 오래 걸린다.
 
 ## Node programs
 

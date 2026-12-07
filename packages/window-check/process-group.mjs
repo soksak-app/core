@@ -1,7 +1,16 @@
 // Signals the process group of a test or of a command and reads its members from the process table, by one rule for every caller:
 // the command supervisor (scripts/test-command.mjs), the bounded command (packages/soksak/scripts/bounded.mjs), the test runner
-// (scripts/test-runner.mjs) and the commands of the harness (test-app.mjs).
-import { processes } from "./platform/platform.mjs";
+// (scripts/test-runner.mjs) and the commands of the harness (test-app.mjs). The group is the one of the platform: a process group on
+// macOS and Linux, and a job object on Windows, which has no process groups (docs/spec/verification.md#process-groups).
+import { joinProcessGroup, processes, signalProcessGroup } from "./platform/platform.mjs";
+
+/**
+ * Makes the child that the caller started with `detached: true` the leader of its group; the caller joins it in the turn of the event
+ * loop of its start, before the program of the child can start a process. A child whose start failed has no pid and no group.
+ */
+export function joinGroup(child) {
+  if (child.pid !== undefined) joinProcessGroup(child.pid);
+}
 
 // kill(-pgid, sig) of macOS returns EPERM when the group has no member that can receive the signal. A member that has ended but whose parent has not yet reaped it
 // (a zombie) stays in the group until it is reaped, and a group that holds only zombies also receives this answer. So a rejected check
@@ -34,8 +43,8 @@ export function processRuns(pid, table = processTable) {
   return row !== undefined && !hasEnded(row.state);
 }
 
-/** Sends a signal to the process group pgid. The default is the group signal of the system; a test passes its own sender. */
-const sendToGroup = (pgid, signal) => process.kill(-pgid, signal);
+/** Sends a signal to the process group pgid. The default is the group signal of the platform; a test passes its own sender. */
+export const sendToGroup = (pgid, signal) => signalProcessGroup(pgid, signal);
 
 export const named = (members) => members.map((member) => `pid ${member.pid} ${member.state}`).join("; ");
 

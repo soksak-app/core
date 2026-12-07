@@ -21,6 +21,8 @@ const writeJson = (path, value) => {
   mkdirSync(join(path, ".."), { recursive: true });
   writeFileSync(path, JSON.stringify(value));
 };
+/** The pattern that matches the text `text`, also a Windows path, whose backslashes a pattern reads as escapes. */
+const escapeRegExp = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 // The tracked programs of the run tests: the commands that the run starts, and the pack command and the `sok` of the registry tests.
 const program = (name) => fileURLToPath(new URL(`../fixtures/test-app/${name}`, import.meta.url));
 /** A copy of the tracked program `name` at `path`, with its mode, so that its log lands beside the copy. */
@@ -79,8 +81,10 @@ test("the options select the applications, the pack command, the checks and thei
 });
 
 test("--index names the registry index of the run, as a file URL or a path, and takes no --pack", () => {
-  assert.deepEqual(parseTestAppOptions(["--index", "file:///r/build/index.json", "environment/a.test.mjs"], {}),
-    { apps: [...RELEASED_APPS], pack: undefined, index: "/r/build/index.json", checkTimeout: 3_600_000, checks: ["environment/a.test.mjs"] });
+  // A file URL names an absolute path, whose form is that of the system: a Windows path starts with its drive.
+  const built = join(tmpdir(), "r", "build", "index.json");
+  assert.deepEqual(parseTestAppOptions(["--index", pathToFileURL(built).href, "environment/a.test.mjs"], {}),
+    { apps: [...RELEASED_APPS], pack: undefined, index: built, checkTimeout: 3_600_000, checks: ["environment/a.test.mjs"] });
   assert.equal(parseTestAppOptions(["--index", "build/index.json"], {}).index, "build/index.json");
   assert.throws(() => parseTestAppOptions(["--index", "https://example.invalid/index.json"], {}),
     /--index https:\/\/example\.invalid\/index\.json is no file URL and no path/);
@@ -96,14 +100,16 @@ test("the checks are the test files under e2e/ outside e2e/fixtures/", (t) => {
     mkdirSync(join(root, file, ".."), { recursive: true });
     writeFileSync(join(root, file), "");
   }
-  assert.deepEqual(checkFiles(root), ["e2e/a.test.mjs", "e2e/bench/test-d.mjs", "e2e/person/b.test.mjs", "e2e/test/helper.mjs"]);
+  // The checks are relative paths in the form of the system, which node --test takes.
+  assert.deepEqual(checkFiles(root), ["e2e/a.test.mjs", "e2e/bench/test-d.mjs", "e2e/person/b.test.mjs", "e2e/test/helper.mjs"]
+    .map((file) => join(...file.split("/"))));
   assert.throws(() => checkFiles(folder(t)), /no test file under e2e\//);
 });
 
 test("the checks get the configuration root, the run folder and the executable of each application", () => {
   const executables = (bundle, host) => ({ application: `${bundle}/Contents/MacOS/sok-${host}`, sok: `${bundle}/Contents/MacOS/sok` });
   const all = new Map(APP_NAMES.map((host) => [host, executables(`/c/${host}/soksak.app`, host)]));
-  assert.deepEqual(checkEnv("/root", all), { SOKSAK_CONFIG_ROOT: "/root", SOKSAK_RUN_FOLDER: "/root/run",
+  assert.deepEqual(checkEnv("/root", all), { SOKSAK_CONFIG_ROOT: "/root", SOKSAK_RUN_FOLDER: join("/root", "run"),
     SOKSAK_BINARY_WAILSV3: "/c/wailsv3/soksak.app/Contents/MacOS/sok-wailsv3", SOKSAK_BINARY_TAURIV2: "/c/tauriv2/soksak.app/Contents/MacOS/sok-tauriv2",
     SOKSAK_BINARY_MYGO: "/c/mygo/soksak.app/Contents/MacOS/sok-mygo",
     SOKSAK_BINARY_GPUIKIT: "/c/gpuikit/soksak.app/Contents/MacOS/sok-gpuikit" });
@@ -223,6 +229,17 @@ function tools(dir) {
   return { pack: `${pack} {out}`, pnpm: copyProgram(join(dir, "pnpm"), "pack.mjs"), sok: copyProgram(join(dir, "sok"), "sok.mjs") };
 }
 
+/**
+ * A pack command that ends with status 4, as a program file in `dir`. A --pack is a command line split at white space, so the program
+ * lies in a temporary folder, whose path holds no space, and not in the folder of the Node of the run, which may hold one, such as the
+ * Program Files folder of Windows.
+ */
+function failingPack(dir) {
+  const file = join(dir, "failing-pack");
+  writeFileSync(file, "#!/usr/bin/env node\nprocess.exit(4);\n", { mode: 0o755 });
+  return `${file} {out}`;
+}
+
 /** A server that answers the public registry index of a run with `index`. */
 const indexHost = async (t, index) => {
   const host = await serve(t, { "/index.json": (request, response) => response.setHeader("content-type", "application/json").end(JSON.stringify(index)) });
@@ -308,7 +325,7 @@ test("a check registry fails at the step that fails, and a plugin id of the repo
   await new Promise((resolve) => ended.close(resolve));
   await assert.rejects(buildRegistry({ root: repository(t), folder: join(folder(t), "r"), sok, pack, pnpm, indexUrl: `http://127.0.0.1:${port}/index.json` }),
     /public registry index: /);
-  await assert.rejects(buildRegistry({ root: repository(t), folder: join(folder(t), "r"), sok, pack: `${process.execPath} ${program("command-probe.mjs")} fail4 {out}`, pnpm }),
+  await assert.rejects(buildRegistry({ root: repository(t), folder: join(folder(t), "r"), sok, pack: failingPack(folder(t)), pnpm }),
     /pack checked: .* ended with status 4/);
   await assert.rejects(buildRegistry({ root: repository(t, { id: START_PROBE, dependencies: {} }), folder: join(folder(t), "r"), sok, pack, pnpm }),
     /the plugin id startprobe of the start probe of @soksak\/window-check is also the id of \./);
@@ -324,7 +341,7 @@ test("with --index the run builds no registry and sets that index in each applic
   const configDir = (host) => join(config, host);
   const index = join(folder(t), "build", "index.json");
   writeJson(index, { format: 1, plugins: [], sidecars: [], packs: [] });
-  const failing = `${process.execPath} ${program("command-probe.mjs")} fail4 {out}`;
+  const failing = failingPack(tooling);
   const host = await indexHost(t, { plugins: [], sidecars: [] });
   const recorded = await installRegistry({ root, folder: join(config, "registry"), executables, configDir, index, pack: failing,
     indexUrl: host.indexUrl });
@@ -335,11 +352,11 @@ test("with --index the run builds no registry and sets that index in each applic
   assert.deepEqual(calls, ["mygo", "wailsv3"].map((host) => ["registry", "use", index, "--config-dir", configDir(host)]));
   const missing = join(root, "none.json");
   await assert.rejects(installRegistry({ root, folder: join(config, "registry"), executables, configDir, index: missing }),
-    new RegExp(`^Error: registry index ${missing.replaceAll(".", "\\.")}: cannot read it: .*ENOENT`));
+    new RegExp(`^Error: registry index ${escapeRegExp(missing)}: cannot read it: .*ENOENT`));
   const broken = join(root, "broken.json");
   writeFileSync(broken, "{");
   await assert.rejects(installRegistry({ root, folder: join(config, "registry"), executables, configDir, index: broken }),
-    new RegExp(`^Error: registry index ${broken.replaceAll(".", "\\.")}: cannot read it: `));
+    new RegExp(`^Error: registry index ${escapeRegExp(broken)}: cannot read it: `));
 });
 
 test("without --index the run installs every plugin of the check registry into each application", async (t) => {

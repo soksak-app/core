@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { groupRuns, named, runningMembers, terminateGroup } from '@soksak/window-check/process-group.mjs';
+import { groupRuns, joinGroup, named, runningMembers, terminateGroup } from '@soksak/window-check/process-group.mjs';
 
 const supportedPlatforms = new Set(['aix', 'darwin', 'freebsd', 'linux', 'openbsd']);
 
@@ -203,6 +203,7 @@ export function runCommand(options) {
 
     try {
       child = spawn(command, args, { cwd, shell: false, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env });
+      joinGroup(child);
     } catch (error) {
       finish(null, null, error);
       return;

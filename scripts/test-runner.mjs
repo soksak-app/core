@@ -11,7 +11,7 @@ import { StringDecoder } from 'node:string_decoder';
 // The process table reader of the command supervisor: a process group is read from the table, because kill(-pgid, 0) on macOS
 // also answers for a group that holds only zombies (test-command.mjs).
 import { processes, usageFields } from '@soksak/window-check/platform/platform.mjs';
-import { hasEnded, killGroup, processTable, runningMembers, stopGroup } from '@soksak/window-check/process-group.mjs';
+import { hasEnded, joinGroup, killGroup, processTable, runningMembers, sendToGroup, stopGroup } from '@soksak/window-check/process-group.mjs';
 import { EVENT_PREFIX } from './test-event-reporter.mjs';
 import { createNodeTestEvidence } from './node-test-evidence.mjs';
 import { linkerWarnings } from './macos-minimum.mjs';
@@ -206,7 +206,7 @@ function stopEscapedDescendants(pgid, stopped, readTable) {
  * ends a running process: the leader, or a leftover that the list named (docs/operations/examples.md#signal-ends).
  */
 function endGroup(pgid, leader, readTable, announce = () => {}) {
-  try { process.kill(-pgid, 0); } catch (error) {
+  try { sendToGroup(pgid, 0); } catch (error) {
     if (error.code === 'ESRCH') return [];
     if (error.code !== 'EPERM') throw error;
   }
@@ -259,6 +259,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
       cwd: item.cwd, env: withoutRepository({ ...process.env, [SIGNAL_LOG_VARIABLE]: undefined, ...temporaryEnv(temporary), ...env, ...item.env, TMPDIR: `${temporary}/` }),
       detached: true, stdio: ['ignore', 'pipe', 'pipe'],
     });
+    joinGroup(child);
     // The samples of the use of memory and CPU of the process, which the record of its end by a signal names.
     const usage = child.pid === undefined ? null : usages.track(child.pid, started);
     // Each kill of the group is announced with its reason, its limit and the elapsed time before it is sent (signalRecorder).
