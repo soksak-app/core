@@ -5,18 +5,20 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use crate::{
+    binder::{Binder, Press},
+    components::{Palette, Tipped},
+    components_binder::Bound,
+    declarations::declarations,
+};
 use gpui_kit::{
-    AnyElement, App, Bounds, Element, ElementId, FontWeight, GlobalElementId, Hsla,
-    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Point,
-    Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window,
-    base::{Button, Scrollbar, TestTextExt},
+    AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
+    Pixels, Point, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
+    base::{Button, Scrollbar, TestSupportExt, TestTextExt},
     div,
     prelude::FluentBuilder,
-    px, relative, rgba, svg,
+    px, relative, svg,
 };
-use serde_json::Value;
-
-use crate::binder::{Binder, Press};
 
 /// SettingsPane holds the measures, the text sizes and the colors of the settings tab, each read from the declaration of the workbench
 /// by its token: the chrome metrics, the colors of the theme in the color scheme, and the line width of the theme shape. A text size grows
@@ -32,10 +34,19 @@ pub struct SettingsPane {
     pub row_pad_x: Pixels,
     /// The gap between the label area and the control column of a row in a box (set-row-gap).
     pub row_column_gap: Pixels,
+    /// The sub row of an item that depends on a switch (.c-row.sub of the design): its padding at its start (set-row-sub-pad), and its
+    /// branch line, which starts set-row-sub-branch-x inside the row and is set-row-sub-branch-w wide with the corner
+    /// set-row-sub-branch-r (set-row-sub-branch-x, set-row-sub-branch-w, set-row-sub-branch-r).
+    pub sub_pad: Pixels,
+    pub sub_branch_x: Pixels,
+    pub sub_branch_w: Pixels,
+    pub sub_branch_r: Pixels,
     /// The gap between the controls of a row and between the label and the control of a wide row (space-2).
     pub row_gap: Pixels,
     /// The gap between the name and the description of a row (space-1).
     pub name_gap: Pixels,
+    /// The gap between a state and the caption under it, such as the file of a setup part (set-caption-gap).
+    pub caption_gap: Pixels,
     /// The corner of the box of a section (set-box-r).
     pub box_r: Pixels,
     /// The space under a section (set-grp-gap).
@@ -71,9 +82,6 @@ pub struct SettingsPane {
     pub space1: Pixels,
     pub space2: Pixels,
     pub space3: Pixels,
-    /// The shares of the text color under the pointer and of the rail color on the chosen item (inset-mix, chip-on-mix).
-    pub inset_mix: f32,
-    pub chip_on_mix: f32,
     /// The small text and the caption text at the size setting (text-small-at-base, text-caption-at-base).
     pub text_small: Pixels,
     pub text_caption: Pixels,
@@ -119,321 +127,95 @@ pub struct SettingsPane {
     pub muted: Hsla,
     pub edge: Hsla,
     pub card: Hsla,
+    pub bg1: Hsla,
+    pub acc_soft: Hsla,
 }
 
 impl SettingsPane {
     /// declared reads the pane from the declaration of the workbench for the theme named theme in the color scheme mode (`dark` or
     /// `light`) at the size setting size. A token that the declaration does not hold, or holds in another form, fails with its name.
-    pub fn declared(workbench: &Value, theme: &str, mode: &str, size: f32) -> Result<Self, String> {
-        let declared = Declared::new(workbench, theme, mode)?;
-        let scale = size / declared.number("text-base", "")?;
-        let metric = |name: &str| declared.number(name, "px").map(px);
-        let text = |name: &str| declared.number(name, "px").map(|value| px(value * scale));
+    pub fn declared(theme: &str, mode: &str, size: f32) -> Result<Self, String> {
+        let declared = declarations();
+        let palette = Palette::declared(theme, mode)?;
+        let scale = size / declared.number("text-base");
+        let text = |name: &str| declared.length(name) * scale;
         Ok(Self {
-            control_w: metric("set-control-w")?,
-            row_h: metric("set-row-h")?,
-            row_pad_y: metric("set-row-pad-y")?,
-            row_pad_x: metric("set-row-pad-x")?,
-            row_column_gap: metric("set-row-gap")?,
-            row_gap: metric("space-2")?,
-            name_gap: metric("space-1")?,
-            box_r: metric("set-box-r")?,
-            section_gap: metric("set-grp-gap")?,
-            section_desc_w: metric("set-grp-d-w")?,
-            section_title_gap: metric("set-grp-t-gap")?,
-            section_desc_gap: metric("set-grp-d-gap")?,
-            section_indent: metric("set-grp-indent")?,
-            border: px(declared.shape("bw")?),
-            line_height: declared.number("line-height", "")?,
-            text: text("set-text")?,
-            text_sm: text("set-text-sm")?,
-            text_help: text("set-text-help")?,
-            pane_bottom: metric("set-pane-pad-b")?,
-            foot_h: metric("set-foot-h")?,
-            foot_pad_x: metric("space-4")?,
-            toast_h: metric("set-toast-h")?,
-            toast_pad_l: metric("set-toast-pad-l")?,
-            toast_pad_r: metric("space-1")?,
-            keys_gap_x: metric("set-keys-gap-x")?,
-            keys_gap_y: metric("set-keys-gap-y")?,
-            kbd_r: metric("set-r-in")?,
-            text_kbd: text("set-text-kbd")?,
-            line2: declared.color("line2")?,
-            bg4: declared.color("bg4")?,
-            pane_top: metric("space-4")?,
-            pane_x: metric("set-pad-x")?,
-            head_pad_b: metric("set-head-pad-b")?,
-            head_desc_gap: metric("set-head-desc-gap")?,
-            head_side_gap: metric("space-4")?,
-            back_pad_y: metric("set-back-pad-y")?,
-            back_gap: metric("set-back-gap")?,
-            back_space: metric("set-back-space")?,
-            head_title: text("set-head-title")?,
-            text_xs: text("set-text-xs")?,
-            menu_w: metric("set-menu-w")?,
-            menu_gap: metric("set-menu-gap")?,
-            menu_pad_y: metric("set-menu-pad-y")?,
-            menu_pad_x: metric("set-menu-pad-x")?,
-            menu_item_h: metric("set-menu-item-h")?,
-            menu_item_pad_start: metric("set-menu-item-pad-start")?,
-            menu_icon: metric("set-menu-icon")?,
-            menu_item_r: metric("set-r")?,
-            dot: metric("set-dot")?,
-            space1: metric("space-1")?,
-            space2: metric("space-2")?,
-            space3: metric("space-3")?,
-            inset_mix: declared.share("inset-mix")?,
-            chip_on_mix: declared.share("chip-on-mix")?,
-            text_small: px(declared.number("text-small-at-base", "")? * scale),
-            text_caption: px(declared.number("text-caption-at-base", "")? * scale),
-            fg: declared.color("fg")?,
-            fg2: declared.color("fg2")?,
-            rail: declared.color("rail")?,
-            ok: declared.color("ok")?,
-            rule: declared.color("rule")?,
-            fg3: declared.color("fg3")?,
-            muted: declared.color("muted")?,
-            edge: declared.color("edge")?,
-            card: declared.color("card")?,
+            control_w: declared.length("set-control-w"),
+            row_h: declared.length("set-row-h"),
+            row_pad_y: declared.length("set-row-pad-y"),
+            row_pad_x: declared.length("set-row-pad-x"),
+            row_column_gap: declared.length("set-row-gap"),
+            sub_pad: declared.length("set-row-sub-pad"),
+            sub_branch_x: declared.length("set-row-sub-branch-x"),
+            sub_branch_w: declared.length("set-row-sub-branch-w"),
+            sub_branch_r: declared.length("set-row-sub-branch-r"),
+            row_gap: declared.length("space-2"),
+            name_gap: declared.length("space-1"),
+            caption_gap: declared.length("set-caption-gap"),
+            box_r: declared.length("set-box-r"),
+            section_gap: declared.length("set-grp-gap"),
+            section_desc_w: declared.length("set-grp-d-w"),
+            section_title_gap: declared.length("set-grp-t-gap"),
+            section_desc_gap: declared.length("set-grp-d-gap"),
+            section_indent: declared.length("set-grp-indent"),
+            border: px(f32::from(palette.bw)),
+            line_height: declared.number("line-height"),
+            text: text("set-text"),
+            text_sm: text("set-text-sm"),
+            text_help: text("set-text-help"),
+            pane_bottom: declared.length("set-pane-pad-b"),
+            foot_h: declared.length("set-foot-h"),
+            foot_pad_x: declared.length("space-4"),
+            toast_h: declared.length("set-toast-h"),
+            toast_pad_l: declared.length("set-toast-pad-l"),
+            toast_pad_r: declared.length("space-1"),
+            keys_gap_x: declared.length("set-keys-gap-x"),
+            keys_gap_y: declared.length("set-keys-gap-y"),
+            kbd_r: declared.length("set-r-in"),
+            text_kbd: text("set-text-kbd"),
+            line2: palette.line2.into(),
+            bg4: palette.bg4.into(),
+            pane_top: declared.length("space-4"),
+            pane_x: declared.length("set-pad-x"),
+            head_pad_b: declared.length("set-head-pad-b"),
+            head_desc_gap: declared.length("set-head-desc-gap"),
+            head_side_gap: declared.length("space-4"),
+            back_pad_y: declared.length("set-back-pad-y"),
+            back_gap: declared.length("set-back-gap"),
+            back_space: declared.length("set-back-space"),
+            head_title: text("set-head-title"),
+            text_xs: text("set-text-xs"),
+            menu_w: declared.length("set-menu-w"),
+            menu_gap: declared.length("set-menu-gap"),
+            menu_pad_y: declared.length("set-menu-pad-y"),
+            menu_pad_x: declared.length("set-menu-pad-x"),
+            menu_item_h: declared.length("set-menu-item-h"),
+            menu_item_pad_start: declared.length("set-menu-item-pad-start"),
+            menu_icon: declared.length("set-menu-icon"),
+            menu_item_r: declared.length("set-r"),
+            dot: declared.length("set-dot"),
+            space1: declared.length("space-1"),
+            space2: declared.length("space-2"),
+            space3: declared.length("space-3"),
+            text_small: px(declared.number("text-small-at-base") * scale),
+            text_caption: px(declared.number("text-caption-at-base") * scale),
+            fg: palette.fg.into(),
+            fg2: palette.fg2.into(),
+            rail: palette.rail.into(),
+            ok: palette.ok.into(),
+            rule: palette.rule.into(),
+            fg3: palette.fg3.into(),
+            muted: palette.muted.into(),
+            edge: palette.edge.into(),
+            card: palette.card.into(),
+            bg1: palette.bg1.into(),
+            acc_soft: palette.acc_soft.into(),
         })
     }
 
     /// row_min_h is the least height of the content of a row, the row height without its padding.
-    fn row_min_h(&self) -> Pixels {
+    pub fn row_min_h(&self) -> Pixels {
         self.row_h - self.row_pad_y * 2.
-    }
-}
-
-/// Declared reads the values of the declaration of the workbench that the components take: the chrome metrics, the colors of one theme
-/// in one color scheme and the shape of that theme.
-pub(crate) struct Declared<'a> {
-    chrome: &'a serde_json::Map<String, Value>,
-    theme: &'a serde_json::Map<String, Value>,
-    colors: &'a serde_json::Map<String, Value>,
-    name: &'a str,
-    mode: &'a str,
-}
-
-impl<'a> Declared<'a> {
-    /// new returns the reader of the declaration workbench for the theme named theme in the color scheme mode.
-    pub(crate) fn new(workbench: &'a Value, name: &'a str, mode: &'a str) -> Result<Self, String> {
-        let chrome = workbench
-            .get("chrome")
-            .and_then(Value::as_object)
-            .ok_or("workbench.json declares no chrome object")?;
-        let theme = workbench
-            .get("themes")
-            .and_then(Value::as_array)
-            .ok_or("workbench.json declares no themes list")?
-            .iter()
-            .filter_map(Value::as_object)
-            .find(|theme| theme.get("name").and_then(Value::as_str) == Some(name))
-            .ok_or_else(|| format!("workbench.json declares no theme {name}"))?;
-        if mode != "dark" && mode != "light" {
-            return Err(format!(
-                "the color scheme {mode:?} is neither dark nor light"
-            ));
-        }
-        let colors = theme
-            .get(mode)
-            .and_then(Value::as_object)
-            .ok_or_else(|| format!("workbench.json theme {name} declares no {mode} colors"))?;
-        Ok(Self {
-            chrome,
-            theme,
-            colors,
-            name,
-            mode,
-        })
-    }
-
-    /// number is the chrome metric name, a number that ends with unit; an empty unit takes a number without a unit.
-    pub(crate) fn number(&self, name: &str, unit: &str) -> Result<f32, String> {
-        let value = self
-            .chrome
-            .get(name)
-            .and_then(Value::as_str)
-            .ok_or_else(|| format!("workbench.json declares no chrome metric {name}"))?;
-        number(value, unit).ok_or_else(|| {
-            format!("workbench.json chrome metric {name} is {value:?}, not a number of the unit {unit:?}")
-        })
-    }
-
-    /// share is the chrome metric name, a percentage, as a share of 1.
-    pub(crate) fn share(&self, name: &str) -> Result<f32, String> {
-        self.number(name, "%").map(|value| value / 100.)
-    }
-
-    /// shape is the length name of the shape of the theme in points.
-    pub(crate) fn shape(&self, name: &str) -> Result<f32, String> {
-        let value = self
-            .theme
-            .get("shape")
-            .and_then(|shape| shape.get(name))
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                format!(
-                    "workbench.json theme {} declares no shape {name}",
-                    self.name
-                )
-            })?;
-        number(value, "px").ok_or_else(|| {
-            format!(
-                "workbench.json theme {} shape {name} is {value:?}, not a length in px",
-                self.name
-            )
-        })
-    }
-
-    /// color is the color token of the theme in its color scheme, written `#rrggbb` or `#rrggbbaa`.
-    pub(crate) fn color(&self, token: &str) -> Result<Hsla, String> {
-        let text = self
-            .colors
-            .get(token)
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                format!(
-                    "workbench.json theme {} has no color {token} in {} mode",
-                    self.name, self.mode
-                )
-            })?;
-        let digits = text
-            .strip_prefix('#')
-            .filter(|digits| digits.len() == 6 || digits.len() == 8);
-        let value = digits
-            .and_then(|digits| u32::from_str_radix(digits, 16).ok())
-            .ok_or_else(|| {
-                format!(
-                    "workbench.json theme {} color {token} is {text:?}, not #rrggbb or #rrggbbaa",
-                    self.name
-                )
-            })?;
-        let value = if text.len() == 7 {
-            (value << 8) | 0xff
-        } else {
-            value
-        };
-        Ok(rgba(value).into())
-    }
-}
-
-/// number reads a declared value that ends with unit, or a plain number when unit is empty.
-fn number(value: &str, unit: &str) -> Option<f32> {
-    value
-        .strip_suffix(unit)?
-        .parse::<f32>()
-        .ok()
-        .filter(|number| number.is_finite())
-}
-
-/// faded is color at share of its opacity, as color-mix in srgb with transparent.
-pub(crate) fn faded(color: Hsla, share: f32) -> Hsla {
-    Hsla {
-        a: color.a * share,
-        ..color
-    }
-}
-
-/// Named is the element of a declared element name: it takes the layout of the element that it wraps and records it in the element
-/// tree of the frame in its prepaint, with its bounds in window points, the role of its component and the handlers that its component
-/// gave it ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), K1).
-pub(crate) struct Named {
-    binder: Rc<Binder>,
-    name: SharedString,
-    role: Option<&'static str>,
-    press: Option<Press>,
-    child: Option<AnyElement>,
-}
-
-impl Named {
-    /// new returns the element of the name name that child draws.
-    pub(crate) fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        child: impl IntoElement,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            role: None,
-            press: None,
-            child: Some(child.into_any_element()),
-        }
-    }
-
-    /// role sets the role that the component of the element reports.
-    pub(crate) fn role(mut self, role: &'static str) -> Self {
-        self.role = Some(role);
-        self
-    }
-
-    /// press sets the handler of a press of the element.
-    pub(crate) fn press(mut self, press: Option<Press>) -> Self {
-        self.press = press;
-        self
-    }
-}
-
-impl Element for Named {
-    type RequestLayoutState = Option<AnyElement>;
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Option<AnyElement>) {
-        let mut child = self
-            .child
-            .take()
-            .unwrap_or_else(|| div().into_any_element());
-        (child.request_layout(window, cx), Some(child))
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        child: &mut Option<AnyElement>,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        self.binder.record(
-            self.name.clone(),
-            Some(bounds),
-            self.role,
-            self.press.clone(),
-            None,
-        );
-        if let Some(child) = child {
-            child.prepaint(window, cx);
-        }
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        child: &mut Option<AnyElement>,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        if let Some(child) = child {
-            child.paint(window, cx);
-        }
     }
 }
 
@@ -475,13 +257,15 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> impl IntoEl
         })
 }
 
-/// settings_row draws a row of a section: the label area, and the control column of set-control-w at the end of the row, whose controls
-/// stand at its end, space-2 apart; the row is at least set-row-h high with its padding ([rows](../../../docs/spec/settings.md#rows)).
+/// settings_row draws a row of a section: the label area, and the control column of set-control-w at the end of the row, whose control
+/// and the scope marks after it stand at its end, space-2 apart; the row is at least set-row-h high with its padding
+/// ([rows](../../../docs/spec/settings.md#rows), [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 pub fn settings_row(
     pane: &SettingsPane,
     name: &str,
     description: &str,
     control: impl IntoElement,
+    marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     div()
         .flex()
@@ -500,18 +284,46 @@ pub fn settings_row(
                 .gap(pane.row_gap)
                 .items_center()
                 .justify_end()
-                .child(control),
+                .child(control)
+                .children(marks),
         )
 }
 
-/// wide_row draws a row of a wide component, the design's .c-row.wide: the label area over the control, space-2 apart, and the control
-/// across the whole row ([rows](../../../docs/spec/settings.md#rows)).
+/// result_row draws a row of a search result: the label of the section of its setting in set-text-help and fg3 above the row, as the
+/// row of a result names its group above itself ([search](../../../docs/spec/settings.md#search)).
+pub fn result_row(pane: &SettingsPane, group: &str, row: impl IntoElement) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(pane.name_gap)
+        .when(!group.is_empty(), |column| {
+            column.child(
+                div()
+                    .truncate()
+                    .text_size(pane.text_help)
+                    .text_color(pane.fg3)
+                    .child(shown(group))
+                    .test_text(shown(group)),
+            )
+        })
+        .child(row)
+}
+
+/// wide_row draws a row of a wide component, the design's .c-row.wide: the label area over the control, space-2 apart, the control
+/// across the whole row, and under it the scope marks in one line, space-2 apart ([rows](../../../docs/spec/settings.md#rows),
+/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 pub fn wide_row(
     pane: &SettingsPane,
     name: &str,
     description: &str,
     control: impl IntoElement,
+    marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let marks: Vec<AnyElement> = marks
+        .into_iter()
+        .map(IntoElement::into_any_element)
+        .collect();
     div()
         .flex()
         .flex_col()
@@ -527,33 +339,122 @@ pub fn wide_row(
             )
         })
         .child(div().w_full().child(control))
+        .when(!marks.is_empty(), |row| {
+            row.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .flex_wrap()
+                    .gap(pane.row_gap)
+                    .items_center()
+                    .children(marks),
+            )
+        })
+}
+
+/// ScopeMark is a scope mark of the row of a setting in the scope that the settings tab shows
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+pub enum ScopeMark {
+    /// Override is the badge `<project>` value (acc) of a project value in the project scope, the element `core.settings-tab.override`.
+    Override { project: SharedString },
+    /// Reset is the reset control of a project value in the project scope, the element `core.settings-tab.reset`: the small ghost
+    /// icon-only Button with the icon `settings-reset`, titled Reset `<label>` to the global value, whose press runs the reset of the value.
+    Reset { label: SharedString, press: Press },
+    /// Global is the badge Global only (neutral) of a global setting in the project scope, the element `core.settings-tab.badge`.
+    Global,
+    /// Applied is the chip `<project>: <value>` (warn badge) of a project value in the common scope, the element
+    /// `core.settings-tab.applied`, whose press opens the project scope.
+    Applied {
+        project: SharedString,
+        value: SharedString,
+        press: Press,
+    },
+}
+
+/// scope_mark draws mark with the controls of the component set at look.
+pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyElement {
+    match mark {
+        ScopeMark::Override { project } => {
+            controls::Badge::new(format!("{project} 값"), controls::Tone::Acc, *look)
+                .named(binder, "core.settings-tab.override")
+                .into_any_element()
+        }
+        ScopeMark::Reset { label, press } => controls::Button::new(
+            binder,
+            "core.settings-tab.reset",
+            format!("{label} 전역 값으로 되돌리기"),
+            *look,
+        )
+        .key(label)
+        .variant(controls::Variant::Ghost)
+        .small()
+        .icon("settings-reset")
+        .icon_only()
+        .on_press(press)
+        .into_any_element(),
+        ScopeMark::Global => controls::Badge::new("전역 전용", controls::Tone::Neutral, *look)
+            .named(binder, "core.settings-tab.badge")
+            .into_any_element(),
+        ScopeMark::Applied {
+            project,
+            value,
+            press,
+        } => controls::Badge::new(format!("{project}: {value}"), controls::Tone::Warn, *look)
+            .named(binder, "core.settings-tab.applied")
+            .on_press(press)
+            .into_any_element(),
+    }
 }
 
 /// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title at set-text-sm and weight 650
 /// in the text color, the description in the muted color that wraps within set-grp-d-w, and the rows in one box on the card color with
-/// the edge line around it and one edge line between two rows; the parts that the design draws under the box follow it
-/// ([controls](../../../docs/spec/settings.md#controls)). A section stands set-grp-gap above the next one; the last one has no space under
-/// it. A section without a title is the plugin information box under the page head.
+/// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
+/// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
+/// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
+/// it. A section without a title is the plugin information box under the page head. Each row comes with whether it is a sub row, the
+/// row of an item that depends on a switch, which the design draws as .c-row.sub: the row starts at set-row-sub-pad, and a branch line
+/// in the edge color runs from the line above the row down to its middle, set-row-sub-branch-x inside the row, and turns toward the
+/// row in a corner of set-row-sub-branch-r, set-row-sub-branch-w wide
+/// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
 pub fn section(
     pane: &SettingsPane,
     title: &str,
     description: &str,
-    rows: impl IntoIterator<Item = impl IntoElement>,
+    rows: impl IntoIterator<Item = (bool, impl IntoElement)>,
     after: impl IntoIterator<Item = impl IntoElement>,
     last: bool,
 ) -> impl IntoElement {
-    let rows = rows.into_iter().enumerate().map(|(index, row)| {
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .when(index > 0, |line| {
-                line.border_t(pane.border).border_color(pane.edge)
-            })
-            .px(pane.row_pad_x)
-            .py(pane.row_pad_y)
-            .child(row)
-    });
+    let rows: Vec<_> = rows
+        .into_iter()
+        .enumerate()
+        .map(|(index, (sub, row))| {
+            div()
+                .relative()
+                .flex()
+                .flex_col()
+                .w_full()
+                .when(index > 0, |line| {
+                    line.border_t(pane.border).border_color(pane.rule)
+                })
+                .px(pane.row_pad_x)
+                .py(pane.row_pad_y)
+                .when(sub, |line| {
+                    line.pl(pane.sub_pad).child(
+                        div()
+                            .absolute()
+                            .left(pane.sub_branch_x)
+                            .top(-pane.border)
+                            .bottom(relative(0.5))
+                            .w(pane.sub_branch_w)
+                            .border_l(pane.border)
+                            .border_b(pane.border)
+                            .border_color(pane.edge)
+                            .rounded_bl(pane.sub_branch_r),
+                    )
+                })
+                .child(row)
+        })
+        .collect();
     div()
         .flex()
         .flex_col()
@@ -584,24 +485,26 @@ pub fn section(
                     .test_text(shown(description)),
             )
         })
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .w_full()
-                .border(pane.border)
-                .border_color(pane.edge)
-                .rounded(pane.box_r)
-                .bg(pane.card)
-                .overflow_hidden()
-                .children(rows),
-        )
+        .when(!rows.is_empty(), |column| {
+            column.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .w_full()
+                    .border(pane.border)
+                    .border_color(pane.rule)
+                    .rounded(pane.box_r)
+                    .bg(pane.card)
+                    .overflow_hidden()
+                    .children(rows),
+            )
+        })
         .children(after)
 }
 
-/// MenuItem is one item of the menu: its element name, the identity of its button among the items, its label, the asset path of its
-/// icon, whether it is the shown page, the count at its end, whether it ends with the dot of an enabled plugin, the badge at its end, and
-/// the handler of its press ([menu](../../../docs/spec/settings.md#menu)).
+/// MenuItem is the MenuItem of the component set, one item of the menu: its element name, the identity of its button among the items,
+/// its label, the asset path of its icon, whether it is the shown page, the count at its end, whether it ends with the dot of an
+/// enabled plugin, the badge at its end, and the handler of its press ([menu](../../../docs/spec/settings.md#menu)).
 pub struct MenuItem {
     name: SharedString,
     id: SharedString,
@@ -663,8 +566,8 @@ impl MenuItem {
 }
 
 /// menu_item draws an item of the menu, the .set-button--nav of the design: a button of the role menuitem, set-menu-item-h high, with
-/// its icon, its label at set-text and its end, space-2 apart; the label and the icon are fg2, and fg under the pointer on the text color
-/// at inset-mix; the shown page is bold in fg on the rail color at chip-on-mix. The dot of an enabled plugin is the element
+/// its icon, its label at set-text and its end, space-2 apart; the label and the icon are fg2, and fg under the pointer on bg4
+/// (.c-nav-i:hover); the shown page is bold in fg on acc-soft (.c-nav-i.on). The dot of an enabled plugin is the element
 /// core.settings-tab.dot in the ok color ([menu](../../../docs/spec/settings.md#menu)).
 fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl IntoElement {
     let hovered = SharedString::from(format!("menu-item-{}", item.id));
@@ -687,11 +590,9 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         .gap(pane.space2)
         .rounded(pane.menu_item_r)
         .text_color(color)
-        .when(item.selected, |button| {
-            button.bg(faded(pane.rail, pane.chip_on_mix))
-        })
+        .when(item.selected, |button| button.bg(pane.acc_soft))
         .when(!item.selected, |button| {
-            button.hover(|style| style.bg(faded(pane.fg, pane.inset_mix)).text_color(hover))
+            button.hover(|style| style.bg(pane.bg4).text_color(hover))
         })
         .child(
             svg()
@@ -712,8 +613,8 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         .child(div().flex_grow(1.))
         .when(item.dot, |button| {
             button.child(
-                Named::new(
-                    binder,
+                Bound::new(
+                    binder.clone(),
                     "core.settings-tab.dot",
                     div().size(pane.dot).rounded(pane.dot / 2.).bg(pane.ok),
                 )
@@ -731,9 +632,11 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
                     .test_text(count),
             )
         });
-    Named::new(binder, item.name, button)
+    Bound::new(binder.clone(), item.name, button)
         .role("menuitem")
-        .press(Some(item.press))
+        .text(item.label)
+        .disabled(false)
+        .on_press(item.press)
 }
 
 /// MenuGroup is a group of the menu: its label and its items.
@@ -742,7 +645,8 @@ pub struct MenuGroup {
     pub items: Vec<MenuItem>,
 }
 
-/// menu draws the menu at the start of the tab, the .set-menu of the design: a column of set-menu-w with the rule line at its end, its
+/// menu draws the menu at the start of the tab, the .set-menu of the design: a column of set-menu-w on the card color (.c-nav) with the
+/// rule line at its end, its
 /// search field on top, and each group with its label, bold at the small text size in the muted color, and its items
 /// ([menu](../../../docs/spec/settings.md#menu)).
 pub fn menu(
@@ -762,6 +666,7 @@ pub fn menu(
         .py(pane.menu_pad_y)
         .border_r(pane.border)
         .border_color(pane.rule)
+        .bg(pane.card)
         .child(search);
     for group in groups {
         column = column.child(
@@ -880,12 +785,14 @@ fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl I
                 .whitespace_nowrap()
                 .group_hover("core.settings-tab.back", |style| style.underline())
                 .child(back.label.clone())
-                .test_text(back.label),
+                .test_text(back.label.clone()),
         );
     div().flex().flex_row().child(
-        Named::new(binder, "core.settings-tab.back", button)
+        Bound::new(binder.clone(), "core.settings-tab.back", button)
             .role("button")
-            .press(Some(back.press)),
+            .text(back.label)
+            .disabled(false)
+            .on_press(back.press),
     )
 }
 
@@ -893,7 +800,7 @@ fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl I
 /// beside the title with its top at the top of the title and below it when the width is short; the head is padded by space-4 above,
 /// set-pad-x at each side and set-head-pad-b below, and ends with the rule line. The title is set-head-title at weight 650 in the text
 /// color and each description line set-text-sm in fg2, the first set-head-desc-gap under the title. The side stacks the badge, the
-/// scope control and the folder caption, the element core.settings-tab.folder at set-text-xs in the muted color
+/// scope control and the folder caption, the element core.settings-tab.folder in the UI mono font at set-text-xs in the muted color
 /// ([page head](../../../docs/spec/settings.md#page-head)).
 pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> impl IntoElement {
     let plugin = head.back.is_some();
@@ -907,9 +814,11 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 .text_size(pane.text_sm)
                 .text_color(pane.fg2)
                 .child(line.clone())
-                .test_text(line);
+                .test_text(line.clone());
             if plugin {
-                Named::new(binder, "core.settings-tab.plugins.about", text).into_any_element()
+                Bound::new(binder.clone(), "core.settings-tab.plugins.about", text)
+                    .text(line)
+                    .into_any_element()
             } else {
                 text.into_any_element()
             }
@@ -944,15 +853,17 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 .map(|scope| div().flex().flex_row().w_full().child(scope)),
         )
         .children(head.folder.map(|folder| {
-            Named::new(
-                binder,
+            Bound::new(
+                binder.clone(),
                 "core.settings-tab.folder",
                 div()
+                    .stack_font(&mono_font())
                     .text_size(pane.text_xs)
                     .text_color(pane.muted)
                     .child(folder.clone())
-                    .test_text(folder),
+                    .test_text(folder.clone()),
             )
+            .text(folder)
         }));
     div()
         .flex()
@@ -1023,8 +934,8 @@ pub fn pane(
                 .pb(pane.pane_bottom)
                 .child(page),
         );
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.settings-tab.pane",
         div()
             .relative()
@@ -1038,7 +949,7 @@ pub fn pane(
 }
 
 /// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: one box of set-toast-h on
-/// the bg4 color with the line2 edge and the set-r corner, its text on one line at set-text-help in the text color, and the undo button
+/// the bg4 color with the edge line and the set-r corner, its text on one line at set-text-help in the text color, and the undo button
 /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn toast(
     binder: &Rc<Binder>,
@@ -1047,8 +958,8 @@ pub fn toast(
     undo: impl IntoElement,
 ) -> impl IntoElement {
     let text: SharedString = text.into();
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.settings-tab.toast",
         div()
             .flex()
@@ -1061,7 +972,7 @@ pub fn toast(
             .pl(pane.toast_pad_l)
             .pr(pane.toast_pad_r)
             .border(pane.border)
-            .border_color(pane.line2)
+            .border_color(pane.edge)
             .rounded(pane.menu_item_r)
             .bg(pane.bg4)
             .child(
@@ -1079,7 +990,8 @@ pub fn toast(
     .role("status")
 }
 
-/// foot draws the foot of the tab, the line of saving: set-foot-h high under the rule line, padded by space-4 at each side, with the ok
+/// foot draws the foot of the tab, the line of saving (.c-foot): set-foot-h high on bg1 under the rule line, padded by space-4 at each
+/// side, with the ok
 /// icon and the saving text at set-text-help in the muted color at its start and the undo toast at its end while the tab holds one
 /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn foot(
@@ -1097,6 +1009,7 @@ pub fn foot(
         .flex_shrink_0()
         .border_t(pane.border)
         .border_color(pane.rule)
+        .bg(pane.bg1)
         .px(pane.foot_pad_x)
         .items_center()
         .justify_between()
@@ -1145,7 +1058,8 @@ pub fn main_column(
         .child(foot)
 }
 
-/// settings_tab draws the settings tab: the menu and the main column in a row on the card color, with the line height of the text
+/// settings_tab draws the settings tab: the menu and the main column in a row on bg1, the surface of the window of the design (.win),
+/// with the line height of the text
 /// ([pages](../../../docs/spec/settings.md#pages)).
 pub fn settings_tab(
     pane: &SettingsPane,
@@ -1157,7 +1071,7 @@ pub fn settings_tab(
         .flex_row()
         .size_full()
         .overflow_hidden()
-        .bg(pane.card)
+        .bg(pane.bg1)
         .line_height(relative(pane.line_height))
         .child(menu)
         .child(column)
@@ -1195,6 +1109,7 @@ pub fn key_line(pane: &SettingsPane, keys: Vec<KeyPair>) -> impl IntoElement {
                         .rounded(pane.kbd_r)
                         .border(pane.border)
                         .border_color(pane.edge)
+                        .stack_font(&mono_font())
                         .text_size(pane.text_kbd)
                         .text_color(pane.fg2)
                         .child(pair.key.clone())
@@ -1245,6 +1160,10 @@ pub struct PreviewLook {
     /// The head text size, card-tab-at-base at the size setting, and the body text size, the size setting.
     pub head_size: Pixels,
     pub body_size: Pixels,
+    /// The head font, the mono font of the font setting or `mono-system` for a sans font, and the body font, the font of the font
+    /// setting (`--set-preview-font` and `--font` of the page).
+    pub head_font: FontStack,
+    pub body_font: FontStack,
     /// The applied radius of a card, the half gap between two cards, at the seam half the line width, and the line width.
     pub card_radius: Pixels,
     pub half_gap: Pixels,
@@ -1263,42 +1182,47 @@ pub struct PreviewLook {
 
 impl PreviewLook {
     /// declared reads the look of the preview from the declaration of the workbench for the applied theme in the color scheme mode, at
-    /// the applied radius, gap and size settings. A token that the declaration does not hold fails with its name.
+    /// the applied radius, gap, font and size settings. A token that the declaration does not hold fails with its name.
     pub fn declared(
-        workbench: &Value,
         theme: &str,
         mode: &str,
         radius: f32,
         gap: f32,
+        font: &str,
         size: f32,
     ) -> Result<Self, String> {
-        let declared = Declared::new(workbench, theme, mode)?;
-        let metric = |name: &str| declared.number(name, "px").map(px);
-        let border = declared.shape("bw")?;
+        let declared = declarations();
+        let palette = Palette::declared(theme, mode)?;
+        let border = f32::from(palette.bw);
         Ok(Self {
-            height: metric("set-preview-height")?,
-            radius: metric("set-preview-radius")?,
-            head_h: metric("head-h")?,
-            head_pad: metric("card-head-pad")?,
-            head_gap: metric("card-head-gap")?,
-            dot: metric("card-head-dot")?,
-            pad_y: metric("set-preview-pad-y")?,
-            pad_x: metric("space-3")?,
-            line_height: declared.number("set-preview-line-height", "")?,
-            head_size: px(size * declared.number("card-tab-at-base", "")?
-                / declared.number("text-base", "")?),
+            height: declared.length("set-preview-height"),
+            radius: declared.length("set-preview-radius"),
+            head_h: declared.length("head-h"),
+            head_pad: declared.length("card-head-pad"),
+            head_gap: declared.length("card-head-gap"),
+            dot: declared.length("card-head-dot"),
+            pad_y: declared.length("set-preview-pad-y"),
+            pad_x: declared.length("space-3"),
+            line_height: declared.number("set-preview-line-height"),
+            head_size: px(size * declared.number("card-tab-at-base") / declared.number("text-base")),
             body_size: px(size),
+            head_font: FontStack::declared(declared.font_stack(if font.starts_with("mono-") {
+                font
+            } else {
+                "mono-system"
+            })),
+            body_font: FontStack::declared(declared.font_stack(font)),
             card_radius: px(radius),
             half_gap: px(if gap == 0. { border / 2. } else { gap / 2. }),
             border: px(border),
-            background: declared.color("bg0")?,
-            edge: declared.color("line")?,
-            card: declared.color("bg1")?,
-            card_edge: declared.color("line2")?,
-            rule: declared.color("line")?,
-            rail: declared.color("rail")?,
-            text: declared.color("fg2")?,
-            bold: declared.color("fg")?,
+            background: palette.bg0.into(),
+            edge: palette.line.into(),
+            card: palette.bg1.into(),
+            card_edge: palette.line2.into(),
+            rule: palette.line.into(),
+            rail: palette.rail.into(),
+            text: palette.fg2.into(),
+            bold: palette.fg.into(),
         })
     }
 }
@@ -1313,6 +1237,7 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
             .children(spans.into_iter().map(|(text, tone)| {
                 div()
                     .whitespace_nowrap()
+                    .stack_font(&look.body_font)
                     .text_size(look.body_size)
                     .line_height(relative(look.line_height))
                     .text_color(if tone == PreviewTone::Plain {
@@ -1353,6 +1278,7 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
                 .child(
                     div()
                         .whitespace_nowrap()
+                        .stack_font(&look.head_font)
                         .text_size(look.head_size)
                         .text_color(look.text)
                         .child(card.name.clone())
@@ -1371,12 +1297,21 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
         )
 }
 
-/// look_preview draws the LookPreview of the 모양 page: the two sample cards side by side in the box of set-preview-height on bg0 with
+/// look_preview draws the LookPreview of the page `look`: the two sample cards side by side in the box of set-preview-height on bg0 with
 /// the line edge and the set-preview-radius corner, the applied gap between them and around them, so a gap of 0 makes the cards share one
-/// line ([look](../../../docs/spec/settings.md#look)).
-pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoElement {
+/// line. The box is a group whose accessible name is label, the label of its section, which no text of the page shows
+/// ([look](../../../docs/spec/settings.md#look)).
+pub fn look_preview(
+    look: &PreviewLook,
+    label: impl Into<SharedString>,
+    cards: [PreviewCard; 2],
+) -> impl IntoElement {
     let [first, second] = cards;
     div()
+        .id("look-preview")
+        .test_support()
+        .role(Role::Group)
+        .aria_label(label)
         .flex()
         .flex_row()
         .w_full()
@@ -1390,4 +1325,2573 @@ pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoEle
         .rounded(look.radius)
         .child(preview_card(look, first))
         .child(preview_card(look, second))
+}
+
+// The special components of the settings tab ([special components](../../../docs/spec/settings.md#special-components)) and the order
+// rows ([order rows](../../../docs/spec/settings.md#order-rows)). Each draws its part from the values that the page gives and runs the
+// handlers of its rows; it composes the controls of `components_controls`, takes its measures from the chrome tokens of
+// `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
+
+use crate::{
+    components::{FontStack, Icon, Look, StackFont, mix, mono_font, transparent},
+    components_controls as controls,
+    declarations::declarations as chrome,
+};
+use gpui_kit::{
+    App, Axis, Window,
+    base::{Radio, RadioGroup},
+};
+
+/// Change is the handler of a part that changes a value: it runs with the new value.
+type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
+
+/// special_text draws in base one line of text at the size size in the color color that ends with an ellipsis when its box is too
+/// narrow.
+fn special_text(
+    base: gpui_kit::Div,
+    text: SharedString,
+    size: Pixels,
+    color: gpui_kit::Rgba,
+) -> impl IntoElement {
+    special_line(base, text.clone(), size, color).test_text(text)
+}
+
+/// special_line is the box of [special_text] before it records its text, which a binder element wraps.
+fn special_line(
+    base: gpui_kit::Div,
+    text: SharedString,
+    size: Pixels,
+    color: gpui_kit::Rgba,
+) -> gpui_kit::Div {
+    base.min_w(px(0.))
+        .truncate()
+        .text_size(size)
+        .text_color(color)
+        .child(text)
+}
+
+/// move_buttons draws the buttons ↑ and ↓ of a row of an Order, the small ghost icon buttons core.settings-tab.order with the icons
+/// settings-up and settings-down, next to each other with no gap. A move without a handler is disabled: the first row cannot move up
+/// and the last row cannot move down.
+fn move_buttons(
+    binder: &Rc<Binder>,
+    look: &Look,
+    key: &SharedString,
+    label: &SharedString,
+    up: Option<Press>,
+    down: Option<Press>,
+) -> impl IntoElement {
+    let button = |direction: &str, icon: &'static str, title: &str, press: Option<Press>| {
+        let button = controls::Button::new(
+            binder,
+            "core.settings-tab.order",
+            format!("{label} {title}"),
+            *look,
+        )
+        .key(format!("{key}:{direction}"))
+        .variant(controls::Variant::Ghost)
+        .small()
+        .icon(icon)
+        .icon_only()
+        .disabled(press.is_none());
+        match press {
+            Some(press) => button.on_press(press),
+            None => button,
+        }
+    };
+    div()
+        .flex()
+        .flex_row()
+        .flex_shrink_0()
+        .child(button("up", "settings-up", "위로", up))
+        .child(button("down", "settings-down", "아래로", down))
+}
+
+/// OrderItem is one row of an Order or of a side list: its label, the note after it, the badges of its overrides, the controls of a
+/// side list row and the handlers of its moves, absent at the bound that the row cannot pass or while the Order is disabled.
+pub struct OrderItem {
+    label: SharedString,
+    note: Option<SharedString>,
+    marks: Vec<AnyElement>,
+    select: Option<AnyElement>,
+    controls: Vec<AnyElement>,
+    up: Option<Press>,
+    down: Option<Press>,
+}
+
+impl OrderItem {
+    /// new returns the row of the label label with the handlers of its moves.
+    pub fn new(label: impl Into<SharedString>, up: Option<Press>, down: Option<Press>) -> Self {
+        Self {
+            label: label.into(),
+            note: None,
+            marks: Vec::new(),
+            select: None,
+            controls: Vec::new(),
+            up,
+            down,
+        }
+    }
+
+    /// note shows the note text after the label, such as the note that a side shows only while its plugin has the focus.
+    pub fn note(mut self, note: impl Into<SharedString>) -> Self {
+        self.note = Some(note.into());
+        self
+    }
+
+    /// mark adds a badge of the row, such as the badge of a project override.
+    pub fn mark(mut self, mark: impl IntoElement) -> Self {
+        self.marks.push(mark.into_any_element());
+        self
+    }
+
+    /// select puts the set select of a side list row in its column of set-order-select-w.
+    pub fn select(mut self, select: impl IntoElement) -> Self {
+        self.select = Some(select.into_any_element());
+        self
+    }
+
+    /// control adds a further row control of a side list row, such as the switch of the side.
+    pub fn control(mut self, control: impl IntoElement) -> Self {
+        self.controls.push(control.into_any_element());
+        self
+    }
+}
+
+/// order draws an Order without row controls, the design's .c-order: one box with the edge line2 and the set-r corner on the card
+/// color, whose rows of set-order-row-h follow each other with no gap; the separator of each row after the first is the line width at
+/// its top in the rule color, inside the height of the row. A row holds its number in set-order-n in the UI mono font at set-text-xs in
+/// the muted color, its label that fills the row at set-text in the text color with its note and its badges, and its buttons ↑ and ↓,
+/// space-2 apart, padded by set-order-pad-start and set-order-pad-end. key is the key of the Order, which the buttons of its rows carry
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn order(
+    binder: &Rc<Binder>,
+    look: &Look,
+    key: impl Into<SharedString>,
+    rows: Vec<OrderItem>,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let key: SharedString = key.into();
+    let rows = rows.into_iter().enumerate().map(|(index, row)| {
+        let key = SharedString::from(format!("{key}:{index}"));
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .h(d.length("set-order-row-h"))
+            .flex_shrink_0()
+            .gap(d.length("space-2"))
+            .pl(d.length("set-order-pad-start"))
+            .pr(d.length("set-order-pad-end"))
+            .when(index > 0, |line| line.border_t(p.bw).border_color(p.rule))
+            .child(special_text(
+                div()
+                    .w(d.length("set-order-n"))
+                    .flex_shrink_0()
+                    .stack_font(&mono_font()),
+                SharedString::from((index + 1).to_string()),
+                d.length("set-text-xs"),
+                p.muted,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .flex_grow(1.)
+                    .flex_basis(px(0.))
+                    .min_w(px(0.))
+                    .gap(d.length("space-1"))
+                    .child(special_text(
+                        div().flex_grow(1.),
+                        row.label.clone(),
+                        d.length("set-text"),
+                        p.fg,
+                    ))
+                    .when_some(row.note, |line, note| {
+                        line.child(special_text(
+                            div().flex_shrink_0(),
+                            note,
+                            look.text("text-caption-at-base"),
+                            p.muted,
+                        ))
+                    })
+                    .children(row.marks),
+            )
+            .child(move_buttons(
+                binder, look, &key, &row.label, row.up, row.down,
+            ))
+    });
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .border(p.bw)
+        .border_color(p.line2)
+        .rounded(d.length("set-r"))
+        .bg(p.card)
+        .overflow_hidden()
+        .children(rows)
+}
+
+/// side_list draws an Order with row controls, the design's side list (.sl) of a sidebar group: its rows stand directly in the card of
+/// the section. Each row is the element core.settings-tab.side with the role listitem, at least set-side-row-min-h high, padded by
+/// set-side-pad-y above and below, set-side-pad-end at its end and set-side-pad-start at its start, with the separator of the line
+/// width in the line color at the top of each row after the first. Its columns, space-2 apart, are the number in set-side-n in the UI
+/// mono font at set-text-xs in weight 600 in fg3, the side name in set-side-name-w at set-text in weight 600, the badges and the note
+/// in the width that is left, the set select in set-order-select-w, each further control and the buttons ↑ and ↓
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn side_list(
+    binder: &Rc<Binder>,
+    look: &Look,
+    key: impl Into<SharedString>,
+    rows: Vec<OrderItem>,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let key: SharedString = key.into();
+    let rows = rows.into_iter().enumerate().map(|(index, row)| {
+        let key = SharedString::from(format!("{key}:{index}"));
+        let line = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .min_h(d.length("set-side-row-min-h"))
+            .gap(d.length("space-2"))
+            .py(d.length("set-side-pad-y"))
+            .pr(d.length("set-side-pad-end"))
+            .pl(d.length("set-side-pad-start"))
+            .when(index > 0, |line| line.border_t(p.bw).border_color(p.line))
+            .child(special_text(
+                div()
+                    .w(d.length("set-side-n"))
+                    .flex_shrink_0()
+                    .stack_font(&mono_font())
+                    .font_weight(FontWeight::SEMIBOLD),
+                SharedString::from((index + 1).to_string()),
+                d.length("set-text-xs"),
+                p.fg3,
+            ))
+            .child(special_text(
+                div()
+                    .w(d.length("set-side-name-w"))
+                    .flex_shrink_0()
+                    .font_weight(FontWeight::SEMIBOLD),
+                row.label.clone(),
+                d.length("set-text"),
+                p.fg,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .flex_grow(1.)
+                    .flex_basis(px(0.))
+                    .min_w(px(0.))
+                    .gap(d.length("space-2"))
+                    .children(row.marks)
+                    .when_some(row.note, |spare, note| {
+                        spare.child(special_text(
+                            div(),
+                            note,
+                            look.text("text-caption-at-base"),
+                            p.muted,
+                        ))
+                    }),
+            )
+            .when_some(row.select, |line, select| {
+                line.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w(d.length("set-order-select-w"))
+                        .flex_shrink_0()
+                        .child(select),
+                )
+            })
+            .children(
+                row.controls
+                    .into_iter()
+                    .map(|control| div().flex_shrink_0().child(control)),
+            )
+            .child(move_buttons(
+                binder, look, &key, &row.label, row.up, row.down,
+            ));
+        Bound::new(binder.clone(), "core.settings-tab.side", line).role("listitem")
+    });
+    div().flex().flex_col().w_full().children(rows)
+}
+
+/// order_row draws an Order card as one row of a list of rows, such as a search result: the card and the line under its box, such as
+/// the shortcut line, space-2 apart ([frame components](../../../docs/spec/settings.md#frame-components)).
+pub fn order_row(card: impl IntoElement, after: Option<impl IntoElement>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(chrome().length("space-2"))
+        .child(card)
+        .children(after)
+}
+
+/// StatusLine is one row of a Status: the label and the tone of its state badge, its label, its path, and its action, the label and
+/// the handler of the button that fixes the part, absent while the state is ok.
+pub struct StatusLine {
+    pub state: SharedString,
+    pub tone: controls::Tone,
+    pub label: SharedString,
+    pub path: SharedString,
+    pub action: Option<(SharedString, Press)>,
+}
+
+/// status draws a Status, the design's .integ-list: one box with the rule edge and the set-status-r corner whose rows stand on the
+/// background color with a rule line between two rows. A row is the element core.settings-tab.status-row with the role status, padded
+/// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
+/// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path in the UI mono font at set-text-xs
+/// in the muted color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status
+/// without rows draws no box ([controls](../../../docs/spec/settings.md#controls)).
+pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let empty = lines.is_empty();
+    let rows = lines.into_iter().enumerate().map(|(index, line)| {
+        let row = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .gap(d.length("set-slider-gap"))
+            .py(d.length("set-status-pad-y"))
+            .px(d.length("set-input-pad"))
+            .bg(p.bg)
+            .when(index > 0, |row| row.border_t(p.bw).border_color(p.rule))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .w(d.length("set-status-badge-w"))
+                    .flex_shrink_0()
+                    .child(
+                        controls::Badge::new(line.state, line.tone, *look)
+                            .named(binder, "core.settings-tab.badge"),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_grow(1.)
+                    .flex_basis(px(0.))
+                    .min_w(px(0.))
+                    .child(special_text(
+                        div().font_weight(FontWeight(550.)),
+                        line.label,
+                        d.length("set-text"),
+                        p.fg,
+                    ))
+                    .child(special_text(
+                        div().stack_font(&mono_font()),
+                        line.path,
+                        d.length("set-text-xs"),
+                        p.muted,
+                    )),
+            )
+            .when_some(line.action, |row, (label, press)| {
+                row.child(
+                    controls::Button::new(binder, "core.settings-tab.button", label, *look)
+                        .key(SharedString::from(index.to_string()))
+                        .small()
+                        .on_press(press),
+                )
+            });
+        Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("status")
+    });
+    div().w_full().when(!empty, |list| {
+        list.child(
+            div()
+                .flex()
+                .flex_col()
+                .w_full()
+                .border(p.bw)
+                .border_color(p.rule)
+                .rounded(d.length("set-status-r"))
+                .overflow_hidden()
+                .children(rows),
+        )
+    })
+}
+
+/// badge_tone returns the Badge tone of the tone name of a setup part: ok, warn, err or neutral. A setup part has only these tones,
+/// so another name is a defect of the caller and stops the frame with the name.
+fn badge_tone(tone: &str) -> controls::Tone {
+    match tone {
+        "ok" => controls::Tone::Ok,
+        "warn" => controls::Tone::Warn,
+        "err" => controls::Tone::Err,
+        "neutral" => controls::Tone::Neutral,
+        other => panic!("a setup badge has no tone {other:?}"),
+    }
+}
+
+/// SetupHandlers is what the actions of SetupStatus run: check reads the parts again (`core.setup.check`), install installs the
+/// kinds that it takes (`core.setup.install {parts}`) and change switches the path part on or off (`core.setup.change {part: "path",
+/// enabled}`).
+pub struct SetupHandlers {
+    pub check: Press,
+    pub install: Change<Vec<String>>,
+    pub change: Change<bool>,
+}
+
+/// setup_status_rows draws the rows of SetupStatus, the agent setup of the agent page, as rows of its section: first the wide row
+/// with the title Integration status and the summary badge, the small Button core.settings-tab.setup-check labeled Check again with the refresh icon and the small
+/// primary Button core.settings-tab.setup-install-all labeled Install all, disabled while no skill or mcp part needs an install; then the row of
+/// each part, core.settings-tab.setup, with its state badge over its file and its action, core.settings-tab.setup-change of the path
+/// part or core.settings-tab.setup-install of a skill or mcp part; or, without a part, the line that no part applies
+/// ([agents](../../../docs/spec/settings.md#agents)).
+pub fn setup_status_rows(
+    binder: &Rc<Binder>,
+    pane: &SettingsPane,
+    look: &Look,
+    state: &crate::components_setup::SetupStatus,
+    handlers: SetupHandlers,
+) -> Vec<AnyElement> {
+    use crate::components_setup::{SETUP_EMPTY, SetupAction, setup_row};
+    let install = handlers.install.clone();
+    let kinds = state.install_kinds.clone();
+    let summary = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(pane.row_gap)
+        .child(
+            controls::Badge::new(state.summary.clone(), badge_tone(state.summary_tone), *look)
+                .named(binder, "core.settings-tab.badge")
+                .when_some(state.summary_icon, |badge, icon| badge.icon(icon)),
+        )
+        .child(
+            controls::Button::new(binder, "core.settings-tab.setup-check", "다시 확인", *look)
+                .small()
+                .icon("settings-refresh")
+                .on_press(handlers.check.clone()),
+        )
+        .child(
+            controls::Button::new(
+                binder,
+                "core.settings-tab.setup-install-all",
+                "모두 설치",
+                *look,
+            )
+            .small()
+            .variant(controls::Variant::Primary)
+            .disabled(kinds.is_empty())
+            .on_press(Rc::new(move |window, cx| {
+                install(kinds.clone(), window, cx)
+            })),
+        );
+    let mut rows =
+        vec![wide_row(pane, "연동 상태", "", summary, None::<AnyElement>).into_any_element()];
+    if state.rows.is_empty() {
+        rows.push(
+            div()
+                .text_size(pane.text_help)
+                .text_color(pane.muted)
+                .child(SETUP_EMPTY)
+                .test_text(SETUP_EMPTY)
+                .into_any_element(),
+        );
+        return rows;
+    }
+    for (index, row) in state.rows.iter().enumerate() {
+        let badge = (!row.state.is_empty()).then(|| {
+            controls::Badge::new(row.state.clone(), badge_tone(row.tone), *look)
+                .named(binder, "core.settings-tab.badge")
+        });
+        let action = row.action.clone().map(|action| {
+            let (name, label, press): (&str, &str, Press) = match action {
+                SetupAction::Change { label, enabled } => {
+                    let change = handlers.change.clone();
+                    (
+                        "core.settings-tab.setup-change",
+                        label,
+                        Rc::new(move |window, cx| change(enabled, window, cx)),
+                    )
+                }
+                SetupAction::Install { label, parts } => {
+                    let install = handlers.install.clone();
+                    (
+                        "core.settings-tab.setup-install",
+                        label,
+                        Rc::new(move |window, cx| install(parts.clone(), window, cx)),
+                    )
+                }
+            };
+            controls::Button::new(binder, name, label, *look)
+                .key(SharedString::from(index.to_string()))
+                .small()
+                .on_press(press)
+        });
+        rows.push(
+            setup_row(
+                binder,
+                row.file.clone(),
+                pane,
+                label_area(pane, row.name, ""),
+                badge,
+                action,
+            )
+            .into_any_element(),
+        );
+    }
+    rows
+}
+
+/// secret_control draws the control of a secret row in one line, space-2 apart: the masked field, which takes the rest of the line,
+/// the badge of the stored state while it is known, and the buttons set and clear
+/// ([secret settings](../../../docs/spec/settings.md#secret-settings)).
+pub fn secret_control(
+    field: impl IntoElement,
+    state: Option<impl IntoElement>,
+    set: impl IntoElement,
+    clear: impl IntoElement,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(chrome().length("space-2"))
+        .child(div().flex_1().min_w_0().child(field))
+        .children(state)
+        .child(set)
+        .child(clear)
+}
+
+/// field_error draws the error line of a field whose message the page computes, the design's .set-help--err: the element
+/// core.settings-tab.text-error with the role alert, space-1 under the field, holding the icon badge-warn and the message at
+/// set-text-help in the no color, space-1 apart ([controls](../../../docs/spec/settings.md#controls)).
+pub fn field_error(
+    binder: &Rc<Binder>,
+    look: &Look,
+    message: impl Into<SharedString>,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let message: SharedString = message.into();
+    let line = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(d.length("space-1"))
+        .mt(d.length("space-1"))
+        .text_size(d.length("set-text-help"))
+        .line_height(relative(d.number("set-help-line")))
+        .text_color(p.no)
+        .child(Icon::new("badge-warn", d.length("set-menu-icon"), p.no))
+        .child(div().child(message.clone()).test_text(message.clone()));
+    Bound::new(binder.clone(), "core.settings-tab.text-error", line)
+        .role("alert")
+        .text(message)
+}
+
+/// SetCard is the row of one sidebar set in SetList: its id, its name, the label of its layout, the list of what uses it, its section
+/// chips, whether it is edited, the handlers of its buttons, the confirmation of its removal and the editor under it.
+pub struct SetCard {
+    id: SharedString,
+    name: SharedString,
+    layout: SharedString,
+    usage: Option<SharedString>,
+    sections: Vec<(SharedString, Option<SharedString>)>,
+    editing: bool,
+    edit: Press,
+    delete: Press,
+    confirm: Option<(SharedString, Press, Press)>,
+    editor: Option<AnyElement>,
+}
+
+impl SetCard {
+    /// new returns the row of the set id with the name name and the layout label layout (Tabs or List), whose button Edit runs edit
+    /// and whose button Delete runs delete, the question of the confirmation.
+    pub fn new(
+        id: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        layout: impl Into<SharedString>,
+        edit: Press,
+        delete: Press,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            layout: layout.into(),
+            usage: None,
+            sections: Vec::new(),
+            editing: false,
+            edit,
+            delete,
+            confirm: None,
+            editor: None,
+        }
+    }
+
+    /// usage shows the line · Used by: <users> after the badge.
+    pub fn usage(mut self, users: impl Into<SharedString>) -> Self {
+        self.usage = Some(users.into());
+        self
+    }
+
+    /// section adds the chip of a section; a section of a plugin that is not loaded takes the missing form with its tip.
+    pub fn section(mut self, name: impl Into<SharedString>, missing: Option<SharedString>) -> Self {
+        self.sections.push((name.into(), missing));
+        self
+    }
+
+    /// editing marks the set as the edited set: the rail edge, and the button Done in place of Edit.
+    pub fn editing(mut self) -> Self {
+        self.editing = true;
+        self
+    }
+
+    /// confirm shows the confirmation of the removal with the line line in place of the buttons: Cancel runs no and Delete runs yes.
+    pub fn confirm(mut self, line: impl Into<SharedString>, no: Press, yes: Press) -> Self {
+        self.confirm = Some((line.into(), no, yes));
+        self
+    }
+
+    /// editor puts the editor of the set, which set_editor draws, under the row.
+    pub fn editor(mut self, editor: impl IntoElement) -> Self {
+        self.editor = Some(editor.into_any_element());
+        self
+    }
+}
+
+/// set_card draws the row of a set, the design's .set-set: the element core.settings-tab.set-card with the role group, padded by
+/// set-card-pad-y and set-card-pad-x, with the line width in the rule color, or in the rail color while the set is edited, the
+/// set-card-r corner on the background color, whose body and actions stand set-card-gap apart. The body holds the head, the name in
+/// weight 600, the layout badge and the usage line set-card-name-gap apart, and the line of the chips set-card-line-gap under it, or
+/// the line No sections; the actions, space-1 apart, are Edit (secondary) or Done (primary) and Delete (ghost), or the confirmation.
+fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let name = if card.name.trim().is_empty() {
+        SharedString::from("(이름 없음)")
+    } else {
+        card.name
+    };
+    let id = card.id;
+    let head = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(d.length("set-card-name-gap"))
+        .font_weight(FontWeight::SEMIBOLD)
+        .child(div().text_color(p.fg).child(name.clone()).test_text(name))
+        .child(
+            controls::Badge::new(card.layout, controls::Tone::Neutral, *look)
+                .named(binder, "core.settings-tab.badge"),
+        )
+        .when_some(card.usage, |head, users| {
+            head.child(controls::Caption::new(format!("· 쓰는 곳: {users}"), *look).help())
+        });
+    let chips = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(d.length("space-1"))
+        .when(card.sections.is_empty(), |chips| {
+            chips.child(controls::Caption::new("섹션 없음", *look).help())
+        })
+        .children(
+            card.sections
+                .into_iter()
+                .enumerate()
+                .map(|(index, (section, missing))| {
+                    let chip =
+                        controls::Chip::new(binder, "core.settings-tab.value-chip", section, *look)
+                            .key(format!("chip:{id}:{index}"));
+                    match missing {
+                        Some(tip) => chip.missing(tip),
+                        None => chip,
+                    }
+                }),
+        );
+    let actions = div()
+        .flex()
+        .flex_row()
+        .flex_shrink_0()
+        .items_center()
+        .gap(d.length("space-1"));
+    let actions = match card.confirm {
+        Some((line, no, yes)) => actions.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(d.length("space-2"))
+                .child(controls::Caption::new(line, *look).help())
+                .child(
+                    controls::Button::new(binder, "core.settings-tab.confirm-no", "취소", *look)
+                        .key(id.clone())
+                        .variant(controls::Variant::Ghost)
+                        .small()
+                        .on_press(no),
+                )
+                .child(
+                    controls::Button::new(binder, "core.settings-tab.confirm-yes", "삭제", *look)
+                        .key(id.clone())
+                        .variant(controls::Variant::Danger)
+                        .small()
+                        .on_press(yes),
+                ),
+        ),
+        None => actions
+            .child(
+                controls::Button::new(
+                    binder,
+                    "core.settings-tab.edit",
+                    if card.editing { "완료" } else { "편집" },
+                    *look,
+                )
+                .key(id.clone())
+                .variant(if card.editing {
+                    controls::Variant::Primary
+                } else {
+                    controls::Variant::Secondary
+                })
+                .small()
+                .on_press(card.edit),
+            )
+            .child(
+                controls::Button::new(binder, "core.settings-tab.delete", "삭제", *look)
+                    .key(id.clone())
+                    .variant(controls::Variant::Ghost)
+                    .small()
+                    .on_press(card.delete),
+            ),
+    };
+    let row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(d.length("set-card-gap"))
+        .py(d.length("set-card-pad-y"))
+        .px(d.length("set-card-pad-x"))
+        .border(p.bw)
+        .border_color(if card.editing { p.rail } else { p.rule })
+        .rounded(d.length("set-card-r"))
+        .bg(p.bg)
+        .text_size(d.length("set-text"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .gap(d.length("set-card-line-gap"))
+                .child(head)
+                .child(chips),
+        )
+        .child(actions);
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(d.length("space-2"))
+        .child(Bound::new(binder.clone(), "core.settings-tab.set-card", row).role("group"))
+        .children(card.editor)
+}
+
+/// set_list draws SetList, the design's .sets: the row of each set with the editor of the edited set under it, space-2 apart, and the
+/// button core.settings-tab.create labeled New set with the icon settings-plus at its own width at the start of the line under them, which
+/// runs create, and the scope marks of the setting `sets`, marks, space-1 apart on the line after it
+/// ([sidebar sets](../../../docs/spec/settings.md#sidebar-sets), [set editor](../../../docs/spec/settings.md#set-editor),
+/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+pub fn set_list(
+    binder: &Rc<Binder>,
+    look: &Look,
+    cards: Vec<SetCard>,
+    create: Press,
+    marks: Vec<AnyElement>,
+) -> impl IntoElement {
+    let d = chrome();
+    div()
+        .flex()
+        .flex_col()
+        .items_start()
+        .w_full()
+        .gap(d.length("space-2"))
+        .children(cards.into_iter().map(|card| set_card(binder, look, card)))
+        .child(
+            controls::Button::new(binder, "core.settings-tab.create", "새 세트", *look)
+                .icon("settings-plus")
+                .on_press(create),
+        )
+        .when(!marks.is_empty(), |list| {
+            list.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(d.length("space-1"))
+                    .children(marks),
+            )
+        })
+}
+
+/// SetEditor is the editor of the edited set: the name field, which the page owns with its input state, the error of the name, the
+/// layout and its handler, the chips of the sections with their removals, the sections that the set does not contain and the
+/// handlers of an added section and of Done.
+pub struct SetEditor {
+    id: SharedString,
+    name: AnyElement,
+    error: Option<SharedString>,
+    layout: SharedString,
+    on_layout: Change<SharedString>,
+    sections: Vec<(SharedString, Option<SharedString>, Press)>,
+    remaining: Vec<controls::SelectOption>,
+    on_add: Change<SharedString>,
+    done: Press,
+}
+
+impl SetEditor {
+    /// new returns the editor of the set id with the name field name and the layout layout (`list` or `tabs`), whose segment runs
+    /// on_layout with the chosen layout, whose select runs on_add with the chosen section and whose button Done runs done.
+    pub fn new(
+        id: impl Into<SharedString>,
+        name: impl IntoElement,
+        layout: impl Into<SharedString>,
+        on_layout: Change<SharedString>,
+        on_add: Change<SharedString>,
+        done: Press,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into_any_element(),
+            error: None,
+            layout: layout.into(),
+            on_layout,
+            sections: Vec::new(),
+            remaining: Vec::new(),
+            on_add,
+            done,
+        }
+    }
+
+    /// error shows the line message under the name field.
+    pub fn error(mut self, message: impl Into<SharedString>) -> Self {
+        self.error = Some(message.into());
+        self
+    }
+
+    /// section adds the chip of a section of the set, whose × runs remove; a section of a plugin that is not loaded takes the missing
+    /// form with its tip.
+    pub fn section(
+        mut self,
+        name: impl Into<SharedString>,
+        missing: Option<SharedString>,
+        remove: Press,
+    ) -> Self {
+        self.sections.push((name.into(), missing, remove));
+        self
+    }
+
+    /// option adds a registered section that the set does not contain to the select Add section…, with its plugin id as its hint.
+    pub fn option(mut self, option: controls::SelectOption) -> Self {
+        self.remaining.push(option);
+        self
+    }
+}
+
+/// set_editor draws SetEditor, the design's .set-edit: a grid of a label column of set-label-w and a value column, space-3 apart,
+/// whose lines stand space-2 apart in a box padded by space-3 with the line width in the focus color, the small corner of the theme
+/// and the card color. The lines are Name with the field and its error line, Layout with the Segmented core.settings-tab.layout in the
+/// box core.settings-tab.segmented, Sections with the chips core.settings-tab.value-chip and their removals core.settings-tab.row-act, or
+/// the line No sections yet, and the select core.settings-tab.add Add section…, disabled while no section remains, then the line on saving
+/// and the primary button Done ([set editor](../../../docs/spec/settings.md#set-editor)).
+pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let id = editor.id;
+    let line = |label: AnyElement, value: AnyElement| {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .gap(d.length("space-3"))
+            .child(
+                div()
+                    .w(d.length("set-label-w"))
+                    .flex_shrink_0()
+                    .child(label),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_grow(1.)
+                    .flex_basis(px(0.))
+                    .min_w(px(0.))
+                    .child(value),
+            )
+    };
+    let label = |text: &'static str| {
+        div()
+            .font_weight(FontWeight(550.))
+            .text_size(look.text("text-caption-at-base"))
+            .text_color(p.fg)
+            .child(text)
+            .test_text(text)
+            .into_any_element()
+    };
+    let name = div()
+        .flex()
+        .flex_col()
+        .child(editor.name)
+        .when_some(editor.error, |name, message| {
+            name.child(field_error(binder, look, message))
+        });
+    let layout = controls::Segmented::new(
+        binder,
+        "core.settings-tab.segmented",
+        "core.settings-tab.layout",
+        vec![
+            controls::Choice {
+                value: "list".into(),
+                text: "목록".into(),
+                icon: None,
+            },
+            controls::Choice {
+                value: "tabs".into(),
+                text: "탭".into(),
+                icon: None,
+            },
+        ],
+        editor.layout,
+        *look,
+    )
+    .key(format!("layout:{id}"))
+    .label("배치")
+    .on_choose(editor.on_layout);
+    let empty = editor.sections.is_empty();
+    let chips = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(d.length("space-1"))
+        .children(editor.sections.into_iter().enumerate().map(
+            |(index, (section, missing, remove))| {
+                let chip = controls::Chip::new(
+                    binder,
+                    "core.settings-tab.value-chip",
+                    section.clone(),
+                    *look,
+                )
+                .key(format!("chip:{id}:{index}"))
+                .remove(controls::ChipRemove {
+                    name: "core.settings-tab.row-act".into(),
+                    label: format!("{section} 빼기").into(),
+                    press: remove,
+                });
+                match missing {
+                    Some(tip) => chip.missing(tip),
+                    None => chip,
+                }
+            },
+        ));
+    let none = editor.remaining.is_empty();
+    let mut options = vec![controls::SelectOption {
+        value: SharedString::default(),
+        text: "섹션 추가…".into(),
+        hint: None,
+    }];
+    options.extend(editor.remaining);
+    let add = editor.on_add;
+    // The first option is the prompt of the select and names no section, so its choice adds none.
+    let adder = controls::Select::new(
+        binder,
+        "core.settings-tab.add",
+        options,
+        SharedString::default(),
+        *look,
+    )
+    .key(format!("add:{id}"))
+    .label("섹션 추가")
+    .disabled(none)
+    .on_choose(Rc::new(move |section: SharedString, window, cx| {
+        if !section.is_empty() {
+            add(section, window, cx)
+        }
+    }));
+    let sections = div()
+        .flex()
+        .flex_col()
+        .gap(d.length("space-1"))
+        .when(empty, |sections| {
+            sections.child(controls::Caption::new("아직 섹션이 없다.", *look))
+        })
+        .when(!empty, |sections| sections.child(chips))
+        .child(adder);
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(d.length("space-2"))
+        .p(d.length("space-3"))
+        .border(p.bw)
+        .border_color(p.rail)
+        .rounded(px((f32::from(p.r) * d.number("r-sm-ratio")).round()))
+        .bg(p.card)
+        .child(line(label("이름"), name.into_any_element()))
+        .child(line(label("배치"), layout.into_any_element()))
+        .child(line(label("섹션"), sections.into_any_element()))
+        .child(line(
+            controls::Caption::new(
+                "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
+                *look,
+            )
+            .into_any_element(),
+            div()
+                .flex()
+                .flex_row()
+                .child(
+                    controls::Button::new(binder, "core.settings-tab.edit", "완료", *look)
+                        .key(format!("done:{id}"))
+                        .variant(controls::Variant::Primary)
+                        .small()
+                        .on_press(editor.done),
+                )
+                .into_any_element(),
+        ))
+}
+
+/// PluginAction is one action of a plugin row, in the order in which the row adds it.
+enum PluginAction {
+    /// The install of a required plugin that is missing, Install <dependency>.
+    Install(SharedString, Press),
+    /// The update of the plugin, Update.
+    Update(Press),
+    /// The action of a held operation, which ends the sessions of the sidecars of the plugin.
+    Held(SharedString, Press),
+    /// The switch Use <name>, with its state and the handler of the other state.
+    Switch(bool, Change<bool>),
+    /// The icon button <name> info and settings, which opens the plugin page.
+    Open(Press),
+    /// The link of the core update row to the release page.
+    Release(Press),
+    /// The button Update of the core update row.
+    AppUpdate(Press),
+    /// The button of an outdated sidecar row, which ends its sessions and applies or ends the service.
+    Replace(SharedString, Press),
+    /// The install button Install of a catalog plugin that is not installed.
+    Add(Press),
+    /// The badge of the install state of a catalog plugin that is installed.
+    State(AnyElement),
+}
+
+/// PluginRow is one row of the plugin pages: a plugin row of Installed, the core update row, the row of an outdated sidecar or a row
+/// of Browse. It holds the element name of the row, its key, the Mark that the page draws, the name, the badges, the description, the
+/// meta line, the line of a running operation, the actions and the notices under the row.
+pub struct PluginRow {
+    element: Option<&'static str>,
+    key: SharedString,
+    name: SharedString,
+    mark: AnyElement,
+    open: Option<Press>,
+    badges: Vec<controls::Badge>,
+    about: Option<SharedString>,
+    meta: Option<SharedString>,
+    operation: Option<SharedString>,
+    actions: Vec<PluginAction>,
+    notices: Vec<SharedString>,
+    busy: bool,
+}
+
+impl PluginRow {
+    fn new(
+        element: Option<&'static str>,
+        key: SharedString,
+        name: SharedString,
+        mark: AnyElement,
+    ) -> Self {
+        Self {
+            element,
+            key,
+            name,
+            mark,
+            open: None,
+            badges: Vec::new(),
+            about: None,
+            meta: None,
+            operation: None,
+            actions: Vec::new(),
+            notices: Vec::new(),
+            busy: false,
+        }
+    }
+
+    /// installed returns the row of an installed plugin, the element core.settings-tab.plugin-row with the plugin id as its key.
+    pub fn installed(
+        id: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        mark: impl IntoElement,
+    ) -> Self {
+        Self::new(
+            Some("core.settings-tab.plugin-row"),
+            id.into(),
+            name.into(),
+            mark.into_any_element(),
+        )
+    }
+
+    /// app returns the core update row, the element core.settings-tab.plugins.app with the name `core`.
+    pub fn app(mark: impl IntoElement) -> Self {
+        Self::new(
+            Some("core.settings-tab.plugins.app"),
+            "core".into(),
+            "core".into(),
+            mark.into_any_element(),
+        )
+    }
+
+    /// outdated returns the row of the outdated sidecar sidecar, the element core.settings-tab.plugins.outdated with the sidecar id
+    /// as its name.
+    pub fn outdated(sidecar: impl Into<SharedString>, mark: impl IntoElement) -> Self {
+        let sidecar: SharedString = sidecar.into();
+        Self::new(
+            Some("core.settings-tab.plugins.outdated"),
+            sidecar.clone(),
+            sidecar,
+            mark.into_any_element(),
+        )
+    }
+
+    /// catalog returns a row of Browse, whose name is the button core.settings-tab.browse-row that runs open.
+    pub fn catalog(
+        id: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        mark: impl IntoElement,
+        open: Press,
+    ) -> Self {
+        let mut row = Self::new(None, id.into(), name.into(), mark.into_any_element());
+        row.open = Some(open);
+        row
+    }
+
+    /// badge adds a badge after the name.
+    pub fn badge(mut self, badge: controls::Badge) -> Self {
+        self.badges.push(badge);
+        self
+    }
+
+    /// about shows the description of the plugin on one line, the element core.settings-tab.plugins.about.
+    pub fn about(mut self, text: impl Into<SharedString>) -> Self {
+        self.about = Some(text.into());
+        self
+    }
+
+    /// meta shows the meta line.
+    pub fn meta(mut self, text: impl Into<SharedString>) -> Self {
+        self.meta = Some(text.into());
+        self
+    }
+
+    /// operation shows the line of the operation that runs for the plugin.
+    pub fn operation(mut self, text: impl Into<SharedString>) -> Self {
+        self.operation = Some(text.into());
+        self
+    }
+
+    /// notice adds a notice under the row, the element core.settings-tab.plugins.incompatible.
+    pub fn notice(mut self, text: impl Into<SharedString>) -> Self {
+        self.notices.push(text.into());
+        self
+    }
+
+    /// busy disables every action of the row while an operation runs.
+    pub fn busy(mut self, busy: bool) -> Self {
+        self.busy = busy;
+        self
+    }
+
+    /// install adds the button Install <dependency> for the required plugin dependency, which runs press.
+    pub fn install(mut self, dependency: impl Into<SharedString>, press: Press) -> Self {
+        self.actions
+            .push(PluginAction::Install(dependency.into(), press));
+        self
+    }
+
+    /// update adds the button Update.
+    pub fn update(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::Update(press));
+        self
+    }
+
+    /// held adds the action label of a held operation.
+    pub fn held(mut self, label: impl Into<SharedString>, press: Press) -> Self {
+        self.actions.push(PluginAction::Held(label.into(), press));
+        self
+    }
+
+    /// switch adds the switch of the plugin in the state on, whose press runs change with the other state.
+    pub fn switch(mut self, on: bool, change: Change<bool>) -> Self {
+        self.actions.push(PluginAction::Switch(on, change));
+        self
+    }
+
+    /// open adds the icon button that opens the plugin page.
+    pub fn open(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::Open(press));
+        self
+    }
+
+    /// release adds the link Release page of the core update row.
+    pub fn release(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::Release(press));
+        self
+    }
+
+    /// app_update adds the button Update of the core update row.
+    pub fn app_update(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::AppUpdate(press));
+        self
+    }
+
+    /// replace adds the button label of an outdated sidecar row.
+    pub fn replace(mut self, label: impl Into<SharedString>, press: Press) -> Self {
+        self.actions
+            .push(PluginAction::Replace(label.into(), press));
+        self
+    }
+
+    /// install_plugin adds the install button Install of a catalog plugin that is not installed.
+    pub fn install_plugin(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::Add(press));
+        self
+    }
+
+    /// state shows the badge of the install state of an installed catalog plugin in place of its install.
+    pub fn state(mut self, badge: controls::Badge) -> Self {
+        self.actions
+            .push(PluginAction::State(badge.into_any_element()));
+        self
+    }
+}
+
+/// plugin_action draws one action of the row of the plugin key with the name name: each button is small and secondary, except the
+/// ghost link of the release page, the primary install of a catalog plugin with the icon settings-plus and the small ghost icon button
+/// that opens the plugin page; a busy row disables every button and the switch.
+fn plugin_action(
+    binder: &Rc<Binder>,
+    look: &Look,
+    key: &SharedString,
+    name: &SharedString,
+    busy: bool,
+    action: PluginAction,
+) -> AnyElement {
+    let button = |element: &str, label: SharedString, key: String, press: Press| {
+        controls::Button::new(binder, element, label, *look)
+            .key(key)
+            .disabled(busy)
+            .on_press(press)
+    };
+    match action {
+        PluginAction::Install(dependency, press) => button(
+            "core.settings-tab.plugins.action",
+            format!("{dependency} 설치").into(),
+            format!("{key}:install-dependency"),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Update(press) => button(
+            "core.settings-tab.plugins.action",
+            "업데이트".into(),
+            format!("{key}:update"),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Held(label, press) => button(
+            "core.settings-tab.plugins.end",
+            label,
+            format!("{key}:end"),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Switch(on, change) => controls::Toggle::new(
+            binder,
+            "core.settings-tab.plugins.switch",
+            format!("{name} 사용"),
+            on,
+            *look,
+        )
+        .key(format!("plugin:{key}"))
+        .disabled(busy)
+        .on_change(change)
+        .into_any_element(),
+        PluginAction::Open(press) => button(
+            "core.settings-tab.plugin",
+            format!("{name} 정보와 설정").into(),
+            format!("plugin:{key}"),
+            press,
+        )
+        .variant(controls::Variant::Ghost)
+        .small()
+        .icon("settings-right")
+        .icon_only()
+        .into_any_element(),
+        PluginAction::Release(press) => button(
+            "core.settings-tab.plugins.app-release",
+            "릴리스 페이지".into(),
+            key.to_string(),
+            press,
+        )
+        .variant(controls::Variant::Ghost)
+        .into_any_element(),
+        PluginAction::AppUpdate(press) => button(
+            "core.settings-tab.plugins.app-update",
+            "업데이트".into(),
+            key.to_string(),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Replace(label, press) => button(
+            "core.settings-tab.plugins.replace",
+            label,
+            key.to_string(),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Add(press) => button(
+            "core.settings-tab.plugins.action",
+            "설치".into(),
+            format!("{key}:install"),
+            press,
+        )
+        .variant(controls::Variant::Primary)
+        .icon("settings-plus")
+        .into_any_element(),
+        PluginAction::State(badge) => badge,
+    }
+}
+
+/// plugin_row_lines draws a plugin row, the design's .set-plugin-row, and the notices under it. The row has two columns
+/// set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x, with the line width in the rule color at its top
+/// when rule is set: the lead, which holds the Mark and the head set-plugin-lead-gap apart, and the actions in set-control-w, space-2
+/// apart from its start. The head holds the name line, at least set-plugin-lab-min-h high, with the name at set-text in weight 550, or
+/// the name button core.settings-tab.browse-row of a catalog row in weight 600, and the badges set-plugin-lab-gap apart; under it the
+/// description core.settings-tab.plugins.about, the meta line set-plugin-meta-gap below in the UI mono font at set-text-xs in fg3, and
+/// the line of the running operation, each on one line ([installed](../../../docs/spec/settings.md#installed),
+/// [browse](../../../docs/spec/settings.md#browse)).
+fn plugin_row_lines(
+    binder: &Rc<Binder>,
+    look: &Look,
+    row: PluginRow,
+    rule: bool,
+) -> Vec<AnyElement> {
+    let d = chrome();
+    let p = look.palette;
+    let PluginRow {
+        element,
+        key,
+        name,
+        mark,
+        open,
+        badges,
+        about,
+        meta,
+        operation,
+        actions,
+        notices,
+        busy,
+    } = row;
+    let title = match open {
+        Some(press) => Bound::new(
+            binder.clone(),
+            "core.settings-tab.browse-row",
+            special_line(
+                div().cursor_pointer().font_weight(FontWeight::SEMIBOLD),
+                name.clone(),
+                d.length("set-text"),
+                p.fg,
+            ),
+        )
+        .role("button")
+        .on_press(press)
+        .text(name.clone())
+        .disabled(false)
+        .test_text(name.clone())
+        .into_any_element(),
+        None => special_text(
+            div().font_weight(FontWeight(550.)),
+            name.clone(),
+            d.length("set-text"),
+            p.fg,
+        )
+        .into_any_element(),
+    };
+    let head = div()
+        .flex()
+        .flex_col()
+        .flex_grow(1.)
+        .flex_basis(px(0.))
+        .min_w(px(0.))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .min_w(px(0.))
+                .min_h(d.length("set-plugin-lab-min-h"))
+                .gap(d.length("set-plugin-lab-gap"))
+                .child(title)
+                .children(badges),
+        )
+        .when_some(about, |head, about| {
+            head.child(
+                Bound::new(
+                    binder.clone(),
+                    "core.settings-tab.plugins.about",
+                    special_line(
+                        div(),
+                        about.clone(),
+                        look.text("text-caption-at-base"),
+                        p.muted,
+                    ),
+                )
+                .text(about.clone())
+                .test_text(about),
+            )
+        })
+        .when_some(meta, |head, meta| {
+            head.child(special_text(
+                div()
+                    .mt(d.length("set-plugin-meta-gap"))
+                    .stack_font(&mono_font()),
+                meta,
+                d.length("set-text-xs"),
+                p.fg3,
+            ))
+        })
+        .when_some(operation, |head, operation| {
+            head.child(controls::Caption::new(operation, *look))
+        });
+    let line = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(d.length("set-plugin-row-gap"))
+        .py(d.length("set-plugin-row-pad-y"))
+        .px(d.length("set-plugin-row-pad-x"))
+        .when(rule, |line| line.border_t(p.bw).border_color(p.rule))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .gap(d.length("set-plugin-lead-gap"))
+                .child(div().flex_shrink_0().child(mark))
+                .child(head),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .w(d.length("set-control-w"))
+                .flex_shrink_0()
+                .gap(d.length("space-2"))
+                .children(
+                    actions
+                        .into_iter()
+                        .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
+                ),
+        );
+    let mut lines = vec![match element {
+        Some(element) => Bound::new(binder.clone(), element, line).into_any_element(),
+        None => line.into_any_element(),
+    }];
+    lines.extend(notices.into_iter().map(|notice| {
+        controls::Caption::new(notice, *look)
+            .bound(binder, "core.settings-tab.plugins.incompatible")
+            .into_any_element()
+    }));
+    lines
+}
+
+/// contribution_line draws one contribution line of the info card of a plugin page, the Caption text as the element
+/// core.settings-tab.plugins.contribution ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn contribution_line(
+    binder: &Rc<Binder>,
+    look: &Look,
+    text: impl Into<SharedString>,
+) -> impl IntoElement {
+    controls::Caption::new(text, *look).bound(binder, "core.settings-tab.plugins.contribution")
+}
+
+/// plugin_row draws PluginRow, one plugin row standing alone, with the notices under it.
+pub fn plugin_row(binder: &Rc<Binder>, look: &Look, row: PluginRow) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .children(plugin_row_lines(binder, look, row, false))
+}
+
+/// plugin_list draws the list of the plugin rows of Installed or of Browse, the design's .set-plugin-list: the head rows, the core
+/// update row and the rows of the outdated sidecars that PluginHead gives, then the rows that InstalledList or BrowseRow keeps, one
+/// under another, every row after the first with the rule at its top. When no row is kept the list shows the line No plugin matches.
+/// ([installed](../../../docs/spec/settings.md#installed), [browse](../../../docs/spec/settings.md#browse)).
+pub fn plugin_list(
+    binder: &Rc<Binder>,
+    look: &Look,
+    head: Vec<PluginRow>,
+    rows: Vec<PluginRow>,
+) -> impl IntoElement {
+    let empty = rows.is_empty();
+    let lines: Vec<AnyElement> = head
+        .into_iter()
+        .chain(rows)
+        .enumerate()
+        .flat_map(|(index, row)| plugin_row_lines(binder, look, row, index > 0))
+        .collect();
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .children(lines)
+        .when(empty, |list| {
+            list.child(controls::Caption::new("맞는 플러그인이 없다.", *look))
+        })
+}
+
+/// PluginTool is the tool row of PluginHead: the search field, which the page owns with its input state, the chosen filter with the
+/// counts of its five choices and its handler, the count of the plugin rows with an update and the handler of their update, and
+/// whether an operation runs.
+pub struct PluginTool {
+    search: AnyElement,
+    filter: SharedString,
+    counts: [usize; 5],
+    on_filter: Change<SharedString>,
+    update_all: Option<(usize, Press)>,
+    busy: bool,
+}
+
+impl PluginTool {
+    /// new returns the tool row with the search field search and the filter filter, one of all, active, disabled, updates and
+    /// problems, whose rows counts are in that order and whose choice runs on_filter.
+    pub fn new(
+        search: impl IntoElement,
+        filter: impl Into<SharedString>,
+        counts: [usize; 5],
+        on_filter: Change<SharedString>,
+    ) -> Self {
+        Self {
+            search: search.into_any_element(),
+            filter: filter.into(),
+            counts,
+            on_filter,
+            update_all: None,
+            busy: false,
+        }
+    }
+
+    /// update_all shows the button Update all (<count>), which runs press.
+    pub fn update_all(mut self, count: usize, press: Press) -> Self {
+        self.update_all = Some((count, press));
+        self
+    }
+
+    /// busy disables the update of all rows while an operation runs.
+    pub fn busy(mut self, busy: bool) -> Self {
+        self.busy = busy;
+        self
+    }
+}
+
+/// plugin_tool draws the tool row of PluginHead, the design's .set-tool: one line that wraps, space-2 apart with space-3 under it,
+/// holding the search in set-tool-search-w, the filter, the Segmented core.settings-tab.filter in the box
+/// core.settings-tab.segmented with the accessible label Filter, the free room of the line and the small button
+/// core.settings-tab.plugins.update-all ([installed](../../../docs/spec/settings.md#installed)).
+pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl IntoElement {
+    let d = chrome();
+    let labels = ["전체", "사용 중", "꺼짐", "업데이트", "문제"];
+    let values = ["all", "active", "disabled", "updates", "problems"];
+    let choices = values
+        .iter()
+        .zip(labels)
+        .zip(tool.counts)
+        .map(|((value, label), count)| controls::Choice {
+            value: (*value).into(),
+            text: format!("{label} {count}").into(),
+            icon: None,
+        })
+        .collect();
+    let busy = tool.busy;
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .w_full()
+        .gap(d.length("space-2"))
+        .mb(d.length("space-3"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .w(d.length("set-tool-search-w"))
+                .flex_shrink_0()
+                .child(tool.search),
+        )
+        .child(
+            controls::Segmented::new(
+                binder,
+                "core.settings-tab.segmented",
+                "core.settings-tab.filter",
+                choices,
+                tool.filter,
+                *look,
+            )
+            .key("filter")
+            .label("거르기")
+            .on_choose(tool.on_filter),
+        )
+        .child(div().flex_grow(1.).flex_basis(px(0.)))
+        .when_some(tool.update_all, |line, (count, press)| {
+            line.child(
+                controls::Button::new(
+                    binder,
+                    "core.settings-tab.plugins.update-all",
+                    format!("모두 업데이트 ({count})"),
+                    *look,
+                )
+                .small()
+                .disabled(busy)
+                .on_press(press),
+            )
+        })
+}
+
+/// browse_card draws the card of InstalledList that opens Browse, the design's .set-browse-card: one line of the text and the button,
+/// set-browse-card-gap apart, set-browse-card-mt under the rows, padded by set-browse-card-pad-y and set-browse-card-pad-x, with the
+/// dashed line width in line2 and the set-browse-card-r corner. The text is the title Browse plugins at set-text in weight 700
+/// over the caption of the counts catalog and available; the button is the primary core.settings-tab.nav Browse with the icon
+/// search ([installed](../../../docs/spec/settings.md#installed)).
+pub fn browse_card(
+    binder: &Rc<Binder>,
+    look: &Look,
+    catalog: usize,
+    available: usize,
+    browse: Press,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .w_full()
+        .gap(d.length("set-browse-card-gap"))
+        .mt(d.length("set-browse-card-mt"))
+        .py(d.length("set-browse-card-pad-y"))
+        .px(d.length("set-browse-card-pad-x"))
+        .border(p.bw)
+        .border_dashed()
+        .border_color(p.line2)
+        .rounded(d.length("set-browse-card-r"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .child(
+                    div()
+                        .text_size(d.length("set-text"))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(p.fg)
+                        .child("플러그인 찾아보기")
+                        .test_text("플러그인 찾아보기"),
+                )
+                .child(controls::Caption::new(
+                    format!(
+                        "카탈로그 {catalog}개 중 {available}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다."
+                    ),
+                    *look,
+                )),
+        )
+        .child(
+            controls::Button::new(binder, "core.settings-tab.nav", "찾아보기", *look)
+                .key("browse")
+                .variant(controls::Variant::Primary)
+                .icon("search")
+                .on_press(browse),
+        )
+}
+
+/// BrowseCategory is one chip of the categories of Browse: its value, `all` or a category name, its text and the count of the catalog
+/// plugins of its category that the other filters keep.
+pub struct BrowseCategory {
+    pub value: SharedString,
+    pub text: SharedString,
+    pub count: usize,
+}
+
+/// BrowseHead is the state of the catalog head of Browse and the handlers of its controls: the sort, the categories with the chosen
+/// one, the maker, the switch that hides the installed plugins, the catalog count and, while a filter applies, the count of the rows
+/// that the filter keeps.
+pub struct BrowseHead {
+    pub sort: SharedString,
+    pub on_sort: Change<SharedString>,
+    pub categories: Vec<BrowseCategory>,
+    pub category: SharedString,
+    pub on_category: Change<SharedString>,
+    pub maker: SharedString,
+    pub on_maker: Change<SharedString>,
+    pub hide: bool,
+    pub on_hide: Change<bool>,
+    pub total: usize,
+    pub matched: Option<usize>,
+}
+
+/// browse_category draws the chips of the categories of Browse, the design's .set-cats: a radio group of chips set-browse-cats-gap
+/// apart, each the element core.settings-tab.browse-category with the role radio, set-cat-h high, padded by set-cat-pad-x, with the
+/// line width in line2 and the set-cat-r corner on bg, holding its text at set-text-sm in fg2 and its count set-cat-gap after it at
+/// set-cat-count-size in fg3. The chosen chip stands on acc-soft with the edge of rail mixed at set-cat-on-border-mix, its text in fg
+/// at weight 600 and its count in fg2; a chip without a plugin is disabled at set-cat-disabled-opacity, except All. The press of a
+/// chip runs choose with its value ([browse](../../../docs/spec/settings.md#browse)).
+fn browse_category(
+    binder: &Rc<Binder>,
+    look: &Look,
+    categories: Vec<BrowseCategory>,
+    now: &SharedString,
+    choose: Change<SharedString>,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let count = categories.len();
+    let mut group = RadioGroup::new("core.settings-tab.browse-category")
+        .axis(Axis::Horizontal)
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .gap(d.length("set-browse-cats-gap"))
+        .aria_label("분류");
+    for (index, category) in categories.into_iter().enumerate() {
+        let on = &category.value == now;
+        let disabled = category.value != "all" && category.count == 0;
+        let press: Option<Press> = (!disabled).then(|| {
+            let (choose, value) = (choose.clone(), category.value.clone());
+            Rc::new(move |window: &mut Window, cx: &mut App| choose(value.clone(), window, cx))
+                as Press
+        });
+        let chip = Radio::new(ElementId::Name(
+            format!("core.settings-tab.browse-category/{index}").into(),
+        ))
+        .checked(on)
+        .disabled(disabled)
+        .set_position(index + 1, count)
+        .accessibility_label(category.text.clone())
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(d.length("set-cat-gap"))
+        .h(d.length("set-cat-h"))
+        .px(d.length("set-cat-pad-x"))
+        .border(p.bw)
+        .border_color(if on {
+            mix(p.rail, d.share("set-cat-on-border-mix"), transparent())
+        } else {
+            p.line2
+        })
+        .rounded(d.length("set-cat-r"))
+        .bg(if on { p.acc_soft } else { p.bg })
+        .text_size(d.length("set-text-sm"))
+        .text_color(if on { p.fg } else { p.fg2 })
+        .whitespace_nowrap()
+        .when(on, |chip| chip.font_weight(FontWeight::SEMIBOLD))
+        .when(disabled, |chip| {
+            chip.opacity(d.number("set-cat-disabled-opacity"))
+        })
+        .when(!disabled, |chip| {
+            // Under the pointer the text and the line move toward fg, as the line of a field under the pointer (.bl-cat:hover).
+            let line = mix(p.fg, d.share("set-hover-edge-mix"), p.line2);
+            chip.cursor_pointer()
+                .hover(move |style| style.text_color(p.fg).border_color(line))
+        })
+        .child(
+            div()
+                .child(category.text.clone())
+                .test_text(category.text.clone()),
+        )
+        .child(
+            div()
+                .stack_font(&mono_font())
+                .text_size(d.length("set-cat-count-size"))
+                .text_color(if on { p.fg2 } else { p.fg3 })
+                .child(category.count.to_string()),
+        )
+        .when_some(press.clone(), |chip, press| {
+            chip.on_change(move |_, _, window, cx| press(window, cx))
+        });
+        let chip = Bound::new(binder.clone(), "core.settings-tab.browse-category", chip)
+            .role("radio")
+            .text(category.text)
+            .disabled(press.is_none());
+        group = group.child(match press {
+            Some(press) => chip.on_press(press),
+            None => chip,
+        });
+    }
+    group
+}
+
+/// browse_head draws BrowseHead, the design's .set-browse-head: three lines space-2 apart. The first holds the search field, which the
+/// page owns with its input state, growing from set-browse-search-min, and the Select core.settings-tab.browse-sort Sort in
+/// set-browse-sort-w, set-browse-top-gap apart; the second the chips of the categories; the third the Segmented
+/// core.settings-tab.browse-maker Maker in the box core.settings-tab.segmented, the switch core.settings-tab.browse-hide
+/// Hide installed and, at the end of the line, the count line <N> items or <matched> items / <N>, set-browse-sub-gap apart
+/// ([browse](../../../docs/spec/settings.md#browse)).
+pub fn browse_head(
+    binder: &Rc<Binder>,
+    look: &Look,
+    search: impl IntoElement,
+    head: BrowseHead,
+) -> impl IntoElement {
+    let d = chrome();
+    let option = |value: &str, text: &str| controls::SelectOption {
+        value: value.to_string().into(),
+        text: text.to_string().into(),
+        hint: None,
+    };
+    let choice = |value: &str, text: &str| controls::Choice {
+        value: value.to_string().into(),
+        text: text.to_string().into(),
+        icon: None,
+    };
+    let count = match head.matched {
+        Some(matched) => format!("{matched}개 / {}", head.total),
+        None => format!("{}개", head.total),
+    };
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(d.length("space-2"))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .w_full()
+                .gap(d.length("set-browse-top-gap"))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_grow(1.)
+                        .flex_basis(d.length("set-browse-search-min"))
+                        .min_w(px(0.))
+                        .child(search),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w(d.length("set-browse-sort-w"))
+                        .flex_shrink_0()
+                        .child(
+                            controls::Select::new(
+                                binder,
+                                "core.settings-tab.browse-sort",
+                                vec![
+                                    option("installs", "설치 많은 순"),
+                                    option("updated", "최근 업데이트 순"),
+                                    option("name", "이름 순"),
+                                ],
+                                head.sort,
+                                *look,
+                            )
+                            .key("browse-sort")
+                            .label("정렬")
+                            .on_choose(head.on_sort),
+                        ),
+                ),
+        )
+        .child(browse_category(
+            binder,
+            look,
+            head.categories,
+            &head.category,
+            head.on_category,
+        ))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .w_full()
+                .gap(d.length("set-browse-sub-gap"))
+                .child(
+                    controls::Segmented::new(
+                        binder,
+                        "core.settings-tab.segmented",
+                        "core.settings-tab.browse-maker",
+                        vec![
+                            choice("all", "모두"),
+                            choice("official", "공식"),
+                            choice("community", "커뮤니티"),
+                        ],
+                        head.maker,
+                        *look,
+                    )
+                    .key("browse-maker")
+                    .label("만든 이")
+                    .on_choose(head.on_maker),
+                )
+                .child(
+                    controls::Toggle::new(
+                        binder,
+                        "core.settings-tab.browse-hide",
+                        "설치한 것 숨기기",
+                        head.hide,
+                        *look,
+                    )
+                    .key("hideInstalled")
+                    .on_change(head.on_hide),
+                )
+                .child(div().flex_grow(1.).flex_basis(px(0.)))
+                .child(controls::Caption::new(count, *look)),
+        )
+}
+
+/// browse_more draws the button core.settings-tab.browse-more Show <next> more (sm) under the rows of Browse, which runs more
+/// ([browse](../../../docs/spec/settings.md#browse)).
+pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -> impl IntoElement {
+    controls::Button::new(
+        binder,
+        "core.settings-tab.browse-more",
+        format!("{next}개 더 보기"),
+        *look,
+    )
+    .small()
+    .on_press(more)
+}
+
+/// Account is one row of AccountList: the identifier, the kind value with its label, the login state (`None` while unknown), whether a login runs,
+/// the day until which the login holds, the source of the account, the usage lines, the error of the last status run, which the page
+/// draws through the error display path, and the handlers of its buttons.
+pub struct Account {
+    id: SharedString,
+    kind: SharedString,
+    kind_label: SharedString,
+    login: Option<bool>,
+    running: bool,
+    until: Option<SharedString>,
+    source: Option<SharedString>,
+    usage: Vec<SharedString>,
+    error: Option<AnyElement>,
+    on_login: Press,
+    on_cancel: Press,
+    on_logout: Press,
+    on_remove: Press,
+}
+
+impl Account {
+    /// new returns the row of the account id of the kind value kind with the label kind_label in the login state login, whose
+    /// buttons run on_login, on_cancel, on_logout and on_remove.
+    pub fn new(
+        id: impl Into<SharedString>,
+        (kind, kind_label): (impl Into<SharedString>, impl Into<SharedString>),
+        login: Option<bool>,
+        on_login: Press,
+        on_cancel: Press,
+        on_logout: Press,
+        on_remove: Press,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            kind: kind.into(),
+            kind_label: kind_label.into(),
+            login,
+            running: false,
+            until: None,
+            source: None,
+            usage: Vec::new(),
+            error: None,
+            on_login,
+            on_cancel,
+            on_logout,
+            on_remove,
+        }
+    }
+
+    /// running marks the login of the account as running.
+    pub fn running(mut self) -> Self {
+        self.running = true;
+        self
+    }
+
+    /// until shows the line until <day> while the account is logged in.
+    pub fn until(mut self, day: impl Into<SharedString>) -> Self {
+        self.until = Some(day.into());
+        self
+    }
+
+    /// source shows the source line of the account, the element core.settings-tab.account-source.
+    pub fn source(mut self, source: impl Into<SharedString>) -> Self {
+        self.source = Some(source.into());
+        self
+    }
+
+    /// usage adds a usage line.
+    pub fn usage(mut self, line: impl Into<SharedString>) -> Self {
+        self.usage.push(line.into());
+        self
+    }
+
+    /// error shows the error of the last status run, drawn by the error display path, under the head.
+    pub fn error(mut self, error: impl IntoElement) -> Self {
+        self.error = Some(error.into_any_element());
+        self
+    }
+}
+
+/// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
+/// lines space-2 apart. The head holds, space-1 apart, in the UI mono font the identifier at set-text and the kind value in
+/// set-account-kind-w at set-text-help in fg3 with the label of the kind as its Tooltip, and the login badge core.settings-tab.account-state: Logging in (acc) while a login runs,
+/// Logged in (ok), Not logged in (neutral) or `-` (neutral) while unknown. The lines under it are until <until> while logged in, the source
+/// core.settings-tab.account-source, the error and the usage lines; the buttons, space-1 apart, are Cancel
+/// (core.settings-tab.account-login-cancel) while a login runs, Log in (sm, core.settings-tab.account-login) while logged out or Log out
+/// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove Remove account <id>
+/// with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let id = account.id;
+    let (state, tone) = match (account.running, account.login) {
+        (true, _) => ("로그인 중", controls::Tone::Acc),
+        (false, Some(true)) => ("로그인됨", controls::Tone::Ok),
+        (false, Some(false)) => ("로그인 안 됨", controls::Tone::Neutral),
+        (false, None) => ("-", controls::Tone::Neutral),
+    };
+    let button = |name: &str, label: &str, press: Press| {
+        controls::Button::new(binder, name, label.to_string(), *look)
+            .key(id.clone())
+            .on_press(press)
+    };
+    let session = match (account.running, account.login) {
+        (true, _) => Some(button(
+            "core.settings-tab.account-login-cancel",
+            "취소",
+            account.on_cancel,
+        )),
+        (false, Some(false)) => Some(
+            button(
+                "core.settings-tab.account-login",
+                "로그인",
+                account.on_login,
+            )
+            .small(),
+        ),
+        (false, Some(true)) => Some(button(
+            "core.settings-tab.account-logout",
+            "로그아웃",
+            account.on_logout,
+        )),
+        (false, None) => None,
+    };
+    let until = account
+        .until
+        .filter(|_| account.login == Some(true) && !account.running);
+    let row = div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(d.length("space-2"))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .gap(d.length("space-1"))
+                .child(special_text(
+                    div().stack_font(&mono_font()),
+                    id.clone(),
+                    d.length("set-text"),
+                    p.fg,
+                ))
+                .child(
+                    div()
+                        .id(ElementId::Name(format!("account/{id}/kind").into()))
+                        .tipped(account.kind_label, *look)
+                        .child(special_text(
+                            div()
+                                .w(d.length("set-account-kind-w"))
+                                .stack_font(&mono_font()),
+                            account.kind,
+                            d.length("set-text-help"),
+                            p.fg3,
+                        )),
+                )
+                .child(
+                    controls::Badge::new(state, tone, *look)
+                        .named(binder, "core.settings-tab.account-state"),
+                ),
+        )
+        .when_some(until, |row, until| {
+            row.child(controls::Caption::new(format!("{until}까지"), *look))
+        })
+        .when_some(account.source, |row, source| {
+            row.child(
+                controls::Caption::new(source, *look)
+                    .bound(binder, "core.settings-tab.account-source"),
+            )
+        })
+        .children(account.error)
+        .children(
+            account
+                .usage
+                .into_iter()
+                .map(|line| controls::Caption::new(line, *look)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .gap(d.length("space-1"))
+                .children(session)
+                .child(
+                    controls::Button::new(
+                        binder,
+                        "core.settings-tab.account-remove",
+                        format!("{id} 계정 제거"),
+                        *look,
+                    )
+                    .key(id.clone())
+                    .variant(controls::Variant::Ghost)
+                    .small()
+                    .icon("settings-close")
+                    .icon_only()
+                    .on_press(account.on_remove),
+                ),
+        );
+    Bound::new(binder.clone(), "core.settings-tab.account", row).role("group")
+}
+
+/// account_list draws AccountList, the design's .set-accounts-list: the row of each account one under another, and under them its
+/// last row new, the row New account that account_new draws ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn account_list(
+    binder: &Rc<Binder>,
+    look: &Look,
+    accounts: Vec<Account>,
+    new: impl IntoElement,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .children(
+            accounts
+                .into_iter()
+                .map(|account| account_row(binder, look, account)),
+        )
+        .child(new)
+}
+
+/// NewAccount is the form of a new account of AccountList: the kinds of the plugin with the chosen one and its handler, the error of
+/// the typed identifier and the handler of the add, absent while the identifier is empty or refused.
+pub struct NewAccount {
+    pub kinds: Vec<controls::SelectOption>,
+    pub kind: SharedString,
+    pub on_kind: Change<SharedString>,
+    pub error: Option<SharedString>,
+    pub add: Option<Press>,
+}
+
+/// account_new draws the form of a new account, the design's .set-account--new: space-2 apart, the identifier field, which the page
+/// owns with its input state, the Select core.settings-tab.account-kind in set-account-kind-w and the primary button
+/// core.settings-tab.account-add Add with the icon settings-plus, disabled without its handler; then the error line of the
+/// identifier ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn account_new(
+    binder: &Rc<Binder>,
+    look: &Look,
+    id: impl IntoElement,
+    form: NewAccount,
+) -> impl IntoElement {
+    let d = chrome();
+    let add = controls::Button::new(binder, "core.settings-tab.account-add", "추가", *look)
+        .variant(controls::Variant::Primary)
+        .icon("settings-plus")
+        .disabled(form.add.is_none());
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(d.length("space-2"))
+                .child(div().flex().flex_col().w_full().child(id))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w(d.length("set-account-kind-w"))
+                        .child(
+                            controls::Select::new(
+                                binder,
+                                "core.settings-tab.account-kind",
+                                form.kinds,
+                                form.kind,
+                                *look,
+                            )
+                            .label("종류")
+                            .on_choose(form.on_kind),
+                        ),
+                )
+                .child(match form.add {
+                    Some(press) => add.on_press(press),
+                    None => add,
+                }),
+        )
+        .when_some(form.error, |form, message| {
+            form.child(field_error(binder, look, message))
+        })
+}
+
+/// ThemeSwatch is a swatch of the Theme of the component set: the name of its theme, the colors of that theme in the color scheme of
+/// the shown mode, whether its theme is the theme of the shown scope, and the handler of its press ([theme](../../../docs/spec/settings.md#theme)).
+pub struct ThemeSwatch {
+    pub name: SharedString,
+    pub palette: Palette,
+    pub on: bool,
+    pub press: Press,
+}
+
+/// theme_swatches draws the Theme of the component set, the design's .c-themes: the radio group Theme whose swatches stand in as many
+/// columns of at least theme-swatch-min-w as its width holds, theme-grid-gap apart, with theme-grid-margin under it. Each swatch is the
+/// element core.settings-tab.theme with the role radio and the name of its theme, which runs core.settings.theme through its press
+/// ([theme](../../../docs/spec/settings.md#theme)).
+pub fn theme_swatches(
+    binder: &Rc<Binder>,
+    look: &Look,
+    swatches: Vec<ThemeSwatch>,
+) -> impl IntoElement {
+    let d = chrome();
+    let count = swatches.len();
+    let swatches = swatches
+        .into_iter()
+        .enumerate()
+        .map(|(index, swatch)| theme_swatch(binder, look, swatch, index, count).into_any_element())
+        .collect();
+    RadioGroup::new("settings-tab-themes")
+        .axis(Axis::Horizontal)
+        .aria_label("테마")
+        .w_full()
+        .mb(d.length("theme-grid-margin"))
+        .child(SwatchGrid {
+            swatches,
+            min: d.length("theme-swatch-min-w"),
+            gap: d.length("theme-grid-gap"),
+        })
+}
+
+/// SwatchColors is the color of each part of a theme swatch ([theme](../../../docs/spec/settings.md#theme),
+/// `docs/spec/cases/settings-theme-swatch-tokens.json`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SwatchColors {
+    pub preview: gpui_kit::Rgba,
+    pub preview_edge: gpui_kit::Rgba,
+    pub rail: gpui_kit::Rgba,
+    pub card: gpui_kit::Rgba,
+    pub card_edge: gpui_kit::Rgba,
+    pub dot: gpui_kit::Rgba,
+    pub chosen_edge: gpui_kit::Rgba,
+    pub chosen_fill: gpui_kit::Rgba,
+}
+
+/// swatch_colors gives the colors of a swatch whose theme has the palette theme in the shown scheme, in a window of the palette window:
+/// the preview box in bg1 with the line edge, the rail bar, the two cards in bg2 with the line2 edge and the dot in rail, from the theme
+/// of the swatch, and the edge rail and the fill acc-soft of the chosen swatch, from the theme of the window.
+pub fn swatch_colors(window: &Palette, theme: &Palette) -> SwatchColors {
+    SwatchColors {
+        preview: theme.bg1,
+        preview_edge: theme.line,
+        rail: theme.rail,
+        card: theme.bg2,
+        card_edge: theme.line2,
+        dot: theme.rail,
+        chosen_edge: window.rail,
+        chosen_fill: window.acc_soft,
+    }
+}
+
+/// theme_swatch draws a swatch, the design's .c-theme: a radio padded by theme-swatch-pad with the line width in no color and the
+/// theme-swatch-r corner, bg4 under the pointer, that holds the preview of its theme over its name, theme-swatch-gap apart. The preview
+/// (.c-theme-pv) is theme-box-h high, in the bg1 of the theme with its line edge of theme-box-border and the theme-box-r corner, and
+/// holds the bar of theme-rail-w in its rail at its start and two cards theme-pair-gap apart, theme-pair-inset inside it and
+/// theme-pair-left from its start, each in the bg2 of the theme with its line2 edge and the theme-card-r corner; the first card holds
+/// the dot of theme-dot in the rail, theme-dot-inset from its end and its bottom. The name is the UI mono font at set-text-xs in fg2.
+/// The swatch of the shown theme has the rail edge on acc-soft, and its name is fg at weight 600. The colors are those of swatch_colors.
+fn theme_swatch(
+    binder: &Rc<Binder>,
+    look: &Look,
+    swatch: ThemeSwatch,
+    index: usize,
+    count: usize,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let colors = swatch_colors(&p, &swatch.palette);
+    let line = d.length("theme-box-border");
+    let card = |dot: bool| {
+        div()
+            .relative()
+            .flex_grow(1.)
+            .flex_basis(px(0.))
+            .border(line)
+            .border_color(colors.card_edge)
+            .rounded(d.length("theme-card-r"))
+            .bg(colors.card)
+            .when(dot, |card| {
+                let size = d.length("theme-dot");
+                let inset = d.length("theme-dot-inset");
+                card.child(
+                    div()
+                        .absolute()
+                        .right(inset)
+                        .bottom(inset)
+                        .size(size)
+                        .rounded(size / 2.)
+                        .bg(colors.dot),
+                )
+            })
+    };
+    let press = swatch.press.clone();
+    let radio = Radio::new(ElementId::Name(
+        format!("core.settings-tab.theme/{}", swatch.name).into(),
+    ))
+    .checked(swatch.on)
+    .set_position(index + 1, count)
+    .accessibility_label(swatch.name.clone())
+    .flex()
+    .flex_col()
+    .w_full()
+    .gap(d.length("theme-swatch-gap"))
+    .p(d.length("theme-swatch-pad"))
+    .border(p.bw)
+    .border_color(if swatch.on {
+        colors.chosen_edge
+    } else {
+        transparent()
+    })
+    .rounded(d.length("theme-swatch-r"))
+    .cursor_pointer()
+    .when(swatch.on, |radio| radio.bg(colors.chosen_fill))
+    .when(!swatch.on, |radio| {
+        radio.hover(move |style| style.bg(p.bg4))
+    })
+    .child(
+        div()
+            .relative()
+            .flex()
+            .flex_row()
+            .w_full()
+            .h(d.length("theme-box-h"))
+            .gap(d.length("theme-pair-gap"))
+            .pt(d.length("theme-pair-inset"))
+            .pr(d.length("theme-pair-inset"))
+            .pb(d.length("theme-pair-inset"))
+            .pl(d.length("theme-pair-left"))
+            .overflow_hidden()
+            .border(line)
+            .border_color(colors.preview_edge)
+            .rounded(d.length("theme-box-r"))
+            .bg(colors.preview)
+            .child(
+                div()
+                    .absolute()
+                    .left(px(0.))
+                    .top(px(0.))
+                    .bottom(px(0.))
+                    .w(d.length("theme-rail-w"))
+                    .bg(colors.rail),
+            )
+            .child(card(true))
+            .child(card(false)),
+    )
+    .child(
+        div()
+            .w_full()
+            .stack_font(&mono_font())
+            .text_size(d.length("set-text-xs"))
+            .line_height(relative(d.number("line-height")))
+            .text_center()
+            .text_color(if swatch.on { p.fg } else { p.fg2 })
+            .when(swatch.on, |name| name.font_weight(FontWeight::SEMIBOLD))
+            .child(swatch.name.clone())
+            .test_text(swatch.name.clone()),
+    )
+    .on_change(move |_, _, window, cx| press(window, cx));
+    Bound::new(binder.clone(), "core.settings-tab.theme", radio)
+        .role("radio")
+        .text(swatch.name)
+        .disabled(false)
+        .command("core.settings.theme")
+        .on_press(swatch.press)
+}
+
+/// SwatchGrid lays out the swatches of the Theme as the grid of the design's .c-themes, repeat(auto-fill, minmax(min, 1fr)) with the
+/// gap gap: as many columns of at least min as its width holds, which share the width that the gaps leave, also when fewer swatches
+/// fill them, each row as high as a swatch. GPUI lays out a grid only with a count of columns that the element gives before the layout
+/// (GridTemplate of gpui-pre 0.3.15 holds a count and no auto-fill), so this element takes the count of columns from its own width.
+/// It requests the layout of each swatch while the radio group around it lays out, so each radio registers with the group, takes the
+/// height of a swatch from the first one, and places each swatch at its cell in its prepaint, as the uniform list of GPUI places its
+/// items.
+struct SwatchGrid {
+    swatches: Vec<AnyElement>,
+    min: Pixels,
+    gap: Pixels,
+}
+
+/// columns returns the count of the columns of at least min, gap apart, that the width width holds, at least one.
+fn columns(width: Pixels, min: Pixels, gap: Pixels) -> usize {
+    ((f32::from(width) + f32::from(gap)) / (f32::from(min) + f32::from(gap)))
+        .floor()
+        .max(1.) as usize
+}
+
+impl gpui_kit::Element for SwatchGrid {
+    type RequestLayoutState = Pixels;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (gpui_kit::LayoutId, Pixels) {
+        for swatch in &mut self.swatches {
+            swatch.request_layout(window, cx);
+        }
+        // A swatch is as high as its preview and its name on one line at any width of a column.
+        let high = self.swatches.first_mut().map_or(px(0.), |swatch| {
+            swatch
+                .layout_as_root(
+                    gpui_kit::size(
+                        gpui_kit::AvailableSpace::Definite(self.min),
+                        gpui_kit::AvailableSpace::MinContent,
+                    ),
+                    window,
+                    cx,
+                )
+                .height
+        });
+        let (count, min, gap) = (self.swatches.len(), self.min, self.gap);
+        let mut style = gpui_kit::Style::default();
+        style.size.width = relative(1.).into();
+        let layout = window.request_measured_layout(style, move |known, available, _, _| {
+            // default: a width that the layout does not fix takes the available width.
+            let width = known.width.unwrap_or(match available.width {
+                gpui_kit::AvailableSpace::Definite(width) => width,
+                gpui_kit::AvailableSpace::MinContent => min,
+                gpui_kit::AvailableSpace::MaxContent => {
+                    min * count as f32 + gap * count.saturating_sub(1) as f32
+                }
+            });
+            let rows = count.div_ceil(columns(width, min, gap));
+            gpui_kit::size(
+                width,
+                high * rows as f32 + gap * rows.saturating_sub(1) as f32,
+            )
+        });
+        (layout, high)
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        bounds: gpui_kit::Bounds<Pixels>,
+        high: &mut Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let count = columns(bounds.size.width, self.min, self.gap);
+        let wide = (bounds.size.width - self.gap * (count - 1) as f32) / count as f32;
+        for (index, swatch) in self.swatches.iter_mut().enumerate() {
+            let (row, column) = (index / count, index % count);
+            swatch.layout_as_root(
+                gpui_kit::size(
+                    gpui_kit::AvailableSpace::Definite(wide),
+                    gpui_kit::AvailableSpace::Definite(*high),
+                ),
+                window,
+                cx,
+            );
+            let origin = bounds.origin
+                + Point::new(
+                    (wide + self.gap) * column as f32,
+                    (*high + self.gap) * row as f32,
+                );
+            swatch.prepaint_at(origin, window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        _: gpui_kit::Bounds<Pixels>,
+        _: &mut Pixels,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for swatch in &mut self.swatches {
+            swatch.paint(window, cx);
+        }
+    }
+}
+
+/// page_column draws the sections of a page in the pane, one under the other across its width.
+pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
+    div().flex().flex_col().w_full().children(sections)
 }

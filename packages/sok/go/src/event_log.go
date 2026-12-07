@@ -1140,6 +1140,8 @@ func (l *EventLog) write(main *os.File, interval time.Duration, open *pendingEve
 	// The writer runs in intervals and sleeps after one that wrote nothing, because a wakeup of each interval is the idle cost
 	// of the application (G2 of docs/spec/hosts.md). A writer that slept has written everything, so it writes what wakes it at
 	// once; the interval that starts then gathers what follows into one batch.
+	// timer after an event: the interval gathers the events that follow a write into one batch, so a burst of events costs one
+	// write.
 	timer := time.NewTimer(interval)
 	timer.Stop()
 	var ended <-chan time.Time

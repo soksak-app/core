@@ -11,6 +11,8 @@ import { WINDOW_SIDES } from "@soksak/plugin-api";
 const registeredPlugins = [];
 const registeredSections = [];
 const registeredDialogs = [];
+const registeredServices = [];
+const registeredOverlays = [];
 
 /**
  * Registers one plugin.
@@ -70,6 +72,55 @@ export function registerDialog(dialog) {
 // default: null states that the plugin declares no dialog of that name, which the open call refuses.
 export const dialog = (pluginId, name) => registeredDialogs.find((d) => d.plugin === pluginId && d.name === name) ?? null;
 
+/**
+ * Registers the service of a plugin (docs/spec/plugins.md#services).
+ *
+ * @param {object} service
+ * @param {string} service.plugin  the plugin that declares it
+ * @param {string} service.page    the page of the service
+ * @param {(surfaceId: string) => object} service.surface  the surface of the service with the id that names the window
+ */
+export function registerService(service) {
+  if (registeredServices.some((s) => s.plugin === service.plugin)) throw new Error(`service already registered: ${service.plugin}`);
+  registeredServices.push(service);
+}
+
+/** The registered services in registration order. */
+export const services = () => registeredServices;
+
+/** The service of the plugin, or null when the plugin declares none or is not loaded. */
+// default: null states that the plugin runs no service in this window.
+export const service = (pluginId) => registeredServices.find((s) => s.plugin === pluginId) ?? null;
+
+/**
+ * Registers a tab overlay of a plugin (docs/spec/plugins.md#tab-overlays).
+ *
+ * @param {object} overlay
+ * @param {string} overlay.overlay  the overlay name <plugin>.<id>
+ * @param {string} overlay.plugin   the plugin that declares it
+ * @param {string} overlay.label    the text of its toggle
+ * @param {(tab: string) => object} overlay.surface  the surface of the overlay over the tab with that id
+ */
+export function registerOverlay(overlay) {
+  if (registeredOverlays.some((o) => o.overlay === overlay.overlay)) throw new Error(`tab overlay already registered: ${overlay.overlay}`);
+  registeredOverlays.push(overlay);
+}
+
+/**
+ * The plugin that declares the tab overlay of the surface id `overlay/<tab id>/<plugin>.<id>`, or null for another surface or an overlay
+ * that no loaded plugin declares (docs/spec/plugins.md#tab-overlays).
+ */
+export function overlaySurfacePlugin(surface) {
+  const parts = surface.split("/");
+  if (parts.length !== 3 || parts[0] !== "overlay" || parts[1] === "") return null;
+  // default: an overlay that no loaded plugin declares has no owner, so the registrations of its surface wait for the plugin.
+  return overlay(parts[2])?.plugin ?? null;
+}
+
+/** The registered tab overlay of the name <plugin>.<id>, or null when no loaded plugin declares it. */
+// default: null states that no loaded plugin declares the overlay, which core.tab.overlay refuses.
+export const overlay = (name) => registeredOverlays.find((o) => o.overlay === name) ?? null;
+
 /** Returns the plugins in registration order. The `+` menu uses this order. */
 export const plugins = () => registeredPlugins;
 
@@ -82,9 +133,10 @@ export function plugin(id) {
 
 /**
  * The ids of the plugins that draw a surface, in registration order: the plugins of the tab surfaces, then the plugins that declare
- * only sections. The application draws each of them natively (docs/spec/plugins.md#sections).
+ * only sections or tab overlays. The application draws each of them natively (docs/spec/plugins.md#sections).
  */
-export const surfacePlugins = () => [...new Set([...registeredPlugins.map((p) => p.id), ...registeredSections.map((s) => s.plugin)])];
+export const surfacePlugins = () => [...new Set([...registeredPlugins.map((p) => p.id), ...registeredSections.map((s) => s.plugin),
+  ...registeredOverlays.map((o) => o.plugin)])];
 
 /**
  * Whether a surface {plugin, kind} keeps its session through the background path: only a tab of a plugin with background does; a

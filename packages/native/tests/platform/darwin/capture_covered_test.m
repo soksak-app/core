@@ -55,7 +55,7 @@ static CGSize capture(NSWindow *window, NSString *directory, NSString *name) {
     NSString *path = [directory stringByAppendingPathComponent:[name stringByAppendingString:@".png"]];
     char *error = NULL;
     // The capture finds the child windows of the window itself.
-    bool written = sp_capture_still(window.windowNumber, path.fileSystemRepresentation, &error);
+    bool written = sp_capture_still(window.windowNumber, path.fileSystemRepresentation, 0, &error);
     check(written && error == NULL, [NSString stringWithFormat:@"the %@ capture has no error (%s)", name, error ?: ""]);
     free(error);
     if (!written) return CGSizeZero;

@@ -51,7 +51,7 @@ func removeAgentVariables() error {
 }
 
 // applicationVersion is the version that the endpoint announces.
-const applicationVersion = "0.0.67"
+const applicationVersion = "0.0.76"
 
 // system is the operating system implementation that Run selected.
 var system platform.Platform
@@ -282,6 +282,7 @@ func Prepare(adapter Framework, assets fs.FS, options Options) (_ *Session, fail
 	host.sidecars = sidecars
 	sidecars.ClosingChanged = host.sidecarsChanged
 	sidecars.ClosingInvalidated = host.notifySidecars
+	sidecars.WindowOpen = host.windowOpen
 	// The update at start runs once the event log is open, after the install state is read (docs/spec/installation.md#update-at-start).
 	host.startUpdates()
 	// The shutdown of the host ends the update at start (docs/spec/installation.md#update-at-start).
@@ -435,7 +436,7 @@ func (s *Session) Started() []func() {
 				return
 			}
 			s.stall.stop = StartStallWatch(StallWatchOptions{Heartbeat: StallHeartbeat(system), AwaitAwake: system.StallAwaitAwake,
-				Schedule: system.StallSchedule, Sample: system.SampleThreads, Folder: filepath.Dir(host.events.Path()), EmitHost: EmitHost})
+				Schedule: system.StallSchedule, Sample: system.SampleThreads, Moment: StallMoment(system), Folder: filepath.Dir(host.events.Path()), EmitHost: EmitHost})
 		},
 	}
 }
@@ -477,11 +478,16 @@ func setupQuitRequest() {
 	})
 }
 
-// setupDockMenu registers the Dock menu once the application started. On Linux the same registration receives the deep links of the
-// desktop, which wait in the deep link queue until the first window is ready (docs/spec/hosts.md#linux-deep-links).
+// setupDockMenu registers the Dock menu once the application started, with the title of the new window item of the menu table in
+// the menu language. On Linux the same registration receives the deep links of the desktop, which wait in the deep link queue until
+// the first window is ready (docs/spec/hosts.md#linux-deep-links).
 func setupDockMenu(host *Host) {
 	mainThreadStep(func() {
-		if err := framework.InstallDock(host.WindowNew, host.openDeepLink); err != nil {
+		title, err := DockNewWindowTitle(currentMenuLanguage())
+		if err == nil {
+			err = framework.InstallDock(title, host.WindowNew, host.openDeepLink)
+		}
+		if err != nil {
 			fatalError("dock menu", err)
 		}
 	})

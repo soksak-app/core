@@ -30,6 +30,8 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 directory(path), notify(fields) which returns the notice id, progress(id, progress), done(id, kind, title), modified(value), error(text), keep(reason, on), focus(value), and state with
  *                 {read, write} only when the plugin declares surface.unload. focus(value) receives the value of the view call
  *                 tab.focus, {name, index} or null, and records it for the surface; the caller validates it and its errors reject the call.
+ *               overlay: the handlers of a tab overlay, {state: {read, write}} only when the overlay declares state
+ *                 (docs/spec/plugins.md#overlay-state), and absent or {} otherwise
  *               runtime: the handlers of the runtime entries of the DOM surface context
  *                 native.call(name, payload): the host call of the surface, as runtime.native.call
  *                 sidecar.send(id, body, cids, name): the send to the declared sidecar name, as runtime.sidecar(name).send
@@ -41,6 +43,9 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 links.open(url): opens a link, as runtime.links.open
  *                 program.run(name, args): runs the program that the plugin declares as name, and resolves with the host reply
  *                   {code, stdout, stderr, truncated} (docs/spec/native-surfaces.md#program-runs); args is an array of texts
+ *                 files.watch(paths, recursive): watches the absolute paths for the view document of the call and resolves with the host
+ *                   reply {watch} after the system holds every path, and files.unwatch(watch) releases one reference of the watch
+ *                   (docs/spec/native-surfaces.md#file-watches)
  *                 report(line): writes the error line `<where>: <text>` to the application log, the record path of the error
  *                   display of the page
  *                 textSize: {read(), on(listener)} of the surface, as runtime.textSize of the surface context has
@@ -51,6 +56,9 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 holdsSurface(plugin, surface): whether the surface is a surface of the plugin in the window
  *                 dependsOn(plugin, owner): whether the plugin lists the owner, a plugin, in its dependencies, which lets a view of the
  *                   plugin follow the statuses and run the commands that the owner declares (docs/spec/plugins.md#pluginjson)
+ *                 chosen(plugin, owner): whether a category setting of the plugin names the owner, a plugin, as its value, which lets
+ *                   a view of the plugin follow the statuses and run the commands that the owner declares, as of a dependency
+ *                   (docs/spec/plugins.md#plugin-categories); it gives no project data of the owner
  *                 declared(kind, name): whether the exposure of the window declares the entry, which a command of a dependency needs
  *                 menu: {declared(), frame()} of the surface: whether its plugin declares surface.menu for it, and its applied frame
  *                   {x, y} in the window or null
@@ -58,6 +66,9 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 subscribe.statusWatch(name, surface), subscribe.statusUnwatch(name, surface): follow the value of a status of the view on
  *                   the surface, or on the workbench when surface is undefined, and end it (view-events.js of this package); the names are checked by
  *                   statusNameOf, the surface by holdsSurface, and the declaration is checked by the page subscription
+ *                 subscribe.sessionWatch(session), subscribe.sessionUnwatch(session): follow the screen of an owned session of the
+ *                   surface and end it (view-events.js of this package); the page refuses a session that it does not hold or that another
+ *                   surface owns
  *                 command.register(name): declares the command of the view on the page through the exposure registry, so a command of
  *                   another plugin or an undeclared name is refused (view-commands.js of this package)
  *                 exposure.registered({kind, name}): applies the status or element registration of the view through the exposure registry
@@ -99,6 +110,11 @@ export async function answerViewCall(event, options) {
   } finally {
     pending.delete(id);
   }
+}
+
+/** Whether value names a watch of the file watches of a view: a positive integer (docs/spec/native-surfaces.md#file-watches). */
+function isWatch(value) {
+  return Number.isSafeInteger(value) && value > 0;
 }
 
 /**
@@ -189,7 +205,19 @@ function regionOf(command, params) {
   return fields;
 }
 
-async function run(command, params, { plugin, surface, tab, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
+/** Whether a surface id names the service of a plugin, `service/<window>/<plugin>` (docs/spec/plugins.md#services). */
+export const isServiceSurface = (surface) => typeof surface === "string" && surface.startsWith("service/");
+
+/** Whether a surface id names a tab overlay, `overlay/<tab id>/<plugin>.<id>` (docs/spec/plugins.md#tab-overlays). */
+export const isOverlaySurface = (surface) => typeof surface === "string" && surface.startsWith("overlay/");
+
+// The view calls that present, which a service is not served (docs/spec/plugins.md#services); a tab overlay draws over a tab and is not
+// served the calls of a tab, its menu and its dialogs either (docs/spec/plugins.md#tab-overlays).
+const presents = (command) => command.startsWith("tab.") || command === "surface.menu" || command === "runtime.dialog.open";
+
+async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
+  if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);
+  if (isOverlaySurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a tab overlay`);
 
   switch (command) {
     case "tab.state.read":
@@ -198,6 +226,14 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
     case "tab.state.write":
       if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
       tab.state.write(params);
+      return null;
+    // The overlay state of a tab overlay, which keeps its own entry beside the tab state of its tab (docs/spec/plugins.md#overlay-state).
+    case "overlay.state.read":
+    case "overlay.state.write":
+      if (!isOverlaySurface(surface)) throw new Error(`view call ${command} is served to a tab overlay only`);
+      if (!overlay?.state) throw new Error(`view call ${command}: the overlay state is not declared`);
+      if (command === "overlay.state.read") return overlay.state.read();
+      overlay.state.write(params);
       return null;
     case "runtime.native.call": {
       const fields = objectOf(command, params);
@@ -209,7 +245,10 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
         if (typeof payload.name !== "string" || payload.name === "") throw new TypeError(`view call ${fields.name} requires a non-empty name`);
         // A plugin command keeps the forwarding handler of runtime.command.register; a registration here would route its requests
         // to the exposure-request listeners of the view instead.
-        if (payload.kind === "command" && !surfaceDocumentEntry(payload.name)) {
+        if (payload.kind === "element" && isServiceSurface(surface)) {
+          throw new Error(`view call ${fields.name} element ${payload.name} is not served to a service`);
+        }
+        if (payload.kind === "command" && !surfaceDocumentEntry(payload.name, "command")) {
           throw new Error(`view call ${fields.name}: command ${payload.name} is registered through runtime.command.register`);
         }
         return runtime.exposure.registered(payload);
@@ -291,21 +330,57 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
     }
     case "runtime.status.watch":
     case "runtime.status.unwatch": {
-      const watch = statusWatchOf(command, params, plugin, runtime.holdsSurface, runtime.dependsOn);
+      const reaches = (viewPlugin, owner) => [runtime.dependsOn, runtime.chosen].some((reach) => reach(viewPlugin, owner));
+      const watch = statusWatchOf(command, params, plugin, runtime.holdsSurface, reaches);
       if (command === "runtime.status.watch") await runtime.subscribe.statusWatch(watch.name, watch.surface);
       else await runtime.subscribe.statusUnwatch(watch.name, watch.surface);
       return null;
     }
-    // A command of the plugin on a named surface of the plugin, which a section view runs on the surface that it follows
-    // (docs/spec/native-surfaces.md#view-surfaces, view calls). The surface is checked as a status watch checks it.
+    // The screen of an owned session of the surface (docs/spec/plugins.md#owned-sessions): the page refuses a session that the window
+    // does not hold and a session of another owner before any sidecar request.
+    case "runtime.session.watch":
+    case "runtime.session.unwatch": {
+      const fields = objectOf(command, params);
+      if (typeof fields.session !== "string" || fields.session === "") throw new TypeError(`view call ${command} requires a non-empty session`);
+      if (command === "runtime.session.watch") await runtime.subscribe.sessionWatch(fields.session);
+      else await runtime.subscribe.sessionUnwatch(fields.session);
+      return null;
+    }
+    // The file watches of the view (docs/spec/native-surfaces.md#file-watches): the page checks the form of the call, and the host checks
+    // the paths and watches them for the view document of the call.
+    case "runtime.files.watch": {
+      const fields = objectOf(command, params);
+      if (!Array.isArray(fields.paths) || fields.paths.length === 0 || !fields.paths.every((path) => typeof path === "string")) {
+        throw new TypeError(`view call ${command} requires paths as a non-empty array of texts`);
+      }
+      if (fields.recursive !== undefined && typeof fields.recursive !== "boolean") {
+        throw new TypeError(`view call ${command} requires recursive as a boolean`);
+      }
+      // default: a watch without recursive watches the paths alone.
+      const reply = await runtime.files.watch(fields.paths, fields.recursive ?? false);
+      if (!isWatch(reply?.watch)) throw new Error(`view call ${command}: the reply of the host is invalid: ${JSON.stringify(reply)}`);
+      return { watch: reply.watch };
+    }
+    case "runtime.files.unwatch": {
+      const fields = objectOf(command, params);
+      if (!isWatch(fields.watch)) throw new TypeError(`view call ${command} requires watch as a positive integer`);
+      await runtime.files.unwatch(fields.watch);
+      return null;
+    }
+    // A command on a named surface of its owner (docs/spec/native-surfaces.md#view-surfaces, view calls): a command of the plugin, which a
+    // section view runs on the surface that it follows, or a declared command of a dependency or of the plugin that a category setting
+    // names, on a surface of that plugin. The surface is checked as a status watch checks it.
     case "runtime.command.run": {
       const fields = objectOf(command, params);
       if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
-      if (fields.name.slice(0, fields.name.indexOf(".")) !== plugin) throw new Error(`view call ${command} ${fields.name} is not a command of ${plugin}`);
+      const owner = fields.name.slice(0, fields.name.indexOf("."));
+      const other = owner !== plugin && owner !== "" && [runtime.dependsOn, runtime.chosen].some((test) => test(plugin, owner));
+      if (owner !== plugin && !other) throw new Error(`view call ${command} ${fields.name} is not a command of ${plugin}`);
+      if (other && !runtime.declared("command", fields.name)) throw new Error(`view call ${command} ${fields.name} is not a declared command`);
       if (typeof fields.surface !== "string" || fields.surface === "") throw new TypeError(`view call ${command} requires a non-empty surface`);
-      if (!runtime.holdsSurface(plugin, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${plugin}`);
+      if (!runtime.holdsSurface(owner, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${owner}`);
       // default: a command without parameters runs with null, as runtime.command sends it.
-      return runOwned(fields.name, fields.params ?? null, plugin, fields.surface);
+      return runOwned(fields.name, fields.params ?? null, owner, fields.surface);
     }
     // The project data of the plugin for the project of the start values of the view (docs/spec/plugins.md#project-data). A view of a
     // project that the window does not show reads and writes that project, so the project is not the shown one.
@@ -375,6 +450,17 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
     case "tab.focus":
       tab.focus(params);
       return null;
+    // A view of a tab replaces the parameters of its own tab; the workbench checks them against surface.params and stores them with the
+    // tab, and a section or a dialog has no tab whose parameters it could replace (docs/spec/plugins.md#pluginjson).
+    case "tab.params": {
+      const fields = params !== null && typeof params === "object" && !Array.isArray(params) ? params : null;
+      if (fields === null || !Object.hasOwn(fields, "params") || Object.keys(fields).length !== 1) {
+        throw new TypeError(`view call ${command} takes only params`);
+      }
+      if (surface.includes("/") || typeof tab?.replaceParams !== "function") throw new Error(`view call ${command} is served to a tab only`);
+      await tab.replaceParams(fields.params);
+      return null;
+    }
     case "tab.footer":
       tab.footer(params);
       return null;
@@ -557,37 +643,44 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
   };
   return runCommandCall(command, params, {
     call: "view call", plugin, runCore: runForwarded, runOwned,
-    dependsOn: (owner) => runtime.dependsOn(plugin, owner), declared: (name) => runtime.declared("command", name),
+    dependsOn: (owner) => runtime.dependsOn(plugin, owner), chosen: (owner) => runtime.chosen(plugin, owner),
+    declared: (name) => runtime.declared("command", name),
   });
 }
 
 /**
  * The name and the surface of a status watch (docs/spec/native-surfaces.md#view-surfaces, view calls). surface is undefined when the
- * call names none. The surface of a watch must be a surface of the plugin of the view that the window holds; any other surface is refused
- * and runs nothing. An unwatch ends only a watch of this view, whose surface was checked when it started, so its surface is not checked:
+ * call names none. The surface of a watch must be a surface that the window holds of the owner of the status when the owner is a
+ * dependency or the plugin that a category setting names, and of the plugin of the view otherwise; any other surface is refused and runs
+ * nothing. An unwatch ends only a watch of this view, whose surface was checked when it started, so its surface is not checked:
  * the surface can close before the view unwatches it.
  */
-function statusWatchOf(command, params, plugin, holdsSurface, dependsOn) {
+function statusWatchOf(command, params, plugin, holdsSurface, reaches) {
   const fields = objectOf(command, params);
-  const name = statusNameOf(command, fields.name, plugin, dependsOn);
+  const name = statusNameOf(command, fields.name, plugin, reaches);
   if (fields.surface === undefined) return { name, surface: undefined };
   if (typeof fields.surface !== "string" || fields.surface === "") throw new TypeError(`view call ${command} requires a non-empty surface`);
-  if (command === "runtime.status.watch" && !holdsSurface(plugin, fields.surface)) {
-    throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${plugin}`);
+  // A status of a dependency or of the plugin that a category setting names is followed on a surface of that plugin; every other status
+  // on a surface of the plugin of the view.
+  const owner = name.slice(0, name.indexOf("."));
+  const holder = owner !== "core" && owner !== plugin ? owner : plugin;
+  if (command === "runtime.status.watch" && !holdsSurface(holder, fields.surface)) {
+    throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${holder}`);
   }
   return { name, surface: fields.surface };
 }
 
 /**
  * The status name of a status watch (docs/spec/native-surfaces.md#view-surfaces, view calls): a core status, whose owner is core, a
- * status of the plugin of the view, or a status of a plugin that the plugin of the view lists in its dependencies (dependsOn(plugin, owner)).
- * A name without an owner or with any other owner is refused, and runs nothing.
+ * status of the plugin of the view, or a status of a plugin that the plugin of the view lists in its dependencies or that a category
+ * setting of the plugin of the view names (reaches(plugin, owner)). A name without an owner or with any other owner is refused, and runs
+ * nothing.
  */
-function statusNameOf(command, name, plugin, dependsOn) {
+function statusNameOf(command, name, plugin, reaches) {
   if (typeof name !== "string" || name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
   const dot = name.indexOf(".");
   const owner = dot < 0 ? null : name.slice(0, dot);
-  if (owner !== "core" && owner !== plugin && !dependsOn(plugin, owner)) {
+  if (owner !== "core" && owner !== plugin && !reaches(plugin, owner)) {
     throw new Error(`view call ${command} ${name} is neither a core status nor a status of ${plugin} or of its dependencies`);
   }
   return name;

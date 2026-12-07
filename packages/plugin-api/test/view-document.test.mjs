@@ -79,7 +79,18 @@ function setup(t, { surface = true, params = { path: "sample.txt" }, levels } = 
   const changes = (name) => posted.filter((message) => message.command === "runtime.native.call"
     && message.params.name === "changed" && message.params.payload.name === name)
     .map((message) => ({ value: message.params.payload.value, version: message.params.payload.version }));
-  return { view, bridge, request, registrations, posted, changes, host, loggedUntil };
+  // The answer of a request, {result} or {error}, as the view sent it once.
+  const answer = async (method, name, params = {}) => {
+    const requestId = ++id;
+    host({ sok: 1, event: "exposure-request", data: { id: requestId, surface: "probe-tab", method, params: { name, ...params } } });
+    await turn();
+    const replies = posted.filter((message) => message.command === "runtime.native.call"
+      && message.params.name === "exposureReply" && message.params.payload.id === requestId);
+    assert.equal(replies.length, 1, `${method} ${name} must have exactly one document answer`);
+    const { id: _, ...payload } = replies[0].params.payload;
+    return payload;
+  };
+  return { view, bridge, request, answer, registrations, posted, changes, host, loggedUntil };
 }
 
 // A view is a separate document and does not inherit the stylesheet of the main page, so the bridge sets the theme of the start
@@ -109,19 +120,19 @@ test("the bridge registers the actual view document without plugin exposure setu
   assert.deepEqual(state.body, state.viewport);
   assert.equal(state.unbound.length, 1);
   view.document.elementFromPoint = (x, y) => x === 20 && y === 30 ? view.document.body : null;
-  assert.equal(await request("command.run", "core.surface.hit", { params: { x: 20, y: 30 } }), true);
-  assert.equal(await request("command.run", "core.surface.hit", { params: { x: 0, y: 0 } }), false);
+  assert.equal(await request("command.run", "core.surface.hit", { params: { x: 20, y: 30 }, caller: { kind: "core" } }), true);
+  assert.equal(await request("command.run", "core.surface.hit", { params: { x: 0, y: 0 }, caller: { kind: "core" } }), false);
   // The view start installs sokView; its page identity names the document, which performance.timeOrigin does not.
   view.sokView = { page: "page-probe" };
   // The clock command reads the clock of the document during the request, so its reading lies between two readings of that clock.
   const before = view.performance.now();
-  const clock = await request("command.run", "core.surface.clock", { params: {} });
+  const clock = await request("command.run", "core.surface.clock", { params: {}, caller: { kind: "core" } });
   const after = view.performance.now();
   assert.deepEqual({ page: clock.page, timeOrigin: clock.timeOrigin }, { page: "page-probe", timeOrigin: view.performance.timeOrigin },
     "the clock command reads the document identity");
   assert.ok(clock.now >= before && clock.now <= after, `the clock command read ${clock.now}, outside the readings ${before} to ${after}`);
   delete view.sokView;
-  await assert.rejects(request("command.run", "core.surface.clock", { params: {} }), /the view document has no page identity/);
+  await assert.rejects(request("command.run", "core.surface.clock", { params: {}, caller: { kind: "core" } }), /the view document has no page identity/);
 });
 
 test("the document status preserves null view start params", { timeout: 5000 }, async (t) => {
@@ -323,4 +334,41 @@ test("the view records each theme that it applies with its scheme and its source
   const themes = (events) => events.filter((event) => event.event === "page.theme.applied");
   const applied = themes(await loggedUntil((events) => themes(events).length >= 2)).map(({ level, fields }) => ({ level, ...fields }));
   assert.deepEqual(applied, [{ level: "info", scheme: "dark", source: "start" }, { level: "info", scheme: "light", source: "host" }]);
+});
+
+// A view whose plugin registered no entry has no exposure answer of its plugin, so the snapshot that the main page forwards to it waited
+// for an answer that never came: the bridge answers it with the part of the plugin, which holds no entry (docs/spec/exposure.md#window-snapshot).
+test("a view whose plugin registered no entry answers the snapshot with an empty part", { timeout: 5000 }, async (t) => {
+  const { registrations, request } = setup(t);
+  await turn();
+  assert.deepEqual(registrations(), coreNames, "the view registered only the entries of its document");
+  assert.deepEqual(await request("exposure.snapshot"), { status: [], commands: [], element: [] });
+});
+
+// A plugin that listens for exposure requests answers the snapshot itself, so the bridge adds no second answer.
+test("the bridge leaves the snapshot to the exposure listener of the plugin", { timeout: 5000 }, async (t) => {
+  const { bridge, posted, request } = setup(t);
+  const pluginRequests = [];
+  await bridge.runtime.native.on("exposure-request", (value) => {
+    pluginRequests.push(value.method);
+    bridge.exposure.reply(value.id, { result: { status: [], commands: [{ name: "probe.press" }], element: [] } });
+  });
+  await turn();
+  assert.deepEqual(await request("exposure.snapshot"), { status: [], commands: [{ name: "probe.press" }], element: [] });
+  assert.deepEqual(pluginRequests, ["exposure.snapshot"]);
+  assert.equal(posted.filter((message) => message.params?.name === "exposureReply").length, 1, "one answer of the snapshot");
+});
+
+// A view that the workbench reloaded starts without the exposure listener of its plugin, while the workbench may still forward to it the
+// release of a watch that the earlier document of the same surface held. The release waited without an answer and the host recorded
+// `status.unwatch on main is in progress after 10s`; each forwarded request gets its answer (docs/spec/exposure.md#window-snapshot).
+test("a view whose plugin listens for no exposure request answers each forwarded request", { timeout: 5000 }, async (t) => {
+  const { answer } = setup(t);
+  await turn();
+  assert.deepEqual(await answer("status.unwatch", "probe.state"), { result: null });
+  assert.deepEqual(await answer("status.get", "probe.state"), { error: { code: 1002, message: "status probe.state is not registered" } });
+  assert.deepEqual(await answer("status.watch", "probe.state"), { error: { code: 1002, message: "status probe.state is not registered" } });
+  assert.deepEqual(await answer("command.run", "probe.press", { params: {} }),
+    { error: { code: 1002, message: "command probe.press is not registered" } });
+  assert.deepEqual(await answer("element.rect", "probe.row"), { error: { code: 1002, message: "element probe.row is not registered" } });
 });

@@ -53,5 +53,6 @@ func callbackHandlers() abi.Callbacks {
 		MouseButtonsChanged:       goHost_mouse_buttons_changed,
 		AppearanceChanged:         goHost_appearance_changed,
 		DeepLinkOpened:            goHost_deep_link_opened,
+		MenuSelected:              goHost_menu_selected,
 	}
 }

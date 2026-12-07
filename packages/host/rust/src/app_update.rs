@@ -8,8 +8,17 @@ use serde::{Deserialize, Serialize};
 use soksak_sok::appupdate::{self, AppUpdateState};
 
 /// Reads the registry index and returns the candidate of an application that runs core version `running` for the
-/// release `key`.
+/// release `key`. A configuration directory without a registry, such as the directory of a new instance, offers no candidate: the
+/// state has no available update, and the host stores the info record `application update: no registry is configured`, as the
+/// update of the plugins at start does (docs/spec/installation.md#application-update).
 pub fn read_state(config_dir: &Path, running: &str, key: &str) -> Result<AppUpdateState, String> {
+    if !soksak_sok::plugins::registry_configured(config_dir)? {
+        crate::application_log::log_info("application update", "no registry is configured");
+        return Ok(AppUpdateState {
+            version: running.to_string(),
+            available: None,
+        });
+    }
     appupdate::read_app_update_state(config_dir, running, key)
 }
 

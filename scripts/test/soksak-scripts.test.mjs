@@ -57,9 +57,9 @@ function diagnosticApi(program, onClose = () => {}) {
   };
 }
 
-// The limit of a test that runs an audit of every tracked file in a process of its own. The limit ends a stopped audit and does
-// not judge its speed: an audit takes about 2 seconds alone and more than 5 seconds at the load of the pre-push checks, which
-// run beside the builds of both hosts.
+// The limit of a test that runs the boundary audit in a process of its own, on the tree or on a fixture. The limit ends a
+// stopped audit and does not judge its speed: an audit takes about 2 seconds alone and more than 5 seconds at the load of the
+// preflight, which runs beside the builds of both hosts.
 const TREE_AUDIT_LIMIT_MS = 30000;
 
 test("bounded command propagates success and reports its deadline", { timeout: 5000 }, async () => {
@@ -192,7 +192,7 @@ test("boundary audit reports a clean component graph", { timeout: TREE_AUDIT_LIM
   assert.match(result.stdout, /Boundary checks passed:/);
 });
 
-test("boundary audit reports a check that names a plugin other than a fixture plugin, and knows no plugin of another repository", { timeout: 5000 }, async (t) => {
+test("boundary audit reports a check that names a plugin other than a fixture plugin, and knows no plugin of another repository", { timeout: TREE_AUDIT_LIMIT_MS }, async (t) => {
   // The fixture names are joined from parts: the boundary audit scans this file for @soksak/ names.
   const scoped = (name) => ["@soksak", name].join("/");
   const fixture = await mkdtemp(join(tmpdir(), "soksak-boundaries-"));

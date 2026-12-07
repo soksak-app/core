@@ -22,7 +22,11 @@
             "name": "probe.send",
             "params": {},
             "surface": "tab-a",
-            "cids": []
+            "cids": [],
+            "caller": {
+              "kind": "surface",
+              "surface": "tab-z"
+            }
           }
         }
       }
@@ -45,7 +49,11 @@
             "name": "probe.send",
             "params": {},
             "surface": "tab-b",
-            "cids": []
+            "cids": [],
+            "caller": {
+              "kind": "surface",
+              "surface": "tab-z"
+            }
           }
         }
       }

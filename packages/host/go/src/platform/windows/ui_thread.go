@@ -146,6 +146,7 @@ func afterOnUIThread(wait time.Duration, task func()) (cancel func()) {
 			timer.Reset(uiPostRetry)
 		}
 	}
+	// timer port: afterOnUIThread waits for its caller, which states the reason of the wait at its call.
 	timer = time.AfterFunc(wait, fire)
 	return func() {
 		canceled = true

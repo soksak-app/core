@@ -114,6 +114,27 @@ static void checkContentViewIsRefused(void) {
     [window release];
 }
 
+// wry makes a child web view at its default frame of 200 by 200 points at the top of its parent, and a host may register it as
+// the main web view before it sizes it. The composition that wraps it fills the content view all the same, so a press anywhere
+// in the content area reaches the main web view and not the view behind the composition (F1798-457).
+static void checkCompositionFillsContentView(void) {
+    SPScaledWindow *window = makeWindow(NSMakeRect(0, 0, 400, 300), 2);
+    NSView *content = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    window.contentView = content;
+    WKWebView *main = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 100, 200, 200)] autorelease];
+    [content addSubview:main];
+    NSView *composition = (NSView *)sp_window_set_main_webview(window, main);
+    check(composition != nil && NSEqualRects(composition.frame, content.bounds),
+        [NSString stringWithFormat:@"the composition of a main web view of 200 by 200 points fills the content view (%@)",
+            composition ? NSStringFromRect(composition.frame) : @"none"]);
+    check(NSEqualRects(main.frame, composition.bounds), @"the main web view fills its composition");
+    NSView *hit = [content hitTest:NSMakePoint(350, 50)];
+    check(hit != nil && [hit isDescendantOf:main],
+        [NSString stringWithFormat:@"a press outside the first frame of the main web view reaches it (%@)", hit.className]);
+    [window close];
+    [window release];
+}
+
 // The container applies the backing scale of its window to the web views of its surface hosts.
 static void checkScale(void) {
     SPScaledWindow *first = makeWindow(NSMakeRect(0, 0, 400, 300), 1);
@@ -268,6 +289,7 @@ int main(void) { @autoreleasepool {
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
     checkPlacement();
     checkContentViewIsRefused();
+    checkCompositionFillsContentView();
     checkScale();
     checkCursorUpdate();
     checkNativeView();

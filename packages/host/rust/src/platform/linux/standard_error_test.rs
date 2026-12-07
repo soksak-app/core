@@ -1,5 +1,6 @@
 use std::io::Write;
 
+// contract: platform.linux.replaced-standard-error-writes-to-the-file
 #[test]
 fn the_replaced_standard_error_writes_to_the_file() {
     // SAFETY: dup returns a new descriptor of the standard error or -1.

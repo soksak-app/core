@@ -291,6 +291,10 @@ static void notifyScale(NSView *view) {
 - (void)setKeyboardOwner:(NSView *)owner { objc_storeWeak(&_keyboardOwner, owner); }
 - (BOOL)acceptsFirstResponder { return self.awaitsRegion; }
 - (void)keyDown:(NSEvent *)event {
+    // Only the keys that come to the surface while it holds the keyboard for its region wait for that region. A key that a shown
+    // region or a page did not handle reaches the surface through the responder chain: it was delivered to its responder, waits
+    // for no region, and ends here, as it ended before it was kept.
+    if (!self.awaitsRegion || self.window.firstResponder != self) return;
     if (!self.keptKeys) self.keptKeys = [NSMutableArray array];
     if (self.keptKeys.count >= kKeptKeysLimit) {
         self.droppedKeys++;
@@ -488,9 +492,12 @@ void *sp_webview_window_composition(void *mainHandle) {
     }
     configureWebViewTransparency(main);
     NSView *parent = main.superview;
-    SPWindowComposition *composition = [[[SPWindowComposition alloc] initWithFrame:main.frame] autorelease];
     // The platform host can resize the app WebView directly without depending on AppKit autoresizing. The compositor wraps
-    // that WebView and must still fill its parent so that native hit testing covers the whole window content area.
+    // that WebView and must still fill its parent so that native hit testing covers the whole window content area. It takes the
+    // bounds of the parent and not the frame of the web view: a host may register a web view that it has not sized yet, such
+    // as a child web view of wry at its default frame of 200 by 200 points, and AppKit hit-tests a press only within the frame
+    // of each ancestor, so a smaller composition would hand every press outside it to the view behind it (F1798-457).
+    SPWindowComposition *composition = [[[SPWindowComposition alloc] initWithFrame:parent.bounds] autorelease];
     composition.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     composition.mainWebview = main;
     [main retain];
@@ -1063,11 +1070,14 @@ double sp_surface_scale(void *handle) {
     return 1;
 }
 
-void sp_surface_set_window_overlays(void *mainHandle, const double *rects, size_t count) {
+void sp_surface_set_window_overlays(void *window, const double *rects, size_t count) {
     NSCAssert(NSThread.isMainThread, @"surface input belongs to the UI thread");
-    WKWebView *main = (WKWebView *)mainHandle;
-    if (![main.superview isKindOfClass:SPWindowComposition.class]) return;
-    SPWindowComposition *composition = (SPWindowComposition *)main.superview;
+    NSView *view = [(id)window isKindOfClass:NSWindow.class] ? sp_window_composition(window) : nil;
+    if (![view isKindOfClass:SPWindowComposition.class]) {
+        sp_log_error("surface", "the window overlays name a window without a window composition");
+        return;
+    }
+    SPWindowComposition *composition = (SPWindowComposition *)view;
     NSMutableArray<NSValue *> *overlays = [NSMutableArray arrayWithCapacity:count];
     NSMutableArray<NSValue *> *cuts = [NSMutableArray array];
     for (size_t index = 0; index < count; index++) {

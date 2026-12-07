@@ -1056,8 +1056,8 @@ test("a forwarded run of a command that the view registered runs on the page por
     wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-page-command-view-surface", plugin: "fixture-page-command-view", generation: 1, id: 3, command: "runtime.native.on", params: { name: "exposure-request" } } });
     await viewCallsIdle();
     const before = wire.calls.length;
-    const run = { surface: surfaceId, id: 4, method: "command.run", params: { name: command, params: {} } };
-    wire.deliverNotice({ event: "exposure-request", payload: { surface: "fixture-page-command-view-surface", id: 4, method: "command.run", params: { name: "fixture-page-command-view.run", params: {} } } });
+    const run = { surface: surfaceId, id: 4, method: "command.run", params: { name: command, params: {}, caller: { kind: "outside" } } };
+    wire.deliverNotice({ event: "exposure-request", payload: { surface: "fixture-page-command-view-surface", id: 4, method: "command.run", params: { name: "fixture-page-command-view.run", params: {}, caller: { kind: "outside" } } } });
     assert.equal(await dispatchSurfaceRequest(run), true);
     await drained();
     const after = () => wire.calls.slice(before);

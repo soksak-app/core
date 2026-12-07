@@ -2,18 +2,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { MAIN_PAGE_APPS, open } from "@soksak/window-check/app.mjs";
+import { mainPageApps, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, untilEventLines } from "@soksak/window-check/event-log.mjs";
 import { fresh, reading } from "./fixture.mjs";
 
-// The subject is a file request of the main page, so the check runs on the applications that have one (MAIN_PAGE_APPS).
-for (const app of MAIN_PAGE_APPS) {
+// The subject is a file request of the main page, so the check runs on the applications that have one (mainPageApps).
+for (const app of await mainPageApps()) {
   test(`${app.name}: a request for a missing page file writes one error line for each path`, { timeout: 60000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
     const first = `/missing-${process.pid}-first.js`;
     const second = `/missing-${process.pid}-second.js`;
-    s.expectError(new RegExp(`^error host page asset: /missing-${process.pid}-(first|second)\\.js: not found$`));
+    s.expectError(new RegExp(`^error host page asset: /missing-${process.pid}-(first|second)\\.js: not found$`), "the check asks for two assets that the page does not ship");
     const before = currentEventOffsets(app.configDir);
     // The page requests each file twice; the host reports a path once.
     for (const path of [first, second, first]) {

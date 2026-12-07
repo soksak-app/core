@@ -4,24 +4,27 @@
 // process. No handler of the run answers SIGKILL; the kernel then sends SIGTERM to the display, the bus and the Secret Service, whose
 // parent death signal the session sets (boundToRun of session.mjs), and the services of the bus exit after the bus. Before it starts
 // the display, the run judges the system packages of the Linux test targets (system-packages.mjs) and fails with each missing command
-// and session bus service and its Debian package. The run creates its session folder `soksak-display-*` in the folder of the
+// and session bus service and its Debian package, and with each setting of the kernel that refuses the user namespaces of the
+// read-only volume tests (docs/spec/verification.md#user-namespaces). The run creates its session folder `soksak-display-*` in the folder of the
 // temporary folders of the runs (linux.mjs) and is the only process that removes it: the folder holds the X authority file, the
 // keyring and the IBus files that the processes of the session read while the command runs, so a removal by another process ends
 // the display and the services under the command. A run whose command or session failed first copies the logs of the session into
 // a folder of its own under DISPLAY_RUN_EVIDENCE, by default target/display-run-evidence of the repository, so no session folder
-// stays in the temporary folder after its run. A run that SIGKILL ends removes nothing; the process that ended it removes the folder.
+// stays in the temporary folder after its run. The sockets of the session lie in the socket folder of the session, which the session
+// creates and removes (sessionSocketFolder of session.mjs). A run that SIGKILL ends removes nothing; the process that ended it
+// removes the session folder and its socket folder.
 //
 // Usage: node scripts/platform/linux/display-run.mjs <command> [<argument>...]
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
 import { constants } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { describeEnd } from '../process.mjs';
 import { processFolderRoot } from './linux.mjs';
 import { openDisplaySession } from './session.mjs';
-import { DECLARATION, missingSystemPackages, readDeclaration } from './system-packages.mjs';
+import { DECLARATION, missingSystemPackages, readDeclaration, refusedUserNamespaces } from './system-packages.mjs';
 
 /** The signals that end the command and then the session. */
 export const ENDING_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
@@ -83,6 +86,21 @@ export function endSessionFolder(folder, { failed, evidence }) {
   return kept;
 }
 
+/**
+ * The session folder of the file `file` of a session, such as the X authority file whose path the command of a run wrote, which a
+ * test removes after the run ended. Throws unless `file` is a normalized absolute path of a file directly in a folder
+ * `soksak-display-*` in the folder of the temporary folders of the runs: the folder of an empty or relative path, such as the output
+ * of a run that failed before its command started, is the current folder or a folder in it, which no removal of a session may reach.
+ */
+export function sessionFolderOf(file) {
+  const root = processFolderRoot();
+  const folder = dirname(file);
+  if (!isAbsolute(file) || normalize(file) !== file || dirname(folder) !== root || !basename(folder).startsWith('soksak-display-')) {
+    throw new Error(`${JSON.stringify(file)} names no file of a session folder soksak-display-* in ${root}`);
+  }
+  return folder;
+}
+
 /** Ends `session` and resolves with true, or writes the failure and resolves with false. */
 async function endSession(session, write) {
   try {
@@ -102,9 +120,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   }
   let missing;
   try {
-    missing = missingSystemPackages(readDeclaration(DECLARATION), process.env);
+    missing = [...missingSystemPackages(readDeclaration(DECLARATION), process.env), ...refusedUserNamespaces('/proc')];
   } catch (error) {
-    missing = [`cannot judge the system packages: ${error.message}`];
+    missing = [`cannot judge the system packages and the settings of the kernel: ${error.message}`];
   }
   if (missing.length > 0) {
     for (const line of missing) process.stderr.write(`display-run: ${line}\n`);

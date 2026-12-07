@@ -1,4 +1,5 @@
 import { mountSurface } from "./surface-modules.js";
+import { showServiceState } from "./services.js";
 import * as parts from "./components-shell.js";
 
 const slots = new Map();
@@ -26,10 +27,12 @@ export async function prepareRetainedSurface(surface) {
   }
   const slot = slotFor(surface.id);
   try {
-    const options = surface.retainedTextSize === undefined
-      ? undefined
-      : { retainedTextSize: surface.retainedTextSize };
-    await mountSurface(slot, surface.surface, options);
+    const options = {
+      ...(surface.retainedTextSize === undefined ? {} : { retainedTextSize: surface.retainedTextSize }),
+      // A service has no card to show its state, so the error display shows its failure (docs/spec/plugins.md#services).
+      ...(surface.surface.service === true ? { onState: (state) => showServiceState(surface.plugin, state) } : {}),
+    };
+    await mountSurface(slot, surface.surface, Object.keys(options).length === 0 ? undefined : options);
   } catch (error) {
     slot.remove();
     slots.delete(surface.id);

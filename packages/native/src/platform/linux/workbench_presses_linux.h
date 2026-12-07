@@ -1,5 +1,6 @@
 #pragma once
 
+#include <X11/X.h>
 #include <gtk/gtk.h>
 #include <stdbool.h>
 
@@ -18,8 +19,16 @@
 // (sp_window_workbench_left_press), and its raw release, which the implicit grab gives to GPUI as well, opens the wait for the
 // decision of the workbench and runs the moves of the keyboard that waited for the release (sp_window_press_released). Each press
 // of the workbench is a delivery of the observed source `workbench_presses.press`. A move and a scroll end nothing on Linux.
+//
+// The key down of the workbench is a core KeyPress of the focus proxy of GPUI (composition_window.h), which the X server delivers
+// while the focus lies on the proxy. The library selects KeyPress on the proxy on the connection of GDK with XSelectInput, beside
+// the selection of GPUI on its own connection: the X server delivers a core key event to each client that selected it on the
+// window, and gdk_window_set_events would select the keys as XInput 2 events, which end the core keys of GPUI there. The key down
+// ends the open layout transactions, as a key down of a view does, and is a delivery of the observed source
+// `workbench_presses.key`.
 
-// Observes the presses of the workbench of composition until it is destroyed; a second call for the same window changes nothing.
-// Returns false and sets *failure to a text that the caller frees with g_free when composition is not realized or the selection of
-// the raw events fails. Call it on the thread that runs the default GLib main context.
-bool sp_workbench_presses_watch(GtkWindow *composition, char **failure);
+// Observes the presses of the workbench of composition and the key downs of its focus proxy proxy until composition is destroyed;
+// a second call for the same window changes nothing. Returns false and sets *failure to a text that the caller frees with g_free
+// when composition is not realized or the selection of the raw events or of the keys of proxy fails. Call it on the thread that
+// runs the default GLib main context.
+bool sp_workbench_presses_watch(GtkWindow *composition, Window proxy, char **failure);

@@ -419,7 +419,11 @@ export function surfaceContextRuntime(surface, declarations = {}) {
   // port removes the registrations of the surface whether or not a callback was added. It removes them once: a later mount of the
   // same surface owns the registrations made after it (docs/spec/exposure.md).
   let unregistered = false;
+  // The caller of the commands that this surface runs: a press on a bound element of the surface and a call of its context
+  // (docs/spec/exposure.md#the-caller-of-a-command).
+  const caller = Object.freeze({ kind: "surface", surface: surfaceId });
   const port = {
+    caller,
     register: (kind, name) => registry.registered({ surface: surfaceId, kind, name }),
     // A surface module in this document gives each value of a watched status to the registry (docs/spec/exposure.md#relay).
     changed: (name, value, version) => registry.changed({ surface: surfaceId, name, value, version }),
@@ -450,7 +454,7 @@ export function surfaceContextRuntime(surface, declarations = {}) {
       if (name.includes(".")) {
         // default: a command without parameters omits the payload. cids are the correlation identifiers of the cause of the command, and
         // the request carries them only when there are some.
-        const params = { name, params: payload ?? {}, surface: surfaceId, ...(cids === undefined ? {} : { cids }) };
+        const params = { name, params: payload ?? {}, surface: surfaceId, caller, ...(cids === undefined ? {} : { cids }) };
         return registry.handle({ method: "command.run", params })
           .then((reply) => reply.error ? Promise.reject(new Error(reply.error.message)) : reply.result);
       }
@@ -903,6 +907,17 @@ export const surfaces = native ? {
 
         // place is called on every render, and on every frame while a divider is dragged.
         // A request identical to the previous one is not sent.
+        if (!Array.isArray(record.shapes)) throw new TypeError("a placement needs the shapes of its frame");
+        // The shapes of the frame, which the host applies with the placements (docs/spec/hosts.md#platform-interface); the member is
+        // absent while the window shows no shape.
+        const shapes = record.shapes.map((shape) => ({
+          id: shape.id,
+          rect: toPage(shape.rect, origin),
+          radius: shape.radius,
+          lineWidth: shape.lineWidth,
+          fill: rgba(shape.fill),
+          line: rgba(shape.line),
+        }));
         const fullRequest = {
           // Every placement waits for the matching app DOM and required rasters;
           // settled distinguishes the final update from a continuing gesture.
@@ -916,6 +931,7 @@ export const surfaces = native ? {
             ...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab, origin), cut: false })) : []),
             ...toastCuts(),
           ],
+          ...(shapes.length ? { shapes } : {}),
           surfaces: requestedSurfaces,
           // The height (pt) of the first row that the next drawing will show. The host sets the window title bar to this height in the transaction of this preparation.
           titlebar: record.titlebar,
@@ -1239,26 +1255,6 @@ if (native) {
   });
 }
 
-/* A shape drawn over a surface. It is one native view and not a web view: its fill and line have alpha and are
-   composited over what the surface shows. A web view cannot do this because WebKit paints its own
-   background. */
-export const shapes = native ? {
-    set(id, rect, style) {
-      tellInTurn("setShape", {
-        id,
-        rect: toPage(rect),
-        radius: style.radius,
-        lineWidth: style.lineWidth,
-        fill: rgba(style.fill),
-        line: rgba(style.line),
-      });
-    },
-
-    clear: (id) => tellInTurn("clearShape", id),
-} : {
-  set: () => {},
-  clear: () => {},
-};
 
 /**
  * A modal drawn over a surface. The application receives the whole element and draws it in its own window.

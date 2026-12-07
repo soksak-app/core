@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -10,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // The activities of a window (docs/spec/activity.md): the activity of each tab from the statuses of its plugin that declare activity,
@@ -53,7 +55,7 @@ func TabActivity(plugin, tab string, statuses []ActivityStatus) (string, error) 
 			continue
 		}
 		if failure == nil {
-			text, err := json.Marshal(status.Value)
+			text, err := statusValueText(status.Value)
 			if err != nil {
 				return "", fmt.Errorf("%s exposes %s on tab %s: activity value: %w", plugin, status.Name, tab, err)
 			}
@@ -61,6 +63,23 @@ func TabActivity(plugin, tab string, statuses []ActivityStatus) (string, error) 
 		}
 	}
 	return highest, failure
+}
+
+// BackgroundActivity is the activity of the tab tab that holds a background session from the value of the event activity that its
+// sidecar sent: an activity gives it, and nil gives none. The error names the sidecar and any other value, which gives no activity
+// (docs/spec/activity.md#activity-of-a-tab).
+func BackgroundActivity(sidecar, tab string, value any) (string, error) {
+	if value == nil {
+		return "", nil
+	}
+	if level, ok := value.(string); ok && slices.Contains(Activities, level) {
+		return level, nil
+	}
+	text, err := statusValueText(value)
+	if err != nil {
+		return "", fmt.Errorf("%s reports activity on tab %s: activity value: %w", sidecar, tab, err)
+	}
+	return "", fmt.Errorf("%s reports activity on tab %s: activity value %s is not one of %s", sidecar, tab, text, strings.Join(Activities, ", "))
 }
 
 // ActivityProject is a project of a window for its activities: its id and the stored layout of each of its spaces.
@@ -260,29 +279,40 @@ var programStates = []string{"idle", "working", "blocked"}
 // characters or null, gives that state, pid and app, and null gives none. Another value gives an error with the text of docs/spec/program-state.md#value, where the JSON text of the value has
 // its members in code point order.
 func TabProgram(plugin, status, tab string, value any) (*ProgramState, error) {
+	program, problem := ProgramValue(value)
+	if problem != "" {
+		return nil, fmt.Errorf("%s exposes %s on tab %s: %s", plugin, status, tab, problem)
+	}
+	return program, nil
+}
+
+// ProgramValue checks a program state value (docs/spec/program-state.md#value): the state, pid and app of a valid object, nil for null,
+// and for another value the text of the problem after the source of the error, where the JSON text of the value has its members in code
+// point order. A background session reports the same value (docs/spec/program-state.md#background-sessions).
+func ProgramValue(value any) (*ProgramState, string) {
 	if value == nil {
-		return nil, nil
+		return nil, ""
 	}
 	if object, ok := value.(map[string]any); ok && len(object) == 3 {
 		state, isText := object["state"].(string)
 		app, appValid := programApp(object)
 		if pid, hasPid := object["pid"]; hasPid && isText && appValid && slices.Contains(programStates, state) {
 			if pid == nil {
-				return &ProgramState{State: state, App: app}, nil
+				return &ProgramState{State: state, App: app}, ""
 			}
 			// default: JSON numbers decode as float64, so a whole number that fits the safe integer range is a process id.
 			if number, isNumber := pid.(float64); isNumber && number >= 1 && number <= 1<<53 && number == math.Trunc(number) {
 				id := int64(number)
-				return &ProgramState{State: state, Pid: &id, App: app}, nil
+				return &ProgramState{State: state, Pid: &id, App: app}, ""
 			}
 		}
 	}
-	text, err := json.Marshal(value)
+	text, err := statusValueText(value)
 	if err != nil {
-		return nil, fmt.Errorf("%s exposes %s on tab %s: program value: %w", plugin, status, tab, err)
+		return nil, fmt.Sprintf("program value: %s", err)
 	}
-	return nil, fmt.Errorf("%s exposes %s on tab %s: program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
-		plugin, status, tab, text, strings.Join(programStates, ", "))
+	return nil, fmt.Sprintf("program value %s is not null or an object with only the members state, pid and app, where state is one of %s, pid is a positive integer or null and app is a text of 1 to 64 characters or null",
+		text, strings.Join(programStates, ", "))
 }
 
 // ActivityFollow follows the statuses that declare activity on the surface of each tab of the projects of a window by a watch of each
@@ -308,6 +338,9 @@ type ActivityFollow struct {
 	// value of a tab, "" when it is withdrawn (docs/spec/program-state.md#value).
 	programStatus func(plugin string) string
 	programShown  func(tab, text string)
+	// late records a value of the status of a tab that a watch delivered after the follow of that status ended, which changes no
+	// state and shows no error (docs/spec/activity.md#activity-of-a-tab).
+	late func(tab, status string)
 
 	followed map[string]*activityTab
 	errors   map[string]string
@@ -318,14 +351,26 @@ type ActivityFollow struct {
 	// published are the published activities of the spaces of each project of the window, as JSON text, by project id.
 	published map[string]string
 	syncing   bool
+	// background gives the activity of each tab that holds a background session, by tab id, which a tab takes while no status of
+	// its surface gives one (docs/spec/activity.md#activity-of-a-tab); nil while the window has none.
+	background func() map[string]string
 }
+
+// UseBackground sets the source of the activities of the tabs that hold a background session.
+func (a *ActivityFollow) UseBackground(background func() map[string]string) {
+	a.background = background
+}
+
+// Refresh derives the activities again after an activity of a background session changed.
+func (a *ActivityFollow) Refresh() { a.derive() }
 
 // NewActivityFollow makes the follow of the activities of a window, which reports nothing until its first Sync.
 func NewActivityFollow(observe func(name, surface string, fn func(value any)) (func(), func()), statuses func(plugin string) []string,
 	programStatus func(plugin string) string, projects func() ([]ActivityProject, error), changed func(), shown func(tab, text string),
-	programShown func(tab, text string), failed func(error), publish func(id string, spaces map[string]ActivitySpaceState)) *ActivityFollow {
+	programShown func(tab, text string), failed func(error), publish func(id string, spaces map[string]ActivitySpaceState),
+	late func(tab, status string)) *ActivityFollow {
 	return &ActivityFollow{observe: observe, statuses: statuses, programStatus: programStatus, projects: projects, changed: changed,
-		shown: shown, programShown: programShown, failed: failed, publish: publish, followed: map[string]*activityTab{},
+		shown: shown, programShown: programShown, failed: failed, publish: publish, late: late, followed: map[string]*activityTab{},
 		errors: map[string]string{}, published: map[string]string{}, programs: map[string]*ProgramState{},
 		programErrors: map[string]string{},
 		state:         WindowActivities{Spaces: map[string]map[string]ActivitySpaceState{}, Tabs: map[string]string{}}}
@@ -383,6 +428,14 @@ func (a *ActivityFollow) derive() {
 				a.programErrors[tab] = programText
 			}
 			a.programShown(tab, programText)
+		}
+	}
+	// A tab of a background session has no mounted surface, so no status gives it an activity; its sidecar reports it.
+	if a.background != nil {
+		for tab, level := range a.background() {
+			if _, ok := tabs[tab]; !ok && level != "" {
+				tabs[tab] = level
+			}
 		}
 	}
 	for tab := range a.errors {
@@ -514,10 +567,12 @@ func (a *ActivityFollow) Sync() {
 }
 
 // receive is the function that receives each value of the status name of the tab, while the follow of the tab is current. A surface
-// delivers the JSON text of its value; a read of the status gives the decoded value.
+// delivers the JSON text of its value; a read of the status gives the decoded value. A value that crossed the end of its follow is
+// late: the tab left, or its plugin changed what it declares.
 func (a *ActivityFollow) receive(tab string, follow *activityTab, name string, watch *activityWatch) func(value any) {
 	return func(value any) {
 		if a.followed[tab] != follow {
+			a.late(tab, name)
 			return
 		}
 		if raw, isText := value.(json.RawMessage); isText {
@@ -601,19 +656,6 @@ func (s *Shell) nextPublication() {
 	})
 }
 
-// activityColor is the color of the icon of activity; none is the error color, which belongs to the display of errors.
-func (s *Shell) activityColor(activity string) ui.Color {
-	switch activity {
-	case "attention":
-		return s.palette.Focus
-	case "failed":
-		return s.palette.Fail
-	case "running":
-		return s.palette.Rail
-	}
-	return s.palette.Muted
-}
-
 // activityMark is the size of the icon of an activity beside a name of text points and the gap between the icon and the name: both
 // are declared shares of the text size, so every holder keeps one ratio (docs/spec/activity.md#drawing).
 func (s *Shell) activityMark(text float32) (icon, gap float32) {
@@ -639,14 +681,32 @@ func (s *Shell) programError(tab, text string) {
 	s.options.Invalidate()
 }
 
+// statusLate records the event workbench.status.late of a value of the status of the tab that a watch delivered after the follow
+// of that status ended (docs/spec/activity.md#activity-of-a-tab).
+func (s *Shell) statusLate(tab, status string) {
+	s.events.Emit(sok.LevelInfo, "workbench.status.late", func() map[string]any { return map[string]any{"tab": tab, "status": status} }, nil)
+}
+
 // activityError shows the error text of the activity values of the tab in the error banner of the window with the source
 // `activity <tab>`, and withdraws it for "" (docs/spec/activity.md#activity-of-a-tab).
 func (s *Shell) activityError(tab, text string) {
+	s.sourceError("activity "+tab, text)
+}
+
+// backgroundActivityError shows the error text of the event activity of the background session of the tab in the error banner of the
+// window with the source `background activity <tab>`, apart from the error of the statuses of the surface of the tab, and withdraws it
+// for "" (docs/spec/activity.md#activity-of-a-tab).
+func (s *Shell) backgroundActivityError(tab, text string) {
+	s.sourceError("background activity "+tab, text)
+}
+
+// sourceError shows text in the error banner of the window with the source source, and withdraws the error of source for "".
+func (s *Shell) sourceError(source, text string) {
 	if text == "" {
 		// silent: an error that another source showed since then stays in the banner.
-		s.errors.HideFrom(workbenchErrorPlace, "activity "+tab)
+		s.errors.HideFrom(workbenchErrorPlace, source)
 	} else {
-		s.errors.ShowFrom(workbenchErrorPlace, "activity "+tab, text, "")
+		s.errors.ShowFrom(workbenchErrorPlace, source, text, "")
 	}
 	s.options.Invalidate()
 }
@@ -666,4 +726,67 @@ func programApp(object map[string]any) (*string, bool) {
 		return nil, false
 	}
 	return &text, true
+}
+
+// statusValueText is the JSON text of the value of a status in an error, in the form of the value text
+// (docs/spec/program-state.md#form-of-the-value-text): the members of each object in code point order of their names, each number as
+// JavaScript writes the double that it denotes, and in a text the escapes of the quotation mark, the reverse solidus and the control
+// characters only. encoding/json writes the keys of a map in byte order, which is code point order, and a float64 as JavaScript writes
+// it, but it writes negative zero as -0, escapes <, > and & unless an Encoder turns that off, and escapes U+2028 and U+2029 always;
+// encoding/json/v2, whose option EscapeForJS leaves them, is an experiment of the Go toolchain (GOEXPERIMENT=jsonv2). So
+// statusValueText writes negative zero as 0 and U+2028 and U+2029 as themselves.
+func statusValueText(value any) (string, error) {
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(withoutNegativeZero(value)); err != nil {
+		return "", err
+	}
+	text := strings.TrimSuffix(out.String(), "\n")
+	var plain strings.Builder
+	for i := 0; i < len(text); i++ {
+		if text[i] != '\\' {
+			plain.WriteByte(text[i])
+			continue
+		}
+		// Every escape of encoding/json starts with a reverse solidus and one character, so a step over both keeps the reading at the
+		// start of the next character of the text.
+		switch text[i:min(i+6, len(text))] {
+		case `\u2028`:
+			plain.WriteRune('\u2028')
+			i += 5
+			continue
+		case `\u2029`:
+			plain.WriteRune('\u2029')
+			i += 5
+			continue
+		}
+		plain.WriteString(text[i : i+2])
+		i++
+	}
+	return plain.String(), nil
+}
+
+// withoutNegativeZero is a copy of the decoded JSON value with each negative zero replaced by zero, as JavaScript writes it.
+func withoutNegativeZero(value any) any {
+	switch value := value.(type) {
+	case float64:
+		if value == 0 {
+			return 0.0
+		}
+		return value
+	case []any:
+		out := make([]any, len(value))
+		for i, item := range value {
+			out[i] = withoutNegativeZero(item)
+		}
+		return out
+	case map[string]any:
+		out := make(map[string]any, len(value))
+		for name, item := range value {
+			out[name] = withoutNegativeZero(item)
+		}
+		return out
+	}
+	return value
 }

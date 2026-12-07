@@ -777,7 +777,7 @@ func (s *Shell) requiredRow(b *settingsBuilder, item PluginRow, rows []PluginRow
 	}
 	var controls []*SettingsControl
 	for _, id := range item.Dependencies {
-		controls = append(controls, b.add(SettingsControl{Label: nameOfRow(rows, id), kind: controlCaption}))
+		controls = append(controls, b.add(SettingsControl{Label: nameOfRow(rows, id), kind: controlCaption, requiredName: true}))
 		if missing[id] {
 			controls = append(controls, pluginBadge(b, "함께 설치됨", "warn"))
 		} else {

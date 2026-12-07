@@ -17,6 +17,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	sampler "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	"github.com/soksak-app/core/packages/host/go/tests/platform/stallcheck"
 	// The framework adapter installs the main-thread functions of the framework, which the steps below run through.
 	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/darwin"
 )
@@ -80,8 +81,8 @@ func onMain(system platform.Platform, work func() error) error {
 
 // stallCheck runs the stall check of the test support package with the stall watch of the host and the heartbeat of the platform.
 // The support package cannot import the Go language host library, whose tests import it, so the watch is passed in.
-func stallCheck(t *testing.T, system platform.Platform, sendInWait bool) (sampler.StallCheck, error) {
-	return sampler.CheckStallWatch(sampler.StallCheckOptions{
+func stallCheck(t *testing.T, system platform.Platform, sendInWait bool) (stallcheck.StallCheck, error) {
+	return stallcheck.CheckStallWatch(sampler.Native{}, stallcheck.StallCheckOptions{
 		Start: func(heartbeat func() (time.Duration, time.Duration), emit func(string)) func() {
 			return host.StartStallWatch(host.StallWatchOptions{
 				Heartbeat:  heartbeat,
@@ -134,12 +135,12 @@ func TestTheMainThreadRunsNoCodeOutsideItsOwnStack(t *testing.T) {
 		{"Dock menu callback", func() error {
 			opened := make(chan struct{})
 			if err := onMain(system, func() error {
-				return system.InstallDock("app.soksak.wails", func() { spin(work); opened <- struct{}{} }, func(string) {})
+				return system.InstallDock("app.soksak.wails", "Open a Window", func() { spin(work); opened <- struct{}{} }, func(string) {})
 			}); err != nil {
 				return err
 			}
 			for range rounds {
-				if err := onMain(system, func() error { return system.DockSelect("새 창") }); err != nil {
+				if err := onMain(system, func() error { return system.DockSelect("Open a Window") }); err != nil {
 					return err
 				}
 				<-opened

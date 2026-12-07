@@ -439,8 +439,10 @@ test("the options are readable and writable after construction", () => {
   assert.throws(() => grid.split("card", "x"), { message: "card card would be 588x900, below its minimum 700x700" }, "a split that would go under it is refused");
 
   for (const bad of [-1, NaN, Infinity]) {
-    grid.minWidth = bad; grid.minHeight = bad;
-    assert.equal(grid.minWidth, 700, `${bad} is ignored`);
+    assert.throws(() => { grid.minWidth = bad; }, { message: `soksak: minWidth is ${bad}; use a finite number from 0` });
+    assert.throws(() => { grid.minHeight = bad; }, { message: `soksak: minHeight is ${bad}; use a finite number from 0` });
+    assert.equal(grid.minWidth, 700, `${bad} kept the minimum width`);
+    assert.equal(grid.minHeight, 700, `${bad} kept the minimum height`);
   }
   grid.minWidth = 96; grid.minHeight = 96;
   assert.ok(grid.split("card", "x"), "and lowering it lets the split through");

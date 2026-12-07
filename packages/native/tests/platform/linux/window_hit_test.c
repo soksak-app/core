@@ -4,7 +4,7 @@
 #include "host_api_webview.h"
 #include "host_api_window.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/main_window.h"
 #include "window_facts.h"
 
@@ -105,6 +105,10 @@ static bool allocated(void *context) {
         gtk_widget_get_allocated_height(GTK_WIDGET(wait->window)) == wait->height;
 }
 
+static bool viewPlaced(void *view) {
+    return gtk_widget_get_mapped(view) && gtk_widget_get_allocated_width(view) == 320 && gtk_widget_get_allocated_height(view) == 200;
+}
+
 int main(int argc, char **argv) {
     mainWindowStart(&argc, &argv);
     mainWindow paged = mainWindowCreate(0, 0, 320, 240, "<body style=\"margin:0;background:#00ff00\"></body>");
@@ -147,33 +151,19 @@ int main(int argc, char **argv) {
     strip = hitAt(paged.window, 160, 230);
     check(!strip.main, "a point outside the registered main web view is not on the workbench", strip.text);
 
-    // A GtkWindow around a foreign GdkWindow hits in the window coordinates of its top-level window, as its facts give the places
-    // of its web views: the container lies at (40, 30) of the top-level window. Each point lies elsewhere, or outside the
-    // container, in the coordinates of the container.
-    Display *framework = XOpenDisplay(NULL);
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
-    mainWindow contained = mainWindowCreate(40, 30, 320, 240, "<body style=\"margin:0;background:#0000ff\"></body>");
-    arrange(contained);
-    foreignContainer(contained.window, top, 40, 30, 320, 240);
-    hitAnswer inner = hitAt(contained.window, 340, 220);
+    // A composition window lies at the top left of its GPUI window, so a point of the GPUI window is a point of the composition
+    // window: a native web view at (40, 30) of the composition hits at its frame, and a point outside it hits no web view.
+    gpuiWindow gpui = gpuiWindowOpen(10, 20, 640, 480);
+    mainWindow contained = mainWindowCreate(0, 0, 320, 200, "<body style=\"margin:0;background:#0000ff\"></body>");
+    gpuiWindowTakeView(&gpui, contained.window, contained.webview, 40, 30, 320, 200);
+    eventWait("the native web view is mapped at its frame", viewPlaced, contained.webview);
+    hitAnswer inner = hitAt(gpui.window, 340, 220);
     check(inner.view == (gint64)(uintptr_t)contained.webview && frameIs(&inner, 40, 30, 320, 200),
-          "a point in a foreign container hits its web view at its place in the top-level window", inner.text);
-    hitAnswer corner = hitAt(contained.window, 50, 40);
-    check(strcmp(corner.identifier, "soksak-badge") == 0 && corner.view == 0 && frameIs(&corner, 40, 30, 50, 50),
-          "a point on the badge of a foreign container hits the badge at its place in the top-level window", corner.text);
-    // The strip has a window of its own, whose parent GDK treats as the root window.
-    hitAnswer lower = hitAt(contained.window, 200, 255);
-    check(strcmp(lower.identifier, "soksak-strip") == 0 && frameIs(&lower, 40, 230, 320, 40),
-          "a point on the strip of a foreign container hits the strip at its place in the top-level window", lower.text);
-    hitAnswer beside = hitAt(contained.window, 20, 10);
-    check(beside.view == 0 && !beside.hit, "a point of the top-level window outside the foreign container hits no widget of it",
-          beside.text);
+          "a point on a native web view of a composition window hits the web view at its frame in the GPUI window", inner.text);
+    hitAnswer beside = hitAt(gpui.window, 20, 10);
+    check(beside.view == 0 && !beside.main, "a point of the GPUI window beside the native web view hits no web view", beside.text);
 
-    foreignContainerEnd(contained.window);
+    gpuiWindowClose(&gpui);
     mainWindowEnd();
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
     return failures ? 1 : 0;
 }

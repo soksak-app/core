@@ -1,0 +1,390 @@
+{
+  "name": "view-calls-files-watch",
+  "description": "A view watches paths with and without recursion, the page passes each watch and unwatch to the host with the view source generation of the call and replies the answer of the host, and refuses a call of another form before any host call.",
+  "replay": false,
+  "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "ts-us-1": {
+      "type": "integer",
+      "example": 1796020215892000,
+      "source": "page"
+    },
+    "mono-ns-1": {
+      "type": "integer",
+      "example": 317359833,
+      "source": "page"
+    },
+    "page-identity": {
+      "type": "string",
+      "example": "26ee2efc-7dad-417b-947f-83c16d8d2e42",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "compositionDeclare",
+        "payload": {
+          "plugin": "probe",
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html",
+            "regions": [],
+            "overlays": []
+          },
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "probe-surface",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 5,
+          "command": "runtime.files.watch",
+          "params": {
+            "paths": [
+              "/notes"
+            ],
+            "recursive": true
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "filesWatch",
+        "payload": {
+          "generation": 1,
+          "paths": [
+            "/notes"
+          ],
+          "recursive": true,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "watch": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 5,
+          "result": {
+            "watch": 1
+          },
+          "page": "$page-identity",
+          "generation": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "probe-surface",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 6,
+          "command": "runtime.files.watch",
+          "params": {
+            "paths": [
+              "/notes/a.md"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "filesWatch",
+        "payload": {
+          "generation": 1,
+          "paths": [
+            "/notes/a.md"
+          ],
+          "recursive": false,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "watch": 2
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 6,
+          "result": {
+            "watch": 2
+          },
+          "page": "$page-identity",
+          "generation": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "probe-surface",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 7,
+          "command": "runtime.files.watch",
+          "params": {
+            "paths": []
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 7,
+          "error": {
+            "code": -32000,
+            "message": "view call runtime.files.watch requires paths as a non-empty array of texts"
+          },
+          "page": "$page-identity",
+          "generation": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "probe-surface",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 8,
+          "command": "runtime.files.watch",
+          "params": {
+            "paths": [
+              "/notes"
+            ],
+            "recursive": "yes"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 8,
+          "error": {
+            "code": -32000,
+            "message": "view call runtime.files.watch requires recursive as a boolean"
+          },
+          "page": "$page-identity",
+          "generation": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "probe-surface",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 9,
+          "command": "runtime.files.unwatch",
+          "params": {
+            "watch": 1
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "filesUnwatch",
+        "payload": {
+          "generation": 1,
+          "watch": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 9,
+          "result": null,
+          "page": "$page-identity",
+          "generation": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "probe-surface",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 10,
+          "command": "runtime.files.unwatch",
+          "params": {
+            "watch": 1
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "filesUnwatch",
+        "payload": {
+          "generation": 1,
+          "watch": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "file watch: no watch 1"
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 10,
+          "error": {
+            "code": -32000,
+            "message": "file watch: no watch 1"
+          },
+          "page": "$page-identity",
+          "generation": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "view-call",
+        "payload": {
+          "surface": "probe-surface",
+          "plugin": "probe",
+          "generation": 1,
+          "id": 11,
+          "command": "runtime.files.unwatch",
+          "params": {
+            "watch": 0
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "viewReply",
+        "payload": {
+          "id": 11,
+          "error": {
+            "code": -32000,
+            "message": "view call runtime.files.unwatch requires watch as a positive integer"
+          },
+          "page": "$page-identity",
+          "generation": 1,
+          "surface": "probe-surface"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-1",
+              "mono_ns": "$mono-ns-1",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

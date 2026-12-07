@@ -18,6 +18,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/darwin"
+	_ "github.com/soksak-app/core/packages/host/wailsv3/src/platform/linux"
 )
 
 // FrameworkLogLevel is the level of the logger of the Wails framework. The asset server of the framework writes the line

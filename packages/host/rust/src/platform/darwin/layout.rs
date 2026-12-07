@@ -5,10 +5,15 @@ use std::ffi::{CStr, c_char, c_void};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use crate::framework::PlatformWebview;
 use block2::{Block, RcBlock};
 
+use crate::framework::PlatformWebview;
+
 use super::super::Handle;
+
+/// The block of a presentation (`surfaceLayoutPresent` of surface_layout.h), which takes the block that it calls with no failure
+/// or with its failure. The host keeps such a block and passes it to `surfaceLayoutAfterSettled`.
+type Present = Block<dyn Fn(*mut Block<dyn Fn(*const c_char)>)>;
 
 /// Starts the surface placement transaction ticket of the window. Whether the start is allowed is passed to ready.
 pub fn begin(window: Handle, ticket: u64, ready: Box<dyn Fn(bool)>) {
@@ -123,22 +128,40 @@ fn observe_native() {
             ended: &Block<dyn Fn(*mut c_void)>,
         );
     }
-    let started = RcBlock::new(|window: *mut c_void| {
-        let observed = observer().as_ref().map(|(started, _)| Arc::clone(started));
-        if let Some(started) = observed {
-            started(window as Handle);
-        }
-    });
-    let end = RcBlock::new(|window: *mut c_void| {
-        let observed = observer().as_ref().map(|(_, ended)| Arc::clone(ended));
-        if let Some(ended) = observed {
-            ended(window as Handle);
-        }
-        if let Some(ended) = ENDED.get() {
-            ended(window as Handle);
-        }
-    });
+    let started = RcBlock::new(|window: *mut c_void| started(window as Handle));
+    let end = RcBlock::new(|window: *mut c_void| ended(window as Handle));
     unsafe { surfaceLayoutObserve(&started, &end) }
+}
+
+/// Gives the start of a transaction of window to the observer of observe_layout.
+fn started(window: Handle) {
+    let observed = observer().as_ref().map(|(started, _)| Arc::clone(started));
+    if let Some(started) = observed {
+        started(window);
+    }
+}
+
+/// Gives the end of a transaction of window to the observer of observe_layout and to the watch of watch_ends.
+fn ended(window: Handle) {
+    let observed = observer().as_ref().map(|(_, ended)| Arc::clone(ended));
+    if let Some(ended) = observed {
+        ended(window);
+    }
+    if let Some(ended) = ENDED.get() {
+        ended(window);
+    }
+}
+
+/// Keeps started and ended as the observer, in place of the earlier one.
+fn observe(started: Box<dyn Fn(Handle) + Send + Sync>, ended: Box<dyn Fn(Handle) + Send + Sync>) {
+    *observer() = Some((started.into(), ended.into()));
+}
+
+/// Keeps ended as the one watch of the ends.
+fn watch(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+    ENDED
+        .set(ended)
+        .map_err(|_| "the ends of the layout transactions are already watched".to_string())
 }
 
 /// Calls started with the window on the main thread when a preparation of a window starts and ended when the transaction of the
@@ -148,16 +171,14 @@ pub fn observe_layout(
     started: Box<dyn Fn(Handle) + Send + Sync>,
     ended: Box<dyn Fn(Handle) + Send + Sync>,
 ) {
-    *observer() = Some((started.into(), ended.into()));
+    observe(started, ended);
     observe_native();
 }
 
 /// Calls ended with the window on the main thread each time a layout transaction of a window ends, beside the observer of
 /// observe_layout. Call it once.
 pub fn watch_ends(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
-    ENDED
-        .set(ended)
-        .map_err(|_| "the ends of the layout transactions are already watched".to_string())?;
+    watch(ended)?;
     observe_native();
     Ok(())
 }
@@ -240,25 +261,109 @@ pub fn after_drawn(window: Handle, ticket: u64, done: Box<dyn Fn(Result<(), Stri
 
 /// Makes the block of the main web view. The block crosses main-thread steps in the hands of the caller, so it is a copy
 /// that `after_settled` releases.
-pub fn main_presentation(view: &PlatformWebview) -> Handle {
+pub fn main_presentation(view: &PlatformWebview) -> Result<Handle, String> {
     unsafe extern "C" {
-        fn surfaceLayoutMainPresentation(view: *mut c_void) -> *mut c_void;
-        fn _Block_copy(block: *const c_void) -> *mut c_void;
+        fn surfaceLayoutMainPresentation(view: *mut c_void) -> *mut Present;
     }
-    unsafe { _Block_copy(surfaceLayoutMainPresentation(view.inner().cast())) as Handle }
+    // SAFETY: the library returns an autoreleased block that lives until this call copies it, or NULL.
+    let copy = unsafe { RcBlock::copy(surfaceLayoutMainPresentation(view.inner().cast())) }
+        .ok_or("the native library made no presentation of the main web view")?;
+    Ok(RcBlock::into_raw(copy) as Handle)
+}
+
+/// Makes the block of a window without a main web view, which the caller passes to after_settled: the block calls present through
+/// native_settled_present.
+pub fn function_presentation(present: crate::platform::Present) -> Result<Handle, String> {
+    unsafe extern "C" {
+        fn nativeFunctionPresentation(present: usize) -> *mut c_void;
+    }
+    let context = Box::into_raw(Box::new(present)) as usize;
+    // SAFETY: the block keeps the context until its last copy ends, which native_settled_present_ended reports once.
+    let made = unsafe { nativeFunctionPresentation(context) };
+    if made.is_null() {
+        // SAFETY: the library made no block, so it holds no reference to the context.
+        drop(unsafe { Box::from_raw(context as *mut crate::platform::Present) });
+        return Err("the native library made no function presentation".into());
+    }
+    Ok(made as Handle)
+}
+
+/// The completion of one presentation of a function, which the library takes back once through
+/// main_sp_host_presentation_complete: an answer that the function drops without calling it completes the presentation with
+/// its failure, because the settled wait waits for it.
+struct Completion(Option<usize>);
+
+impl Completion {
+    fn complete(&mut self, answer: Result<(), String>) {
+        unsafe extern "C" {
+            fn main_sp_host_presentation_complete(completion: *mut c_void, failure: *const c_char);
+        }
+        let Some(completion) = self.0.take() else {
+            return;
+        };
+        let failure = match answer {
+            Ok(()) => None,
+            // default: a failure text with a NUL byte is cut at that byte, which keeps the text before it.
+            Err(text) => Some(std::ffi::CString::new(text.replace('\0', " ")).unwrap_or_default()),
+        };
+        let failure_pointer = failure
+            .as_ref()
+            .map_or(std::ptr::null(), |text| text.as_ptr());
+        // SAFETY: completion is the completion of native_settled_present, which the library takes back once on the main thread,
+        // and the text lives during the call.
+        unsafe { main_sp_host_presentation_complete(completion as *mut c_void, failure_pointer) }
+    }
+}
+
+impl Drop for Completion {
+    fn drop(&mut self) {
+        self.complete(Err(
+            "the presentation of the window ended without an answer".into(),
+        ));
+    }
+}
+
+/// The callback native_settled_present: calls the function of the presentation of the context, whose answer completes the
+/// presentation once.
+pub extern "C" fn settled_present(context: usize, presented: *mut c_void) {
+    // SAFETY: the context is the box of function_presentation, which lives until native_settled_present_ended.
+    let present = unsafe { &*(context as *const crate::platform::Present) };
+    let completion = std::rc::Rc::new(std::cell::RefCell::new(Completion(Some(
+        presented as usize,
+    ))));
+    let answer = std::rc::Rc::clone(&completion);
+    if let Err(error) = present(Box::new(move |answered| {
+        answer.borrow_mut().complete(answered)
+    })) {
+        completion.borrow_mut().complete(Err(error));
+    }
+}
+
+/// The callback native_settled_present_ended: releases the function of the presentation of the context.
+pub extern "C" fn settled_present_ended(context: usize) {
+    // SAFETY: the context is the box of function_presentation, which the library reports ended once.
+    drop(unsafe { Box::from_raw(context as *mut crate::platform::Present) });
 }
 
 /// When the window has no open surface placement transaction, checks the render completion of the block and the visible
-/// app document, and then calls done with the presentation time (ms) of that screen.
-pub fn after_settled(window: Handle, present: Handle, done: Box<dyn Fn(Result<f64, String>)>) {
+/// app document, and then calls done with the presentation time (ms) of that screen. present is the block of main_presentation
+/// or function_presentation, which this call releases.
+pub fn after_settled(
+    window: Handle,
+    present: Handle,
+    done: Box<dyn Fn(Result<f64, String>)>,
+) -> Result<(), String> {
     unsafe extern "C" {
-        fn _Block_release(block: *const c_void);
         fn surfaceLayoutAfterSettled(
             window: *mut c_void,
-            present: *mut c_void,
+            present: &Present,
             done: &Block<dyn Fn(f64, *const c_char)>,
         );
     }
+    // SAFETY: present is the copy of main_presentation or the block of function_presentation, which the caller hands to this call
+    // once; dropping it releases it after the library kept its own copy.
+    let present = unsafe { RcBlock::from_raw(present as *mut Present) }
+        .ok_or("the presentation of the window is missing")?;
     let done = RcBlock::new(move |displayed: f64, error: *const c_char| {
         if error.is_null() {
             done(Ok(displayed));
@@ -269,10 +374,8 @@ pub fn after_settled(window: Handle, present: Handle, done: Box<dyn Fn(Result<f6
             done(Err(message));
         }
     });
-    unsafe {
-        surfaceLayoutAfterSettled(window as *mut c_void, present as *mut c_void, &done);
-        _Block_release(present as *const c_void);
-    }
+    unsafe { surfaceLayoutAfterSettled(window as *mut c_void, &present, &done) };
+    Ok(())
 }
 
 /// Calls done at the next refresh of the display of window with the target time of the refresh after it (ms), or with the error
@@ -300,3 +403,7 @@ pub fn inject_settled_failure() {
     }
     unsafe { surfaceLayoutInjectSettledFailure() }
 }
+
+#[cfg(test)]
+#[path = "layout_test.rs"]
+mod layout_test;

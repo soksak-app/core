@@ -243,7 +243,6 @@ typedef struct {
     GHashTable *threads;
     GPtrArray *order;
     pid_t pid;
-    uint32_t generation;
 } Sample;
 
 static void freeRecord(gpointer data) {
@@ -340,17 +339,28 @@ static void copyStack(UnwindSource *source, pid_t pid, size_t page) {
     source->length = copied < 0 ? 0 : (size_t)copied;
 }
 
-// Asks the thread for its registers. Returns 1 while the thread waits in the handler with its registers in the source, 0 when the
+// The generation of the last request. The sample and the read of one stack pointer (sp_stall_sample_stack_pointer_for_test) take
+// their generations from this one counter under the lock of the sample, so a late handler of an expired request of either never
+// finds a request of the same generation.
+static uint32_t lastGeneration;
+
+static uint32_t nextGeneration(void) {
+    lastGeneration = (lastGeneration + 1) & 0x1fffffff;
+    if (lastGeneration == 0) lastGeneration = 1;
+    return lastGeneration;
+}
+
+// Asks the thread for its registers. Returns 1 while the thread waits in the handler with its registers in registers, 0 when the
 // thread did not answer in time, and the negative error number when the kernel refused the signal.
-static int requestRegistersOf(Sample *sample, pid_t tid, uint32_t generation) {
+static int requestRegistersOf(pid_t pid, pid_t tid, uint32_t generation, mcontext_t *registers) {
     atomic_store(&request, requestWord(generation, PHASE_REQUESTED));
     siginfo_t info = {0};
     info.si_signo = SP_STALL_SAMPLE_SIGNAL;
     info.si_code = SI_QUEUE;
-    info.si_pid = sample->pid;
+    info.si_pid = pid;
     info.si_uid = getuid();
     info.si_value.sival_ptr = (void *)(uintptr_t)generation;
-    if (syscall(SYS_rt_tgsigqueueinfo, sample->pid, tid, SP_STALL_SAMPLE_SIGNAL, &info)) {
+    if (syscall(SYS_rt_tgsigqueueinfo, pid, tid, SP_STALL_SAMPLE_SIGNAL, &info)) {
         int error = errno;
         atomic_store(&request, 0);
         return -error;
@@ -359,7 +369,7 @@ static int requestRegistersOf(Sample *sample, pid_t tid, uint32_t generation) {
     for (;;) {
         uint32_t current = atomic_load(&request);
         if (current == requestWord(generation, PHASE_ANSWERED)) {
-            sample->source->registers = requestRegisters;
+            *registers = requestRegisters;
             return 1;
         }
         uint64_t now = monotonicNs();
@@ -377,10 +387,18 @@ static int requestRegistersOf(Sample *sample, pid_t tid, uint32_t generation) {
     }
 }
 
+// Releases the thread that waits in the handler for the request of generation. Returns false when the thread left the handler
+// before, at the end of its longest wait.
+static bool releaseThread(uint32_t generation) {
+    uint32_t parked = requestWord(generation, PHASE_ANSWERED);
+    bool released = atomic_compare_exchange_strong(&request, &parked, requestWord(generation, PHASE_RELEASED));
+    futexWake(&request);
+    return released;
+}
+
 static void sampleThread(Sample *sample, ThreadRecord *record, size_t page, int round) {
-    uint32_t generation = sample->generation = (sample->generation + 1) & 0x1fffffff;
-    if (generation == 0) generation = sample->generation = 1;
-    int answered = requestRegistersOf(sample, record->tid, generation);
+    uint32_t generation = nextGeneration();
+    int answered = requestRegistersOf(sample->pid, record->tid, generation, &sample->source->registers);
     if (answered == -ESRCH) {
         record->ended = true;
         return;
@@ -395,10 +413,7 @@ static void sampleThread(Sample *sample, ThreadRecord *record, size_t page, int 
         return;
     }
     copyStack(sample->source, sample->pid, page);
-    uint32_t parked = requestWord(generation, PHASE_ANSWERED);
-    bool released = atomic_compare_exchange_strong(&request, &parked, requestWord(generation, PHASE_RELEASED));
-    futexWake(&request);
-    if (!released) {
+    if (!releaseThread(generation)) {
         record->signalNote = g_strdup_printf("left the handler before its stack was copied in round %d", round);
         return;
     }
@@ -567,9 +582,16 @@ static bool sampleInto(FILE *file, const char *path, Sample *sample, char **erro
             if (record->lastRound != rounds) record->ended = true;
         }
     }
-    elapsed = monotonicNs() - start;
     g_array_unref(tids);
     if (!listed) return false;
+    // The last round samples the last interval, which ends one second after the start, so the sample ends there.
+    uint64_t end = start + SAMPLE_LENGTH_NS;
+    if (monotonicNs() < end) {
+        struct timespec until = {.tv_sec = (time_t)(end / 1000000000ull), .tv_nsec = (long)(end % 1000000000ull)};
+        while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &until, NULL) == EINTR) {
+        }
+    }
+    elapsed = monotonicNs() - start;
     fprintf(file, "Sample of process %d for %llu ms: %d rounds, one every %llu ms.\n", sample->pid,
         (unsigned long long)(elapsed / 1000000), rounds, SAMPLE_INTERVAL_NS / 1000000);
     fprintf(file, "The sampling thread %d is not sampled.\n", self);
@@ -653,4 +675,22 @@ bool sp_stall_sample(const char *path, char **error) {
         return false;
     }
     return true;
+}
+
+int sp_stall_sample_stack_pointer_for_test(pid_t tid, uintptr_t *sp) {
+    int installed = sp_stall_sample_install();
+    if (installed) return -installed;
+    if (pthread_mutex_trylock(&sampling)) return -EBUSY;
+    mcontext_t registers;
+    uint32_t generation = nextGeneration();
+    int answered = requestRegistersOf(getpid(), tid, generation, &registers);
+    if (answered == 1) {
+        // The stack pointer is read before the release, while the registers are those of the thread that waits in the handler.
+        *sp = stackPointer(&registers);
+        if (!releaseThread(generation)) answered = -ETIMEDOUT;
+    } else if (answered == 0) {
+        answered = -ETIMEDOUT;
+    }
+    pthread_mutex_unlock(&sampling);
+    return answered == 1 ? 0 : answered;
 }

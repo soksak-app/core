@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-	"unsafe"
 
 	"github.com/ebitengine/purego"
 )
@@ -70,15 +69,4 @@ func requiredSymbol(library uintptr, name string) (uintptr, error) {
 		return 0, fmt.Errorf("native API %s has a null address", name)
 	}
 	return address, nil
-}
-
-func callbackInstallError(message *byte) error {
-	if message == nil {
-		return nil
-	}
-	length := 0
-	for *(*byte)(unsafe.Add(unsafe.Pointer(message), length)) != 0 {
-		length++
-	}
-	return fmt.Errorf("native callback registration: %s", string(unsafe.Slice(message, length)))
 }

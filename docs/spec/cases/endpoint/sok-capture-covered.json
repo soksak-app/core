@@ -1,0 +1,266 @@
+{
+  "name": "sok-capture-covered",
+  "description": "capture --covered reads host.window, turns on the covered drawing of the window, watches host.window until each visible image region draws and presents a frame other than the one it held, ends the watch, writes the still, prints its path and turns the covered drawing off.",
+  "replay": false,
+  "reason": "The regions, their frames and the changes of host.window are those of a running window, which the case cannot state, and a running application draws its covered regions at once.",
+  "variables": {
+    "path": {
+      "type": "string",
+      "example": "/config/captures/still-main-1.png"
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "status.get",
+        "params": {
+          "window": "main",
+          "name": "host.window"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "occluded": true,
+          "regions": [
+            {
+              "surface": "tab-1",
+              "name": "raster",
+              "visible": true,
+              "drawing": false,
+              "presented": {
+                "sequence": 4,
+                "generation": 1,
+                "raster": 1,
+                "width": 800,
+                "height": 600,
+                "scale": 2
+              }
+            },
+            {
+              "surface": "tab-2",
+              "name": "raster",
+              "visible": false,
+              "drawing": false,
+              "presented": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "diagnostics.window.draw-covered",
+        "params": {
+          "window": "main",
+          "draw": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": null
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "status.watch",
+        "params": {
+          "window": "main",
+          "name": "host.window"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": null
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "status.get",
+        "params": {
+          "window": "main",
+          "name": "host.window"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "occluded": true,
+          "regions": [
+            {
+              "surface": "tab-1",
+              "name": "raster",
+              "visible": true,
+              "drawing": true,
+              "presented": {
+                "sequence": 4,
+                "generation": 1,
+                "raster": 1,
+                "width": 800,
+                "height": 600,
+                "scale": 2
+              }
+            },
+            {
+              "surface": "tab-2",
+              "name": "raster",
+              "visible": false,
+              "drawing": false,
+              "presented": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "notify": {
+        "jsonrpc": "2.0",
+        "method": "status.changed",
+        "params": {
+          "window": "other",
+          "name": "host.window",
+          "value": {
+            "occluded": true,
+            "regions": [
+              {
+                "surface": "tab-1",
+                "name": "raster",
+                "visible": true,
+                "drawing": true,
+                "presented": {
+                  "sequence": 9,
+                  "generation": 1,
+                  "raster": 1,
+                  "width": 800,
+                  "height": 600,
+                  "scale": 2
+                }
+              },
+              {
+                "surface": "tab-2",
+                "name": "raster",
+                "visible": false,
+                "drawing": false,
+                "presented": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "notify": {
+        "jsonrpc": "2.0",
+        "method": "status.changed",
+        "params": {
+          "window": "main",
+          "name": "host.window",
+          "value": {
+            "occluded": true,
+            "regions": [
+              {
+                "surface": "tab-1",
+                "name": "raster",
+                "visible": true,
+                "drawing": true,
+                "presented": {
+                  "sequence": 5,
+                  "generation": 1,
+                  "raster": 1,
+                  "width": 800,
+                  "height": 600,
+                  "scale": 2
+                }
+              },
+              {
+                "surface": "tab-2",
+                "name": "raster",
+                "visible": false,
+                "drawing": false,
+                "presented": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "status.unwatch",
+        "params": {
+          "window": "main",
+          "name": "host.window"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": null
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "diagnostics.capture.still",
+        "params": {
+          "window": "main"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "result": {
+          "path": "$path"
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "diagnostics.window.draw-covered",
+        "params": {
+          "window": "main",
+          "draw": false
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": null
+      }
+    },
+    {
+      "close": "client"
+    }
+  ]
+}

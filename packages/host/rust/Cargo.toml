@@ -1,6 +1,6 @@
 [package]
 name = "soksak-host"
-version = "0.0.67"
+version = "0.0.76"
 edition = "2024"
 description = "soksak Rust language host library"
 
@@ -56,6 +56,15 @@ required-features = ["host-test"]
 # main thread of its process with a real window; it answers --list and --exact as the harness does.
 [[test]]
 name = "window_close_layout_test"
+harness = false
+required-features = ["host-test"]
+
+# The layout that a frame of a window without a main page opens is a native layout transaction, which runs only on the main thread,
+# so this target runs its tests on the main thread of its process with a real GTK window, which xvfb-run gives a display; it answers
+# --list and --exact as the harness does. The target holds its tests only on Linux.
+[[test]]
+name = "open_layout_test"
+path = "tests/platform/linux/open_layout_test.rs"
 harness = false
 required-features = ["host-test"]
 
@@ -142,6 +151,8 @@ pkg-config = "0.3"
 serde = { version = "1", features = ["derive"] }
 # 설치 형식과 설치 배치는 command line sok 의 구현을 쓴다(docs/spec/installation.md).
 soksak-sok = { path = "../../sok/rust" }
+# The policy file and the plugins folder are watched through the file watch library of core (docs/spec/file-watch.md).
+soksak-watch = { path = "../../watch/rust" }
 serde_json = { version = "1", features = ["raw_value"] }
 tempfile = "3"
 # The role fingerprint is the first 16 hexadecimal characters of the SHA-256 digest (role_file.rs role_fingerprint).
@@ -168,26 +179,22 @@ tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
 percent-encoding = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-libc = "0.2"
-# exception catches an Objective-C exception where a thread, a main-thread step or a blocking task of the host starts, so the
-# process ends with its record (platform.rs end_on_exception).
-objc2 = { version = "0.6", features = ["exception"] }
+# The functions of the native library that take a block take a block of a Rust closure, and the host runs, copies and releases the
+# blocks that the library hands it. GPUI and Tauri bring block2 with its default features on macOS, so every application that links
+# this library already has it (docs/spec/hosts.md#host-function-sources, H5).
 block2 = "0.6"
+libc = "0.2"
 signal-hook = "0.3"
 
 # The Linux module calls the POSIX interfaces of the process, the endpoint socket and the signals through libc, and receives the
-# termination signals through signal-hook, as the macOS module does. The watch of a file uses the inotify watcher of notify, whose
-# version 9 sets the inotify mask from the event kinds of its configuration, so the watch asks the kernel for no access event.
+# termination signals through signal-hook, as the macOS module does.
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
-notify = "9.0"
 signal-hook = "0.3"
 
 [target.'cfg(windows)'.dependencies]
 # webview2-com names its COM types with this major version of windows, so the two match.
 webview2-com = "0.39"
-# The watch of a file uses the ReadDirectoryChangesW watcher of notify, the library of the Linux watch.
-notify = "9.0"
 # A still of a window is a PNG that names the colour space of its display by an ICC profile, which png writes (capture_frame.rs).
 png = "0.18"
 # The frames of a recording are LZ4 blocks, the format that the native library of macOS and Linux writes with LZ4_compress_default

@@ -91,9 +91,20 @@ pub fn quit_event_type() -> i32 {
     unsafe { main_sp_quit_request_event_type() }
 }
 
-/// Installs the termination request handler of the session. Call it on the main thread, which receives the requests.
+/// Installs the one termination request handler of the session. A second installation is refused before the handler is replaced,
+/// so the handler of the installed monitor stays. Call it on the main thread, which receives the requests.
 pub fn on_quit_request(quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
-    QUIT_REQUEST.with(|request| *request.borrow_mut() = Some(quit));
+    let installed = QUIT_REQUEST.with(|request| {
+        let mut request = request.borrow_mut();
+        if request.is_some() {
+            return true;
+        }
+        *request = Some(quit);
+        false
+    });
+    if installed {
+        return Err("the quit request handler is already installed".into());
+    }
     // SAFETY: the function takes no arguments.
     if unsafe { installQuitRequest() } {
         Ok(())

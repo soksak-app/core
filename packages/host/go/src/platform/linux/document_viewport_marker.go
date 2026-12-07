@@ -7,6 +7,7 @@ package linux
 import (
 	"errors"
 	"fmt"
+	"math"
 	"unsafe"
 )
 
@@ -25,10 +26,14 @@ func (implementation) SetDocumentViewportMarker(document unsafe.Pointer, enabled
 	changed := mainSpDocumentViewportMarker(document, enabled, &rgb[0], &borderWidth, &failure)
 	if failure != nil {
 		defer free(unsafe.Pointer(failure))
-		return [3]uint8{}, 0, fmt.Errorf("document viewport marker: %s", goString(failure))
+		return [3]uint8{}, 0, fmt.Errorf("document viewport marker failed: %s", goString(failure))
 	}
 	if !changed {
-		return [3]uint8{}, 0, errors.New("document viewport marker failed without a native reason")
+		return [3]uint8{}, 0, errors.New("document viewport marker failed without a native error")
+	}
+	// A border that the library reports without a positive finite width draws nothing that a reader can find.
+	if math.IsNaN(borderWidth) || math.IsInf(borderWidth, 0) || borderWidth <= 0 {
+		return [3]uint8{}, 0, fmt.Errorf("document viewport marker returned an invalid border width: %v", borderWidth)
 	}
 	return rgb, borderWidth, nil
 }

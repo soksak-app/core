@@ -8,7 +8,7 @@
 //! Starts a declared sidecar at its first use and relays one-line JSON messages between surface pages and the sidecar.
 //! The message body is not interpreted. The format is defined in docs/spec/sidecars.md.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -212,6 +212,8 @@ pub struct ClosingSurface {
 
 /// A notification that is called outside the lock after closing changed.
 type ClosingChanged = Arc<dyn Fn() + Send + Sync>;
+/// Tells whether a window of the name is open.
+type WindowOpen = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
 type StatusChanged<O> = Arc<dyn Fn(&State<O>) + Send + Sync>;
 
@@ -253,7 +255,7 @@ fn status_locked<O>(core: &Core<O>, state: &State<O>) -> SidecarStatus {
             if installed.is_some() && connection.version == installed {
                 return None;
             }
-            let surfaces = session_surfaces_of(state, process);
+            let surfaces = session_surfaces_of(state, name, process);
             Some(OutdatedSidecar {
                 sidecar: name.clone(),
                 running: connection.version.clone(),
@@ -271,7 +273,7 @@ fn status_locked<O>(core: &Core<O>, state: &State<O>) -> SidecarStatus {
 /// surface of the layouts of a plugin that listed it while the process ran, which may hold a session that an earlier application
 /// left.
 /// The surfaces that the sessions of the service of process count, each once, sorted (docs/spec/persistent-services.md#updates).
-fn session_surfaces_of<O>(state: &State<O>, process: &Process) -> BTreeSet<String> {
+fn session_surfaces_of<O>(state: &State<O>, name: &str, process: &Process) -> BTreeSet<String> {
     let mut surfaces: BTreeSet<String> = process
         .surfaces
         .iter()
@@ -289,11 +291,15 @@ fn session_surfaces_of<O>(state: &State<O>, process: &Process) -> BTreeSet<Strin
             })
             .map(|(surface, _)| surface.clone()),
     );
+    // A service surface whose sessions the service listed holds sessions that this process may not have sent to.
+    if let Some(roots) = state.service_roots.get(name) {
+        surfaces.extend(roots.keys().cloned());
+    }
     surfaces
 }
 
-fn sessions_of<O>(state: &State<O>, process: &Process) -> usize {
-    session_surfaces_of(state, process).len()
+fn sessions_of<O>(state: &State<O>, name: &str, process: &Process) -> usize {
+    session_surfaces_of(state, name, process).len()
 }
 
 /// Handles line of the process `pid` when it is an answer to closed. It returns Ok(false) when it is not an answer,
@@ -898,14 +904,46 @@ fn log_unfinished_line(sidecar: &str, bytes: usize) {
     );
 }
 
-/// Records a sidecar message that is dropped because no window owns it, together with its body. A dropped transfer
-/// image is answered `closed`, so the sidecar releases the frame and does not match a later answer of a reopened
+/// Returns whether the host sent `closed` for surface to sidecar and the sidecar has not answered it yet, also for a close that
+/// a stop moved out of closing (the process pid).
+fn close_pending<O>(state: &State<O>, sidecar: &str, pid: Option<u32>, surface: &str) -> bool {
+    state
+        .closing
+        .get(sidecar)
+        .is_some_and(|surfaces| surfaces.contains_key(surface))
+        || pid.is_some_and(|pid| {
+            state
+                .stopping
+                .get(&pid)
+                .is_some_and(|stopping| stopping.closing.contains_key(surface))
+        })
+}
+
+/// Records a sidecar message that is dropped because no window owns it, together with its body. A message that the sidecar sent
+/// before its answer to the `closed` of the surface is the race that the protocol allows, so it is recorded at info; a message
+/// without an owner after that answer, or without a close, is recorded at warn (docs/spec/sidecars.md#messages). A dropped
+/// transfer image is answered `closed`, so the sidecar releases the frame and does not match a later answer of a reopened
 /// surface of the same id to it (docs/spec/native-surfaces.md#image-regions).
-fn drop_message(sender: &dyn ResponseSender, sidecar: &str, surface: &str, body: &str) {
-    crate::application_log::log_warn(
-        &format!("sidecar {sidecar}"),
-        format!("message for surface {surface} dropped: no window owns the surface: {body}"),
-    );
+fn drop_message(
+    sender: &dyn ResponseSender,
+    sidecar: &str,
+    surface: &str,
+    body: &str,
+    close_pending: bool,
+) {
+    if close_pending {
+        crate::application_log::log_info(
+            &format!("sidecar {sidecar}"),
+            format!(
+                "message for surface {surface} discarded: the sidecar sent it before its answer to closed: {body}"
+            ),
+        );
+    } else {
+        crate::application_log::log_warn(
+            &format!("sidecar {sidecar}"),
+            format!("message for surface {surface} dropped: no window owns the surface: {body}"),
+        );
+    }
     let Some((name, answer)) = closed_image_answer(body) else {
         return;
     };
@@ -951,6 +989,18 @@ pub fn closed_image_answer(body: &str) -> Option<(String, Box<RawValue>)> {
     Some((image.name, answer))
 }
 
+/// The root that an answer of the host for surface carries: the root of the last request of the surface to the running
+/// process of sidecar, as a request carries it, also after the close of the surface. A surface that the process never
+/// received has the root of its window session, or the empty root when it has none (docs/spec/sidecars.md#messages).
+fn answer_root<'a, O: Owner>(state: &'a State<O>, sidecar: &str, surface: &str) -> &'a str {
+    state
+        .running
+        .get(sidecar)
+        .and_then(|process| process.roots.get(surface))
+        .or_else(|| state.roots.get(surface))
+        .map_or("", String::as_str)
+}
+
 /// The error of a reply that the bound of the pending replies refused.
 fn refused_reply(sidecar: &str, limit: &str, surface: &str) -> String {
     format!(
@@ -971,19 +1021,23 @@ impl<O: Owner> ResponseSender for ReadThreadResponseSender<O> {
         #[derive(Serialize)]
         struct Response<'a> {
             surface: &'a str,
+            root: &'a str,
             body: &'a RawValue,
         }
-
-        let response = Response { surface, body };
-        let mut line = serde_json::to_vec(&response)
-            .map_err(|e| ResponseError::Failed(format!("response serialization: {e}")))?;
-        line.push(b'\n');
 
         // The send and the hold are one step under the state lock, so the writer that finds the queue empty finds the held
         // response.
         // default: a lock that a panicking thread poisoned still holds the sidecar state, which the response buffer amends;
         // the panic hook records the panic.
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let response = Response {
+            surface,
+            root: answer_root(&state, &self.sidecar_name, surface),
+            body,
+        };
+        let mut line = serde_json::to_vec(&response)
+            .map_err(|e| ResponseError::Failed(format!("response serialization: {e}")))?;
+        line.push(b'\n');
         let queued = (state.clock)();
         match self
             .tx
@@ -1458,6 +1512,10 @@ struct Process {
     plugins: Vec<String>,
     /// The surfaces that sent a request to this process. They are the surfaces to which a failure is reported.
     surfaces: HashSet<String>,
+    /// The root that the last request of each surface in surfaces carried. An answer of the host to this process carries it,
+    /// also after the close of the surface, since the sidecar finds a session by root and surface
+    /// (docs/spec/sidecars.md#messages).
+    roots: HashMap<String, String>,
     /// Sessions closed after native-view removal, whose later messages are discarded while a persistent owner remains.
     closed_surfaces: HashSet<String>,
     /// The surfaces that sent a grant request to this process. A grant request keeps no session, so such a surface is not in
@@ -1598,6 +1656,13 @@ struct State<O> {
     // after the project of the window changed, requests and closes of an already opened surface are sent with this
     // root.
     roots: HashMap<String, String>,
+    /// For each persistent sidecar, the roots under which its sessions answer listed a session of each service surface of an
+    /// open window, so a retain keeps a session that a service opened before this process, whose root this process did not
+    /// send (docs/spec/persistent-services.md#owned-sessions).
+    service_roots: HashMap<String, BTreeMap<String, BTreeSet<String>>>,
+    /// Tells whether a window of a name is open; the host sets it. A retain keeps the sessions of the services of the open
+    /// windows (docs/spec/plugins.md#services). None holds no window open.
+    window_open: Option<WindowOpen>,
     /// The persistent sidecars that each layout surface sent to, including while the native view is absent or a
     /// service is disconnected; a connection notice reaches only those surfaces.
     persistent_surfaces: HashMap<String, HashSet<String>>,
@@ -2239,6 +2304,8 @@ impl<O: Owner> Sidecars<O> {
                     grant_owners: HashMap::new(),
                     layout: None,
                     roots: HashMap::new(),
+                    service_roots: HashMap::new(),
+                    window_open: None,
                     persistent_surfaces: HashMap::new(),
                     stopped: false,
                     quit_stop: None,
@@ -2680,6 +2747,7 @@ impl<O: Owner> Sidecars<O> {
     ) -> Result<serde_json::Value, String> {
         let request = request.check()?;
         let sessions = self.service_sessions(&request.sidecar)?;
+        self.record_service_roots(&request.sidecar, &sessions);
         Ok(serde_json::json!({ "sessions": sessions }))
     }
 
@@ -2995,6 +3063,7 @@ impl<O: Owner> Sidecars<O> {
         if delivered.is_ok() && !grant {
             process.closed_surfaces.remove(surface);
             process.surfaces.insert(surface.to_string());
+            process.roots.insert(surface.to_string(), root.clone());
             let persistent = process.persistent.is_some();
             state.owners.insert(surface.to_string(), owner.clone());
             if !root.is_empty() {
@@ -3433,7 +3502,7 @@ impl<O: Owner> Sidecars<O> {
                     service.running = connection.version.clone();
                     holds |= service.running.as_ref() != Some(&sidecar.planned);
                     if state.layout.is_some() {
-                        service.sessions = Some(sessions_of(&state, process));
+                        service.sessions = Some(sessions_of(&state, &sidecar.sidecar, process));
                     }
                 }
                 service
@@ -3673,6 +3742,92 @@ impl<O: Owner> Sidecars<O> {
             .collect()
     }
 
+    /// Sets the test of whether a window of a name is open, which a retain reads outside the lock to keep the sessions of the
+    /// services of the open windows (docs/spec/plugins.md#services).
+    pub fn on_window_open(&self, open: impl Fn(&str) -> bool + Send + Sync + 'static) {
+        self.core
+            .state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the sidecar state, which the call amends;
+            // the panic hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+            .window_open = Some(Arc::new(open));
+    }
+
+    /// The open test of the service surfaces: true for a surface `service/<window>/<plugin>` whose window is open. It reads
+    /// the window test of the host outside the lock and asks it once per window.
+    fn open_services(&self) -> impl FnMut(&str) -> bool + use<O> {
+        let open = self
+            .core
+            .state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the window test, which is only read; the panic
+            // hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+            .window_open
+            .clone();
+        let mut known: HashMap<String, bool> = HashMap::new();
+        move |surface: &str| {
+            let (Some(window), Some(open)) = (service_window(surface), open.as_ref()) else {
+                return false;
+            };
+            *known
+                .entry(window.to_string())
+                .or_insert_with(|| open(window))
+        }
+    }
+
+    /// The service surfaces of open windows among the surfaces that sent, the owners and the surfaces that a sessions answer
+    /// listed.
+    fn live_services(&self) -> HashSet<String> {
+        let candidates: BTreeSet<String> = {
+            let state = self
+                .core
+                .state
+                .lock()
+                // default: a lock that a panicking thread poisoned still holds the records, which are only read; the panic
+                // hook records the panic.
+                .unwrap_or_else(PoisonError::into_inner);
+            state
+                .roots
+                .keys()
+                .chain(state.owners.keys())
+                .chain(state.service_roots.values().flat_map(BTreeMap::keys))
+                .cloned()
+                .collect()
+        };
+        let mut open = self.open_services();
+        candidates
+            .into_iter()
+            .filter(|surface| open(surface))
+            .collect()
+    }
+
+    /// Records the root of each session that the sessions answer of sidecar lists for a service surface of an open window,
+    /// so the retains keep that session under its root (docs/spec/persistent-services.md#owned-sessions).
+    fn record_service_roots(&self, sidecar: &str, sessions: &[OwnedSession]) {
+        let mut open = self.open_services();
+        let held: Vec<(String, String)> = sessions
+            .iter()
+            .filter(|session| open(&session.surface))
+            .map(|session| (session.surface.clone(), session.root.clone()))
+            .collect();
+        if held.is_empty() {
+            return;
+        }
+        let mut state = self
+            .core
+            .state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the records, which the call amends; the panic hook
+            // records the panic.
+            .unwrap_or_else(PoisonError::into_inner);
+        let roots = state.service_roots.entry(sidecar.to_string()).or_default();
+        for (surface, root) in held {
+            roots.entry(surface).or_default().insert(root);
+        }
+    }
+
     /// Sets the notification to call outside the lock when closing changes.
     pub fn on_closing_changed(&self, changed: impl Fn() + Send + Sync + 'static) {
         self.core
@@ -3702,6 +3857,8 @@ impl<O: Owner> Sidecars<O> {
             .iter()
             .map(|item| (item.surface.as_str(), item.plugin.as_str()))
             .collect();
+        // The services of the open windows are in no layout and are kept beside it (docs/spec/plugins.md#services).
+        let services = self.live_services();
         let changed = {
             let mut state = self
                 .core
@@ -3710,7 +3867,7 @@ impl<O: Owner> Sidecars<O> {
                 // default: this reconciliation removes stale entries from the ownership maps; repeating each removal is
                 // safe, and the panic hook records the poison cause.
                 .unwrap_or_else(PoisonError::into_inner);
-            retain_layout_owners(&self.core, &mut state, &listed)
+            retain_layout_owners(&self.core, &mut state, &listed, &services)
         };
         if let Some(changed) = changed {
             changed();
@@ -3803,6 +3960,18 @@ impl<O: Owner> Sidecars<O> {
                             |(surface, root)| serde_json::json!({"surface": surface, "root": root}),
                         ),
                 );
+                // A session that a service of an open window opened under another root, before this process or before a
+                // project change of a page that started again, is kept under the root that the sessions answer listed.
+                if let Some(roots) = state.service_roots.get(&name) {
+                    for (surface, held) in roots {
+                        for root in held {
+                            if services.contains(surface) && state.roots.get(surface) != Some(root)
+                            {
+                                keep.push(serde_json::json!({"surface": surface, "root": root}));
+                            }
+                        }
+                    }
+                }
                 let process = state
                     .running
                     .get(&name)
@@ -4012,14 +4181,9 @@ impl<O: Owner> Sidecars<O> {
         #[derive(Serialize)]
         struct Response<'a> {
             surface: &'a str,
+            root: &'a str,
             body: &'a RawValue,
         }
-
-        let response = Response { surface, body };
-        let mut line = serde_json::to_vec(&response).map_err(|e| {
-            ResponseError::Failed(format!("sidecar {name}: response serialize: {e}"))
-        })?;
-        line.push(b'\n');
 
         let mut state = self
             .core
@@ -4035,6 +4199,16 @@ impl<O: Owner> Sidecars<O> {
             .running
             .get(name)
             .ok_or_else(|| ResponseError::Ended(format!("sidecar {name} is not running")))?;
+        let root = answer_root(&state, name, surface);
+        let response = Response {
+            surface,
+            root,
+            body,
+        };
+        let mut line = serde_json::to_vec(&response).map_err(|e| {
+            ResponseError::Failed(format!("sidecar {name}: response serialize: {e}"))
+        })?;
+        line.push(b'\n');
 
         let queued = (state.clock)();
         // It sends to the channel without blocking. When the channel is full, it buffers.
@@ -4783,6 +4957,7 @@ impl<O: Owner> Core<O> {
                 persistent: None,
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
+                roots: HashMap::new(),
                 closed_surfaces: HashSet::new(),
                 grant_surfaces: HashSet::new(),
                 read_ended: Some(read_ended),
@@ -5284,14 +5459,15 @@ impl<O: Owner> Core<O> {
                         body.give_transfer_image(received);
                     }
                     record_reply(&state, &sidecar, &event, &body);
-                    let owner = state
-                        .lock()
+                    let (owner, pending) = {
                         // default: a lock that a panicking thread poisoned still holds the owner record, which is only
                         // read; the panic hook records the panic.
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .owners
-                        .get(&event.surface)
-                        .cloned();
+                        let state = state.lock().unwrap_or_else(PoisonError::into_inner);
+                        (
+                            state.owners.get(&event.surface).cloned(),
+                            close_pending(&state, &sidecar, None, &event.surface),
+                        )
+                    };
                     if let Some(owner) = owner {
                         let response_sender = ReadThreadResponseSender {
                             sidecar_name: sidecar.clone(),
@@ -5344,7 +5520,13 @@ impl<O: Owner> Core<O> {
                             tx: tx_clone.clone(),
                             state: Arc::clone(&state),
                         };
-                        drop_message(&response_sender, &sidecar, &event.surface, event.body.get());
+                        drop_message(
+                            &response_sender,
+                            &sidecar,
+                            &event.surface,
+                            event.body.get(),
+                            pending,
+                        );
                         close_unpresented(&sidecar, &event.surface, &body);
                         wake.count_as("service-messages.dropped");
                     }
@@ -5540,6 +5722,7 @@ impl<O: Owner> Core<O> {
                 writing,
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
+                roots: HashMap::new(),
                 closed_surfaces: HashSet::new(),
                 grant_surfaces: HashSet::new(),
                 read_ended: Some(read_ended),
@@ -5721,11 +5904,28 @@ fn revive_persistent<O: Owner>(core: &Arc<Core<O>>, name: &str, loss: &str) {
     notify_connection(core, name, outcome.map(|_| ()));
 }
 
-/// Removes the layout owners that the layout does not list.
+/// The window that the id of a service surface, `service/<window>/<plugin>`, names, and None for any other surface
+/// (docs/spec/plugins.md#services).
+fn service_window(surface: &str) -> Option<&str> {
+    let mut parts = surface.split('/');
+    match (parts.next(), parts.next(), parts.next(), parts.next()) {
+        (Some("service"), Some(window), Some(plugin), None)
+            if !window.is_empty() && !plugin.is_empty() =>
+        {
+            Some(window)
+        }
+        _ => None,
+    }
+}
+
+/// Removes the layout owners that the layout does not list. A service surface of an open window is in no layout and keeps
+/// its records, and the recorded roots of a service surface whose window is not open are removed
+/// (docs/spec/plugins.md#services).
 fn retain_layout_owners<O>(
     core: &Core<O>,
     state: &mut State<O>,
     listed: &HashMap<&str, &str>,
+    services: &HashSet<String>,
 ) -> Option<ClosingChanged> {
     let before = status_locked(core, state);
     state.layout = Some(
@@ -5737,7 +5937,7 @@ fn retain_layout_owners<O>(
     let stale: Vec<String> = state
         .roots
         .keys()
-        .filter(|surface| !listed.contains_key(surface.as_str()))
+        .filter(|surface| !listed.contains_key(surface.as_str()) && !services.contains(*surface))
         .cloned()
         .collect();
     for surface in stale {
@@ -5747,7 +5947,11 @@ fn retain_layout_owners<O>(
     }
     state
         .owners
-        .retain(|surface, _| listed.contains_key(surface.as_str()));
+        .retain(|surface, _| listed.contains_key(surface.as_str()) || services.contains(surface));
+    for roots in state.service_roots.values_mut() {
+        roots.retain(|surface, _| services.contains(surface));
+    }
+    state.service_roots.retain(|_, roots| !roots.is_empty());
     closing_notification(state, before != status_locked(core, state))
 }
 
@@ -6030,10 +6234,11 @@ fn relay<O: Owner>(
         };
         let body = MessageBody::read(event.body.get());
         record_reply(state, sidecar, &event, &body);
-        let (owner, addressed) = {
+        let (owner, addressed, pending) = {
             // default: a lock that a panicking thread poisoned still holds the sidecar state, which is only read; the
             // panic hook records the panic.
             let state = state.lock().unwrap_or_else(PoisonError::into_inner);
+            let pending = close_pending(&state, sidecar, Some(pid), &event.surface);
             let granted = state
                 .running
                 .get(sidecar)
@@ -6063,6 +6268,7 @@ fn relay<O: Owner>(
                     })
                 },
                 addressed,
+                pending,
             )
         };
         // A message for a surface that was never sent to this process is a protocol violation. A surface that was sent
@@ -6077,7 +6283,13 @@ fn relay<O: Owner>(
             state: Arc::clone(state),
         };
         let Some(owner) = owner else {
-            drop_message(&response_sender, sidecar, &event.surface, event.body.get());
+            drop_message(
+                &response_sender,
+                sidecar,
+                &event.surface,
+                event.body.get(),
+                pending,
+            );
             continue;
         };
         // Checks and handles whether it is an image envelope.
@@ -6491,7 +6703,7 @@ fn try_handle_image_envelope<O: Owner>(
         ImageEnvelopeDecision::NotImage => false,
         ImageEnvelopeDecision::Handled => true,
         ImageEnvelopeDecision::OwnerRetired => {
-            drop_message(response_sender, sidecar_name, surface, body.raw);
+            drop_message(response_sender, sidecar_name, surface, body.raw, false);
             true
         }
     }

@@ -1,6 +1,6 @@
 [package]
 name = "sok-tauriv2"
-version = "0.0.67"
+version = "0.0.76"
 edition = "2024"
 description = "soksak layout running in Tauri v2"
 
@@ -27,9 +27,6 @@ tauri = { version = "2", default-features = false, features = ["wry", "common-co
 serde_json = "1"
 soksak-host = { workspace = true }
 soksak-host-test-support = { workspace = true }
-
-[target.'cfg(target_os = "macos")'.dev-dependencies]
-objc2 = { version = "0.6", features = ["exception"] }
 
 # The view that a main page reload creates applies the theme of the window in a real window with the view channel, so this target runs
 # its test on the main thread of its process; it answers --list and --exact as the harness does.

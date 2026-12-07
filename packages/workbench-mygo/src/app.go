@@ -249,6 +249,7 @@ func (a *App) applySystemAppearance(dark bool) {
 // thread too, so a timer that fired and waits for its step does not run after it.
 func (a *App) After(milliseconds int64, run func()) (cancel func()) {
 	cancelled := false
+	// timer port: After runs a task of its caller after a wait, and each caller states the reason of its wait.
 	timer := time.AfterFunc(time.Duration(milliseconds)*time.Millisecond, func() {
 		a.options.Post(func() {
 			if !cancelled {

@@ -33,8 +33,13 @@ func listFrame() workbench.SidebarFrame {
 }
 
 func drawSidebar(frame *workbench.SidebarFrame, binder *workbench.Binder) *ui.Tester {
+	return drawSidebarWith(frame, sidebarMetrics, binder)
+}
+
+// drawSidebarWith draws the frame with metrics.
+func drawSidebarWith(frame *workbench.SidebarFrame, metrics workbench.SidebarMetrics, binder *workbench.Binder) *ui.Tester {
 	return ui.NewTester(func(c *ui.Context) {
-		workbench.DrawSidebar(c, binder, *frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
+		workbench.DrawSidebar(c, binder, *frame, metrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
 	}, 240, 400)
 }
 
@@ -125,8 +130,10 @@ func TestTheHeadOfATabsSidebarStaysInTheTopRow(t *testing.T) {
 func TestTheSelectedTabTakesTheSegmentLookWithoutARailMark(t *testing.T) {
 	var calls []call
 	frame := listFrame()
-	frame.Layout, frame.Tab, frame.Rail = "tabs", "fieldprobe.tree", ui.Hex("#7279ff")
-	tt := drawSidebar(&frame, recorder(t, &calls, sidebarCommands...))
+	frame.Layout, frame.Tab = "tabs", "fieldprobe.tree"
+	metrics := sidebarMetrics
+	metrics.Rail = ui.Hex("#7279ff")
+	tt := drawSidebarWith(&frame, metrics, recorder(t, &calls, sidebarCommands...))
 	tab := element(t, tt, "core.sidebar.section.tab", "left/fieldprobe.tree").Bounds
 	rgb := func(image interface{ At(int, int) color.Color }, x, y float32) [3]uint32 {
 		r, g, b, _ := image.At(int(x), int(y)).RGBA()
@@ -138,7 +145,7 @@ func TestTheSelectedTabTakesTheSegmentLookWithoutARailMark(t *testing.T) {
 		t.Fatalf("the selected tab has the rail mark %x under it", bottom)
 	}
 	frame.Tab = ""
-	plain := drawSidebar(&frame, recorder(t, &calls, sidebarCommands...))
+	plain := drawSidebarWith(&frame, metrics, recorder(t, &calls, sidebarCommands...))
 	unselected := rgb(plain.Image(), tab.X+tab.W/2, tab.Y+tab.H/2)
 	if selected == unselected {
 		t.Fatalf("the selected tab has the plain background %x", selected)

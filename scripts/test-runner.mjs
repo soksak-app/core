@@ -10,13 +10,14 @@ import { basename, dirname, join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 // The process table reader of the command supervisor: a process group is read from the table, because kill(-pgid, 0) on macOS
 // also answers for a group that holds only zombies (test-command.mjs).
-import { processes } from '@soksak/window-check/platform/platform.mjs';
+import { processes, usageFields } from '@soksak/window-check/platform/platform.mjs';
 import { hasEnded, killGroup, processTable, runningMembers, stopGroup } from '@soksak/window-check/process-group.mjs';
 import { EVENT_PREFIX } from './test-event-reporter.mjs';
 import { createNodeTestEvidence } from './node-test-evidence.mjs';
 import { linkerWarnings } from './macos-minimum.mjs';
 import { processFolderRoot, processServices, processStacks } from './platform/platform.js';
 import { processWarnings } from './node-warnings.mjs';
+import { SIGNAL_LOG_VARIABLE, signalEnds, signalRecorder } from './signal-observation.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
 
 // The folder of the temporary folders of the processes of a run, which the platform chooses (scripts/platform/platform.js). It is
@@ -44,6 +45,17 @@ const HOME_ENTRY = 'home';
  * Foundation, where WebKit keeps the cache of a process without a bundle identifier, so the process gets a home in its folder and the
  * person's cache folder is not written.
  */
+/**
+ * The variables of git that name a repository, its index or its work tree (`git rev-parse --local-env-vars`). A git hook runs its
+ * commands with them set to the repository that it acts in, so a test started from a hook would run git init, commit or checkout of its
+ * temporary folder in that repository (#F1885). A test process gets none of them, and a git command of the test acts in its own folder.
+ */
+const GIT_REPOSITORY_VARIABLES = ['GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_CONFIG', 'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT', 'GIT_OBJECT_DIRECTORY',
+  'GIT_DIR', 'GIT_WORK_TREE', 'GIT_IMPLICIT_WORK_TREE', 'GIT_GRAFT_FILE', 'GIT_INDEX_FILE', 'GIT_NO_REPLACE_OBJECTS', 'GIT_REPLACE_REF_BASE',
+  'GIT_PREFIX', 'GIT_SHALLOW_FILE', 'GIT_COMMON_DIR'];
+const withoutRepository = (env) => Object.fromEntries(Object.entries(env).filter(([name]) => !GIT_REPOSITORY_VARIABLES.includes(name)
+  && !/^GIT_CONFIG_(KEY|VALUE)_\d+$/.test(name)));
+
 function temporaryEnv(folder) {
   const home = join(folder, HOME_ENTRY);
   mkdirSync(home, { mode: 0o700 });
@@ -190,9 +202,10 @@ function stopEscapedDescendants(pgid, stopped, readTable) {
  * the leftovers except `leader`. The kill follows the list even when the list fails, so a failed list never leaves the group stopped; the
  * error of the list is thrown after the kill, and a failed kill names it too. A group without a process has nothing to end, and its end
  * reads no process table: a test process that exits and leaves nothing is the common end of a test. macOS refuses the check with EPERM
- * for a group that holds only zombies, which the table then shows as ended.
+ * for a group that holds only zombies, which the table then shows as ended. `announce(leftovers)` is called before the kill when the kill
+ * ends a running process: the leader, or a leftover that the list named (docs/operations/examples.md#signal-ends).
  */
-function endGroup(pgid, leader, readTable) {
+function endGroup(pgid, leader, readTable, announce = () => {}) {
   try { process.kill(-pgid, 0); } catch (error) {
     if (error.code === 'ESRCH') return [];
     if (error.code !== 'EPERM') throw error;
@@ -205,6 +218,7 @@ function endGroup(pgid, leader, readTable) {
     const table = stopEscapedDescendants(pgid, escaped, readTable);
     leftovers = leftoverNames(pgid, leader, [...escaped], table);
   } catch (error) { listError = error; }
+  if (leader !== null || (leftovers?.length ?? 0) > 0 || listError) announce(leftovers ?? [`the processes of the group, which could not be listed: ${listError.message}`]);
   try {
     killGroup(pgid);
     for (const pid of escaped) {
@@ -235,13 +249,22 @@ export function eventWatchdog({ armedAt, lastEvent, limitMs, at }) {
   return { passed: true, reason: `no test event for ${limitMs} ms, the largest limit of a test; last event: ${lastEvent}` };
 }
 
-function runOne(item, limitMs, env, outputPath, { stacks, services, processTable: readTable }, temporary) {
+function runOne(item, limitMs, env, outputPath, { stacks, services, processTable: readTable, signals, usage: usages }, temporary) {
   return new Promise((resolve) => {
     const started = performance.now();
+    const startedMs = Date.now();
     const chunks = [];
     const child = spawn(item.command, item.args, {
-      cwd: item.cwd, env: { ...process.env, ...temporaryEnv(temporary), ...env, ...item.env, TMPDIR: `${temporary}/` },
+      // The record of the signal ends belongs to this run, so a runner that a test starts does not write into it.
+      cwd: item.cwd, env: withoutRepository({ ...process.env, [SIGNAL_LOG_VARIABLE]: undefined, ...temporaryEnv(temporary), ...env, ...item.env, TMPDIR: `${temporary}/` }),
       detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    // The samples of the use of memory and CPU of the process, which the record of its end by a signal names.
+    const usage = child.pid === undefined ? null : usages.track(child.pid, started);
+    // Each kill of the group is announced with its reason, its limit and the elapsed time before it is sent (signalRecorder).
+    const announce = (reason, deadlineMs) => (targets) => signals.announceKill({
+      name: item.name, pgid: child.pid, reason, limitMs: deadlineMs, elapsedMs: performance.now() - started,
+      targets: [`the test process ${child.pid}`, ...targets],
     });
     // The limit that ended the group, with the time of the stop and the reason; the leftovers are named when the group is ended.
     let limit = null;
@@ -271,13 +294,13 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
       clearTimeout(handle);
       limits.delete(handle);
     };
-    const endAtLimit = (reason) => {
+    const endAtLimit = (reason, deadlineMs) => {
       if (limit !== null) return;
-      limit = { elapsedMs: performance.now() - started, reason, leftovers: [] };
+      limit = { elapsedMs: performance.now() - started, reason, deadlineMs, leftovers: [] };
       clearLimit(watchdog);
       if (item.samplesAtLimit) ending = sampleAtLimit();
       else {
-        try { limit.leftovers = endGroup(child.pid, child.pid, readTable); } catch (error) { groupError = error; }
+        try { limit.leftovers = endGroup(child.pid, child.pid, readTable, announce(reason, deadlineMs)); } catch (error) { groupError = error; }
       }
     };
     // A process with `samplesAtLimit` waits at its limit for another process, such as a native check for the reply of its web content
@@ -307,7 +330,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
       } catch (error) { errors.push(`the process group ${child.pid} could not be read: ${error.message}`); }
       const failed = errors.length > 0 ? `; sample errors: ${errors.join('; ')}` : '';
       limit.reason = `${limit.reason}; samples: ${samples.length > 0 ? samples.join(', ') : 'none'}; services: ${found.length > 0 ? found.join(', ') : 'none'}${failed}`;
-      try { limit.leftovers = endGroup(child.pid, child.pid, readTable); } catch (error) { groupError = error; }
+      try { limit.leftovers = endGroup(child.pid, child.pid, readTable, announce(limit.reason, limit.deadlineMs)); } catch (error) { groupError = error; }
     };
     // The instant that the watchdog was last armed at: the arm at the start of the process, or the event that re-armed it. A timer that
     // fires before the limit has passed re-arms for the time left, so the limit is never judged by the timer alone.
@@ -318,7 +341,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
       armedAt = performance.now();
       const check = () => {
         const state = eventWatchdog({ armedAt, lastEvent, limitMs: item.eventLimitMs, at: performance.now() });
-        if (state.passed) endAtLimit(state.reason);
+        if (state.passed) endAtLimit(state.reason, item.eventLimitMs);
         else watchdog = atLimit(check, state.remainingMs);
       };
       watchdog = atLimit(check, item.eventLimitMs);
@@ -342,7 +365,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
         } catch (error) { errors.push(`the process group ${child.pid} could not be read: ${error.message}`); }
         const failed = errors.length > 0 ? `; sample errors: ${errors.join('; ')}` : '';
         limit.reason = `the file process did not exit within ${seconds(item.exitLimitMs)}s after its tests ended; last event: ${lastEvent}; samples: ${samples.length > 0 ? samples.join(', ') : 'none'}${failed}`;
-        try { limit.leftovers = endGroup(child.pid, child.pid, readTable); } catch (error) { groupError = error; }
+        try { limit.leftovers = endGroup(child.pid, child.pid, readTable, announce(limit.reason, item.exitLimitMs)); } catch (error) { groupError = error; }
       })();
     };
     const armExit = () => {
@@ -358,8 +381,8 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
     // semasleep on Darwin signal stack` and no stacks. Its timer only ends a process that did not end itself within STACK_LIMIT_MS
     // after the limit.
     const timer = limitMs === undefined ? null : item.stacksAtLimit
-      ? atLimit(() => endAtLimit(`exceeded ${seconds(limitMs)}s and did not end itself with its stacks within ${seconds(STACK_LIMIT_MS)}s; it was killed`), limitMs + STACK_LIMIT_MS)
-      : atLimit(() => endAtLimit(`exceeded ${seconds(limitMs)}s and was killed`), limitMs);
+      ? atLimit(() => endAtLimit(`exceeded ${seconds(limitMs)}s and did not end itself with its stacks within ${seconds(STACK_LIMIT_MS)}s; it was killed`, limitMs + STACK_LIMIT_MS), limitMs + STACK_LIMIT_MS)
+      : atLimit(() => endAtLimit(`exceeded ${seconds(limitMs)}s and was killed`, limitMs), limitMs);
     arm();
     // The tests of a process that reports its test events, by `nesting` and name: `queued` holds the tests enqueued and not yet
     // dequeued, `running` the tests dequeued and not yet complete, each with its count. node --test reports no result, error or
@@ -421,10 +444,12 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
       // processes that remain in its group are ended now.
       if (limit === null && item.stacksAtLimit && code !== 0 && performance.now() - started >= limitMs) {
         clearLimit(timer);
-        endAtLimit(`exceeded ${seconds(limitMs)}s and ended itself with its stacks`);
+        endAtLimit(`exceeded ${seconds(limitMs)}s and ended itself with its stacks`, limitMs);
       }
       if (limit !== null) return;
-      try { exitLeftovers = endGroup(child.pid, null, readTable); } catch (error) { groupError = error; }
+      try {
+        exitLeftovers = endGroup(child.pid, null, readTable, announce('the test process exited and left these processes running in its group', undefined));
+      } catch (error) { groupError = error; }
     });
     // A file of the run receives the output as it arrives, so a run that stops leaves the output of the test it stopped in.
     const keep = (chunk) => {
@@ -444,6 +469,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
       resolve(reporting ? { ...ended, tests: ran } : ended);
     };
     child.once('error', (error) => {
+      if (usage) usages.untrack(child.pid);
       clearLimit(timer);
       clearLimit(watchdog);
       finish({ status: 'fail', elapsedMs: performance.now() - started, output: error.message, detail: `could not start: ${error.message}` });
@@ -453,8 +479,23 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
       clearLimit(watchdog);
       await ending;
       const elapsedMs = performance.now() - started;
+      const endedMs = Date.now();
+      if (usage) usages.untrack(child.pid);
       // The event lines are the reporter's record for the runner, so they are not part of the output of the test.
       const output = Buffer.concat(chunks).toString('utf8').split('\n').filter((line) => !line.startsWith(EVENT_PREFIX)).join('\n');
+      // The record of each process that a signal ended (docs/operations/examples.md#signal-ends): the test process, the file process
+      // of node --test that its test events name, and each program that the test names with a SOKSAK-SIGNAL-END line.
+      const ends = [];
+      if (signal !== null) ends.push({ pid: child.pid, signal, command: [item.command, ...item.args].join(' '), startedMs, endedMs, usage });
+      else if (fileExit?.signal) ends.push({ pid: null, signal: fileExit.signal, command: 'a file process of the test', startedMs, endedMs, usage: null });
+      for (const end of signalEnds(output)) {
+        if (end.error) ends.push({ pid: null, signal: 'unknown', command: `an unreadable SOKSAK-SIGNAL-END line (${end.error}): ${end.line}`, startedMs, endedMs, usage: null });
+        else {
+          ends.push({ pid: end.pid, signal: end.signal, command: end.command, startedMs: end.started_us / 1000, endedMs: end.ended_us / 1000,
+            usage: end.usage });
+        }
+      }
+      for (const end of ends) await signals.observe({ name: item.name, pgid: child.pid, ...end });
       const evidenceErrors = testEvidence?.result().errors ?? [];
       const linkerFailures = linkerWarnings(output).failures;
       const nodeWarnings = processWarnings(output);
@@ -488,6 +529,80 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
 }
 
 /**
+ * The file of the record of the signal ends and the kills of a run: `signalLog` when given, else the file that SOKSAK_SIGNAL_LOG names,
+ * else `signal-ends.log` in the folder of the run, else none.
+ */
+function signalLogFile(options) {
+  if (options.signalLog !== undefined) return options.signalLog;
+  if (process.env[SIGNAL_LOG_VARIABLE]) return process.env[SIGNAL_LOG_VARIABLE];
+  return options.run ? join(options.run.folder, 'signal-ends.log') : undefined;
+}
+
+/** The interval of the samples of the use of memory and CPU of the running test processes. */
+export const SAMPLE_MS = 1000;
+
+/**
+ * The rows of the process table with the sizes and the CPU time that the samples read, the usage fields of the platform; the lifetime
+ * peak of the footprint is a figure of the macOS kernel only.
+ */
+const sampleProcesses = () => processes(usageFields());
+
+/**
+ * The samples of the use of memory and CPU of the running test processes, which the record of a process that a signal ended names
+ * (docs/operations/examples.md#signal-ends). One read of the process table every `intervalMs` serves every running process, and only
+ * while one runs: for each process the peak of its lifetime footprint and of its resident size, the peak resident size of its group
+ * and its CPU time at the last sample. `track(pid, started)` returns the usage of the process, which the samples update until
+ * `untrack(pid)`.
+ */
+export function usageSampler({ sample, intervalMs }) {
+  const tracked = new Map();
+  let timer = null;
+  const read = () => {
+    let rows;
+    try { rows = sample(); } catch (error) {
+      for (const usage of tracked.values()) usage.error ??= error.message;
+      return;
+    }
+    const groups = new Map();
+    for (const row of rows) {
+      if (tracked.has(row.pgid) && row.residentKb !== undefined) groups.set(row.pgid, (groups.get(row.pgid) ?? 0) + row.residentKb);
+    }
+    const now = performance.now();
+    for (const [pid, usage] of tracked) {
+      const row = rows.find((entry) => entry.pid === pid);
+      if (row === undefined) continue;
+      usage.samples += 1;
+      usage.lastSampleMs = now - usage.started;
+      const peak = (key, value) => { if (value !== undefined) usage[key] = Math.max(usage[key] ?? 0, value); };
+      peak('peakFootprintBytes', row.peakFootprintBytes);
+      peak('peakResidentKb', row.residentKb);
+      peak('peakGroupResidentKb', groups.get(pid));
+      if (row.cpuSeconds !== undefined) usage.cpuSeconds = row.cpuSeconds;
+    }
+  };
+  return {
+    track(pid, started) {
+      const usage = { source: 'samples', samples: 0, intervalMs, started };
+      tracked.set(pid, usage);
+      timer ??= setInterval(read, intervalMs);
+      return usage;
+    },
+    untrack(pid) {
+      tracked.delete(pid);
+      if (tracked.size === 0 && timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    },
+    stop() {
+      tracked.clear();
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+    },
+  };
+}
+
+/**
  * Runs `tests` (`{name, command, args, cwd?, env?, timeoutMs?, build?, stacksAtLimit?, samplesAtLimit?, eventLimitMs?, exitLimitMs?}`) with at most
  * `concurrency` processes at once. `build` (`{command, args, timeoutMs}`) runs before the test in the same folder and environment, in a
  * process of its own under its own limit, between the lines `BUILD <name>` and `BUILT <name>`; a build that fails or exceeds its limit
@@ -513,14 +628,23 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
  * `stacks(pid, file)`, when given, records the thread stacks of a process that did not exit at its exit limit or that reached its
  * limit with `samplesAtLimit`, and `services(pid)`, when given, lists the running services of a process as `{pid, label}`; the
  * defaults are the operations of the platform (scripts/platform/platform.js).
+ * Each kill of a process group by the runner is announced before it is sent with a line `KILL <name> group <pgid> with SIGKILL:` that
+ * names the reason, the limit and the elapsed time, and each process that a signal ended, the test process or a program that the test
+ * names with a `SOKSAK-SIGNAL-END` line, is recorded with `SIGNAL <name>:` and its detail (scripts/signal-observation.mjs,
+ * docs/operations/examples.md#signal-ends). Those lines also go to `signalLog`, which defaults to the file that SOKSAK_SIGNAL_LOG names
+ * or to `signal-ends.log` in the folder of the run. `sample()` (default: the process table with sizes and CPU times) is read every
+ * `sampleMs` (default SAMPLE_MS) while a process runs, and `signalProbes` (`{memory, processes, kernel, kernelCommand}`) replaces the readings of the
+ * system of a record.
  */
 export async function runTests(options) {
   validate(options);
   const { tests, concurrency, write } = options;
   const heartbeatMs = options.heartbeatMs ?? 10_000;
   const slowCount = options.slowCount ?? 10;
+  const usage = usageSampler({ sample: options.sample ?? sampleProcesses, intervalMs: options.sampleMs ?? SAMPLE_MS });
   const recorders = { stacks: options.stacks ?? processStacks, services: options.services ?? processServices,
-    processTable: options.processTable ?? processTable };
+    processTable: options.processTable ?? processTable, usage,
+    signals: signalRecorder({ write, probes: options.signalProbes, file: signalLogFile(options) }) };
   const begun = performance.now();
   const running = new Map();
   const results = new Map();
@@ -601,6 +725,7 @@ export async function runTests(options) {
     await Promise.all(Array.from({ length: Math.min(concurrency, tests.length) }, worker));
   } finally {
     clearInterval(beat);
+    usage.stop();
     temporary.remove();
   }
   if (run) {

@@ -62,8 +62,6 @@ mod unbound {
         native_presentation_done(usize);
         native_join_ended(usize, *mut c_char);
         native_drawn_done(usize, *mut c_char);
-        native_settled_present(usize, *mut c_void);
-        native_settled_present_ended(usize);
         native_layout_started(usize);
         native_layout_ended(usize);
         native_settled_done(usize, f64, *mut c_char);
@@ -93,6 +91,8 @@ mod unbound {
         dock_new_window();
         mouse_buttons_changed(usize, c_ulonglong);
         appearance_changed(bool);
+        deep_link_opened(*mut c_char);
+        menu_selected(*mut c_char);
     }
 }
 
@@ -124,8 +124,8 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     native_presentation_done: fn(usize) = unbound::native_presentation_done;
     native_join_ended: fn(usize, *mut c_char) = unbound::native_join_ended;
     native_drawn_done: fn(usize, *mut c_char) = unbound::native_drawn_done;
-    native_settled_present: fn(usize, *mut c_void) = unbound::native_settled_present;
-    native_settled_present_ended: fn(usize) = unbound::native_settled_present_ended;
+    native_settled_present: fn(usize, *mut c_void) = super::layout::settled_present;
+    native_settled_present_ended: fn(usize) = super::layout::settled_present_ended;
     native_layout_started: fn(usize) = unbound::native_layout_started;
     native_layout_ended: fn(usize) = unbound::native_layout_ended;
     native_settled_done: fn(usize, f64, *mut c_char) = unbound::native_settled_done;
@@ -157,6 +157,8 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     dock_new_window: fn() = unbound::dock_new_window;
     mouse_buttons_changed: fn(usize, c_ulonglong) = unbound::mouse_buttons_changed;
     appearance_changed: fn(bool) = unbound::appearance_changed;
+    deep_link_opened: fn(*mut c_char) = unbound::deep_link_opened;
+    menu_selected: fn(*mut c_char) = unbound::menu_selected;
 });
 
 #[cfg(feature = "diagnostics")]

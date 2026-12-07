@@ -169,6 +169,62 @@ fn events_outside_the_source_allowlist_are_rejected() {
     );
 }
 
+/// The workbench of a window without a main page receives the view source events of its window through the events of the
+/// Frontend, in the order that the source handler sent them, so it answers the calls of its views as a main page does.
+// contract: view-source-stream.no-main-page-goes-to-the-workbench
+#[test]
+fn a_window_without_a_main_page_delivers_its_source_events_to_its_workbench() {
+    use crate::framework::Manager;
+    let app = crate::test_framework::application_without_main_page();
+    let (events, received) = std::sync::mpsc::channel();
+    let window = app.window_of(Arc::new(
+        crate::test_framework::FixtureFrontend::with_events("workbench-source", events),
+    ));
+    let windows = super::Windows::default();
+    super::register_records(&windows, "workbench-source", Arc::default());
+    app.manage(windows);
+    assert_eq!(
+        super::emit_view_source_event(&window, "view-call", json!({"id": 1})),
+        Err("view source event channel is not registered".into())
+    );
+    super::register_workbench_view_source_events(&window)
+        .expect("the workbench receives the view source events");
+    for (name, id) in [("view-call", 7), ("view-reply", 8)] {
+        super::emit_view_source_event(&window, name, json!({"plugin": "probe", "id": id}))
+            .expect("the event reaches the workbench");
+    }
+    assert_eq!(
+        received.try_iter().collect::<Vec<_>>(),
+        vec![
+            ("view-call".to_string(), json!({"plugin": "probe", "id": 7})),
+            (
+                "view-reply".to_string(),
+                json!({"plugin": "probe", "id": 8})
+            ),
+        ]
+    );
+}
+
+/// A window that shows its workbench in a main page receives the view source events through the stream of that page, so the
+/// workbench stream is refused for it.
+// contract: view-source-stream.no-main-page-goes-to-the-workbench
+#[test]
+fn a_window_with_a_main_page_refuses_the_workbench_stream() {
+    use crate::framework::Manager;
+    let app = crate::test_framework::application();
+    let (events, _received) = std::sync::mpsc::channel();
+    let window = app.window_of(Arc::new(
+        crate::test_framework::FixtureFrontend::with_events("page-source", events),
+    ));
+    let windows = super::Windows::default();
+    super::register_records(&windows, "page-source", Arc::default());
+    app.manage(windows);
+    assert_eq!(
+        super::register_workbench_view_source_events(&window),
+        Err("window page-source shows its workbench in a main page, whose stream carries its view source events".into())
+    );
+}
+
 // contract: view.responsiveness.relay
 #[test]
 fn view_responsiveness_uses_the_ordered_source_channel() {

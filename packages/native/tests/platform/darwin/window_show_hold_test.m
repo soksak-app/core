@@ -130,6 +130,7 @@ int main(void) { @autoreleasepool {
     __block long ended = 0;
     __block NSString *endedError = nil;
     uint64_t endedToken = token++;
+    sp_capture_begin_wait(endedToken);
     sp_capture_end_wait(endedToken, "the end of the test request");
     offMain(@"the ended wait for a held window", ^{
         ended = sp_capture_wait_new_window(endedToken);

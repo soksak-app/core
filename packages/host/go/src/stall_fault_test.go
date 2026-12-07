@@ -12,6 +12,7 @@ import (
 
 // The sample does not end while the writer of the FIFO that the fault point names holds it, and ends when the writer closes it
 // (docs/operations/examples.md#test-kinds).
+// contract: diagnostics.stall-fault.sample-holds-until-the-writer-closes
 func TestASampleHoldsUntilTheWriterOfTheFaultPointClosesIt(t *testing.T) {
 	fifo, err := testplatform.NewFifo(t.TempDir(), "sample")
 	if err != nil {
@@ -42,6 +43,7 @@ func TestASampleHoldsUntilTheWriterOfTheFaultPointClosesIt(t *testing.T) {
 }
 
 // A fault point that names no file fails the sample with the name of the point, and a process without the point samples at once.
+// contract: diagnostics.stall-fault.point-without-a-file-fails-the-sample
 func TestAFaultPointThatNamesNoFileFailsTheSampleWithItsName(t *testing.T) {
 	t.Setenv(faultStallSample, "")
 	if err := stallSampleFault(); err != nil {

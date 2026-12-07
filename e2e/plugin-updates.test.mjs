@@ -20,6 +20,7 @@ const PLUGIN = "probeplain";
 for (const app of Object.values(APPS)) {
   test(`${app.name}: the plugin screen lists the updates and the Update all control stops at a refused update`, { timeout: 90000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /has sha256 [0-9a-f]{64}/, reason: "the registry entry of the check names a wrong hash" }]);
     await fresh(s);
     await keepCommonSettings(s);
     const before = await s.get("core.plugins");
@@ -56,7 +57,7 @@ for (const app of Object.values(APPS)) {
 
     // The update-all action runs the update, which the wrong hash refuses, and the installation does not change.
     // The settings tab shows the refusal through its error display, which writes the error line.
-    s.expectError(/has sha256 [0-9a-f]{64}, the entry says 0{64}/);
+    s.expectError(/has sha256 [0-9a-f]{64}, the entry says 0{64}/, "the registry entry of the check names a wrong hash");
     await s.act("core.settings-tab.plugins.update-all", "click");
     const failed = await s.until("core.plugins", (value) => value.operation?.action === "update" && value.operation.state === "failed",
       `모두 업데이트 did not run the update of ${PLUGIN}`);

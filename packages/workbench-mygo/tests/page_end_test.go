@@ -85,7 +85,7 @@ func TestTheCloseOfAWindowWaitsForNoCommandThatStartsAfterIt(t *testing.T) {
 		t.Fatal("the close did not wait for the save of the geometry")
 	}
 	app.Emit(window, "exposure-request", map[string]any{"id": 9, "method": "command.run",
-		"params": map[string]any{"name": "core.file.place", "params": map[string]any{"name": "a.txt"}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.file.place", "params": map[string]any{"name": "a.txt"}}})
 	queue.drain(t)
 	release.open()
 	queue.drain(t)
@@ -107,10 +107,10 @@ func TestAPluginApplyStartsAgainWithoutARequestDeliveredAfterIt(t *testing.T) {
 	release := newGate()
 	stored.holdWorkspace = release
 	app.Emit(window, "exposure-request", map[string]any{"id": 8, "method": "command.run",
-		"params": map[string]any{"name": "core.plugins.apply", "params": map[string]any{}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.plugins.apply", "params": map[string]any{}}})
 	queue.drain(t)
 	app.Emit(window, "exposure-request", map[string]any{"id": 9, "method": "command.run",
-		"params": map[string]any{"name": "core.file.place", "params": map[string]any{"name": "a.txt"}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.file.place", "params": map[string]any{"name": "a.txt"}}})
 	queue.drain(t)
 	release.open()
 	queue.drain(t)
@@ -171,7 +171,7 @@ func TestTheCloseOfAWindowWaitsForNoCommandThatASurfaceServes(t *testing.T) {
 	f.viewCalled("tab-aaaaaa", "runtime.command.register", map[string]any{"name": "notes.send"})
 	f.host.holdForwards = newGate()
 	t.Cleanup(f.host.holdForwards.open)
-	f.shell.Registry().Reply("command.run", json.RawMessage(`{"name":"notes.send","params":{}}`), nil, func(any, error) {})
+	f.shell.Registry().Reply("command.run", json.RawMessage(`{"caller":{"kind":"outside"},"name":"notes.send","params":{}}`), nil, func(any, error) {})
 	f.settle()
 	if len(f.host.forwards) != 1 {
 		t.Fatalf("the command was not forwarded to its surface: %v", f.host.forwards)

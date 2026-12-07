@@ -1,5 +1,10 @@
 //! The application menu of macOS: the menus of the language host library as NSMenu items whose actions reach the menu
 //! event of the host.
+//!
+//! The menu of GPUI (`set_menus`, `create_menu_item` of gpui-pre-macos 0.3.15) sends Undo and Redo to an action of GPUI in place
+//! of `undo:` and `redo:` of the responder chain, which AppKit sends to the web view that edits, and has no item for the About panel
+//! (`orderFrontStandardAboutPanel:`) or Bring All to Front (`arrangeInFront:`), which the predefined items of the menu model
+//! require, so the adapter builds the menu in AppKit through objc2, which GPUI brings on macOS.
 
 use std::sync::Mutex;
 
@@ -147,9 +152,22 @@ fn menu_item(
                 }
                 unknown => return Err(format!("the menu has unknown item {unknown:?}")),
             };
+            // A predefined item of AppKit has no key equivalent of its own, so the item takes the key of the contract table, as the
+            // predefined items of Tauri take theirs.
+            let key = soksak_host::menu::ITEMS
+                .iter()
+                .find(|row| row.1 == role)
+                .map(|row| row.6)
+                .filter(|key| !key.is_empty())
+                .map(key_equivalent)
+                .transpose()?;
             return Ok(unsafe {
                 if let Some(title) = title {
                     view.setTitle(&NSString::from_str(&title));
+                }
+                if let Some((equivalent, mask)) = key {
+                    view.setKeyEquivalent(&NSString::from_str(&equivalent));
+                    view.setKeyEquivalentModifierMask(mask);
                 }
                 view.setAction(Some(selector));
                 view.setTarget(None);

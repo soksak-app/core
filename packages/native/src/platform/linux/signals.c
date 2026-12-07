@@ -5,14 +5,40 @@
 #include <signal.h>
 #include <stddef.h>
 #include <errno.h>
+#include <stdlib.h>
 #include <unistd.h>
+
+// The signal with which JavaScriptCore suspends a thread for a collection. Thread::initializePlatformThreading of WTF
+// (Source/WTF/wtf/posix/ThreadingPOSIX.cpp) takes SIGUSR1, or the number that the environment variable JSC_SIGNAL_FOR_GC holds
+// when sscanf reads one with %d, and installs its handler for that signal. WTF takes SIGUSR1 for a value that holds no number and
+// keeps the number at the start of a value with other text, so a value that is not a whole decimal number of a signal is refused
+// here instead of read as WTF reads it. A number whose handler sigaction refuses (SIGKILL, SIGSTOP and the signals that glibc
+// reserves for its threads, which sigaddset refuses) ends WebKit in a RELEASE_ASSERT, and the handler of the sample signal is the
+// one of the library, so both are refused. Returns the signal, or 0 for a refused value.
+static int webKitSuspendSignal(void) {
+    const char *value = getenv("JSC_SIGNAL_FOR_GC");
+    if (value == NULL) return SIGUSR1;
+    if (*value < '0' || *value > '9') return 0;
+    char *end;
+    errno = 0;
+    long number = strtol(value, &end, 10);
+    if (errno || *end != 0 || number < 1 || number > SIGRTMAX) return 0;
+    sigset_t set;
+    sigemptyset(&set);
+    if (number == SIGKILL || number == SIGSTOP || number == SP_STALL_SAMPLE_SIGNAL || sigaddset(&set, (int)number)) return 0;
+    return (int)number;
+}
 
 // The main thread of a Linux process is the thread whose identifier is the process identifier. Linux has no SIGEMT, so the
 // synchronous faults are the other seven of the list of docs/spec/hosts.md#main-thread-of-the-wails-host. The sample signal of a
 // stall stays unblocked, so a sample of the threads reads the stack of the main thread; its handler is the C handler of the library,
-// which is installed before, so no Go code runs on the main thread for it (docs/spec/hosts.md#linux-thread-sample).
+// which is installed before, so no Go code runs on the main thread for it (docs/spec/hosts.md#linux-thread-sample). The suspend
+// signal of JavaScriptCore stays unblocked, because the main thread takes the lock of the virtual machines of WebKit and a
+// collection waits without a limit until each such thread runs the handler of that signal.
 int sp_block_async_signals(void) {
     if (gettid() != getpid()) return -1;
+    int suspend = webKitSuspendSignal();
+    if (suspend == 0) return -2;
     int installed = sp_stall_sample_install();
     if (installed) return installed;
     sigset_t set;
@@ -20,6 +46,7 @@ int sp_block_async_signals(void) {
     const int faults[] = {SIGILL, SIGTRAP, SIGABRT, SIGFPE, SIGBUS, SIGSEGV, SIGSYS};
     for (size_t i = 0; i < sizeof faults / sizeof faults[0]; i++) sigdelset(&set, faults[i]);
     sigdelset(&set, SP_STALL_SAMPLE_SIGNAL);
+    sigdelset(&set, suspend);
     return pthread_sigmask(SIG_BLOCK, &set, NULL);
 }
 

@@ -1,5 +1,5 @@
-//! The controls of the component set of the gpuikit workbench ([controls](../../../docs/spec/settings.md#controls)): Button, Toggle,
-//! Segmented, Badge, Caption, Chip, MenuItem, Text, Search, Number, Slider and Select. Each control takes its behavior from the primitive of `gpui-base` that the component
+//! The controls of the component set of the gpuikit workbench ([controls](../../../docs/spec/settings.md#controls)): Button, the
+//! workbench button, Toggle, Segmented, Badge, Caption, Chip, Text, Search, Number, Slider and Select. Each control takes its behavior from the primitive of `gpui-base` that the component
 //! table names ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)), draws the look of the settings design with
 //! the chrome tokens of `workbench.json` and the colors of the applied theme, and records each interactive element through the binder
 //! with its element name, its role and the handler that a press runs.
@@ -10,14 +10,15 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, Axis, Bounds, BoxShadow, Div, ElementId, Entity, FocusHandle, Focusable,
-    FontWeight, InteractiveElement, IntoElement, MouseDownEvent, ParentElement, Pixels, RenderOnce,
-    Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription, TextAlign, Window,
+    AnyElement, App, AppContext, Axis, Bounds, BoxShadow, Div, ElementId, Entity, FocusHandle,
+    Focusable, FontWeight, InteractiveElement, IntoElement, MouseDownEvent, ParentElement, Pixels,
+    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription, TextAlign,
+    Window,
     base::{
         Align, Button as ButtonBase, ElementExt, NumberInput, Placement, Positioner, Radio,
-        RadioGroup, Select as SelectBase, StepAction, Switch,
+        RadioGroup, Select as SelectBase, StepAction, Switch, TestTextExt,
         actions::{SelectDown, SelectUp},
-        input::{Input, InputEditorStyle, InputEvent, InputState},
+        input::{Escape as InputEscape, Input, InputEditorStyle, InputEvent, InputState},
         slider::{
             Slider as SliderBase, SliderEvent, SliderIndicator, SliderState, SliderThumb,
             SliderTrack,
@@ -30,8 +31,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press, Value},
-    components::{Icon, Look, declared, mix, transparent},
+    components::{Icon, Look, StackFont, Tipped, mix, mono_font, pop_shadow, transparent},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// Change is the handler of a control that changes a value: it runs with the new value.
@@ -68,7 +70,7 @@ pub struct ButtonLook {
 
 /// button_look returns the look of a Button of the variant variant, small when small is true.
 pub fn button_look(look: &Look, variant: Variant, small: bool) -> ButtonLook {
-    let d = declared();
+    let d = declarations();
     let p = &look.palette;
     let (height, padding_x, text) = if small {
         ("button-sm-h", "set-btn-sm-pad", "set-text-sm")
@@ -113,7 +115,8 @@ pub fn button_look(look: &Look, variant: Variant, small: bool) -> ButtonLook {
 
 /// Button is the Button of the component set: a label in the variant and the size of the button, an optional declared icon before
 /// the label, and the square icon form that draws only the icon and keeps the label as its name. Its press runs its handler; a
-/// disabled button takes no press and dims at the chrome opacity set-disabled-opacity.
+/// disabled button takes no press and dims at the chrome opacity set-disabled-opacity. A title shows as its Tooltip, also while the
+/// button is disabled, as the page shows the `title` of a button.
 #[derive(IntoElement)]
 pub struct Button {
     binder: Rc<Binder>,
@@ -126,6 +129,7 @@ pub struct Button {
     icon: Option<SharedString>,
     icon_only: bool,
     disabled: bool,
+    title: Option<SharedString>,
     press: Option<Press>,
 }
 
@@ -148,6 +152,7 @@ impl Button {
             icon: None,
             icon_only: false,
             disabled: false,
+            title: None,
             press: None,
         }
     }
@@ -186,6 +191,12 @@ impl Button {
         self
     }
 
+    /// title shows the text title as the Tooltip of the button, or none for None.
+    pub fn title(mut self, title: Option<impl Into<SharedString>>) -> Self {
+        self.title = title.map(Into::into);
+        self
+    }
+
     /// on_press sets the handler that a press of the button runs.
     pub fn on_press(mut self, press: Press) -> Self {
         self.press = Some(press);
@@ -198,11 +209,16 @@ impl RenderOnce for Button {
         if self.icon_only && self.icon.is_none() {
             panic!("the icon-only button {} names no icon", self.label);
         }
-        let d = declared();
+        let d = declarations();
         let look = button_look(&self.look, self.variant, self.small);
         let press = self.press.filter(|_| !self.disabled);
         let icon_size = d.length("set-menu-icon");
         let hover = (look.hover, look.hover_ink);
+        let text = if self.icon_only {
+            SharedString::default()
+        } else {
+            self.label.clone()
+        };
         let base = ButtonBase::new(element_id(&self.name, &self.key))
             .accessibility_label(self.label.clone())
             .disabled(self.disabled)
@@ -232,26 +248,160 @@ impl RenderOnce for Button {
                 button.child(Icon::new(icon, icon_size, look.ink))
             })
             .when(!self.icon_only, |button| button.child(self.label.clone()))
+            .when_some(self.title, |button, title| button.tipped(title, self.look))
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             });
         Bound::new(self.binder, self.name, base)
             .role("button")
+            .text(text)
             .map_press(press)
     }
 }
 
-/// MapPress gives the binder element the press handler of a control that has one.
+/// MapPress gives the binder element the press handler of a control that has one, and states the control disabled while it has
+/// none.
 trait MapPress {
     fn map_press(self, press: Option<Press>) -> Self;
 }
 
 impl MapPress for Bound {
     fn map_press(self, press: Option<Press>) -> Self {
+        let bound = self.disabled(press.is_none());
         match press {
-            Some(press) => self.on_press(press),
-            None => self,
+            Some(press) => bound.on_press(press),
+            None => bound,
         }
+    }
+}
+
+/// WorkbenchButton is the workbench button, `.ui-button` of the page workbench: its label at the control text size in fg, in a
+/// line of `line-height`, inside the padding `field-pad-y` and `space-3` and the border of the theme width in edge, with the radius
+/// r-xs on the fill bg; the border takes rail while the pointer is over it. A width sets the width of the button. Its press runs its
+/// handler; a disabled button takes no press and dims at `button-disabled-opacity` with the not-allowed cursor. Its label is its
+/// accessible name unless another is given, and a title shows as its Tooltip, also while the button is disabled, as the page shows
+/// the `title` of a button.
+#[derive(IntoElement)]
+pub struct WorkbenchButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    label: SharedString,
+    accessible: Option<SharedString>,
+    look: Look,
+    width: Option<Pixels>,
+    disabled: bool,
+    title: Option<SharedString>,
+    press: Option<Press>,
+}
+
+impl WorkbenchButton {
+    /// new returns the workbench button of the element name name with the label label.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            label: label.into(),
+            accessible: None,
+            look,
+            width: None,
+            disabled: false,
+            title: None,
+            press: None,
+        }
+    }
+
+    /// key sets the key of the button among the buttons of its name.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// accessible sets the name that the button gives an accessibility client in place of its label.
+    pub fn accessible(mut self, accessible: Option<impl Into<SharedString>>) -> Self {
+        self.accessible = accessible.map(Into::into);
+        self
+    }
+
+    /// width sets the width of the button, or the width of its label and its padding for None.
+    pub fn width(mut self, width: Option<Pixels>) -> Self {
+        self.width = width;
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// title shows the text title as the Tooltip of the button, or none for None.
+    pub fn title(mut self, title: Option<impl Into<SharedString>>) -> Self {
+        self.title = title.map(Into::into);
+        self
+    }
+
+    /// on_press sets the handler that a press of the button runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for WorkbenchButton {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let size = self.look.text("text-control-at-base");
+        let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
+        let press = self.press.filter(|_| !self.disabled);
+        let rail = p.rail;
+        let base = ButtonBase::new(element_id(&self.name, &self.key))
+            // default: a button without its own accessible name is named by its label.
+            .accessibility_label(self.accessible.unwrap_or_else(|| self.label.clone()))
+            .disabled(self.disabled)
+            .flex()
+            .flex_row()
+            .flex_none()
+            .justify_center()
+            .items_center()
+            .py(d.length("field-pad-y"))
+            .px(d.length("space-3"))
+            .border(p.bw)
+            .border_color(p.edge)
+            .rounded(px((f32::from(p.r) * d.number("r-xs-ratio")).round()))
+            .bg(p.bg)
+            .text_size(size)
+            .line_height(line)
+            .text_color(p.fg)
+            .when_some(self.width, |button, width| button.w(width))
+            .when(self.disabled, |button| {
+                button
+                    .opacity(d.number("button-disabled-opacity"))
+                    .cursor(gpui_kit::CursorStyle::OperationNotAllowed)
+            })
+            .when(!self.disabled, |button| {
+                button.hover(move |style| style.border_color(rail))
+            })
+            .child(
+                div()
+                    .whitespace_nowrap()
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
+            )
+            .when_some(self.title, |button, title| button.tipped(title, self.look))
+            .when_some(press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            });
+        Bound::new(self.binder, self.name, base)
+            .role("button")
+            .text(self.label)
+            .map_press(press)
     }
 }
 
@@ -309,7 +459,7 @@ impl Toggle {
 
 impl RenderOnce for Toggle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let (width, height, knob, inset) = (
             d.number("set-toggle-w"),
@@ -354,6 +504,7 @@ impl RenderOnce for Toggle {
             });
         Bound::new(self.binder, self.name, switch)
             .role("switch")
+            .text("")
             .map_press(press)
     }
 }
@@ -446,7 +597,7 @@ impl RenderOnce for Segmented {
                 self.now, self.key
             );
         }
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let pad = d.length("set-seg-pad");
         let icon_size = d.length("set-menu-icon");
@@ -508,13 +659,18 @@ impl RenderOnce for Segmented {
                 .when_some(choice.icon, |segment, icon| {
                     segment.child(Icon::new(icon, icon_size, ink))
                 })
-                .child(choice.text)
+                .child(
+                    div()
+                        .child(choice.text.clone())
+                        .test_text(choice.text.clone()),
+                )
                 .when_some(press.clone(), |segment, press| {
                     segment.on_change(move |_, _, window, cx| press(window, cx))
                 });
             group = group.child(
                 Bound::new(self.binder.clone(), self.name.clone(), segment)
                     .role("radio")
+                    .text(choice.text)
                     .map_press(press),
             );
         }
@@ -534,21 +690,24 @@ pub enum Tone {
 }
 
 impl Tone {
-    /// color returns the theme color of the tone: ok from ok, acc from rail, warn from focus, neutral from muted and err from no.
+    /// color returns the theme color of the tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok from ok, acc
+    /// from rail, warn from warn, neutral from fg2 and err from no.
     pub fn color(self, look: &Look) -> Rgba {
         let p = &look.palette;
         match self {
             Tone::Ok => p.ok,
-            Tone::Warn => p.focus,
+            Tone::Warn => p.warn,
             Tone::Acc => p.rail,
-            Tone::Neutral => p.muted,
+            Tone::Neutral => p.fg2,
             Tone::Err => p.no,
         }
     }
 }
 
 /// Badge is a text in the color of its tone on a pill of that color at the chrome share set-badge-mix, with an optional declared icon
-/// before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without a name is no element.
+/// before the text. A badge inside a Chip takes the smaller measures of the chip badge. A badge without a name is no element. A named
+/// badge with a press is a button whose press runs its handler, such as the chip of a project value that opens the project scope
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 #[derive(IntoElement)]
 pub struct Badge {
     binder: Option<(Rc<Binder>, SharedString)>,
@@ -557,6 +716,8 @@ pub struct Badge {
     tone: Tone,
     icon: Option<SharedString>,
     in_chip: bool,
+    press: Option<Press>,
+    tip: Option<SharedString>,
 }
 
 impl Badge {
@@ -569,7 +730,15 @@ impl Badge {
             tone,
             icon: None,
             in_chip: false,
+            press: None,
+            tip: None,
         }
+    }
+
+    /// tip shows text in a tooltip while the pointer is over a badge without a press, as the title of the badge.
+    pub fn tip(mut self, text: impl Into<SharedString>) -> Self {
+        self.tip = Some(text.into());
+        self
     }
 
     /// named makes the badge the element of the name name.
@@ -588,11 +757,16 @@ impl Badge {
         self.in_chip = true;
         self
     }
+
+    /// on_press makes the named badge a button whose press runs press.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
 }
 
 impl RenderOnce for Badge {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
         let color = self.tone.color(&self.look);
         let (height, pad, text) = if self.in_chip {
             (
@@ -603,37 +777,80 @@ impl RenderOnce for Badge {
         } else {
             ("set-badge-h", "set-badge-pad", "set-text-xs")
         };
-        let badge = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(d.length("space-1"))
-            .h(d.length(height))
-            .px(d.length(pad))
-            .rounded(d.length("set-r-pill"))
-            .bg(mix(color, d.share("set-badge-mix"), transparent()))
-            .text_color(color)
-            .text_size(d.length(text))
-            .font_weight(FontWeight::SEMIBOLD)
-            .whitespace_nowrap()
-            .when_some(self.icon, |badge, icon| {
-                badge.child(Icon::new(icon, d.length("set-menu-icon"), color))
-            })
-            .child(self.text);
-        match self.binder {
-            Some((binder, name)) => Bound::new(binder, name, badge).into_any_element(),
-            None => badge.into_any_element(),
+        /// pill draws the pill of the badge on badge, a box or a button, at the measures of its form.
+        fn pill<E: Styled + ParentElement + FluentBuilder>(
+            badge: E,
+            (height, pad, text): (&str, &str, &str),
+            color: Rgba,
+            icon: Option<SharedString>,
+            label: SharedString,
+        ) -> E {
+            let d = declarations();
+            badge
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(d.length("space-1"))
+                .h(d.length(height))
+                .px(d.length(pad))
+                .rounded(d.length("set-r-pill"))
+                .bg(mix(color, d.share("set-badge-mix"), transparent()))
+                .text_color(color)
+                .text_size(d.length(text))
+                .font_weight(FontWeight::SEMIBOLD)
+                .whitespace_nowrap()
+                .when_some(icon, |badge, icon| {
+                    badge.child(Icon::new(icon, d.length("set-menu-icon"), color))
+                })
+                .child(div().child(label.clone()).test_text(label))
+        }
+        let measures = (height, pad, text);
+        let label = self.text.clone();
+        // A badge with a tip is a box with an id, which its tooltip needs.
+        if let (None, Some(tip)) = (&self.press, self.tip) {
+            // A badge without an element name has no command, so its label alone names the box of its tooltip.
+            let id = match &self.binder {
+                Some((_, name)) => element_id(name, &label),
+                None => ElementId::Name(label.clone()),
+            };
+            let pill = pill(div().id(id), measures, color, self.icon, label).tipped(tip, self.look);
+            return match self.binder {
+                Some((binder, name)) => Bound::new(binder, name, pill).into_any_element(),
+                None => pill.into_any_element(),
+            };
+        }
+        match (self.binder, self.press) {
+            (Some((binder, name)), Some(press)) => {
+                let clicked = press.clone();
+                let button = ButtonBase::new(element_id(&name, &label))
+                    .accessibility_label(label.clone())
+                    .on_click(move |_, window, cx| clicked(window, cx));
+                let button = pill(button, measures, color, self.icon, label.clone());
+                Bound::new(binder, name, button)
+                    .role("button")
+                    .text(label)
+                    .disabled(false)
+                    .on_press(press)
+                    .into_any_element()
+            }
+            (Some((binder, name)), None) => {
+                Bound::new(binder, name, pill(div(), measures, color, self.icon, label))
+                    .into_any_element()
+            }
+            (None, Some(_)) => panic!("the badge {label} takes a press without a name"),
+            (None, None) => pill(div(), measures, color, self.icon, label).into_any_element(),
         }
     }
 }
 
 /// Caption is one line of muted help text at the frame caption size; the help form is the help text of a set card in fg3 at the chrome
-/// size set-text-help.
+/// size set-text-help. A bound caption is the element of its name, whose text is the caption.
 #[derive(IntoElement)]
 pub struct Caption {
     text: SharedString,
     look: Look,
     help: bool,
+    bound: Option<(Rc<Binder>, SharedString)>,
 }
 
 impl Caption {
@@ -642,6 +859,7 @@ impl Caption {
             text: text.into(),
             look,
             help: false,
+            bound: None,
         }
     }
 
@@ -650,17 +868,113 @@ impl Caption {
         self.help = true;
         self
     }
+
+    /// bound makes the caption the element of the name name in the element tree of binder.
+    pub fn bound(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.bound = Some((binder.clone(), name.into()));
+        self
+    }
 }
 
 impl RenderOnce for Caption {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = self.look.palette;
         let (size, color) = if self.help {
-            (declared().length("set-text-help"), p.fg3)
+            (declarations().length("set-text-help"), p.fg3)
         } else {
             (self.look.text("text-caption-at-base"), p.muted)
         };
-        div().text_size(size).text_color(color).child(self.text)
+        let line = div()
+            .text_size(size)
+            .text_color(color)
+            .child(self.text.clone());
+        match self.bound {
+            Some((binder, name)) => Bound::new(binder, name, line)
+                .text(self.text.clone())
+                .test_text(self.text)
+                .into_any_element(),
+            None => line.test_text(self.text).into_any_element(),
+        }
+    }
+}
+
+/// Folder is the Folder of the component set: the path of a folder setting in the UI mono font at set-text-xs in the muted color,
+/// cut at the end of the control column, and after it the small button Browse of the button name, whose press runs the handler that
+/// chooses a folder ([controls](../../../docs/spec/settings.md#controls)). A disabled folder dims its button, which takes no press.
+#[derive(IntoElement)]
+pub struct Folder {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    path: SharedString,
+    look: Look,
+    disabled: bool,
+    press: Option<Press>,
+}
+
+impl Folder {
+    /// new returns the folder of path whose button has the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        path: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            path: path.into(),
+            look,
+            disabled: false,
+            press: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_press sets the handler that a press of the button runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for Folder {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let button = Button::new(&self.binder, self.name, "찾아보기", self.look)
+            .key(self.key)
+            .small()
+            .disabled(self.disabled);
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .min_w(px(0.))
+            .gap(d.length("space-2"))
+            .child(
+                div()
+                    .min_w(px(0.))
+                    .truncate()
+                    .stack_font(&mono_font())
+                    .text_size(d.length("set-text-xs"))
+                    .text_color(self.look.palette.muted)
+                    .child(self.path.clone())
+                    .test_text(self.path),
+            )
+            .child(match self.press {
+                Some(press) => button.on_press(press),
+                None => button,
+            })
     }
 }
 
@@ -731,7 +1045,7 @@ impl Chip {
 
 impl RenderOnce for Chip {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let missing = self.missing.is_some();
         let end = if self.remove.is_some() {
@@ -757,6 +1071,8 @@ impl RenderOnce for Chip {
                 .on_click(move |_, window, cx| press(window, cx));
             Bound::new(self.binder.clone(), remove.name, x)
                 .role("button")
+                .text("")
+                .disabled(false)
                 .on_press(remove.press)
         });
         let chip = div()
@@ -780,127 +1096,18 @@ impl RenderOnce for Chip {
                     .line_through()
                     .text_decoration_color(mix(p.fg, d.share("set-miss-line-mix"), transparent()))
             })
-            .child(self.text)
+            .child(div().child(self.text.clone()).test_text(self.text.clone()))
             .children(self.badges)
             .children(remove);
-        Bound::new(self.binder, self.name, chip)
-    }
-}
-
-/// MenuItem is one item of the menu of the settings tab: its declared icon, its label and its end mark (a badge, a count or a dot);
-/// the selected item has the fill chip-on. Its press runs its handler. The item reports the role menuitem, which the Button of
-/// `gpui-base` takes as a parameter.
-#[derive(IntoElement)]
-pub struct MenuItem {
-    binder: Rc<Binder>,
-    name: SharedString,
-    key: SharedString,
-    label: SharedString,
-    look: Look,
-    icon: Option<SharedString>,
-    on: bool,
-    end: Option<AnyElement>,
-    press: Option<Press>,
-}
-
-impl MenuItem {
-    /// new returns the item of the element name name with the label label.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        label: impl Into<SharedString>,
-        look: Look,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            key: SharedString::default(),
-            label: label.into(),
-            look,
-            icon: None,
-            on: false,
-            end: None,
-            press: None,
-        }
-    }
-
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = key.into();
-        self
-    }
-
-    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
-        self.icon = Some(name.into());
-        self
-    }
-
-    /// on marks the item as the selected item.
-    pub fn on(mut self, on: bool) -> Self {
-        self.on = on;
-        self
-    }
-
-    /// end sets the mark at the end of the item.
-    pub fn end(mut self, end: impl IntoElement) -> Self {
-        self.end = Some(end.into_any_element());
-        self
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for MenuItem {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
-        let p = self.look.palette;
-        let ink = if self.on { p.fg } else { p.muted };
-        let press = self.press.clone();
-        let item = ButtonBase::new(element_id(&self.name, &self.key))
-            .role(gpui_kit::Role::MenuItem)
-            .accessibility_label(self.label.clone())
-            .flex_none()
-            .justify_start()
-            .gap(d.length("space-2"))
-            .w_full()
-            .h(d.length("set-menu-item-h"))
-            .pl(d.length("set-menu-item-pad-start"))
-            .pr(d.length("space-2"))
-            .rounded(d.length("set-r"))
-            .text_color(ink)
-            .text_size(d.length("set-text"))
-            .map(|item| {
-                if self.on {
-                    item.bg(p.chip_on()).font_weight(FontWeight::SEMIBOLD)
-                } else {
-                    item.hover(move |style| {
-                        style
-                            .bg(mix(p.fg, d.share("inset-mix"), transparent()))
-                            .text_color(p.fg)
-                    })
-                }
-            })
-            .when_some(self.icon, |item, icon| {
-                item.child(Icon::new(icon, d.length("set-menu-icon"), ink))
-            })
-            .child(self.label)
-            .when_some(self.end, |item, end| item.child(div().ml_auto().child(end)))
-            .when_some(press, |item, press| {
-                item.on_click(move |_, window, cx| press(window, cx))
-            });
-        Bound::new(self.binder, self.name, item)
-            .role("menuitem")
-            .map_press(self.press)
+        Bound::new(self.binder, self.name, chip).text(self.text)
     }
 }
 
 /// field_frame returns the box of a one-line field of the settings design (`.set-input`): the field height, the edge, which takes the
 /// rail and the ring chip-on while the field has the focus and the no color while its value is refused, and the input opacity while
 /// it is disabled.
-fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: bool) -> Div {
-    let d = declared();
+pub(crate) fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: bool) -> Div {
+    let d = declarations();
     let p = look.palette;
     let (edge, ring) = match (invalid, focused) {
         (true, true) => (
@@ -949,7 +1156,7 @@ fn ring_shadow(color: Rgba, width: Pixels) -> BoxShadow {
 
 /// editor_style returns the colors of the text of an input: the text in fg, the placeholder in muted and the caret in fg, as the
 /// browser draws the caret of an input in its text color.
-fn editor_style(look: &Look) -> InputEditorStyle {
+pub(crate) fn editor_style(look: &Look) -> InputEditorStyle {
     let p = look.palette;
     InputEditorStyle {
         foreground: p.fg.into(),
@@ -960,14 +1167,14 @@ fn editor_style(look: &Look) -> InputEditorStyle {
 }
 
 /// Slot holds the handler of the last frame that drew a component, which a subscription of the component runs.
-type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
+pub(crate) type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
 
 /// FieldEvents is the subscription of a field component to the events of its input, kept in the element state of the field, with
 /// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value.
-struct FieldEvents {
+pub(crate) struct FieldEvents {
     submit: Slot<SharedString>,
-    change: Slot<SharedString>,
-    sent: Rc<RefCell<SharedString>>,
+    pub(crate) change: Slot<SharedString>,
+    pub(crate) sent: Rc<RefCell<SharedString>>,
     _subscription: Subscription,
 }
 
@@ -975,7 +1182,7 @@ struct FieldEvents {
 /// the text, and Enter and the loss of the focus run the submit handler with the text when it differs from the text that the field
 /// last sent or showed. The input also reports a change for a key that leaves the text as it was, such as Enter, so the field
 /// compares the text and counts no event.
-fn field_events(
+pub(crate) fn field_events(
     id: ElementId,
     state: &Entity<InputState>,
     window: &mut Window,
@@ -1041,7 +1248,7 @@ fn show_value(
 
 /// set_text returns the value handler of a field: it sets the text of state to the value and runs then with it, as typing the value
 /// and Enter do.
-fn set_text(
+pub(crate) fn set_text(
     state: &Entity<InputState>,
     sent: &Rc<RefCell<SharedString>>,
     then: Option<Change<SharedString>>,
@@ -1060,7 +1267,10 @@ fn set_text(
 
 /// Text is the one-line field of the component set: it runs its submit handler with its text on Enter and when it loses the focus.
 /// A field whose value is refused draws its edge in the no color; the mono form draws its text at the chrome size set-text-sm. The
-/// page owns the input state, so the typed text stays while the field is drawn.
+/// page owns the input state, so the typed text stays while the field is drawn. A field with a value shows the value when it is first
+/// drawn and each time the value changes. A field with a validate function shows the message that it gives for the typed text under
+/// the field, as the element core.settings-tab.text-error, while the text is typed, and submits no text that it gives a message for
+/// ([controls](../../../docs/spec/settings.md#controls)).
 #[derive(IntoElement)]
 pub struct Text {
     binder: Rc<Binder>,
@@ -1069,10 +1279,18 @@ pub struct Text {
     state: Entity<InputState>,
     look: Look,
     mono: bool,
+    masked: bool,
     invalid: bool,
     disabled: bool,
+    value: Option<SharedString>,
+    placeholder: Option<SharedString>,
+    validate: Option<Validate>,
     submit: Option<Change<SharedString>>,
+    change: Option<Change<SharedString>>,
 }
+
+/// Validate is the function of a Text that gives the message of a typed text that the field does not submit, or none.
+type Validate = Rc<dyn Fn(&str) -> Option<SharedString>>;
 
 impl Text {
     /// new returns the field of the element name name over the input state state.
@@ -1089,10 +1307,21 @@ impl Text {
             state: state.clone(),
             look,
             mono: false,
+            masked: false,
             invalid: false,
             disabled: false,
+            value: None,
+            placeholder: None,
+            validate: None,
             submit: None,
+            change: None,
         }
+    }
+
+    /// validate sets the function that gives the message of a typed text that the field does not submit.
+    pub fn validate(mut self, validate: impl Fn(&str) -> Option<SharedString> + 'static) -> Self {
+        self.validate = Some(Rc::new(validate));
+        self
     }
 
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
@@ -1100,8 +1329,26 @@ impl Text {
         self
     }
 
+    /// value sets the stored value that the field shows when it is first drawn and when the value changes.
+    pub fn value(mut self, value: impl Into<SharedString>) -> Self {
+        self.value = Some(value.into());
+        self
+    }
+
+    /// placeholder sets the text that the empty field shows.
+    pub fn placeholder(mut self, placeholder: impl Into<SharedString>) -> Self {
+        self.placeholder = Some(placeholder.into());
+        self
+    }
+
     pub fn mono(mut self) -> Self {
         self.mono = true;
+        self
+    }
+
+    /// masked draws each typed character as a mask, as the field of a secret does.
+    pub fn masked(mut self) -> Self {
+        self.masked = true;
         self
     }
 
@@ -1121,37 +1368,164 @@ impl Text {
         self.submit = Some(submit);
         self
     }
+
+    /// on_change sets the handler that each change of the typed text runs with the text, for a field whose text the page keeps as
+    /// it is typed.
+    pub fn on_change(mut self, change: Change<SharedString>) -> Self {
+        self.change = Some(change);
+        self
+    }
 }
 
 impl RenderOnce for Text {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
-        let submit = self.submit.filter(|_| !self.disabled);
+        let d = declarations();
+        // A text that validate gives a message for is not submitted, and its message shows under the field while it is typed.
+        let submit = self.submit.filter(|_| !self.disabled).map(|submit| {
+            let validate = self.validate.clone();
+            Rc::new(
+                move |text: SharedString, window: &mut Window, cx: &mut App| {
+                    if validate
+                        .as_ref()
+                        .is_none_or(|validate| validate(&text).is_none())
+                    {
+                        submit(text, window, cx);
+                    }
+                },
+            ) as Change<SharedString>
+        });
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).submit.borrow_mut() = submit.clone();
+        // A field with a validate function draws its message again at each change of its text.
+        let changed = self.change.clone().filter(|_| !self.disabled);
+        *events.read(cx).change.borrow_mut() = match (self.validate.is_some(), changed) {
+            (_, Some(change)) => Some(change),
+            (true, None) => Some(Rc::new(|_, window, _| window.refresh())),
+            (false, None) => None,
+        };
         let look = self.look;
         let disabled = self.disabled;
         self.state.update(cx, |state, cx| {
             state.set_editor_style(editor_style(&look));
             state.set_disabled(disabled, cx);
         });
+        // The mask and the placeholder of a field are set once, when its state is made, because a set notifies the field and draws
+        // it again.
+        if self.masked {
+            let state = self.state.clone();
+            window.use_keyed_state(
+                element_id(&self.name, &format!("{}/masked", self.key).into()),
+                cx,
+                move |window, cx| state.update(cx, |state, cx| state.set_masked(true, window, cx)),
+            );
+        }
+        if let Some(placeholder) = self.placeholder.clone() {
+            let state = self.state.clone();
+            window.use_keyed_state(
+                element_id(&self.name, &format!("{}/placeholder", self.key).into()),
+                cx,
+                move |window, cx| {
+                    state.update(cx, |state, cx| {
+                        state.set_placeholder(placeholder, window, cx)
+                    })
+                },
+            );
+        }
+        if let Some(value) = self.value.clone() {
+            let shown = window.use_keyed_state(
+                element_id(&self.name, &format!("{}/shown", self.key).into()),
+                cx,
+                |_, _| None::<SharedString>,
+            );
+            if shown.read(cx).as_ref() != Some(&value) {
+                self.state
+                    .update(cx, |state, cx| state.set_value(value.clone(), window, cx));
+                events.read(cx).sent.replace(value.clone());
+                shown.update(cx, |shown, _| *shown = Some(value));
+            }
+        }
+        let message = self
+            .validate
+            .as_ref()
+            .and_then(|validate| validate(&self.state.read(cx).value()));
         let focused = self.state.focus_handle(cx).is_focused(window);
-        let frame = field_frame(&self.look, focused, self.invalid, disabled)
-            .px(d.length("set-input-pad"))
-            .when(self.mono, |frame| frame.text_size(d.length("set-text-sm")))
-            .child(Input::new(&self.state));
-        let bound = Bound::new(self.binder, self.name, frame).role("textbox");
-        if disabled {
+        let frame = field_frame(
+            &self.look,
+            focused,
+            self.invalid || message.is_some(),
+            disabled,
+        )
+        .px(d.length("set-input-pad"))
+        .when(self.mono, |frame| {
+            frame
+                .text_size(d.length("set-text-sm"))
+                .stack_font(&mono_font())
+        })
+        .child(Input::new(&self.state));
+        let bound = Bound::new(self.binder.clone(), self.name, frame)
+            .role("textbox")
+            .focus(&self.state.focus_handle(cx))
+            .disabled(disabled);
+        let bound = if disabled {
             bound
         } else {
             bound.on_value(set_text(&self.state, &events.read(cx).sent.clone(), submit))
+        };
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .child(bound)
+            .children(message.map(|message| {
+                crate::components_settings::field_error(&self.binder, &self.look, message)
+            }))
+    }
+}
+
+/// FieldState is the state of a text field, which the page of the field keeps across frames: the text, the selection and the focus
+/// that a Text, a Search or a Number edits.
+pub struct FieldState(Entity<InputState>);
+
+impl FieldState {
+    /// new returns the state of an empty field of window.
+    pub fn new(window: &mut Window, cx: &mut App) -> Self {
+        Self(cx.new(|cx| InputState::new(window, cx)))
+    }
+
+    /// with_placeholder returns the state of an empty field of window that shows placeholder while it is empty.
+    pub fn with_placeholder(
+        window: &mut Window,
+        cx: &mut App,
+        placeholder: impl Into<SharedString>,
+    ) -> Self {
+        let placeholder = placeholder.into();
+        Self(cx.new(|cx| InputState::new(window, cx).placeholder(placeholder)))
+    }
+
+    /// state returns the input state that a field control edits.
+    pub fn state(&self) -> &Entity<InputState> {
+        &self.0
+    }
+
+    /// show makes the field show text unless it has the focus, which keeps what the person types.
+    pub fn show(&self, text: &str, window: &mut Window, cx: &mut App) {
+        if self.0.focus_handle(cx).is_focused(window) || self.0.read(cx).value() == text {
+            return;
         }
+        self.0.update(cx, |state, cx| {
+            state.set_value(text.to_string(), window, cx)
+        });
+    }
+
+    /// focus moves the focus of window to the field, which then takes the keys of the window.
+    pub fn focus(&self, window: &mut Window, cx: &mut App) {
+        self.0.update(cx, |state, cx| state.focus(window, cx));
     }
 }
 
 /// Search is the search field of the component set: the search icon at its start, the hint of its shortcut at its end and no clear
 /// control. Each change of its text runs its query handler with the text, and Escape empties a field with a text, which runs the
-/// handler with the empty text.
+/// handler with the empty text; a field with no text passes Escape on to the window, whose Escape rows then hold.
 #[derive(IntoElement)]
 pub struct Search {
     binder: Rc<Binder>,
@@ -1203,17 +1577,24 @@ impl Search {
 
 impl RenderOnce for Search {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).change.borrow_mut() = self.query.clone();
         let look = self.look;
-        self.state.update(cx, |state, _| {
-            state.set_editor_style(editor_style(&look));
-            state.set_clean_on_escape(true);
-        });
+        self.state
+            .update(cx, |state, _| state.set_editor_style(editor_style(&look)));
         let focused = self.state.focus_handle(cx).is_focused(window);
+        let state = self.state.clone();
         let frame = field_frame(&self.look, focused, false, false)
+            // The input keeps Escape only to clean its text; the capture phase, which runs before the input, decides from the text at
+            // the key whether the input cleans it or passes the key on.
+            .capture_action(move |_: &InputEscape, _, cx| {
+                state.update(cx, |state, _| {
+                    let clean = !state.value().is_empty();
+                    state.set_clean_on_escape(clean);
+                });
+            })
             .relative()
             .pl(d.length("set-search-pad-start"))
             .pr(d.length("set-search-pad-end"))
@@ -1235,6 +1616,7 @@ impl RenderOnce for Search {
                         .border_color(p.edge)
                         .rounded(d.length("set-r-in"))
                         .text_color(p.muted)
+                        .stack_font(&mono_font())
                         .text_size(d.length("set-text-kbd"))
                         .line_height(d.length("set-kbd-line"))
                         .child(hint),
@@ -1242,6 +1624,8 @@ impl RenderOnce for Search {
             });
         Bound::new(self.binder, self.name, frame)
             .role("textbox")
+            .focus(&self.state.focus_handle(cx))
+            .disabled(false)
             .on_value(set_text(
                 &self.state,
                 &events.read(cx).sent.clone(),
@@ -1252,13 +1636,15 @@ impl RenderOnce for Search {
 
 /// Number is the stepper of the component set: `− value unit +` in one box of the field height. A step runs the change handler with
 /// the value one step away, and a step at its bound is disabled; Enter and the loss of the focus run it with the typed text, which
-/// the store refuses when it is outside the range. The box is the element of its name with the role spinbutton, and each step the
-/// element of the step name with the role button.
+/// the store refuses when it is outside the range. The box is the element of its name with the role spinbutton, each step the
+/// element of the step name with the role button, and the value field, when a value name is given, the element of that name with the
+/// role textbox, which takes an entry as the box does.
 #[derive(IntoElement)]
 pub struct Number {
     binder: Rc<Binder>,
     name: SharedString,
     step_name: SharedString,
+    value_name: Option<SharedString>,
     key: SharedString,
     state: Entity<InputState>,
     look: Look,
@@ -1290,6 +1676,7 @@ impl Number {
             binder: binder.clone(),
             name,
             step_name: step_name.into(),
+            value_name: None,
             key: SharedString::default(),
             state: state.clone(),
             look,
@@ -1305,6 +1692,12 @@ impl Number {
 
     pub fn key(mut self, key: impl Into<SharedString>) -> Self {
         self.key = key.into();
+        self
+    }
+
+    /// value_name sets the element name of the value field.
+    pub fn value_name(mut self, name: impl Into<SharedString>) -> Self {
+        self.value_name = Some(name.into());
         self
     }
 
@@ -1339,7 +1732,7 @@ impl Number {
 
 impl RenderOnce for Number {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let change = self.change.filter(|_| !self.disabled);
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
@@ -1385,6 +1778,7 @@ impl RenderOnce for Number {
                 .child(mark);
             let face = Bound::new(self.binder.clone(), self.step_name.clone(), face)
                 .role("button")
+                .text(mark)
                 .map_press(press);
             move |button: ButtonBase| {
                 button
@@ -1412,6 +1806,7 @@ impl RenderOnce for Number {
             }
         };
         let focused = self.state.focus_handle(cx).is_focused(window);
+        let value_field = self.value_name.is_some();
         let edge = if focused { p.rail } else { p.edge };
         let number = NumberInput::new(&self.state)
             .stepper(true)
@@ -1433,8 +1828,26 @@ impl RenderOnce for Number {
                             .px(d.length("set-num-pad"))
                             .border_l(p.bw)
                             .border_color(p.rule)
+                            .stack_font(&mono_font())
                             .text_size(d.length("set-text-sm"))
-                            .child(Input::new(&self.state)),
+                            .child(match self.value_name {
+                                Some(name) => {
+                                    let field = Bound::new(
+                                        self.binder.clone(),
+                                        name,
+                                        div().size_full().child(Input::new(&self.state)),
+                                    )
+                                    .role("textbox")
+                                    .focus(&self.state.focus_handle(cx))
+                                    .disabled(disabled);
+                                    match (disabled, enter.clone()) {
+                                        (false, enter) => field.on_value(enter),
+                                        (true, _) => field,
+                                    }
+                                    .into_any_element()
+                                }
+                                None => Input::new(&self.state).into_any_element(),
+                            }),
                     )
                     .when_some(self.unit, |region, unit| {
                         region.child(
@@ -1466,7 +1879,14 @@ impl RenderOnce for Number {
             .when(disabled, |number| {
                 number.opacity(d.number("set-input-disabled-opacity"))
             });
-        let bound = Bound::new(self.binder, self.name, number).role("spinbutton");
+        let bound = Bound::new(self.binder, self.name, number)
+            .role("spinbutton")
+            .disabled(disabled);
+        // The value field is the element that holds the focus of the input when the stepper names it, and the box otherwise.
+        let bound = match value_field {
+            true => bound,
+            false => bound.focus(&self.state.focus_handle(cx)),
+        };
         if disabled {
             bound
         } else {
@@ -1560,7 +1980,7 @@ impl Slider {
 
 impl RenderOnce for Slider {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let (value, disabled) = (self.value, self.disabled);
         let change = self.change.filter(|_| !disabled);
@@ -1647,6 +2067,7 @@ impl RenderOnce for Slider {
         show_value(
             &self.input,
             &field,
+            // default: the field shows the dragged value while a drag runs and the value otherwise.
             &dragged.unwrap_or(value).to_string(),
             window,
             cx,
@@ -1696,14 +2117,17 @@ impl RenderOnce for Slider {
                                 .size(thumb)
                                 .rounded_full()
                                 .border(d.length("set-range-thumb-ring"))
-                                .border_color(p.bg)
+                                .border_color(p.bg1)
                                 .bg(p.rail)
                                 .shadow(vec![ring_shadow(p.rail, p.bw)]),
                         ),
                     ),
             );
         let enter = set_text(&self.input, &field.read(cx).sent.clone(), change.clone());
-        let slide = Bound::new(self.binder.clone(), self.name, slider).role("slider");
+        let slide = Bound::new(self.binder.clone(), self.name, slider)
+            .role("slider")
+            .focus(&focus)
+            .disabled(disabled);
         let slide = match change.clone() {
             Some(change) => slide.on_value(Rc::new(
                 move |text: &str, window: &mut Window, cx: &mut App| {
@@ -1721,6 +2145,7 @@ impl RenderOnce for Slider {
                 field_frame(&self.look, focused, false, disabled)
                     .pl(d.length("set-num-box-pad-start"))
                     .pr(d.length("set-num-box-pad-end"))
+                    .stack_font(&mono_font())
                     .text_size(d.length("set-text-sm"))
                     .child(Input::new(&self.input)),
             )
@@ -1736,7 +2161,10 @@ impl RenderOnce for Slider {
                     .text_size(d.length("set-text-xs"))
                     .child(self.unit),
             );
-        let number_box = Bound::new(self.binder, self.box_name, number_box).role("textbox");
+        let number_box = Bound::new(self.binder, self.box_name, number_box)
+            .role("textbox")
+            .focus(&self.input.focus_handle(cx))
+            .disabled(disabled);
         let number_box = if disabled {
             number_box
         } else {
@@ -1840,13 +2268,14 @@ impl Select {
 
 impl RenderOnce for Select {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let disabled = self.disabled;
         let now = self
             .options
             .iter()
             .position(|option| option.value == self.now)
+            // default: a value that no option holds marks the first option.
             .unwrap_or_default();
         let state =
             window.use_keyed_state(element_id(&self.name, &self.key), cx, |_, cx| SelectState {
@@ -1927,14 +2356,20 @@ impl RenderOnce for Select {
             .size_full()
             .pl(d.length("set-input-pad"))
             .pr(d.length("space-2"))
+            // The value text is the element core.settings-tab.select-value of every Select, as exposure.json declares it.
             .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .text_ellipsis()
-                    .whitespace_nowrap()
-                    .child(self.options[now].text.clone()),
+                Bound::new(
+                    self.binder.clone(),
+                    "core.settings-tab.select-value",
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .whitespace_nowrap()
+                        .child(self.options[now].text.clone()),
+                )
+                .text(self.options[now].text.clone()),
             )
             .child(Icon::new(
                 "settings-down",
@@ -1982,7 +2417,11 @@ impl RenderOnce for Select {
                     }
                 }
             });
-        let face = Bound::new(self.binder.clone(), self.name.clone(), face).role("combobox");
+        let face = Bound::new(self.binder.clone(), self.name.clone(), face)
+            .role("combobox")
+            .focus(&focus)
+            .text(self.options[now].text.clone())
+            .disabled(disabled);
         let face = if disabled {
             face
         } else {
@@ -2007,17 +2446,6 @@ impl RenderOnce for Select {
             .then_some(trigger)
             .flatten()
             .map(|trigger| {
-                let shadow = BoxShadow {
-                    color: gpui_kit::rgba(0x000000ff).into(),
-                    offset: point(px(0.), d.length("set-pop-shadow-y")),
-                    blur_radius: d.length("set-pop-shadow-blur"),
-                    spread_radius: px(0.),
-                    inset: false,
-                };
-                let shadow = BoxShadow {
-                    color: shadow.color.opacity(d.number("set-pop-shadow-opacity")),
-                    ..shadow
-                };
                 let options = self.options.iter().enumerate().map(|(index, option)| {
                     let chosen = index == now;
                     let row = div()
@@ -2063,6 +2491,7 @@ impl RenderOnce for Select {
                                     .ml_auto()
                                     .pl(d.length("set-opt-hint-gap"))
                                     .text_color(p.muted)
+                                    .stack_font(&mono_font())
                                     .text_size(d.length("set-text-xs"))
                                     .child(hint),
                             )
@@ -2070,6 +2499,8 @@ impl RenderOnce for Select {
                     let choose = choose.clone();
                     Bound::new(self.binder.clone(), self.name.clone(), row)
                         .role("option")
+                        .text(option.text.clone())
+                        .disabled(false)
                         .on_press(Rc::new(move |window, cx| choose(index, window, cx)))
                 });
                 let pop = div()
@@ -2082,7 +2513,7 @@ impl RenderOnce for Select {
                     .border_color(p.edge)
                     .rounded(d.length("set-pop-r"))
                     .bg(p.card)
-                    .shadow(vec![shadow])
+                    .shadow(vec![pop_shadow()])
                     .text_size(d.length("set-text"))
                     .on_mouse_down_out({
                         let set_open = set_open.clone();

@@ -94,6 +94,8 @@ func TestApplicationMenuLanguages(t *testing.T) {
 	}
 }
 
+// The application menu of Linux is the menu bar of the main window, because GTK 3 has no menu of the application and mygo puts
+// the application menu into each window, so the test reads the menu while a window is on the screen.
 // contract: mygo.menu.set-menu-builds-the-application-menu
 func TestSetMenuInstallsTheMenuInTheApplication(t *testing.T) {
 	ran := make(chan struct{}, 1)
@@ -106,6 +108,9 @@ func TestSetMenuInstallsTheMenuInTheApplication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	_, _, window := support.Open(t, "menu-target")
+	window.Show()
+	support.Wait(t, "the show", window.Window().IsVisible, window.Window().OnShow)
 	var items string
 	mygo.RunOnMain(func() { items, err = system.MenuItems() })
 	if err != nil {
@@ -114,7 +119,6 @@ func TestSetMenuInstallsTheMenuInTheApplication(t *testing.T) {
 	if !strings.Contains(items, "Tools") || !strings.Contains(items, "Run") {
 		t.Fatalf("the application menu holds %s", items)
 	}
-	_, _, window := support.Open(t, "menu-target")
 	mygo.RunOnMain(func() { err = system.MenuSelect(window.NativeWindow(), "Tools", "Run") })
 	if err != nil {
 		t.Fatal(err)

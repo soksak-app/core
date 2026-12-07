@@ -12,6 +12,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"unsafe"
 
 	"github.com/ebitengine/purego"
 )
@@ -20,7 +21,6 @@ import (
 const gtkWindowToplevel = 0
 
 var (
-	gdkSetAllowedBackends    func(backends string)
 	gdkX11WindowGetXid       func(window uintptr) uint64
 	gtkInitCheck             func(argc, argv uintptr) int32
 	gtkWindowNew             func(kind int32) uintptr
@@ -69,8 +69,8 @@ func runMainThreadSteps() {
 	}
 }
 
-// startGTK loads GTK and initializes it on the X11 backend of GDK on the calling thread, the main thread of the process. The display
-// is the X server of DISPLAY, which xvfb-run gives the test.
+// startGTK loads GTK and initializes it on the calling thread, the main thread of the process, on the X11 backend of GDK that the
+// Linux module selected. The display is the X server of DISPLAY, which xvfb-run gives the test.
 func startGTK() error {
 	libraries := map[string]uintptr{}
 	for _, name := range []string{"libgdk-3.so.0", "libgtk-3.so.0", "libgobject-2.0.so.0"} {
@@ -81,7 +81,6 @@ func startGTK() error {
 		libraries[name] = handle
 	}
 	gdk, gtk, gobject := libraries["libgdk-3.so.0"], libraries["libgtk-3.so.0"], libraries["libgobject-2.0.so.0"]
-	purego.RegisterLibFunc(&gdkSetAllowedBackends, gdk, "gdk_set_allowed_backends")
 	purego.RegisterLibFunc(&gdkX11WindowGetXid, gdk, "gdk_x11_window_get_xid")
 	purego.RegisterLibFunc(&gtkInitCheck, gtk, "gtk_init_check")
 	purego.RegisterLibFunc(&gtkWindowNew, gtk, "gtk_window_new")
@@ -94,7 +93,6 @@ func startGTK() error {
 	purego.RegisterLibFunc(&gtkWidgetGetWindow, gtk, "gtk_widget_get_window")
 	purego.RegisterLibFunc(&gObjectSignalConnectData, gobject, "g_signal_connect_data")
 	mapEventHandler = purego.NewCallback(mapped)
-	gdkSetAllowedBackends("x11")
 	// GTK takes no arguments.
 	if gtkInitCheck(0, 0) == 0 {
 		return fmt.Errorf("GTK did not open the X11 display of DISPLAY")
@@ -103,9 +101,13 @@ func startGTK() error {
 }
 
 // testWindow is a toplevel GtkWindow of 320 x 200 with a GtkFixed child, the view that holds the surfaces of a window
-// (host_api_window.c). The cleanup of the test that created it destroys it.
+// (host_api_window.c). The test that created it destroys it with destroy, or its cleanup does.
 type testWindow struct {
 	window uintptr
+	// fixed is the GtkFixed child of the window, a widget that is no window.
+	fixed uintptr
+	// destroyed destroys the window once, in the test or in its cleanup.
+	destroyed sync.Once
 	// isMapped reports whether the X server mapped the window, and mappedOnce closes shown at the first map.
 	isMapped   atomic.Bool
 	mappedOnce sync.Once
@@ -131,7 +133,8 @@ func newTestWindow(t *testing.T, x, y int32) *testWindow {
 	window := &testWindow{shown: make(chan struct{})}
 	onMainThread(func() {
 		window.window = gtkWindowNew(gtkWindowToplevel)
-		gtkContainerAdd(window.window, gtkFixedNew())
+		window.fixed = gtkFixedNew()
+		gtkContainerAdd(window.window, window.fixed)
 		gtkWindowSetDefaultSize(window.window, 320, 200)
 		gtkWindowMove(window.window, x, y)
 		windowsLock.Lock()
@@ -139,13 +142,18 @@ func newTestWindow(t *testing.T, x, y int32) *testWindow {
 		windowsLock.Unlock()
 		gObjectSignalConnectData(window.window, "map-event", mapEventHandler, 0, 0, 0)
 	})
-	t.Cleanup(func() {
-		onMainThread(func() { gtkWidgetDestroy(window.window) })
+	t.Cleanup(window.destroy)
+	return window
+}
+
+// destroy destroys the window and the widgets in it; a later call changes nothing.
+func (w *testWindow) destroy() {
+	w.destroyed.Do(func() {
+		onMainThread(func() { gtkWidgetDestroy(w.window) })
 		windowsLock.Lock()
-		delete(windowsByWidget, window.window)
+		delete(windowsByWidget, w.window)
 		windowsLock.Unlock()
 	})
-	return window
 }
 
 // shownTestWindow creates a window at x, y and returns once the X server mapped it.
@@ -163,6 +171,10 @@ func (w *testWindow) number() int {
 	onMainThread(func() { number = gdkX11WindowGetXid(gtkWidgetGetWindow(w.window)) })
 	return int(number)
 }
+
+// pointerOf returns a handle of GTK as a pointer, the form of a view handle of the host. The handle is the address of an object
+// that GTK allocated, which the Go collector does not manage.
+func pointerOf(handle uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&handle)) }
 
 // mapped reports whether the X server mapped the window.
 func (w *testWindow) mapped() bool { return w.isMapped.Load() }

@@ -71,6 +71,31 @@ fn a_page_start_failure_builds_no_start_document() {
     );
 }
 
+/// A start document request fails with the reason when the open layout of the window cannot be ended, so the start of a workbench
+/// without a page fails with the same reason: the fixture window has no native window whose layout the start could cancel.
+// contract: application.window.no-main-page-start-fails-with-its-reason
+#[test]
+fn a_workbench_start_fails_when_its_window_cannot_end_its_layout() {
+    use crate::framework::Manager;
+
+    let app = crate::test_framework::application_without_main_page();
+    app.manage(crate::exposure::Exposure::default());
+    let window = app.window_of(std::sync::Arc::new(
+        crate::test_framework::FixtureFrontend::named("start-probe"),
+    ));
+    let windows = crate::windows::Windows::default();
+    crate::windows::register_records(
+        &windows,
+        "start-probe",
+        std::sync::Arc::new(crate::windows::WindowData::default()),
+    );
+    app.manage(windows);
+    assert_eq!(
+        super::start_workbench(&window, false),
+        Err("page reload: the test window has no native window".to_string())
+    );
+}
+
 // contract: page.start.snapshot-error-carries-controls
 #[test]
 fn a_failed_workspace_snapshot_still_reads_the_controls_and_carries_the_error() {

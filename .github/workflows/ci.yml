@@ -1,10 +1,12 @@
 name: ci
 # build-machine: skip smoke reason=the end-to-end checks need a display and run only locally through make (docs/operations/examples.md#test-kinds)
 
-# release.yml calls this workflow on each push to main, so a push runs the checks once.
+# The checks run only on a clear intent: release.yml calls this workflow when a person starts a release, and a person can start it
+# by hand. A push or a pull request starts nothing. A run checks the commits since the previous release tag
+# (docs/spec/installation.md#release-checks).
 on:
   workflow_call:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,14 +14,21 @@ permissions:
 jobs:
   core-node:
     runs-on: macos-15
+    env:
+      GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
           fetch-depth: 0
       - uses: ./core/.github/actions/setup-node
         with:
           root: core
+      # The tests of the window-check harness connect through the Go sok, which packages/client/testing/sok-build.js builds.
+      - uses: ./core/.github/actions/setup-go
+        with:
+          root: core
+          module: packages/sok/go
       # Setup tests of the core packages run cargo metadata; the job installs the toolchain that rust-toolchain.toml declares,
       # so no test installs it through the rustup proxy while another test does.
       - uses: ./core/.github/actions/setup-rust
@@ -34,13 +43,11 @@ jobs:
       - name: Required mutations for changed owners
         env:
           npm_config_offline: 'true'
-          MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '0000000000000000000000000000000000000000' }}
-          MUTATION_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           SOKSAK_MUTATION_RUN_FOLDER: ${{ runner.temp }}
-        run: node core/packages/soksak/scripts/check-breaks.mjs --changed "$MUTATION_BASE...$MUTATION_HEAD"
+        run: node core/packages/soksak/scripts/check-breaks.mjs --changed "$(git -C core describe --tags --abbrev=0)...HEAD"
       - name: Keep required mutation evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: required-mutation-evidence
           path: ${{ runner.temp }}/soksak-break-evidence-*
@@ -54,7 +61,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -76,14 +83,23 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/wailsv3 mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: Wails host tests
         env:
+          SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
           npm_config_offline: 'true'
           GOPROXY: 'off'
           GOSUMDB: 'off'
           GOFLAGS: -mod=readonly
           CARGO_NET_OFFLINE: 'true'
         run: make -C core test-wailsv3
+      - name: Keep the record of signal ends
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-ends-macos-wailsv3
+          path: ${{ runner.temp }}/soksak-signal-ends
+          if-no-files-found: ignore
       - name: Go format checks
         env:
           GOPROXY: 'off'
@@ -102,7 +118,7 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -121,12 +137,20 @@ jobs:
         run: cargo fetch --locked
       - name: Tauri host tests
         env:
+          SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
           npm_config_offline: 'true'
           CARGO_NET_OFFLINE: 'true'
           CARGO_INCREMENTAL: '0'
           GOPROXY: 'off'
           GOFLAGS: -mod=readonly
         run: make -C core test-tauriv2
+      - name: Keep the record of signal ends
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-ends-macos-tauriv2
+          path: ${{ runner.temp }}/soksak-signal-ends
+          if-no-files-found: ignore
       - name: Rust format and clippy checks
         env:
           CARGO_NET_OFFLINE: 'true'
@@ -140,7 +164,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -162,14 +186,23 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/mygo mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: mygo host tests
         env:
+          SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
           npm_config_offline: 'true'
           GOPROXY: 'off'
           GOSUMDB: 'off'
           GOFLAGS: -mod=readonly
           CARGO_NET_OFFLINE: 'true'
         run: make -C core test-mygo
+      - name: Keep the record of signal ends
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-ends-macos-mygo
+          path: ${{ runner.temp }}/soksak-signal-ends
+          if-no-files-found: ignore
       - name: Reject lockfile changes
         if: always()
         run: make -C core check-lockfiles
@@ -182,7 +215,7 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -201,10 +234,18 @@ jobs:
         run: cargo fetch --locked
       - name: gpuikit host tests
         env:
+          SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
           npm_config_offline: 'true'
           CARGO_NET_OFFLINE: 'true'
           CARGO_INCREMENTAL: '0'
         run: make -C core test-gpuikit
+      - name: Keep the record of signal ends
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signal-ends-macos-gpuikit
+          path: ${{ runner.temp }}/soksak-signal-ends
+          if-no-files-found: ignore
       - name: Reject lockfile changes
         if: always()
         run: make -C core check-lockfiles
@@ -212,7 +253,7 @@ jobs:
   build-native:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
       - uses: ./core/.github/actions/setup-node
@@ -247,7 +288,7 @@ jobs:
           printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
       - name: Keep native Darwin failure evidence
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: native-darwin-failure
           path: |
@@ -265,7 +306,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
           fetch-depth: 0
@@ -291,16 +332,16 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/wailsv3 mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: Fetch locked Rust dependencies
         working-directory: core
         run: cargo fetch --locked
       - name: Commit messages
-        if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
-        run: make -C core check-commits RANGE=${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: make -C core check-commits RANGE="$(git -C core describe --tags --abbrev=0)..HEAD"
       - name: Checklist history
-        if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
-        run: make -C core check-checklist-history RANGE=${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: make -C core check-checklist-history RANGE="$(git -C core describe --tags --abbrev=0)..HEAD"
       - name: Structure checks
+        id: structure
         env:
           npm_config_offline: 'true'
           GOPROXY: 'off'
@@ -308,13 +349,16 @@ jobs:
           GOFLAGS: -mod=readonly
           CARGO_NET_OFFLINE: 'true'
           CARGO_INCREMENTAL: '0'
-        run: make -C core check-docs check-commands check-boundaries check-process-tools check-real-paths check-platform-files check-fallbacks check-unsupported-items check-host-files check-exposure check-tests check-hosts-same check-generated-copies check-events
+        run: make -C core --keep-going check-docs check-commands check-boundaries check-process-tools check-real-paths check-main-thread-lock check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-host-files check-exposure check-tests check-hosts-same check-generated-copies check-events
       # The owner tests of scripts/test run the sok executable of the declared build, which the tests name when it is missing.
+      # A failed structure check stops neither the build nor the script tests, so the run reports their failures as well.
       - name: Build the sok executable
+        if: success() || steps.structure.outcome == 'failure'
         env:
           CARGO_INCREMENTAL: '0'
         run: make -C core build-sok
       - name: Cross-toolchain script tests
+        if: success() || steps.structure.outcome == 'failure'
         env:
           npm_config_offline: 'true'
           GOPROXY: 'off'
@@ -332,7 +376,7 @@ jobs:
     env:
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: core
           fetch-depth: 0
@@ -370,7 +414,8 @@ jobs:
         run: make -C core test-headless-owners
       # The Linux build links GTK 3 and WebKitGTK 4.1 for Tauri and for the shared native library, which also links
       # Xlib, XInput2, XRandR, the XCB extensions, json-glib, LZ4, zlib, lcms2 and libsecret (LINUX_PACKAGES in packages/native/Makefile,
-      # docs/spec/hosts.md#linux-state). Wails v3 builds its purego gtk3 backend with CGO_ENABLED=0 and links none.
+      # docs/spec/hosts.md#linux-state). Wails v3 builds its purego GTK 3 backend with CGO_ENABLED=0 and loads the same GTK 3
+      # and WebKitGTK 4.1 (docs/spec/hosts.md#main-thread-of-the-wails-host).
       - name: Install the system libraries of the Linux build
         run: >-
           sudo apt-get install --yes libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev
@@ -378,6 +423,8 @@ jobs:
           liblz4-dev zlib1g-dev liblcms2-dev libsecret-1-dev libdw-dev
       - name: Check the Linux build
         run: make -C core check-linux-build
+      - name: Page-wire cases and host contract declarations
+        run: make -C core check-page-wire-cases check-host-contracts
       - name: Reject lockfile changes
         if: always()
         run: make -C core check-lockfiles

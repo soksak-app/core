@@ -7,36 +7,23 @@ mod frame;
 use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, find, rect};
-use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
+use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::Press,
+    components::{FrameLook, Palette},
     components_projects::{
         Place, ProjectTab, ProjectsLook, column_tab, project_column, project_row,
     },
+    declarations::declarations,
 };
 
-/// look is a fixture of the project tab look with the measures of the chrome metrics of the declarations at the base text size.
+/// look is the look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
 fn look() -> ProjectsLook {
-    let grey = hsla(0., 0., 0.5, 1.);
-    ProjectsLook {
-        column_pad: 5.,
-        column_gap: 4.,
-        tabs_gap: 4.,
-        tab_h: 36.,
-        tab_pad: 4.,
-        tab_x_inset: 2.,
-        bar_x_pad: 3.,
-        add_h: 24.,
-        add_text: 14.,
-        radius: 4.,
-        text: 12.,
-        border_width: 1.,
-        chip_hover_mix: 0.1,
-        card: grey,
-        edge: grey,
-        fg: grey,
-        muted: grey,
-    }
+    ProjectsLook::declared(&FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: declarations().number("text-base"),
+        frame: 1.,
+    })
 }
 
 /// counted returns a press handler that adds step to count at each run.
@@ -105,6 +92,22 @@ fn the_column_holds_its_tabs_then_the_add_button_inside_its_padding() {
             size(px(64. - 10. - 1.), px(24.))
         )
     );
+    let facts = |name: &str, index: usize| {
+        let element = find(&binder, name, index);
+        (element.facts.text, element.facts.disabled)
+    };
+    assert_eq!(
+        facts("core.project-tab", 1),
+        (Some("beta".into()), Some(false))
+    );
+    assert_eq!(
+        facts("core.project-tab.close", 1),
+        (Some("×".into()), Some(false))
+    );
+    assert_eq!(
+        facts("core.project-tab.add", 0),
+        (Some("+".into()), Some(false))
+    );
     cx.press(&second);
     cx.press(&find(&binder, "core.project-tab.close", 0));
     cx.press(&add);
@@ -119,8 +122,8 @@ fn the_row_of_the_project_tabs_lays_its_children_in_one_line() {
             300.,
             31.,
             &look,
-            [soksak_workbench_gpuikit::components_sidebar::Named::new(
-                binder,
+            [soksak_workbench_gpuikit::components_binder::Bound::new(
+                binder.clone(),
                 "core.project-tab",
                 div().w(px(40.)).h(px(20.)),
             )],

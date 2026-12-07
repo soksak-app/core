@@ -6,6 +6,7 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError, mpsc};
 
 use crate::framework::Channel;
 use crate::framework::Color;
+use crate::framework::InvokeResponseBody;
 use crate::framework::{
     AppHandle, LogicalPosition, LogicalSize, Manager, Webview, Window, WindowEvent, WindowOptions,
 };
@@ -42,6 +43,8 @@ pub struct WindowData {
     pub(crate) theme: CurrentTheme,
     pub(crate) motion: CurrentMotion,
     pub(crate) views: Views,
+    /// The native view elements of the surfaces of a window without a main page (docs/spec/hosts.md#native-views).
+    pub(crate) elements: crate::surface_elements::SurfaceElements,
     /// The handle of the logical SurfaceHost. It is a native host below the main WebView and not a DOM WebView.
     pub surface_hosts: Mutex<HashMap<String, Handle>>,
     pub(crate) watching: Watching,
@@ -83,6 +86,8 @@ pub struct WindowData {
     pub documents: crate::documents::Documents,
     /// The open runs of the declared programs of the surfaces of the window (docs/spec/native-surfaces.md#program-runs).
     pub program_runs: crate::program_run::ProgramRuns,
+    /// The file watches of the views of the window (docs/spec/native-surfaces.md#file-watches).
+    pub file_watches: crate::file_watches::FileWatches,
     /// The stream subscriptions of the document regions.
     pub streams: crate::documents::Streams,
     /// The image regions of surface pages.
@@ -402,6 +407,29 @@ pub fn register_view_source_event_stream(
     Ok(())
 }
 
+/// Installs the view source event stream of window, whose workbench draws in native UI without a main page: each view source
+/// event goes to that workbench as the event of the Frontend of the window, in the order of the sends, as `exposure-request`
+/// does. Each start of the workbench calls it after `page_started`, which retires the stream of the previous workbench. A window
+/// that shows its workbench in a main page is refused, because the stream of that page carries its events.
+pub(crate) fn register_workbench_view_source_events(window: &Window) -> Result<(), String> {
+    if window.app_handle().framework().main_page() {
+        return Err(format!(
+            "window {} shows its workbench in a main page, whose stream carries its view source events",
+            window.label()
+        ));
+    }
+    let target = window.clone();
+    let channel = Channel::new(move |body| match body {
+        InvokeResponseBody::Json(text) => {
+            let event: ViewSourceEvent = serde_json::from_str(&text)?;
+            target.emit(&event.name, event.value)
+        }
+        InvokeResponseBody::Raw(_) => Err("a view source event is JSON, not raw bytes".into()),
+    });
+    window_data(window)?.view_source_events.install(channel);
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "../tests/view_source_stream/stream_test.rs"]
 mod view_source_stream_test;
@@ -492,6 +520,12 @@ pub(crate) fn reload_surface_documents(window: &Window) -> Result<(), String> {
     for (surface, handle) in surfaces {
         let surface_detachments = data.images.begin_reload(&surface);
         platform.set_surface_hidden_handle(handle, true)?;
+        // An element retains the view page, which would keep its process past the page.
+        crate::surface_elements::set_element(
+            &window,
+            &surface,
+            crate::surface_elements::SurfaceElement::NONE,
+        );
         crate::exposure::surface_closed(&window, &surface);
         let view_plugin = data.documents.views().plugin(&surface);
         let view_generation = data.view_source_origins.current_view(&surface);
@@ -505,9 +539,12 @@ pub(crate) fn reload_surface_documents(window: &Window) -> Result<(), String> {
         {
             log_error("view channel", error);
         }
-        for document in
-            crate::documents::remove_surface_for_reload(&data.documents, &data.streams, &surface)
-        {
+        for document in crate::documents::remove_surface_for_reload(
+            &data.documents,
+            &data.streams,
+            &data.program_runs,
+            &surface,
+        ) {
             platform.close_document(document)?;
         }
         for image in data.images.remove_surface(&surface) {
@@ -757,12 +794,12 @@ pub(crate) fn with_native_owner<T: Send + 'static>(
 
 /// Runs work in one main-thread step of the window, as use_owner does, and finishes after the step the window facts read
 /// that work began, so the main thread does not wait for the window server for the order of the window.
-pub fn use_owner_facts<W: Send + 'static, T: Send + 'static>(
+pub fn use_owner_facts<W: Send + 'static, R: Send + 'static, T: Send + 'static>(
     window: W,
     on_main: impl FnOnce(MainStep) -> Result<(), String>,
     owner: impl FnOnce(&W) -> Result<Option<Handle>, String> + Send + 'static,
-    work: impl FnOnce(Handle) -> Result<(platform::WindowFactsRead, T), String> + Send + 'static,
-    finish: impl FnOnce(platform::WindowFactsRead) -> Result<Value, String>,
+    work: impl FnOnce(Handle) -> Result<(R, T), String> + Send + 'static,
+    finish: impl FnOnce(R) -> Result<Value, String>,
 ) -> Result<(Value, T), NativeFailure> {
     let (read, value) = use_owner(window, on_main, owner, work)?;
     Ok((finish(read).map_err(NativeFailure::Failed)?, value))
@@ -1192,6 +1229,18 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
         // panic hook records the panic.
         .unwrap_or_else(PoisonError::into_inner)
         .insert(window.label().into(), context.clone());
+    if let Some(frames) = window.frames() {
+        // The status of the window changes with a frame, as whether it is occluded does with the screen, and window_changed reads
+        // it only for a window that a connection watches. The frames belong to the window, so the notice holds the window
+        // weakly, and a frame of a window that ended notifies nobody.
+        let app = window.app_handle().clone();
+        let frontend = Arc::downgrade(window.frontend());
+        frames.on_settled(move || {
+            if let Some(frontend) = frontend.upgrade() {
+                crate::exposure::window_changed(&app.window_of(frontend));
+            }
+        });
+    }
     let reading = window.clone();
     crate::performance::window_add(
         window.label(),
@@ -1199,25 +1248,31 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
     );
     let platform = platform::current()?;
     let owner = native_owner(&window)?;
-    let main = root_view(&window).ok_or("the main webview is gone")?;
-    let main = crate::exposure::with_view(&main, move |view| platform.view_id(view))?;
-    platform.set_main_webview(owner, main)?;
-    show_new_window(&NewWindow {
-        platform,
-        owner,
-        window: &window,
-    })?;
-    // The native view lies over the DOM, so the page handles a dropped file relative to the DOM element at that point.
-    let dropped = window.clone();
-    // The page interprets the content and reports errors (core.drop).
-    platform.file_drop(
-        main,
-        Box::new(move |json| {
-            if let Err(error) = emit_window(&dropped, "files-dropped", json) {
-                log_error("files-dropped", error);
-            }
-        }),
+    let main = main_webview(&window, platform)?;
+    if let Some(main) = main {
+        platform.set_main_webview(owner, main)?;
+    }
+    show_new_window(
+        &NewWindow {
+            platform,
+            owner,
+            window: &window,
+        },
+        main.is_some(),
     )?;
+    if let Some(main) = main {
+        // The native view lies over the DOM, so the page handles a dropped file relative to the DOM element at that point.
+        let dropped = window.clone();
+        // The page interprets the content and reports errors (core.drop).
+        platform.file_drop(
+            main,
+            Box::new(move |json| {
+                if let Err(error) = emit_window(&dropped, "files-dropped", json) {
+                    log_error("files-dropped", error);
+                }
+            }),
+        )?;
+    }
     // The page combines the first responder with the focus of its documents in core.focus.
     let responding = window.clone();
     // The close of the window ends the observation in a later main-thread step, when AppKit may have released the window, so
@@ -1314,6 +1369,8 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
             context.documents.views().forget_all();
             // The open program runs of the window end with it (docs/spec/native-surfaces.md#program-runs).
             context.program_runs.end_window();
+            // The file watches of the window end with it (docs/spec/native-surfaces.md#file-watches).
+            context.file_watches.end_window();
             // The close of the window ends its run with its transactions (docs/spec/native-surfaces.md#layout-transaction).
             crate::surfaces::end_run(&context.running);
             // A window that ends keeps no tab, so a removal that asked it is allowed.
@@ -1340,7 +1397,7 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
                 // panic hook records the panic.
                 .unwrap_or_else(PoisonError::into_inner);
             for (_, shape) in shapes.drain() {
-                log_failure("shape", platform.destroy_shape(shape));
+                log_failure("shape", platform.destroy_shape(shape.view));
             }
             log_failure(
                 "sidecar retain",
@@ -1523,10 +1580,27 @@ impl NewWindowShow for NewWindow<'_> {
 /// display of the frontmost window of this application first (packages/native/src/platform/darwin/window_reveal.h). The window is shown after
 /// its first screen is presented (docs/spec/native-host.md#page-start): it is created hidden, put on the screen transparent,
 /// and becomes opaque when the first screen is presented.
-pub fn show_new_window(window: &impl NewWindowShow) -> Result<(), String> {
+/// A window without a main page loads no page, so it shows without the reveal after a load.
+pub fn show_new_window(window: &impl NewWindowShow, main_page: bool) -> Result<(), String> {
     window.place()?;
-    window.reveal()?;
+    if main_page {
+        window.reveal()?;
+    }
     window.show()
+}
+
+/// Returns the native address of the main web view of window, or None for a window of a framework without a main page, which
+/// draws its workbench in native UI and has no main web view to register, to reveal after a load or to receive dropped files
+/// (docs/spec/hosts.md#gpui-framework). A window of a framework with a main page whose main web view is gone is an error.
+pub(crate) fn main_webview(
+    window: &Window,
+    platform: &'static dyn platform::Platform,
+) -> Result<Option<Handle>, String> {
+    if !window.app_handle().framework().main_page() {
+        return Ok(None);
+    }
+    let main = root_view(window).ok_or("the main webview is gone")?;
+    crate::exposure::with_view(&main, move |view| platform.view_id(view)).map(Some)
 }
 
 /// Shows the window that owns a project opened from another window. The window comes in front of the other windows of
@@ -2031,7 +2105,7 @@ pub(crate) fn page_started(window: &Window) -> Result<(), String> {
         // The dialog that the previous workbench drew and its dialog surface ended with it, also when the reload of its surface
         // documents fails; the discard ends the native key wait.
         data.overlay.end_dialog();
-        reload_surface_documents(window)?;
+        reload_surface_documents(window).map_err(|error| format!("page reload: {error}"))?;
         crate::modals::discard(window, &data.overlay)?;
         // The regions that remain lose the blur of the ended dialogs.
         crate::documents::set_background(window, data.overlay.dialog());
@@ -2200,6 +2274,12 @@ impl WindowClose {
             platform.end_responder_observation(responder_observation);
             platform.end_cursor_observation(cursor_observation);
             platform.end_sheet_observation(sheet_observation);
+            // An element retains the surface host and the web view of the view page, so it leaves before they close; the closed
+            // window presents no frame that could name them.
+            crate::surface_elements::end_elements(
+                &natives.elements,
+                std::rc::Rc::new(crate::surface_elements::ClosedViews(platform)),
+            );
             // A logical surface holds the main webview, so if it is not closed, the main webview and its web
             // content process remain.
             let surfaces = std::mem::take(
@@ -2492,35 +2572,52 @@ pub fn start_titlebar_height(common: &serde_json::Value) -> Result<f64, String> 
         .round())
 }
 
-/// Before it answers the start document, sets the title bar of the window to the first row height of the common
-/// setting. A new window that is not visible yet is set at once, and a window that shows the previous page is set
-/// inside the start transaction of a new ticket and committed together with the first presentation of the new page
-/// (docs/spec/native-surfaces.md#title-bar-height). A window in full screen does not change the height.
-pub(crate) fn start_titlebar(window: &Window, common: &serde_json::Value) -> Result<(), String> {
-    let height = start_titlebar_height(common)?;
-    let handle = native_owner(window)?;
-    let ticket = window_data(window)?
-        .running
-        .prepared
-        .fetch_add(1, Ordering::Relaxed)
-        + 1;
-    let (tx, rx) = mpsc::channel::<Result<(), String>>();
-    crate::exposure::on_main(window, move || {
-        platform::current()?.start_page_titlebar(
-            handle,
-            ticket,
-            height,
-            Box::new(move |result| {
-                if tx.send(result).is_err() {
-                    crate::application_log::log_info(
-                        "window",
-                        "the start title bar result arrived after its request ended",
-                    );
-                }
-            }),
-        )
-    })?;
-    rx.recv().map_err(|e| e.to_string())?
+/// Before the start of the workbench of the window ends, sets the title bar of the window to the first row height of the common
+/// setting. A window with a main page sets it before it answers the start document: a new window that is not visible yet at once,
+/// and a window that shows the previous page inside the start transaction of a new ticket, committed together with the first
+/// presentation of the new page (docs/spec/native-surfaces.md#title-bar-height). A window without a main page sets it at once unless
+/// it shows the last frame of its previous workbench (shown), whose title bar it keeps (`surface_elements::start_titlebar_step`). A
+/// window in full screen does not change the height. A start that reaches a closed window fails with the error that names no start
+/// window.
+pub(crate) fn start_titlebar(
+    window: &Window,
+    common: &serde_json::Value,
+    shown: bool,
+) -> Result<(), String> {
+    let main_page = window.app_handle().framework().main_page();
+    crate::surface_elements::start_titlebar_step(
+        common,
+        main_page,
+        shown,
+        |height| {
+            with_native_owner(window, move |owner| {
+                platform::current()?.set_titlebar_height(owner, height)
+            })
+        },
+        |height| {
+            let data = window_data(window).map_err(NativeFailure::Failed)?;
+            let (tx, rx) = mpsc::channel::<Result<(), String>>();
+            with_native_owner(window, move |owner| {
+                let ticket = data.running.prepared.fetch_add(1, Ordering::Relaxed) + 1;
+                platform::current()?.start_page_titlebar(
+                    owner,
+                    ticket,
+                    height,
+                    Box::new(move |result| {
+                        if tx.send(result).is_err() {
+                            crate::application_log::log_info(
+                                "window",
+                                "the start title bar result arrived after its request ended",
+                            );
+                        }
+                    }),
+                )
+            })?;
+            rx.recv()
+                .map_err(|error| NativeFailure::Failed(error.to_string()))?
+                .map_err(NativeFailure::Failed)
+        },
+    )
 }
 
 /// The values of the window that the page uses to draw the first line. controls is the window button area and row is
@@ -2582,6 +2679,10 @@ mod ends_test;
 #[cfg(test)]
 #[path = "windows_facts_test.rs"]
 mod facts_test;
+
+#[cfg(test)]
+#[path = "windows_main_page_test.rs"]
+mod main_page_test;
 
 #[cfg(test)]
 #[path = "../tests/project_data_order/project_data_order_test.rs"]

@@ -4,7 +4,7 @@
 // operations of the library on its box, and refuses an operation that draws a content card below its minimum
 // (docs/spec/groups.md#minimum-size). The Go layout model of packages/workbench-mygo passes the same shared cases,
 // docs/spec/cases/layout/groups.json.
-import { checkState } from "soksak";
+import { Soksak, checkState } from "soksak";
 import { isPlace } from "./registry.js";
 
 /** The sides of a split, a group and a move beside a card. */
@@ -364,51 +364,26 @@ export class GroupTree {
   }
 
   /**
-   * The rectangle between the lines of span, {c0, c1, r0, r1}, of a box that the group nodes holders hold
-   * (docs/spec/groups.md#drawn-rectangles): each line inset by its corridor and by one gap for each holder that ends on it, the top line
-   * by the headers of the holders that start on it. With onto, the lines of the group node whole are stretched onto the rectangle onto and
-   * its own lines take no corridor, as the border of the plane takes none.
-   */
-  place(onto, whole, holders, span) {
-    // The rectangle of the layout library between the lines, without frames: the frames of the library belong to the cards by id, and no
-    // card has the empty id. Its edges stand the corridor of each line from the line.
-    const bare = this.grid.rectOf({ id: "", fixed: false, ...span });
-    const at = (axis, line) => this.grid.boundaryPos(axis, line);
-    const lines = whole && this.rectangle(whole);
-    const pos = (axis, line, lo, hi, from, size) =>
-      (onto ? from + (at(axis, line) - at(axis, lines[lo])) * size / (at(axis, lines[hi]) - at(axis, lines[lo])) : at(axis, line));
-    const own = (line, lo, hi) => onto !== null && (line === lines[lo] || line === lines[hi]);
-    const inset = {
-      c0: own(span.c0, "c0", "c1") ? 0 : bare.x - at("x", span.c0),
-      c1: own(span.c1, "c0", "c1") ? 0 : at("x", span.c1) - bare.x - bare.w,
-      r0: own(span.r0, "r0", "r1") ? 0 : bare.y - at("y", span.r0),
-      r1: own(span.r1, "r0", "r1") ? 0 : at("y", span.r1) - bare.y - bare.h,
-    };
-    const ends = (key) => holders.filter((holder) => this.rectangle(holder)[key] === span[key]).length;
-    // default: without onto the lines stand where the grid draws them.
-    const { x: ox, y: oy, w: ow, h: oh } = onto ?? { x: 0, y: 0, w: 0, h: 0 };
-    const x0 = pos("x", span.c0, "c0", "c1", ox, ow) + inset.c0 + ends("c0") * this.frameUnit("x");
-    const x1 = pos("x", span.c1, "c0", "c1", ox, ow) - inset.c1 - ends("c1") * this.frameUnit("x");
-    const y0 = pos("y", span.r0, "r0", "r1", oy, oh) + inset.r0 + this.headersAbove(holders, span.r0) * this.headStep();
-    const y1 = pos("y", span.r1, "r0", "r1", oy, oh) - inset.r1 - ends("r1") * this.frameUnit("y");
-    return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
-  }
-
-  /**
-   * The rectangle of each card inside the group card id while it is shown across the rectangle area, laid out as if it were the whole
-   * space (docs/spec/groups.md#card-commands-on-a-group-card): its frame is area, the lines inside it are stretched onto area while every
-   * corridor and frame keeps the gap, and each card inside it stands below the headers of the group cards between it and id that start on
-   * its first row line. A Map by card id with id itself, or null for no group card.
+   * The rectangle of each card and group card inside the group card id while it is shown across the rectangle area, laid out as if it were
+   * the whole space (docs/spec/groups.md#card-commands-on-a-group-card): its box is the root of a plane of the size of area with the gap,
+   * the minimum, the frames and the heads of the grid, so each kid takes its fraction of the extent less the fixed costs, and each card
+   * inside it stands below the headers that the plane draws inside its top. A Map by card id with id itself at area, or null for no
+   * group card.
    */
   fullscreen(id, area) {
-    const whole = this.node(id);
+    const whole = boxIn(this.grid.toJSON().root, id);
     if (!whole) return null;
+    const { gap, minWidth, minHeight } = this.grid;
+    const plane = new Soksak({ root: whole }, { gap, minWidth, minHeight, width: area.w, height: area.h });
+    plane.frames = this.grid.frames;
+    const inside = this.order().map((entry) => entry.id)
+      .filter((card) => card !== id && (boxIn(whole, card) !== null || plane.card(card) !== undefined));
+    plane.setHeads(Object.fromEntries(this.nodes().filter((node) => boxIn(whole, node.card)).map((node) => [node.card, this.headStep()])));
     const out = new Map([[id, area]]);
-    for (const { id: card, node } of this.order()) {
-      const { path } = this.find(card);
-      const at = path.indexOf(whole);
-      if (card === id || at < 0) continue;
-      out.set(card, this.place(area, whole, path.slice(at), node ? this.rectangle(node) : this.box(card)));
+    for (const card of inside) {
+      const r = plane.rect(card);
+      const heads = plane.headsAbove(card);
+      out.set(card, { x: area.x + r.x, y: area.y + r.y + heads, w: r.w, h: Math.max(0, r.h - heads) });
     }
     return out;
   }
@@ -468,27 +443,6 @@ export class GroupTree {
 
 
   /**
-   * The length that one frame takes on axis, which the layout library reduces with the corridor when the plane cannot hold the corridors
-   * and the frames (R5), and none at the seam, where a frame takes no gap: read off a group card drawn with a size on axis, as the
-   * distance between the edge of its first content card and the edge of the same span without frames, over the group cards that hold that
-   * card and start on that line; 0 when no such card stands.
-   */
-  frameUnit(axis) {
-    if (this.options.seam) return 0;
-    for (const node of this.nodes()) {
-      const span = this.rectangle(node);
-      const card = this.held(node).find((one) => (axis === "x" ? one.c0 === span.c0 : one.r1 === span.r1));
-      const drawn = card && this.grid.rect(card.id);
-      if (!drawn || (axis === "x" ? drawn.w : drawn.h) <= 0) continue;
-      const bare = this.grid.rectOf({ ...card, id: "" });
-      const path = this.find(card.id).path;
-      const count = path.filter((holder) => (axis === "x" ? this.rectangle(holder).c0 === card.c0 : this.rectangle(holder).r1 === card.r1)).length;
-      return axis === "x" ? (drawn.x - bare.x) / count : (bare.y + bare.h - drawn.y - drawn.h) / count;
-    }
-    return 0;
-  }
-
-  /**
    * Gives the grid the head of every group card (docs/spec/groups.md#drawn-rectangles): the header of a group card and the corridor below
    * it, which the library counts inside the top of its box. The library derives the frames from the boxes of the tree: one corridor on each
    * side but the top, and none at the seam (frames none), where the corridor is the one border line that two boxes share. A copy of the
@@ -531,11 +485,6 @@ export class GroupTree {
    */
   headStep() {
     return this.options.seam ? this.options.head : this.options.head + this.grid.gap;
-  }
-
-  /** The number of group cards of path, the group cards outside a group card, that start on its first row line r0. */
-  headersAbove(path, r0) {
-    return path.filter((node) => this.rectangle(node).r0 === r0).length;
   }
 
   /** The whole state as it stands, which restore puts back. */

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/egoist/mygo/ui"
 
@@ -15,11 +16,14 @@ import (
 type dialogSurface struct {
 	surface      *heldSurface
 	plugin, name string
-	// answer replies to the open call of the opener, which waits for the close of the dialog.
+	// answer replies to the open call of the opener, which waits for the close of the dialog, and is nil for a modal, whose open has no
+	// caller that waits.
 	answer viewAnswer
+	// modal is the modal that the dialog shows, and nil for a declared dialog (docs/spec/plugins.md#presentations).
+	modal *modalEntry
 }
 
-// id is the surface id of the dialog, dialog/<plugin>/<name>.
+// id is the surface id of the dialog, dialog/<window>/<plugin>/<name>.
 func (d *dialogSurface) id() string { return d.surface.tab.ID }
 
 // dialogRefusal is the refusal of a modal of the workbench while a dialog is open, and nil when the window shows no dialog
@@ -64,7 +68,8 @@ func (s *Shell) openDialog(call viewCallEvent, view *viewState, unit *installedU
 	if len(params) == 0 {
 		params = json.RawMessage("null")
 	}
-	id := "dialog/" + unit.ID + "/" + fields.Name
+	// Two windows may show the same dialog at once, and the host keys a surface across the windows, so the id names the window.
+	id := "dialog/" + s.options.Name + "/" + unit.ID + "/" + fields.Name
 	entry := &dialogSurface{plugin: unit.ID, name: fields.Name, answer: answer, surface: &heldSurface{
 		tab:         layout.Tab{ID: id, Plugin: unit.ID, Rest: map[string]json.RawMessage{"params": params}},
 		composition: composition, dialog: &dialogStart{Name: fields.Name, Opener: call.Surface},
@@ -94,10 +99,13 @@ func (s *Shell) closeDialog(call viewCallEvent, answer viewAnswer) error {
 	if len(result) == 0 {
 		result = json.RawMessage("null")
 	}
-	// The close replies before the dialog ends, because the end of the dialog view ends its calls without a reply.
+	// The close replies before the dialog ends, because the end of the dialog view ends its calls without a reply. The result of the
+	// close of a modal is ignored, because no call waits for it.
 	entry := s.dialog
 	answer(nil, nil)
-	entry.answer(result, nil)
+	if entry.answer != nil {
+		entry.answer(result, nil)
+	}
 	s.endDialog(entry)
 	return nil
 }
@@ -108,7 +116,9 @@ func (s *Shell) failDialog(reason string) {
 	entry := s.dialog
 	s.endDialog(entry)
 	s.errors.Show(dialogErrorPlace(entry.plugin, entry.name), reason, "")
-	entry.answer(nil, errors.New(reason))
+	if entry.answer != nil {
+		entry.answer(nil, errors.New(reason))
+	}
 }
 
 // endDialog removes the dialog entry when it is the open one: the next placement leaves its surface out, which closes its view.
@@ -118,6 +128,10 @@ func (s *Shell) endDialog(entry *dialogSurface) {
 	}
 	s.dialog = nil
 	s.forgetSurfaces([]string{entry.id()})
+	if entry.modal != nil {
+		s.modals = slices.DeleteFunc(s.modals, func(item *modalEntry) bool { return item == entry.modal })
+	}
+	s.showModal()
 	s.options.Invalidate()
 }
 
@@ -127,6 +141,8 @@ func dialogErrorPlace(plugin, name string) string { return "dialog " + plugin + 
 // drawDialogSurface draws the view of the open dialog over the content of the window below the title bar, sidebars included, above
 // every other native view of the frame.
 func (s *Shell) drawDialogSurface(c *ui.Context, width, height float32) {
+	// A modal that waited for the end of a modal of the workbench is shown once the window shows none.
+	s.showModal()
 	if s.dialog == nil {
 		return
 	}

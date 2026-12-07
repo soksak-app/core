@@ -24,9 +24,9 @@ type Framework struct {
 	frontends map[*mygo.Window]*Frontend
 	// transaction belongs to the main thread: whether a surface layout transaction is open. open holds the windows whose
 	// transaction is open: each window owns its transaction, and they share one Core Animation hold, which commits when the last
-	// one ends (docs/spec/native-surfaces.md#layout-transaction).
+	// one ends (docs/spec/native-surfaces.md#layout-transaction), each with the name of its window.
 	transaction bool
-	open        map[platform.Window]bool
+	open        map[platform.Window]string
 }
 
 // NewFramework returns the framework that draws the windows with workbench.
@@ -98,9 +98,10 @@ func (*Framework) SetMenu(menus []host.Menu) error {
 	return nil
 }
 
-// InstallDock installs the Dock menu of the application identifier of this build through the host platform operation. On macOS the
-// darwin layer of the adapter gives that operation the Dock menu of mygo (platform/darwin/dock.go).
-func (f *Framework) InstallDock(newWindow func(), openLink func(string)) error {
+// InstallDock installs the Dock menu of the application identifier of this build, whose new window item has the title
+// newWindowTitle, through the host platform operation. On macOS the darwin layer of the adapter gives that operation the Dock menu of
+// mygo (platform/darwin/dock.go).
+func (f *Framework) InstallDock(newWindowTitle string, newWindow func(), openLink func(string)) error {
 	system, err := platform.Current()
 	if err != nil {
 		return err
@@ -109,7 +110,7 @@ func (f *Framework) InstallDock(newWindow func(), openLink func(string)) error {
 	if err != nil {
 		return err
 	}
-	return system.InstallDock(identifier, newWindow, openLink)
+	return system.InstallDock(identifier, newWindowTitle, newWindow, openLink)
 }
 
 // NewWindow creates a hidden window whose content reaches under a hidden title bar and draws while it is occluded, because the
@@ -147,7 +148,7 @@ func (f *Framework) NewWindow(options host.WindowOptions) host.Frontend {
 		f.mu.Unlock()
 		// The Core Animation transaction of the main thread holds every frame that shows with it, the frame of a new window among them.
 		if f.transaction {
-			frontend.hold()
+			frontend.hold("NewWindow")
 		}
 	})
 	return frontend
@@ -174,16 +175,24 @@ func (f *Framework) ObserveLayout() error {
 // the window holds its frames from the report of that frame (openedInFrame).
 func (f *Framework) layoutStarted(owner platform.Window) {
 	if f.open == nil {
-		f.open = map[platform.Window]bool{}
+		f.open = map[platform.Window]string{}
 	}
-	f.open[owner] = true
+	frontends := f.windows()
+	name := "an unnamed window"
+	for _, frontend := range frontends {
+		if frontend.NativeWindow() == owner {
+			name = frontend.name
+			break
+		}
+	}
+	f.open[owner] = name
 	f.transaction = true
-	for _, frontend := range f.windows() {
+	for _, frontend := range frontends {
 		if frontend.opensLayout(owner) {
 			frontend.openedInFrame()
 			continue
 		}
-		frontend.hold()
+		frontend.hold("layoutStarted(" + name + ")")
 	}
 }
 

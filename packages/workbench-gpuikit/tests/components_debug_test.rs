@@ -1,71 +1,42 @@
 //! The debug view components in a window of the GPUI test platform: each draws its object with the measures of the declaration of the
 //! workbench ([debug view](../../../docs/spec/debug.md)).
 
-use std::{cell::RefCell, path::PathBuf, rc::Rc};
+use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
     AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
     IntoElement, LayoutId, ParentElement, Pixels, Render, ScrollHandle, Style, Styled,
     TestAppContext, VisualTestContext, Window, base::test_support, div, px, size,
 };
-use serde_json::Value;
 use soksak_workbench_gpuikit::{
-    binder::{Binder, Element as Recorded, Press},
+    binder::{Binder, Element as Recorded, Facts, Press},
+    components::{Look, Palette},
     components_binder::Root,
     components_debug::{
         DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
-        debug_file_row, debug_file_text, debug_head, debug_pane, debug_save_row,
+        debug_file_row, debug_file_text, debug_head, debug_pane, debug_progress, debug_save_row,
         debug_timeline_row, debug_view,
     },
+    declarations::declarations,
 };
 
 /// The width and the height of the window of the tests.
 const WINDOW: (f32, f32) = (1200., 800.);
 
-/// read is the JSON of the repository file path.
-fn read(path: &str) -> Value {
-    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .join(path);
-    let text = std::fs::read_to_string(&file).unwrap_or_else(|error| panic!("{path}: {error}"));
-    serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"))
-}
-
-/// theme is the name of the first theme of the declaration.
-fn theme(workbench: &Value) -> String {
-    workbench["themes"][0]["name"]
-        .as_str()
-        .expect("a first theme")
-        .to_string()
-}
-
-/// style is the style of the first theme of the declaration in the dark scheme at the base text size.
+/// style is the style of the theme midnight in the dark scheme at the base text size.
 fn style() -> DebugStyle {
-    let workbench = read("packages/workbench/workbench.json");
-    DebugStyle::declared(
-        &workbench,
-        &theme(&workbench),
-        "dark",
-        number("text-base", ""),
-    )
-    .expect("the declaration holds the style")
+    DebugStyle::declared("midnight", "dark", number("text-base", ""))
+        .expect("the declaration holds the style")
 }
 
 /// number is the chrome metric name of the declaration, a number that ends with unit.
 fn number(name: &str, unit: &str) -> f32 {
-    let workbench = read("packages/workbench/workbench.json");
-    let value = workbench["chrome"][name]
-        .as_str()
-        .unwrap_or_else(|| panic!("no chrome metric {name}"));
-    value
-        .trim_end_matches(unit)
-        .parse()
-        .unwrap_or_else(|_| panic!("{name} is {value}"))
+    declarations().unit(name, unit)
 }
 
 /// metric is the chrome metric name of the declaration in points.
 fn metric(name: &str) -> Pixels {
-    px(number(name, "px"))
+    declarations().length(name)
 }
 
 /// Control is the fixture of an element of another component: an element of the name name and of a fixed size, which records its
@@ -113,8 +84,16 @@ impl Element for Control {
         _: &mut Window,
         _: &mut App,
     ) {
-        self.binder
-            .record(self.name.into(), Some(bounds), None, None, None);
+        self.binder.record(
+            self.name.into(),
+            Some(bounds),
+            None,
+            None,
+            None,
+            None,
+            false,
+            Facts::default(),
+        );
     }
 
     fn paint(
@@ -226,26 +205,8 @@ fn press(cx: &mut VisualTestContext, drawn: &Drawn, name: &str) {
     cx.update(|window, cx| press(window, cx));
 }
 
-/// A token that the declaration does not hold fails the style with its name.
 #[test]
-fn a_missing_token_fails_the_style_with_its_name() {
-    let mut workbench = read("packages/workbench/workbench.json");
-    let name = theme(&workbench);
-    workbench["chrome"]
-        .as_object_mut()
-        .expect("a chrome object")
-        .remove("dbg-row-h");
-    assert_eq!(
-        DebugStyle::declared(&workbench, &name, "dark", 13.),
-        Err("workbench.json declares no chrome metric dbg-row-h".to_string())
-    );
-}
-
-/// The view draws the scrim core.debug.scrim over the window and the card core.debug.card with the role dialog, set-card-top below the
-/// top in the middle of the window, dbg-card-w wide and at most set-card-max-h of the window high; the head is set-card-head-h high
-/// with its title and its close control at its end, and Escape runs the close handler (docs/spec/debug.md#opening).
-#[test]
-fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it() {
+fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_not() {
     let closed = Rc::new(RefCell::new(0));
     let close = counted(&closed);
     window(
@@ -314,6 +275,8 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it() {
             assert!(
                 drawn.text("debug").origin.x >= place.origin.x + metric("set-card-head-pad-start")
             );
+            // The view takes Enter as the modal layer and runs nothing for it; Escape runs close.
+            cx.simulate_keystrokes("enter");
             cx.simulate_keystrokes("escape");
         },
     );
@@ -476,7 +439,15 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 list.origin.x + list.size.width + metric("dbg-bar-gap")
             );
             assert!(drawn.text("start cut").origin.x > path.origin.x);
-            assert!(drawn.element("core.debug.text").bounds.is_some());
+            let text = drawn.element("core.debug.text");
+            assert!(text.bounds.is_some());
+            assert!(
+                text.facts
+                    .text
+                    .as_deref()
+                    .is_some_and(|text| !text.is_empty()),
+                "the shown file states its text"
+            );
             assert!(scroll.offset().y < px(0.));
             assert_eq!(scroll.offset().y, -scroll.max_offset().y);
         },
@@ -519,6 +490,10 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
         |_, drawn| {
             let warning = drawn.element("core.debug.timeline.warning");
             assert_eq!(warning.role, Some("note"));
+            assert_eq!(
+                warning.facts.text.as_deref(),
+                Some("the file can hold typed text")
+            );
             let save = drawn.bounds("core.debug.timeline.save");
             assert_eq!(
                 warning.bounds.unwrap().origin.x,
@@ -526,6 +501,12 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
             );
             let rows = drawn.elements("core.debug.timeline.row");
             assert_eq!(rows.len(), 2);
+            assert_eq!(
+                rows.iter()
+                    .map(|row| row.facts.text.as_deref())
+                    .collect::<Vec<_>>(),
+                [Some("line false"), Some("line true")]
+            );
             let context = drawn.elements("core.debug.timeline.context")[0]
                 .bounds
                 .unwrap();
@@ -534,6 +515,46 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                 context.origin.x + context.size.width + metric("space-2")
             );
             assert!(drawn.text("line false").origin.y < drawn.text("line true").origin.y);
+        },
+    );
+}
+
+/// The progress of a save of the logs folder is the bar core.debug.progress with the role progressbar, notice-prog-h high, which takes
+/// the room of its row up to the text of the written and listed megabytes, space-2 after it; the accessibility tree reports the bar as
+/// a progress indicator (docs/spec/debug.md, docs/spec/hosts.md#gpuikit-component-set).
+#[test]
+fn the_progress_of_a_save_is_a_progress_bar_beside_its_megabytes() {
+    let style = style();
+    let look = Look {
+        palette: Palette::declared("midnight", "dark").expect("the declaration holds the theme"),
+        size: number("text-base", ""),
+    };
+    window(
+        move |binder, _, _| {
+            div()
+                .w(px(600.))
+                .child(debug_progress(binder, &style, &look, 0.25, "1.0 / 4.0 MB"))
+                .into_any_element()
+        },
+        |cx, drawn| {
+            let bar = drawn.element("core.debug.progress");
+            assert_eq!(bar.role, Some("progressbar"));
+            let place = bar.bounds.expect("the bar in the layout");
+            assert_eq!(place.size.height, metric("notice-prog-h"));
+            assert_eq!(place.origin.x, px(0.));
+            let text = drawn.text("1.0 / 4.0 MB");
+            assert_eq!(
+                text.origin.x,
+                place.origin.x + place.size.width + metric("space-2")
+            );
+            assert_eq!(text.origin.x + text.size.width, px(600.));
+            let indicators = cx.update(|window, _| {
+                test_support::snapshots(window)
+                    .into_iter()
+                    .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::ProgressIndicator))
+                    .count()
+            });
+            assert_eq!(indicators, 1);
         },
     );
 }

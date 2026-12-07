@@ -7,7 +7,11 @@
 // language host library (docs/spec/hosts.md#linux-state). The paths come from the standard input because go run takes every .go
 // argument as a file of the program.
 //
-//	go run scripts/purego-bindings.go < paths
+// With -literals it prints each string literal of the files instead, as the symbol with its file and line. The audit reads the
+// test support of the hosts this way: a symbol that it binds is a string literal, whether a call of bind, purego.RegisterLibFunc
+// or purego.Dlsym holds it or a table of symbols that a loop binds.
+//
+//	go run scripts/purego-bindings.go [-literals] < paths
 package main
 
 import (
@@ -117,7 +121,38 @@ func (declared typeDeclarations) list(fields *ast.FieldList) ([]*goType, error) 
 	return described, nil
 }
 
+// literals returns each string literal of the files as a binding with its text as the symbol, its file and its line.
+func literals(fset *token.FileSet, files []*ast.File) ([]binding, []string) {
+	bindings := []binding{}
+	failures := []string{}
+	for _, file := range files {
+		ast.Inspect(file, func(node ast.Node) bool {
+			literal, ok := node.(*ast.BasicLit)
+			if !ok || literal.Kind != token.STRING {
+				return true
+			}
+			position := fset.Position(literal.Pos())
+			text, err := strconv.Unquote(literal.Value)
+			if err != nil {
+				failures = append(failures, fmt.Sprintf("%s:%d: %v", position.Filename, position.Line, err))
+				return true
+			}
+			bindings = append(bindings, binding{Symbol: text, File: position.Filename, Line: position.Line, Params: []*goType{}, Results: []*goType{}})
+			return true
+		})
+	}
+	return bindings, failures
+}
+
 func main() {
+	literalsOnly := false
+	switch {
+	case len(os.Args) == 2 && os.Args[1] == "-literals":
+		literalsOnly = true
+	case len(os.Args) > 1:
+		fmt.Fprintf(os.Stderr, "purego-bindings takes no argument but -literals, and received %q\n", os.Args[1:])
+		os.Exit(1)
+	}
 	input, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -152,6 +187,11 @@ func main() {
 				}
 			}
 		}
+	}
+	if literalsOnly {
+		bindings, failures := literals(fset, files)
+		finish(bindings, failures)
+		return
 	}
 	bindings := []binding{}
 	failures := []string{}
@@ -208,6 +248,11 @@ func main() {
 			return true
 		})
 	}
+	finish(bindings, failures)
+}
+
+// finish prints the failures and ends the program with an error when there are any, and otherwise prints the bindings.
+func finish(bindings []binding, failures []string) {
 	if len(failures) > 0 {
 		fmt.Fprintln(os.Stderr, strings.Join(failures, "\n"))
 		os.Exit(1)

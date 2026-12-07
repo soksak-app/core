@@ -1,6 +1,7 @@
 use super::system::{os_version, pretty_name};
 
 // The name is the value of PRETTY_NAME, without the quotes and the backslashes that os-release(5) defines.
+// contract: platform.linux.pretty-name-is-the-value-of-pretty-name
 #[test]
 fn the_pretty_name_is_the_value_of_pretty_name() {
     let file = "os-release";
@@ -22,6 +23,7 @@ fn the_pretty_name_is_the_value_of_pretty_name() {
 
 // A file without PRETTY_NAME and a value that is not one quoted or unquoted word sequence are errors that name the file and what
 // it holds.
+// contract: platform.linux.missing-or-malformed-pretty-name-names-the-file
 #[test]
 fn a_missing_or_malformed_pretty_name_is_an_error_that_names_the_file() {
     let file = "/usr/lib/os-release";
@@ -41,6 +43,7 @@ fn a_missing_or_malformed_pretty_name_is_an_error_that_names_the_file() {
 }
 
 // The version of the operating system on which the test runs is the pretty name of its os-release file.
+// contract: platform.linux.os-version-is-the-pretty-name
 #[test]
 fn the_os_version_is_the_pretty_name_of_the_os_release_file() {
     let version = os_version().unwrap();

@@ -127,6 +127,43 @@ export function reportError(tabId, text) {
   notify();
 }
 
+/**
+ * The shown text of a failed operation of a tab: prefix and the cause, each control character of the cause written as a space, cut by
+ * characters with an ellipsis to the tab error limit (docs/spec/plugins.md#tab-reports).
+ */
+export function refusalText(prefix, cause) {
+  const plain = cause.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
+  const limit = 1024;
+  const shown = `${prefix}${plain}`;
+  if (shown.length <= limit) return shown;
+  const ellipsis = "…";
+  let kept = "";
+  for (const character of plain) {
+    if (prefix.length + kept.length + character.length + ellipsis.length > limit) break;
+    kept += character;
+  }
+  return `${prefix}${kept}${ellipsis}`;
+}
+
+/** The start of the error of a tab whose agent role core could not assign. */
+export const ROLE_FAILURE_PREFIX = "역할을 지정하지 못했습니다 · ";
+
+/**
+ * Shows that the agent role `role` of tabId could not be assigned as the error of the tab, which core.grid reports and its card shows
+ * and records, and writes the full cause to the log (docs/spec/agent-roles.md#start-parameters).
+ */
+export function reportRoleFailure(tabId, role, error) {
+  // default: a thrown value that is not an Error has no message, so its String form is the cause.
+  const cause = String(error?.message ?? error);
+  report(`role ${role} of tab ${tabId} failed: ${cause}`);
+  reportError(tabId, refusalText(`${ROLE_FAILURE_PREFIX}${role}: `, cause));
+}
+
+/** Removes the error that reportRoleFailure gave tabId; an error that the surface reported stays. */
+export function clearRoleFailure(tabId) {
+  if (tabError(tabId)?.startsWith(ROLE_FAILURE_PREFIX)) reportError(tabId, null);
+}
+
 // default: a tab whose surface reported no error has none.
 export const tabError = (tabId) => errors.get(tabId) ?? null;
 

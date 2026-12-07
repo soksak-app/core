@@ -1540,12 +1540,13 @@ enum WaitEnd<'a> {
     Request(&'a dyn Fn() -> Option<String>),
 }
 
-/// Checks the webview of the calling surface caller and the requested surface, and returns the window.
-fn owner(webview: &Webview, request: &Request) -> Result<(Key, crate::framework::Window), String> {
-    let window = webview.window();
-    crate::exposure::authorize_main_caller(webview.label(), window.label(), "surface operations")?;
+/// Checks the requested surface and region name of a request of the main caller of window, and returns the key and the window.
+fn owner(
+    window: &crate::framework::Window,
+    request: &Request,
+) -> Result<(Key, crate::framework::Window), String> {
     let key = check(Some(request.surface.as_str()), request)?;
-    Ok((key, window))
+    Ok((key, window.clone()))
 }
 
 /// Tells the supplier that the region name stops holding a surface, with the root of the project of the window. The close of
@@ -1751,13 +1752,11 @@ mod images_relay_test;
 
 /// Runs run on the main thread for a created image region.
 fn with_image<T: Send + 'static>(
-    webview: &Webview,
+    window: &crate::framework::Window,
     request: &Request,
     run: impl Fn(Handle) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    let window = webview.window();
-    crate::exposure::authorize_main_caller(webview.label(), window.label(), "surface operations")?;
-    let key = check(Some(request.surface.as_str()), request)?;
+    let (key, window) = owner(window, request)?;
 
     let Ok(data) = window_data(&window) else {
         return Err("cannot get window data".to_string());
@@ -1776,6 +1775,14 @@ pub fn image_call_error(call: &str, error: String) -> String {
 }
 
 pub fn attach(webview: &Webview, request: Request) -> Result<(), String> {
+    workbench_attach(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+    )
+}
+
+/// The attach of [attach] for the main caller of window.
+pub fn workbench_attach(window: &crate::framework::Window, request: Request) -> Result<(), String> {
     let sidecar = request
         .sidecar
         .as_deref()
@@ -1788,7 +1795,7 @@ pub fn attach(webview: &Webview, request: Request) -> Result<(), String> {
     }
 
     let sidecar = sidecar.to_string();
-    let (key, window) = owner(webview, &request)?;
+    let (key, window) = owner(window, &request)?;
     let platform = platform::current()?;
     let Ok(data) = window_data(&window) else {
         return Err("cannot get window data".to_string());
@@ -1860,11 +1867,17 @@ fn seat_background(
 
 /// Makes the image region the first responder and sends the focus event.
 pub fn focus(webview: &Webview, request: Request) -> Result<(), String> {
+    workbench_focus(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+    )
+}
+
+/// The focus of [focus] for the main caller of window.
+pub fn workbench_focus(window: &crate::framework::Window, request: Request) -> Result<(), String> {
     let platform = platform::current()?;
-    with_image(webview, &request, move |handle| {
-        platform.focus_image(handle)
-    })?;
-    exposure::window_changed(&webview.window());
+    with_image(window, &request, move |handle| platform.focus_image(handle))?;
+    exposure::window_changed(window);
     Ok(())
 }
 
@@ -1877,8 +1890,27 @@ pub fn caret(
     w: f64,
     h: f64,
 ) -> Result<(), String> {
+    workbench_caret(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+        x,
+        y,
+        w,
+        h,
+    )
+}
+
+/// The caret of [caret] for the main caller of window.
+pub fn workbench_caret(
+    window: &crate::framework::Window,
+    request: Request,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+) -> Result<(), String> {
     let platform = platform::current()?;
-    with_image(webview, &request, move |handle| {
+    with_image(window, &request, move |handle| {
         platform.caret_image(handle, x, y, w, h)
     })?;
     Ok(())
@@ -1886,8 +1918,21 @@ pub fn caret(
 
 /// Stores the string that is shown as the accessibility value.
 pub fn text(webview: &Webview, request: Request, text: String) -> Result<(), String> {
+    workbench_text(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+        text,
+    )
+}
+
+/// The text of [text] for the main caller of window.
+pub fn workbench_text(
+    window: &crate::framework::Window,
+    request: Request,
+    text: String,
+) -> Result<(), String> {
     let platform = platform::current()?;
-    with_image(webview, &request, move |handle| {
+    with_image(window, &request, move |handle| {
         platform.text_image(handle, &text)
     })?;
     Ok(())
@@ -1895,7 +1940,15 @@ pub fn text(webview: &Webview, request: Request, text: String) -> Result<(), Str
 
 /// Closes an image region.
 pub fn detach(webview: &Webview, request: Request) -> Result<(), String> {
-    let (key, window) = owner(webview, &request)?;
+    workbench_detach(
+        &crate::exposure::main_window(webview, "surface operations")?,
+        request,
+    )
+}
+
+/// The detach of [detach] for the main caller of window.
+pub fn workbench_detach(window: &crate::framework::Window, request: Request) -> Result<(), String> {
+    let (key, window) = owner(window, &request)?;
     let Ok(data) = window_data(&window) else {
         return Err("cannot get window data".to_string());
     };

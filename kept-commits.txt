@@ -1,0 +1,2 @@
+# Published commits that the range checks pass over (kit kept-commits.js): `<full commit id> <reason>`.
+4e738ed6668d14ddd200dcd2ae7b25744821abae removed the open items F1798-90-2-34, F1798-90-2-35 and F1798-90-2-36 without a record; F1798-90-11 holds their work

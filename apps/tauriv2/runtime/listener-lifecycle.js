@@ -36,3 +36,54 @@ export function createLifecycleListener(register, root = globalThis.window) {
     });
   };
 }
+
+/**
+ * Shares one native listener of each event among the listeners of the page. The end of a listener removes it from the listeners of its
+ * event and leaves the native listener in place: Tauri drops the callback of a native listener in the page at once and removes the
+ * listener in the host only when the host answers the unlisten command, so an event that the host sends in between finds no callback
+ * and Tauri writes `Couldn't find callback id` to the console. The close of a tab ends the listeners of its surface while the host
+ * still sends the last events of the surface, such as the state of its document region (docs/spec/native-host.md#event-listeners).
+ * The native listener ends with the page, through the registration that `register` gives (createLifecycleListener).
+ */
+export function createSharedListener(register) {
+  const events = new Map();
+  return (event, listener) => {
+    let shared = events.get(event);
+    if (!shared) {
+      const listeners = new Set();
+      shared = { listeners, ready: null };
+      shared.ready = Promise.resolve(register(event, (value) => {
+        for (const entry of [...listeners]) {
+          // A listener that ended while an earlier listener of the same event ran receives nothing more.
+          if (!listeners.has(entry)) continue;
+          try {
+            entry.listener(value);
+          } catch (error) {
+            // Each listener had a native listener of its own, whose failure did not stop the other listeners of the event; the failure
+            // is dispatched as an error event of the page, out of the loop.
+            reportListenerError(error);
+          }
+        }
+      })).catch((error) => {
+        // A failed registration is tried again by the next listener of the event.
+        if (events.get(event) === shared) events.delete(event);
+        throw error;
+      });
+      events.set(event, shared);
+    }
+    const entry = { listener };
+    const { listeners } = shared;
+    listeners.add(entry);
+    return shared.ready.then(() => () => { listeners.delete(entry); }, (error) => {
+      listeners.delete(entry);
+      throw error;
+    });
+  };
+}
+
+/** Gives the failure of a listener to the error event of the page, as an uncaught error of its own native listener would be. */
+function reportListenerError(error) {
+  if (typeof globalThis.reportError === "function") globalThis.reportError(error);
+  // default: a page without reportError still receives the failure as an uncaught error.
+  else queueMicrotask(() => { throw error; });
+}

@@ -85,6 +85,7 @@ func TestAProcessOfAnotherUserIsNotThePublisher(t *testing.T) {
 // A process that started later than the publication received the pid after the publisher ended, and a process of the user that
 // started before the publication is the publisher. The publication precedes the start by a second, more than the clock tick in
 // which Linux records a start time.
+// contract: sok.linux.later-process-is-not-the-publisher
 func TestAProcessThatStartedAfterThePublicationIsNotThePublisher(t *testing.T) {
 	current, err := platform.Current()
 	if err != nil {
@@ -114,6 +115,7 @@ func TestAProcessThatStartedAfterThePublicationIsNotThePublisher(t *testing.T) {
 // The kernel stamps a file with its coarse clock, which holds the time of its last update by the timer interrupt, so the stamp of a
 // file written in the clock tick of the start can lie before the start that the process table records. Each of the publications that follow a
 // start at once names its process.
+// contract: sok.linux.endpoint-written-after-the-start-names-its-process
 func TestAnEndpointWrittenAtOnceAfterTheStartNamesItsProcess(t *testing.T) {
 	current, err := platform.Current()
 	if err != nil {
@@ -147,6 +149,7 @@ func TestAnEndpointWrittenAtOnceAfterTheStartNamesItsProcess(t *testing.T) {
 }
 
 // A pid that no process has names no publisher.
+// contract: sok.linux.pid-without-a-process-is-not-the-publisher
 func TestAPIDWithoutAProcessIsNotThePublisher(t *testing.T) {
 	current, err := platform.Current()
 	if err != nil {

@@ -55,6 +55,10 @@ pub trait Framework: Send + Sync {
     fn application_name(&self) -> &'static str;
     /// The end of a window title, as "Tauri v2".
     fn display_name(&self) -> &'static str;
+    /// Reports whether a window shows the workbench in a main page. A framework that draws the workbench in native UI has no
+    /// main web view, and the library sends the requests of the endpoint to the workbench of such a window through
+    /// [`Frontend::emit`] without asking for a main web view.
+    fn main_page(&self) -> bool;
     /// Runs task as a step of the main thread and returns without waiting for it from another thread. On the main thread
     /// the framework runs it before it returns, because the library waits on the posting thread for a task that it posts.
     fn post(&self, task: Box<dyn FnOnce() + Send>) -> Result<()>;
@@ -79,10 +83,15 @@ pub trait Framework: Send + Sync {
     ) -> Result<Option<PathBuf>>;
     /// Installs the application menu.
     fn set_menu(&self, menus: Vec<crate::menu::Menu>) -> Result<()>;
-    /// Installs the Dock menu, whose new window item runs new_window. On Linux the installation also passes the address of each
-    /// deep link of the desktop to open_link (docs/spec/hosts.md#linux-deep-links). Call it on the main thread.
-    fn install_dock(&self, new_window: Box<dyn Fn()>, open_link: Box<dyn Fn(String)>)
-    -> Result<()>;
+    /// Installs the Dock menu, whose new window item has the title new_window_title and runs new_window. On Linux the
+    /// installation also passes the address of each deep link of the desktop to open_link (docs/spec/hosts.md#linux-deep-links).
+    /// Call it on the main thread.
+    fn install_dock(
+        &self,
+        new_window_title: &str,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<()>;
     /// Creates a window with its title bar.
     fn new_window(&self, options: WindowOptions) -> Result<Arc<dyn Frontend>>;
     /// The windows that are open.
@@ -135,6 +144,10 @@ pub trait Frontend: Send + Sync {
     /// ticket, or with the failure of the wait (docs/spec/native-surfaces.md#drawing-presentation). Call it on the main
     /// thread.
     fn after_drawn(&self, ticket: u64, done: PresentationDone) -> Result<()>;
+    /// The input notice: done runs after the workbench handled the pointer input that the platform delivered before the call,
+    /// or with the failure when it cannot handle it (docs/spec/exposure.md#methods). A main page handled it when the receipt of
+    /// the platform answered; a workbench in native UI handles it in the next frame that it builds. Call it on the main thread.
+    fn after_input(&self, done: PresentationDone) -> Result<()>;
     /// The settled presentation: makes the block that brings the content of the window to the screen in its current state,
     /// which the caller passes to the settled wait of the platform. Call it on the main thread.
     fn settled_presentation(&self) -> Result<*mut c_void>;
@@ -142,6 +155,8 @@ pub trait Frontend: Send + Sync {
     fn start_workbench(&self) -> Result<()>;
     /// The workbench call channel: runs script in the workbench.
     fn call_workbench(&self, script: &str) -> Result<()>;
+    /// The frame count: the frames of the workbench of the window, or None on a host that does not draw them.
+    fn frames(&self) -> Option<Arc<crate::window_frames::WindowFrames>>;
     /// Adds a child web view at position with size and returns its label.
     fn add_child(
         &self,
@@ -453,15 +468,16 @@ impl AppHandle {
         self.framework.set_menu(menus)
     }
 
-    /// Installs the Dock menu, whose new window item runs new_window and which passes each deep link of the desktop to open_link on
-    /// Linux. Call it on the main thread.
+    /// Installs the Dock menu, whose new window item has the title new_window_title and runs new_window, and which passes each deep
+    /// link of the desktop to open_link on Linux. Call it on the main thread.
     pub fn install_dock(
         &self,
+        new_window_title: &str,
         new_window: impl Fn() + 'static,
         open_link: impl Fn(String) + 'static,
     ) -> Result<()> {
         self.framework
-            .install_dock(Box::new(new_window), Box::new(open_link))
+            .install_dock(new_window_title, Box::new(new_window), Box::new(open_link))
     }
 }
 
@@ -709,6 +725,14 @@ impl Window {
         self.frontend.after_drawn(ticket, Box::new(done))
     }
 
+    /// The input notice (see [`Frontend::after_input`]).
+    pub fn after_input(
+        &self,
+        done: impl Fn(std::result::Result<(), String>) + Send + Sync + 'static,
+    ) -> Result<()> {
+        self.frontend.after_input(Box::new(done))
+    }
+
     /// The workbench start (see [`Frontend::start_workbench`]).
     pub fn start_workbench(&self) -> Result<()> {
         self.frontend.start_workbench()
@@ -717,6 +741,11 @@ impl Window {
     /// The workbench call channel (see [`Frontend::call_workbench`]).
     pub fn call_workbench(&self, script: impl AsRef<str>) -> Result<()> {
         self.frontend.call_workbench(script.as_ref())
+    }
+
+    /// The frame count (see [`Frontend::frames`]).
+    pub fn frames(&self) -> Option<Arc<crate::window_frames::WindowFrames>> {
+        self.frontend.frames()
     }
 
     pub fn add_child(

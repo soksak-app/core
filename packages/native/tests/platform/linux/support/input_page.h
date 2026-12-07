@@ -30,8 +30,8 @@ void inputCallbacksInstall(void (*delivered)(uintptr_t, int, sp_input_held *, ui
 // menu that would take the release.
 inputPage *inputPageOpen(int x, int y);
 
-// Creates the window of inputPageOpen without showing it, so a check can compose it first, as foreignContainer of
-// foreign_window.h does, and then waits with inputPageWaitLoaded.
+// Creates the window of inputPageOpen without showing it, so a check can compose it first, as gpuiWindowTakeView of gpui_window.h
+// does, and then waits with inputPageWaitLoaded.
 inputPage *inputPageCreate(int x, int y);
 
 // Waits until the page of page loaded.
@@ -53,5 +53,5 @@ char *inputPageEvaluate(inputPage *page, const char *script);
 // Destroys the window and waits until its web view was destroyed, which ends the presses and the waits of its input.
 void inputPageClose(inputPage *page);
 
-// Frees page, whose window was destroyed by another function, such as foreignContainerEnd of foreign_window.h.
+// Frees page, whose window was destroyed by another function, such as gpuiWindowClose of gpui_window.h.
 void inputPageForget(inputPage *page);

@@ -112,8 +112,12 @@ func (f *firstLine) Write(data []byte) (int, error) {
 // command.
 var runLog atomic.Pointer[EventLog]
 
+// runRefusal is the reason of the error of the running command when the application refused the request itself (RefusalReason), or
+// ""; the record of the command is then at the level info with that reason.
+var runRefusal atomic.Value
+
 // interruptRecorder stores the command with the status and the error text of a run that a termination signal ends, flushes the
-// event file and closes it; Logged installs it for the run.
+// event file and closes it, or waits until another end of the run did; Logged installs it for the run.
 var interruptRecorder atomic.Pointer[func(status int, errorText string)]
 
 // exitProcess ends the process; it is os.Exit.
@@ -161,6 +165,7 @@ func Logged(args []string, stdout, stderr io.Writer, options Options, command Co
 	}
 	runLog.Store(log)
 	defer runLog.Store(nil)
+	runRefusal.Store("")
 	captured := &firstLine{stream: stderr}
 	var recorded sync.Once
 	// finish stores the command with its result once, whichever entrance ends the run.
@@ -171,6 +176,11 @@ func Logged(args []string, stdout, stderr io.Writer, options Options, command Co
 			level := LevelDebug
 			if status != 0 {
 				level = LevelWarn
+				// default: the run stores the empty reason at its start, so a command that refused nothing has none.
+				if reason, _ := runRefusal.Load().(string); reason != "" && status == 1 {
+					level = LevelInfo
+					fields["reason"] = reason
+				}
 				var errorCut bool
 				fields["error"], errorCut = CutText(errorText, callTextBytes)
 				cut = cut || errorCut
@@ -181,43 +191,67 @@ func Logged(args []string, stdout, stderr io.Writer, options Options, command Co
 			log.Emit(level, "sok.command", fields)
 		})
 	}
-	record := func(p Panic) {
-		log.Emit(LevelError, "sok.panic", map[string]any{"name": p.Name, "text": p.Text, "stack": p.Stack})
-		finish(PanicStatus, "sok: panic: "+p.Text)
+	// closeLog stores the last events of the run with store, flushes the event file, reports a failed flush on the standard error
+	// and ends the writer once, whichever entrance ends the run: the routine of a signal, the routine of a panic and the end of the
+	// command can each call it, and a later call waits for the first, so none flushes a writer that another ended. A later call
+	// does not run store and returns late true; unreported is true when the report of a failed flush could not be written.
+	var ending sync.Mutex
+	var ended, unreported bool
+	closeLog := func(store func()) (late, failed bool) {
+		ending.Lock()
+		defer ending.Unlock()
+		if ended {
+			return true, unreported
+		}
+		ended = true
+		store()
 		if err := log.Flush(); err != nil {
-			fmt.Fprintf(stderr, "sok: event log: %v\n", err)
+			_, writeErr := fmt.Fprintf(stderr, "sok: event log: %v\n", err)
+			unreported = writeErr != nil
+		}
+		log.Close()
+		return false, unreported
+	}
+	record := func(p Panic) {
+		// silent: a report of a failed flush that the standard error did not take has no other place; the panic ends the
+		// process with PanicStatus whatever the report did.
+		late, _ := closeLog(func() {
+			log.Emit(LevelError, "sok.panic", map[string]any{"name": p.Name, "text": p.Text, "stack": p.Stack})
+			finish(PanicStatus, "sok: panic: "+p.Text)
+		})
+		if late {
+			// The panic is on the standard error already; the file that would hold it is closed.
+			fmt.Fprintf(stderr, "sok: event log: the panic of %s was not stored: the run had ended its event file\n", p.Name)
 		}
 	}
 	interrupt := func(status int, errorText string) {
-		finish(status, errorText)
-		if err := log.Flush(); err != nil {
-			fmt.Fprintf(stderr, "sok: event log: %v\n", err)
-		}
-		log.Close()
+		closeLog(func() { finish(status, errorText) })
 	}
 	if status, handled := handOff(args, config, stderr, log, finish); handled {
 		return status
 	}
 	panicRecorder.Store(&record)
 	interruptRecorder.Store(&interrupt)
+	// The recorders of a signal and of a panic stay installed until the file is closed, so a signal or a panic of a routine that
+	// arrives while the run ends waits for that end before the process ends.
+	defer interruptRecorder.Store(nil)
+	defer panicRecorder.Store(nil)
 	status, panicked := Guard(func() int { return command(args, stdout, captured, options) })
-	interruptRecorder.Store(nil)
-	panicRecorder.Store(nil)
 	if panicked != nil {
 		if _, writeErr := fmt.Fprintf(captured, "sok: panic: %s\n%s", panicked.Text, panicked.Stack); writeErr != nil {
 			status = 3
 		} else {
 			status = PanicStatus
 		}
-		log.Emit(LevelError, "sok.panic", map[string]any{"name": panicked.Name, "text": panicked.Text, "stack": panicked.Stack})
 	}
-	finish(status, string(captured.text))
-	if err := log.Flush(); err != nil {
-		if _, writeErr := fmt.Fprintf(stderr, "sok: event log: %v\n", err); writeErr != nil {
-			status = 3
+	if _, failed := closeLog(func() {
+		if panicked != nil {
+			log.Emit(LevelError, "sok.panic", map[string]any{"name": panicked.Name, "text": panicked.Text, "stack": panicked.Stack})
 		}
+		finish(status, string(captured.text))
+	}); failed {
+		status = 3
 	}
-	log.Close()
 	return status
 }
 

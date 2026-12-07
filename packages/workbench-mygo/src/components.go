@@ -73,16 +73,12 @@ func (s *Shell) drawDividers(c *ui.Context, inset float32) []dividerGrip {
 		// The focus stays where it is under a press, as a press on the element of a boundary is a drag and not a move of the keys.
 		box := ui.Box(c).Role(ui.RoleSplitter).Absolute().Left(float32(divider.X)+inset).Top(float32(divider.Y)+inset).
 			Size(float32(divider.W), float32(divider.H)).Cursor(cursor).Focusable().KeepFocus().FocusRing(false).
-			HandleInput(s.dividerInput(divider, items[i]))
+			HandleInput(s.dividerInput(divider.Divider, items[i]))
 		color := faded(s.palette.Muted, m.gripMix)
 		if box.Hovered() || box.FocusVisible() || (s.held != nil && s.held.item == items[i]) {
 			color = s.palette.Focus
 		}
-		length := divider.H
-		if divider.Axis == "y" {
-			length = divider.W
-		}
-		if float32(length) < m.gripLength {
+		if !divider.Grip {
 			continue
 		}
 		grips = append(grips, dividerGrip{
@@ -101,4 +97,14 @@ func (s *Shell) drawStageEdge(c *ui.Context, x, y, width, height float32) {
 		radius = 0
 	}
 	ui.Box(c).Absolute().Left(x).Top(y).Size(width, height).BorderWidth(border, border, border, border).BorderColor(s.palette.Rule).Radius(radius).PassThrough()
+}
+
+// overlayLayer draws children in a layer over the window, above the workbench and its native views.
+func overlayLayer(c *ui.Context, children func()) {
+	ui.Overlay(c, children)
+}
+
+// surfaceRoom keeps the room of a native view that stands behind a dialog, width by height, and draws nothing in it.
+func surfaceRoom(c *ui.Context, width, height float32) {
+	ui.Spacer(c).Size(width, height)
 }

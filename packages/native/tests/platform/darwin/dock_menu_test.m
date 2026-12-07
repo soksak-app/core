@@ -23,11 +23,14 @@ int main(void) { @autoreleasepool {
     SPTestDelegate *delegate = [[[SPTestDelegate alloc] init] autorelease];
     NSApp.delegate = delegate;
     __block BOOL invoked = NO;
-    check(appInstallDockMenu(^{ invoked = YES; }), @"the application dock menu installs once");
+    check(!appInstallDockMenu("", ^{ }), @"a new window item without a title is rejected");
+    check(!appInstallDockMenu("\xff", ^{ }), @"a new window title that is not UTF-8 is rejected");
+    check(appInstallDockMenu("Open a Window", ^{ invoked = YES; }), @"the application dock menu installs once");
     NSMenu *menu = [NSApp.delegate applicationDockMenu:NSApp];
     check(menu.numberOfItems == 1, @"the dock menu has one declared new-window command");
+    check([[menu itemAtIndex:0].title isEqualToString:@"Open a Window"], @"the new window item has the title that the caller passes");
     [menu performActionForItemAtIndex:0];
     check(invoked, @"the declared new-window command invokes its callback");
-    check(!appInstallDockMenu(^{ }), @"duplicate dock menu installation is rejected");
+    check(!appInstallDockMenu("Open a Window", ^{ }), @"duplicate dock menu installation is rejected");
     return failures ? 1 : 0;
 }}

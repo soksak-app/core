@@ -144,7 +144,8 @@ fn a_reload_records_each_live_view_with_its_surface() -> Result<(), String> {
             })
         }),
     )?;
-    let (native, main) = platform::surface_drawing::create_main_window()?;
+    let (native, main) =
+        platform::surface_drawing::create_main_window(500.0, 400.0, "main-page.html")?;
     let (app, framework) = test_framework::application_with_queue();
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
         native.address(),
@@ -163,7 +164,7 @@ fn a_reload_records_each_live_view_with_its_surface() -> Result<(), String> {
     let sidecars = installed::new_installed_sidecars::<Window>(config.path().to_path_buf());
     // The views of the window are created and closed in one autorelease pool, as NSApplication runs each event: the objects that the
     // creation and the close autorelease are released when the pool ends, so the store end does not wait for them.
-    let (outcome, closed) = objc2::rc::autoreleasepool(|_| {
+    let (outcome, closed) = platform::surface_drawing::release_pool(|| {
         let outcome = sidecars.and_then(|sidecars| {
         app.manage(sidecars);
         let window = webview.window();

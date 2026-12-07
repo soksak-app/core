@@ -1,9 +1,10 @@
 //! The keyboard input source calls of packages/native, which also holds the input source of each role. They are included only
 //! in diagnostic builds.
 
-use block2::{Block, RcBlock};
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+use block2::{Block, RcBlock};
 
 use super::super::InputSourceEnd;
 

@@ -19,8 +19,13 @@ static NSMenu *applicationDockMenu(id delegate, SEL command, NSApplication *app)
     return dockMenu;
 }
 
-bool appInstallDockMenu(void (^newWindow)(void)) {
+bool appInstallDockMenu(const char *newWindowTitle, void (^newWindow)(void)) {
     NSCAssert(NSThread.isMainThread, @"Dock menu registration requires the AppKit thread");
+    NSString *title = newWindowTitle && *newWindowTitle ? [NSString stringWithUTF8String:newWindowTitle] : nil;
+    if (!title) {
+        sp_log_error("dock menu", "the new window item has no title that is UTF-8 text");
+        return false;
+    }
     id delegate = NSApp.delegate;
     SEL selector = @selector(applicationDockMenu:);
     if (!delegate || [delegate respondsToSelector:selector]) {
@@ -33,7 +38,7 @@ bool appInstallDockMenu(void (^newWindow)(void)) {
     }
     dockMenu = [[SPDockMenu alloc] initWithTitle:@"soksak"];
     dockMenu.newWindow = newWindow;
-    NSMenuItem *item = [dockMenu addItemWithTitle:@"새 창" action:@selector(openWindow:) keyEquivalent:@""];
+    NSMenuItem *item = [dockMenu addItemWithTitle:title action:@selector(openWindow:) keyEquivalent:@""];
     item.target = dockMenu;
     return true;
 }

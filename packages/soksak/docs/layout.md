@@ -114,6 +114,13 @@ Nothing is rewritten: set the gap back and the card is drawn what it was, to the
 last bit. A card that must keep a size whatever the gap declares one with `setSize`,
 which is drawn as declared at any `gap`.
 
+An operation takes a card below the minimum when it draws the card below the
+smaller of the minimum and the size the card was drawn at before by more than a
+relative 1e-9 of that size. The fractions of a cut round in their last bits, so
+a card that the fractions put exactly at the minimum can be drawn a few bits
+below it; the relative 1e-9 holds such a card and no card that is a part of a px
+below the minimum.
+
 A card that arrives takes its size by the rule of an ADD
 ([add and remove](#add-and-remove)).
 
@@ -719,12 +726,14 @@ grid.zoneAt(x, y, { headerPx: 34, footerPx: 24, edge: 0.25, centreOnly: dragging
 `headerPx` and `footerPx` are excluded, so a point on the chrome returns the
 card, not a side. `edge` is how much of the body each edge claims, as a fraction
 of it rather than px; it defaults to `0.25`, and a value that is not a finite
-number in `0..0.5` counts as `0.25`, as an option out of range keeps its default
-everywhere else ([options](#options)).
+number in `0..0.5` is refused with `soksak: edge is 0.9; use a finite number
+from 0 to 0.5`.
 
 The card is the first card of `cards` whose rectangle holds the point, its edges
 included, and a point under no card, or a coordinate that is not finite, gives
-`null`. A `headerPx` or `footerPx` that is not a finite number from 0 counts as 0.
+`null`. A `headerPx` or `footerPx` that is not a finite number from 0 is refused
+as a number option is ([options](#options)); the options are judged before the
+point.
 The body is the rectangle less the header at its top and the footer at its
 bottom. A point outside the body, a body with no width or height, and every point
 of the card that `centreOnly` names give `centre`. Otherwise the point is measured
@@ -783,10 +792,15 @@ first.
 | `snapDistance` | `7` | How close it must come, px. |
 | `width`, `height` | `0` | Plane size. `resize(w, h)` updates it; the view does this for you. |
 
-A number option that is not a finite number from 0, and a `snap` that is not
-`"merge"` or `"off"`, is not taken: the constructor keeps the default, and a
-setter keeps the value set before. `frames` alone throws for a value that is no
-frame mode (R5).
+The constructor and each setter refuse a value that an option cannot take, and
+a refused setter keeps the value set before: a number option that is not a
+finite number from 0 (`soksak: gap is -1; use a finite number from 0`), a
+`snap` that is not `"merge"` or `"off"` (`soksak: snap is "sideways"; use
+"merge" or "off"`), and a `frames` that is no frame mode (`soksak: frames is
+"x"; use "corridor" or "none"`, R5). `resize(w, h)` refuses a width or a height
+the same way, as the option `width` or `height`, and changes nothing. A refusal
+names the option and writes a number as JavaScript writes it and another value
+as JSON. An option that is absent, `undefined` or `null` takes its default.
 
 ## API
 
@@ -887,7 +901,10 @@ inside it. Only the ends that touch the plane bleed; a rule that stops against
 a card is left where it stops, because the card is the edge it touches.
 
 It is writable on the view — `view.bleed = px` — because a host that lets a
-person change its gap changes this with it.
+person change its gap changes this with it. The constructor and the setter
+refuse a bleed that is not a finite number from 0 (`soksak: bleed is -1; use a
+finite number from 0`), a refused setter keeps the value set before, and an
+absent or null bleed is 0.
 
 `boundary` is a `BoundaryModel`, the boundary operations that every divider
 gesture runs: `move(axis, line, px)` for a drag step, `step(axis, line, px)`

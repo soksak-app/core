@@ -9,6 +9,7 @@ use super::gtk_window::wait_until;
 
 // A wait without expected counts answers the count of now, which holds no object while the test made no window composition, and
 // the end of a wait for a count that does not come answers that count with reached false.
+// contract: platform.linux.window-object-wait-answers-the-counts-or-its-own-end
 pub fn a_count_wait_answers_the_count_or_its_own_end() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let (sender, answers) = mpsc::channel();

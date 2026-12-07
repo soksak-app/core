@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,9 +25,18 @@ type requester func(method string, params any) (json.RawMessage, error)
 // (docs/spec/sidecars.md#process-identity).
 const codeNoSurfaceOf = 1014
 
+// surfaceProcess tells whether this process can be a process of a surface: the host starts every sidecar with SOKSAK_CONFIG_DIR, and
+// every process that a sidecar starts for a surface inherits it, so a process without it, such as a shell that the person opened
+// outside the application, belongs to no surface (docs/spec/cli.md#the-window-of-an-agent).
+func surfaceProcess() bool { return os.Getenv(ConfigDirVariable) != "" }
+
 // ownSurface asks the endpoint for the surface of the process of this sok with agent.surface (docs/spec/sidecars.md#process-identity).
-// A process that belongs to no surface is refused with 1014, and ownSurface returns "" and that refusal.
+// A process that belongs to no surface is refused with 1014, and ownSurface returns "" and that refusal. A process whose environment
+// has no SOKSAK_CONFIG_DIR belongs to no surface, so ownSurface refuses it without a request, as the endpoint would.
 func ownSurface(request requester) (string, *EndpointError, error) {
+	if !surfaceProcess() {
+		return "", &EndpointError{Code: codeNoSurfaceOf, Message: outsideText()}, nil
+	}
 	result, err := request("agent.surface", nil)
 	var endpointErr *EndpointError
 	if errors.As(err, &endpointErr) && endpointErr.Code == codeNoSurfaceOf {
@@ -42,6 +52,11 @@ func ownSurface(request requester) (string, *EndpointError, error) {
 		return "", nil, fmt.Errorf("agent.surface returned an unexpected value: %s", result)
 	}
 	return answer.Surface, nil, nil
+}
+
+// outsideText is the refusal of a process whose environment has no SOKSAK_CONFIG_DIR.
+func outsideText() string {
+	return fmt.Sprintf("process %d is not a process of a surface: its environment has no %s, which the application gives every process of a surface", os.Getpid(), ConfigDirVariable)
 }
 
 // agentHome asks agent.surface and, for a surface, surface.window: the home of the surface of this process, or nil when agent.surface

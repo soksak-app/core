@@ -1,0 +1,545 @@
+{
+  "name": "tab-overlays-page",
+  "description": "The page activates the project of the window and watches the program status on the surface of each terminal and edit tab of its card, so core.grid and the card head offer the tab overlays that the program states match, and core.tab.overlay stores the shown overlay of a tab in its layout (docs/spec/plugins.md#tab-overlays).",
+  "replay": false,
+  "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "start": "start-6b1d5d5c",
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-2",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-4",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "fixed": false,
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-aaaaa1",
+                            "plugin": "termprobe",
+                            "title": "tab-aaaaa1",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          },
+                          {
+                            "id": "$generated-5",
+                            "plugin": "termprobe",
+                            "title": "$generated-5",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          },
+                          {
+                            "id": "$generated-6",
+                            "plugin": "otherprobe",
+                            "title": "$generated-6",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          },
+                          {
+                            "id": "$generated-7",
+                            "plugin": "termprobe",
+                            "title": "$generated-7",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          }
+                        ],
+                        "activeId": "tab-aaaaa1"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-4",
+            "named": 1
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "windowState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 1,
+          "y": 2,
+          "width": 300,
+          "height": 200
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-2",
+          "patch": {
+            "geometry": {
+              "x": 1,
+              "y": 2,
+              "width": 300,
+              "height": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "$root-prj-aaaaaa-1"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "$root-prj-aaaaaa",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectOpen",
+        "payload": {
+          "id": "$generated-2",
+          "root": "$root-prj-aaaaaa-2",
+          "separate": true,
+          "geometry": null
+        },
+        "cids": [
+          "$generated-9"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "local": true,
+          "staged": false
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-aaaaaa",
+              "root": "$root-prj-aaaaaa",
+              "identity": "1:1",
+              "title": "project",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "fixed": false,
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-aaaaa1",
+                              "plugin": "termprobe",
+                              "title": "tab-aaaaa1",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            },
+                            {
+                              "id": "tab-aaaaa2",
+                              "plugin": "termprobe",
+                              "title": "tab-aaaaa2",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            },
+                            {
+                              "id": "tab-aaaaa3",
+                              "plugin": "otherprobe",
+                              "title": "tab-aaaaa3",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            },
+                            {
+                              "id": "tab-aaaaa4",
+                              "plugin": "termprobe",
+                              "title": "tab-aaaaa4",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            }
+                          ],
+                          "activeId": "tab-aaaaa1"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                }
+              ],
+              "settings": {},
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": [],
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectShown",
+        "payload": {
+          "project": {
+            "id": "$generated-2",
+            "root": "$root-prj-aaaaaa-3",
+            "title": "project"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-2",
+          "patch": {
+            "lastOpened": "<measured>"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-aaaaa1",
+          "method": "status.watch",
+          "params": {
+            "name": "termprobe.program"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "$generated-5",
+          "method": "status.watch",
+          "params": {
+            "name": "termprobe.program"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 3,
+          "surface": "$generated-6",
+          "method": "status.watch",
+          "params": {
+            "name": "otherprobe.program"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 4,
+          "surface": "$generated-7",
+          "method": "status.watch",
+          "params": {
+            "name": "termprobe.program"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "picker",
+          "title": "카드 도구",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "w": 0,
+            "h": 0
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "picker",
+          "html": "<div class=\"picker__head\">카드 도구</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"overlay-0\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">GUI 보기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"overlay-1\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">LOG 보기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"add\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 3v10M3 8h10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">탭 추가</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"x\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:3}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect class=\"half\" x=\"2\" y=\"3\" width=\"6\" height=\"10\" rx=\"1.5\"></rect><rect x=\"2\" y=\"3\" width=\"12\" height=\"10\" rx=\"2\"></rect><path d=\"M8 3v10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">좌우로 분할</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"y\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:4}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect class=\"half\" x=\"3\" y=\"2\" width=\"10\" height=\"6\" rx=\"1.5\"></rect><rect x=\"3\" y=\"2\" width=\"10\" height=\"12\" rx=\"2\"></rect><path d=\"M3 8h10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">상하로 분할</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"gx\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:5}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect class=\"half\" x=\"2\" y=\"3\" width=\"6\" height=\"10\" rx=\"1.5\"></rect><rect x=\"2\" y=\"3\" width=\"12\" height=\"10\" rx=\"2\"></rect><path d=\"M8 3v10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">그룹으로 좌우 분할</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"gy\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:6}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect class=\"half\" x=\"3\" y=\"2\" width=\"10\" height=\"6\" rx=\"1.5\"></rect><rect x=\"3\" y=\"2\" width=\"10\" height=\"12\" rx=\"2\"></rect><path d=\"M3 8h10\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">그룹으로 상하 분할</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"fullscreen\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:7}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M6 2H2v4M10 2h4v4M2 10v4h4M14 10v4h-4\"></path></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">카드 전체 화면</span><small></small></button>",
+          "css": ".card { --bw: 1px; --divider: 1px; }",
+          "border": "rgb(255, 255, 255)",
+          "radius": 0
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 2,
+          "y": 2,
+          "w": 0,
+          "h": 0
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "41c76be4-d028-4667-939a-59ff0bbcd1f1",
+      "source": "page"
+    },
+    "root-prj-aaaaaa": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "prj-aaaaaa",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "spc-aaaaaa",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "tab-aaaaa2",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "tab-aaaaa3",
+      "source": "page"
+    },
+    "generated-7": {
+      "type": "string",
+      "example": "tab-aaaaa4",
+      "source": "page"
+    },
+    "generated-9": {
+      "type": "string",
+      "example": "p41c76be4-d028-4667-939a-59ff0bbcd1f1.2",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-1": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-2": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-3": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    }
+  }
+}

@@ -415,6 +415,7 @@ int main(void) { @autoreleasepool {
     if (sp_capture_open(pending.windowNumber, false, &operationError)) {
         dispatch_semaphore_t held = dispatch_semaphore_create(0);
         dispatch_async(captureWriter, ^{ dispatch_semaphore_wait(held, DISPATCH_TIME_FOREVER); });
+        sp_capture_begin_wait(24);
         sp_capture_end_wait(24, "the endpoint connection of the request closed");
         __block bool startReturned = false, started = true;
         __block char *startError = NULL;
@@ -514,16 +515,16 @@ int main(void) { @autoreleasepool {
         free(operationError); operationError = NULL;
         // A still request fails with its own error and leaves the recording as it is.
         char *stillError = NULL;
-        check(!sp_capture_still(-1, NULL, &stillError) && stillError != NULL && strstr(stillError, "needs a path") != NULL,
+        check(!sp_capture_still(-1, NULL, 0, &stillError) && stillError != NULL && strstr(stillError, "needs a path") != NULL,
             @"a null still path is rejected during recording with its own error");
         free(stillError); stillError = NULL;
         NSString *stillPath = [root stringByAppendingPathComponent:@"invalid-window.png"];
-        check(!sp_capture_still(-1, stillPath.fileSystemRepresentation, &stillError) && stillError != NULL
+        check(!sp_capture_still(-1, stillPath.fileSystemRepresentation, 0, &stillError) && stillError != NULL
             && strstr(stillError, "window -1 is not on screen") != NULL,
             [NSString stringWithFormat:@"an invalid-window still returns its own window failure (%s)", stillError ?: ""]);
         free(stillError); stillError = NULL;
         BOOL invalidRejected = NO;
-        @try { invalidRejected = !sp_capture_still(-1, "\xff", &stillError); }
+        @try { invalidRejected = !sp_capture_still(-1, "\xff", 0, &stillError); }
         @catch (NSException *exception) {
             fprintf(stderr, "UTF8 fixture exception: %s\n", exception.reason.UTF8String);
         }
@@ -537,7 +538,7 @@ int main(void) { @autoreleasepool {
     }
     setCaptureError(@"fixture later recording failure");
     char *stillError = NULL;
-    check(!sp_capture_still(-1, [root stringByAppendingPathComponent:@"after.png"].fileSystemRepresentation, &stillError),
+    check(!sp_capture_still(-1, [root stringByAppendingPathComponent:@"after.png"].fileSystemRepresentation, 0, &stillError),
         @"a still of a missing window fails after a recording");
     free(stillError);
     check([errorText() isEqual:@"fixture later recording failure"], @"a failed still cannot replace a recording error");
@@ -550,6 +551,7 @@ int main(void) { @autoreleasepool {
         sp_run_until("a still fails to be written", ^BOOL { return hasCaptureError(); });
         check([errorText() containsString:@"not written"],
             [NSString stringWithFormat:@"the controlled file-write failure is observable before stop (%@)", errorText()]);
+        sp_capture_begin_wait(41);
         sp_capture_end_wait(41, "the fixture ended the stop");
         sp_capture_stop(sp_capture_clock() + 3600000, 41);
         check(!recordingActive(), @"a stop error retires the current recording");

@@ -7,10 +7,14 @@ package linux
 // answers.
 
 import (
+	"errors"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
 	"unsafe"
+
+	"github.com/ebitengine/purego"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
@@ -37,6 +41,7 @@ func withFactsFree(t *testing.T) *int {
 	return &freed
 }
 
+// contract: platform.linux.full-screen-request-is-answered-through-its-callback
 func TestAFullScreenRequestIsAnsweredThroughTheFullScreenCallback(t *testing.T) {
 	saved := nativeWindowFullscreen
 	t.Cleanup(func() { nativeWindowFullscreen = saved })
@@ -76,6 +81,7 @@ func TestAFullScreenRequestIsAnsweredThroughTheFullScreenCallback(t *testing.T) 
 	}
 }
 
+// contract: platform.linux.full-screen-request-is-answered-through-its-callback
 func TestAFullScreenRequestThatTheLibraryDoesNotAcceptReturnsAnError(t *testing.T) {
 	saved := nativeWindowFullscreen
 	t.Cleanup(func() { nativeWindowFullscreen = saved })
@@ -90,6 +96,7 @@ func TestAFullScreenRequestThatTheLibraryDoesNotAcceptReturnsAnError(t *testing.
 // A hold gives each request of the library to its function through native_dialog_requested, an answer gives the paths to the
 // library and its end to its function through native_dialog_answered, and the release ends the hold in the library; a hold that
 // the library refuses returns an error.
+// contract: platform.linux.window-dialogs-are-held-through-the-library
 func TestTheDialogsOfAWindowAreHeldAndAnsweredThroughTheCallbacksOfTheirHandles(t *testing.T) {
 	savedHold, savedRelease, savedAnswer := nativeWindowHoldDialogs, mainSpWindowReleaseDialogs, nativeDialogAnswer
 	savedCopy, savedFree := strdup, free
@@ -171,6 +178,7 @@ func TestTheDialogsOfAWindowAreHeldAndAnsweredThroughTheCallbacksOfTheirHandles(
 	}
 }
 
+// contract: platform.linux.refresh-rate-is-the-rate-of-the-library
 func TestTheRefreshRateIsTheRateOfTheLibraryAndNilWithoutOne(t *testing.T) {
 	saved := mainSpWindowRefreshRate
 	t.Cleanup(func() { mainSpWindowRefreshRate = saved })
@@ -197,6 +205,7 @@ func TestTheRefreshRateIsTheRateOfTheLibraryAndNilWithoutOne(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.content-size-is-the-size-of-the-library
 func TestTheContentSizeIsTheSizeThatTheLibraryWrites(t *testing.T) {
 	saved := mainSpWindowContentSize
 	t.Cleanup(func() { mainSpWindowContentSize = saved })
@@ -215,6 +224,7 @@ func TestTheContentSizeIsTheSizeThatTheLibraryWrites(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.window-facts-are-the-answers-of-the-library
 func TestTheFactsOfTheWindowAreTheTextsOfTheLibrary(t *testing.T) {
 	savedHit, savedScreens, savedColor := mainSpWindowHit, mainSpScreens, mainSpWindowColorSpace
 	t.Cleanup(func() { mainSpWindowHit, mainSpScreens, mainSpWindowColorSpace = savedHit, savedScreens, savedColor })
@@ -253,6 +263,7 @@ func TestTheFactsOfTheWindowAreTheTextsOfTheLibrary(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.window-move-and-order-go-through-the-library
 func TestTheMoveAndTheOrderOfAWindowReturnTheFailureOfTheLibrary(t *testing.T) {
 	savedMove, savedRaise, savedLower := mainSpWindowMove, mainSpWindowRaise, mainSpWindowLower
 	t.Cleanup(func() { mainSpWindowMove, mainSpWindowRaise, mainSpWindowLower = savedMove, savedRaise, savedLower })
@@ -284,6 +295,7 @@ func TestTheMoveAndTheOrderOfAWindowReturnTheFailureOfTheLibrary(t *testing.T) {
 
 // sp_window_facts_begin and sp_window_facts_finish write the reason of a failed read to their error argument, a text that the
 // caller frees with free (window_facts.h); the error of the operation holds that reason.
+// contract: platform.linux.failed-window-facts-read-gives-the-reason
 func TestAFailedFactsReadReturnsTheReasonOfTheLibrary(t *testing.T) {
 	savedBegin, savedFinish, savedFree := mainSpWindowFactsBegin, spWindowFactsFinish, free
 	t.Cleanup(func() { mainSpWindowFactsBegin, spWindowFactsFinish, free = savedBegin, savedFinish, savedFree })
@@ -306,5 +318,168 @@ func TestAFailedFactsReadReturnsTheReasonOfTheLibrary(t *testing.T) {
 	}
 	if freed != 2 {
 		t.Fatalf("the operations freed %d reasons, want 2", freed)
+	}
+}
+
+// The scale observation of a window starts the observation of the library on the window, and the library gives each new scale
+// factor and the release of the observation to the receiver through the callbacks of the observation; a refusal of the library is
+// an error.
+// contract: platform.linux.window-scale-is-observed-through-the-library
+func TestTheScaleOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testing.T) {
+	saved := mainSpWindowObserveScale
+	t.Cleanup(func() { mainSpWindowObserveScale = saved })
+	var observed, changedCallback, releaseCallback, context uintptr
+	mainSpWindowObserveScale = func(window, changed, release, receiver uintptr) bool {
+		observed, changedCallback, releaseCallback, context = window, changed, release, receiver
+		return true
+	}
+	var scales []int
+	if err := ObserveWindowScale(7, func(scale int) { scales = append(scales, scale) }); err != nil {
+		t.Fatal(err)
+	}
+	if observed != 7 {
+		t.Fatalf("the observation is on window %d, want window 7", observed)
+	}
+	purego.SyscallN(changedCallback, context, 2)
+	purego.SyscallN(changedCallback, context, 1)
+	purego.SyscallN(releaseCallback, context)
+	if !reflect.DeepEqual(scales, []int{2, 1}) {
+		t.Fatalf("the receiver got the scales %v, want 2 and 1", scales)
+	}
+	mainSpWindowObserveScale = func(uintptr, uintptr, uintptr, uintptr) bool { return false }
+	if err := ObserveWindowScale(7, func(int) {}); err == nil {
+		t.Fatal("a refused observation answered no error")
+	}
+}
+
+// The occlusion observation of a window starts the observation of the library on the window, and the library gives each change of
+// whether the window is on screen and the end of the observation to the receivers through the callbacks of the observation; a
+// refusal of the library is an error and ends nothing.
+// contract: platform.linux.window-occlusion-is-observed-through-the-library
+func TestTheOcclusionOfAWindowIsObservedThroughTheCallbacksOfTheLibrary(t *testing.T) {
+	saved := mainSpWindowObserveOcclusion
+	t.Cleanup(func() { mainSpWindowObserveOcclusion = saved })
+	var observed, changedCallback, releaseCallback, context uintptr
+	mainSpWindowObserveOcclusion = func(window, changed, release, receiver uintptr) bool {
+		observed, changedCallback, releaseCallback, context = window, changed, release, receiver
+		return true
+	}
+	var states []bool
+	ended := 0
+	if err := ObserveWindowOcclusion(7, func(onScreen bool) { states = append(states, onScreen) }, func() { ended++ }); err != nil {
+		t.Fatal(err)
+	}
+	if observed != 7 {
+		t.Fatalf("the observation is on window %d, want window 7", observed)
+	}
+	purego.SyscallN(changedCallback, context, 1)
+	purego.SyscallN(changedCallback, context, 0)
+	purego.SyscallN(releaseCallback, context)
+	if !reflect.DeepEqual(states, []bool{true, false}) || ended != 1 {
+		t.Fatalf("the receivers got the states %v and %d ends, want on screen, covered and one end", states, ended)
+	}
+	mainSpWindowObserveOcclusion = func(uintptr, uintptr, uintptr, uintptr) bool { return false }
+	if err := ObserveWindowOcclusion(7, func(bool) {}, func() { ended++ }); err == nil || ended != 1 {
+		t.Fatalf("a refused observation answered %v and %d ends, want an error and one end", err, ended)
+	}
+}
+
+// A window without a main web view presents through a function: the settled wait of the window calls the function through
+// native_settled_present, the answer of the function completes the presentation in the library once, with the text of its failure
+// when it fails or returns an error, and native_settled_present_ended releases the function. The replaced functions answer as the
+// library answers: the settled wait answers with the failure that completed the presentation. A Go function holds no value whose
+// drop the module could observe, so the answer that the Rust test drops has no Go form.
+// contract: platform.linux.function-presentation-answers-the-settled-wait
+func TestASettledWaitPresentsAWindowThroughItsFunction(t *testing.T) {
+	savedPresentation, savedSettled, savedComplete := nativeFunctionPresentation, nativeWindowAfterSettled, mainSpHostPresentationComplete
+	savedCopy, savedFree := strdup, free
+	t.Cleanup(func() {
+		nativeFunctionPresentation, nativeWindowAfterSettled, mainSpHostPresentationComplete = savedPresentation, savedSettled, savedComplete
+		strdup, free = savedCopy, savedFree
+	})
+	strdup = text
+	free = func(unsafe.Pointer) {}
+	present := arrival(t, "native_settled_present").(func(uintptr, unsafe.Pointer))
+	ended := arrival(t, "native_settled_present_ended").(func(uintptr))
+	settled := arrival(t, "native_settled_done").(func(uintptr, float64, *byte))
+	var function uintptr
+	nativeFunctionPresentation = func(present uintptr) unsafe.Pointer {
+		function = present
+		return unsafe.Pointer(&function)
+	}
+	nativeWindowAfterSettled = func(window uintptr, presentation unsafe.Pointer, callback uintptr) {
+		if window != 0x10 || presentation != unsafe.Pointer(&function) {
+			t.Errorf("the library received the window %#x and the presentation %p, want 0x10 and the function presentation", window, presentation)
+		}
+		completions := 0
+		var failure *byte
+		mainSpHostPresentationComplete = func(_ unsafe.Pointer, message *byte) {
+			completions++
+			if message != nil {
+				failure = text(goString(message))
+			}
+		}
+		present(function, unsafe.Pointer(&completions))
+		ended(function)
+		if completions != 1 {
+			t.Errorf("the function completed the presentation %d times, want once", completions)
+		}
+		settled(callback, 12.5, failure)
+	}
+	type result struct {
+		failure  string
+		released bool
+	}
+	settle := func(answer func(presented func(error)) error) result {
+		t.Helper()
+		block, err := (implementation{}).FunctionPresentation(answer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var outcome error
+		answered := false
+		if err := (implementation{}).AfterSettled(0x10, block, func(_ float64, err error) { outcome, answered = err, true }); err != nil {
+			t.Fatal(err)
+		}
+		if !answered {
+			t.Fatal("the settled wait was not answered")
+		}
+		if outcome == nil {
+			return result{"", !live(function)}
+		}
+		return result{outcome.Error(), !live(function)}
+	}
+	presented := settle(func(presented func(error)) error {
+		presented(nil)
+		return nil
+	})
+	failed := settle(func(presented func(error)) error {
+		presented(errors.New("the frame did not present"))
+		return nil
+	})
+	refused := settle(func(func(error)) error { return errors.New("the window draws no frame") })
+	twice := settle(func(presented func(error)) error {
+		presented(nil)
+		presented(errors.New("a second answer"))
+		return errors.New("an error after the answer")
+	})
+	want := []result{{"", true}, {"the frame did not present", true}, {"the window draws no frame", true}, {"", true}}
+	if got := []result{presented, failed, refused, twice}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("the settled waits answered %v, want %v", got, want)
+	}
+}
+
+// A path with a NUL byte is refused before the library, because a C text ends at its first NUL and the library would answer the
+// dialog with the path cut there.
+// contract: platform.linux.dialog-answer-refuses-a-nul-path
+func TestADialogAnswerWithANulPathIsRefused(t *testing.T) {
+	savedAnswer := nativeDialogAnswer
+	t.Cleanup(func() { nativeDialogAnswer = savedAnswer })
+	calls := 0
+	nativeDialogAnswer = func(uint64, **byte, uint64, bool, uintptr) { calls++ }
+	var answers []string
+	(implementation{}).AnswerDialog(1, []string{"/tmp/a", "/tmp/b\x00c"}, false, func(failure string) { answers = append(answers, failure) })
+	if len(answers) != 1 || answers[0] != "a path holds a NUL byte" || calls != 0 {
+		t.Errorf("a path with a NUL byte answered %q and reached the library %d times", answers, calls)
 	}
 }

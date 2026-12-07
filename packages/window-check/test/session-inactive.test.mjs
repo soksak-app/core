@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { playApplication } from "../fixtures/endpoint-player.mjs";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "soksak-session-inactive-")));
+// The sok of a session dials the socket of the case player, whose path lies in this folder; a Unix socket path holds at most
+// 104 bytes, so the folder has a short name.
+const root = realpathSync(mkdtempSync(join(tmpdir(), "wi-")));
 process.env.TMPDIR = root;
 delete process.env.SOKSAK_APP;
 delete process.env.SOKSAK_RUN_ID;
@@ -23,10 +26,13 @@ const observed = () => ({ active: false, activationObservation: { registered: tr
  */
 async function setup(t, caseName, application, values) {
   const player = await playApplication(t, caseName, application, values === undefined ? {} : { values });
-  return { player, app: { name: application, binary: process.execPath, configDir: player.configDir } };
+  return { player, app: { name: application, binary: process.execPath, sok: builtSok(), configDir: player.configDir } };
 }
 const idle = (t, application) => setup(t, "window-check-open-idle", application);
 const observing = (t, values, application = "mygo") => setup(t, "window-check-inactive-observation", application, values);
+/** As observing, for a second reading that shows an activation, after which the session flushes the log to name it. */
+const observingActivation = (t, values, application = "mygo") =>
+  setup(t, "window-check-inactive-observation-foreground", application, values);
 
 /** Resolves when the connection of the session to the player has ended. */
 async function closed(player) {
@@ -49,7 +55,7 @@ function context() {
 test("ordinary sessions do not require activation observation", { timeout: 10000 }, async (t) => {
   const { app } = await idle(t, "mygo");
   const check = context();
-  try { await open(check, app); } finally { await check.finish(); }
+  try { await open(check, app, { gate: false, gate: false }); } finally { await check.finish(); }
 });
 
 test("a failing session audit closes every session of the same check and reports every failure", { timeout: 10000 }, async (t) => {
@@ -59,7 +65,7 @@ test("a failing session audit closes every session of the same check and reports
   for (const [index, name] of ["wailsv3", "tauriv2", "mygo"].entries()) {
     const { app, player } = await idle(t, name);
     players.push(player);
-    const session = await open(probe, app);
+    const session = await open(probe, app, { gate: false, gate: false });
     session.cleanup(() => {
       order.push(name);
       if (index < 2) throw new Error(`${name}: owned cleanup failed`);
@@ -83,7 +89,7 @@ test("inactive session snapshots before body and verifies after own cleanup", { 
   const check = context();
   const order = [];
   try {
-    const session = await open(check, app, { inactive: true });
+    const session = await open(check, app, { gate: false, inactive: true });
     session.cleanup(() => { order.push("own cleanup"); });
   } finally { await check.finish(); }
   await closed(player);
@@ -105,14 +111,64 @@ for (const [label, alter] of [
   test(`inactive preparation rejects ${label}`, { timeout: 10000 }, async (t) => {
     const state = observed();
     alter(state);
-    const { app, player } = await setup(t, "window-check-inactive-preparation", "mygo", { state });
+    // A reading of an active application flushes the log before the failure names its activations.
+    const caseName = state.active === true ? "window-check-inactive-foreground" : "window-check-inactive-preparation";
+    const { app, player } = await setup(t, caseName, "mygo", { state });
     const check = context();
     try {
-      await assert.rejects(open(check, app, { inactive: true }), /activation|inactive|active|registered|count/i);
+      await assert.rejects(open(check, app, { gate: false, inactive: true }), /activation|inactive|active|registered|count/i);
       await closed(player);
     } finally { await check.finish(); }
   });
 }
+
+// The preparation of a session ends before its start mark when the application is active, so the session marks no end either:
+// an end without a start is a finding of the audit of the run (scripts/audit-run.mjs).
+test("a session whose preparation failed before its start mark marks no end in a run", { timeout: 10000 }, async (t) => {
+  const state = observed();
+  state.active = true;
+  const { app, player } = await setup(t, "window-check-inactive-foreground", "mygo", { state });
+  const folder = mkdtempSync(join(root, "run-"));
+  process.env.SOKSAK_RUN_ID = "run-1";
+  process.env.SOKSAK_RUN_FOLDER = folder;
+  const check = context();
+  try {
+    await assert.rejects(open(check, app, { gate: false, inactive: true }), /inactive proof requires active:false/);
+    await closed(player);
+    await check.finish();
+  } finally {
+    delete process.env.SOKSAK_RUN_ID;
+    delete process.env.SOKSAK_RUN_FOLDER;
+  }
+  assert.deepEqual(player.requests.map(request => request.method), ["status.get", "diagnostics.log.flush"], "the session sent no mark");
+  assert.equal(existsSync(join(folder, "marks.jsonl")), false, "the run folder holds no mark of the session");
+});
+
+// A check that needs the application in the background names in its failure when the application became active and which
+// application was frontmost before, and when it resigned and to which application, from the records of its host log, so a person
+// who switched applications is told apart from a defect of the application.
+test("an inactive preparation that reads an active application names its activations and deactivations", { timeout: 10000 }, async (t) => {
+  const state = observed();
+  state.active = true;
+  state.activationObservation.count = "1";
+  const { app, player } = await setup(t, "window-check-inactive-foreground", "mygo", { state });
+  const { pid } = JSON.parse(readFileSync(join(app.configDir, "endpoint.json"), "utf8"));
+  const record = (seq, ts_us, event, fields) => `${JSON.stringify({ ts_us, seq, level: "info", layer: "native", event, fields })}\n`;
+  appendFileSync(join(app.configDir, "logs", `host-1-${pid}.jsonl`),
+    record(2, Date.UTC(2026, 11, 6, 11, 40, 35) * 1000, "native.app.activated", { previous_pid: 784, previous_bundle: "com.example.remote" }) +
+    record(3, Date.UTC(2026, 11, 6, 11, 40, 41) * 1000, "native.app.deactivated", { frontmost_pid: 770, frontmost_bundle: "com.example.browser" }) +
+    record(4, Date.UTC(2026, 11, 6, 11, 44, 59) * 1000, "native.app.activated", { previous_pid: 770, previous_bundle: "com.example.browser" }));
+  const check = context();
+  try {
+    await assert.rejects(open(check, app, { gate: false, inactive: true }), (error) => {
+      assert.equal(error.message, "mygo: inactive proof requires active:false; the application became active at 2026-12-06T11:40:35.000Z " +
+        "while com.example.remote (pid 784) was frontmost, then resigned active at 2026-12-06T11:40:41.000Z to com.example.browser " +
+        "(pid 770), then became active at 2026-12-06T11:44:59.000Z while com.example.browser (pid 770) was frontmost");
+      return true;
+    });
+    await closed(player);
+  } finally { await check.finish(); }
+});
 
 for (const [label, alter, change] of [
   ["activation during cleanup", (state) => { state.activationObservation.count = "1"; }],
@@ -125,11 +181,12 @@ for (const [label, alter, change] of [
   test(`inactive completion rejects ${label}`, { timeout: 10000 }, async (t) => {
     const after = observed();
     alter(after);
-    const { app, player } = await observing(t, { before: observed(), after });
+    const activated = after.active === true || after.activationObservation.count !== "0";
+    const { app, player } = await (activated ? observingActivation : observing)(t, { before: observed(), after });
     const check = context();
     let finishing = false;
     try {
-      const session = await open(check, app, { inactive: true });
+      const session = await open(check, app, { gate: false, inactive: true });
       if (change) session.cleanup(() => rewriteEndpoint(app.configDir, change()));
       finishing = true;
       await assert.rejects(check.finish(), /activation|inactive|active|registered|endpoint|boot/i);
@@ -141,9 +198,9 @@ for (const [label, alter, change] of [
 test("failed inactive cleanup preserves owned recording evidence", { timeout: 10000 }, async (t) => {
   const after = observed();
   after.activationObservation.count = "1";
-  const { app, player } = await observing(t, { before: observed(), after });
+  const { app, player } = await observingActivation(t, { before: observed(), after });
   const check = context();
-  const session = await open(check, app, { inactive: true });
+  const session = await open(check, app, { gate: false, inactive: true });
   const recording = join(app.configDir, "logs", "captures", "inactive-failed-recording");
   mkdirSync(recording, { recursive: true });
   writeFileSync(join(recording, "original-frame.bgra"), "original capture bytes");
@@ -162,7 +219,7 @@ for (const failedIndex of [0, 2]) {
     for (const [index, name] of ["wailsv3", "tauriv2", "mygo"].entries()) {
       const { app, player } = await idle(t, name);
       players.push(player);
-      const session = await open(probe, app);
+      const session = await open(probe, app, { gate: false, gate: false });
       const recording = join(app.configDir, "logs", "captures", "owned-recording");
       mkdirSync(recording, { recursive: true });
       writeFileSync(join(recording, "original-frame.bgra"), `${name}: original capture bytes`);
@@ -190,7 +247,7 @@ test("all successful session audits precede disposal and remove only that parent
     const prior = join(app.configDir, "logs", "captures", "prior-recording");
     mkdirSync(prior, { recursive: true });
     writeFileSync(join(prior, "existing.txt"), "prior evidence");
-    const session = await open(probe, app);
+    const session = await open(probe, app, { gate: false, gate: false });
     const recording = join(app.configDir, "logs", "captures", "owned-recording");
     mkdirSync(recording, { recursive: true });
     writeFileSync(join(recording, "original-frame.bgra"), `${name}: original capture bytes`);

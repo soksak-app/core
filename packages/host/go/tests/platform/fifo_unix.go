@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
 // MakeFifo makes the FIFO path that only the owner reads and writes, for the checks that hold a fixture process until the
@@ -44,6 +46,28 @@ func (f *Fifo) OpenWriter() (*os.File, error) {
 func ProcessAbsent(pid int) error {
 	if err := syscall.Kill(pid, 0); !errors.Is(err, syscall.ESRCH) {
 		return fmt.Errorf("the signal check of the process answered %v", err)
+	}
+	return nil
+}
+
+// ProcessPresent fails unless a process has the pid.
+func ProcessPresent(pid int) error {
+	if err := syscall.Kill(pid, 0); err != nil {
+		return fmt.Errorf("the signal check of the process answered %v", err)
+	}
+	return nil
+}
+
+// SessionOf returns the session of the process pid, and of the calling process for 0.
+func SessionOf(pid int) (int, error) {
+	return unix.Getsid(pid)
+}
+
+// KillProcess sends SIGKILL to the process pid, which is not a child of the test, such as a process that a sidecar started; a
+// process that already ended (ESRCH) needs no signal.
+func KillProcess(pid int) error {
+	if err := syscall.Kill(pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+		return fmt.Errorf("end the process %d: %w", pid, err)
 	}
 	return nil
 }

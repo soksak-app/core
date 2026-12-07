@@ -3,6 +3,390 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-07
+- Retired checklist entry `F1798-90-9-14`: the gpuikit line gave this identifier to its item of a process of another user, and the stall sample cases on Windows are tracked as F1798-90-9-20.
+- Retired checklist entry `F1798-90-13-1`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-1.
+- Retired checklist entry `F1798-90-13-2`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-2.
+- Retired checklist entry `F1798-90-13-3`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-3.
+- Retired checklist entry `F1798-90-13-4`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-4.
+- Retired checklist entry `F1798-90-13-5`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-5.
+- Retired checklist entry `F1798-90-13-6`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-6.
+- Host contracts: `node scripts/test-hosts.mjs --static` passes on macOS with no exception; new darwin tests cover the native start, the callback tables, the table installation answer, the output end and the gpuikit main-thread step, and the Wails fork pin returns to v3.1.0-soksak.6 (F1798-468).
+- F1963: A sidecar message for a surface whose `closed` the sidecar has not answered yet is written at info as `message for surface <surface> discarded: the sidecar sent it before its answer to closed: <body>`, the race that the protocol allows, instead of at warn; any other sidecar message without an owning window stays at warn. Both the Rust and the Go hosts.
+- F1962: A panic of a goroutine or thread of `sok` stores `sok.panic` and `sok.command` through the same once-only end of the run as a signal and the end of the command, so a panic during the end of a run no longer writes a failure of the flush; a panic after the end writes `sok: event log: the panic of <name> was not stored: the run had ended its event file`, in the Go and the Rust `sok`.
+- F1961: A `sok` run that a SIGINT or SIGTERM ends while its command also ends, such as a `sok status --watch` that its caller ends with SIGTERM, ends its event file once and no longer writes `sok: event log: the event writer ended before it answered the flush`; the routine of the signal waits until the record is flushed and the writer ended, in the Go and the Rust `sok`.
+- F1960: `sok capture --covered` writes on the standard error each visible image region that it waits for and why, when the wait starts and at each change, in the Go and the Rust `sok`. The image regions contract states in each place that a supplier draws one raster when its region starts drawing, also of a screen that did not change, which the wait of `sok capture --covered` needs to end.
+
+## 2026-12-06
+- gpuikit workbench: a forwarded `command.run` of a command that a view registered goes to the view as a view request and is answered with an exposure reply, and a box token takes a zero without its unit (F1798-1-5, F1798-456).
+- Rust host on Windows: the fatal exception filter writes its record to the debug output of the system when the standard error refuses it, so a refused write is no longer dropped (F1798-456).
+- Collected work: the units of the parallel work are on the merge branch, among them the notice center, view commands, tab errors, tab unload and restore, the apply of a plugin change, the drop command of a view and the removal confirmation of a plugin in gpuikit, the shapes in the layout request, the Go file mode, the Linux stall counts, the Windows support of the hosts and the tests of the adapter, Windows and Linux modules; the units whose tests have not run on the merge branch are listed in F1798-456 (F1798-456).
+- gpuikit workbench: the window arranges and draws its sidebars, the sessions of the stored overlays of a tab survive a restart, a badge shows its tip as its tooltip, and the open confirmation of the settings holds a set or a plugin (F1798-440, F1798-1-6, F1798-1-5).
+- Go host library: the Linux tests run the stall cases `host.stall.recorded-without-a-check` and `host.stall.waiting-run-loop-takes-no-heartbeat` (F1798-328-4-2).
+- Platform adapters: `make check-platform-files` finds a tool of one system in a shared Makefile recipe or script, each Makefile takes the variables and recipes of its system from `make/platform/<os>/<os>.mk`, the scripts take macOS tools from the command table of their platform module, and each platform module of the Rust host defines its own window facts read (F1798-11-1, F1798-11-2, F1798-11-3).
+- Workbench page: every color rule of the settings page takes the color of its design object, and a test pairs each rule with that object (F1798-388).
+- gpuikit workbench: card notices show on the status line and as toasts, and the published copy of the shared layout cases matches its source (F1798-1-5, F1798-371).
+- Native library: the Linux test library samples the main-thread stack pointer, and the Linux stall sample ends at one second, because a 990 ms sample failed the one-second contract (F1798-328-4-1).
+- Build: the Linux Wails application and adapter are vetted with the tags and cgo setting of their build, and the macOS bundle rules are tested as macOS builds (F1798-411, F1798-9, F1798-445).
+- Workbenches: while a card or group card is fullscreen, the group close menu is refused with the text of the card menu, because both of its items change the layout (F1798-376); a status value that arrives after its follow ended is dropped and logged as `workbench.status.late`, because the page and mygo dropped it with no record (F1798-389).
+- gpuikit workbench: views watch core and plugin statuses through `runtime.status.watch` and `runtime.status.unwatch`, a window sends the retained sessions after a tab, space or project leaves, the memory saver states the reasons that keep a tab, and the look preview is a group named by its section label (F1798-1-5, F1798-1-6, F1798-441, F1798-394).
+- mygo workbench: a secret item with `dependsOn` is the disabled sub row of its switch (F1798-451); the drop shell of the drop target tests asks for no frame once settled, because a loading ring in every view made the test draw 23820 frames (F1798-400).
+- gpuikit workbench: the window resolves the plugin contributions and reports `core.contributions`, keeps the notice center in `notices.json`, defines and removes agent roles through the host, opens a project file with `core.file.open`, and shows a stopped view with its reload button, because these statuses and commands ran no handler in gpuikit and a stopped view left an empty surface (F1798-1-5).
+- gpuikit workbench: the settings pane, the sidebars and the debug view state the text of their items, so the snapshot carries what each item draws, and a workspace snapshot keeps a project data write that the store has not answered, so a read that the write outran keeps the write (F1798-1-6).
+- gpuikit workbench: a new tab takes the directory that the surface of its source tab reports, because every new tab had a null origin directory (F1798-343); the plane draws its dividers and grips, cut at the group headers, as the shared layout cases state (F1798-371).
+- Workbenches: a refused program or activity value is written in the number and string form of `JSON.stringify`, because gpuikit and mygo wrote other texts for the same value (F1798-372); the error of a background session takes its own source, because a value of the surface statuses withdrew it (F1798-390).
+- Settings: the page and mygo draw a dependent item as the sub row from the declared measures (F1798-427) and disable the secret rows with the refusal when the platform has no keychain (F1798-431), and the mygo debug timeline shows each rejected event file (F1798-428), because these rows and files were drawn without their declared form or not at all.
+- mygo workbench: the components draw every look of the pages, and `check-components` judges a Go page by an allowlist, because the list of forbidden primitives let 143 looks stand in 24 pages (F1798-4-11).
+- mygo tests: the tests of `packages/workbench-mygo/tests` lock their main goroutine to the main thread, and `make check-main-thread-lock` fails for a Go test package that starts the main-thread protocol without that lock, because an unlocked package aborted its tests at start (F1798-411, F1798-443); the native startup case runs on macOS only, because on Linux no layer reads `SOKSAK_NATIVE_LIBRARY` (F1798-360).
+- Structure checks: `check-host-files` fails on each untested module, lists each test file of a pair whose counterpart runs under another build condition and each contract case that one side of a pair lacks, and the structure step keeps going after a failed check, so one failure hides no other (F1798-10-2-6, F1798-10-3, F1798-10-4).
+- Linux tests: the gpuikit window test types a key over a view into a workbench field, which the focus proxy delivers (F1798-1-11), and the Rust host test expects the `GtkFixed` refusal of a web view, which the native library returns since it judges only composition windows (F1798-430).
+- gpuikit workbench: `core.project.close`, `core.space.close` and `core.space.add` run in the window (F1798-303); a plugin declares the context menu of its surface with `surface.menu`, which the view call `surface.menu` and `core.surface.menu` open (F1798-1-5); the controls state their text and disabled state (F1798-1-6).
+- Window checks: `APP_NAMES` names gpuikit, a plugin run takes only the released applications, and the applications with a main page are read on use (F1798-1-7); `check-hosts-same` holds `APP_NAMES` equal to the implementations table (F1798-4-9).
+- gpuikit workbench: the shell reports `core.focus`, runs `core.tab.reload` and `core.tab.move`, writes every pending tab state entry before a close and in `core.projects.flush`, adopts the owned sessions of its workspace at start through `sidecarSessions`, and states the text and disabled state of notices, toasts, home rows, pickers and text boxes (F1798-1-5, F1798-1-6).
+- Capture: a call forgets only the end of its own token, and an end for a token that does not live is dropped with the info record `capture wait` (F1798-439).
+- Card tools: the page refuses `core.card.tools` for a header in the stage bar, and the space apps depth counts only the cuts between listed cards (F1798-336).
+- gpuikit host: the manifest states the present-wake patch of the gpui-pre fork, which wakes the event loop by Present events on a second connection (F1798-433).
+- gpuikit workbench: the window reports ready and closes in steps that ask about modified tabs, a removal asks about modified tabs, a tab view and an overlay keep their state in the tab state store, a changed project folder is refused, a group header drags its group, the window sends the diagnostic settings to the host, refused and unserved plugins stay out of the window, and the bars, card heads and title bar state the text of their elements (F1798-1-5, F1798-1-6, F1798-303, F1798-369, F1798-399).
+- Specification: the X11 display section names no framework version, the preview group of the look page has no title, and the release check fails on Linux with its reason (F1798-382, F1798-394, F1798-362).
+- Project home: a row whose folder or stored layout cannot be read is marked and shows its error once in the page, mygo and gpuikit (F1798-426).
+- Linux capture: a still carries the token of its request, and its wait for the after-paint ends with the token (F1798-438, F1798-266); the X client of the native window tests starts close-on-exec, so the WebKit processes hold none of its pipes (F1798-20-4).
+- gpuikit workbench: the window snapshot answers the drawn items with their facts, each loaded plugin places its service, a tab overlay shows in its tab seat, a file panel waits off the main thread, the status `core.rail` is reported, and a new project stores its layout fields (F1798-1-6, F1798-274, F1798-408, F1798-303).
+- Groups specification: the commands of the layout texts and the `core.picker` report of the close menu are stated (F1798-373, F1798-377).
+- gpuikit workbench: the plugin commands run on the plugin order with one operation at a time, and the owned sessions run through the persistent sidecar of their plugin with the status `core.sessions` (F1798-1-5); the exposure check reads the command tables of Rust (F1798-1-6).
+- Linux native library: injected events carry the time of the X server (F1798-283), and the input tests cover a held button and a key into an inactive window (F1798-20-6).
+- Workbench cases: the group rename case is shared by the page, mygo and gpuikit (F1798-368).
+- Linux native library: every text that the library returns is made with the allocator that its header names (F1798-254), and the watch thread of the gpuikit main context polls through the poll function of the context (F1798-381).
+- Page wire cases: the settings theme case declares `replay: false`, and a check refuses a case that a producer without windows replays with a window call (F1798-437).
+- gpuikit workbench: `core.layout.apply` with `close: true` refuses a plan that closes a modified tab (F1798-1-5).
+- gpuikit workbench: the view call `tab.modified` sets the modified state of the tab of the view (F1798-1-6).
+- Linux native library: the main web view is registered only after every step succeeds (F1798-253), and the refusal texts of the input registration are made with the allocator that their callers free (F1798-254).
+- mygo tests on Linux: the menu test shows its window first (F1798-425), the frame test needs no command buffers (F1798-424), and the routine tests lock their main goroutine to the main thread (F1798-27).
+- gpuikit workbench: the window registers only the core commands that it runs, and a declared core command without a handler answers 1002 (F1798-1-6). Red: `core.window.new` listed as registered. Green: the gpuikit tests pass.
+- Linux native library: the reveal of a window disconnects its handlers at the destroy of the main web view (F1798-252). Red: two `window_reveal_test` cases ended on a GLib critical. Green: `window_reveal_test` passes.
+- Host contract tests: the mygo workbench host-call tests declare the project shown, plugins starter and null reply cases, and the tests of the Wails entrance move to the Wails adapter (F1798-435). Red: the static check reported the three cases missing. Green: it reports none.
+- Test removals: a recursive removal of a path read from a child's output or an app reply accepts only an absolute path inside the folder that the test or the run created (F1798-436). Red: the removal of `.` removed the files of the working folder. Green: 62 tests pass.
+- Linux display run tests: a removal of a session folder accepts only a file path inside a `soksak-display-*` folder, so a failed nested display run no longer empties the current folder (F1798-434). Red: the unit test removed the files of its working folder. Green: `display-run.test.mjs` 8 and `display-session.test.mjs` 5 pass.
+- Host contract check: `scripts/test-hosts.mjs` reads the workbench host-call tests of gpuikit and mygo, and gpuikit declares every contract case of its scope on Linux (F1798-432). Red: six tests of `test-hosts.test.mjs` failed. Green: they pass.
+- gpuikit workbench: closing a modified tab asks the unsaved-changes question and answers `{closed: false}`; a modified tab shows `● ` and `core.grid` reports `modified` (F1798-1-5). Red: `layout.close.unsaved-tab-answers-at-once` failed because `core.grid` reported `modified` false. Green: `layout_operations_test` 19 and `card_commands_test` 36 pass.
+- F1798-430: The native library on Linux judges only composition windows, and its tests run on a stand-in GPUI window.
+- F1798-1-5: The gpuikit workbench reports the plugin state through `core.plugins`.
+- F1798-1-5: The gpuikit plugin page shows the accounts of its plugin.
+- F1798-1-5: The gpuikit agents page draws the account lists of the plugins and the row of a new account.
+- F1798-1-5: The gpuikit workbench writes the error of an account row once to the application log.
+- F1798-1-6: The gpuikit workbench reports its view surfaces through `core.surfaces` and answers the element rectangles of a view in window points.
+- F1798-1-5: The gpuikit workbench writes its start and each shown error to the application log.
+- F1798-1-6: The gpuikit workbench forwards a request for a registered entry of a view to the view and answers it with the reply of the view.
+- F1798-1-5: The gpuikit workbench reads a secret only for its consumer plugin, and a failed secret request answers its error.
+- F1798-1-5: The gpuikit settings tab draws the secret row of a setting and disables it on a platform without a keychain.
+- F1798-1-5: The gpuikit workbench reads the account instants with jiff and no longer depends on chrono.
+- F1798-1-6: The gpuikit workbench registers the declared entries of its views with the host and forgets them when a view ends.
+- F1798-1-5: The gpuikit workbench reads, sets and clears the secret settings and reports their state.
+- F1798-1-5: The gpuikit settings tab draws the Text row of a setting and refuses an address that is not http or https.
+- F1798-1-16: The gpuikit host uses no gtk-rs on Linux; the native library closes the composition window with its GDK round trip.
+- F1798-1-6: The gpuikit workbench serves the project data of its views through `runtime.data.*`.
+- F1798-1-5: The gpuikit debug timeline follows the event files.
+- F1798-1-16: The gpuikit host keeps its wry main page on macOS only; on Linux each GPUI window holds the composition window of the native library.
+- F1798-1-5: The gpuikit settings tab lists the installed plugins and opens the page of a plugin with its settings.
+- F1798-1-6: The gpuikit workbench answers the calls of its views through `viewReply`, runs core commands and replaces the params of a tab, and refuses the calls it does not implement.
+- F1798-1-5: The gpuikit settings tab chooses the folder of a setting and names the value text of a Select, and the debug view shows the timeline of the log.
+- F1798-1-6: The host library sends the view source events of a window without a main page to its workbench.
+- F1798-1-5: The gpuikit settings tab draws Number and Slider items and the sub row of a dependent item, and the debug view shows and compares state files.
+- F1798-1-5: The page and mygo debug views read the state files of the gpuikit host.
+- F1798-1-6: The gpuikit workbench places the views that a frame draws through syncSurfaces and presentSurfaces.
+- F1798-1-17: Enter no longer closes the gpuikit debug view, and an empty search field passes Escape on.
+- F1798-1-16: The native library opens and closes the composition window of the gpuikit host on Linux, and the host file check passes on Linux.
+- F1798-1-5: The gpuikit debug view saves the logs folder with its progress.
+- F1798-1-16: The native library starts GTK and runs the GLib main context of the gpuikit host on Linux.
+- F1798-1-17: A gpuikit component set case presses each key in each control, and the specification states the key bindings of the gpui-base contexts.
+- F1798-1-17: The gpuikit window runs the workbench keys of shortcuts.json by their conditions.
+- F1798-1-5: The gpuikit debug view records, lists, views and saves the debug files.
+- F1798-1-6: The native library gives the window overlays to a window without a main page.
+- F1798-1-5: The gpuikit window reads its states again when it becomes the key window, and draws again only for a change.
+- F1798-1-5: The gpuikit workbench runs the accounts of a plugin.
+- F1798-1-6: The gpuikit workbench records the slots of surfaces in each frame, and the specification states the surface declarations of the view start values.
+- F1798-1-5: The gpuikit workbench answers the space of a surface.
+- F1798-420-2: The Rust language host library makes the native blocks with block2, and the native library no longer holds block constructors.
+- F1798-1-22: The gpuikit home counts the enabled and the installed plugins.
+- F1798-1-23: The gpuikit window reads the workspace snapshot at its start and on each workspace change.
+- F1798-1-5: The gpuikit workbench changes the text size of the window and of a card by the scope of the press.
+- F1798-1-3: The Rust host prepares the surfaces of a window without a main page.
+- F1798-1-16: The native library shows the folder and save panels of the gpuikit host on Linux.
+- F1798-1-21: The gpuikit home checks the folder of each project and reports `core.home`.
+- F1798-277: The mygo modules pin the mygo fork release 35 with the Linux native view and occluded frame patches.
+- F1798-328-6: The mygo host runs its Linux handlers on a worker through the main-thread protocol, and the release publishes the Linux mygo application again.
+- F1798-420-2: The gpuikit host on macOS takes its deep links and window events from GPUI, and its menu, panels and window operations stay in objc2 where GPUI misses the contract.
+- F1798-1-16: The native library builds the gpuikit menu bar on Linux, and the gpuikit host no longer depends on muda.
+- F1798-302-11: The gpuikit shell answers command requests after the next drawn frame.
+- F1798-1-5: The gpuikit workbench reports, balances, plans and applies the layout.
+- F1798-1-3: The Rust host names the page reload when the start of a window without a main page fails.
+- F1798-1-5: The gpuikit workbench moves, exchanges and joins cards and moves and centers the boundaries.
+- F1798-302-11: A gpuikit window without a main page counts its frames through GPUI and answers the input, presentation and drawn waits after the next presented frame.
+- F1798-1-5: The gpuikit workbench reports the application update and its release page.
+- F1798-1-5: The gpuikit workbench focuses the home search and imports a project by command, and draws the home status bar as the status bar component.
+- F1798-422: The native binding check allows a Rust binding crate only on the operating systems where the framework of its package brings it, and refuses cgo in Go hosts.
+- F1798-1-5: The gpuikit workbench toggles the window sidebars and answers the chrome status.
+- F1798-1-5: The gpuikit workbench answers the appearance status, shows the toasts in their forms, and serves the composition, document, exposure, image, sidecar and view calls through its main caller.
+- F1798-411: The Wails application builds on Linux without cgo, and its GTK handlers run on a worker thread through the library protocol.
+- F1798-423: The native callback test counts the deep link callback among the 46 base callbacks.
+- F1798-1-11: Linux gpuikit windows open in the composition window of the native library with the native workbench and no wry main page.
+- F1798-1-5: The gpuikit workbench renames projects, spaces and groups in place.
+- F1798-1-5: The gpuikit workbench connects 38 host calls of the window, such as the clipboard, debug, notification, plugin, secret and setup calls.
+- F1798-1-5: The gpuikit workbench places, closes and dismisses modals and reports their statuses.
+- F1798-420-2: The Rust hosts call the native library in place of objc2 and block2; gpuikit observes the window events once for all windows and reads deep links from the direct object of the event.
+- F1798-1-5: The gpuikit workbench moves tabs through `core.layout.move`.
+- F1798-1-5: The gpuikit workbench opens tabs through `core.layout.open`.
+- F1798-1-3: The Rust host shows the surfaces of a window without a main page through native view elements and starts its workbench and title bar.
+- F1798-1-5: The gpuikit workbench selects and closes tabs through the layout commands.
+- F1798-9-4: The four applications build on Linux through their make targets.
+- F1798-418: The static audit counts each platform test only on its platform, and tauriv2 and gpuikit have Linux tests for each of their contract cases.
+- F1798-1-3: The Rust host registers a window without a main page and answers its page process, page diagnostics, modal holds and object counts without one.
+- F1798-11-13: The program lookup of a run passes to the next candidate only on the errors that `execvp` passes on and reports every other error.
+- F1798-10-2-3: The Linux process check of the sok libraries refuses pid 0, negative pids and pids above the 32-bit range.
+- F1798-411: The core library holds the Linux main-thread protocol that hands GTK callbacks to a worker thread and calls back to the main thread without cgo, with its C tests.
+- F1798-417: The Linux display run names each kernel setting that refuses user namespaces before the tests that need them start.
+- F1798-4: The workbench checks read the implementations table, and the gaps of the gpuikit workbench are listed by name in its open item.
+- F1798-420-1: `make check-native-bindings` fails on each objc2 dependency and each cgo file of a host that no pending item names.
+- F1798-416: The Go and Rust sok tests run the read-only volume case on Linux on a tmpfs remounted read-only in a namespace of the test.
+- F1798-412: On Linux a web view of a gpuikit window receives the keys while it holds the focus, since the library names its container as the focus target of GPUI.
+- F1798-414: The hosts write `crash-found.txt` only when they keep a crash report.
+- F1798-415: The e2e runner removes the socket folder of the session of an ended run.
+- F1798-413: The Linux e2e session places its sockets in a short folder under the temporary folder root and refuses a socket path over the limit.
+- F1798-410: The Wails application builds and starts on Linux under Xvfb, `make test-app-start-linux` checks it, and the display session keeps the pnpm home of the run.
+- F1798-1-11: On Linux the menu keys of gpuikit are GPUI key bindings that run the items of the menu.
+- F1798-328-3: The Go Linux module takes the main-thread functions that the Wails adapter installs through cgo, and Wails builds with cgo against the fork release `v3.1.0-soksak.3`.
+- F1798-1-9: gpuikit pins the gpui-pre fork release `gpui-pre-v0.3.15-soksak.2`, whose X11 windows move the keyboard focus to a focus proxy.
+- F1798-409: `packages/workbench` declares the case file `program-values.json` in `specFiles`.
+- F1798-401: gpuikit draws the border of the stage in `rule`, and at the seam the stage starts on the bottom line of the space bar.
+- F1798-402: mygo publishes the program state of an owned session as a text or null.
+- F1798-403: The mygo status bars are the elements `core.statusbar` and `core.home.status`.
+- F1798-405, F1798-406: gpuikit draws the focus border of the active tab of the focused card and the focus mark of the mode `corner`.
+- F1798-404: The gpuikit component set holds the page button `WorkbenchButton`, which the empty card and the debug view use.
+- F1798-385: gpuikit draws the focus ring of the focused content card.
+- F1798-386: An empty gpuikit card shows the line 열린 탭이 없습니다. above the button 탭 추가, which runs `core.card.empty-add`, checked by `empty-card.json`.
+- F1798-396: mygo gives the stage and the plane no negative size at a small window and keeps the grid size for a plane without room.
+- F1798-349: The shared case `stage-inset.json` states the stage inset, which the page, mygo and gpuikit run.
+- F1798-398: Shift+Tab closes a picker layer on the page, in mygo and in gpuikit, as Tab does.
+- F1798-395: Enter and Space pick the focused item of a gpuikit picker layer.
+- F1798-391: `core.settings-tab.scope` refuses the project scope without a selected project with `no project is selected` on the page, in mygo and in gpuikit.
+- F1798-392: The gpuikit settings tab draws the scope marks of a project value, checked by the shared tab scope cases.
+- F1798-393: The gpuikit settings tab draws the diagnostic switch, which runs `core.settings.debug`.
+- F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
+
+## 2026-12-05
+- F1798-354: The page and mygo close a picker layer on Tab as on Escape, and mygo draws an item that the arrow keys focus with the hovered look.
+- F1798-342: A new gpuikit tab takes no id of a closed tab of the window, checked by a shared row on the page, in mygo and in gpuikit.
+- F1798-344: The workbenches refuse a card command for a plugin without a surface with `unknown plugin <id>`, as the example model now states.
+- F1798-345: gpuikit checks the params of a command against its declared schema before it runs, with the texts of the page.
+- F1798-378: ArrowDown and ArrowUp move the keyboard focus between the items of a picker layer on the page, in mygo and in gpuikit through `core.picker.focus`.
+- F1798-347, F1798-365: The rows of the gpuikit settings tab show the stored value of the shown scope, and the look rows show the shape of the default theme as their default.
+- F1798-366: The gpuikit settings tab shows and changes its scope, and mygo counts an overridden theme in the scope caption.
+- F1798-348: The gpuikit look page draws the look preview, checked by a shared case on the page, in mygo and in gpuikit.
+- F1798-384: gpuikit derives and reports the activities of tabs, cards, group cards and spaces, and the refusal text of an object activity value writes its members in code point order on the page, in mygo and in gpuikit.
+- F1798-387: The gpuikit activity icon carries the name of its activity as its label and tooltip.
+- F1798-326: A search with a new query selects the first row of the home on the page, in mygo and in gpuikit, checked by the shared home select cases.
+- F1798-380: The rules of `settings.css` map the design colors to the theme tokens in one way.
+- F1798-337: A gpuikit card tab shows its whole name and its close action as tooltips.
+- F1798-353: The gpuikit grid keeps each card at least as wide as the minimum card width, checked by a shared row on the page, in mygo and in gpuikit.
+- F1798-357: gpuikit gives the keyboard focus back to the element that held it when a menu layer closes.
+- F1798-370: gpuikit marks the group frames that hold the focused card and draws the activity icon of a group header.
+- F1798-374: The Go Linux test support selects the X11 backend through the host, and the binding audit reads the Linux test support of the hosts.
+- F1798-375: The library makes the parent window of a gpuikit file panel, and the binding audit refuses raw toolkit calls in host layers.
+- F1798-363: The theme swatches of the page, mygo and gpuikit draw with the design tokens `bg1`, `line`, `bg2`, `line2`, `rail` and `acc-soft`, checked by a shared case.
+- F1798-364: `core.settings.theme` takes every choice of the setting `mode`, `system` included.
+- F1798-367: gpuikit runs the close menu of a group card and `core.group.dissolve`, checked by a shared case on the page, in mygo and in gpuikit.
+- F1798-356: gpuikit `core.grid` reports the focused card.
+- F1798-340: The Tauri host and the gpuikit adapter select the X11 backend through `sp_x11_display_select`, and the binding audit refuses the gtk-rs call of the same function.
+- F1798-341: The refusal text of a program value writes the members of each object in code point order of their names on the page, in mygo and in gpuikit.
+- F1798-355: The card commands of the three workbenches refuse an unknown card with `no card <id>`.
+- F1798-334: gpuikit draws the group cards and presents a group card in fullscreen; the page lays a fullscreen group by the rule of sizes as mygo does, checked by the shared layout case.
+- F1798-361: The gpuikit settings tab draws the theme swatches, and a press chooses the theme, checked by the shared case `settings-theme-swatches.json` on the page, in mygo and in gpuikit.
+- F1798-351: The release withholds the Linux mygo application through one declaration, and a check fails when the withheld applications and the start refusals of the mygo platform layers disagree.
+- F1798-346: gpuikit runs `core.settings.theme`, which writes the theme, its mode and its four shape values in one write, checked by the shared case `settings-theme.json` on the page, in mygo and in gpuikit.
+- F1798-352: The mygo test application refuses on Linux with the reason that mygo runs its GTK handlers on the main thread without a worker, so the run ends instead of waiting for a resize event of a hidden window.
+- F1798-350: The gpuikit adapter wakes the GLib main context after it queues the close of a window, so a window ends without another event and a window test that fails early reports its error.
+- F1798-302-6: The ⋯ menu of gpuikit lists the folded tab overlay toggles first and runs a picked one.
+- F1798-335: The menu layer of gpuikit draws the icons of its items, closes on Escape and Tab, and `core.card.focus` restores the arrangement, checked by shared cases on the page, in mygo and in gpuikit.
+- F1798-339: One reader reads `host_api.json` and `host_test_api.json` for every check and the native Makefile, and refuses another set of lists, a list of anything but names and a duplicate name.
+- F1798-1-9: The `gpui-pre` fork gives each X11 window of GPUI a focus proxy and moves the keyboard focus to the window that `_GPUI_FOCUS_TARGET` names; the release tag `gpui-pre-v0.3.15-soksak.2` is pending.
+- F1798-311: gpuikit draws with the gap, radius, font and size settings, checked by the shared case `look-settings.json` on the page, in mygo and in gpuikit.
+- F1798-333: gpuikit runs `core.card.add-tab`, `core.card.split` and `core.group.create`, checked by the shared cases of each command on the page, in mygo and in gpuikit.
+- F1798-338: The Go Linux host selects the X11 backend through `sp_x11_display_select` of the native library, and the binding audit refuses a direct toolkit binding of a host.
+- F1798-302-5: gpuikit checks a program state value at the boundary and takes it from a surface status watch or a background session; the shared case `program-values.json` runs in the three workbenches.
+- F1798-328-2: The Wails fork runs the Linux GTK3 callbacks of Go on a worker thread and forwards each toolkit call to the main thread, and refuses the purego GTK3 build; the release tag `v3.1.0-soksak.3` is pending.
+- F1798-332: `host_api.json` declares the Linux host functions, and the checks run each function that a host passes only in a worker task and refuse a binding that the file does not declare.
+- F1798-325, F1798-329: gpuikit binds ↑, ↓ and Enter of the home, and pins a project row through `core.home.pin`, checked by the shared case `home-pin` in the three workbenches.
+- F1798-302-9, F1798-302-10, F1798-331: gpuikit runs the card head commands in a menu layer, fills the head icons as the page draws them, and shows tooltips with the delay and place of the platform tooltip.
+- F1798-1-3: The Rust host library counts the frames of a window, waits for the input notice of a pointer input, and sends the requests of a window without a main page to its workbench.
+- F1798-328-1: The Linux native library runs the occlusion change and release of a window on the worker, and a check finds each indirect call of the Linux layer outside a worker task.
+- F1798-302-5, F1798-302-6: gpuikit matches the overlays of a tab by its program state, reports them in `core.grid`, and draws a toggle of each in the card head.
+- F1798-327: gpuikit writes each layout change of a project through the host, checked by the shared case `layout-writes` in the three workbenches.
+- F1798-302-7, F1798-324: gpuikit refusals of `core.tab.overlay` name the window, and gpuikit removes a project row through `core.home.confirm`, checked by the shared case `home-confirm` in the three workbenches.
+- F1798-323: The Linux native library leaves the JavaScriptCore suspend signal unblocked on the main thread, so a collection no longer waits without end.
+- F1798-302-11: The gpuikit workbench shell answers the status and element requests of its window through the host calls `exposureReply` and `exposureChanged`.
+- F1798-259-3: The main thread cases apply on Linux again, since a review showed that the suspend signal of JavaScriptCore writes its frame on a goroutine stack while Go code runs on the main thread.
+- F1798-302-3, F1798-302-7: The gpuikit declarations are copies of the page declarations, and gpuikit runs `core.tab.overlay` on the tabs of the shown project.
+- F1798-303: gpuikit selects and opens a row of the home by `core.home.select`, and the three workbenches show the last line of a running clone in the home.
+- F1798-318: The Rust fixture test of the contract audit builds with a Cargo home of its own, so a Cargo that holds the shared package cache lock does not stop it.
+- F1798-322: The static check test of the contract audit checks the result of the check on a generated repository.
+- F1798-310: The view start handoff test places each view after its composition is declared, as the placement of a view surface states.
+- F1798-1-10: The gpuikit host pins the gpui-pre fork release that paces each X11 window by the CRTC that holds it.
+- F1798-313: A gpuikit window marks a plugin setting whose value names no loaded plugin as missing, and mygo reports no value for it.
+- F1798-302-4: The gpuikit card head draws and folds ≡, the card tools and ⋯, and the gpuikit shell serves the status `core.grid` with the acts of each card.
+- F1798-315: The Go Linux tests of the viewport marker, covered drawing, window overlays, collection request and web process end run the native library on real GTK windows and WebKit views.
+- F1798-319: The Linux window tests of the GPUI adapter fail on each GDK or GTK warning, and the panel and focus tests produce none.
+- F1798-317: The hosts pin a muda fork release that removes the accelerators of submenu items before it destroys their menu, so closing a window warns nothing.
+- F1798-321: The tests of a placed executable declare a contract case, and the Go sok tests its placed copy as the Rust sok does.
+- F1798-320: gpuikit refuses an environment value of a secret plugin setting at load, as the page and mygo do.
+- F1798-316: The contract audit reports a test outside a platform folder that declares a case of some platforms, and the Go Linux frame tests read real memfds through the line reader.
+- F1798-312: The page and mygo refuse a change of a secret plugin setting, as gpuikit does, so no settings file holds a secret.
+- F1798-302-2: The gpuikit workbench folds the overlay toggles of a card head into the ⋯ menu as the page does, and refuses an invalid stored tab overlay member.
+- F1798-304: The Linux window tests of the GPUI adapter end each window through the adapter before the application quits, so no run ends with `BadWindow`.
+- F1798-296, F1798-259-3: The gpuikit workbench applies the look settings and checks the sidebar and plugin settings by shared cases, and the contract audit on Linux lists 13 cases without a test instead of 117.
+- F1798-230: The gpuikit host reads and changes its X11 top-level window through the native library and keeps no X connection of its own.
+- F1798-306 to F1798-309: The Go request tests set their framework, the view page comment names no native path, the page tests declare their shared case files, and the Rust syntax reader is named `sok-rust-syntax`.
+- F1798-234: The hosts pass the title of the new window item of the dock from their menu table, and no platform source holds Hangul.
+- F1798-259-1, F1798-259-2, F1798-299: A contract case scope names platforms, and the shared Go tests, the Rust host library tests, the gpuikit adapter tests and the Go Linux platform tests declare their contract cases.
+- F1798-295: The gpuikit workbench opens, adds and clones a project through the host, and its host calls send their arguments in the form the host decodes.
+- F1798-1-11, F1798-1-12: The native library creates the Linux composition window of gpuikit, keeps its focus as GDK counts the focus of a toplevel, activates the GPUI window at the X server time and orders a lost activation by the request serial; the key down of the workbench is a `KeyPress` of the GPUI focus proxy.
+- F1798-301: The Wails host on Linux receives `WindowShow` and `WindowHide` from the occlusion of the window, and an occlusion change no longer places the main web view.
+- F1798-300: The native library observes the scale of a window, and the Wails host on Linux reports a scale change.
+- F1798-298: The Wails host reports the commit of its page on Linux.
+- F1798-237, F1798-258: `make check-rust-clippy` names the host-test build, and the Linux display session keeps its X server through a run.
+- F1798-245: The Wails host on Linux reports the end of its page process and reloads the page.
+- F1798-239, F1798-240: Both hosts refuse a theme without tokens, and the Go lock hook builds only for diagnostics, as a new check requires for every module pair.
+- F1798-263, F1798-294: The frames of `core.surfaces` are in window points, and the groups specification states the refusal of the earlier sidebar widths.
+- F1798-290: gpuikit stores a setting change through the host, and the three workbenches run the shared home search cases.
+- F1798-292, F1798-293: `soksak-host-gpuikit` passes clippy without `test-seam`, and a gpuikit window loads its own address.
+- F1798-291: The snapshot layout frames and the arrangement plan frames are in window points.
+- F1798-270, F1798-278: A press at an element rectangle hits the element in the Linux gpuikit app, and gpuikit delivers view-source events as JSON text.
+- F1798-289: `exposure.snapshot` gives its item rectangles in window coordinates.
+- F1798-287, F1798-288: The page workbench stylesheets name only declared act titles, and mygo strokes the notice icons with `icon-stroke`.
+- F1798-285, F1798-286: The gpuikit home search filters the projects, and each sidebar switch shows the applied setting.
+- F1798-278: The Linux presentation wait of a layout join follows the document that a load commits.
+- F1798-270, F1798-277, F1798-284: `element.rect` adds the origin of the main web view, mygo on Linux is stated with its fork patches, and `sok` refuses a registry index without a required member.
+- F1798-1-20, F1798-281, F1798-282: The gpuikit home, notice and act components take the declared look, `soksak-host` passes clippy with `host-test`, and the Linux capture start ends its waits by token.
+- F1798-32: The starter pack installs on Linux x64 from the published index.
+- F1798-271: The Linux web view facts name the web process, and both hosts refuse facts without it.
+- F1798-273: The gpuikit host opens a window on the main thread without waiting for itself.
+- F1798-274: A Linux file dialog of gpuikit keeps the event loop running.
+- F1798-275, F1798-276: The Linux native library finds the wry container of the current fork and leaves it at its place.
+- F1798-279: The save dialog of a new project opens in `projectsFolder`.
+- F1798-280: `exposure.json` declares the two status bar groups.
+- F1854: Core 0.0.76 carries F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1875, F1880, F1881 and F1774-108-4: the view component kit of view pages, the overlay state of a tab overlay, the overlay that stays on its tab after the agent ended, the fold of its toggles in a narrow head, the registration of its entries in the main page, the kept surface of an ended session in the persistent services specification, and the role of a tab delivered at its open and kept across a layout write, with a failed role shown on the tab.
+- F1952: The core tests and records name a test stand-in a mock; the stand-in word list of the test check is unchanged.
+- F1949: The quit and services steps of `test-app-replacement.test.mjs` name the sok that the run waits with, so the test passes again.
+- F1948: The job core-node installs Go, so the tests of the window-check harness, which build the Go `sok`, run in CI.
+- F1947: `make check-host-contracts` lists the Go test sources of the darwin target on any system, so the static check passes on Linux.
+- F1943: The Rust checks of the reload of a window and of the session of the regular and the diagnostic build are in the files that match their Go files, so `check-host-files` passes.
+- F1942: `sok process wait` works on Linux: the Go and the Rust `sok` wait for the exit of the process through `pidfd_open` and `poll` without a timeout, so the window checks that wait for a process end run on Linux.
+- F1941: The copy share check of `stall_watch_test` measures the copies of the run loop description with the gap that follows each, so a last copy slower than the others no longer fails it.
+- F1945: A host announces a crash report only when it is a crash of a run of its own configuration folder: each start records its process identifier and a moment of its life in `logs/crash-runs.txt`, and a report is announced when its `pid` is that of a run and its `procLaunch` and `captureTime` hold that moment, so a fresh instance announces no report of other runs, in the Go and the Rust hosts.
+- F1940: `TestEntriesAreWrittenToTheHostOnChange` of the mygo workbench declares the error record that its error notice writes since F1912 and reads it once.
+- F1939: The test of the signal record that names the account `<user>` places the name outside the home folder, so it passes on a Linux runner whose home folder is `/home/runner`.
+- F1933: The Go file watch on macOS reports a write or a removal of an entry right after the change that reported its creation: the fsnotify fork v1.10.1-soksak.2 registers a new entry before it sends its Create.
+- F1934: A failed `sok registry build` names the releases address that it read in its cause, and for a missing file what that address listed (`no release of <repository> holds <file>: <address> listed <n> releases with <m> files`), in Go and in Rust. `sok-test-app` adds the address and the files of its local releases API to a failed build, and measures a passed build: every plugin of the run is listed once with one install for each version, and the run writes the installs of each.
+- F1931: The check registry of `sok-test-app` reads the installs of the releases that it packs from the local releases API of `@soksak/kit/github-stub` through `SOK_GITHUB_API`, so a plugin repository runs its window checks although no GitHub release holds those releases; before, every run without `--index` stopped at `registry build` with `installs: no release of ... holds ...` since 0.0.61. `@soksak/window-check` holds the kit release, and `@soksak/log-contract` pins `ajv` 8.20.0.
+- F1932: The plugin folder count tests of the Go host wait for the count that the watch delivers at the event of the folder change, without a time limit of their own, instead of failing after 10 s.
+- F1935: The text `uncaught exception <name>: <reason>` of the fatal record of an Objective-C exception is also the crash annotation of the image of the native library, so the crash report of the system names the exception in its Application Specific Information.
+- F1910: Every window check passes an end gate: a record of level `error` or `warn` that the check did not declare with `expectRecords` or `expectError(pattern, reason)`, a notice of any window that it did not declare with `expectNotices`, and a declaration that nothing matched fail the check, and a capture of each window at its end goes to `captures/` of the run folder with the index `captures.jsonl`.
+- F1911: `host.view.killed` is written at `info` for an end of a view without a failure (a close of its surface or window, a reload, a committed document) and at `warn` only for the end of the view process or of its queue, in the Go and the Rust hosts.
+- F1912: A notice of the mygo workbench writes one log line when it appears or merges: an error at `error`, another kind at `info`.
+- F1897: A `sok` whose environment has no `SOKSAK_CONFIG_DIR`, such as one called from a shell outside every soksak window, asks no `agent.surface` and selects its window as a process outside the application, so it leaves no refusal in the log of the application; `sok message send` and `sok open` without a surface fail there with `process <pid> is not a process of a surface` without a request. The Go and the Rust hosts record the refusal 1014 of `agent.surface` at info with `reason` `process-of-no-surface` instead of warn.
+- F1898: With no registry configured, `appUpdateState` answers `{version, available: null}` and stores the info record `application update: no registry is configured` instead of failing on `plugins/registry.json`, in the Go and the Rust hosts.
+- F1899: A view whose plugin registered no exposure entry, such as the service of agent-gui, answers the window snapshot with an empty part, so `exposure.snapshot` and `sok describe` end instead of waiting without end.
+- F1922: `sok capture [window] --covered` draws the image regions of a covered window for one still: it turns on the covered drawing, waits through a watch of `host.window` until each visible region presented a frame, writes the still and turns the drawing off, also after a failure. A window check covers a terminal-like region and checks that it draws its current screen at its full size once it draws again. The spec says that a covered terminal keeps its session and its screen, and why a covered window draws nothing.
+- F1901: A request refused for the request itself (-32602, 1001, 1002, and 1014 of `agent.surface`) is recorded at info with `reason` by the Go and the Rust hosts and by `sok`; other failures stay at warn.
+- F1902: A write of the Go host that meets the close of its connection ends the connection and records `<name> not sent` at info instead of an error record.
+- F1903: A view whose plugin listens for no exposure request answers `status.unwatch` with null and other forwarded requests with 1002, so the release of a watch of a reloaded view ends.
+- F1904: `sok status NAME --watch --until JSON` ends with status 0 after it printed a value equal to JSON, after `status.unwatch`.
+- F1926: `core.session.read {session}` answers `{from, rows, cells, cursor}` and `core.tab.read {tab}` answers `{rows, cells, cursor}`: `cells` gives each visible row as its cells in the form of the cells of `terminal.screen.rows`, with `dim` and the other attributes, so a reader tells dim text on an empty input line from typed text. An owned read needs sidecar-vt with S324; the ranged read is unchanged.
+- F1927: `sok session` relays the requests of its standard input to one endpoint connection and every answer and notification of that connection to its standard output, one JSON object per line, after `session.connected`; `sok diagnostics <method> [--params <json>]` sends one diagnostic method of a diagnostic build.
+- F1928: Every request of a window check goes through one `sok session` of the sok of the bundle of the application (`connectThroughSok` of `@soksak/client`).
+- F1929: The run waits for the end of a process that is not its child with `sok process wait`, by the exit event of the process, instead of reading the process table every 50 ms.
+- F1892: A press on a view surface, the body of a tab or a section of a sidebar, closes the open picker of the mygo workbench through `core.picker.close`, as a press outside the picker on the workbench does; the view still receives the press.
+- F1895: The session restart hook runs the `sok` of the application that owns the tab: its command is `[ -n "$SOKSAK_CONFIG_DIR" ] || exit 0; [ -x "$SOKSAK_CONFIG_DIR/sok" ] || exec sok role identity --soksak-hook; exec "$SOKSAK_CONFIG_DIR/sok" role identity --soksak-hook` and names no path, and the Go host and the Rust host link `sok` in their configuration directory to the `sok` of their bundle at each start. A hook entry that names the path of a `sok`, which an earlier `sok setup install hook` wrote, is reported as `differs` and replaced by the next install, so a moved or removed bundle no longer fails every session with `SessionStart:startup hook failed`. The MCP registration keeps the path of the `sok` that registered it.
+- F1871-6: A view watches files through `runtime.files.watch(paths, listener, {recursive})`: the Go host and the Rust host answer `{watch}` after the system holds every path, post `files.changed {watch}` with no path, and end the watches of a view document at its end, the close of its surface and the end of its window. Run on macOS only.
+- F1871-3: The file watch candidates ran the cases on Linux (arm64, kernel 6.18), and the cases chose the Linux backends: fsnotify with its inotify backend for the Go library, and the INotifyWatcher of `notify` 9.0.0 for the Rust library, which no longer asks for the open of a file. Both libraries pass the 18 cases on Linux; no inotify code of core was needed. The candidate runs ignore an access that writes nothing, because `notify` 8.2.1 reported each read of the runner without end.
+- F1891: A reload of a view (`viewReload`: `core.tab.reload`, `core.service.reload` and the restart of a service at a project switch) ends each call that the view had open with the reason `view-reloaded` and writes its `host.call.peer-lost` at info in the Go host and the Rust host; the end of a view process still writes `process-ended` at error.
+- F1890: `createViewReporter` writes a reply that comes after the cancel of its call (`late-reply`) as the console info record `view bridge late reply after the cancel of its call` instead of passing it to the error hook of the page, because a late reply is the expected answer to a cancelled call.
+- F1886: A push to main runs only the checks of `ci.yml`; a person starts a release with `gh workflow run release.yml -R soksak-app/core --ref main`, and the run releases an untagged version only after every check and build passes.
+- F1871-5: The Go host and the Rust host watch the policy file and the plugin folders through the file watch library of their language, and the Rust host kqueue watcher of one file is removed; a `plugins/` folder removed and created again is watched again. Run on macOS only.
+- F1871-8: The file watch libraries answer the paths whose system watch they hold (`Held` in Go, `held` in Rust), and the case the-held-paths-are-one-system-watch-per-path holds it; the cases are 18. Run on macOS only.
+- F1871-7: `make measure-watch-candidates` runs the file watch cases against the candidates of the platform it runs on (packages/watch/candidates, pinned by go.sum, go.fork.sum and Cargo.lock) and against both libraries, and writes build/watch-candidates/<platform>/table-<platform>.md. The case runner of each language moved into its library (packages/watch/go/cases, the feature `cases` of the crate). Run on macOS only.
+- F1871-4: The file watch library of core is the Go package packages/watch/go, over fsnotify of the fork, and the Rust crate packages/watch/rust, over kqueue code of its own on macOS. Both pass the 17 cases on macOS; on Linux both run a backend that no case has chosen yet (fsnotify, the inotify watcher of notify) and neither has run there. Both are a pair (rows W) of the language table of docs/spec/hosts.md, and run in `make test-hosts` with each host under the contract case `file-watch.library.passes-the-cases`. No host uses them yet.
+- F1871-2: The candidates of the file watch ran the cases on macOS. fsnotify of the fork passes the delete and create again in a folder and the file created and removed at once that fsnotify 1.10.1 fails in every run, so the Go library keeps the fork; no Rust library passes the cases of kqueue and FSEvents misses the second append to an open file, so the Rust library watches through kqueue code of its own on macOS (docs/spec/file-watch.md#backends).
+- F1871-1: docs/spec/file-watch.md defines the file watch library of core, one Go package and one Rust crate held to the cases of docs/spec/cases/file-watch/cases.json: a watch answers after the system holds every path, the same paths and recursion give one watch, a system watch of a path is shared by reference count, an event names only the watch, a missing path is taken over when it appears, a removed or replaced file is watched again, and the cases choose the backend of each language and platform.
+- F1872: The body of an empty card shows the line 열린 탭이 없습니다. above the button 탭 추가 in the page workbench and the mygo workbench. The button runs the new command `core.card.empty-add {card}`, which opens the add menu of the card under it; it is a `Tab` stop, is disabled with the reason of the layout tools while the card is fullscreen, and stays inside a body of the minimum size, which wraps the line out of its box. `docs/spec/cases/empty-card.json` states the body for both workbenches.
+
+## 2026-12-05
+- F1854: Core 0.0.76 carries F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1875, F1880, F1881, F1774-108-4 and F1774-108-5: the view component kit of view pages, the overlay state of a tab overlay, the overlay that stays on its tab after the agent ended, the fold of its toggles in a narrow head, the registration of its entries in the main page, the kept surface of an ended session in the persistent services specification, and the role of a tab delivered at its open and kept across a layout write, with a failed role shown on the tab.
+- F1881: The test runner reads a signal end only from a line that starts with `SOKSAK-SIGNAL-END`, so the name of a test that holds the marker writes no signal record.
+- F1880: A sweep of the ended copies of a workspace passes over a copy that another sweep removed at the same time, so runs of several worktrees that share the temporary folder do not fail each other.
+- F1875: The boundary audit tests share one limit, and the tests of views of save-close, layout-probe and raster-probe hold the limit of 5000 ms of the other tests of views, so the load of the checks fails none of them.
+- F1870: The signal record of the test runner writes no command line of another program: a process outside the tree of the runner is written with its pid, its resident size and its executable name, and an argument that may be a secret is written `<redacted>`.
+- F1774-108-4: A check places each sok and test binary that it runs as a file of its own instead of a hard link, so Gatekeeper no longer ends a check's process when another check has removed its folder.
+- F1774-108-5: The tests that place each sok and test binary as a file of its own declare the contract cases `cli.test-run.placed-sok-is-its-own-file` and `mygo.framework.bundled-executable-is-its-own-file`.
+- F1877: A hidden tab with a background session has an activity: the sidecar reports the activity of the session with the event `activity`, which `core.activity` gives to the tab, its card, its space and its project until the surface of the tab mounts.
+- F1876: The program state of a session follows one rule for a mounted tab, a background session and an owned session: an `error` record gives `idle` and records without a state give `null`, which `core.sessions` reports as the `program` null of an owned session.
+- F1869: A hidden tab with a background session has a program state and a readable screen: the sidecar reports the program state value of the session with the event `program.state`, which `core.grid` reports as the `program` of the tab until its surface mounts, `core.tab.read {tab}` answers the visible rows of the screen of the session as text through `screen.read`, and a request of the plugin on the surface of such a tab is refused with a text that names the background session. Verification: Red of `background-program.test.mjs` and of the Go background program test, then Green, and a reload with a hidden claude tab holding a question box on the local stack.
+- F1854: Core 0.0.76 carries F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865 and F1867: the view component kit of view pages, the overlay state of a tab overlay, the overlay that stays on its tab after the agent ended, the fold of its toggles in a narrow head, the registration of its entries in the main page, the kept surface of an ended session in the persistent services specification, and the role of a tab delivered at its open and kept across a layout write, with a failed role shown on the tab.
+- F1867: A view of the mygo workbench and of the testing host of plugin-api receives every theme token of core: `themeTokens` of `workbench.json` is the one list of their names, and `tokensOf` of `theme-tokens.js` computes their values.
+- F1865: A view page draws the components of core with the view component kit `@soksak/plugin-api/ui`, the sixth entry of the view import map: `createUi({root, binder, report})` gives Surface, Section with its fold, Row, Caption, Button, IconButton, Toggle, Segmented, Select, Text of one or several lines, Badge, Chip, Toast, KeyLine, Path, Icon and DesignIcon in the document or a shadow root of the view, on the theme tokens of the view, and `viewBinder(bridge)` runs the command of each press through the view bridge.
+- F1865-6: Each component of the view component kit refuses a prop of another kind with `<Component> requires <prop> as <kind>`; a Section takes one node as its content, and no component draws a list as its text.
+- F1865-7: A Row of the view component kit lays out by the width of its Section box or Surface: in a box below 480 points the value follows the label, which is never cut to nothing, and below 320 points the label stands above the value.
+- F1865-8: The view component kit has `Value({text, mono?})`, the read-only value of a row in the text color at the row text size, which ends in an ellipsis; core draws the same shape as `value`.
+- F1865-9: The view component kit has `Choice`, one choice of a list as a row of a box with its text, which wraps and is never cut, and a small Button, primary for the current choice; core draws the same shape as `choiceRow`.
+- F1865-10: A Text of several lines is at least as high as its content and hides its overflow, so it never scrolls and draws one resize handle.
+- F1865-1: The form components of the settings tab draw their shapes through `packages/workbench/components-form.js`, the one source of the shapes that the kit draws too, and a Section takes a fold.
+- F1865-2: `VIEW_IMPORTS` has six entries with `@soksak/plugin-api/ui`; plugin-api lists and exports `ui.js`, `ui-shapes.js`, `ui-style.js` and `ui-icons.js`, the staging writes them as core targets, and the published map text of `contract/view-page.json` is the new map.
+- F1865-3: `scripts/generate-view-ui.mjs` writes the shapes, the stylesheet and the icons of the kit from the workbench, and `make check-generated-copies` fails on a generated file that differs from its source.
+- F1865-4: The components keep labels on one line, elide titles and paths (a Path elides its front), wrap captions, descriptions and the text of a Toast, and keep the mono font for code; a folded Section hides its box only and shows its summary in its head.
+- F1865-5: The list of a Select stays open for a press inside it in a shadow root, because the Select reads the composed path of the press.
+- F1864: The mygo test of the role watch of a view takes the tab of textprobe, whose view call it sends, instead of any surface of the window.
+- F1863: The keyboard check of a hidden surface of `surface_host_test` holds a press of the person itself and runs in the virtual key window, so a press of the person on the machine no longer fails it.
+- F1862: The program and account run tests of the Rust host judge the start of a program by its marker and the end of its child by its process, bounded by the limit of the test instead of a timer of 10 s.
+- F1861: An overlay that matched a tab stays an overlay of it while the tab exists, also after its agent ended, a reload and a restart: the tab stores the names of the overlays that it is offered in its member `overlays`, in both workbenches.
+- F1860-2: `core.layout.open` with the start parameter `role` assigns the role to the tab that it adds, after it stores the layout of the tab, and refuses an undefined role with `unknown agent role <id>` before the layout changes; the mygo status `core.tab.role` holds the answers of the Go host and reads the stored record at the first read of a tab, and core serves a view watch of `core.tab.role` on its own surface, so the page of the tab receives its role; a role that core cannot assign is the answer of the command and the error of the tab, `역할을 지정하지 못했습니다 · <role>: <error>`, which the card shows, `core.grid` reports and the log records.
+- F1860-1: A write of the spaces of a window keeps the stored role record of each tab that projects.json holds, in the Go and Rust hosts, so a layout change after a role assignment no longer stores `role: null` for the tab.
+- F1856: The persistent services specification keeps the surface of an ended session with its last screen until its explicit close, attaches a reconnection to it, refuses input that needs the child process, and starts a new session in it only on an explicit request of the plugin; the kept rows of the alternate screen stay with that screen. The feature link check counts F1856 among the completions whose evidence lies in the terminal sidecar.
+- F1854-1: Declare version 0.0.76.
+- F1855: The view of a tab overlay in the main page registers the commands, statuses and elements of its plugin: the plugin of an overlay surface is the plugin that declares the overlay, so the exposure registry no longer keeps its registrations pending.
+- F1853: The workbench case `tab-overlay.keeps-its-state` of the host contract states the overlay state, and the overlay state tests of both workbenches declare it.
+- F1852: A card head folds the overlay toggles of its shown tab into the ⋯ menu when the grab width of the active tab and ⋯ no longer fit beside them, before the tab drops, so no toggle stands outside the head down to the minimum width of a card; the ⋯ menu lists the folded toggles first and runs their command, `core.grid` reports `acts.overlays`, and the layout cases of `head.json` take `overlaysWidth` and return `overlays`, in both workbenches.
+- F1851-4: The test host of `@soksak/plugin-api/testing` answers `overlay.state.read` and `overlay.state.write` of a tab overlay with the host fixture `state` and refuses them for another surface kind with `view call <command> is served to a tab overlay only`.
+- F1851-3: The mygo workbench serves the overlay state of a tab overlay as the main page does, removes the entries of the overlays of a closed tab after its layout write and keeps them at the reconcile of a start while their tab is in a layout.
+- F1851-2: A tab overlay that declares `state` keeps its overlay state across a reload of the page, a restart of its view and a restart of the application: its view writes it with the view call `overlay.state.write` and reads it with `overlay.state.read`, and the main page stores it as the entry `overlay/<tab>/<overlay>` of `tab-state.json`, refuses a value over `maxBytes`, a stored state of another format, an overlay without `state` and a surface of another kind, keeps `tab.state.*` refused to the overlay, and removes the entry with its tab (docs/spec/plugins.md#overlay-state).
+- F1851-1: plugin.json accepts `state` `{format, maxBytes}` of a tab overlay in `tabOverlays`; plugin-api and sok in Go and Rust refuse another form with `<plugin>: tab overlay <overlay> state must be {format, maxBytes} with positive integers` and an unknown member with `<plugin> tab overlay <overlay> state: unknown field <member>`.
+- F1849-2: Release core 0.0.75: v0.0.75 lists the three application zips and the five packages.
+- F1849-1: Declare version 0.0.75.
+- F1845-2: Release core 0.0.74: v0.0.74 lists the three application zips and the five packages.
+- F1848: The SIGKILL record test of the runner counts the samples that found the pid of the process and expects that count.
+- F1847: An extension watcher counts its delivery after its handler ran, and the activity observers test waits for both deliveries of the installation.
+- F1846: The stall watch test judges only the samples taken during the sampled work and runs its heartbeat turn as a run loop source that the worker signals while the run loop waits.
+- F1845-1: Declare version 0.0.74.
+- F1844-3: The mygo workbench offers tab overlays as the main page does: the toggles in the head of the card of the shown tab, `core.tab.overlay`, the `overlays` of `core.grid`, the surface kind `overlay` of `core.surfaces`, and the refused view calls of an overlay.
+- F1844-4: `overlayStart(plugin, overlay, tab, {origin, project})` of `@soksak/plugin-api/testing` gives the start values of a tab overlay, so `openView` mounts it in a plugin test, and the test host refuses the view calls that present a tab with `view call <command> is not served to a tab overlay`.
+- F1844-2: The main page offers tab overlays: the head of a card draws one `core.tab.overlay` toggle for each overlay of its shown tab after the tab strip and before the card tools, `core.tab.overlay {tab, overlay, shown}` shows the overlay surface `overlay/<tab>/<plugin>.<id>` in the seat of its tab and stores it as the member `overlay` of the tab, while the tab stays the active tab and keeps its size; `core.grid` reports `overlays` for each tab and `core.surfaces` the kind `overlay`. `core.tab.action` and the `actions` of `core.grid` are removed.
+- F1844-1: Breaking: plugin.json declares `tabOverlays` `[{id, label, on: {category, apps?}, composition}]`, views that core draws over the tabs of the matching plugins (docs/spec/plugins.md#tab-overlays), and `tabActions` is removed: plugin-api and sok in Go and Rust refuse a manifest that has it with `plugin <id>: tabActions is removed; a plugin declares tabOverlays`, and the installers refuse a release without the page of an overlay.
+- F1841-2: Release core 0.0.73: v0.0.73 lists the three application zips and the five packages.
+- F1774-108-3: The signal record keeps its operating-system code in platform/<os>/: the fields of a usage sample, the command of the whole kernel log (`log show` on macOS, `journalctl -k` on Linux) and the unit of the peak resident size of a Rust `sok` test; its tests expect a sanitized command, so they also pass where the account is `runner`.
+- F1774-108-2: The kernel lines of a signal record name the process `sok` by `[sok]` or `sok[<pid>]` and leave out the notes `has no CMS blob?` and `Unrecoverable CT signature issue, bailing out.` that the kernel writes with the path of each new ad-hoc signed `sok` at its first start, which filled the record and named no kill.
+- F1774-108-1: The test runner announces each kill of a process group with its reason, limit and elapsed time before it sends it (`KILL`), and records each test process that a signal ended, and each `sok` of a Rust test that a signal ended, with the sender, its peak memory and CPU time, the memory state of the system, the processes alive and the kernel lines of the system log of its span (`SIGNAL`); the host test jobs of CI keep the record as the artifact `signal-ends-<job>` when they fail.
+- F1841-1: Declare version 0.0.73.
+- F1843: The terminal read spec names the event `{event: "alternate", active, history, dropped}` of sidecar-vt 0.0.53 as a source of the alternate state beside the `view` events.
+- F1842: The handler of every command receives `caller` in its context, which core sets from the channel of the request: the calling surface, core, or outside for an endpoint connection of no surface. The Go and Rust endpoints add it to each forwarded `command.run` and refuse a request that names one; a view request carries it to the view; `createExpose`, `view.js` and the view commands of `@soksak/plugin-api` and the mygo workbench require it. A plugin that adopts the 0.0.73 `@soksak/plugin-api` declares `engines.soksak` `^0.0.73`, because an earlier core sends no caller.
+- F1840: The view of a tab replaces the params of its own tab with the view call `tab.params {params}`, checked against `surface.params` and held by `core.grid`, the saved layout and the matching of `core.layout.open` and the tab actions; the test host of `@soksak/plugin-api` serves it with the fixture `tabParams`, and the mygo workbench refuses a tab param that `surface.params` does not name.
+- F1838: The services rule states that browsing the project home keeps the project of the window and of its service, as both workbenches do; the service restarts when the window shows another project or no longer holds one.
+- F1833: The owned sessions of a service stay across a page reload and an application restart as the sessions of a restored tab do: the Go and Rust hosts keep, beside the retain list, the sessions of the services of the open windows, and both workbenches adopt the sessions of the services of their window.
+- F1837: The dialog surface is `dialog/<window>/<plugin>/<name>` in both workbenches, so two windows that show the same dialog hold two surfaces instead of one id that the host refuses for the second window.
+- F1836: A plugin whose only view is its service keeps a `diagnostics.json`; the validator refuses the declaration of a plugin without a view with `diagnostics require a surface, sections or a service`.
+- F1835: The Go and Rust hosts accept the section surface id of a window sidebar on the top or the bottom, such as `spc-aaaaaa/top/probe.tree`, for the session history of its document regions.
+- F1832-1: Declare version 0.0.72.
+- F1831: A plugin declares `service` {page} in plugin.json: a view without presentation that each window that loads the plugin runs as `service/<window>/<plugin>`, which answers the commands and statuses of the plugin without a place in the layout, before its tabs and sections; `core.service.reload` restarts it, and `serviceStart` of `@soksak/plugin-api/testing` mounts it in a plugin test.
+- F1830: A process of a section or service surface runs `sok role identity`: the hosts and sok in Go and Rust name the role folder by the percent-encoding of the surface identifier, so an identifier with `/` names one folder instead of being refused.
+- F1834: The cache check of a document region compares the medians of five footprint readings at pages 16 to 20 and 56 to 60, not two single readings, so one reading that the system moves does not fail it.
+- F1826: Core 0.0.71 is released; v0.0.71 lists the three application zips and the five packages.
+
 ## 2026-12-04
 - F1798-90-2-61: The Node checks, scripts and tests start npm, npx and pnpm through `nodeProgramCommand` of `@soksak/window-check/platform/platform.mjs`, which on Windows starts the `bin` script of the package of a command script with the Node of the run, because Node starts no `<name>.cmd` without a shell; before, every such start failed on Windows with `ENOENT`, among them the three pack tests of plugin-api.
 - F1798-90-2-58: The view origin directory and the working folder that a tab records take the rule of absolute paths in the page and in the Go and Rust hosts, so a Windows path such as `C:\x`, `\\server\share\x` or `\\?\C:\x` is accepted; before, the rule took only a path that starts with `/`, so on Windows `tab.directory` refused every working folder and a view whose origin directory was a Windows path did not start.
@@ -19,7 +403,7 @@
 - F1798-90-2-52: On Windows the Rust host and the Rust sok give the real path of a file in the ordinary form `D:\...` that the Go host gives, not the extended-length form `\\?\D:\...` of the standard library, through `dunce::canonicalize`, so the executable in `endpoint.json` names the running application as the window checks read it; `make check-real-paths` fails on each canonicalize of the standard library in a Rust source or test of `packages/`.
 - F1798-90-3-5: On Windows the main page of the Tauri and gpuikit applications imports its start document at `http://soksak.core.localhost/start.json`, because WebView2 refuses a cross-origin request of the scheme `soksak` (`CorsDisabledScheme`) and wry serves a custom protocol `<scheme>://<rest>` at `http://<scheme>.<rest>`; the handler reads the owner from the host `<owner>.localhost`, and the start document allows the origin of the page on the system, `http://tauri.localhost` and `http://app.localhost` on Windows, in place of `tauri://localhost` and `app://localhost`. The start module of each system lives at `runtime/platform/<os>/start.js` of the application, and staging places the module of its system at `runtime/start.js`. wry and Tauri are unchanged. Before, the window of the Tauri application stayed empty on Windows.
 - F1798-90-9-15: On Windows the Rust system test support gives the System process, which LocalSystem runs, as the process of another user of the endpoint tests.
-- F1798-90-9-14: The stall sample fault point cases of the Go and Rust hosts compile and run on Windows: they hold the sample with the FIFO of the test support, a named pipe on Windows.
+- F1798-90-9-20: The stall sample fault point cases of the Go and Rust hosts compile and run on Windows: they hold the sample with the FIFO of the test support, a named pipe on Windows.
 - F1798-90-9-16: The Go endpoint case of a process of another user takes that process from `ProcessOfAnotherUser` of the Go test platform, which gives the System process on Windows, read from the process table through the platform interface of the host, so the case no longer passes there on process 1, which Windows never has.
 - F1798-90-9-5: On Windows the test platform of the Go host runs the main loop of the tests as the message loop of the main thread, which also runs the UI tasks of the Windows platform whose message window the test start creates on the main thread, so `TestMain` of `src` no longer panics with `the main loop of the tests is not implemented on windows`.
 - F1798-11-11: `@soksak/window-check` depends on the release `v2.6.0-soksak.3` of the fork of `@parcel/watcher`, which holds the addon for Windows x64 as well and answers a Windows subscription once its watch reads changes, so the window checks load the watcher on Windows. Validation: the 20-round check of the fork, which writes a file right after each subscription, missed the create in four of five runs of 2.6.0 on Windows and passed five of five runs of the fixed release.
@@ -29,13 +413,13 @@
 - F1798-90-5-1-3: On Windows the Go and Rust hosts read and select the keyboard input sources of `diagnostics.input.source` through the input profiles of TSF: the US keyboard layout, the Microsoft IME of Korean and the Microsoft IME of Japanese, opened in their native mode.
 - F1798-90-5-1-5: On Windows the web view whose page the DevTools protocol makes count as active is the virtual key window of the Go and Rust hosts: another web view moves it, `input.virtual.end` and the close of the web view end it, and each change is recorded as `native.input.virtual`.
 - F1798-90-3-4: On Windows the Tauri adapter fails the read of the handles of a web view whose controller has no parent window or no core, instead of giving the host null pointers.
-- F1798-90-13-3: On Windows the Rust host reads `host.menu` from the menu that the Tauri and GPUI adapters give each window under the property `soksak.menu`, and performs `host.menu.select` by the `WM_COMMAND` of the item; the panel thread of the GPUI adapter starts through the thread entrance of the host and reports the failure of COM without discarding it.
+- F1798-90-16-3: On Windows the Rust host reads `host.menu` from the menu that the Tauri and GPUI adapters give each window under the property `soksak.menu`, and performs `host.menu.select` by the `WM_COMMAND` of the item; the panel thread of the GPUI adapter starts through the thread entrance of the host and reports the failure of COM without discarding it.
 - F1798-90-8-11: On Windows the Go and Rust hosts move the keyboard to the workbench, the main web view or the window itself, keep a move while a modal waits for the end of the wait, let the injected keys wait for the decision or a modal and give them in their order, and drop them at the close of the window, so the mygo application no longer stops at its first modal keyboard call.
 - F1798-90-5-1-2: On Windows the Go and Rust hosts give the mark, insert and unmark steps of `input.text` to the focused element of the page through `Input.imeSetComposition` and `Input.insertText` of the DevTools protocol.
 - F1798-90-5-1-1: On Windows the Go and Rust hosts deliver a key of `input.key` to the foreground window through `SendInput`, as the scan code of its physical key or the UTF-16 units of its text, so the keyboard layout and the input method translate it; a key to another window of the active application returns 1006.
 - F1798-90-4-2: On Windows the Go and Rust hosts record a window as a series of stills planned at their gap, each the newest frame that Windows.Graphics.Capture delivered of the window and of the windows that it owns, in the frame files, `stills.jsonl` and `display-link.json` of the native recordings of macOS and Linux, with the LZ4 blocks of pierrec/lz4 v4.1.22 and lz4_flex 0.11.7; they answer the missed and late stills, the longest gap and the capture clock, and record a new window from its first still through the hold of its show.
-- F1798-90-13-2: On Windows the Tauri and GPUI adapters hide the system menu bar of each window, which has no place under the page title bar, and keep the menu, its items and its keys in the window.
-- F1798-90-13-1: The specification states how a window whose system shows no menu bar of the application, the window of the page title bar on Windows, shows the application menu: the platform fact `pageMenu` of `windowControls`, the component MenuTitle in the first row, the host command `host.menu.open` that shows a submenu as the popup menu of the system, and their shared cases.
+- F1798-90-16-2: On Windows the Tauri and GPUI adapters hide the system menu bar of each window, which has no place under the page title bar, and keep the menu, its items and its keys in the window.
+- F1798-90-16-1: The specification states how a window whose system shows no menu bar of the application, the window of the page title bar on Windows, shows the application menu: the platform fact `pageMenu` of `windowControls`, the component MenuTitle in the first row, the host command `host.menu.open` that shows a submenu as the popup menu of the system, and their shared cases.
 - F1798-90-2-47-1: The program names and the PATH search of the Go and Rust sok read PATHEXT with the one reading of each language and return the error of a value that is no Unicode text; the file modes of both hosts take the program judgment of the sok platform.
 - F1798-90-5-2: On Windows the Go and Rust hosts deliver the press, the move and the scroll of `diagnostics.input.person` through `SendInput` at the screen pixel of the point, to the window under the pointer as the mouse of a person is delivered.
 - F1798-90-1-6: On Windows the folder and the save panels of the GPUI adapter are the file dialogs of the system owned by the window, shown on a thread of their own while GPUI keeps its message loop; they return the chosen path, none for a cancel, and each failure of the dialog.
@@ -86,139 +470,6 @@
 - F1798-90-6-2-1: On Windows the Go and Rust hosts wait for the end of a service process on its process handle, and the stop of the sidecars ends the wait.
 - F1798-90-6-3: On Windows the process entry of the Go and Rust hosts reads the parent and the start time of every process, including the processes of other accounts, from the process list of the kernel.
 - F1798-90-1-7: The application arguments of the Go and Rust hosts accept one address of the deep link scheme, which Windows gives when it starts the program of the scheme. On Windows the GPUI adapter registers the scheme for the current user, delivers the address of its start to the host, and a later start delivers its address to the running process through a message-only window and ends.
-- F1798-1-5: The gpuikit workbench records its element tree and holds the first component parts.
-- F1798-1-12: The Linux library observes the raw presses of the workbench.
-- F1798-1-13: The Linux refresh wait reads the rate of the monitor.
-- F1798-1-14: The gpuikit adapter keeps the transaction frame states.
-- F1798-1-15: The Rust host library keeps the reported workbench dialog.
-- F1798-247: The `sok` replacement file is private and names its target.
-- F1798-248: The unreadable file test of `sok` holds for root.
-- F1798-250: The gpuikit and Go layouts refuse stored groups with their text.
-- F1798-25: The Linux native build runs the Wails and mygo test targets.
-- F1798-243: The hosts run deep links in their order of arrival.
-- F1798-244: The Tauri adapter registers no deep link plugin on Linux.
-- F1798-235: The Linux hosts register the main web view that they name.
-- F1798-236: Closing a Linux window disconnects no handler from a freed object.
-- F1798-249: An even arrangement issues no id of an ended card.
-- F1798-228: The Rust host of macOS calls the native library.
-- F1798-227: The Linux hosts receive deep links through the native library.
-- F1798-229: The Linux library observes the end of the page process.
-- F1798-233: The Linux library installs the fatal signal handlers.
-- F1798-10-2-3: The modules of sok have their tests.
-- F1798-10-2-5: The generated event class files are marked generated.
-- F1798-1-4: The gpuikit layout model passes every layout case.
-- F1798-10-2-2: Host modules of shared, Linux and fault code have their tests.
-- F1798-223: The Rust host tests that use the host test library build on Linux.
-- F1798-1-4: The Rust layout model of gpuikit passes the grid, invariant and window sidebar cases.
-- F1798-41: The raster probe sidecar builds and runs on Linux.
-- F1798-225: The Rust host of macOS creates shapes through the native library.
-- F1798-23: The push range test reads no global git configuration.
-- F1798-222: A failed open of the process lock names the file and the reason.
-- F1798-224: Every Makefile target runs sok from the cargo target folder.
-- F1798-217: The Korean process identity specification matches the English one.
-- F1798-91: The Rust crash child tests run on Linux.
-- F1798-154: A Linux document stores an upload to the binary path.
-- F1798-213: A Rust test checks the close order of a sync of surfaces.
-- F1798-209: A failed read of a held lock writes the same text in Rust and Go.
-- F1798-210: The Makefile copies executables from the cargo target folder.
-- F1798-220: The binary path answers only the documents of its plugin.
-- F1798-205: The Linux activity observers judge the focus of a foreign top-level window.
-- F1798-206: `launcher_test` covers the activation of a launcher-created application.
-- F1798-187: A check compares the Linux Go bindings with the C declarations.
-- F1798-188: Each host file has its counterpart in the host file check.
-- F1798-211: The process identity specification names the source of its version.
-- F1798-212: The native modal specification states the Linux web views of Wails.
-- F1798-215: The Go host builds for Linux arm64.
-- F1798-48: A window recording without a gap takes a still at each window frame.
-- F1798-174: The colour space of an off-screen window on Linux is that of the nearest monitor.
-- F1798-195: A Go sync that removes a surface closes its regions before the surface.
-- F1798-170: The process identity package test runs the native tests of the system.
-- F1798-171: The fixture sidecars take their executables from the cargo target folder.
-- F1798-186: The Rust host registers web view input on Linux.
-- F1798-202: A failed process lock call names the reason as Go does.
-- F1798-203: `make check-fallbacks` runs the fallback check.
-- F1798-72: A child web view of gpuikit on Linux shows without a GDK critical message.
-- F1798-182: The close of a child web view on Linux frees its GtkWindow.
-- F1798-183: A wry web view built on an X window has a GdkWindow with a frame clock.
-- F1798-201: The gpuikit close of a web view on Linux leaves the destruction to wry.
-- F1798-185: The document regions of Linux ignore the page focus.
-- F1798-197: `make check-unsupported-items` runs the unimplemented operation audit.
-- F1798-204: The unimplemented operation audit states that it reads the test support.
-- F1798-181: The Linux active application counts the focused GPUI window.
-- F1798-191: One activation of the gpuikit host on Linux writes one record.
-- F1798-198: The window observation test keeps its foreign window open until the end of its case.
-- F1798-199: The Rust thread sample tests sample one at a time.
-- F1798-168: The Go process lock failure names the path and the reason on every system.
-- F1798-196: The Linux sok start matches activation variables by name.
-- F1798-165: The Linux hosts collect the JavaScript garbage of a web view.
-- F1798-166: The Linux document regions draw the viewport marker and the covered drawing.
-- F1798-192: The Linux library writes the key records of the injected keys.
-- F1798-193: The specification states the answer of a press that was not sent.
-- F1798-169: A display run removes its own folder and keeps the logs of a failed run.
-- F1798-175: The Go tests read the title bar of the test platform.
-- F1798-177: The Go tests take refusals from the test platform.
-- F1798-178: The full-screen test uses a window that is not shown.
-- F1798-141: The Linux hosts sample the threads of a stalled process.
-- F1798-173: A Linux data store ends after its network process.
-- F1798-176: The Linux window facts report the blur of document views.
-- F1798-184: The core pins kit 0.0.22, whose event check reads the C sources.
-- F1798-112: A send into an ended web view answers its end.
-- F1798-113: A scroll into a hidden Linux window is not received.
-- F1798-114: The Linux input records take the macOS form.
-- F1798-115: The foreign container helper ends containers in the order of wry.
-- F1798-116: The specification states the keyboard move of a closing view.
-- F1798-117: A closed view gives the keyboard to its surface at the release of a press.
-- F1798-118: The keyboard test closes a view and a document region that hold the keyboard.
-- F1798-119: A removed surface closes after its regions.
-- F1798-190: `make check-tests` passes.
-- F1798-179: The native test interface ends the WebKit processes of the host tests.
-- F1798-172: A show of the window of handle 0 shows nothing on Linux.
-- F1798-167: Every host installs the launcher actions through `installDockMenu`, which takes the application identifier.
-- F1798-42: The Linux window facts name the responder surface.
-- F1798-52: The waits and the still of a gpuikit window use the frame clocks that paint it.
-- F1798-53: The window state of a gpuikit window follows the GPUI window.
-- F1798-54: The close of a gpuikit window on Linux closes its web views first.
-- F1798-55: The failure table check reads the Linux sources.
-- F1798-81: The close of a Linux view waits for the loads of its process.
-- F1798-87: The main-thread audit reads the Linux layer.
-- F1798-89: A read of a watched Go entry is no change.
-- F1798-110: The Rust Linux recording has unit tests.
-- F1798-142: The Linux host places, orders, rounds and isolates framework web views.
-- F1798-162: The IBus portal of a display session starts.
-- F1798-163: The Go host reports a failed service receive.
-- F1798-164: The darwin binding checks run only on macOS.
-- F1798-33: The native test interface of the Go host tests exists on Linux.
-- F1798-35: The platform file check rejects test file names of one system.
-- F1798-47: The Linux library observes the screen and keymap once GDK opens the display.
-- F1798-49: The still reader accepts a failed still that was never requested.
-- F1798-50: The specifications state the still clock of each system.
-- F1798-51: The Linux activity judgment waits for the focus events of one change.
-- F1798-41: The process identity library and the agent probe build on Linux.
-- F1798-45: The process groups of a program run exist on Linux through F1798-123.
-- F1798-46: The program run tests end at once when the run fails before its start.
-- F1798-156: The setup tests judge an unwritable skill file as root.
-- F1798-157: The user PATH registration refuses only a home of another user.
-- F1798-140: Both hosts install the launcher actions of Linux as the Dock menu.
-- F1798-145: The image tests of both hosts use the token of the platform.
-- F1798-152: The gpuikit host shows the Linux file panels.
-- F1798-153: The shared native library captures a document region on Linux.
-- F1798-155: The window check counts the CPU time on the performance cores of a Linux processor.
-- F1798-158: The Go build flags of the Makefile follow the system.
-- F1798-159: The gpuikit builds pass each feature list whole.
-- F1798-127: The group end test judges the answer of each system.
-- F1798-130: The folder tests pass as uid 0.
-- F1798-137: The footprint test judges the error of each system.
-- F1798-138: Both Linux hosts refuse a second memory pressure start as macOS does.
-- F1798-136: The Linux library names the crash folder of a relative core pattern.
-- F1798-132: The Linux `sok` modules wait for the end of a process.
-- F1798-131: The Linux `sok` modules inspect a service process.
-- F1798-161: Web views on WebKitGTK before 2.54.2 draw a partial redraw correctly.
-- F1798-139: On Linux both hosts list and select the keyboard input sources through IBus.
-- F1798-150: On Linux `sok app relaunch` and the relaunch preparation of both hosts start the application folder, and a start without activation passes no activation variable.
-- F1798-149: The Linux build of each application writes its application folder, and the release job publishes it as a gzip tar.
-- F1798-148: On Linux the make targets that run host tests alone or repeatedly run them under the Linux display.
-- F1798-147: The native check of the main web view judges that the registration ends at the dispose and that the web view is finalized afterwards.
-- F1798-146: The sidecar environment tests of both hosts pass on a system whose start files put folders in front of the PATH.
 - F1798-151: The window check of `sok-test-app` runs the Linux application from its gzip tar release and reads the footprint, its peak and the runnable time of a Linux process from procfs.
 - F1798-135: On Linux both hosts present a leased image frame by holding the memfd of the sidecar and report each frame they stop holding.
 - F1798-134: The application update stages, checks and applies a Linux application folder, released as a gzip tar, in both languages.
@@ -299,6 +550,21 @@
 - F1798-58: On Linux the shared native library stores each clipboard that it wrote through the clipboard manager before the process ends, so the text stays after the application ends; without a clipboard manager the application log records that the text ends with the process.
 - F1798-59: On Linux the window facts give the position of a web view and a native surface relative to the top-level window, also when their container lies in a foreign top-level window, and fail with the reason when the position cannot be read; before, a failed translation gave (0, 0).
 - F1798-60: On Linux the screens, the window frame, the pointer and the window move use coordinates with the origin at the top left of the primary display.
+- F1826-1: Declare version 0.0.71.
+- F1825-3: The mygo workbench draws, reports and runs the tab actions as the main page does, keeps the width of their buttons in the tab measurement, and the recorded `core.grid` value of `status-values.json` holds `actions`.
+- F1825-2: The main page draws the tab actions of its loaded plugins as `core.tab.action` buttons on the tabs whose category and program app they match, reports them as `actions` of each tab in `core.grid`, and runs `core.tab.action {tab, action}` as `core.layout.open` of the declaring plugin in the card of the tab, so the action exists without a page of that plugin; the page-wire case `tab-actions-page` holds the watches of the program states.
+- F1825-1: plugin-api and sok in Go and Rust accept the member `tabActions` of plugin.json and refuse each invalid form with the texts of `docs/spec/plugins.md#tab-overlays`, which 20 shared cases `tab-actions.*` of `manifest-validation.json` state.
+- F1822-1: Declare version 0.0.70.
+- F1821: The native workbench takes no tab that the window closed for a status that it follows, while the registrations of that tab stand; exposure.md states the rule for a closed tab.
+- F1820: The view calls of a dependency state that a section that a drawing or a place left out serves no command and no status; a test of the native workbench holds that such a section receives no call.
+- F1819: Core 0.0.69 is released; v0.0.69 lists the three application zips and the five packages.
+- F1819-1: Declare version 0.0.69.
+- F1818: A view names a surface of a dependency, or of the plugin that a category setting names, in `runtime.command.run` and `runtime.status.watch`, so a declared command runs and a declared status is followed on that surface.
+- F1817: A view of another plugin runs a command and follows a status of a dependency, or of the plugin that a category setting names, on the section surface of that plugin that registered the name first, while no tab surface of that plugin registered it.
+- F1816: A view treats the plugin that a category setting of its plugin names as a dependency: it runs the declared commands and follows the declared statuses of that plugin, under the same refusals, and reads no project data of it; the view test host takes the fixture `chosen`.
+- F1815: Core 0.0.68 is released; v0.0.68 lists the three application zips and the five packages.
+- F1815-1: Declare version 0.0.68.
+- F1784: The workflows of core pin releases of checkout, setup-node, setup-go, pnpm/action-setup, upload-artifact, download-artifact and action-gh-release whose `action.yml` declares `node24`; setup-node keeps the cache of the package manager off, because pnpm is installed after it.
 - F1814: The quit stop of both hosts ends after each start that began before it.
 - F1782: The stop of the exit of both hosts returns after each start that began before it, so no process of such a start outlives the stop.
 - F1788: The toasts lie at the bottom of the window above the status bar, the newest lowest, and the line at the center, in both workbenches.
@@ -1496,7 +1762,7 @@
 - F1290-12-2: The toast bar duration is set by a component, so `notice-view.js` writes no animation (F1290-12-2).
 - F1290-12-1: The project tab tint is drawn by a component, so `bar-tabs.js` writes no look (F1290-12-1).
 - F1313-7: A Select takes two or more values and a Segmented takes two or three in the plugin-api, sok Go and sok Rust declaration checks, as the spec states.
-- F1290-11-1-2: The start title bar row of both hosts comes from the declared `chrome-h` and `chrome-row-h` instead of 40 and 36, so a start with a 38 point row sends one placement with the surfaces. The verification fake and the layout tests take the declared row.
+- F1290-11-1-2: The start title bar row of both hosts comes from the declared `chrome-h` and `chrome-row-h` instead of 40 and 36, so a start with a 38 point row sends one placement with the surfaces. The verification mock and the layout tests take the declared row.
 - F1290-26: The shell modules draw through the component set, and the component check passes on the series head.
 - F1250-4-13-6: mygo refuses a plugin page item of a component that only core pages compose as outside the component set, as the reader of plugin.json does.
 - F1290-11-1-1: The title bar row is 38 points high in both hosts, the design height, from the declared chrome metric `chrome-h`; the surface tests read the declarations of the request that holds the surfaces.

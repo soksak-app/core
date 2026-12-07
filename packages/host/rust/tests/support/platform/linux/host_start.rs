@@ -11,11 +11,6 @@ unsafe extern "C" {
     fn gtk_init_check(argc: *mut c_int, argv: *mut *mut *mut c_char) -> c_int;
 }
 
-#[link(name = "gdk-3")]
-unsafe extern "C" {
-    fn gdk_set_allowed_backends(backends: *const c_char);
-}
-
 #[link(name = "glib-2.0")]
 unsafe extern "C" {
     fn g_main_context_iteration(context: *mut c_void, may_block: c_int) -> c_int;
@@ -38,8 +33,7 @@ pub const ACTIVITY_SOURCES: &[&str] = &[
 /// of its own and runs the default GLib main context on the main thread until start returned. The display is the X server of
 /// DISPLAY, which the display run of the tests gives the test.
 pub fn run(start: fn() -> Result<(), String>) -> Result<(), String> {
-    // SAFETY: the backend name is a static NUL-terminated text.
-    unsafe { gdk_set_allowed_backends(c"x11".as_ptr()) };
+    soksak_host::platform::select_display_backend();
     // SAFETY: GTK takes no arguments.
     if unsafe { gtk_init_check(std::ptr::null_mut(), std::ptr::null_mut()) } == 0 {
         return Err("GTK did not open the X11 display of DISPLAY".into());

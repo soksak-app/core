@@ -10,17 +10,18 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::{Bound, Root},
     components_errors::{
         Align, toast_body, toast_box, toast_close, toast_more, toast_popup, toast_stack,
         toast_title,
     },
+    declarations::declarations,
 };
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -43,35 +44,37 @@ impl Render for Toasts {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let binder = &self.binder;
         let look = look();
-        let width = declared().length("toast-width");
-        Root::new(binder.clone())
-            .child(toast_popup(
-                Bounds::new(point(px(20.), px(100.)), size(width, px(300.))),
-                toast_stack(
-                    Align::End,
+        let width = declarations().length("toast-width");
+        Root::new(binder.clone()).child(toast_popup(
+            Bounds::new(point(px(20.), px(100.)), size(width, px(300.))),
+            toast_stack(
+                Align::End,
+                [
+                    toast_more(binder, &look, "+2", look.palette.muted, self.press("more"))
+                        .into_any_element(),
                     toast_box(
                         &look,
                         px(10.),
                         width,
                         vec![
-                            toast_body(div().child(toast_title(&look, "The save failed.")).child(
-                                Bound::new(binder.clone(), "body", div().w_full().h(px(BODY))),
-                            ))
+                            toast_body(
+                                div()
+                                    .child(toast_title(look.palette.no, "The save failed."))
+                                    .child(Bound::new(
+                                        binder.clone(),
+                                        "core.notices.action",
+                                        div().w_full().h(px(BODY)),
+                                    )),
+                            )
                             .into_any_element(),
                             toast_close(binder, &look, "e1", "Close", self.press("close"))
                                 .into_any_element(),
                         ],
-                    ),
-                ),
-            ))
-            .child(toast_more(
-                binder,
-                &look,
-                px(30.),
-                px(60.),
-                "+2",
-                self.press("more"),
-            ))
+                    )
+                    .into_any_element(),
+                ],
+            ),
+        ))
     }
 }
 
@@ -91,10 +94,12 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
             .find(|element| element.name == name)
             .unwrap_or_else(|| panic!("the tree holds no {name}"))
     };
-    let body = find("body").bounds.expect("the body has no bounds");
+    let body = find("core.notices.action")
+        .bounds
+        .expect("the body has no bounds");
     let close = find("core.notices.close");
     let close_bounds = close.bounds.expect("the close control has no bounds");
-    let declared = declared();
+    let declared = declarations();
     let (pad_x, pad_top, pad_right, gap): (f32, f32, f32, f32) = (
         declared.length("toast-pad-x").into(),
         declared.length("toast-pad-top").into(),
@@ -121,13 +126,45 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
 
     let more = find("core.toasts.more");
     assert_eq!(more.role, Some("button"));
+    let more_bounds = more.bounds.expect("the count has no bounds");
     assert_eq!(
-        more.bounds.map(|bounds| bounds.origin),
-        Some(point(px(30.), px(60.)))
+        more_bounds.origin.x + more_bounds.size.width,
+        px(20. + width),
+        "the count stands at the right edge of the stack of the card form"
     );
     for name in ["core.notices.close", "core.toasts.more"] {
         let press = find(name).press.clone().expect("a control has no press");
         cx.update(|window, cx| press(window, cx));
     }
     assert_eq!(*log.borrow(), ["close", "more"]);
+    let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
+    assert_eq!(
+        facts("core.notices.close"),
+        (Some(String::new()), Some(false))
+    );
+    assert_eq!(facts("core.toasts.more"), (Some("+2".into()), Some(false)));
+}
+
+/// The stack stands at the bottom of its popup, as the toasts of the design rise from the bottom of the window: the box of the last
+/// toast ends at the bottom edge of the popup ([toasts](../../../docs/spec/notifications.md#toasts)).
+#[test]
+fn the_toast_stack_stands_at_the_bottom_of_its_popup() {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Toasts {
+        binder: binder.clone(),
+        log: Rc::default(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let body = binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.notices.action")
+        .and_then(|element| element.bounds)
+        .expect("the body of the toast in the layout");
+    let pad_bottom: f32 = declarations().length("toast-pad-bottom").into();
+    assert_eq!(
+        body.origin.y + body.size.height + px(pad_bottom),
+        px(100. + 300.)
+    );
 }

@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 // BackgroundTab is a tab of the layout as the background sessions read it. Active tells whether it is the active tab of its card.
@@ -35,6 +36,9 @@ type BackgroundSidecar interface {
 	On(surface string, listener func(body json.RawMessage), answer func(stop func(), err error))
 	// Send sends body after the earlier sends to the sidecar finished.
 	Send(surface string, body any, answer func(err error))
+	// Ask sends body with the correlation identifiers cids, as Send orders it, and answers the reply body of the service that names
+	// surface and cids (docs/spec/persistent-services.md#owned-session-messages).
+	Ask(surface string, body any, cids []string, answer func(reply json.RawMessage, err error))
 }
 
 // BackgroundPorts is what the background sessions use. Every port and every answer runs in a step of the main thread.
@@ -59,11 +63,23 @@ type BackgroundPorts struct {
 	// Report writes a failure of a session to the application log.
 	Report func(text string)
 	Emit   func(level, name string, fields map[string]any)
+	// Program receives the value of each event program.state of the sidecar of the session of tab, and ProgramEnd the end of that
+	// session, after which the mounted surface of the tab reports its program (docs/spec/program-state.md#background-sessions).
+	Program    func(tab, sidecar string, value json.RawMessage)
+	ProgramEnd func(tab string)
+	// Activity receives the value of each event activity of the sidecar of the session of tab, which core.activity reports until the
+	// surface of the tab mounts; ProgramEnd ends it with the program state (docs/spec/activity.md#activity-of-a-tab).
+	Activity func(tab, sidecar string, value json.RawMessage)
+	// Correlation returns a new correlation identifier for a request that waits for its reply.
+	Correlation func() string
 }
 
 type backgroundSession struct {
 	stop    func()
 	stopped bool
+	// sidecar is the declared sidecar of the session, and opened tells whether its open was sent.
+	sidecar string
+	opened  bool
 }
 
 func (s *backgroundSession) end() {
@@ -172,6 +188,8 @@ func (s *BackgroundSessions) listen(session *backgroundSession, tab BackgroundTa
 		Event     string          `json:"event"`
 		Connected json.RawMessage `json:"connected"`
 		Body      backgroundReply `json:"body"`
+		Program   json.RawMessage `json:"program"`
+		Activity  json.RawMessage `json:"activity"`
 	}
 	if err := json.Unmarshal(body, &message); err != nil {
 		s.ports.Report(fmt.Sprintf("background session %s: %s", tab.ID, err))
@@ -192,6 +210,30 @@ func (s *BackgroundSessions) listen(session *backgroundSession, tab BackgroundTa
 		})
 		return
 	}
+	// The sidecar reports the program of the session, which no page reports for a tab without a mounted surface
+	// (docs/spec/persistent-services.md#background-session-messages). An event without the member gives the value null, as it states.
+	if message.Event == "program.state" {
+		value := message.Program
+		if len(value) == 0 {
+			value = json.RawMessage("null")
+		}
+		s.ports.Program(tab.ID, declaration.Sidecar, value)
+		return
+	}
+	// The sidecar reports the activity of the session, which no page derives for a tab without a mounted surface
+	// (docs/spec/persistent-services.md#background-session-messages). An event without the member gives the value null.
+	if message.Event == "activity" {
+		value := message.Activity
+		if len(value) == 0 {
+			value = json.RawMessage("null")
+		}
+		s.ports.Activity(tab.ID, declaration.Sidecar, value)
+		return
+	}
+	// A read of core.tab.read answers its own request, which waits for it by its correlation identifier.
+	if message.Event == "screen" {
+		return
+	}
 	reply := message.Body
 	if present(message.Error) {
 		reply = message.backgroundReply
@@ -204,7 +246,7 @@ func (s *BackgroundSessions) listen(session *backgroundSession, tab BackgroundTa
 // start opens the session of tab. The open follows the subscription, because the host delivers its reply only to a registered
 // listener (docs/spec/sidecars.md#page-interface).
 func (s *BackgroundSessions) start(tab BackgroundTab, declaration *BackgroundDeclaration, port BackgroundSidecar) {
-	session := &backgroundSession{}
+	session := &backgroundSession{sidecar: declaration.Sidecar}
 	s.sessions[tab.ID] = session
 	forget := func() {
 		if s.sessions[tab.ID] == session {
@@ -227,7 +269,9 @@ func (s *BackgroundSessions) start(tab BackgroundTab, declaration *BackgroundDec
 			if err != nil {
 				forget()
 				s.ports.Report(fmt.Sprintf("background session %s open failed: %s", tab.ID, err))
+				return
 			}
+			session.opened = true
 		})
 	})
 }
@@ -271,8 +315,7 @@ func (s *BackgroundSessions) Sync() error {
 		// surface. A background open would start a second session on the surface of the tab, which then refuses the attach.
 		if _, owned := tab.Params["session"]; owned {
 			if session != nil {
-				session.end()
-				delete(s.sessions, tab.ID)
+				s.stopSession(tab.ID, session)
 			}
 			s.record(tab, declaration, "owned", surface)
 			continue
@@ -281,8 +324,7 @@ func (s *BackgroundSessions) Sync() error {
 		// so a background open would be a second owner of it.
 		if tab.Active || surface == "mounted" {
 			if session != nil {
-				session.end()
-				delete(s.sessions, tab.ID)
+				s.stopSession(tab.ID, session)
 				s.record(tab, declaration, "stop", surface)
 			} else if !tab.Active {
 				s.record(tab, declaration, "skip", surface)
@@ -301,8 +343,7 @@ func (s *BackgroundSessions) Sync() error {
 	}
 	for id, session := range s.sessions {
 		if !listed[id] {
-			session.end()
-			delete(s.sessions, id)
+			s.stopSession(id, session)
 		}
 	}
 	for id := range s.decisions {
@@ -311,6 +352,72 @@ func (s *BackgroundSessions) Sync() error {
 		}
 	}
 	return nil
+}
+
+// stopSession ends the background session of tab and its program state, because the surface of a mounted tab reports it again
+// (docs/spec/program-state.md#background-sessions).
+func (s *BackgroundSessions) stopSession(tab string, session *backgroundSession) {
+	session.end()
+	delete(s.sessions, tab)
+	s.ports.ProgramEnd(tab)
+}
+
+// Holds tells whether tab holds a background session without a mounted surface, so its surface registers nothing until the tab is shown.
+func (s *BackgroundSessions) Holds(tab string) bool {
+	return s.sessions[tab] != nil && !s.ports.Mounted(tab)
+}
+
+// Read answers core.tab.read: the visible rows of the screen of the background session of tab as text and the cursor in them, from the
+// full form of the screen message that the sidecar answers to screen.read (docs/spec/plugins.md#background-sessions).
+func (s *BackgroundSessions) Read(tab string, answer func(result any, err error)) {
+	listed := false
+	for _, item := range s.ports.Tabs() {
+		if item.ID == tab {
+			listed = true
+			break
+		}
+	}
+	if !listed {
+		answer(nil, fmt.Errorf("core.tab.read: tab %s is not open", tab))
+		return
+	}
+	session := s.sessions[tab]
+	if session == nil || session.stopped || !session.opened || s.ports.Mounted(tab) {
+		answer(nil, fmt.Errorf("core.tab.read: tab %s has no background session", tab))
+		return
+	}
+	port := s.ports.Sidecar(session.sidecar)
+	if port == nil {
+		answer(nil, fmt.Errorf("core.tab.read: background sidecar unavailable: %s", session.sidecar))
+		return
+	}
+	port.Ask(tab, map[string]any{"operation": "screen.read"}, []string{s.ports.Correlation()}, func(reply json.RawMessage, err error) {
+		if err != nil {
+			answer(nil, fmt.Errorf("core.tab.read: %w", err))
+			return
+		}
+		var refusal struct {
+			Error  json.RawMessage `json:"error"`
+			Rule   *string         `json:"rule"`
+			Reason *string         `json:"reason"`
+		}
+		if json.Unmarshal(reply, &refusal) == nil && len(refusal.Error) > 0 {
+			parts := []string{errorText(refusal.Error)}
+			for _, part := range []*string{refusal.Rule, refusal.Reason} {
+				if part != nil && *part != "" {
+					parts = append(parts, *part)
+				}
+			}
+			answer(nil, fmt.Errorf("core.tab.read: %s", strings.Join(parts, ": ")))
+			return
+		}
+		read, err := ScreenRead(reply)
+		if err != nil {
+			answer(nil, fmt.Errorf("core.tab.read: %w", err))
+			return
+		}
+		answer(read, nil)
+	})
 }
 
 // sidecarPair is a pair of a sidecar and a session id.
@@ -405,6 +512,18 @@ func (p hostSidecar) On(surface string, listener func(json.RawMessage), answer f
 		for _, waiter := range done {
 			waiter(err)
 		}
+	})
+}
+
+// Ask implements BackgroundSidecar.
+func (p hostSidecar) Ask(surface string, body any, cids []string, answer func(json.RawMessage, error)) {
+	p.sidecars.calls.CallInOrder("sidecar "+p.name, "sidecarSend", map[string]any{"sidecar": p.name, "surface": surface, "body": body, "cids": cids, "answer": true}, func(result any, err error) {
+		if err != nil {
+			answer(nil, err)
+			return
+		}
+		reply, err := json.Marshal(result)
+		answer(reply, err)
 	})
 }
 

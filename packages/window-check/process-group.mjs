@@ -91,7 +91,7 @@ export function killGroup(pgid, send = sendToGroup, members = groupMembers) {
  * The time that a group has to end after SIGTERM before it gets SIGKILL. No event reports the end of a process that ignores SIGTERM
  * and is not a child of this process, so this bound ends the wait for it. The bound stops a command; it never judges a result. A
  * program removes its partial output, releases its locks and ends its children in milliseconds, and 5 s holds that work also at the
- * load of the pre-push checks, which run beside the builds of both hosts.
+ * load of the preflight, which run beside the builds of both hosts.
  */
 export const TERMINATION_GRACE_MS = 5000;
 

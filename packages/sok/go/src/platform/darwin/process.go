@@ -24,13 +24,13 @@ type darwin struct{}
 
 func init() { platform.Register(darwin{}) }
 
-// ProcessRunning checks with signal 0 whether the process exists. A process of another user (EPERM) is also running.
 // EndpointTransport is the Unix socket.
 func (darwin) EndpointTransport() (string, string) { return "unix", "unix sockets" }
 
 // DialEndpoint connects to the Unix socket at address.
 func (darwin) DialEndpoint(address string) (net.Conn, error) { return net.Dial("unix", address) }
 
+// ProcessRunning checks with signal 0 whether the process exists. A process of another user (EPERM) is also running.
 func (darwin) ProcessRunning(pid int) error {
 	if err := syscall.Kill(pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
 		return fmt.Errorf("process %d is not running: %w", pid, err)

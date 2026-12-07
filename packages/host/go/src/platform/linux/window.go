@@ -8,8 +8,11 @@ package linux
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"unsafe"
+
+	"github.com/ebitengine/purego"
 
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -21,33 +24,35 @@ type implementation struct{}
 func init() { platform.Register(implementation{}) }
 
 var (
-	nativeWindowPrepare         func(window uintptr)
-	nativeWindowSetMainWebview  func(window uintptr) *byte
-	mainSpWindowMainWebview     func(window uintptr) unsafe.Pointer
-	mainSpWindowShow            func(window uintptr)
-	mainSpWindowPlaceNew        func(window uintptr, failure **byte) bool
-	mainSpWindowRevealAfterLoad func(window uintptr, failure **byte) bool
-	mainWindowResizeInstant     func()
-	mainSpWindowFactsBegin      func(window uintptr, order *int64, failure **byte) unsafe.Pointer
-	spWindowFactsFinish         func(facts unsafe.Pointer, order int64, failure **byte) *byte
-	spFactsFree                 func(text *byte)
-	mainSpWindowOnScreen        func(window uintptr) bool
-	mainWindowTitlebarHeight    func(window uintptr) float64
-	mainWindowSetTitlebarHeight func(window uintptr, height float64, failure **byte) bool
-	mainWindowControls          func(window uintptr, out *float64)
-	nativeWindowConfigureMain   func(window uintptr, dark bool) bool
-	nativeWindowFullscreen      func(window uintptr, on bool, callback uintptr) bool
-	mainSpWindowRefreshRate     func(window uintptr) int64
-	mainSpWindowContentSize     func(window uintptr, out *float64) bool
-	mainSpWindowColorSpace      func(window uintptr) *byte
-	mainSpWindowHit             func(window uintptr, x, y float64) *byte
-	mainSpWindowMove            func(window uintptr, x, y float64) bool
-	mainSpWindowRaise           func(window uintptr) bool
-	mainSpWindowLower           func(window uintptr) bool
-	mainSpScreens               func() *byte
-	nativeWindowHoldDialogs     func(window, callback uintptr) unsafe.Pointer
-	mainSpWindowReleaseDialogs  func(hold unsafe.Pointer)
-	nativeDialogAnswer          func(request uint64, paths **byte, count uint64, cancel bool, callback uintptr)
+	nativeWindowPrepare          func(window uintptr)
+	nativeWindowSetMainWebview   func(window uintptr) *byte
+	mainSpWindowMainWebview      func(window uintptr) unsafe.Pointer
+	mainSpWindowShow             func(window uintptr)
+	mainSpWindowPlaceNew         func(window uintptr, failure **byte) bool
+	mainSpWindowRevealAfterLoad  func(window uintptr, failure **byte) bool
+	mainWindowResizeInstant      func()
+	mainSpWindowFactsBegin       func(window uintptr, order *int64, failure **byte) unsafe.Pointer
+	spWindowFactsFinish          func(facts unsafe.Pointer, order int64, failure **byte) *byte
+	spFactsFree                  func(text *byte)
+	mainSpWindowOnScreen         func(window uintptr) bool
+	mainWindowTitlebarHeight     func(window uintptr) float64
+	mainWindowSetTitlebarHeight  func(window uintptr, height float64, failure **byte) bool
+	mainWindowControls           func(window uintptr, out *float64)
+	nativeWindowConfigureMain    func(window uintptr, dark bool) bool
+	nativeWindowFullscreen       func(window uintptr, on bool, callback uintptr) bool
+	mainSpWindowRefreshRate      func(window uintptr) int64
+	mainSpWindowContentSize      func(window uintptr, out *float64) bool
+	mainSpWindowColorSpace       func(window uintptr) *byte
+	mainSpWindowHit              func(window uintptr, x, y float64) *byte
+	mainSpWindowMove             func(window uintptr, x, y float64) bool
+	mainSpWindowRaise            func(window uintptr) bool
+	mainSpWindowLower            func(window uintptr) bool
+	mainSpScreens                func() *byte
+	nativeWindowHoldDialogs      func(window, callback uintptr) unsafe.Pointer
+	mainSpWindowReleaseDialogs   func(hold unsafe.Pointer)
+	nativeDialogAnswer           func(request uint64, paths **byte, count uint64, cancel bool, callback uintptr)
+	mainSpWindowObserveScale     func(window, changed, release, context uintptr) bool
+	mainSpWindowObserveOcclusion func(window, changed, release, context uintptr) bool
 )
 
 func init() {
@@ -78,6 +83,75 @@ func init() {
 	bind("nativeWindowHoldDialogs", &nativeWindowHoldDialogs)
 	bind("main_sp_window_release_dialogs", &mainSpWindowReleaseDialogs)
 	bind("nativeDialogAnswer", &nativeDialogAnswer)
+	bind("main_sp_window_observe_scale", &mainSpWindowObserveScale)
+	bind("main_sp_window_observe_occlusion", &mainSpWindowObserveOcclusion)
+}
+
+// scaleCallbacks are the C functions of the scale observations, which purego makes once for the process.
+var scaleCallbacks = sync.OnceValues(func() (uintptr, uintptr) {
+	return purego.NewCallback(scaleChanged), purego.NewCallback(scaleReleased)
+})
+
+// scaleChanged gives a new scale factor to the receiver of the context.
+func scaleChanged(context uintptr, scale int32) {
+	handles.Handle(context).Value().(func(int))(int(scale))
+}
+
+// scaleReleased deletes the receiver of the context.
+func scaleReleased(context uintptr) {
+	handles.Handle(context).Delete()
+}
+
+// ObserveWindowScale calls changed with the new scale factor each time the scale factor of window changes
+// (window_observation_linux.h), on the worker while the main thread waits. The observation ends with the window, and the library
+// then releases changed. A framework adapter observes each window whose framework reports no change of its scale on Linux.
+func ObserveWindowScale(window platform.Window, changed func(scale int)) error {
+	changedCallback, releaseCallback := scaleCallbacks()
+	handle := handles.NewHandle(changed)
+	if !mainSpWindowObserveScale(uintptr(window), changedCallback, releaseCallback, uintptr(handle)) {
+		handle.Delete()
+		return errors.New("the scale factor of the window cannot be observed: the window is no GtkWindow")
+	}
+	return nil
+}
+
+// occlusionReceiver is the receiver of an occlusion observation: the change of whether the window is on screen and the end of the
+// observation.
+type occlusionReceiver struct {
+	changed func(onScreen bool)
+	ended   func()
+}
+
+// occlusionCallbacks are the C functions of the occlusion observations, which purego makes once for the process.
+var occlusionCallbacks = sync.OnceValues(func() (uintptr, uintptr) {
+	return purego.NewCallback(occlusionChanged), purego.NewCallback(occlusionReleased)
+})
+
+// occlusionChanged gives whether the window is on screen to the receiver of the context.
+func occlusionChanged(context uintptr, onScreen bool) {
+	handles.Handle(context).Value().(occlusionReceiver).changed(onScreen)
+}
+
+// occlusionReleased ends the receiver of the context and deletes it.
+func occlusionReleased(context uintptr) {
+	handle := handles.Handle(context)
+	handle.Value().(occlusionReceiver).ended()
+	handle.Delete()
+}
+
+// ObserveWindowOcclusion calls changed with whether window is on screen each time that state changes, which the library judges
+// from the stacking of the X server and the state of the window (window_observation_linux.h). changed runs on the main thread,
+// the thread of the default main context. The observation ends when the window is destroyed or a later observation of the window
+// replaces it, and ended then runs once on that thread, after which changed runs no more. A framework adapter observes each window
+// whose framework reports no change of its occlusion on Linux.
+func ObserveWindowOcclusion(window platform.Window, changed func(onScreen bool), ended func()) error {
+	changedCallback, releaseCallback := occlusionCallbacks()
+	handle := handles.NewHandle(occlusionReceiver{changed: changed, ended: ended})
+	if !mainSpWindowObserveOcclusion(uintptr(window), changedCallback, releaseCallback, uintptr(handle)) {
+		handle.Delete()
+		return errors.New("the occlusion of the window cannot be observed: the window is no GtkWindow, or the library cannot read the events of the root window")
+	}
+	return nil
 }
 
 // dialogHolds holds the handle of the request function of each hold of the dialogs that has not ended. The library delivers no
@@ -120,6 +194,13 @@ func dialogRequested(context uintptr, request uint64, json *byte) {
 // AnswerDialog gives the paths to the library as texts of the C heap, which the library reads during the call; the list holds
 // only those addresses.
 func (implementation) AnswerDialog(request uint64, paths []string, cancel bool, answered func(failure string)) {
+	// A C text ends at its first NUL, so the library would answer the dialog with the path cut there.
+	for _, path := range paths {
+		if strings.IndexByte(path, 0) >= 0 {
+			answered("a path holds a NUL byte")
+			return
+		}
+	}
 	handle := handles.NewHandle(answered)
 	texts := make([]*byte, len(paths))
 	for index, path := range paths {

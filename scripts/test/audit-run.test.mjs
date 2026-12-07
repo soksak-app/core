@@ -93,6 +93,23 @@ test('a test whose range holds its expected events and only declared errors pass
   });
 });
 
+test('an error that a test declares with expectRecords by its event and pattern is declared, and another event name is not', (t) => {
+  const { folder, host } = fixture(t, {
+    files: { [`host-${BOOT}.jsonl`]: [open('host', BOOT), start(2, 't1'), failure(3, 'cannot open: /x'), end(4, 't1'),
+      start(5, 't2'), failure(6, 'cannot open: /y'), end(7, 't2')] },
+    marks: (mark) => [
+      mark({ kind: 'start', boot: BOOT, seq: 2 }),
+      mark({ kind: 'expect_record', event: 'host.record.error', pattern: 'cannot open', flags: '', reason: 'the check opens a missing file' }),
+      mark({ kind: 'end', boot: BOOT, seq: 4 }),
+      mark({ kind: 'start', name: 't2', boot: BOOT, seq: 5 }),
+      mark({ kind: 'expect_record', name: 't2', event: 'workbench.record.error', pattern: 'cannot open', flags: '', reason: 'a declaration of another event' }),
+      mark({ kind: 'end', name: 't2', boot: BOOT, seq: 7 }),
+    ],
+  });
+  assert.deepEqual(auditRun(catalog, folder), [`${host}:6: undeclared error place: cannot open: /y`]);
+  assert.deepEqual(judgment(folder).tests.map(({ name, result }) => [name, result]), [['t1', 'pass'], ['t2', 'fail']]);
+});
+
 test('an error in the range that the test did not declare is a finding with the file and the line, and the row fails', (t) => {
   const { folder, host } = fixture(t, {
     files: { [`host-${BOOT}.jsonl`]: [open('host', BOOT), start(2, 't1'), failure(3, 'boom'), end(4, 't1')] },
@@ -296,7 +313,7 @@ test('a run without marks.jsonl, a malformed mark, or a declaration without a st
   t.after(() => rmSync(empty, { recursive: true }));
   assert.throws(() => auditRun(catalog, empty), /marks\.jsonl: the run left no test marks/);
   const bad = fixture(t, { files: { [`host-${BOOT}.jsonl`]: [open('host', BOOT)] }, marks: (mark) => [mark({ kind: 'start', boot: BOOT, seq: 1 }), { kind: 'sideways' }] });
-  assert.throws(() => auditRun(catalog, bad.folder), /marks\.jsonl:2: kind sideways is not start, end, expect_error or expect_event/);
+  assert.throws(() => auditRun(catalog, bad.folder), /marks\.jsonl:2: kind sideways is not start, end, expect_error, expect_event or expect_record/);
   const orphan = fixture(t, { files: { [`host-${BOOT}.jsonl`]: [open('host', BOOT)] }, marks: (mark) => [mark({ kind: 'expect_event', event: 'host.update.start' })] });
   assert.throws(() => auditRun(catalog, orphan.folder), /marks\.jsonl:1: expect_event of t1 has no open start mark/);
 });

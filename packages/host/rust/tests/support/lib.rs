@@ -12,6 +12,10 @@ pub mod host_platform {
 pub mod menu {
     pub use soksak_host::menu::*;
 }
+/// The frame counters of a window, which a fixture window that the host draws holds.
+pub mod window_frames {
+    pub use soksak_host::window_frames::*;
+}
 
 pub mod child;
 pub use platform::crash_child;

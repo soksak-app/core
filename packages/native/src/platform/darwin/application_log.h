@@ -27,3 +27,9 @@ void sp_log_install_fatal_handlers(void);
 // abort whose record names only `SIGABRT`, and the uncaught exception handler never runs, so the host catches it there
 // (docs/spec/diagnostics.md). exception is an `NSException`, another object that was thrown, or NULL for `@throw nil`.
 void sp_log_fatal_exception(void *exception) __attribute__((noreturn));
+
+// Runs body with context and ends the process through sp_log_fatal_exception when an Objective-C exception leaves body. The Rust
+// host runs each start of a thread, a main-thread step or a blocking task through it, because Rust has no catch of an Objective-C
+// exception. Another exception, such as a Rust panic, passes through unchanged, so body and this function are unwinding functions
+// for the caller (`extern "C-unwind"` in Rust).
+void sp_log_end_on_exception(void (*body)(void *context), void *context);

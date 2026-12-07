@@ -31,6 +31,13 @@ impl SpaceRow {
             children: Vec::new(),
         }
     }
+
+    /// part adds part, a space tab or the add button, as the next child of the row: a page composes the row through it, because a
+    /// page names no trait that adds a child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
 }
 
 impl ParentElement for SpaceRow {

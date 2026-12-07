@@ -50,6 +50,7 @@ const SHARP_BELOW: f64 = 0.5;
 
 /// The outline of `rects` with `options`.
 pub fn outline(rects: &[Rect], options: OutlineOptions) -> Outline {
+    // default: an outline without a radius rounds its corners by its pad.
     let radius = options.radius.unwrap_or(options.pad).max(0.0);
     let grown: Vec<[f64; 4]> = rects
         .iter()
@@ -179,6 +180,7 @@ fn union_loops(rects: &[[f64; 4]]) -> Vec<Vec<Point>> {
                         let out = (end.0 - at.0, end.1 - at.1);
                         direction.0 * out.1 - direction.1 * out.0 > 0
                     })
+                    // default: where no end turns right the loop takes the first end.
                     .unwrap_or(0),
                 _ => 0,
             };
@@ -196,6 +198,7 @@ fn union_loops(rects: &[[f64; 4]]) -> Vec<Vec<Point>> {
             .enumerate()
             .min_by_key(|(_, (i, j))| (*j, *i))
             .map(|(index, _)| index)
+            // default: a loop without corners starts its order at the first corner.
             .unwrap_or(0);
         let mut ordered = corners[first..].to_vec();
         ordered.extend_from_slice(&corners[..first]);

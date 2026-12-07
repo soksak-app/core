@@ -37,6 +37,25 @@ export function causeCids(cids) {
   return cids.length === 0 ? undefined : cids;
 }
 
+/**
+ * Whether value is the caller of a command request (docs/spec/exposure.md#the-caller-of-a-command): {kind: "surface", surface} with a
+ * non-empty surface, {kind: "core"} or {kind: "outside"}, with no other member.
+ */
+export function isCommandCaller(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  if (value.kind === "surface") return keys.length === 2 && typeof value.surface === "string" && value.surface !== "";
+  return (value.kind === "core" || value.kind === "outside") && keys.length === 1;
+}
+
+/** Returns the caller of a command request, or throws a TypeError when value is not one (isCommandCaller). */
+export function commandCaller(value) {
+  if (!isCommandCaller(value)) {
+    throw new TypeError('a command caller must be {kind: "surface", surface} with a non-empty surface, {kind: "core"} or {kind: "outside"}');
+  }
+  return value;
+}
+
 function callError(message, fields) {
   return Object.assign(new Error(message), fields);
 }
@@ -121,11 +140,12 @@ export function createCalls({ plugin, send, onMessage, report, now = () => Date.
    *
    *     signal    an AbortSignal. When it aborts, the cancel message is sent and the promise rejects with reason cancelled.
    *     cids      the correlation identifiers of the cause of the request (causeCids); the envelope carries them when there are some.
+   *     caller    the caller of a command request of a view (commandCaller); the envelope carries it when it is given.
    */
   function request(command, params, options = {}) {
     if (typeof command !== "string" || command === "") throw new TypeError("request requires a command name");
     if (Object.hasOwn(options, "timeout")) throw new TypeError("timeout is not an option of a call: a call ends by its reply, its cancel or the end of its peer");
-    const { signal, cids } = options;
+    const { signal, cids, caller } = options;
     if (signal?.aborted) return Promise.reject(callError("cancelled", { reason: "cancelled" }));
     const id = ++lastId;
     const sent = now();
@@ -138,7 +158,7 @@ export function createCalls({ plugin, send, onMessage, report, now = () => Date.
         call.detach = () => signal.removeEventListener("abort", onAbort);
       }
       try {
-        send(cids === undefined ? { id, command, params } : { id, command, params, cids });
+        send({ id, command, params, ...(caller === undefined ? {} : { caller }), ...(cids === undefined ? {} : { cids }) });
       } catch (error) {
         end(id);
         changed();

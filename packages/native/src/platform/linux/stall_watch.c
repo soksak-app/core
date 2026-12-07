@@ -1,13 +1,18 @@
 // The stall watch of Linux (stall_watch.h). The main thread of a Linux host runs the default GLib main context, and each iteration
 // of the context calls its poll function, with the timeout 0 when a source is ready and with a timeout that may wait otherwise. The
 // watch installs a poll function through the entrance (sp_observe_main_poll) that calls the earlier one: each call is an answer,
-// because the main thread runs it, a poll that may wait is a wait of the context, and its return is a wake. The heartbeat therefore
+// because the main thread runs it, or, where a watch thread polls for a framework without a GLib loop (main_context.h), starts it
+// after the main thread dispatched the sources of the last wait; a poll that may wait is a wait of the context, and its return is a
+// wake. The heartbeat therefore
 // sends nothing to the main thread: the answer of a turn is the next poll of the context, which the main thread reaches after the
 // sources that it dispatches, as a block that it ran would be answered, and an idle context is never woken by the watch.
 //
 // The darwin watch also stores samples of the stack of the main thread during a turn and the timers due at a wake. Neither exists
 // on Linux: the stacks of a stall are in the sample of the threads (stall_sample.h), and GLib has no interface that lists the
 // sources of a context with their ready times.
+//
+// The counts of sp_stall_counts have the roles of the darwin counts: a send is a wake of the main context that the watch makes
+// (g_main_context_wakeup), which only the fault injection of the checks makes, and an answer is a poll of the context.
 #define _GNU_SOURCE
 #include "stall_watch.h"
 
@@ -31,8 +36,20 @@ static pthread_cond_t contextWoke = PTHREAD_COND_INITIALIZER;
 static atomic_bool captureWork;
 // The time of the wake that started the current turn of the main context, or 0 before the first wake that the watch observed.
 static _Atomic uint64_t turnEntry;
+// The counts of sp_stall_counts: the wakes of the main context that the watch sent, those that found the context waiting, and the
+// polls of the context.
+static _Atomic uint64_t wakesSent;
+static _Atomic uint64_t wakesSentInWait;
+static _Atomic uint64_t polls;
+// Set by sp_stall_set_send_in_next_wait_for_test until sp_stall_await_awake finds the context waiting and wakes it.
+static atomic_bool sendInNextWait;
 
 void sp_stall_mark_capture_work(void) { atomic_store(&captureWork, true); }
+
+// The hook of the checks that hears each wait and wake of the main context (sp_stall_set_poll_hook_for_test).
+static void (*_Atomic pollHook)(bool wake, int timeout);
+
+void sp_stall_set_poll_hook_for_test(void (*hook)(bool wake, int timeout)) { atomic_store(&pollHook, hook); }
 
 // Stores the turn that ends in a wait as `native.main.turn`, from its wake to its wait, while the class frame stores its trace events
 // (docs/spec/logging.md#entrances). A turn runs at each frame of a drawing window, so the record is a trace event, which only a check
@@ -49,7 +66,11 @@ static void storeTurn(uint64_t waited, bool capture) {
 static void beforePoll(gint timeout) {
     uint64_t now = sp_mono_ns();
     atomic_store(&lastAnswer, now);
+    atomic_fetch_add(&polls, 1);
     if (timeout == 0) return;
+    // The hook hears the wait before the watch reads it, so a send of the watch into the wait follows the wait that the hook heard.
+    void (*hook)(bool, int) = atomic_load(&pollHook);
+    if (hook) hook(false, timeout);
     atomic_store(&contextWaits, true);
     bool capture = atomic_exchange(&captureWork, false);
     storeTurn(now, capture);
@@ -65,6 +86,9 @@ static void afterPoll(gint timeout) {
     atomic_store(&contextWaits, false);
     pthread_cond_broadcast(&contextWoke);
     pthread_mutex_unlock(&waitLock);
+    // The hook hears the wake after the watch read it, so every send of the watch into the wait precedes the wake that it heard.
+    void (*hook)(bool, int) = atomic_load(&pollHook);
+    if (hook) hook(true, timeout);
 }
 
 static pthread_once_t observeOnce = PTHREAD_ONCE_INIT;
@@ -104,6 +128,14 @@ void sp_stall_await_awake(void) {
     pthread_once(&observeOnce, observeMainContext);
     pthread_mutex_lock(&waitLock);
     while (atomic_load(&contextWaits)) {
+        // The fault injection wakes the waiting context and returns, as a watch that does not block through a wait does. The
+        // context waits until afterPoll clears the wait under this lock, so the wake reaches the wait.
+        if (atomic_exchange(&sendInNextWait, false)) {
+            atomic_fetch_add(&wakesSent, 1);
+            atomic_fetch_add(&wakesSentInWait, 1);
+            g_main_context_wakeup(NULL);
+            break;
+        }
         // The hook runs under the lock, so the wake that it causes clears the wait only after this thread blocks.
         void (*blocked)(void) = atomic_load(&blockedHook);
         if (blocked) blocked();
@@ -111,6 +143,14 @@ void sp_stall_await_awake(void) {
     }
     pthread_mutex_unlock(&waitLock);
 }
+
+void sp_stall_counts(uint64_t *sent, uint64_t *sent_in_wait, uint64_t *answered) {
+    *sent = atomic_load(&wakesSent);
+    *sent_in_wait = atomic_load(&wakesSentInWait);
+    *answered = atomic_load(&polls);
+}
+
+void sp_stall_set_send_in_next_wait_for_test(bool send) { atomic_store(&sendInNextWait, send); }
 
 // The scheduling priority is the field priority of /proc/self/stat (proc(5)): 20 plus the nice value for a process of a normal
 // policy, and -1 minus the real-time priority for a real-time policy. The CPU time is that of every thread of the process.

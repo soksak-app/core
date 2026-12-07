@@ -562,6 +562,14 @@ pub(crate) fn clear_page_compositions(
 
 /// Registers the immutable composition contract before the surface places its first frame.
 pub fn declare(webview: &Webview, request: CompositionDeclareRequest) -> Result<(), String> {
+    workbench_declare(&webview.window(), request)
+}
+
+/// The declaration of [declare] for the workbench of window.
+pub fn workbench_declare(
+    window: &Window,
+    request: CompositionDeclareRequest,
+) -> Result<(), String> {
     if request.surface.is_empty() {
         return Err("composition declaration requires a surface".into());
     }
@@ -572,7 +580,7 @@ pub fn declare(webview: &Webview, request: CompositionDeclareRequest) -> Result<
         ));
     }
     validate_composition(&request.plugin, &request.composition)?;
-    let data = window_data(&webview.window())?;
+    let data = window_data(window)?;
     let mut all = data
         .compositions
         .lock()
@@ -657,6 +665,10 @@ pub struct SyncRequest {
     declarations: Vec<Value>,
     #[serde(default)]
     overlays: Vec<WindowOverlayRequest>,
+    /// Every shape of the window, which the preparation applies with the placements
+    /// ([shapes](../../../../docs/spec/hosts.md#platform-interface)).
+    #[serde(default)]
+    shapes: Vec<crate::shapes::ShapeRequest>,
     surfaces: Vec<SurfaceRequest>,
     /// The height (pt) of the first row that the next draw will show. The window title bar is set to this height inside
     /// the placement transaction.
@@ -703,6 +715,7 @@ pub(crate) fn note_layout_viewport(ticket: u64, viewport: LayoutViewport) {
 struct ResolvedSyncRequest {
     settled: bool,
     overlays: Vec<WindowOverlayRequest>,
+    shapes: Vec<crate::shapes::ShapeRequest>,
     surfaces: Vec<Surface>,
     titlebar: f64,
     viewport: LayoutViewport,
@@ -779,6 +792,7 @@ impl SyncRequest {
         Ok(ResolvedSyncRequest {
             settled: self.settled,
             overlays: self.overlays,
+            shapes: self.shapes,
             surfaces,
             titlebar: self.titlebar,
             viewport: self.viewport,
@@ -1356,6 +1370,9 @@ pub(crate) struct Watching(pub Arc<Mutex<Option<Handle>>>);
 #[derive(Default)]
 pub(crate) struct Running {
     pub prepared: AtomicU64,
+    /// The layout transaction that a frame of a window without a main page opened (`surface_elements::open_layout`) and that no
+    /// preparation has taken over yet, 0 for none.
+    pub opened: AtomicU64,
     going: Mutex<bool>,
     first: Mutex<bool>,
     settled: Mutex<Vec<std::sync::mpsc::Sender<()>>>,
@@ -1475,8 +1492,12 @@ fn watch_presses(window: &Window, views: &Views, watching: &Watching) -> Result<
     {
         return Ok(());
     }
-    let main = exposure::root_view_on_main(window)?;
-    isolate_webview(&main, PageFocus::Allowed)?;
+    // A window without a main page has no main web view to register in the pointer routing: its workbench draws in native UI
+    // (docs/spec/native-surfaces.md#surface-host-container).
+    if window.app_handle().framework().main_page() {
+        let main = exposure::root_view_on_main(window)?;
+        isolate_webview(&main, PageFocus::Allowed)?;
+    }
     let platform = platform::current()?;
     let named = views.0.clone();
     let data = window_data(window)?;
@@ -1702,6 +1723,7 @@ fn apply_surfaces(
         ..
     } = turn;
     let (platform, scale) = (*platform, *scale);
+    let main_page = window.app_handle().framework().main_page();
     let surface_hosts = &context.surface_hosts;
     let mut targets = Vec::with_capacity(request.surfaces.len());
     for s in &request.surfaces {
@@ -1731,6 +1753,7 @@ fn apply_surfaces(
             .unwrap_or_else(PoisonError::into_inner)
             .get(&s.id)
             .copied();
+        let created = existing.is_none();
         let handle = if let Some(handle) = existing {
             handle
         } else {
@@ -1758,7 +1781,11 @@ fn apply_surfaces(
                 platform.set_surface_hidden_handle(handle, hidden)
             })?;
             platform.set_surface_alpha_handle(handle, solid)?;
-            if visible {
+            // A window without a main page sets the frame of a surface in the frame that draws its card, when its native view
+            // element gives its placement (docs/spec/hosts.md#operation-groups). A surface that the preparation creates has no
+            // element in the frame of the transaction, which was built before the surface existed, so the preparation places it in
+            // its box here, and the element of the next frame keeps that place.
+            if visible && (main_page || created) {
                 platform.place_surface(handle, ax, ay, aw, ah)?;
             }
             Ok(())
@@ -1777,7 +1804,7 @@ fn apply_surfaces(
                 start,
             )
         })?;
-        targets.push((handle, s.id.clone(), visible));
+        targets.push((handle, s.id.clone(), visible, [ax, ay, aw, ah]));
     }
 
     // Only the page writes the surface list, so a surface that is not in the list is a removed surface.
@@ -1798,9 +1825,9 @@ fn apply_surfaces(
     // pixels, so the difference between the two values is reported to the page.
     targets
         .into_iter()
-        .filter_map(|(handle, id, visible)| {
+        .filter_map(|(handle, id, visible, aligned)| {
             with_registered_surface(surface_hosts, &id, handle, |handle| {
-                surface_handle_placement(platform, handle, &id, visible, scale)
+                surface_handle_placement(platform, handle, &id, visible, scale, main_page, aligned)
             })
             .transpose()
         })
@@ -1828,6 +1855,11 @@ pub fn close_removed_surfaces(
         // this point.
         crate::performance::surface("destroyed", &id, None);
         removed_ids.insert(id.clone());
+        crate::surface_elements::set_element(
+            window,
+            &id,
+            crate::surface_elements::SurfaceElement::NONE,
+        );
         documents::end_removed_surface(window, context, &id);
         context.images.begin_generation(&id);
         // The regions close in this main-thread step before their surface, as at the close of the window: the platform refuses
@@ -1920,8 +1952,32 @@ fn enqueue_layout_cancel(window: &Window, platform: &'static dyn platform::Platf
 }
 
 /// Fits the child webviews of the window to the surfaces that the page declared, and prepares the surface placement
-/// transaction.
+/// transaction. The preparation takes over the layout that a frame of a window without a main page opened for it
+/// (`surface_elements::open_layout`): a preparation that begins its layout joins the open transaction, and one that fails cancels
+/// it, so the transaction does not hold the window after the preparation ends (docs/spec/hosts.md#native-views). A cancel of a
+/// layout that a begun preparation joined changes nothing.
 pub fn sync(window: &Window, request: SyncRequest) -> Result<PreparedSurfaces, String> {
+    let opened = window_data(window)?
+        .running
+        .opened
+        .swap(0, Ordering::Relaxed);
+    let prepared = sync_surfaces(window, request);
+    match prepared {
+        Err(failure) if opened != 0 => Err(cancel_opened_layout(window, opened, failure)),
+        prepared => prepared,
+    }
+}
+
+/// Cancels the layout ticket that a frame opened for a preparation that failed with failure, and returns failure with the failure
+/// of the cancel.
+fn cancel_opened_layout(window: &Window, ticket: u64, failure: String) -> String {
+    match crate::windows::cancel_window_layout_ticket(window, ticket) {
+        Ok(()) => failure,
+        Err(error) => format!("{failure}; cancelling the opened layout: {error}"),
+    }
+}
+
+fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfaces, String> {
     let request = request.resolve()?;
     let context = window_data(window)?;
     let views = &context.views;
@@ -1943,6 +1999,7 @@ pub fn sync(window: &Window, request: SyncRequest) -> Result<PreparedSurfaces, S
             // the panic hook records the panic.
             .unwrap_or_else(PoisonError::into_inner),
     )?;
+    crate::shapes::check(&request.shapes)?;
     for surface in &request.surfaces {
         view_start_of(context.documents.lifecycle(), surface)?;
     }
@@ -1954,6 +2011,8 @@ pub fn sync(window: &Window, request: SyncRequest) -> Result<PreparedSurfaces, S
         .map(|surface| surface.id.as_str())
         .collect();
     context.program_runs.retain(&listed);
+    // The file watches of the surfaces that the placement leaves out end with them (docs/spec/native-surfaces.md#file-watches).
+    context.file_watches.retain(&listed);
     for surface in &request.surfaces {
         context
             .program_runs
@@ -1983,20 +2042,6 @@ pub fn sync(window: &Window, request: SyncRequest) -> Result<PreparedSurfaces, S
         // every transaction that it reports.
         note_layout_viewport(ticket, request.viewport);
         surface_dispatch_result(dispatch, || {
-            let main = crate::windows::root_view(&turn_window)
-                .ok_or_else(|| "the main webview is gone".to_string())?;
-            let (handle_tx, handle_rx) = mpsc::channel::<Result<Handle, String>>();
-            // On the main thread with_webview runs its work before it returns.
-            main.with_webview(move |webview| {
-                if handle_tx.send(platform.view_id(&webview)).is_err() {
-                    crate::application_log::log_info(
-                        "surface",
-                        "main webview handle arrived after its request ended",
-                    );
-                }
-            })
-            .map_err(|e| e.to_string())?;
-            let main_handle = handle_rx.recv().map_err(|e| e.to_string())??;
             let begin_window = turn_window.clone();
             with_native_owner(&begin_window.clone(), move |owner| {
                 let callback_dispatch = surface_dispatch(
@@ -2036,8 +2081,13 @@ pub fn sync(window: &Window, request: SyncRequest) -> Result<PreparedSurfaces, S
                                 scale,
                                 ticket,
                             };
+                            // The overlays and the shapes go to the window composition, also in a window without a main
+                            // page, whose workbench draws below the composition
+                            // (docs/spec/native-surfaces.md#surface-host-container).
+                            let held = Arc::clone(&turn.context);
                             apply_layout(&turn, &request, allowed, || {
-                                platform.set_window_overlays(main_handle, &overlays)
+                                platform.set_window_overlays(owner, &overlays)?;
+                                crate::shapes::apply(&held.shapes, platform, owner, &request.shapes)
                             })
                         });
                         if applied_tx.send(outcome).is_err() {
@@ -2177,15 +2227,22 @@ fn prepare_surface_visibility(
     }
 }
 
-/// Returns the current position of the surface webview in page coordinates.
+/// Returns the position of the surface webview in page coordinates in the frame that shows the layout: the frame of the surface, or
+/// for a visible surface of a window without a main page, whose element places it in that frame, its aligned box.
 fn surface_handle_placement(
     platform: &dyn platform::Platform,
     handle: Handle,
     id: &str,
     visible: bool,
     scale: f64,
+    main_page: bool,
+    aligned: [f64; 4],
 ) -> Result<Placement, String> {
-    let frame = platform.surface_frame(handle)?;
+    let frame = if visible && !main_page {
+        aligned
+    } else {
+        platform.surface_frame(handle)?
+    };
     let placement = seated_placement(id, frame, visible, Some(scale));
     crate::performance::surface("placed", id, Some((frame, visible, placement.scale)));
     Ok(placement)

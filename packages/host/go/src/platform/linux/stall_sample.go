@@ -56,6 +56,12 @@ func (implementation) StallAwaitAwake() {
 	spStallAwaitAwake()
 }
 
+// StallMainStack is an error: the library of Linux records no turn of the main context and reads no stack of the main thread at a
+// stall, so the stall record stores this error in moment_error.
+func (implementation) StallMainStack() (string, error) {
+	return "", errors.New("main thread state is not implemented on linux")
+}
+
 // StallSchedule returns the scheduling priority of this process and the CPU time of its threads, in nanoseconds.
 func (implementation) StallSchedule() (int32, uint64, error) {
 	var priority int32

@@ -127,6 +127,12 @@ func (implementation) CaptureEndWait(token uint64, reason string) {
 	diagnosticNative.EndCaptureWait(token, text)
 }
 
+// CaptureBeginWait makes token take an end before its call starts.
+func (implementation) CaptureBeginWait(token uint64) { diagnosticNative.BeginCaptureWait(token) }
+
+// CaptureFinishWait ends token after its operation returned.
+func (implementation) CaptureFinishWait(token uint64) { diagnosticNative.FinishCaptureWait(token) }
+
 func (implementation) CaptureMissed() int { return int(diagnosticNative.SpCaptureMissed()) }
 
 func (implementation) CaptureLate() int { return int(diagnosticNative.SpCaptureLate()) }
@@ -152,8 +158,8 @@ func (implementation) DeliveredNotifications(done func(json string)) {
 func (implementation) LayoutTraceStart() { diagnosticNative.MainSurfaceLayoutTraceStart() }
 
 func (implementation) LayoutTraceRequested() (presented func()) {
-	ticket := diagnosticNative.MainSurfaceLayoutTraceRequested()
-	return func() { diagnosticNative.MainSurfaceLayoutTracePresented(ticket) }
+	request := diagnosticNative.MainSurfaceLayoutTraceRequested()
+	return func() { diagnosticNative.MainSurfaceLayoutTracePresented(request) }
 }
 
 func (implementation) SettleState() string {
@@ -205,16 +211,16 @@ func layoutRecords(values []float64, count int) ([]platform.LayoutRecord, error)
 	return records, nil
 }
 
-// CaptureStill takes the still through the native library. The native still reads the image that the window server holds and waits
-// for no frame, so it reads no end of token.
-func (implementation) CaptureStill(windowNumber int, path string, _ uint64) error {
+// CaptureStill passes token to the library, whose macOS still takes the image of the window server in one call, so no wait of it
+// ends by token.
+func (implementation) CaptureStill(windowNumber int, path string, token uint64) error {
 	if strings.IndexByte(path, 0) >= 0 {
 		return errors.New("still capture failed: the path holds a NUL character")
 	}
 	target := native.CString(path)
 	defer native.Free(unsafe.Pointer(target))
 	answer := awaitCaptureAnswer(func(context uintptr) {
-		diagnosticNative.ScheduleCaptureStill(int64(windowNumber), target, context)
+		diagnosticNative.ScheduleCaptureStill(int64(windowNumber), target, token, context)
 	})
 	return captureAnswerError("still capture failed", answer)
 }

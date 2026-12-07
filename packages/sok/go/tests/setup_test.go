@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 type mcpInstall struct {
@@ -109,11 +110,17 @@ const sokArgsVariable = "SOKSAK_TEST_SOK_ARGS"
 // TestSokHelperProcess, which calls sok.Run with the arguments of the test.
 func runInBundle(t *testing.T, bundle string, args ...string) (int, string, string) {
 	t.Helper()
+	return runCommandInBundle(t, exec.Command(bundle), args...)
+}
+
+// runCommandInBundle runs cmd, which starts the sok of an application bundle as runInBundle does, with the arguments of a sok run.
+func runCommandInBundle(t *testing.T, cmd *exec.Cmd, args ...string) (int, string, string) {
+	t.Helper()
 	encoded, err := json.Marshal(args)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(bundle, "-test.run=^TestSokHelperProcess$")
+	cmd.Args = append(cmd.Args, "-test.run=^TestSokHelperProcess$")
 	cmd.Env = append(os.Environ(), sokArgsVariable+"="+string(encoded))
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -338,12 +345,15 @@ func TestSetupCheckReportsEachPart(t *testing.T) {
 		t.Fatalf("code %d stdout %s", code, stdout)
 	}
 	// A part that cannot be read is an error with its text.
-	if err := os.Chmod(skill, 0o000); err != nil {
+	reader, err := support.LockFile(skill, f.running)
+	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.Chmod(skill, 0o644) })
 	writeText(t, f.config, "{not json")
-	_, stdout, _ = f.run(t, "setup", "check")
+	_, stdout, _ = runCommandInBundle(t, reader, "setup", "check")
+	if err := support.UnlockFile(skill); err != nil {
+		t.Fatal(err)
+	}
 	parts = decodeParts(t, stdout)
 	if parts[0].State != "error" || parts[0].Error != skill+": permission denied" || parts[1].State != "error" || parts[1].Error != f.config+" is not valid JSON at line 1 column 2" {
 		t.Fatalf("parts %s", stdout)

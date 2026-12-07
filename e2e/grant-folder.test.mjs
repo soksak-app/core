@@ -47,7 +47,7 @@ for (const app of Object.values(APPS)) {
     await s.until(LISTING, (value) => value?.root === "project" && Array.isArray(value.names),
       "the request without the grant did not list the project", { surface: tab });
     // The refusal of the sidecar is the error of the request, which the workbench shows through its error display.
-    s.expectError(/grantprobe: path "\.\.\/(\.\.\/)*" leaves the root/);
+    s.expectError(/grantprobe: path "\.\.\/(\.\.\/)*" leaves the root/, "the check asks for a path that leaves the granted root");
     await s.run(`${PROBE}.list`, { grant: false, path: "../../../../../../../../" }, tab);
     await s.until(LISTING, (value) => typeof value?.error === "string" && value.error.includes("leaves the root"),
       "the request without the grant did not refuse the path that leaves the project", { surface: tab });

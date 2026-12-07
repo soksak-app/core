@@ -40,10 +40,9 @@ static ANSWERED: AtomicU64 = AtomicU64::new(0);
 /// record, and the answer stays late as for a UI thread that does not run.
 pub fn stall_heartbeat() -> Result<(u64, u64), String> {
     let now = super::events::monotonic_ns()?;
-    ANSWERED
-        .compare_exchange(0, now, Ordering::SeqCst, Ordering::SeqCst)
-        // default: a stored answer stays; only the first heartbeat sets the time.
-        .ok();
+    // Only the first heartbeat sets the time: the exchange fails and leaves the stored time when an answer or an earlier heartbeat
+    // stored one, and that failure is the state that the heartbeat asks for.
+    if let Err(_stored) = ANSWERED.compare_exchange(0, now, Ordering::SeqCst, Ordering::SeqCst) {}
     if !PENDING.swap(true, Ordering::SeqCst)
         && let Err(error) = super::ui_thread::post_stall_heartbeat()
     {
@@ -152,6 +151,7 @@ pub fn sample_threads(path: &std::path::Path) -> Result<(), String> {
     for i in 0..SNAPSHOTS {
         let due = start + SNAPSHOT_EVERY * i;
         if let Some(wait) = due.checked_duration_since(Instant::now()) {
+            // timer clock stall sample: the snapshots are taken at fixed instants of the clock, which no event of the system marks.
             std::thread::sleep(wait);
         }
         snapshots.push(

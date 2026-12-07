@@ -284,8 +284,9 @@ export function memorySaverCore({ declaration }) {
       // continues is not a part of it. Each announcement reads every core status again ahead of the placement of the drawing.
       let changed = false;
       for (const { id, plugin, kind, unload } of tabs) {
-        // A dialog surface ends with its dialog and is never unloaded (docs/spec/plugins.md#memory-saver).
-        if (kind === "dialog") continue;
+        // A dialog surface ends with its dialog, a service presents nothing and a tab overlay lives as long as its tab, so none is unloaded
+        // (docs/spec/plugins.md#memory-saver).
+        if (kind === "dialog" || kind === "service" || kind === "overlay") continue;
         if (kind !== "tab" && kind !== "section") throw new TypeError(`memory saver: surface ${id} has kind ${kind}`);
         let entry = entries.get(id);
         const isShown = shown.has(id);
@@ -565,6 +566,8 @@ export function createMemorySaver({
     clearTimeout(timer);
     timer = null;
     const next = core.deadline();
+    // timer clock tab hidden time: a tab that stays hidden for the delay of the memory saver is unloaded, so elapsed time is the
+    // input, and the unload records workbench.tab.unloaded.
     if (next !== null) timer = setTimeout(() => { timer = null; run(core.fire(input())); }, Math.max(0, next - performance.now()));
     if (!core.busy()) {
       const waits = idleWaits;

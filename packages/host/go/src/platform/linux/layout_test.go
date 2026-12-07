@@ -12,6 +12,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
+// contract: platform.linux.layout-callbacks-reach-the-observer-and-the-watch
 func TestTheLayoutCallbacksGiveEachStartAndEndToTheObserverAndEachEndToTheWatch(t *testing.T) {
 	savedObserve, savedStarted, savedEnded, savedWatchers := nativeLayoutObserve, layoutStarted, layoutEnded, layoutEndWatchers
 	t.Cleanup(func() {

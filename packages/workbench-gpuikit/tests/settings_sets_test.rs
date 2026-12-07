@@ -1,0 +1,378 @@
+//! The sidebar sets of the settings ([set editor](../../../docs/spec/settings.md#set-editor),
+//! [stored sets and links](../../../docs/spec/settings.md#stored-sets-and-links)): `core.settings.sets.create`, `update`, `row` and
+//! `delete` change the list of the scope that their parameter names and store it through one settings write, `core.settings.set`
+//! stores a patch of settings in one write, and the page Sidebar sets shows each set with its usage, its editor and the
+//! confirmation of its removal.
+
+#[path = "support/roles.rs"]
+mod roles;
+
+use std::{
+    rc::Rc,
+    sync::{Arc, Mutex},
+};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::{
+    binder::{Binder, Element},
+    commands::ModelCommand,
+    host_calls::Calls,
+    registry,
+    shell::{Confirm, Model, Project, Shell},
+};
+
+/// Host records the settings writes of the window, the arguments of its calls `workspace` of the kind settings.
+#[derive(Default)]
+struct Host {
+    writes: Vec<Value>,
+}
+
+type Shared = Arc<Mutex<Host>>;
+
+/// manifest returns the plugin acme with a surface and the sections acme.tree and acme.log.
+fn manifest() -> Value {
+    let section = |id: &str, name: &str| json!({"id": id, "name": name, "composition": {"kind": "view", "page": "ui/s.html"}, "height": "fill"});
+    json!({
+        "id": "acme",
+        "name": "Acme",
+        "mark": "A",
+        "icon": "<path d=\"M1 1h14\"/>",
+        "surface": {"composition": {"kind": "view", "page": "ui/page.html"}},
+        "sections": [section("acme.tree", "Tree"), section("acme.log", "Log")]
+    })
+}
+
+/// model returns the model of a window that loaded acme, whose environment declares the set set-1 on the left side and whose
+/// project p has a space whose card a chose the set set-2 on its right side.
+fn model() -> Model {
+    let environment = json!({
+        "workspace": {"focus": "main", "grid": {"root": {"card": "main", "tabs": []}}},
+        "sidebars": {
+            "sets": [{"id": "set-1", "title": "기본", "sections": ["acme.tree"], "layout": "list"}],
+            "links": [{"place": "left", "plugin": null, "set": "set-1"}]
+        }
+    });
+    let mut model = Model::declared("main", &environment, &[manifest()]).expect("the model");
+    let state = json!({"root": {"card": "a", "data": {"activeId": "a1",
+        "tabs": [{"id": "a1", "plugin": "acme", "title": "a1", "role": null, "origin": {"directory": null}}],
+        "sidebars": {"right": {"set": "set-2"}}}}});
+    model.projects = vec![Project {
+        id: "p".to_string(),
+        title: "프로젝트".to_string(),
+        root: "/projects/p".to_string(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({"activeSpaceId": "s1", "spaces": [
+            {"id": "s1", "title": "SPACE1", "layout": {"state": state, "leader": "a", "lastCard": 1}}
+        ]}),
+    }];
+    model
+}
+
+/// store runs command with params on the model as the shell stores it: it applies the change that the command asks for, and returns
+/// the id of a created set.
+fn store(model: &mut Model, command: &str, params: Value) -> Result<Option<String>, String> {
+    let (change, created) = model.sets_change(command, &params)?;
+    model.apply_setting(change)?;
+    Ok(created)
+}
+
+/// sets returns the ids, titles, sections and layouts of the common sets of model.
+fn sets(model: &Model) -> Value {
+    model.applied("sets").0
+}
+
+/// A create takes the first id that no set and no card holds, titled New set with layout list and no sections; an update changes
+/// the title or the layout, a row adds a registered section once and removes a row by its index, and each refusal changes nothing.
+#[test]
+fn the_set_commands_change_the_common_sets() {
+    let mut model = model();
+    let created = store(&mut model, "core.settings.sets.create", json!({})).expect("the create");
+    assert_eq!(
+        created.as_deref(),
+        Some("set-3"),
+        "set-1 is a set and set-2 is chosen by a card"
+    );
+    assert_eq!(
+        sets(&model)[1],
+        json!({"id": "set-3", "title": "새 세트", "sections": [], "layout": "list"})
+    );
+    store(
+        &mut model,
+        "core.settings.sets.update",
+        json!({"id": "set-3", "title": "로그", "layout": "tabs"}),
+    )
+    .expect("the update");
+    store(
+        &mut model,
+        "core.settings.sets.row",
+        json!({"id": "set-3", "action": "add", "section": "acme.log"}),
+    )
+    .expect("the add");
+    store(
+        &mut model,
+        "core.settings.sets.row",
+        json!({"id": "set-3", "action": "add", "section": "acme.tree"}),
+    )
+    .expect("the second add");
+    store(
+        &mut model,
+        "core.settings.sets.row",
+        json!({"id": "set-3", "action": "remove", "index": 0}),
+    )
+    .expect("the remove");
+    assert_eq!(
+        sets(&model)[1],
+        json!({"id": "set-3", "title": "로그", "sections": ["acme.tree"], "layout": "tabs"})
+    );
+    let before = sets(&model);
+    for (params, error) in [
+        (
+            json!({"id": "set-3", "action": "add", "section": "acme.tree"}),
+            "section acme.tree is already in set set-3",
+        ),
+        (
+            json!({"id": "set-3", "action": "add", "section": "acme.gone"}),
+            "unknown section acme.gone",
+        ),
+        (
+            json!({"id": "set-3", "action": "remove", "index": 4}),
+            "core.settings.sets.row: set set-3 has no row 4",
+        ),
+        (
+            json!({"id": "set-9", "action": "remove", "index": 0}),
+            "core.settings.sets.row: no set set-9",
+        ),
+    ] {
+        assert_eq!(
+            store(&mut model, "core.settings.sets.row", params),
+            Err(error.to_string())
+        );
+    }
+    assert_eq!(
+        store(
+            &mut model,
+            "core.settings.sets.update",
+            json!({"id": "set-3", "title": ""})
+        ),
+        Err("settings: set set-3 title must be 1 to 40 characters".to_string())
+    );
+    assert_eq!(sets(&model), before, "a refused change stores nothing");
+}
+
+/// A delete removes the set and every link to it in one change, and a set of the project scope is written to the overrides of the
+/// shown project.
+#[test]
+fn a_delete_removes_the_set_and_its_links() {
+    let mut model = model();
+    let (change, _) = model
+        .sets_change("core.settings.sets.delete", &json!({"id": "set-1"}))
+        .expect("the delete");
+    assert_eq!(change.project, None);
+    assert_eq!(
+        Value::Object(change.patch.clone()),
+        json!({"sets": [], "links": []}),
+        "one change writes the sets and the links"
+    );
+    model.apply_setting(change).expect("the stored delete");
+    assert_eq!(sets(&model), json!([]));
+    assert_eq!(model.applied("links").0, json!([]));
+}
+
+/// core.settings.set writes every key of its patch in one change, checks the sets and the links together after the patch, and
+/// refuses an empty patch and an unknown key.
+#[test]
+fn a_settings_patch_is_one_change() {
+    let model = model();
+    let change = model
+        .set_change(&json!({"patch": {
+            "sets": [{"id": "x", "title": "x", "sections": [], "layout": "list"}],
+            "links": [{"place": "left", "plugin": null, "set": "x"}]
+        }}))
+        .expect("a patch of the sets with a link to its new set");
+    assert_eq!(change.patch.len(), 2);
+    assert_eq!(
+        model.set_change(&json!({"patch": {}})).err().as_deref(),
+        Some("core.settings.set: the patch names no setting")
+    );
+    assert_eq!(
+        model
+            .set_change(&json!({"patch": {"nothing": 1}}))
+            .err()
+            .as_deref(),
+        Some("Unknown setting: nothing")
+    );
+}
+
+/// The usage line names the side of a link and the cards of a space that chose the set, with the project in the common scope.
+#[test]
+fn the_usage_names_the_links_and_the_cards() {
+    let mut model = model();
+    assert_eq!(model.set_users("set-1").as_deref(), Some("왼쪽"));
+    assert_eq!(
+        model.set_users("set-2").as_deref(),
+        Some("프로젝트 · SPACE1 카드 1개")
+    );
+    store(&mut model, "core.settings.sets.create", json!({})).expect("the create");
+    assert_eq!(model.set_users("set-3"), None);
+}
+
+/// edit opens the editor of a shown set and null closes it; a confirmation is asked, declined and accepted only for a shown set, and
+/// a kind other than set or plugin is refused.
+#[test]
+fn the_editor_and_the_confirmation_follow_their_commands() {
+    let mut model = model();
+    model
+        .run(ModelCommand::SettingsTabEdit, &json!({"set": "set-1"}))
+        .expect("the edit");
+    assert_eq!(model.settings.editing.as_deref(), Some("set-1"));
+    assert_eq!(
+        model
+            .run(ModelCommand::SettingsTabEdit, &json!({"set": "set-9"}))
+            .err()
+            .as_deref(),
+        Some("core.settings-tab.edit: no set set-9")
+    );
+    model
+        .run(ModelCommand::SettingsTabEdit, &json!({"set": null}))
+        .expect("the close");
+    assert_eq!(model.settings.editing, None);
+    let confirm = |answer: &str| json!({"kind": "set", "id": "set-1", "answer": answer});
+    assert_eq!(
+        model.confirm_removal(&confirm("yes")),
+        Err("core.settings-tab.confirm: set set-1 has no open confirmation".to_string())
+    );
+    assert_eq!(model.confirm_removal(&confirm("ask")), Ok(None));
+    assert_eq!(
+        model.settings.confirm,
+        Some(Confirm::Set("set-1".to_string()))
+    );
+    assert_eq!(model.confirm_removal(&confirm("no")), Ok(None));
+    assert_eq!(model.settings.confirm, None);
+    assert_eq!(model.confirm_removal(&confirm("ask")), Ok(None));
+    assert_eq!(
+        model.confirm_removal(&confirm("yes")),
+        Ok(Some(Confirm::Set("set-1".to_string())))
+    );
+    assert_eq!(
+        model.confirm_removal(&json!({"kind": "card", "id": "set-1", "answer": "ask"})),
+        Err("core.settings-tab.confirm: the kind \"card\" is not set or plugin".to_string())
+    );
+}
+
+/// open opens a window of 1200 by 1600 that shows model, whose host reports the dark appearance and records each settings write.
+fn open(
+    app: &mut TestAppContext,
+    host: Shared,
+) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(move |name, argument| {
+        match name {
+            "appearance" => return Ok(json!({"mode": "dark"})),
+            "pluginsState" => {
+                return Ok(
+                    json!({"core": "1.0.0", "registry": null, "index": null, "folders": 1, "firstRun": false,
+                           "starter": null, "held": [], "installed": {"format": 3, "plugins": {}, "sidecars": {}}}),
+                );
+            }
+            "sidecarsOutdated" => return Ok(json!([])),
+            _ if roles::is_read(name, &argument) => return Ok(roles::status()),
+            _ => {}
+        }
+        if name == "workspace" && argument["kind"] == "settings" {
+            host.lock()
+                .map_err(|error| error.to_string())?
+                .writes
+                .push(argument);
+        }
+        Ok(Value::Null)
+    });
+    let model = model();
+    let (shell, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |window, cx| Shell::new(binder, model, calls, window, cx)
+    });
+    cx.simulate_resize(size(px(1200.), px(1600.)));
+    cx.run_until_parked();
+    (shell, binder, cx)
+}
+
+/// redraw runs the pending work of the window and draws the next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+    cx.run_until_parked();
+}
+
+/// named returns the elements of name in the last frame.
+fn named(binder: &Binder, name: &str) -> Vec<Element> {
+    binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == name)
+        .collect()
+}
+
+/// click clicks the element of name at index in the last frame and draws the next frame.
+fn click(binder: &Rc<Binder>, cx: &mut VisualTestContext, name: &str, index: usize) {
+    let fields = json!({"name": name, "index": index, "action": "click"});
+    cx.update(|window, cx| registry::answer(binder, "element.act", &fields, window, cx))
+        .unwrap_or_else(|refusal| panic!("{name} {index}: {refusal:?}"));
+    redraw(cx);
+}
+
+/// perform runs command with params as a press does and draws the next frame.
+fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(command, &params, cx)));
+    redraw(cx);
+}
+
+/// The page Sidebar sets draws a row for each set; New set stores a new set and opens its editor with the name field, a removal is
+/// confirmed under its row, and its yes answer stores the list without the set and the links to it.
+#[test]
+fn the_sets_page_creates_edits_and_deletes_a_set() {
+    let mut app = TestAppContext::single();
+    let host = Shared::default();
+    let (shell, binder, cx) = open(&mut app, host.clone());
+    perform(&shell, cx, "core.settings.open", json!({}));
+    perform(&shell, cx, "core.settings-tab.nav", json!({"page": "sets"}));
+    assert_eq!(named(&binder, "core.settings-tab.set-card").len(), 1);
+
+    click(&binder, cx, "core.settings-tab.create", 0);
+    redraw(cx);
+    assert_eq!(named(&binder, "core.settings-tab.set-card").len(), 2);
+    assert_eq!(
+        named(&binder, "core.settings-tab.set-title").len(),
+        1,
+        "the created set opens its editor"
+    );
+    let writes = host.lock().expect("the host").writes.clone();
+    assert_eq!(
+        writes,
+        [json!({"kind": "settings", "patch": {"sets": [
+            {"id": "set-1", "title": "기본", "sections": ["acme.tree"], "layout": "list"},
+            {"id": "set-3", "title": "새 세트", "sections": [], "layout": "list"}
+        ]}})]
+    );
+
+    click(&binder, cx, "core.settings-tab.delete", 0);
+    assert_eq!(named(&binder, "core.settings-tab.confirm-yes").len(), 1);
+    click(&binder, cx, "core.settings-tab.confirm-yes", 0);
+    redraw(cx);
+    assert_eq!(named(&binder, "core.settings-tab.set-card").len(), 1);
+    let writes = host.lock().expect("the host").writes.clone();
+    assert_eq!(
+        writes.last(),
+        Some(&json!({"kind": "settings", "patch": {
+            "sets": [{"id": "set-3", "title": "새 세트", "sections": [], "layout": "list"}],
+            "links": []
+        }}))
+    );
+    let failures = cx.update(|_, cx| shell.read(cx).model().failures.clone());
+    assert!(failures.is_empty(), "{failures:?}");
+}

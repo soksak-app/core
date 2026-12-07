@@ -11,7 +11,7 @@
 // The script world of the receipts.
 #define SP_WEBVIEW_INPUT_WORLD "soksak-input"
 
-// Main thread only. Registers view and returns NULL, or returns the reason why it cannot, which the caller frees with g_free.
+// Main thread only. Registers view and returns NULL, or returns the reason why it cannot, which the caller frees with free.
 // The registration adds the receipt script and its message handler to the user content manager of view; a user content
 // manager that serves another registered web view is refused, because a script message of WebKitGTK names no web view. The
 // document that view shows at registration gets the script too, and each later document gets it from the user content manager.
@@ -28,6 +28,12 @@ bool webviewInputRegistered(WebKitWebView *view);
 // of the library (gtk_get_current_event) or the library itself gives the keyboard (sp_widget_take_focus), and records
 // native.webview.page_focus_refused. A second call changes nothing.
 bool sp_webview_ignore_page_focus(void *view, char **error);
+
+// webviewInputRegister, webviewInputUnregister and sp_webview_ignore_page_focus for the language host libraries, which run them on
+// the thread of the default main context (main_thread_linux.h): view is the address of the WebKitWebView.
+char *main_webviewInputRegister(void *view);
+void main_webviewInputUnregister(void *view);
+bool main_sp_webview_ignore_page_focus(void *view, char **error);
 
 // Main thread only. Gives the keyboard of the window of widget to widget (gtk_widget_grab_focus), also when widget is a web view
 // whose page focus is ignored. Every move of the keyboard that the library makes goes through it.

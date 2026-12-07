@@ -43,6 +43,8 @@ func (implementation) BlockAsyncSignals() error {
 		return nil
 	case -1:
 		return errors.New("block asynchronous signals: the calling thread is not the main thread")
+	case -2:
+		return fmt.Errorf("block asynchronous signals: JSC_SIGNAL_FOR_GC is %q, which is no whole decimal number of a signal that JavaScriptCore can use to suspend threads", os.Getenv("JSC_SIGNAL_FOR_GC"))
 	default:
 		return fmt.Errorf("block asynchronous signals: pthread_sigmask: %w", syscall.Errno(result))
 	}
@@ -82,7 +84,12 @@ func quitRequested(senderPid int32, sender *byte) {
 
 func (implementation) QuitEventType() int { return int(mainSpQuitRequestEventType()) }
 
+// OnQuitRequest installs the one handler of the process. A second installation is refused before the handler is replaced, so the
+// handler of the installed monitor stays.
 func (implementation) OnQuitRequest(quit func(senderPid int, sender string)) error {
+	if quitRequest != nil {
+		return errors.New("the quit request handler is already installed")
+	}
 	quitRequest = quit
 	if !installQuitRequest() {
 		quitRequest = nil

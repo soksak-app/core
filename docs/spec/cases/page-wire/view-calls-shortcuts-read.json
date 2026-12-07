@@ -6,7 +6,7 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "26ee2efc-7dad-417b-947f-83c16d8d2e42",
+      "example": "fbf91c8f-fa44-4cf8-ad28-81c870cb8092",
       "source": "page"
     }
   },
@@ -129,6 +129,21 @@
               "key": "Tab",
               "owner": "workbench",
               "command": "core.picker.close"
+            },
+            {
+              "key": "shift+Tab",
+              "owner": "workbench",
+              "command": "core.picker.close"
+            },
+            {
+              "key": "ArrowUp",
+              "owner": "workbench",
+              "command": "core.picker.focus"
+            },
+            {
+              "key": "ArrowDown",
+              "owner": "workbench",
+              "command": "core.picker.focus"
             },
             {
               "key": " ",

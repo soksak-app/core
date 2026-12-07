@@ -5,6 +5,7 @@ unsafe extern "C" {
 }
 
 // A hold holds the activity of the library until a release, and a call that requests the current state changes nothing.
+// contract: platform.linux.connection-activity-hold-until-release
 #[test]
 fn a_hold_holds_the_connection_activity_until_its_release() {
     super::native::start().unwrap();

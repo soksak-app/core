@@ -3,6 +3,7 @@
 use soksak_host::platform::ClipboardValue;
 
 // A text that the platform writes is read back as text, and the clipboard of a text has no PNG and no file URLs.
+// contract: platform.linux.clipboard-goes-through-the-library
 pub fn a_written_text_is_read_back_from_the_clipboard() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     platform.clipboard_write_text("클립보드 text")?;

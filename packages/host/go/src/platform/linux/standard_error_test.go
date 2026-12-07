@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+// contract: platform.linux.replaced-standard-error-writes-to-the-file
 func TestTheReplacedStandardErrorWritesToTheFile(t *testing.T) {
 	saved, err := syscall.Dup(int(os.Stderr.Fd()))
 	if err != nil {

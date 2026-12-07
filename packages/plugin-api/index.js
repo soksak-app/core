@@ -12,7 +12,7 @@
 import { isAbsolutePath } from "./absolute-path.js";
 import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
-import { causeCids } from "./calls.js";
+import { causeCids, isCommandCaller } from "./calls.js";
 
 export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
@@ -28,7 +28,7 @@ export { CLIPBOARD_TYPES, ClipboardError, base64Of, bytesFrom, createClipboardBr
 export { createLinkBridge } from "./links.js";
 export { drawList } from "./list.js";
 export { createOperationCids } from "./operation.js";
-export { causeCids, createCalls, ENDED_CALLS_KEPT, PEER_LOST_REASONS } from "./calls.js";
+export { causeCids, commandCaller, createCalls, ENDED_CALLS_KEPT, isCommandCaller, PEER_LOST_REASONS } from "./calls.js";
 export { checkNotice, checkNoticeDone, checkNoticeProgress, NOTICE_KINDS } from "./tab-notice.js";
 
 export const ENVIRONMENT = "environment.json";
@@ -80,11 +80,12 @@ export function pageImportsForBuild({ diagnostics }) {
   });
 }
 
-/** The five entries of the release view import map (docs/spec/plugins.md, view page). */
+/** The six entries of the release view import map (docs/spec/plugins.md, view page). */
 export const VIEW_IMPORTS = Object.freeze({
   "soksak": `soksak://core/${modulePath("soksak", "dist/index.js")}`,
   "@soksak/plugin-api": `soksak://core/${modulePath("@soksak/plugin-api", "index.js")}`,
   "@soksak/plugin-api/view": `soksak://core/${modulePath("@soksak/plugin-api", "view.js")}`,
+  "@soksak/plugin-api/ui": `soksak://core/${modulePath("@soksak/plugin-api", "ui.js")}`,
   "@soksak/plugin-api/screen-hash": `soksak://core/${modulePath("@soksak/plugin-api", "screen-hash.js")}`,
   "@soksak/shared/": "soksak://core/shared/",
 });
@@ -101,7 +102,7 @@ export function viewImports({ diagnostics }) {
 
 /** The entry files of the view import closure, by package name (docs/spec/plugin-processes.md, rule 4). */
 const VIEW_CLOSURE_ENTRIES = Object.freeze({
-  "@soksak/plugin-api": Object.freeze(["index.js", "view.js", "screen-hash.js"]),
+  "@soksak/plugin-api": Object.freeze(["index.js", "view.js", "ui.js", "screen-hash.js"]),
   "soksak": Object.freeze(["dist/index.js"]),
 });
 
@@ -935,6 +936,13 @@ export function settingDeclarations(manifest) {
 const isViewPage = (page) => isText(page) && page.endsWith(".html") &&
   page.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".." && segment !== ".binary");
 
+// checkService checks the service of plugin.json: {page}, whose page is a path inside the plugin release that ends in .html
+// (docs/spec/plugins.md#services).
+function checkService(where, service) {
+  if (!isObject(service) || !Object.hasOwn(service, "page") || Object.keys(service).length !== 1) throw new Error(`${where}: service must be {page}`);
+  if (!isViewPage(service.page)) throw new Error(`${where}: service page must be a path inside the plugin release that ends in .html`);
+}
+
 // checkDialogs checks the dialogs of plugin.json: each name has the form of a region name and maps to {page, regions?}, whose page is
 // a page of the plugin as the page of a view composition and whose regions are the regions of a view composition
 // (docs/spec/plugins.md#dialogs).
@@ -957,16 +965,20 @@ function checkDialogs(where, dialogs, sidecars) {
 }
 
 /**
- * Checks an unload declaration of a surface or a section: {format, maxBytes} with positive integers
- * (docs/spec/plugins.md#memory-saver). label names the owner in the messages.
+ * Checks a stored state declaration {format, maxBytes} with positive integers: the unload of a surface or a section
+ * (docs/spec/plugins.md#memory-saver) and the state of a tab overlay (docs/spec/plugins.md#overlay-state). label names the owner and
+ * member the declaring member in the messages.
  */
-function checkUnload(where, label, unload) {
-  if (!isObject(unload) || !Number.isInteger(unload.format) || unload.format < 1 ||
-      !Number.isInteger(unload.maxBytes) || unload.maxBytes < 1) {
-    throw new Error(`${where}: ${label} unload must be {format, maxBytes} with positive integers`);
+function checkStateDeclaration(where, label, member, declaration) {
+  if (!isObject(declaration) || !Number.isInteger(declaration.format) || declaration.format < 1 ||
+      !Number.isInteger(declaration.maxBytes) || declaration.maxBytes < 1) {
+    throw new Error(`${where}: ${label} ${member} must be {format, maxBytes} with positive integers`);
   }
-  only(`${where} ${label} unload`, unload, ["format", "maxBytes"]);
+  only(`${where} ${label} ${member}`, declaration, ["format", "maxBytes"]);
 }
+
+/** Checks an unload declaration of a surface or a section (docs/spec/plugins.md#memory-saver). */
+const checkUnload = (where, label, unload) => checkStateDeclaration(where, label, "unload", unload);
 
 /** Validates the surface composition declaration. This declaration is the host's list of region permissions. */
 function checkComposition(where, composition, sidecars) {
@@ -1247,6 +1259,21 @@ export function validateReleaseFiles(pkg) {
 }
 
 /**
+ * surface.presentations is a list of different presentations among tab and modal that holds tab, because a surface is a tab surface
+ * first (docs/spec/plugins.md#presentations).
+ */
+function checkPresentations(where, presentations) {
+  if (!Array.isArray(presentations)) throw new Error(`${where}: surface.presentations must be a list of presentations`);
+  const seen = new Set();
+  for (const value of presentations) {
+    if (value !== "tab" && value !== "modal") throw new Error(`${where}: surface.presentations ${value} is not tab or modal`);
+    if (seen.has(value)) throw new Error(`${where}: surface.presentations ${value} is repeated`);
+    seen.add(value);
+  }
+  if (!seen.has("tab")) throw new Error(`${where}: surface.presentations must hold tab`);
+}
+
+/**
  * Checks the list of categories and the list of requires of plugin.json: each entry is a plugin category of core and occurs once.
  * An entry of requires may not be one that categories lists (docs/spec/plugins.md#plugin-categories).
  */
@@ -1262,6 +1289,58 @@ function checkPluginCategories(where, member, categories, listed = []) {
   }
 }
 
+/** The most overlays that tabOverlays lists and the most characters of the label of one (docs/spec/plugins.md#tab-overlays). */
+const TAB_OVERLAYS_MAX = 8;
+const TAB_OVERLAY_LABEL_MAX = 16;
+/** The most characters of a program name that the apps of a tab overlay list, as the app of a program state (docs/spec/program-state.md#value). */
+const TAB_OVERLAY_APP_MAX = 64;
+
+/**
+ * Checks tabOverlays: 1 to 8 overlays {id, label, on: {category, apps?}, state?, composition}, each id of the form of an id and listed
+ * once, a label of 1 to 16 characters, a category that a plugin provides, apps as different program names of 1 to 64 characters, a
+ * state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state), and a view composition of the form of
+ * surface.composition (docs/spec/plugins.md#tab-overlays).
+ */
+function checkTabOverlays(where, overlays, sidecars) {
+  if (!Array.isArray(overlays) || overlays.length === 0 || overlays.length > TAB_OVERLAYS_MAX) {
+    throw new Error(`${where}: tabOverlays must be a list of 1 to ${TAB_OVERLAYS_MAX} overlays`);
+  }
+  const seen = new Set();
+  for (const overlay of overlays) {
+    if (!isObject(overlay)) throw new Error(`${where}: a tab overlay must be an object`);
+    only(`${where} tab overlay`, overlay, ["id", "label", "on", "state", "composition"]);
+    if (typeof overlay.id !== "string" || !ID.test(overlay.id)) throw new Error(`${where}: tab overlay id ${overlay.id} must have the form [a-z][a-z0-9-]*`);
+    const at = `${where}: tab overlay ${overlay.id}`;
+    if (seen.has(overlay.id)) throw new Error(`${at} is repeated`);
+    seen.add(overlay.id);
+    if (typeof overlay.label !== "string" || [...overlay.label].length < 1 || [...overlay.label].length > TAB_OVERLAY_LABEL_MAX) {
+      throw new Error(`${at} label must be 1 to ${TAB_OVERLAY_LABEL_MAX} characters`);
+    }
+    if (!isObject(overlay.on)) throw new Error(`${at} on must be an object`);
+    only(`${where} tab overlay ${overlay.id} on`, overlay.on, ["category", "apps"]);
+    if (!PLUGIN_CATEGORIES.includes(overlay.on.category) || !PLUGIN_CATEGORY_FUNCTIONS.includes(overlay.on.category)) {
+      throw new Error(`${at} category ${overlay.on.category} must be a plugin category that a plugin provides`);
+    }
+    // default: apps is optional; an overlay without it matches every tab of the category.
+    if (overlay.on.apps !== undefined) {
+      const { apps } = overlay.on;
+      if (!Array.isArray(apps) || apps.length === 0 ||
+        apps.some((app) => typeof app !== "string" || [...app].length < 1 || [...app].length > TAB_OVERLAY_APP_MAX)) {
+        throw new Error(`${at} apps must be a list of program names of 1 to ${TAB_OVERLAY_APP_MAX} characters`);
+      }
+      const listed = new Set();
+      for (const app of apps) {
+        if (listed.has(app)) throw new Error(`${at} app ${app} is repeated`);
+        listed.add(app);
+      }
+    }
+    // default: state is optional; an overlay without it keeps no overlay state (docs/spec/plugins.md#overlay-state).
+    if (overlay.state !== undefined) checkStateDeclaration(where, `tab overlay ${overlay.id}`, "state", overlay.state);
+    if (overlay.composition === undefined) throw new Error(`${at} requires a composition`);
+    checkComposition(`${where} tab overlay ${overlay.id}`, overlay.composition, sidecars);
+  }
+}
+
 export function validateManifest(manifest, options = {}) {
   if (!isObject(manifest)) throw new Error("plugin.json: expected an object");
   // The state module is removed: a plugin declares its project data with data (docs/spec/plugins.md#project-data).
@@ -1274,8 +1353,10 @@ export function validateManifest(manifest, options = {}) {
   }
   // The settings view is removed: a plugin declares its settings, which the settings tab draws (docs/spec/settings.md#controls).
   if (manifest.settingsView !== undefined) throw new Error(`plugin ${manifest.id}: settingsView is removed; a plugin declares its settings`);
-  only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background", "programs", "exposes", "settings",
-    "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants"]);
+  // The tab actions are removed: a plugin draws its view of a tab as a tab overlay over that tab (docs/spec/plugins.md#tab-overlays).
+  if (manifest.tabActions !== undefined) throw new Error(`plugin ${manifest.id}: tabActions is removed; a plugin declares tabOverlays`);
+  only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "service", "preview", "dependencies", "background", "programs",
+    "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants", "tabOverlays"]);
   validateEventsPath("plugin.json", manifest.events);
   const { id } = manifest;
   if (typeof id !== "string" || !ID.test(id)) throw new Error(`plugin.json: invalid id ${id}`);
@@ -1293,9 +1374,12 @@ export function validateManifest(manifest, options = {}) {
   if (typeof manifest.maker !== "string" || [...manifest.maker].length < 1 || [...manifest.maker].length > PLUGIN_MAKER_MAX) {
     throw new Error(`${where}: maker must be 1 to ${PLUGIN_MAKER_MAX} characters`);
   }
+  // A tab, a section, the service and a tab overlay are the views of a plugin (docs/spec/plugins.md#services).
+  const hasView = manifest.surface !== undefined || manifest.sections !== undefined || manifest.service !== undefined ||
+    manifest.tabOverlays !== undefined;
   if (manifest.data !== undefined) {
-    // The views of a surface or of a section read and write project data (docs/spec/plugins.md#project-data).
-    if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: data requires a surface or sections`);
+    // The views of a surface, of a section or of the service read and write project data (docs/spec/plugins.md#project-data).
+    if (!hasView) throw new Error(`${where}: data requires a surface, sections, a service or tab overlays`);
     if (!isObject(manifest.data)) throw new Error(`${where}: data must be an object`);
     for (const [key, entry] of sortedEntries(manifest.data)) {
       if (!ID.test(key)) throw new Error(`${where}: invalid data key ${key}`);
@@ -1317,18 +1401,20 @@ export function validateManifest(manifest, options = {}) {
   if (manifest.dependencies !== undefined) {
     // A sidecar dependency serves a view of the plugin, and a plugin dependency serves the contributions
     // (docs/spec/plugins.md#pluginjson).
-    if (manifest.surface === undefined && manifest.sections === undefined && manifest.contributes === undefined) {
-      throw new Error(`${where}: dependencies require a surface, sections or contributes`);
-    }
+    if (!hasView && manifest.contributes === undefined) throw new Error(`${where}: dependencies require a surface, sections, a service, tab overlays or contributes`);
     checkDependencies(where, manifest.dependencies);
   }
   // A plugin serves the plugin categories it lists and requires the ones it lists in requires (docs/spec/plugins.md#plugin-categories).
   if (manifest.categories !== undefined) {
     if (manifest.surface === undefined) throw new Error(`${where}: categories require a surface`);
     checkPluginCategories(where, "categories", manifest.categories);
+    // A web plugin opens an address as a tab or a modal with the params {url} (docs/spec/plugins.md#plugin-categories).
+    if (manifest.categories.includes("web") && manifest.surface?.params?.properties?.url?.type !== "string") {
+      throw new Error(`${where}: category web requires surface.params with a string url`);
+    }
   }
   if (manifest.requires !== undefined) {
-    if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: requires require a surface or sections`);
+    if (!hasView) throw new Error(`${where}: requires require a surface, sections, a service or tab overlays`);
     checkPluginCategories(where, "requires", manifest.requires, manifest.categories);
   }
   checkGrants(where, manifest.grants, manifest);
@@ -1337,7 +1423,7 @@ export function validateManifest(manifest, options = {}) {
     checkDialogs(where, manifest.dialogs, manifestSidecars(manifest));
   }
   if (manifest.extends !== undefined) {
-    if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: extends requires a surface or sections`);
+    if (!hasView) throw new Error(`${where}: extends requires a surface, sections, a service or tab overlays`);
     checkExtends(where, manifest.extends);
   }
   if (manifest.contributes !== undefined) checkContributes(where, id, manifest.contributes);
@@ -1349,18 +1435,20 @@ export function validateManifest(manifest, options = {}) {
   // The persistent transport of the sidecar is checked by the host, which reads sidecar.json (docs/spec/plugins.md#owned-sessions).
   if (manifest.sessions !== undefined) {
     if (manifest.sessions !== true) throw new Error(`${where}: sessions must be true`);
-    if (manifest.surface === undefined) throw new Error(`${where}: sessions requires a surface`);
+    if (manifest.surface === undefined && manifest.service === undefined) throw new Error(`${where}: sessions requires a surface or a service`);
     if (manifestSidecars(manifest).length !== 1) throw new Error(`${where}: sessions requires one sidecar in dependencies`);
   }
   if (manifest.programs !== undefined) {
-    if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: programs requires a surface or sections`);
+    if (!hasView) throw new Error(`${where}: programs requires a surface, sections, a service or tab overlays`);
     checkPrograms(where, manifest.programs);
   }
   if (manifest.accounts !== undefined) checkAccounts(where, manifest);
   if (manifest.surface !== undefined) {
     const surface = manifest.surface;
     if (!isObject(surface)) throw new Error(`${where}: surface must be an object`);
-    only(`${where} surface`, surface, ["module", "composition", "drop", "program", "params", "opens", "save", "menu", "unload"]);
+    only(`${where} surface`, surface, ["module", "composition", "drop", "program", "params", "opens", "save", "menu", "unload", "presentations"]);
+    // The places where core presents the surface besides a tab (docs/spec/plugins.md#presentations).
+    if (surface.presentations !== undefined) checkPresentations(where, surface.presentations);
     // The context menu of the surface (docs/spec/plugins.md#pluginjson).
     if (surface.menu !== undefined) {
       if (!Array.isArray(surface.menu) || surface.menu.length === 0 || surface.menu.length > 16) {
@@ -1459,6 +1547,7 @@ export function validateManifest(manifest, options = {}) {
       if (section.unload !== undefined) checkUnload(where, `section ${section.id}`, section.unload);
     }
   }
+  if (manifest.service !== undefined) checkService(where, manifest.service);
   if (manifest.preview !== undefined) {
     if (manifest.surface === undefined) throw new Error(`${where}: preview requires a surface`);
     if (!isObject(manifest.preview)) throw new Error(`${where}: preview must be an object`);
@@ -1467,11 +1556,10 @@ export function validateManifest(manifest, options = {}) {
       throw new Error(`${where}: preview.ink must be a theme token name`);
     }
   }
+  if (manifest.tabOverlays !== undefined) checkTabOverlays(where, manifest.tabOverlays, manifestSidecars(manifest));
   if (manifest.exposes !== undefined) {
     // The exposes of a plugin declare its statuses, commands and elements (docs/spec/exposure.md).
-    if (manifest.surface === undefined && manifest.sections === undefined) {
-      throw new Error(`${where}: exposes require a surface or sections`);
-    }
+    if (!hasView) throw new Error(`${where}: exposes require a surface, sections, a service or tab overlays`);
     // The member dom is removed: an exposed element is declared in exposes.element (docs/spec/exposure.md#declarations).
     if (isObject(manifest.exposes) && manifest.exposes.dom !== undefined) {
       throw new Error(`${where}: exposes.dom is removed; an exposed element is declared in exposes.element`);
@@ -1481,9 +1569,7 @@ export function validateManifest(manifest, options = {}) {
   // A core declaration names the commands of the core option; a plugin names the commands it exposes.
   // default: a core option without commands names no command.
   checkSettings(`${where}`, manifest.settings, options.core, options.core === undefined ? declaredCommandNames(manifest) : options.core.commands ?? [], options.corePages === true);
-  if (manifest.surface === undefined && manifest.sections === undefined && manifest.contributes === undefined) {
-    throw new Error(`${where}: a plugin requires a surface, sections or contributes`);
-  }
+  if (!hasView && manifest.contributes === undefined) throw new Error(`${where}: a plugin requires a surface, sections, a service, tab overlays or contributes`);
   if (manifest.sidebars !== undefined) validatePluginSidebarDefaults(manifest);
   return withSettingDefaults(manifest);
 }
@@ -1962,6 +2048,28 @@ function checkSchema(where, schema) {
 }
 
 /**
+ * Why the parameters of a tab of plugin, whose surface.params is declaration, do not match it, or null when they match: no declaration,
+ * the schema check, then the first member in code point order that the properties of the declaration do not name, as the parameters of
+ * a command are refused (docs/spec/plugins.md#pluginjson). The workbench and the test host refuse a tab with this text.
+ */
+export function tabParamsProblem(plugin, declaration, params) {
+  if (!declaration) return `plugin ${plugin} declares no tab params`;
+  if (!matchesSchema(declaration, params)) return `params do not match ${plugin} surface.params`;
+  // default: a declaration without properties names no parameter.
+  const declared = declaration.properties ?? {};
+  const unknown = Object.keys(params).sort().find((key) => !Object.hasOwn(declared, key));
+  return unknown === undefined ? null : `params do not match ${plugin} surface.params: unknown parameter ${unknown}`;
+}
+
+/** Checks the parameters of a tab of plugin against declaration and returns a copy, or null for absent parameters. */
+export function checkTabParams(plugin, declaration, params) {
+  if (params === undefined || params === null) return null;
+  const problem = tabParamsProblem(plugin, declaration, params);
+  if (problem) throw new Error(problem);
+  return structuredClone(params);
+}
+
+/**
  * Returns whether the value satisfies the schema. properties checks only the keys that the value has, and an object lacks no key
  * that required names.
  */
@@ -2049,12 +2157,15 @@ export const ACTIVITIES = Object.freeze(["attention", "running", "failed", "idle
 
 /**
  * Validates the diagnostics.json of a plugin together with the manifest. It is `{module, exposes}`; module is the
- * JavaScript path inside the plugin and exposes has the same format as exposes of plugin.json. Only a plugin that has a surface
- * or sections can have it, and a name is declared in only one of plugin.json and diagnostics.json.
+ * JavaScript path inside the plugin and exposes has the same format as exposes of plugin.json. Only a plugin with a view, that is a surface,
+ * sections, a service or tab overlays, can have it, because a view page reads it from its start values, and a name is declared in only one of
+ * plugin.json and diagnostics.json.
  */
 export function validateDiagnostics(manifest, diagnostics) {
   const where = `plugin ${manifest.id} ${DIAGNOSTICS}`;
-  if (manifest.surface === undefined && manifest.sections === undefined) throw new Error(`${where}: diagnostics require a surface or sections`);
+  if (manifest.surface === undefined && manifest.sections === undefined && manifest.service === undefined && manifest.tabOverlays === undefined) {
+    throw new Error(`${where}: diagnostics require a surface, sections, a service or tab overlays`);
+  }
   if (!isObject(diagnostics)) throw new Error(`${where}: expected an object`);
   only(where, diagnostics, ["module", "exposes"]);
   const { module } = diagnostics;
@@ -2629,7 +2740,10 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
         } catch (error) {
           throw new ExposureError(EXPOSURE_ERRORS.invalidParams, `${method} for ${name}: ${error.message}`);
         }
-        const result = await run(input, { cids, ...(params.surface === undefined ? {} : { surface: params.surface }) });
+        // Core sets the caller of every run from the channel of the request, and a run without one is refused before its handler
+        // (docs/spec/exposure.md#the-caller-of-a-command).
+        if (!isCommandCaller(params.caller)) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, `command.run for ${name} requires a caller`);
+        const result = await run(input, { cids, ...(params.surface === undefined ? {} : { surface: params.surface }), caller: params.caller });
         // A command that declares no result (result type null) answers null when it returns nothing. Any other command
         // returns a JSON value, so undefined is refused.
         if (result === undefined && found.declaration.result?.type === "null") return null;
@@ -2686,6 +2800,8 @@ export function applyTheme(root, theme) {
  * Exposure registration of a surface page.
  *
  * port is page.exposure of the runtime and load is a function that returns a declaration bundle in the manifest format or a declaration Map.
+ * port.caller is the caller of the commands that a press on a bound element of the document runs; without it, the document is a view
+ * document whose start values name its surface.
  * The declarations are read once at the first registration. Registration happens after the declarations are read,
  * and the returned promise is rejected when the name is not declared. A request that the main page forwards is
  * answered with the entries registered in this document.
@@ -2698,6 +2814,17 @@ export function createExpose(port, load) {
   if (typeof port?.report !== "function") throw new TypeError("createExpose requires the port report function");
   // The values of a watched status leave this document only through port.changed.
   if (typeof port.changed !== "function") throw new TypeError("createExpose requires the port changed function");
+  // A press on a bound element of this document runs its command for the caller of the document (docs/spec/exposure.md#the-caller-of-a-command):
+  // the caller that the port names, which a document without its own start values has, such as a module surface of the main page or a
+  // modal document that core presents, or else the surface of the start values of the view document. A document with neither refuses
+  // the press, and only the press: its statuses and its forwarded requests need no caller.
+  if (port.caller !== undefined && !isCommandCaller(port.caller)) throw new TypeError("createExpose port caller is not a command caller");
+  const pressCaller = () => {
+    if (port.caller !== undefined) return port.caller;
+    const ownSurface = globalThis.window?.sokSurface?.surface;
+    if (typeof ownSurface === "string" && ownSurface !== "") return Object.freeze({ kind: "surface", surface: ownSurface });
+    throw new TypeError("a press needs the port caller or the start values of a surface document");
+  };
   // A failure that port.report cannot carry is given with both texts to reportError, which dispatches the error event of the page
   // that the page error path records.
   const reportFailure = async (text) => {
@@ -2757,7 +2884,7 @@ export function createExpose(port, load) {
     await port.register(kind, name);
   };
   const bindings = new Set();
-  const binder = createBinder((name, params) => ready().then((e) => e.answer("command.run", { name, params })), {
+  const binder = createBinder((name, params) => ready().then((e) => e.answer("command.run", { name, params, caller: pressCaller() })), {
     check(name) {
       if (!loaded?.declared.has(declarationKey("command", name))) throw new Error(`command ${name} is not declared`);
     },

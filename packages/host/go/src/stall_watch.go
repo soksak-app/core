@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/pprof"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -44,9 +46,13 @@ type StallWatchOptions struct {
 	AwaitAwake func()
 	Schedule   func() (priority int32, cpuNanos uint64, err error)
 	Sample     func(path string) error
-	Folder     string
-	EmitHost   func(Level, string, map[string]any)
-	StopWaits  func()
+	// Moment writes the state of the process at the beat that finds a stall into a file: the state of the main thread at that
+	// moment and the stacks of the goroutines. The sample of the system starts after the stall was found and can miss it, so the
+	// moment is the record of what the main thread was doing while it was late. nil writes nothing.
+	Moment    func(path string) error
+	Folder    string
+	EmitHost  func(Level, string, map[string]any)
+	StopWaits func()
 }
 
 // StallHeartbeat is the heartbeat of the watch that the platform answers on the main thread in C.
@@ -182,6 +188,30 @@ func stallSamplePath(folder string) string {
 	return filepath.Join(folder, fmt.Sprintf("stall-host-%d-%d.txt", os.Getpid(), time.Now().UnixMilli()))
 }
 
+// stallMomentPath is the file of the state of the process at the beat that found a stall, in the logs folder.
+func stallMomentPath(folder string) string {
+	return filepath.Join(folder, fmt.Sprintf("stall-moment-%d-%d.txt", os.Getpid(), time.Now().UnixMilli()))
+}
+
+// StallMoment writes the state of the main thread that the platform reads at this moment and the stacks of every goroutine into
+// path: the first line is the JSON of the main thread {waits, turn_ms, frames}, or the error of its read, and the goroutines follow.
+func StallMoment(system platform.Platform) func(path string) error {
+	return func(path string) error {
+		main, mainErr := system.StallMainStack()
+		if mainErr != nil {
+			main = fmt.Sprintf(`{"error":%q}`, mainErr.Error())
+		}
+		var goroutines strings.Builder
+		if err := pprof.Lookup("goroutine").WriteTo(&goroutines, 2); err != nil {
+			return fmt.Errorf("goroutine dump: %w", err)
+		}
+		if err := os.WriteFile(path, []byte(main+"\n\n"+goroutines.String()), 0o600); err != nil {
+			return err
+		}
+		return mainErr
+	}
+}
+
 // StartStallWatch starts the watch and returns the function that stops it. The watch ends after the beat that is running. The stop
 // starts no sample after it and returns when the running sample ended and stored its `host.stall.sampled`, so the process of the
 // sample does not outlive the host and the stall keeps its dump.
@@ -198,6 +228,8 @@ func StartStallWatch(options StallWatchOptions) func() {
 		state := stallState{stalledFrom: -1}
 		for !stopped.Load() {
 			before := time.Now()
+			// timer clock stall beat: a blocked main thread gives no event, so the watch reads the answer of each heartbeat against
+			// elapsed time and records host.stall.
 			time.Sleep(stallBeat)
 			// The lateness of this beat: the time that the watch slept beyond stallBeat. When the whole process is not scheduled, the
 			// watch wakes late as well as the main thread; when the main thread is blocked, the watch wakes on time.
@@ -225,6 +257,13 @@ func StartStallWatch(options StallWatchOptions) func() {
 			state = outcome.next
 			if outcome.scheduleErr != nil {
 				LogError("stall watch", outcome.scheduleErr.Error())
+			}
+			if outcome.starts && options.Moment != nil {
+				path := stallMomentPath(options.Folder)
+				outcome.fields["moment"] = path
+				if err := options.Moment(path); err != nil {
+					outcome.fields["moment_error"] = err.Error()
+				}
 			}
 			if outcome.record != "" {
 				// events: host.stall, host.stall.resumed

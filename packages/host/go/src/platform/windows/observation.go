@@ -17,8 +17,6 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-var procUnhookWinEvent = user32.NewProc("UnhookWinEvent")
-
 // eventObjectFocus is EVENT_OBJECT_FOCUS (winuser.h).
 const eventObjectFocus = 0x8005
 

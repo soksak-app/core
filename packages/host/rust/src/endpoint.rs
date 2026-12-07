@@ -11,6 +11,10 @@
 #[path = "endpoint_response_test.rs"]
 mod response_tests;
 
+#[cfg(test)]
+#[path = "endpoint_write_closed_test.rs"]
+mod write_closed_tests;
+
 use std::collections::BTreeMap;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
@@ -455,6 +459,8 @@ impl WindowRequests {
             };
             let now = Instant::now();
             if at > now {
+                // timer bound page request answer: a request that the page does not answer gives no event, so the error record is
+                // written at the bound while the request keeps waiting.
                 let wait = self.change.wait_timeout(pending, at - now);
                 // default: a poisoned lock holds a valid map of pending requests.
                 pending = wait.unwrap_or_else(PoisonError::into_inner).0;
@@ -1541,6 +1547,8 @@ impl Endpoint {
         let guard = ended.count.lock().unwrap_or_else(PoisonError::into_inner);
         let (guard, _) = ended
             .change
+            // timer bound host.endpoint.end: the wait ends at the count of ended connections, and the bound ends a wait whose
+            // connections do not end.
             .wait_timeout_while(guard, bound, |ended| *ended < count)
             // default: a wait whose lock a panicking thread poisoned still returns the count.
             .unwrap_or_else(PoisonError::into_inner);
@@ -1900,13 +1908,23 @@ fn serve(shared: Arc<Shared>, mut connection: Box<dyn Connection>) {
         let input = (request.method == "input.pointer")
             .then(|| pointer_input(request.params.as_ref()))
             .flatten();
-        // The peer of the socket is the process that made the connection; agent.surface answers its surface.
-        let peer_process = (request.method == "agent.surface").then(|| connection.peer_process());
+        // The peer of the socket is the process that made the connection; agent.surface answers its surface, and command.run
+        // carries it as the caller of the command.
+        let peer_process = matches!(request.method.as_str(), "agent.surface" | "command.run")
+            .then(|| connection.peer_process());
         let shared = shared.clone();
         crate::routine::spawn_named("endpoint-run", move || {
             let outcome = match peer_process {
-                Some(peer_process) => agent_surface(&shared, request.params, peer_process),
-                None => run(&shared, &request.method, request.params, Some(reply)),
+                Some(peer_process) if request.method == "agent.surface" => {
+                    agent_surface(&shared, request.params, peer_process)
+                }
+                peer_process => run(
+                    &shared,
+                    &request.method,
+                    request.params,
+                    peer_process,
+                    Some(reply),
+                ),
             };
             let outcome = match (&input, outcome) {
                 (Some((window, input)), Err(failure)) => {
@@ -2221,6 +2239,7 @@ fn run(
     shared: &Shared,
     method: &str,
     params: Option<Value>,
+    peer_process: Option<Result<u32, String>>,
     reply: Option<ReplyScope>,
 ) -> Result<Box<RawValue>, Failure> {
     if method == "windows.list" {
@@ -2259,7 +2278,27 @@ fn run(
                 || call_window(&*shared.service, &window, method, params.clone(), reply),
             );
         }
-        "status.get" | "command.run" | "element.rect" | "element.act" => {
+        "command.run" => {
+            // The application sets the caller of a command from the channel of the request, so a request that names one is
+            // refused (docs/spec/exposure.md#the-caller-of-a-command).
+            if params.contains_key("caller") {
+                return Err(Failure::params(
+                    "command.run takes no caller: the application sets it",
+                ));
+            }
+            host_request(method, &params)?;
+            // A command of the host runs on the host, which has no handler context.
+            if !name(&params)?.starts_with("host.") {
+                let Some(peer_process) = peer_process else {
+                    return Err(Failure::new(-32603, "command.run has no connection"));
+                };
+                let caller = connection_caller(shared, peer_process)?;
+                let mut params = params;
+                params.insert("caller".into(), caller);
+                return call_window(&*shared.service, &window, method, params, reply);
+            }
+        }
+        "status.get" | "element.rect" | "element.act" => {
             host_request(method, &params)?;
         }
         "input.pointer" => {
@@ -2300,6 +2339,20 @@ fn agent_surface(
         Err(crate::sidecars::ProcessSurfaceError::Refused(text)) => {
             Err(Failure::new(NO_SURFACE_OF, text))
         }
+        Err(crate::sidecars::ProcessSurfaceError::Failed(error)) => {
+            Err(Failure::new(-32603, error))
+        }
+    }
+}
+
+/// Returns the caller of a command request of a connection (docs/spec/exposure.md#the-caller-of-a-command): `{kind: "surface",
+/// surface}` with the surface of the process that made the connection, which agent.surface answers, or `{kind: "outside"}` for a
+/// process outside every surface. Another failure to read the surface is the error of the request.
+fn connection_caller(shared: &Shared, peer_process: Result<u32, String>) -> Result<Value, Failure> {
+    let pid = peer_process.map_err(|error| Failure::new(-32603, error))?;
+    match shared.service.process_surface(pid) {
+        Ok(surface) => Ok(json!({"kind": "surface", "surface": surface})),
+        Err(crate::sidecars::ProcessSurfaceError::Refused(_)) => Ok(json!({"kind": "outside"})),
         Err(crate::sidecars::ProcessSurfaceError::Failed(error)) => {
             Err(Failure::new(-32603, error))
         }

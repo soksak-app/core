@@ -1,5 +1,6 @@
 // The restart of the main page against the page-wire case owned-sessions-restart: the owned sessions that the sidecar holds are adopted
-// when their owner surface is in the restored layout, and the others are ended with reason owner-absent
+// when their owner surface is in the restored layout or is the service of a loaded plugin in this window, a session of the service of
+// another window is left to the retain of the host, and the others are ended with reason owner-absent
 // (docs/spec/persistent-services.md#owned-sessions).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,7 +19,8 @@ const ROOM = "tab-aaaaa3";
 const ROOM_PLUGIN = "fixture-room";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-restart");
-// The sessions that the sidecar keeps after the restart: the owner of ses-gone is absent and ses-orphan belongs to a removed plugin.
+// The sessions that the sidecar keeps after the restart: the owner of ses-gone is absent, ses-orphan belongs to a removed plugin, the
+// service of the plugin in this window owns ses-service and the service of another window owns ses-elsewhere.
 const session = (name, surface, creation, plugin, params = null, program = null) => ({ session: name, surface, root: "/work/project", creation,
   size: { width: 640, height: 384, scale: 2 }, plugin, program, params });
 wire.declareReply("sidecarSessions", { result: { sessions: [
@@ -26,6 +28,8 @@ wire.declareReply("sidecarSessions", { result: { sessions: [
   session("ses-room", "tab-aaaaa3", "c-room", "fixture-session"),
   session("ses-gone", "tab-zzzzzz", "c-gone", "fixture-session"),
   session("ses-orphan", "tab-aaaaa1", "c-orphan", "fixture-removed"),
+  session("ses-service", "service/main/fixture-session", "c-service", "fixture-session"),
+  session("ses-elsewhere", "service/project-window-2/fixture-session", "c-elsewhere", "fixture-session"),
 ] } });
 wire.declareReply("sidecarSend", [{ result: { session: "ses-gone", ended: true } }, { result: { session: "ses-orphan", ended: true } }]);
 
@@ -48,6 +52,7 @@ const manifest = {
   surface: { composition: { kind: "view", page: "ui/index.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } },
   dependencies: { [SIDECAR]: "1.0.0" },
   sessions: true,
+  service: { page: "ui/service.html" },
 };
 const { installEnvironment } = await import("../environment.js");
 assert.deepEqual(installEnvironment({
@@ -81,14 +86,16 @@ await installCoreExposure({ home: { state: () => null }, renames: { state: () =>
   memorySaver: await pageMemorySaver() });
 plane.nameWindow("main");
 
-test("the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return", async () => {
+// contract: service.keeps-its-sessions
+test("the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return", async () => {
   await startOwnedSessions();
   // The restored tab that names the adopted session shows it, and the tab whose session did not return shows the error
   // restored tab <tab>: the session <id> of tab "<title>" ended before the restart (docs/spec/plugins.md#owned-sessions).
   // The session that the room owns belongs to the plugin that opened it, which its entry names (docs/spec/persistent-services.md#owned-sessions).
   // The adopted session keeps the program state that its entry lists, because a program reports its state only when it changes.
   assert.deepEqual(ownedSessionsState(), [{ session: "ses-keep", plugin: SESSION, owner: OWNER, shownBy: OWNER, program: { state: "idle" }, params: { program: "claude", role: "manager-lead" } },
-    { session: "ses-room", plugin: SESSION, owner: ROOM, shownBy: null, program: null, params: null }]);
+    { session: "ses-room", plugin: SESSION, owner: ROOM, shownBy: null, program: null, params: null },
+    { session: "ses-service", plugin: SESSION, owner: "service/main/fixture-session", shownBy: null, program: null, params: null }]);
   // The error of the restored tab shows as a toast of the error display, and the close of that tab withdraws it, because the state
   // that it describes ended with the tab (docs/spec/exposure.md#error-presentation).
   const { errorToasts } = await import("../shown-errors.js");

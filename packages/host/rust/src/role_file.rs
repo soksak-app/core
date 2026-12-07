@@ -133,12 +133,13 @@ pub fn role_texts(role_file: &str) -> BTreeMap<String, String> {
     ])
 }
 
-/// Refuses a surface identifier that is empty, names a relative path part, or holds a path separator or a control character.
+/// Refuses a surface identifier that is empty, names a relative path part, or holds a control character. The role folder is
+/// named by the percent-encoding of the identifier (role_folder), which encodes every separator, so the folder stays inside the
+/// configuration directory.
 fn check_surface(surface: &str) -> Result<(), String> {
     if surface.is_empty()
         || surface == "."
         || surface == ".."
-        || surface.contains(['/', '\\'])
         || surface.chars().any(char::is_control)
     {
         return Err(format!(
@@ -191,7 +192,7 @@ pub fn prepare_role_file(
     files: &[String],
 ) -> Result<PreparedRole, String> {
     check_surface(surface)?;
-    let folder = config.join("agents").join(surface);
+    let folder = role_folder(config, surface);
     platform::current()?
         .create_private_directories(&folder)
         .map_err(|e| write_failed(&folder, &e.to_string()))?;
@@ -288,4 +289,18 @@ fn write_role_temporary(
         });
     }
     Ok(file)
+}
+
+/// The role folder of surface in the configuration directory: `agents/<name>`, where `<name>` is the RFC 3986 percent-encoding of
+/// the surface identifier that keeps the unreserved characters (letters, digits, `-`, `.`, `_` and `~`), so a section or service
+/// surface identifier, which holds `/`, names one folder and a tab identifier names itself (docs/spec/agent-roles.md#role-file).
+pub fn role_folder(config: &Path, surface: &str) -> PathBuf {
+    const NAME: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
+        .remove(b'-')
+        .remove(b'.')
+        .remove(b'_')
+        .remove(b'~');
+    config
+        .join("agents")
+        .join(percent_encoding::utf8_percent_encode(surface, NAME).to_string())
 }

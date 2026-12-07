@@ -50,10 +50,10 @@ test("an on chip has the design's accent background and border, without an inset
   assert.doesNotMatch(declarationsOf('.set-cat[data-on="true"]'), /box-shadow/, "the on chip keeps an inset ring the design does not draw");
 });
 
-test("the count of a chip is the design's mono text in fg3, and fg2 on an on chip", () => {
+test("the count of a chip is the design's mono text in fg3, the muted token, and fg2 on an on chip", () => {
   assert.equal(valueOf(".set-cat__n", "font-family"), "var(--ui-mono-font)", "the count is not the mono font");
   assert.equal(valueOf(".set-cat__n", "font-size"), "var(--set-cat-count-size)", "the count size is not the chip count size token");
-  assert.equal(valueOf(".set-cat__n", "color"), "var(--fg3)", "the count color is not fg3");
+  assert.equal(valueOf(".set-cat__n", "color"), "var(--muted)", "the count color is not muted, the design fg3");
   assert.equal(valueOf('.set-cat[data-on="true"] .set-cat__n', "color"), "var(--fg2)", "the count of an on chip is not fg2");
 });
 

@@ -126,8 +126,11 @@ pub fn effective_sidebar(
     let choice = stored_choice(card, data, side, Some(sizes))?;
     let field = |name: &str| choice.and_then(|choice| choice.get(name)).cloned();
     Ok(Some(json!({
+        // default: a set without an id reports the set null.
         "set": set.get("id").cloned().unwrap_or(Value::Null),
+        // default: a choice without a size takes the declared size of the sidebar.
         "size": field("size").unwrap_or(json!(sizes.size)),
+        // default: a choice without the member collapsed is not collapsed.
         "collapsed": field("collapsed").unwrap_or(Value::Bool(false)),
     })))
 }
@@ -349,6 +352,7 @@ pub fn present_sidebars(
             }
         }
         for (side, _, collapsed) in present {
+            // default: a side without a requested state starts from no member.
             let mut state = requested[side].as_object().cloned().unwrap_or_default();
             let shown_size = shown
                 .iter()

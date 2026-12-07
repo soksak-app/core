@@ -117,7 +117,10 @@
           "method": "command.run",
           "params": {
             "name": "fixture-page-command-view.run",
-            "params": {}
+            "params": {},
+            "caller": {
+              "kind": "outside"
+            }
           }
         }
       }
@@ -130,7 +133,10 @@
           "command": "fixture-page-command-view.run",
           "params": {},
           "generation": 1,
-          "surface": "fixture-page-command-view-surface"
+          "surface": "fixture-page-command-view-surface",
+          "caller": {
+            "kind": "outside"
+          }
         }
       }
     },

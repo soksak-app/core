@@ -1,13 +1,16 @@
 //! The work area components of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the
 //! work area, which places the plane of the shown project beside the column of the project tabs and above their row, the place of the
-//! settings tab, and the placeholder of a tab whose plugin is not loaded.
+//! settings tab, the placeholder of a tab whose plugin is not loaded and the empty state of an empty card.
 
 use gpui_kit::{
-    AnyElement, IntoElement, ParentElement, Pixels, SharedString, Styled, div,
+    AnyElement, IntoElement, ParentElement, Pixels, SharedString, Styled, base::TestTextExt, div,
     prelude::FluentBuilder, px, relative,
 };
 
-use crate::components::{Look, declared};
+use crate::{
+    components::{Look, StackFont, ui_font},
+    declarations::declarations,
+};
 
 /// ProjectTabs is the place of the project tabs around the work: the width of the column at the left and at the right, and the height
 /// of the row at the bottom, each 0 where no project tabs stand.
@@ -81,6 +84,30 @@ pub fn settings_tab_place(width: Pixels, height: Pixels) -> impl IntoElement {
     div().w(width).h(height).flex_shrink_0()
 }
 
+/// work_column draws the work of the shown project, the object that the work area places: the row of its spaces above the stage of
+/// its active space.
+pub fn work_column(spaces: impl IntoElement, stage: impl IntoElement) -> impl IntoElement {
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .child(spaces)
+        .child(stage)
+}
+
+/// settings_tab_host draws the settings tab in the content rectangle of width by height, which the work or the project home takes
+/// while the tab stands behind them, so the status bar keeps its place at the bottom edge
+/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)), in the UI font, which the tab draws its text in
+/// ([pages](../../../docs/spec/settings.md#pages)).
+pub fn settings_tab_host(width: Pixels, height: Pixels, tab: impl IntoElement) -> impl IntoElement {
+    div()
+        .w(width)
+        .h(height)
+        .flex_shrink_0()
+        .stack_font(&ui_font())
+        .child(tab)
+}
+
 /// placeholder draws the placeholder of a tab whose plugin is not loaded, centered in its room: the line of its reason in the body
 /// text size, the line height `line-height` and the muted color, and under it the action button when there is one. The line is a
 /// paragraph of the page, whose margin of one line stands under it beside the gap `placeholder-gap`.
@@ -89,7 +116,7 @@ pub fn placeholder(
     line: impl Into<SharedString>,
     button: Option<AnyElement>,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     div()
         .size_full()
         .flex()
@@ -105,4 +132,51 @@ pub fn placeholder(
                 .child(line.into()),
         )
         .children(button)
+}
+
+/// empty_state draws the empty state over the body of an empty card ([empty card](../../../docs/spec/example-model.md#empty-card)):
+/// the line above the button, in the look of the placeholder: the line in the body text size, the line height `line-height` and
+/// the muted color, inside the side padding `space-3`, and the gap `placeholder-gap` and one line between them. The column stacks
+/// its children from the bottom and wraps, and the button comes first, so the line stands above the button while both fit, and a
+/// body too low for both wraps the line into a second column outside the body, which clips it, and keeps the button, as
+/// `emptyCardFrame` of the page lays it out. The line wraps inside the width of the body; the button keeps its label on one line.
+pub fn empty_state(
+    look: &Look,
+    line: impl Into<SharedString>,
+    button: impl IntoElement,
+) -> impl IntoElement {
+    let declared = declarations();
+    let line: SharedString = line.into();
+    div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .flex()
+        .flex_col_reverse()
+        .flex_wrap()
+        .justify_center()
+        .content_start()
+        .overflow_hidden()
+        .gap(declared.length("placeholder-gap") + px(look.size))
+        .child(
+            div()
+                .flex_none()
+                .w_full()
+                .flex()
+                .justify_center()
+                .child(button),
+        )
+        .child(
+            div()
+                .flex_none()
+                .w_full()
+                .px(declared.length("space-3"))
+                .text_center()
+                .text_size(px(look.size))
+                .line_height(relative(declared.number("line-height")))
+                .text_color(look.palette.muted)
+                .child(line.clone())
+                .test_text(line),
+        )
 }

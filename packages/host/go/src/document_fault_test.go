@@ -9,6 +9,7 @@ import (
 
 // Each step of a document records that it ran, and the step that the fault point names fails with its name; a take of the steps
 // returns them in their order and starts the record again (docs/operations/examples.md#test-kinds).
+// contract: diagnostics.fault.document-step-fails-where-the-point-names-it
 func TestADocumentStepRecordsItsRunAndFailsWhereTheFaultPointNamesIt(t *testing.T) {
 	documentStepsRan()
 	t.Setenv(faultDocumentStep, "load")

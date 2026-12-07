@@ -1,0 +1,1180 @@
+{
+  "name": "settings-tab-scope-cases",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "start": "start-e3dc58ed",
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-4"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-4"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "focusInd": "border"
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "theme": "nord",
+            "focusInd": "border"
+          },
+          "projects": [
+            {
+              "id": "alpha",
+              "root": "$root-alpha",
+              "title": "alpha",
+              "spaces": [],
+              "settings": {
+                "theme": "forest",
+                "font": "sans-system",
+                "dim": true
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-5"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-5"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "dim": true
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-2"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "theme": "nord",
+            "focusInd": "border",
+            "dim": true
+          },
+          "projects": [
+            {
+              "id": "alpha",
+              "root": "$root-alpha",
+              "title": "alpha",
+              "spaces": [],
+              "settings": {
+                "theme": "forest",
+                "font": "sans-system",
+                "dim": true
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-6"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-6"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "theme": "paper",
+            "mode": "dark",
+            "gap": 0,
+            "radius": 0,
+            "font": "sans-system",
+            "size": 13
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-3"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "theme": "paper",
+            "focusInd": "border",
+            "dim": true,
+            "mode": "dark",
+            "gap": 0,
+            "radius": 0,
+            "font": "sans-system",
+            "size": 13
+          },
+          "projects": [
+            {
+              "id": "alpha",
+              "root": "$root-alpha",
+              "title": "alpha",
+              "spaces": [],
+              "settings": {
+                "theme": "forest",
+                "font": "sans-system",
+                "dim": true
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-7"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-7"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-8"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-8"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": "alpha",
+          "patch": {
+            "focusInd": "border"
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-4"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "theme": "paper",
+            "focusInd": "border",
+            "dim": true,
+            "mode": "dark",
+            "gap": 0,
+            "radius": 0,
+            "font": "sans-system",
+            "size": 13
+          },
+          "projects": [
+            {
+              "id": "alpha",
+              "root": "$root-alpha",
+              "title": "alpha",
+              "spaces": [],
+              "settings": {
+                "theme": "forest",
+                "font": "sans-system",
+                "dim": true,
+                "focusInd": "border"
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-9"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-9"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-10"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-10"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": "alpha",
+          "patch": {
+            "dim": false
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-5"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "theme": "paper",
+            "focusInd": "border",
+            "dim": true,
+            "mode": "dark",
+            "gap": 0,
+            "radius": 0,
+            "font": "sans-system",
+            "size": 13
+          },
+          "projects": [
+            {
+              "id": "alpha",
+              "root": "$root-alpha",
+              "title": "alpha",
+              "spaces": [],
+              "settings": {
+                "theme": "forest",
+                "font": "sans-system",
+                "dim": false,
+                "focusInd": "border"
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-11"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-11"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": "alpha",
+          "patch": {
+            "theme": "paper",
+            "mode": "dark",
+            "gap": 0,
+            "radius": 0,
+            "font": "sans-system",
+            "size": 13
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-6"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "theme": "paper",
+            "focusInd": "border",
+            "dim": true,
+            "mode": "dark",
+            "gap": 0,
+            "radius": 0,
+            "font": "sans-system",
+            "size": 13
+          },
+          "projects": [
+            {
+              "id": "alpha",
+              "root": "$root-alpha",
+              "title": "alpha",
+              "spaces": [],
+              "settings": {
+                "theme": "paper",
+                "font": "sans-system",
+                "dim": false,
+                "focusInd": "border",
+                "mode": "dark",
+                "gap": 0,
+                "radius": 0,
+                "size": 13
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-12"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-12"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-13"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-13"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-7",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-7",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-7",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "root-alpha": {
+      "type": "string",
+      "example": "/work/alpha",
+      "source": "page"
+    },
+    "theme-4": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-4": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.1",
+      "source": "page"
+    },
+    "theme-5": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-5": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.2",
+      "source": "page"
+    },
+    "theme-6": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "0px",
+          "--half-gap": "0.5px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-6": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.3",
+      "source": "page"
+    },
+    "theme-7": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-7": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "theme-8": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-8": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.4",
+      "source": "page"
+    },
+    "theme-9": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "0px",
+          "--half-gap": "0.5px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-9": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "theme-10": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "0px",
+          "--half-gap": "0.5px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-10": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.5",
+      "source": "page"
+    },
+    "theme-11": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#121212",
+          "--card": "#1d1d1d",
+          "--fg": "#efecec",
+          "--muted": "#968888",
+          "--edge": "#404040",
+          "--rule": "#2b2b2b",
+          "--rail": "#ededed",
+          "--acc-fg": "#111111",
+          "--focus": "#e0e0e2",
+          "--no": "#ff6b6b",
+          "--fail": "#c96aa9",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#292929",
+          "--line2": "#404040",
+          "--bg0": "#0d0d0d",
+          "--bg1": "#171717",
+          "--bg2": "#1d1d1d",
+          "--line": "#2b2b2b",
+          "--fg2": "#bbafaf",
+          "--fg3": "#968888",
+          "--acc-soft": "#ededed2b",
+          "--r": "0px",
+          "--half-gap": "0.5px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-11": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "pe3da9b33-d049-46ed-b0a4-d58921140fbb.6",
+      "source": "page"
+    },
+    "theme-12": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-sans-serif,-apple-system,'Segoe UI',sans-serif",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-12": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "generated-7": {
+      "type": "string",
+      "example": "e3da9b33-d049-46ed-b0a4-d58921140fbb",
+      "source": "page"
+    },
+    "theme-13": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1115",
+          "--card": "#191c22",
+          "--fg": "#ecedef",
+          "--muted": "#888d96",
+          "--edge": "#363e4a",
+          "--rule": "#242a32",
+          "--rail": "#88c0d0",
+          "--acc-fg": "#111111",
+          "--focus": "#ebcb8b",
+          "--no": "#ff6b6b",
+          "--fail": "#bf61a9",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#22272f",
+          "--line2": "#363e4a",
+          "--bg0": "#0b0c0e",
+          "--bg1": "#13161b",
+          "--bg2": "#191c22",
+          "--line": "#242a32",
+          "--fg2": "#afb4bb",
+          "--fg3": "#888d96",
+          "--acc-soft": "#88c0d02b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-13": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    }
+  }
+}

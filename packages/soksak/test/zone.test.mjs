@@ -100,34 +100,25 @@ test("edge sets how much of the body each side claims, and a value outside the b
   assert.equal(grid.zoneAt(near.x, near.y).zone, "centre", "and 0.3 across is too, by default");
   assert.equal(grid.zoneAt(near.x, near.y, { edge: 0.4 }).zone, "left", "a wider band takes it");
   // The layout specification gives the range as 0..0.5, so 0.5 is a value and not a refusal:
-  // at it the two sides claim the whole body. A refused value falls back to
-  // 0.25, which answers centre 0.3 across.
+  // at it the two sides claim the whole body. A value past it is refused.
   assert.equal(grid.zoneAt(near.x, near.y, { edge: 0.5 }).zone, "left", "0.5 is the widest band");
-  assert.equal(
-    grid.zoneAt(near.x, near.y, { edge: 0.5 + 1e-6 }).zone,
-    "centre",
-    "and past it is refused",
-  );
+  assert.throws(() => grid.zoneAt(near.x, near.y, { edge: 0.5 + 1e-6 }),
+    { message: "soksak: edge is 0.500001; use a finite number from 0 to 0.5" }, "and past it is refused");
 
-  // Read near the edge, not at the middle. A refused value and an accepted one
-  // both answer centre in the middle, so a negative band would pass there.
-  const edge = { x: body.x + body.w * 0.05, y: middle.y };
-  assert.equal(grid.zoneAt(edge.x, edge.y).zone, "left", "0.05 across is a side by default");
-  for (const bad of [NaN, Infinity, -1, 5]) {
-    assert.equal(grid.zoneAt(middle.x, middle.y, { edge: bad }).zone, "centre",
-      `${bad} is refused in the middle`);
-    assert.equal(grid.zoneAt(edge.x, edge.y, { edge: bad }).zone, "left",
-      `${bad} is refused at the edge`);
+  for (const bad of [NaN, Infinity, -1, 5, "0.3"]) {
+    const text = typeof bad === "number" ? String(bad) : JSON.stringify(bad);
+    assert.throws(() => grid.zoneAt(middle.x, middle.y, { edge: bad }),
+      { message: `soksak: edge is ${text}; use a finite number from 0 to 0.5` }, `${text} is refused`);
   }
 
   // The same guard reads the chrome heights. A negative one would start the body
-  // outside the card, which moves where the bands begin: at 0.23 down the body
-  // the point is in the top band, and it is the centre once the body is taller
-  // than the card.
-  const high = { x: middle.x, y: body.y + body.h * 0.23 };
-  const low = { x: middle.x, y: body.y + body.h * 0.77 };
-  assert.equal(grid.zoneAt(high.x, high.y, { headerPx: -40 }).zone, "top",
-    "a header of -40 is read as none");
-  assert.equal(grid.zoneAt(low.x, low.y, { footerPx: -40 }).zone, "bottom",
-    "a footer of -40 is read as none");
+  // outside the card, which moves where the bands begin.
+  for (const name of ["headerPx", "footerPx"]) {
+    for (const bad of [-40, NaN, Infinity]) {
+      assert.throws(() => grid.zoneAt(middle.x, middle.y, { [name]: bad }),
+        { message: `soksak: ${name} is ${bad}; use a finite number from 0` }, `a ${name} of ${bad} is refused`);
+    }
+  }
+  // The options are judged before the point, so a point off the plane does not hide a refused option.
+  assert.throws(() => grid.zoneAt(NaN, NaN, { edge: 1 }), { message: "soksak: edge is 1; use a finite number from 0 to 0.5" });
 });

@@ -1,0 +1,104 @@
+{
+  "description": "The settings that plugins declare (docs/spec/plugins.md#settings-declarations, docs/spec/settings.md#values). The window loaded the plugins of plugins, the plugin.json of each, and the settings of its environment declaration are environment, the initial value of a setting by plugin id and local key; the settings store nothing. Each setting of a keyed item of a settings page has the key <plugin id>.<local key> and the value form of its component, and each loaded plugin has the order of its window sidebars <plugin id>.win.order and, with a surface, of its card sidebars <plugin id>.card.order. loads gives a load of the same plugins with the settings of its environment declaration instead of environment, which is refused with error and starts no settings. missing gives a load of the same plugins with the settings of its environment declaration instead of environment, which is not refused: its value of key names no loaded plugin of the category, so the key is marked missing, has no value, and the error display shows error. defaults gives the applied value of a setting before a change: the value of the environment declaration, the declared default, or for an item with a category the one loaded plugin of the category. Each case runs core.settings.change {key, value} in the common scope: error is the text of the refusal, which stores nothing, or null for a change that is stored with its value. A secret Text has no value in the settings files (docs/spec/settings.md#secret-settings), so its value in the environment declaration is refused at load and each change of its key is refused.",
+  "plugins": [
+    {
+      "maker": "acme",
+      "id": "acme",
+      "name": "Acme",
+      "description": "A plugin with a surface and a settings page.",
+      "mark": "A",
+      "icon": "<path d=\"M1 1h14\"/>",
+      "surface": {"composition": {"kind": "view", "page": "a.html"}},
+      "settings": [
+        {
+          "id": "acme",
+          "label": "Acme",
+          "description": "The settings of Acme.",
+          "sections": [
+            {
+              "id": "main",
+              "label": "Main",
+              "items": [
+                {"component": "Toggle", "key": "wrap", "label": "Wrap", "default": false},
+                {"component": "Select", "key": "level", "label": "Level", "values": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}], "default": "a"},
+                {"component": "Number", "key": "size", "label": "Size", "min": 1, "max": 9, "step": 1, "default": 3},
+                {"component": "Text", "kind": "text", "key": "name", "label": "Name", "maxLength": 8, "default": "x"},
+                {"component": "Text", "kind": "address", "key": "endpoint", "label": "Endpoint", "default": ""},
+                {"component": "Folder", "key": "root", "command": "acme.choose-root", "label": "Root", "default": "~/work"},
+                {"component": "Select", "key": "shell", "label": "Shell", "category": "terminal"},
+                {"component": "Text", "kind": "secret", "key": "token", "label": "Token", "consumer": "acme"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "maker": "acme",
+      "id": "term",
+      "name": "Term",
+      "description": "A plugin of the category terminal.",
+      "mark": "T",
+      "icon": "<path d=\"M1 1h14\"/>",
+      "surface": {"composition": {"kind": "view", "page": "t.html"}},
+      "categories": ["terminal"]
+    },
+    {
+      "maker": "acme",
+      "id": "solo",
+      "name": "Solo",
+      "description": "A plugin with a section, without a surface and without settings.",
+      "mark": "S",
+      "icon": "<path d=\"M1 1h14\"/>",
+      "sections": [{"id": "solo.list", "name": "List", "composition": {"kind": "view", "page": "s.html"}, "height": "fill"}]
+    }
+  ],
+  "environment": {"acme": {"level": "b"}},
+  "loads": [
+    {"name": "an environment value of a secret is refused, because the settings files hold no secret", "environment": {"acme": {"token": "abc"}}, "error": "Invalid setting acme.token: secret value is never stored in the settings files"}
+  ],
+  "missing": [
+    {"name": "an environment value that names a plugin that is not loaded is marked missing, has no value and shows its load error", "environment": {"acme": {"shell": "gone"}}, "key": "acme.shell", "error": "acme.shell: plugin gone is not a terminal plugin"}
+  ],
+  "defaults": [
+    {"name": "a setting takes the value of the environment declaration", "key": "acme.level", "value": "b"},
+    {"name": "a toggle takes its declared default", "key": "acme.wrap", "value": false},
+    {"name": "a number takes its declared default", "key": "acme.size", "value": 3},
+    {"name": "a text takes its declared default", "key": "acme.name", "value": "x"},
+    {"name": "an address takes its declared default", "key": "acme.endpoint", "value": ""},
+    {"name": "a folder takes its declared default", "key": "acme.root", "value": "~/work"},
+    {"name": "a setting with a category takes the one loaded plugin of the category", "key": "acme.shell", "value": "term"}
+  ],
+  "cases": [
+    {"name": "a boolean is stored", "key": "acme.wrap", "value": true, "error": null},
+    {"name": "a value that is no boolean is refused", "key": "acme.wrap", "value": 1, "error": "Invalid setting acme.wrap: boolean value is not true or false"},
+    {"name": "a declared value is stored", "key": "acme.level", "value": "a", "error": null},
+    {"name": "a value that the item does not declare is refused", "key": "acme.level", "value": "c", "error": "Invalid setting acme.level: value is not declared"},
+    {"name": "the greatest integer of the range is stored", "key": "acme.size", "value": 9, "error": null},
+    {"name": "an integer above the range is refused", "key": "acme.size", "value": 10, "error": "Invalid setting acme.size: integer value is outside its declared range"},
+    {"name": "an integer below the range is refused", "key": "acme.size", "value": 0, "error": "Invalid setting acme.size: integer value is outside its declared range"},
+    {"name": "a number that is no integer is refused", "key": "acme.size", "value": 2.5, "error": "Invalid setting acme.size: integer value is outside its declared range"},
+    {"name": "a text of the most characters is stored", "key": "acme.name", "value": "abcdefgh", "error": null},
+    {"name": "an empty text is refused", "key": "acme.name", "value": "", "error": "Invalid setting acme.name: string value must be non-empty and at most 8 characters"},
+    {"name": "a text of more characters is refused", "key": "acme.name", "value": "abcdefghi", "error": "Invalid setting acme.name: string value must be non-empty and at most 8 characters"},
+    {"name": "an https address is stored", "key": "acme.endpoint", "value": "https://example.com/x", "error": null},
+    {"name": "an empty address is stored", "key": "acme.endpoint", "value": "", "error": null},
+    {"name": "an address of another scheme is refused", "key": "acme.endpoint", "value": "ftp://example.com", "error": "Invalid setting acme.endpoint: address value must be empty or an http or https address"},
+    {"name": "an address without a host is refused", "key": "acme.endpoint", "value": "https:///x", "error": "Invalid setting acme.endpoint: address value must be empty or an http or https address"},
+    {"name": "a folder under the home folder is stored", "key": "acme.root", "value": "~/src", "error": null},
+    {"name": "an absolute folder is stored", "key": "acme.root", "value": "/srv", "error": null},
+    {"name": "a relative folder is refused", "key": "acme.root", "value": "src", "error": "Invalid setting acme.root: folder value must be an absolute path or a path that starts with ~/"},
+    {"name": "an empty folder is refused", "key": "acme.root", "value": "", "error": "Invalid setting acme.root: folder value must be an absolute path or a path that starts with ~/"},
+    {"name": "a loaded plugin of the category is stored", "key": "acme.shell", "value": "term", "error": null},
+    {"name": "a value that is no plugin id is refused", "key": "acme.shell", "value": "Term", "error": "Invalid setting acme.shell: plugin value must be a plugin id"},
+    {"name": "a loaded plugin of another category is refused", "key": "acme.shell", "value": "acme", "error": "acme.shell: plugin acme is not a terminal plugin"},
+    {"name": "a plugin that is not loaded is refused", "key": "acme.shell", "value": "gone", "error": "acme.shell: plugin gone is not a terminal plugin"},
+    {"name": "an order of the window sidebars of a plugin is stored", "key": "acme.win.order", "value": ["right", "left", "top", "bottom"], "error": null},
+    {"name": "an order of the card sidebars of a plugin with a surface is stored", "key": "acme.card.order", "value": ["bottom", "top", "right", "left"], "error": null},
+    {"name": "a plugin without a surface has an order of its window sidebars", "key": "solo.win.order", "value": ["top", "bottom", "left", "right"], "error": null},
+    {"name": "an order without every side is refused", "key": "acme.win.order", "value": ["left"], "error": "Invalid setting acme.win.order: [\"left\"] is not an order of \"left\", \"right\", \"top\", \"bottom\""},
+    {"name": "a secret is refused, because the settings files hold no secret", "key": "acme.token", "value": "abc", "error": "Invalid setting acme.token: secret value is never stored in the settings files"},
+    {"name": "a key that the plugin does not declare is unknown", "key": "acme.ghost", "value": true, "error": "Unknown setting: acme.ghost"},
+    {"name": "a setting of a plugin that is not loaded is unknown", "key": "gone.wrap", "value": true, "error": "Unknown setting: gone.wrap"}
+  ]
+}

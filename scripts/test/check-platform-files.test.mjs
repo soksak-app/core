@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { auditPlatformFileName, auditPlatformSelection, auditPlatformSource } from "../check-platform-files.mjs";
+import {
+  auditPlatformFileName, auditPlatformSelection, auditPlatformSource, auditPlatformText, auditScriptTools, auditShellTools,
+} from "../check-platform-files.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -102,6 +104,18 @@ test("platform audit finds a Rust OS condition in every form outside platform di
   }
 });
 
+test("platform audit finds the Rust operating system constant outside platform directories", { timeout: 2000 }, () => {
+  const path = "packages/sok/rust/src/output_test.rs";
+  for (const line of ["    let os = match std::env::consts::OS {", "use std::env::consts::OS;", "use std::env::consts::{ARCH, OS};",
+    "    env::consts::OS == \"linux\""]) {
+    assert.deepEqual(auditPlatformSource(path, line), [`${path}:1: Rust std::env::consts::OS outside platform/<os>/`], line);
+  }
+  for (const line of ["    let arch = std::env::consts::ARCH;", "use std::env::consts::{ARCH, FAMILY_NAME};", "// consts::OSTRICH"]) {
+    assert.deepEqual(auditPlatformSource(path, line), [], line);
+  }
+  assert.deepEqual(auditPlatformSource("scripts/platform.mjs", "const os = 'std::env::consts::OS';"), []);
+});
+
 test("platform selection holds an OS condition only on the mod and use items of platform.rs", { timeout: 2000 }, () => {
   const path = "packages/host/rust/src/platform/platform.rs";
   const selection = [
@@ -157,4 +171,95 @@ test("platform selection holds an OS condition only on the mod and use items of 
     `${path}:5: mod linux without the condition of its system`,
     `${path}:7: mod windows without the condition of its system`,
   ]);
+});
+
+test("platform audit finds Hangul in a platform source other than a test, as a character or as escapes", { timeout: 2000 }, () => {
+  // The JavaScript escapes \uXXXX put Hangul characters into a line; \\ puts a backslash, so a line holds the escapes of a source.
+  const found = [
+    ["packages/native/src/platform/darwin/dock_menu.m", '[menu addItemWithTitle:@"새 창" action:nil keyEquivalent:@""];'],
+    ["packages/native/src/platform/linux/launcher.c", 'static const char title[] = "\\xec\\x83\\x88 \\xec\\xb0\\xbd";'],
+    ["packages/host/gpuikit/src/platform/darwin/darwin.rs", 'name: "\\u{c0c8} \\u{cc3d}".into(),'],
+    ["packages/host/mygo/src/platform/darwin/dock.go", 'const title = "\\uc0c8 \\ucc3d"'],
+    ["packages/host/go/src/platform/linux/menu.go", "// ㄱ in a comment"],
+  ];
+  for (const [path, line] of found) {
+    assert.deepEqual(auditPlatformText(path, `first\n${line}\n`),
+      [`${path}:2: Hangul in a platform source; the caller passes the text from its table`], line);
+  }
+  const passed = [
+    ["packages/native/tests/platform/linux/input_text_test.c", 'main_sp_input_text(window, 0, "가", 1, 0, -1, 0);'],
+    ["packages/host/go/src/platform/linux/clipboard_test.go", '{"text", "클립보드"}'],
+    ["packages/host/rust/src/platform/windows/devtools_input_test.rs", 'key("한", None, 0, true),'],
+    ["packages/native/src/platform/linux/launcher.c", 'static const char text[] = "\\xc3\\xa9 \\u00e9 \\u{e9} 新規";'],
+    ["packages/native/src/platform/linux/notes.md", "새 창"],
+  ];
+  for (const [path, line] of passed) assert.deepEqual(auditPlatformText(path, `first\n${line}\n`), [], line);
+});
+
+test("platform audit finds a tool of one system in a shared make file or shell script", { timeout: 2000 }, () => {
+  const make = [
+    "SYSTEM := $(shell uname -s)",
+    "ifeq ($(SYSTEM),Linux)",
+    "\tXvfb :99 &",
+    "ACTOOL ?= $(shell xcrun --find actool)",
+    "\tplutil -replace CFBundleVersion -string 1 Info.plist",
+    "\tcodesign --force --sign - app",
+    "\t/System/Library/Frameworks/CoreServices.framework/lsregister -f app",
+    "\tclang -arch arm64 -c a.c",
+    "CARGO_HOME ?= $(HOME)/.cargo",
+    "export PATH := $(CARGO_HOME)/bin:$(PATH)",
+    "# codesign signs the bundle with uname in a comment",
+    "\tcargo build --release",
+    "\t@echo \"START: Linux tests under Xvfb\"; echo \"codesign failed\" >&2",
+  ].join("\n");
+  assert.deepEqual(auditShellTools("Makefile", make), [
+    "Makefile:1: uname outside platform/<os>/",
+    "Makefile:2: make OS condition outside platform/<os>/",
+    "Makefile:3: Xvfb of linux outside platform/<os>/",
+    "Makefile:4: xcrun of darwin outside platform/<os>/",
+    "Makefile:5: plutil of darwin outside platform/<os>/",
+    "Makefile:6: codesign of darwin outside platform/<os>/",
+    "Makefile:7: lsregister of darwin outside platform/<os>/",
+    "Makefile:8: clang -arch of darwin outside platform/<os>/",
+    "Makefile:9: make HOME folder outside platform/<os>/",
+    "Makefile:10: make PATH list separator outside platform/<os>/",
+  ]);
+  assert.deepEqual(auditShellTools("scripts/sign.sh", "#!/bin/sh\nset -eu\nxcrun notarytool submit app.zip\n[ \"$(uname -s)\" = Darwin ]\n"), [
+    "scripts/sign.sh:3: xcrun of darwin outside platform/<os>/",
+    "scripts/sign.sh:4: uname outside platform/<os>/",
+  ]);
+  // A word that contains the name of a tool, and the HOME of a shell script, are no finding.
+  assert.deepEqual(auditShellTools("scripts/run.sh", "sampler --count 2\nlist-defaults\ncp a \"$HOME/b\"\n"), []);
+});
+
+test("platform audit finds a tool of one system that a shared script starts", { timeout: 2000 }, () => {
+  const source = [
+    'import { execFileSync, spawnSync } from "node:child_process";',
+    'execFileSync("osascript", ["-l", "JavaScript"]);',
+    'spawnSync("/usr/bin/sample", ["1"]);',
+    'const command = ["/usr/bin/sandbox-exec", ["-p", profile, "/usr/bin/sample", "1"]];',
+    'await runProcess("/bin/launchctl", ["print", `pid/${host}`]);',
+    'run(`codesign --force --sign - ${app}`);',
+    'child.exec("xdotool key ctrl+v");',
+    'execFileSync("clang", ["-arch", "arm64"]);',
+    'const flags = "clang -arch arm64";',
+  ].join("\n");
+  assert.deepEqual(auditScriptTools("scripts/tool.mjs", source), [
+    "scripts/tool.mjs:2: osascript of darwin outside platform/<os>/",
+    "scripts/tool.mjs:3: sample of darwin outside platform/<os>/",
+    "scripts/tool.mjs:4: sample of darwin outside platform/<os>/",
+    "scripts/tool.mjs:5: launchctl of darwin outside platform/<os>/",
+    "scripts/tool.mjs:6: codesign of darwin outside platform/<os>/",
+    "scripts/tool.mjs:7: xdotool of linux outside platform/<os>/",
+    "scripts/tool.mjs:9: clang -arch of darwin outside platform/<os>/",
+  ]);
+  // A message, a step name and a test name that start with the name of a tool start no tool.
+  const words = [
+    'throw new Error(`sample ${pid} exited with ${status}`);',
+    'const steps = [{ step: "footprint" }, "footprint 1"];',
+    'test("defaults and discarded errors are found", () => {});',
+  ].join("\n");
+  assert.deepEqual(auditScriptTools("scripts/words.mjs", words), []);
+  // A test names a tool as the expected launch of the module under test.
+  assert.deepEqual(auditScriptTools("packages/window-check/test/platform.test.mjs", 'execFileSync("ditto", ["-x"]);'), []);
 });

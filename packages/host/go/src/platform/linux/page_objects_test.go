@@ -7,6 +7,7 @@ import (
 	"unsafe"
 )
 
+// contract: platform.linux.page-object-count-goes-through-the-library
 func TestAPageObjectCountAnswersThroughTheCallbackOfItsHandle(t *testing.T) {
 	saved := countPageObjects
 	t.Cleanup(func() { countPageObjects = saved })

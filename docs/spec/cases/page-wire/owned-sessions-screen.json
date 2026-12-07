@@ -1,0 +1,446 @@
+{
+  "name": "owned-sessions-screen",
+  "description": "The owner watches the screen of its owned session: refused watches send nothing, the first watch and the last stop send watch true and false, a session.screen of the owner notifies its watches, invalid, unknown and foreign events are logged, the connection notice registers again, an error reply rejects the watch, and session.ended ends the watch.",
+  "replay": false,
+  "reason": "The host side of the owned session messages lands with the host work of F1062-3; the producer runs this case once the host answers sidecarSessions and the owned session messages.",
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSessions",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "sessions": [
+            {
+              "session": "ses-keep",
+              "surface": "tab-aaaaa1",
+              "root": "/work/project",
+              "creation": "c-keep",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": null
+            },
+            {
+              "session": "ses-other",
+              "surface": "tab-bbbbb1",
+              "root": "/work/project",
+              "creation": "c-other",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa1",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-bbbbb1",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "watch",
+            "session": "ses-keep",
+            "enabled": true
+          },
+          "cids": [
+            "$generated-1"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-keep",
+          "watching": true
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "session.screen",
+            "session": ""
+          }
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "session.screen",
+            "session": "ses-9"
+          }
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-bbbbb1",
+          "body": {
+            "event": "session.screen",
+            "session": "ses-keep"
+          }
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "session.screen",
+            "session": "ses-keep"
+          }
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "connection",
+            "connected": true
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "watch",
+            "session": "ses-keep",
+            "enabled": true
+          },
+          "cids": [
+            "$generated-2"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-keep",
+          "watching": true
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-3",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "core.session.screen",
+                "text": "invalid session.screen body: session"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-3",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "core.session.screen ses-9",
+                "text": "session ses-9 is not open"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-3",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "core.session.screen ses-keep",
+                "text": "surface tab-bbbbb1 does not own session ses-keep"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "watch",
+            "session": "ses-keep",
+            "enabled": false
+          },
+          "cids": [
+            "$generated-4"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-keep",
+          "watching": false
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "watch",
+            "session": "ses-keep",
+            "enabled": true
+          },
+          "cids": [
+            "$generated-5"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-keep",
+          "watching": true
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "session.screen",
+            "session": "ses-keep"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-bbbbb1",
+          "body": {
+            "operation": "watch",
+            "session": "ses-other",
+            "enabled": true
+          },
+          "cids": [
+            "$generated-6"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "error": "watch requires boolean enabled"
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "session.ended",
+            "session": "ses-keep",
+            "reason": "ended"
+          }
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "session.screen",
+            "session": "ses-keep"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-3",
+              "level": "info",
+              "event": "workbench.session.end",
+              "fields": {
+                "session": "ses-keep",
+                "reason": "ended"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-3",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "core.session.screen ses-keep",
+                "text": "session ses-keep is not open"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "61eee846-2bdf-48b3-858f-73e70d1d4006",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "7268357c-335c-4dfe-bf6d-cfb09ea1d19f",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "608c4c95-13e0-43be-86eb-a986536aac55",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "516f102b-6e4a-454a-b82f-17a8036d3a47",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "253e9e74-d58e-4d45-8a09-1b7cf07febf0",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "ddd6a454-dd77-4443-8563-4a58b7d2de66",
+      "source": "page"
+    }
+  }
+}

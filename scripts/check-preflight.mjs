@@ -3,7 +3,7 @@
 // prerequisite that builds, copies or packs an artifact. The targets run in CI order and the run stops at the first failure.
 // The lockfile rejection of the CI jobs is the make target check-lockfiles, so it is listed with the other static targets. The node
 // test steps and check-breaks are tests that each unit runs for its own scope, so the preflight lists none of them.
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,10 +73,10 @@ for (const target of selected) {
   runnable.push(target);
 }
 
-// The revision range of the pre-push checks, the same default that check-push uses (Makefile).
-const PUSH_RANGE = "origin/main..HEAD";
+// The revision range of a run: the commits since the previous release tag, as in CI (docs/spec/installation.md#release-checks).
+const RELEASE_RANGE = `${execFileSync("git", ["describe", "--tags", "--abbrev=0"], { cwd: ROOT, encoding: "utf8" }).trim()}..HEAD`;
 // Targets that require a revision range as a variable; the step variable is dropped by stepTargets, so the range is passed here.
-const RANGE_ARGUMENT = { "check-commits": `RANGE=${PUSH_RANGE}`, "check-checklist-history": `RANGE=${PUSH_RANGE}` };
+const RANGE_ARGUMENT = { "check-commits": `RANGE=${RELEASE_RANGE}`, "check-checklist-history": `RANGE=${RELEASE_RANGE}` };
 const argumentsOf = (target) => (RANGE_ARGUMENT[target] === undefined ? [] : [RANGE_ARGUMENT[target]]);
 
 console.log(`preflight targets (${runnable.length}): ${runnable.join(" ")}`);

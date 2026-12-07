@@ -1,0 +1,12 @@
+{
+  "description": "The theme argument of setTheme (docs/spec/native-surfaces.md#view-surfaces). Each case gives the theme that the page sends and the error text that both hosts refuse it with, or null when the hosts hold that theme as it was sent.",
+  "cases": [
+    {"name": "a theme with its scheme and tokens is held", "theme": {"scheme": "dark", "tokens": {"card": "#101010", "bg": "#000000"}}, "error": null},
+    {"name": "a theme with an empty token map is held", "theme": {"scheme": "light", "tokens": {}}, "error": null},
+    {"name": "a theme without tokens is refused", "theme": {"scheme": "dark"}, "error": "argument theme.tokens is missing"},
+    {"name": "a theme whose tokens are null is refused", "theme": {"scheme": "dark", "tokens": null}, "error": "argument theme.tokens is missing"},
+    {"name": "a theme whose tokens are an array is refused", "theme": {"scheme": "dark", "tokens": []}, "error": "argument theme.tokens must be an object, not an array"},
+    {"name": "a token that is not a string is refused", "theme": {"scheme": "dark", "tokens": {"card": 1}}, "error": "argument theme.tokens.card must be a string, not a number"},
+    {"name": "a theme without a scheme is refused", "theme": {"tokens": {}}, "error": "argument theme.scheme is missing"}
+  ]
+}

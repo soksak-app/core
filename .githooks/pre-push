@@ -1,12 +1,30 @@
 #!/bin/sh
-# Checks the commit messages that a push publishes before the push leaves this checkout; CI runs every other check. `make install-hooks` sets this folder as the git hook folder.
-# git passes the remote name as the first argument and one line per pushed ref on stdin; RANGE holds the commits of those refs.
+# Checks the commits that a push sends: the message form of each commit and the checklist history of each commit, so a commit
+# that a rebase, a cherry-pick or a merge made without the commit-msg hook, or a commit that removed an open checklist item, does
+# not reach the remote. `make install-hooks` sets this folder as the git hook folder.
 root=$(git rev-parse --show-toplevel) || exit 1
-# pnpm takes a node_modules that is a symbolic link into another checkout for the install of that checkout and removes it for the
-# install of this one, so the hook refuses that form before it runs pnpm (#F918).
+# A hook folder set as an absolute path runs the hooks of one checkout for every worktree, so a hook that acts in another checkout
+# hands the work to the hook of that checkout, which holds the checks of its own commits (#F1883).
+own="$root/.githooks/pre-push"
+if [ -f "$own" ] && [ "$(cd "$(dirname "$0")" && pwd -P)/pre-push" != "$(cd "$root/.githooks" && pwd -P)/pre-push" ]; then
+  exec sh "$own" "$@"
+fi
 if [ -L "$root/node_modules" ]; then
   echo "$root/node_modules is a symbolic link to $(readlink "$root/node_modules"); this checkout needs its own install: run pnpm install" >&2
   exit 1
 fi
-ranges=$(node "$root/scripts/push-range.mjs" "$1") || exit 1
-exec make -C "$(git rev-parse --show-toplevel)" check-push RANGE="$ranges"
+zero=0000000000000000000000000000000000000000
+ranges=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # A deleted ref sends no commit.
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+  case "$remote_sha" in
+    *[!0]*) base=$remote_sha ;;
+    # A new ref sends the commits that the main line of the remote does not hold.
+    *) base=$(git merge-base "$local_sha" "$1/main") || { echo "pre-push: no common commit of $local_ref and $1/main" >&2; exit 1; } ;;
+  esac
+  [ "$base" = "$local_sha" ] || ranges="$ranges $base..$local_sha"
+done
+[ -n "$ranges" ] || exit 0
+pnpm --dir "$root" exec sok-check commits $ranges || exit 1
+exec pnpm --dir "$root" exec sok-check docs --range "${ranges# }"

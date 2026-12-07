@@ -8,6 +8,7 @@ import { startSettingsTab } from "./support/settings-tab-window.mjs";
 await startSettingsTab(null, { wireCase: "settings-declared-page" });
 const sheet = await import("../settings-declared.js");
 const { declaredPage } = sheet;
+const { setSecretRefusal } = await import("../settings-state.js");
 
 const page = {
   id: "probe", label: "시험", description: "선언 시험.",
@@ -141,4 +142,29 @@ test("a Text item of kind secret draws the secret row of its plugin", () => {
   const buttons = [...row.querySelectorAll("button")];
   assert.deepEqual(buttons.map((b) => b.dataset.command), ["core.settings.secret.set", "core.settings.secret.clear"]);
   assert.deepEqual(JSON.parse(buttons[1].dataset.params), { plugin: "tty", key: "token" });
+});
+
+// A platform without a keychain refuses each keychain call with `not implemented on <os>`; once a call answered that refusal, every secret
+// row draws its field and both buttons disabled, and its description line shows the refusal in place of the declared description
+// (docs/spec/settings.md#secret-settings).
+test("a secret row is disabled with the refusal of a platform without a keychain", () => {
+  const draw = () => {
+    const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "keys", label: "키",
+      items: [{ component: "Text", key: "tty.token", kind: "secret", label: "토큰", description: "API 토큰." }] }] });
+    return section.querySelector(":scope > .set-box > .set-row");
+  };
+  const controls = (row) => [row.querySelector('[data-expose="core.settings-tab.secret"]'), ...row.querySelectorAll("button")];
+  const description = (row) => row.querySelector(".set-row__label").textContent;
+  const enabled = draw();
+  assert.deepEqual(controls(enabled).map((el) => el.disabled), [false, false, false]);
+  assert.match(description(enabled), /API 토큰\./);
+  setSecretRefusal("not implemented on linux");
+  try {
+    const refused = draw();
+    assert.deepEqual(controls(refused).map((el) => el.disabled), [true, true, true]);
+    assert.match(description(refused), /not implemented on linux/);
+    assert.doesNotMatch(description(refused), /API 토큰/);
+  } finally {
+    setSecretRefusal(null);
+  }
 });

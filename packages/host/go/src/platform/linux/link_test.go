@@ -9,6 +9,7 @@ package linux
 
 import "testing"
 
+// contract: platform.linux.link-opening-answers-the-refusal-of-the-library
 func TestOpenLinkReturnsTheFailureOfTheLibrary(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)

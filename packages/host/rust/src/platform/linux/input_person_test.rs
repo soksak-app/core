@@ -3,6 +3,7 @@
 
 use super::input_person::{answer, dispatch};
 
+// contract: platform.linux.person-action-answers-the-refusal-of-the-library
 #[test]
 fn the_action_of_a_person_answers_the_refusal_of_the_library_and_frees_it() {
     assert_eq!(answer(true, std::ptr::null_mut()), Ok(()));
@@ -15,6 +16,7 @@ fn the_action_of_a_person_answers_the_refusal_of_the_library_and_frees_it() {
     );
 }
 
+// contract: platform.linux.person-action-refuses-a-nul
 #[test]
 fn the_action_of_a_person_refuses_a_nul_before_the_library() {
     assert_eq!(
@@ -23,6 +25,7 @@ fn the_action_of_a_person_refuses_a_nul_before_the_library() {
     );
 }
 
+// contract: platform.linux.person-action-failure-without-a-reason-is-named
 #[test]
 fn the_action_of_a_person_names_a_failure_without_a_native_reason() {
     assert_eq!(

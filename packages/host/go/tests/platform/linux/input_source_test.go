@@ -42,6 +42,7 @@ func expectCurrent(t *testing.T, sources platform.InputSources, role, source str
 // A selection of each role makes its engine the global engine of IBus, a restoration selects the engine that a reply named, an
 // engine that IBus does not know fails with its reason, and the end of a pending selection fails it with the held engine and the
 // reason of the end.
+// contract: platform.linux.input-source-role-goes-through-ibus
 func TestARoleIsSelectedAndReadBackThroughIBus(t *testing.T) {
 	sources := inputSources(t)
 	for _, each := range []struct{ role, engine string }{{"korean", "hangul"}, {"japanese", "mozc-jp"}, {"latin", "xkb:us::eng"}} {

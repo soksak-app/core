@@ -147,15 +147,15 @@ static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpoin
 // The data key that marks a GdkWindow of a foreign top-level window whose focus changes the observers select.
 static const char *const topFocusKey = "sp-activity-top-focus";
 
-// Selects the focus changes of the foreign top-level window of window, a GtkWindow around a foreign GdkWindow such as a container
-// in the window of GPUI, on the connection of GDK, and judges the active state once, because the focus could change before the
-// selection. The X server sends the focus changes of a window only to the clients that selected them on it, and the input focus of
-// an application without a window manager moves without a change of _NET_ACTIVE_WINDOW. GDK keeps the GdkWindow of an X window in
-// its table and returns it again, so each top-level window is selected once; the structure events make GDK forget the GdkWindow at
-// the destroy of the X window, so a later window with the same number is selected again.
+// Selects the focus changes of the GPUI window of window when window is a composition window (sp_window_foreign_top) on the
+// connection of GDK, and judges the active state once, because the focus could
+// change before the selection. The X server sends the focus changes of a window only to the clients that selected them on it, and
+// the input focus of an application without a window manager moves without a change of _NET_ACTIVE_WINDOW. GDK keeps the GdkWindow
+// of an X window in its table and returns it again, so each top-level window is selected once; the structure events make GDK forget
+// the GdkWindow at the destroy of the X window, so a later window with the same number is selected again.
 static void watchTopFocus(GtkWindow *window) {
     GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
-    if (native == NULL || gdk_window_get_window_type(native) != GDK_WINDOW_FOREIGN) return;
+    if (native == NULL) return;
     uint32_t top = 0;
     char *failure = NULL;
     if (!sp_window_foreign_top(window, &top, &failure)) {
@@ -163,6 +163,7 @@ static void watchTopFocus(GtkWindow *window) {
         free(failure);
         return;
     }
+    if (top == 0) return;
     GdkDisplay *display = gdk_window_get_display(native);
     int event = 0, error = 0;
     if (inputOpcode == 0 && !XQueryExtension(GDK_DISPLAY_XDISPLAY(display), "XInputExtension", &inputOpcode, &event, &error)) {
@@ -187,7 +188,7 @@ static void watchTopFocus(GtkWindow *window) {
     g_object_unref(surface);
 }
 
-// A GtkWindow that is mapped is realized, so the GdkWindow of a GtkWindow around a foreign window exists then.
+// A GtkWindow that is mapped is realized, and sp_composition_window_create reparents a composition window before it maps it.
 static gboolean windowMapped(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
     (void)hint;
     (void)data;

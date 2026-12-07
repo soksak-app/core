@@ -13,9 +13,6 @@ import (
 // keyWait is how long a key may stay uncompleted before the next input reports it.
 const keyWait = 10 * time.Second
 
-// activateStep is how often an activation reads the foreground window.
-const activateStep = 20 * time.Millisecond
-
 // receiveWait is the time that a press or a release waits for the web view to receive it, and activateWait the time that an
 // activation waits for the foreground. They are time limits of the Windows host, which no Windows machine verifies (F584-6).
 const (
@@ -160,24 +157,16 @@ func (implementation) ActivateWindow(window platform.Window, _, _ float64, done 
 	// default: SetForegroundWindow answers whether it set the foreground and sets no error, so its answer is the whole condition.
 	set, _, _ := procSetForegroundWindow.Call(view.window)
 	foregroundAsked(set != 0)
-	deadline := time.Now().Add(activateWait)
-	var check func()
-	check = func() {
-		// default: GetForegroundWindow sets no error that GetLastError reads, so its value is the whole answer and the error of Call holds nothing.
-		foreground, _, _ := procGetForegroundWindow.Call()
-		switch {
-		case foreground == view.window:
-			if result := comCall(view.controller, controllerMoveFocus, 0); failedResult(result) { // COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC
-				done(resultError("web view focus", result))
-				return
-			}
-			done(nil)
-		case time.Now().After(deadline):
-			done(fmt.Errorf("the system did not give the window the foreground within %s", activateWait))
-		default:
-			afterOnUIThread(activateStep, check)
+	waitForeground(view.window, foregroundOfUIThread, activateWait, func(err error) {
+		if err != nil {
+			done(err)
+			return
 		}
-	}
-	check()
+		if result := comCall(view.controller, controllerMoveFocus, 0); failedResult(result) { // COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC
+			done(resultError("web view focus", result))
+			return
+		}
+		done(nil)
+	})
 	return nil
 }

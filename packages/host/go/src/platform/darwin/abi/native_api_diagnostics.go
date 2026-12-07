@@ -9,6 +9,7 @@ import (
 )
 
 type DiagnosticFunctions struct {
+	BeginCaptureWait                func(uint64)
 	CountPageObjects                func(unsafe.Pointer, bool, uintptr)
 	CountWhen                       func(*SpWindowObjects, uintptr)
 	EndCaptureWait                  func(uint64, *byte)
@@ -16,6 +17,7 @@ type DiagnosticFunctions struct {
 	EndExitWait                     func(uintptr)
 	EndInputReferenceWait           func(uintptr, *byte)
 	EndInputSourceSelection         func(uintptr, *byte)
+	FinishCaptureWait               func(uint64)
 	InputReference                  func(uintptr, *byte, *byte, uintptr)
 	InputSourceIdentifierRole       func(*byte) *byte
 	InputSourceRoleIdentifier       func(*byte) *byte
@@ -34,7 +36,7 @@ type DiagnosticFunctions struct {
 	ReleaseCaptureNewWindow         func()
 	ScheduleCaptureOpen             func(int64, bool, uintptr)
 	ScheduleCaptureStart            func(*byte, float64, float64, int32, uint64, uintptr)
-	ScheduleCaptureStill            func(int64, *byte, uintptr)
+	ScheduleCaptureStill            func(int64, *byte, uint64, uintptr)
 	ScheduleCaptureStop             func(float64, uint64, uintptr)
 	ScheduleCaptureWaitNewWindow    func(uint64, uintptr)
 	SpCaptureClock                  func() float64
@@ -47,6 +49,9 @@ type DiagnosticFunctions struct {
 }
 
 func (functions DiagnosticFunctions) Validate() error {
+	if functions.BeginCaptureWait == nil {
+		return fmt.Errorf("native API function is missing: beginCaptureWait")
+	}
 	if functions.CountPageObjects == nil {
 		return fmt.Errorf("native API function is missing: countPageObjects")
 	}
@@ -67,6 +72,9 @@ func (functions DiagnosticFunctions) Validate() error {
 	}
 	if functions.EndInputSourceSelection == nil {
 		return fmt.Errorf("native API function is missing: endInputSourceSelection")
+	}
+	if functions.FinishCaptureWait == nil {
+		return fmt.Errorf("native API function is missing: finishCaptureWait")
 	}
 	if functions.InputReference == nil {
 		return fmt.Errorf("native API function is missing: inputReference")

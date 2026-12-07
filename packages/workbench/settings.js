@@ -33,7 +33,7 @@ import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
 import { reportTraceAtStart, setTraceEnabled } from "./performance.js";
 import { setLogPolicy } from "./log-policy.js";
 import { groupLook } from "./group-look.js";
-import { accentForeground } from "./accent-foreground.js";
+import { tokensOf } from "./theme-tokens.js";
 import { CHROME } from "./chrome-metrics.js";
 import { logPolicyOf } from "./log-gate.js";
 import { CLASSES } from "./event-classes.js";
@@ -243,6 +243,10 @@ function validateValue(key, value) {
   }
   const definition = pluginDefinitions.get(key);
   if (!definition) return;
+  // docs/spec/settings.md#secret-settings: the keychain holds the value of a secret, and the settings files hold no entry for it.
+  if (definition.type === "secret") {
+    throw new Error(`Invalid setting ${key}: secret value is never stored in the settings files`);
+  }
   if (definition.type === "boolean" && typeof value !== "boolean") {
     throw new Error(`Invalid setting ${key}: boolean value is not true or false`);
   }
@@ -411,6 +415,18 @@ export function setPluginSettings(manifests, applicationValues = {}, categoryPlu
   settings = structuredClone(defaults);
 }
 
+/**
+ * Whether a category setting of the plugin names the owner, a plugin, as its value now (docs/spec/plugins.md#plugin-categories): the
+ * stored value, or the one plugin of the category while none is stored. A stored value that names no loaded and enabled plugin of the
+ * category is no value, so it names no plugin.
+ */
+export function settingNamesPlugin(pluginId, owner) {
+  for (const [key, definition] of pluginDefinitions) {
+    if (definition.type === "plugin" && definition.plugin === pluginId && settings[key] === owner) return true;
+  }
+  return false;
+}
+
 export const settingDefinitions = () => Object.fromEntries(
   [...pluginDefinitions.entries()].map(([key, definition]) => [key, structuredClone(definition)]),
 );
@@ -568,28 +584,9 @@ function themeOf(name) {
   return found;
 }
 
-/** The current token values. A surface and a modal receive the same values. */
+/** The current token values (theme-tokens.js). A view, a surface page and a modal page receive the same values. */
 function themeTokens() {
-  const theme = themeOf(settings.theme);
-  const c = theme[effectiveMode()];
-  return {
-    "--bg": c.bg, "--card": c.card, "--fg": c.fg, "--muted": c.muted,
-    "--edge": c.edge, "--rule": c.rule, "--rail": c.rail, "--acc-fg": accentForeground(c.rail), "--focus": c.focus,
-    "--no": c.no, "--fail": c.fail, "--ok": c.ok, "--warn": c.warn, "--bg4": c.bg4, "--line2": c.line2,
-    "--bg0": c.bg0, "--bg1": c.bg1, "--bg2": c.bg2, "--line": c.line, "--fg2": c.fg2, "--fg3": c.fg3, "--acc-soft": c["acc-soft"],
-    // The four shape values are kept by the settings, not by the theme. A theme sets the values once when it is
-    // selected (applyTheme). Writing the theme values here would erase the values the user changed.
-    "--r": `${settings.radius}px`, "--half-gap": `${halfGap()}px`,
-    "--bw": theme.shape.bw,
-    "--font": fontOf(settings.font).stack, "--font-mono": fontOf("mono-system").stack, "--set-preview-font": fontOf(settings.font.startsWith("mono-") ? settings.font : "mono-system").stack, "--order-badge-font-stack": fontOf(CHROME["order-badge-font"]).stack, "--sidebar-head-font-stack": fontOf(CHROME["sidebar-head-font"]).stack, "--sidebar-section-font-stack": fontOf(CHROME["sidebar-section-font"]).stack, "--bar-tab-font-stack": fontOf(CHROME["bar-tab-font"]).stack, "--card-tab-font-stack": fontOf(CHROME["card-tab-font"]).stack, "--size": `${settings.size}px`,
-  };
-}
-
-/** Returns the font by id. Throws when the id is not in the list. */
-function fontOf(id) {
-  const found = FONTS.find((f) => f.id === id);
-  if (!found) throw new Error(`unknown font: ${id}`);
-  return found;
+  return tokensOf({ theme: themeOf(settings.theme), mode: effectiveMode(), radius: settings.radius, gap: settings.gap, font: settings.font, size: settings.size });
 }
 
 /**

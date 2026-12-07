@@ -153,13 +153,7 @@ impl Index {
     /// Puts `next` where `node` stands: in its cut, inside its box, or as the root.
     pub fn replace(&mut self, arena: &mut Arena, input: &dyn Input, node: NodeId, next: NodeId) {
         if let Some(&holder) = self.parent.get(&node) {
-            let (axis, at) = {
-                let kids = arena.kids(holder);
-                (
-                    arena.axis(holder),
-                    kids.iter().position(|kid| kid.node == node).unwrap_or(0),
-                )
-            };
+            let (axis, at) = (arena.axis(holder), arena.kid_index(holder, node));
             // A cut along the axis of its cut gives that cut its kids, so the tree stays canonical.
             if let Item::Cut {
                 axis: inner,
@@ -254,7 +248,7 @@ fn target_of(
         let Some(&hit) = index.by_id.get(id) else {
             return Err(format!("card {id} is not a member of the layout"));
         };
-        if list.iter().position(|other| other == id).unwrap_or(i) < i {
+        if list[..i].contains(id) {
             return Err(format!("card {id} is named twice in the target"));
         }
         hits.push(hit);
@@ -497,11 +491,7 @@ fn add_beside(
             if let Some(&holder) = index.parent.get(&target)
                 && arena.axis(holder) == axis
             {
-                let at = arena
-                    .kids(holder)
-                    .iter()
-                    .position(|kid| kid.node == target)
-                    .unwrap_or(0);
+                let at = arena.kid_index(holder, target);
                 insert_into(arena, input, holder, at + usize::from(after), &[at], coming)?;
                 index.enter(arena, coming, Some(holder));
                 return Ok(());
@@ -665,11 +655,7 @@ pub fn withdraw_node(
         return Err(format!("card {id} is the last card of the layout"));
     };
     let axis = arena.axis(holder);
-    let i = arena
-        .kids(holder)
-        .iter()
-        .position(|kid| kid.node == node)
-        .unwrap_or(0);
+    let i = arena.kid_index(holder, node);
     let share = arena.kids(holder)[i].share;
     arena.kids_mut(holder).remove(i);
     let taking: Vec<usize> = arena
@@ -711,7 +697,7 @@ pub fn vacates_node(arena: &Arena, root: NodeId, id: &str, target: &[String], si
         return false;
     };
     let kids = arena.kids(holder);
-    let at = kids.iter().position(|kid| kid.node == node).unwrap_or(0) as isize;
+    let at = arena.kid_index(holder, node) as isize;
     let names = |k: isize| {
         if k < 0 || k as usize >= kids.len() {
             return false;
@@ -737,7 +723,7 @@ pub fn vacated_slot_of(arena: &Arena, root: NodeId, id: &str) -> (Vec<String>, &
         return (vec![id.to_string()], "right");
     };
     let kids = arena.kids(holder);
-    let at = kids.iter().position(|kid| kid.node == node).unwrap_or(0) as isize;
+    let at = arena.kid_index(holder, node) as isize;
     let kid = |k: isize| {
         k >= 0
             && (k as usize) < kids.len()
@@ -766,12 +752,7 @@ enum Place {
 
 fn place_of(arena: &Arena, index: &Index, node: NodeId) -> Place {
     if let Some(&holder) = index.parent.get(&node) {
-        let at = arena
-            .kids(holder)
-            .iter()
-            .position(|kid| kid.node == node)
-            .unwrap_or(0);
-        return Place::Kid(holder, at);
+        return Place::Kid(holder, arena.kid_index(holder, node));
     }
     match index.box_around(arena, node) {
         Some(around) => Place::Inner(around),
@@ -920,7 +901,7 @@ fn share_places(arena: &mut Arena, input: &dyn Input, holder: NodeId, sizes: &[f
     {
         return;
     }
-    let total: f64 = taking.iter().map(|want| want.unwrap_or(0.0)).sum();
+    let total: f64 = taking.iter().flatten().sum();
     let shared: f64 = arena
         .kids(holder)
         .iter()

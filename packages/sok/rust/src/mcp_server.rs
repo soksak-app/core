@@ -287,6 +287,8 @@ struct ServerState {
 /// The state of one `sok mcp`.
 struct Server {
     config_dir: String,
+    /// Whether the process of the server can be a process of a surface (agent_window::surface_process).
+    surface_process: bool,
     /// The [window] of the start.
     window: Option<String>,
     project: Option<String>,
@@ -534,7 +536,7 @@ impl Server {
             let windows = read_windows(&mut request)?;
             return Ok((project_window(&windows, project)?, None, false));
         }
-        if let Some(home) = agent_home(&mut request)? {
+        if let Some(home) = agent_home(&mut request, self.surface_process)? {
             return Ok((home.window.clone(), Some(home), true));
         }
         Ok((key_window(&mut request)?, None, true))
@@ -571,6 +573,7 @@ impl Server {
                 return Ok(Prepared::Done(agent_context(
                     &mut request,
                     &self.config_dir,
+                    self.surface_process,
                 )?));
             }
             _ => {}
@@ -607,6 +610,7 @@ impl Server {
                 args.values.get("full") == Some(&Value::Bool(true)),
                 args.text("after"),
                 limit,
+                self.surface_process,
             )?)),
             "exposure_search" | "exposure_describe" => {
                 let result = request(
@@ -1526,6 +1530,7 @@ pub(crate) fn run(a: &Arguments, stderr: &mut dyn Write, options: &Options) -> R
     let (lines, mut written) = mpsc::unbounded_channel();
     let server = Arc::new(Server {
         config_dir: config_dir.display().to_string(),
+        surface_process: crate::agent_window::surface_process(options.config_dir_variable),
         window,
         project,
         stderr: lines,

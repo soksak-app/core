@@ -441,3 +441,67 @@ test("the exposure port of a modal document has a changed that refuses a value f
     delete globalThis.location;
   }
 });
+
+/**
+ * A mock of the Tauri event path: listen registers a callback of the page and a listener id of the host; the unlisten function of a
+ * listener drops the callback of the page at once and the id of the host only when its command is answered; an emit of the host runs the
+ * callback of each id that it holds and, as Tauri does, writes the console warning `Couldn't find callback id` for an id whose callback
+ * the page dropped.
+ */
+function tauriEventPath() {
+  const callbacks = new Map();
+  const hostIds = new Map();
+  const warnings = [];
+  const unlistened = [];
+  let next = 1;
+  const listen = async (event, fn) => {
+    const callback = next++;
+    const id = next++;
+    callbacks.set(callback, fn);
+    if (!hostIds.has(event)) hostIds.set(event, new Map());
+    hostIds.get(event).set(id, callback);
+    return () => {
+      callbacks.delete(callback);
+      unlistened.push(event);
+      // The host removes the id when it answers the unlisten command, after the page has gone on.
+      setTimeout(() => hostIds.get(event)?.delete(id), 0);
+    };
+  };
+  const emit = (event, payload) => {
+    for (const callback of [...(hostIds.get(event)?.values() ?? [])]) {
+      const fn = callbacks.get(callback);
+      if (fn) fn({ event, payload });
+      else warnings.push(`[TAURI] Couldn't find callback id ${callback}.`);
+    }
+  };
+  return { listen, emit, warnings, unlistened };
+}
+
+test("the end of one surface listener leaves no host listener whose callback the page dropped", async () => {
+  const tauri = tauriEventPath();
+  globalThis.window = { __TAURI__: {
+    core: { invoke: async () => null },
+    event: { listen: tauri.listen },
+    webview: { getCurrentWebview: () => ({ label: "main" }) },
+  } };
+  globalThis.location = { search: "" };
+  try {
+    const { host } = await import("../runtime/index.js?test=shared-native-listener");
+    const closed = [];
+    const kept = [];
+    const offClosed = await host.on("document-state", (event) => closed.push(event.surface));
+    await host.on("document-state", (event) => kept.push(event.surface));
+    // The close of a tab ends the listeners of its surface while the host still sends the last state of its document region.
+    offClosed();
+    tauri.emit("document-state", { surface: "tab-a" });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    tauri.emit("document-state", { surface: "tab-b" });
+    assert.deepEqual(tauri.warnings, [], "an emit found a host listener whose callback the page had dropped");
+    assert.deepEqual(closed, [], "an ended listener received an event");
+    assert.deepEqual(kept, ["tab-a", "tab-b"], "the remaining listener missed an event");
+    assert.deepEqual(tauri.unlistened, [], "the end of a listener removed a host listener of the page");
+  } finally {
+    delete globalThis.window;
+    delete globalThis.location;
+  }
+});

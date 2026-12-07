@@ -47,13 +47,13 @@ func (s *Shell) carry(change func() float64) float64 {
 
 // items returns the element of each divider: the key of the divider, except that the divider of the held boundary keeps the element
 // of the press. A hold whose boundary has no divider any more ends.
-func (s *Shell) items(dividers []layout.Divider) []string {
+func (s *Shell) items(dividers []layout.DrawnDivider) []string {
 	out := make([]string, len(dividers))
 	seat := -1
 	if held := s.held; held != nil {
 		best := 0.0
 		for i, divider := range dividers {
-			if over := across(divider, held.span, held.axis); divider.Axis == held.axis && divider.Line == held.line && over > best {
+			if over := across(divider.Divider, held.span, held.axis); divider.Axis == held.axis && divider.Line == held.line && over > best {
 				seat, best = i, over
 			}
 		}
@@ -65,19 +65,13 @@ func (s *Shell) items(dividers []layout.Divider) []string {
 		out[i] = divider.Key
 		if i == seat {
 			out[i] = s.held.item
-			s.held.span = divider
+			s.held.span = divider.Divider
 		} else if s.held != nil && divider.Key == s.held.item {
 			// The held element moved to another line, so the divider that took its old key must not repeat the key of the press.
 			out[i] = divider.Key + ":beside"
 		}
 	}
 	return out
-}
-
-// dividerGrip is the bar that a divider shows at its center, in the coordinates of the plane.
-type dividerGrip struct {
-	rect  ui.Rect
-	color ui.Color
 }
 
 // ruleEdge is how near the edge of the plane a rule stands to be at that edge.

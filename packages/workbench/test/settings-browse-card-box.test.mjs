@@ -18,7 +18,7 @@ test("the browse card takes its box from the declared metrics and the dashed lin
   assert.match(rule, /gap:\s*var\(--set-browse-card-gap\)\s*;/, "the gap is not set-browse-card-gap");
   assert.match(rule, /margin-top:\s*var\(--set-browse-card-mt\)\s*;/, "the space above is not set-browse-card-mt");
   assert.match(rule, /padding:\s*var\(--set-browse-card-pad-y\)\s+var\(--set-browse-card-pad-x\)\s*;/, "the padding is not set-browse-card-pad-y and set-browse-card-pad-x");
-  assert.match(rule, /border:\s*var\(--bw\)\s+dashed\s+var\(--line2\)\s*;/, "the border is not a dashed line of the line2 token");
+  assert.match(rule, /border:\s*var\(--bw\)\s+dashed\s+var\(--edge\)\s*;/, "the border is not a dashed line of the edge token, the design line2");
   assert.match(rule, /border-radius:\s*var\(--set-browse-card-r\)\s*;/, "the radius is not set-browse-card-r");
 });
 

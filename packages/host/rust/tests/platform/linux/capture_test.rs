@@ -13,7 +13,8 @@ const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 
 // A still that a thread other than the main thread asks for writes the PNG image of the window while the main thread runs the
 // main context, and its answer reaches the caller through capture_answered. A still on the main thread would wait for itself, so it
-// is refused.
+// is refused. The end of the token of a still ends its wait for the frame of a window that it redirects for the first time, also
+// an end that came before the still.
 // contract: recording.linux.still-off-the-main-thread
 pub fn a_still_off_the_main_thread_writes_the_image_of_the_window() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
@@ -23,8 +24,7 @@ pub fn a_still_off_the_main_thread_writes_the_image_of_the_window() -> Result<()
     let (sender, answer) = mpsc::channel();
     let (number, target) = (window.number(), path.to_string_lossy().into_owned());
     std::thread::spawn(move || {
-        // The native still reads no token, so the token of the still is 0.
-        let result = platform.capture_still(number, &target, 0);
+        let result = platform.capture_still(number, &target, 1);
         // The main thread waits on the receiver until this send.
         sender
             .send(result)
@@ -37,9 +37,38 @@ pub fn a_still_off_the_main_thread_writes_the_image_of_the_window() -> Result<()
     if !image.starts_with(&PNG_SIGNATURE) {
         return Err(format!("{} is not a PNG image", path.display()));
     }
-    match platform.capture_still(number, &folder.path().join("main.png").to_string_lossy(), 0) {
-        Err(error) if error.contains("a still is taken off the main thread") => Ok(()),
-        other => Err(format!("a still on the main thread answered {other:?}")),
+    match platform.capture_still(number, &folder.path().join("main.png").to_string_lossy(), 2) {
+        Err(error) if error.contains("a still is taken off the main thread") => {}
+        other => return Err(format!("a still on the main thread answered {other:?}")),
+    }
+    let fresh = TestWindow::shown(120, 40);
+    platform.capture_begin_wait(3);
+    platform.capture_end_wait(3, "the end of the check");
+    let (sender, answer) = mpsc::channel();
+    let (number, target) = (
+        fresh.number(),
+        folder
+            .path()
+            .join("ended.png")
+            .to_string_lossy()
+            .into_owned(),
+    );
+    std::thread::spawn(move || {
+        let result = platform.capture_still(number, &target, 3);
+        // The main thread waits on the receiver until this send.
+        sender
+            .send(result)
+            .expect("the main thread waits for the answer of the still");
+        wake();
+    });
+    match wait_until(|| answer.try_recv().ok()) {
+        Err(error)
+            if error
+                == "still capture failed: still capture did not answer before the end of the check" =>
+        {
+            Ok(())
+        }
+        other => Err(format!("a still whose token ended answered {other:?}")),
     }
 }
 

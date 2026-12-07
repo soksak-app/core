@@ -402,6 +402,8 @@ type SyncRequest struct {
 	Settled  bool                   `json:"settled"`
 	Surfaces []Surface              `json:"surfaces"`
 	Overlays []WindowOverlayRequest `json:"overlays,omitempty"`
+	// Every shape of the window, which the preparation applies with the placements (docs/spec/hosts.md#platform-interface).
+	Shapes []ShapeRequest `json:"shapes,omitempty"`
 	// The height (pt) of the first row that the next draw will show. Inside a layout transaction, the window title bar is set to this height
 	// (docs/spec/native-surfaces.md#title-bar-height).
 	Titlebar float64 `json:"titlebar"`
@@ -439,6 +441,7 @@ type syncRequestWire struct {
 	Settled      bool                   `json:"settled"`
 	Surfaces     []syncSurfaceWire      `json:"surfaces"`
 	Overlays     []WindowOverlayRequest `json:"overlays,omitempty"`
+	Shapes       []ShapeRequest         `json:"shapes,omitempty"`
 	Titlebar     float64                `json:"titlebar"`
 	Viewport     LayoutViewport         `json:"viewport"`
 	Declarations []json.RawMessage      `json:"declarations"`
@@ -527,7 +530,8 @@ func decodeSyncRequest(raw json.RawMessage) (SyncRequest, error) {
 		}
 	}
 	return SyncRequest{
-		Settled: wire.Settled, Surfaces: surfaces, Overlays: wire.Overlays, Titlebar: wire.Titlebar, Viewport: wire.Viewport,
+		Settled: wire.Settled, Surfaces: surfaces, Overlays: wire.Overlays, Shapes: wire.Shapes, Titlebar: wire.Titlebar,
+		Viewport: wire.Viewport,
 	}, nil
 }
 
@@ -637,6 +641,8 @@ type Surfaces struct {
 	lifecycle *viewLifecycle
 	// programs holds the open runs of the declared programs of the views of the window (program_run.go).
 	programs programRuns
+	// files holds the file watches of the views of the window (file_watches.go).
+	files *fileWatches
 	// events receives the window events of this window in place of the window, when it is set. The tests set it.
 	events func(name string, data any)
 	// presentation holds the views that wait for their presentation after a card layout change (presentation_wait.go).
@@ -646,6 +652,10 @@ type Surfaces struct {
 	named map[uintptr]string
 	// registrations are the entries that surface pages registered. When the main page is read again, the new page is told again.
 	registrations map[string][]SurfaceRegistration
+	// endedSurfaces are the surfaces that a layout removed. The workbench can relay a registration of a view while the close of its
+	// surface runs, and the host discards that relay (docs/spec/exposure.md#relay). A relay comes from a view, so a surface that a
+	// layout creates again has its view before any relay of it, and its mark changes nothing.
+	endedSurfaces map[string]struct{}
 	// Tells whether a continuous update is in progress. The page announces it at every commit, and with this value run-began and
 	// run-ended are published only at the start and the end of a continuous update and not for every frame.
 	running bool
@@ -772,6 +782,9 @@ func NewSurfaces(win Frontend, sidecars *Sidecars) *Surfaces {
 		// and a page that receives it stops while iterating over the tokens.
 		theme: Theme{Tokens: map[string]string{}},
 	}
+	s.files = newFileWatches(s.postFileChange, func(view fileWatchView, err error) {
+		LogError("file watch", fmt.Errorf("%s: %w", view.surface, err))
+	})
 	return s
 }
 
@@ -1315,6 +1328,9 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 				return err
 			}
 		}
+		if err := checkShapes(framework.MainPage(), req.Shapes); err != nil {
+			return err
+		}
 		began = func() error {
 			s.lastPreparation++
 			prepared.Ticket = s.lastPreparation
@@ -1332,7 +1348,10 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 					var gone []string
 					var placements []Placement
 					err := ApplyOrCancel(OverlaysThenTitlebar(func() error {
-						return setWindowOverlays(framework.MainPage(), win.NativeWindow(), windowOverlays)
+						if err := setWindowOverlays(framework.MainPage(), win.NativeWindow(), windowOverlays); err != nil {
+							return err
+						}
+						return s.applyShapes(win.NativeWindow(), req.Shapes)
 					}, func() (func() error, error) {
 						var err error
 						chrome, restore, err = titlebarChrome(win.NativeWindow(), req.Titlebar)
@@ -1381,18 +1400,14 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 	return prepared, err
 }
 
-// setWindowOverlays gives the main web view of window the declared overlays. A window without a main page has none, because its
-// workbench draws over native views through the covers of the framework (docs/spec/native-surfaces.md#surface-host-container).
-// mainPage tells whether the windows of the framework show a main page.
+// setWindowOverlays gives the window composition of window the declared overlays. A window without a main page has none, because
+// the workbench of the mygo framework draws over native views through the covers of the framework
+// (docs/spec/native-surfaces.md#surface-host-container). mainPage tells whether the windows of the framework show a main page.
 func setWindowOverlays(mainPage bool, window platform.Window, overlays []platform.WindowOverlay) error {
 	if !mainPage {
 		return nil
 	}
-	main, err := system.MainWebview(window)
-	if err != nil {
-		return err
-	}
-	return system.SetWindowOverlays(main, overlays)
+	return system.SetWindowOverlays(window, overlays)
 }
 
 // PrepareRasterUpdate starts the prepared raster configuration before the caller replies, and cancels a failed preparation.
@@ -2091,6 +2106,8 @@ func CloseWindowSurfaces(surfaces map[string]unsafe.Pointer, documents *Document
 // closeRemovedSurface closes the sidecar sessions associated with a native surface removed by a complete placement.
 func (s *Surfaces) closeRemovedSurface(id string) {
 	s.programs.end(id, ProgramSurfaceClosed)
+	// The file watches of the surface end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endSurface(id)
 	s.sidecars.NativeViewRemoved(id)
 }
 
@@ -2242,6 +2259,10 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 		delete(s.compositions, id)
 		delete(s.surfacePlugins, id)
 		delete(s.surfacePrograms, id)
+		if s.endedSurfaces == nil {
+			s.endedSurfaces = map[string]struct{}{}
+		}
+		s.endedSurfaces[id] = struct{}{}
 		s.mu.Unlock()
 		// A surface that is removed and created again is a reopened tab, which clears the failures of its view.
 		s.viewRecords().forget(id)

@@ -1,6 +1,6 @@
 [package]
 name = "soksak-host-test-support"
-version = "0.0.67"
+version = "0.0.76"
 edition = "2024"
 description = "Test support of the soksak Rust host: the fixtures that the host tests and the application tests share"
 publish = false
@@ -23,8 +23,6 @@ dunce = "1.0.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
-objc2 = { version = "0.6", features = ["exception"] }
-block2 = "0.6"
 core-foundation = "0.10"
 
 # The Linux system calls of the tests (platform/linux/system.rs) go through libc, as on macOS, and the calls on the capability

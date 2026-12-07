@@ -7,7 +7,7 @@
 //!
 //! The fatal record is written by the filter of the unhandled exceptions: it builds `<time> error native fatal: <exception name>` in a
 //! buffer of the stack from the system time with integer arithmetic only, as the signal handlers of the other systems do, writes it to
-//! the standard handle, and passes the exception on to the filter that it replaced or to Windows Error Reporting, which ends the
+//! the standard handle, or to the debug output of the system when the standard handle refuses it, and passes the exception on to the filter that it replaced or to Windows Error Reporting, which ends the
 //! process. An exception that the process raises through `__fastfail`, which `std::process::abort` uses, passes no filter.
 
 use std::os::windows::io::AsRawHandle;
@@ -16,7 +16,8 @@ use std::sync::OnceLock;
 use windows::Win32::Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE};
 use windows::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, SetStdHandle};
 use windows::Win32::System::Diagnostics::Debug::{
-    EXCEPTION_POINTERS, LPTOP_LEVEL_EXCEPTION_FILTER, SetUnhandledExceptionFilter,
+    EXCEPTION_POINTERS, LPTOP_LEVEL_EXCEPTION_FILTER, OutputDebugStringA,
+    SetUnhandledExceptionFilter,
 };
 use windows::Win32::System::SystemInformation::GetSystemTime;
 use windows::Win32::System::Threading::GetCurrentProcess;
@@ -193,20 +194,16 @@ unsafe extern "system" fn fatal_exception(pointers: *const EXCEPTION_POINTERS) -
         line[length..length + part.len()].copy_from_slice(part);
         length += part.len();
     }
-    // The process ends after this filter, and the standard error is the only place that can take the record, so a failed write has
-    // nowhere to report to.
     // SAFETY: the standard handle is read and written without memory of the caller other than the line.
-    if let Ok(handle) = unsafe { GetStdHandle(STD_ERROR_HANDLE) } {
-        unsafe {
-            windows::Win32::Storage::FileSystem::WriteFile(
-                handle,
-                Some(&line[..length]),
-                None,
-                None,
-            )
-        }
-        // silent: the process ends after this filter, so a failed write of its record has no place that could take its error.
-        .ok();
+    let written = unsafe { GetStdHandle(STD_ERROR_HANDLE) }.and_then(|handle| unsafe {
+        windows::Win32::Storage::FileSystem::WriteFile(handle, Some(&line[..length]), None, None)
+    });
+    if written.is_err() {
+        // The standard error refused the record, so the record goes to the debug output of the system, which a debugger and the
+        // event tracing of Windows read; the line keeps a terminating zero for it.
+        line[length] = 0;
+        // SAFETY: the line is a zero-terminated byte string of the stack that lives until the call returns.
+        unsafe { OutputDebugStringA(windows::core::PCSTR(line.as_ptr())) };
     }
     match PREVIOUS.get() {
         // SAFETY: the previous filter takes the pointers of the exception as this one does.

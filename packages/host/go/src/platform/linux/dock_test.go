@@ -16,6 +16,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
+// contract: platform.linux.menu-and-main-window-go-through-the-library
 func TestTheApplicationMenuAndTheMainWindowAreTheAnswersOfTheLibrary(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
@@ -73,13 +74,15 @@ func TestTheApplicationMenuAndTheMainWindowAreTheAnswersOfTheLibrary(t *testing.
 	}
 }
 
-// newWindowTitle is the title of the new window item of the Dock menu, which the new window action of the launcher has.
-const newWindowTitle = "새 창"
+// newWindowTitle is the title of the new window action that the test passes, as the host passes the title of its menu table.
+const newWindowTitle = "Open a Window"
 
 // The launcher actions, the Dock menu of Linux, against the answers of the library (packages/native/tests/platform/linux/launcher_test.c
-// checks the library itself): the installation passes the application identifier and returns the failure text of the library, the
+// checks the library itself): the installation passes the application identifier and the title of the new window action and returns
+// the failure text of the library, the
 // new window callback of the library runs the function of the installation, the items are the JSON of the library, and a selection
 // that the library refuses names the title.
+// contract: platform.linux.launcher-actions-and-deep-links-go-through-the-library
 func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
@@ -89,28 +92,32 @@ func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 		installDockMenu, mainSpDockItems, mainSpDockSelect, dockNewWindow, dockOpenLink = savedInstall, savedItems, savedSelect, savedNewWindow, savedOpenLink
 	})
 
-	var identifiers []string
+	var installations []string
 	failure := "the application app.soksak.test is not registered on the session bus: refused"
-	installDockMenu = func(identifier string) *byte {
-		identifiers = append(identifiers, identifier)
+	installDockMenu = func(identifier, title string) *byte {
+		installations = append(installations, identifier+" "+title)
 		return strdup(failure)
 	}
-	if err := (implementation{}).InstallDock("app.soksak.test", func() {}, func(string) {}); err == nil || err.Error() != failure {
+	if err := (implementation{}).InstallDock("app.soksak.test", newWindowTitle, func() {}, func(string) {}); err == nil || err.Error() != failure {
 		t.Errorf("a refused installation answered %v, want %q", err, failure)
 	}
-	installDockMenu = func(identifier string) *byte {
-		identifiers = append(identifiers, identifier)
+	installDockMenu = func(identifier, title string) *byte {
+		installations = append(installations, identifier+" "+title)
 		return nil
 	}
 	opened := make(chan struct{}, 1)
-	if err := (implementation{}).InstallDock("app.soksak.test", func() { opened <- struct{}{} }, func(string) {}); err != nil {
+	if err := (implementation{}).InstallDock("app.soksak.test", newWindowTitle, func() { opened <- struct{}{} }, func(string) {}); err != nil {
 		t.Errorf("an accepted installation answered %v", err)
 	}
-	if err := (implementation{}).InstallDock("app.soksak\x00", func() {}, func(string) {}); err == nil || err.Error() != "application identifier holds a NUL character" {
+	if err := (implementation{}).InstallDock("app.soksak\x00", newWindowTitle, func() {}, func(string) {}); err == nil || err.Error() != "application identifier holds a NUL character" {
 		t.Errorf("an identifier with a NUL character answered %v", err)
 	}
-	if len(identifiers) != 2 || identifiers[0] != "app.soksak.test" || identifiers[1] != "app.soksak.test" {
-		t.Errorf("the library received %q, want the two identifiers without NUL", identifiers)
+	if err := (implementation{}).InstallDock("app.soksak.test", "Open\x00", func() {}, func(string) {}); err == nil || err.Error() != "new window title holds a NUL character" {
+		t.Errorf("a title with a NUL character answered %v", err)
+	}
+	want := "app.soksak.test " + newWindowTitle
+	if len(installations) != 2 || installations[0] != want || installations[1] != want {
+		t.Errorf("the library received %q, want two installations of %q", installations, want)
 	}
 	dockNewWindowArrived()
 	<-opened
@@ -148,6 +155,7 @@ func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 // callback of the library passes each address to the function of the installation in the order of arrival, and a refused
 // installation keeps no function. The library lends each address for the call, so the module copies it before the call returns.
 // One processor runs the goroutines of the test, so a handoff that starts one goroutine per link runs the last link first.
+// contract: platform.linux.launcher-actions-and-deep-links-go-through-the-library
 func TestTheDeepLinksOfTheLauncherReachTheFunctionOfTheInstallation(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
@@ -156,17 +164,17 @@ func TestTheDeepLinksOfTheLauncherReachTheFunctionOfTheInstallation(t *testing.T
 	t.Cleanup(func() { installDockMenu, dockNewWindow, dockOpenLink = savedInstall, savedNewWindow, savedOpenLink })
 	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
 
-	installDockMenu = func(string) *byte { return strdup("refused") }
-	if err := (implementation{}).InstallDock("app.soksak.test", func() {}, func(string) {}); err == nil || dockOpenLink != nil {
+	installDockMenu = func(string, string) *byte { return strdup("refused") }
+	if err := (implementation{}).InstallDock("app.soksak.test", newWindowTitle, func() {}, func(string) {}); err == nil || dockOpenLink != nil {
 		t.Errorf("a refused installation answered %v and kept the deep link function", err)
 	}
-	installDockMenu = func(string) *byte { return nil }
+	installDockMenu = func(string, string) *byte { return nil }
 	addresses := []string{"soksak://core/open?path=%2Ftmp&name=a+b", "soksak://plugin.example/run"}
 	for index := range 62 {
 		addresses = append(addresses, fmt.Sprintf("soksak://core/open?index=%d", index))
 	}
 	received := make(chan string, len(addresses))
-	if err := (implementation{}).InstallDock("app.soksak.test", func() {}, func(address string) { received <- address }); err != nil {
+	if err := (implementation{}).InstallDock("app.soksak.test", newWindowTitle, func() {}, func(address string) { received <- address }); err != nil {
 		t.Fatal(err)
 	}
 	for _, address := range addresses {

@@ -1,0 +1,8 @@
+{
+"description":"What core.group.menu {group} opens for the group card group while the card fullscreen is fullscreen, null while none is (docs/spec/groups.md#headers): the items of the close menu in their order, each with its key in core.picker, its name from cardTools in workbench.json and whether it draws an icon (icon), or, while a card or a group card is fullscreen, the refusal of the command (refused), which opens no menu.",
+"cases":[
+ {"name":"the close menu of a group lists 그룹 닫기 and 그룹 풀기, and neither draws an icon","group":"grp-aaaaaa","fullscreen":null,"returns":{"items":[{"key":"close","name":"그룹 닫기","icon":false},{"key":"dissolve","name":"그룹 풀기","icon":false}]}},
+ {"name":"a fullscreen group card refuses its close menu with the refusal of the layout tools","group":"grp-aaaaaa","fullscreen":"grp-aaaaaa","returns":{"refused":"card grp-aaaaaa: the layout does not change while card grp-aaaaaa is fullscreen; restore the arrangement first"}},
+ {"name":"a fullscreen card inside the group refuses the close menu of the group","group":"grp-aaaaaa","fullscreen":"main","returns":{"refused":"card grp-aaaaaa: the layout does not change while card main is fullscreen; restore the arrangement first"}}
+]
+}

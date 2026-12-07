@@ -365,7 +365,7 @@ fn focus_in(window: HWND) -> Option<HWND> {
         ..Default::default()
     };
     let foreground = unsafe { GetGUIThreadInfo(0, &mut info) }
-        // silent: GetGUIThreadInfo of the foreground thread fails while no thread is in the foreground, which leaves the focus of
+        // default: GetGUIThreadInfo of the foreground thread fails while no thread is in the foreground, which leaves the focus of
         // the UI thread.
         .ok()
         .map(|()| info.hwndFocus);
@@ -453,7 +453,7 @@ fn owned_windows(window: HWND) -> Result<usize, String> {
     Ok(top_level_windows()?
         .into_iter()
         .filter(|each| {
-            // silent: GetWindow answers an error for a window without an owner, which leaves it out.
+            // default: a window without an owner answers an error, which leaves it out.
             unsafe { GetWindow(*each, GW_OWNER) }.ok() == Some(window)
                 && unsafe { IsWindowVisible(*each) }.as_bool()
         })

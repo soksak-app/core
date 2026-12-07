@@ -8,6 +8,9 @@ fn usage_of<T>(result: Result<T, Error>) -> String {
     match result {
         Err(Error::Usage(message)) => message,
         Err(Error::Failed(message)) => panic!("failed with {message:?}, want a usage error"),
+        Err(Error::Refused(code, message)) => {
+            panic!("refused with {code} {message:?}, want a usage error")
+        }
         Ok(_) => panic!("succeeded, want a usage error"),
     }
 }

@@ -1,0 +1,73 @@
+{
+  "name": "sok-open-modal",
+  "description": "sok open without BROWSER_TARGET runs core.url.open with the address and no target in the window of the surface of its process, and prints its result.",
+  "replay": false,
+  "reason": "The case answers agent.surface with a surface, and the process of the sok that the test starts belongs to no surface of a running application, so agent.surface refuses it; the test sets BROWSER_TARGET of that sok.",
+  "steps": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "agent.surface"
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "surface": "terminal-1"
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "surface.window",
+        "params": {
+          "surface": "terminal-1"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "window": "main",
+          "space": "space-1"
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "command.run",
+        "params": {
+          "window": "main",
+          "name": "core.url.open",
+          "params": {
+            "url": "http://127.0.0.1:47391/authorize?client=a&state=b"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "target": "modal",
+          "plugin": "browser",
+          "card": null,
+          "tab": "dialog/main/browser/@modal-1"
+        }
+      }
+    },
+    {
+      "close": "client"
+    }
+  ]
+}

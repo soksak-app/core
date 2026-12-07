@@ -1,10 +1,10 @@
 // A window moves its frame to a position of the screen, and raises or lowers itself among the windows of the screen without the
-// input focus (window_facts.h, docs/spec/hosts.md#linux-state). A GtkWindow around a foreign GdkWindow moves, raises and lowers its
-// top-level window and keeps its place in it. Xvfb runs no window manager, so the stacking order of the children of the root
-// window and their positions are the ones that the library requests.
+// input focus (window_facts.h, docs/spec/hosts.md#linux-state). The composition window of a GPUI window (support/gpui_window.h)
+// moves, raises and lowers the GPUI window and keeps its place in it. Xvfb runs no window manager, so the stacking order of the
+// children of the root window and their positions are the ones that the library requests.
 #include "host_api_window.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/main_window.h"
 
 #include <X11/Xlib.h>
@@ -140,42 +140,31 @@ int main(int argc, char **argv) {
     check(!main_sp_window_raise(0) && !main_sp_window_lower(0) && !main_sp_window_move(0, 0, 0),
           "a missing window is neither raised, lowered nor moved");
 
-    // A GtkWindow around a foreign GdkWindow acts on its top-level window, and its container keeps its place in it.
-    Display *framework = XOpenDisplay(NULL);
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
-    mainWindow contained = mainWindowCreate(40, 30, 320, 240, "<body style=\"margin:0;background:#0000ff\"></body>");
-    foreignContainer(contained.window, top, 40, 30, 320, 240);
-    mainWindow side = mainWindowCreate(400, 30, 200, 200, "<body></body>");
-    foreignContainer(side.window, top, 400, 30, 200, 200);
-    long containerPlace = childIndex(top, xid(contained.window));
+    // A composition window acts on its GPUI window and keeps its place at the top left of it.
+    gpuiWindow gpui = gpuiWindowOpen(10, 20, 640, 480);
+    long compositionPlace = childIndex(gpui.top, xid(gpui.window));
     XRaiseWindow(client, other);
     XSync(client, False);
-    check(main_sp_window_raise((uintptr_t)contained.window), "the raise of a window in a foreign top-level window succeeds");
-    check(stackIndex(top) == topIndex(), "the raise of a foreign container raises its top-level window above every window");
-    check(main_sp_window_lower((uintptr_t)contained.window), "the lower of a window in a foreign top-level window succeeds");
-    check(stackIndex(top) == 0, "the lower of a foreign container lowers its top-level window below every window");
-    check(childIndex(top, xid(contained.window)) == containerPlace &&
-              childIndex(top, xid(side.window)) == containerPlace + 1,
-          "the raise and the lower leave the order of the containers in the top-level window");
-    check(main_sp_window_move((uintptr_t)contained.window, 300, 200), "the move of a window in a foreign top-level window succeeds");
+    check(main_sp_window_raise((uintptr_t)gpui.window), "the raise of a composition window succeeds");
+    check(stackIndex(gpui.top) == topIndex(), "the raise of a composition window raises its GPUI window above every window");
+    check(main_sp_window_lower((uintptr_t)gpui.window), "the lower of a composition window succeeds");
+    check(stackIndex(gpui.top) == 0, "the lower of a composition window lowers its GPUI window below every window");
+    check(compositionPlace >= 0 && childIndex(gpui.top, xid(gpui.window)) == compositionPlace,
+          "the raise and the lower leave the composition window at its place among the children of the GPUI window");
+    check(main_sp_window_move((uintptr_t)gpui.window, 300, 200), "the move of a composition window succeeds");
     int x = 0, y = 0;
-    positionOf(top, &x, &y);
-    check(x == 300 && y == 200, "the move of a foreign container moves its top-level window");
-    positionOf(xid(contained.window), &x, &y);
-    check(x == 40 && y == 30, "the move of a foreign container leaves the container at its place in the top-level window");
-    XUnmapWindow(framework, top);
-    XSync(framework, False);
-    check(!main_sp_window_raise((uintptr_t)contained.window) && !main_sp_window_lower((uintptr_t)contained.window),
-          "a window in an unmapped foreign top-level window is neither raised nor lowered");
+    positionOf(gpui.top, &x, &y);
+    check(x == 300 && y == 200, "the move of a composition window moves its GPUI window");
+    positionOf(xid(gpui.window), &x, &y);
+    check(x == 0 && y == 0, "the move of a composition window leaves it at the top left of its GPUI window");
+    XUnmapWindow(gpui.client, gpui.top);
+    XSync(gpui.client, False);
+    check(!main_sp_window_raise((uintptr_t)gpui.window) && !main_sp_window_lower((uintptr_t)gpui.window),
+          "a composition window in an unmapped GPUI window is neither raised nor lowered");
 
     XDestroyWindow(client, other);
     XCloseDisplay(client);
-    foreignContainerEnd(contained.window);
-    foreignContainerEnd(side.window);
+    gpuiWindowClose(&gpui);
     mainWindowEnd();
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
     return failures ? 1 : 0;
 }

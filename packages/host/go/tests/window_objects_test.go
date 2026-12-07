@@ -1,3 +1,5 @@
+//go:build diagnostics
+
 // Window object count reply tests. The common library counts them, and here only the names and values of the reply are checked.
 package host_test
 

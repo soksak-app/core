@@ -101,6 +101,25 @@ test("an entry is removed only after the layout write that drops its tab is conf
   assert.deepEqual(store.document.tabs, { b: { kept: true } });
 });
 
+// The entry of a tab overlay overlay/<tab>/<overlay> lives as long as its tab (docs/spec/plugins.md#overlay-state): the removal of a tab
+// after its layout write also removes the entries of its overlays, also of an overlay that this page never opened, and no other entry.
+test("the removal of a tab removes the entries of its tab overlays after the layout write is confirmed", { timeout: 1000 }, async () => {
+  const store = documentStore({ format: 1, tabs: {
+    a: { kept: true },
+    "overlay/a/probe.gui": { state: { format: 1, value: { draft: "x" } } },
+    "overlay/a/other.view": { state: { format: 2, value: [] } },
+    "overlay/ab/probe.gui": { state: { format: 1, value: { draft: "y" } } },
+    "overlay/b/probe.gui": { state: { format: 1, value: { draft: "z" } } },
+  } });
+  const states = await open(store);
+  states.write("overlay/a/probe.gui", { format: 1, value: { draft: "xy" } });
+  await states.removeAfter(Promise.resolve(), ["a"]);
+  assert.deepEqual(Object.keys(store.document.tabs), ["overlay/ab/probe.gui", "overlay/b/probe.gui"]);
+  assert.equal(states.entry("overlay/a/probe.gui"), null);
+  assert.equal(states.entry("overlay/a/other.view"), null);
+  assert.deepEqual(states.entry("overlay/b/probe.gui"), { state: { format: 1, value: { draft: "z" } } });
+});
+
 test("load reconciliation removes each orphan entry with an event", async () => {
   const document = { format: 1, tabs: { a: { kept: true }, gone: { label: "x" }, lost: { kept: true },
     "spc-aaaaaa/left/files.tree": { state: { format: 1, value: {} } } } };

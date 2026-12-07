@@ -68,7 +68,7 @@ for (const app of Object.values(APPS)) {
     await first.s.pointer(leftAt.x, leftAt.y, "down", { pointer: "first" });
     await counted(s, left, [1, 0, 0], "the press of pointer first");
     // The move of pointer second is refused on purpose, and a refused input is an error record of the native library.
-    s.expectError(/^error native input inject: \{"kind":"pointer","pointer":"second",.*"phase":0,.*"result":"pointer held"/);
+    s.expectError(/^error native input inject: \{"kind":"pointer","pointer":"second",.*"phase":0,.*"result":"pointer held"/, "the move of the second pointer is refused while the first is held");
     await assert.rejects(s.pointer(rightAt.x, rightAt.y, "move", { pointer: "second" }), (error) => {
       assert.equal(error.code, 1011, error.message);
       assert.match(error.message, /pointer first holds a press that this input would share: the window has one hover position/);
@@ -79,7 +79,7 @@ for (const app of Object.values(APPS)) {
     await page(s, left);
     await gesture(first, second);
     const window = await s.get("host.window");
-    assert.equal(window.active, false, "the application became active");
+    if (window.active !== false) assert.fail(`the application became active; ${await s.foregroundChanges()}`);
   });
 
   test(`${app.name}: two pointers press and drag at once in two windows`, { timeout: 120000 }, async (t) => {
@@ -119,7 +119,7 @@ for (const app of Object.values(APPS)) {
     await gesture({ s, surface: here, at: hereAt, name: "first", sign: 1 },
       { s: other, surface: there, at: thereAt, name: "second", sign: -1 });
     for (const session of [s, other]) {
-      assert.equal((await session.get("host.window")).active, false, "the application became active");
+      if ((await session.get("host.window")).active !== false) assert.fail(`the application became active; ${await session.foregroundChanges()}`);
     }
   });
 }

@@ -124,6 +124,27 @@ export function chromeTab({ id, name }) {
   return tab;
 }
 
+/** The row of the overlay toggles of a card head, between the tab strip and the card tools (docs/spec/plugins.md#tab-overlays). */
+export function chromeOverlays() {
+  const row = element("div", "chrome__overlays");
+  row.hidden = true;
+  return row;
+}
+
+/**
+ * The toggle of the tab overlay label over the shown tab of a card (docs/spec/plugins.md#tab-overlays): a workbench button whose text and
+ * accessible name are the label, pressed while the overlay is shown, with the tooltip that names what a press shows.
+ */
+export function overlayToggle(label, shown) {
+  const button = element("button", "ui-button chrome__overlay", label);
+  button.type = "button";
+  button.title = shown ? `${label} 닫고 탭 보기` : `${label} 보기`;
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-pressed", String(shown));
+  button.dataset.expose = "core.tab.overlay";
+  return button;
+}
+
 /** The close button of a tab. */
 function closeTab() {
   const close = element("button", "tab__x", "✕");
@@ -236,6 +257,32 @@ export function placeholderFrame(reason, plugin) {
 /** The line of text of a placeholder. */
 export function placeholderLine() {
   return element("p");
+}
+
+/*
+ * The empty state of the body of an empty card (docs/spec/example-model.md#empty-card): the line and the add button in the look of the
+ * placeholder. The frame stacks its children from the bottom and wraps, and the box of the button comes first, so the line stands above the
+ * button while both fit and a body too low for both wraps the line into a second column outside the frame, which clips it, and keeps the
+ * button. The line wraps inside the width of the body; the label of the button stays on one line.
+ */
+
+/** The frame of the empty state, placed over the slot, with its line and its button. */
+export function emptyCardFrame(line, label) {
+  const el = element("div");
+  el.dataset.emptyCard = "";
+  el.style.cssText = "position:absolute;inset:0;display:flex;flex-flow:column-reverse wrap;justify-content:center;align-content:flex-start;"
+    + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
+  const action = element("div");
+  action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
+  const button = element("button", "ui-button", label);
+  button.type = "button";
+  button.dataset.expose = "core.card.empty-add";
+  button.style.cssText = "flex:none;white-space:nowrap";
+  action.append(button);
+  const text = element("p", "", line);
+  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--space-3);text-align:center";
+  el.append(action, text);
+  return el;
 }
 
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */

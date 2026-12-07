@@ -135,7 +135,8 @@ import "C"
 import (
 \t"fmt"
 \t"sync"
-${callbacks.some((entry) => entry.parameters.some((type) => type.includes("*") || type.includes("unsafe.Pointer"))) ? '\t"unsafe"\n' : ""}
+\t"unsafe"
+
 \t"${ABI_IMPORT}"
 )
 
@@ -153,8 +154,8 @@ func ${install}(callbacks abi.${profile}) error {
 ${nilChecks(callbacks, "")}
 \tvar native C.${table}
 ${callbacks.map((entry) => `\tnative.${entry.name} = (*[0]byte)(C.goHost_${entry.name})`).join("\n")}
-\tif failure := C.${table}_install(&native); failure != nil {
-\t\treturn fmt.Errorf("native callback registration: %s", C.GoString(failure))
+\tif err := abi.InstallationError("native callback registration", (*byte)(unsafe.Pointer(C.${table}_install(&native)))); err != nil {
+\t\treturn err
 \t}
 \t${retained} = callbacks
 \t${retained}Installed = true

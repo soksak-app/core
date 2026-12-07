@@ -2,6 +2,7 @@ package host
 
 import (
 	"fmt"
+	"strings"
 	"time"
 	"unsafe"
 )
@@ -36,6 +37,10 @@ func viewStopReason(surface string) string {
 	again := "its tab is reopened"
 	if IsDialogSurface(surface) {
 		again = "its dialog is opened again"
+	}
+	// A service has no tab to reopen; core.service.reload restarts it (docs/spec/plugins.md#services).
+	if strings.HasPrefix(surface, "service/") {
+		again = "core.service.reload runs"
 	}
 	return fmt.Sprintf("the view failed %d times within %d seconds and is created again when %s", viewRestartLimit, int(viewRestartWindow/time.Second), again)
 }
@@ -117,9 +122,19 @@ func (l *viewLifecycle) recordEnd(surface, caller string) {
 	}
 	delete(l.live, surface)
 	if spec := l.specs[surface]; spec != nil {
-		EmitHost(LevelWarn, "host.view.killed", viewKilledFields(surface, spec.plugin, caller, spec.committedURL))
+		EmitHost(viewEndLevel(caller), "host.view.killed", viewKilledFields(surface, spec.plugin, caller, spec.committedURL))
 		spec.committedURL = ""
 	}
+}
+
+// viewEndLevel is the level of host.view.killed for the caller that ended the view: warn for a failure of the view, the end of its
+// process or the overflow of its queue, and info for an end without a failure, a close of the surface or the window, a reload of the
+// documents or of the view, or a committed document, after which the host creates the view again when its surface is shown.
+func viewEndLevel(caller string) Level {
+	if caller == "process-ended" || caller == "queue-overflow" {
+		return LevelWarn
+	}
+	return LevelInfo
 }
 
 // noteCommitted records the URL of the document that the native view of surface committed. It runs on the UI thread before the commit

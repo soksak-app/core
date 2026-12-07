@@ -58,7 +58,7 @@ pub(crate) fn parse_reduce(value: Option<&Value>) -> Result<Option<bool>, &'stat
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "diagnostics"))]
 #[path = "diagnostics_motion_test.rs"]
 mod diagnostics_motion_test;
 

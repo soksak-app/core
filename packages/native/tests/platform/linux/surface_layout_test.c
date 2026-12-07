@@ -1,6 +1,7 @@
 // The layout transaction of a window and its presentation waits through the host API (host_api_layout.h,
 // packages/native/src/platform/linux/surface_layout_linux.h): preparations start, extend, wait and commit by window; a joined
-// view defers the commit until it presents or its join is abandoned; cancels refuse waiting preparations; the drawing notice of
+// view defers the commit until it presents or its join is abandoned; a load that commits a new document during a presentation
+// update ends it by the presentation of that document; cancels refuse waiting preparations; the drawing notice of
 // the main page ends the drawing presentation; the settled wait waits for the end of the transaction of its window; the refresh
 // wait follows the frame clock of the window; a press or a key down of a person or of an injection ends the open transactions;
 // the settled wait waits for the modal web views and the reveal of its window, and for no document region, and the settle state
@@ -117,7 +118,7 @@ static void refreshDone(double time, const char *failure, void *context) {
     answer->answered = true;
     answer->time = time;
     answer->failure = failure ? strdup(failure) : NULL;
-    GdkFrameClock *clock = sp_window_frame_clock(answer->window);
+    GdkFrameClock *clock = sp_widget_frame_clock(GTK_WIDGET(answer->window));
     answer->frameTime = clock ? (double)gdk_frame_clock_get_frame_time(clock) / 1000.0 : NAN;
 }
 static bool refreshAnswered(void *context) { return ((refreshAnswer *)context)->answered; }
@@ -239,6 +240,19 @@ static void modalLoadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointe
     if (event == WEBKIT_LOAD_FINISHED) *(bool *)loaded = true;
 }
 static bool isTrue(void *flag) { return *(bool *)flag; }
+
+// The answer of a presentation update of the library (sp_surface_layout_after_view_presentation): whether it came and its
+// failure.
+typedef struct {
+    bool answered;
+    char *failure;
+} presentationAnswer;
+static void presentationAnswered(const char *failure, void *context) {
+    presentationAnswer *answer = context;
+    answer->answered = true;
+    answer->failure = failure ? strdup(failure) : NULL;
+}
+static bool presentationAnswerCame(void *context) { return ((presentationAnswer *)context)->answered; }
 
 // Reads the settle state of the library (main_surfaceLayoutSettleState) as a JSON object, which the caller releases.
 static JsonObject *settleState(void) {
@@ -375,6 +389,26 @@ int main(int argc, char **argv) {
     check(!surfaceLayoutIsPreparing(main.window) && endedCount == ended + 1,
           "the destroy of the last joined view commits the transaction");
     gtk_widget_destroy(GTK_WIDGET(closing.window));
+
+    // A load that commits a new document while the presentation update of its web view waits, as the first load of a new view
+    // does when the view joins its transaction, ends the wait by the presentation of the new document. The script of the wait
+    // ran in the document that the load replaced, whose animation frames never run, so its promise is collected unanswered; the
+    // collection request makes that collection happen before the wait is judged.
+    unsigned long long documents = sp_observe_count("surface_layout.presentation_document");
+    bool replaced = false;
+    g_signal_connect(view, "load-changed", G_CALLBACK(modalLoadChanged), &replaced);
+    webkit_web_view_load_html(view, IDLE_PAGE, NULL);
+    presentationAnswer replacedPresentation = {0};
+    sp_surface_layout_after_view_presentation(view, presentationAnswered, &replacedPresentation);
+    eventWait("the load that replaces the document finishes", isTrue, &replaced);
+    g_signal_handlers_disconnect_by_func(view, modalLoadChanged, &replaced);
+    check(main_sp_webview_collect_garbage(view), "the collection request of the replaced document is sent");
+    eventWait("the presentation update across the new document answers", presentationAnswerCame, &replacedPresentation);
+    printf("presentation across a new document: %s\n", replacedPresentation.failure ? replacedPresentation.failure : "presented");
+    check(replacedPresentation.failure == NULL, "a load that commits a new document during the wait ends it by its presentation");
+    check(sp_observe_count("surface_layout.presentation_document") > documents,
+          "the counter records the document that the load committed during the wait");
+    free(replacedPresentation.failure);
 
     // The cancel of a ticket refuses that waiting preparation; the cancel of the open ticket ends its joins without a call.
     nativeWindowLayoutBegin(window, 305, 11);

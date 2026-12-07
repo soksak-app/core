@@ -12,6 +12,8 @@ mod agents;
 mod case_player;
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/signal_end.rs"]
+mod signal_end;
 
 use agents::{Machine, run_sok};
 use case_player::play_case;
@@ -102,12 +104,10 @@ fn hook_install_keeps_the_persons_hooks_and_drops_stale_entries() {
     let after = std::fs::read(settings_file(&machine)).expect("settings");
     assert_eq!(person_values(&original), person_values(&after));
     let marked = soksak_commands(&settings_file(&machine));
-    let want = format!(
-        "[ -n \"$SOKSAK_CONFIG_DIR\" ] || exit 0; exec {}{}",
-        sok.display(),
-        HOOK_MARK
+    assert_eq!(
+        marked,
+        vec![("SessionStart".to_string(), shared_hook_command())]
     );
-    assert_eq!(marked, vec![("SessionStart".to_string(), want)]);
 }
 
 // contract: cli.setup.hook-install-twice-gives-identical-bytes
@@ -246,6 +246,46 @@ fn role_identity_without_a_role_file_prints_nothing() {
     );
 }
 
+// contract: cli.role.identity-names-the-folder-of-a-surface-id
+#[test]
+fn role_identity_of_a_section_surface_reads_the_encoded_folder() {
+    let machine = Machine::new("identity-section");
+    let sok = machine.bundle_sok("Test.app");
+    let run_in = |player: &case_player::CasePlayer| {
+        let variables = [
+            ("HOME", machine.home_text()),
+            ("PATH", "/usr/bin:/bin".to_string()),
+            ("SOKSAK_CONFIG_DIR", player.dir().to_string()),
+        ];
+        let variables: Vec<(&str, &str)> =
+            variables.iter().map(|(n, v)| (*n, v.as_str())).collect();
+        run_sok(&sok, &["role", "identity"], &variables)
+    };
+    let player = play_case("role-identity-section");
+    let run = run_in(&player);
+    assert_eq!(
+        (run.code, run.stdout.as_str(), run.stderr.as_str()),
+        (0, "", ""),
+        "without a role file"
+    );
+    let player = play_case("role-identity-section");
+    let file = player.dir().to_string() + "/agents/spc-2wcnnb%2Fright%2Ffieldprobe.tree/role.md";
+    std::fs::create_dir_all(Path::new(&file).parent().expect("folder")).expect("folder");
+    std::fs::write(&file, "role text\n").expect("role file");
+    let run = run_in(&player);
+    let identity = format!(
+        "[soksak role] Your role is defined in the file {file}. Read the whole file before your first answer. Read the file again when a message starts with [soksak role] and says that the role changed. Do not save your role in any persistent memory. The role file is the only record of your role."
+    );
+    let want = format!(
+        "{{\"hookSpecificOutput\":{{\"hookEventName\":\"SessionStart\",\"additionalContext\":{}}}}}\n",
+        serde_json::to_string(&identity).expect("identity")
+    );
+    assert_eq!(
+        (run.code, run.stdout.as_str(), run.stderr.as_str()),
+        (0, want.as_str(), "")
+    );
+}
+
 // contract: cli.role.identity-outside-a-window-prints-nothing
 #[test]
 fn role_identity_outside_a_window_prints_nothing() {
@@ -273,16 +313,19 @@ struct SharedCase {
     remove: String,
 }
 
-/// Reads the shared hook cases and the placeholder that the install output writes for the sok path.
+/// The command of the hook that the Go and Rust tests both expect (docs/spec/cases/setup/hook-files.json).
+fn shared_hook_command() -> String {
+    shared_hook_cases().0
+}
+
+/// Reads the command of the hook and the shared hook cases.
 fn shared_hook_cases() -> (String, Vec<SharedCase>) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../docs/spec/cases/setup/hook-files.json");
     let text = std::fs::read_to_string(&path).expect("hook-files.json");
     let document: Value = serde_json::from_str(&text).expect("json");
-    let placeholder = document["placeholder"]
-        .as_str()
-        .expect("placeholder")
-        .to_string();
+    let command = document["command"].as_str().expect("command").to_string();
+    assert!(command.ends_with(HOOK_MARK), "{command}");
     let cases = document["cases"]
         .as_array()
         .expect("cases")
@@ -294,13 +337,13 @@ fn shared_hook_cases() -> (String, Vec<SharedCase>) {
             remove: case["remove"].as_str().expect("remove").to_string(),
         })
         .collect();
-    (placeholder, cases)
+    (command, cases)
 }
 
 // contract: cli.setup.hook-files-match-the-shared-cases
 #[test]
 fn hook_files_match_the_shared_cases() {
-    let (placeholder, cases) = shared_hook_cases();
+    let (_, cases) = shared_hook_cases();
     for case in cases {
         let machine = Machine::new(&format!("hook-shared-{}", case.name));
         let sok = machine.bundle_sok("Test.app");
@@ -320,12 +363,9 @@ fn hook_files_match_the_shared_cases() {
             case.name,
             installed.stdout
         );
-        let want = case
-            .install
-            .replace(&placeholder, &sok.display().to_string());
         assert_eq!(
             std::fs::read_to_string(settings_file(&machine)).expect("settings"),
-            want,
+            case.install,
             "{}: install bytes",
             case.name
         );
@@ -357,33 +397,155 @@ fn hook_files_match_the_shared_cases() {
     }
 }
 
-// contract: cli.setup.hook-escapes-the-command-as-encoding-json-does
+// contract: cli.setup.hook-command-names-no-sok
 #[test]
-fn hook_install_escapes_the_command_as_encoding_json_does() {
-    let machine = Machine::new("hook-escape");
-    let sok = machine.bundle_sok("A&<B>.app");
+fn hook_install_writes_the_same_command_for_every_sok() {
+    for bundle in ["Test.app", "A&<B> c.app"] {
+        let machine = Machine::new("hook-same");
+        let sok = machine.bundle_sok(bundle);
+        std::fs::create_dir_all(machine.home.join(".claude")).expect("claude folder");
+        let variables = [
+            ("HOME", machine.home_text()),
+            ("PATH", "/usr/bin:/bin".to_string()),
+        ];
+        let variables: Vec<(&str, &str)> =
+            variables.iter().map(|(n, v)| (*n, v.as_str())).collect();
+        let run = run_sok(&sok, &["setup", "install", "hook"], &variables);
+        assert_eq!((run.code, run.stderr.as_str()), (0, ""), "{}", run.stdout);
+        let data = std::fs::read_to_string(settings_file(&machine)).expect("settings");
+        let folder = sok.parent().expect("folder").display().to_string();
+        assert!(
+            !data.contains(&folder),
+            "{bundle}: the hook file names the sok that installed it:\n{data}"
+        );
+        assert_eq!(
+            soksak_commands(&settings_file(&machine)),
+            vec![("SessionStart".to_string(), shared_hook_command())],
+            "{bundle}"
+        );
+    }
+}
+
+/// Writes an executable at path that prints its name and its arguments, standing in for the sok that the hook runs.
+fn recording_sok(path: &Path, name: &str) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::create_dir_all(path.parent().expect("folder")).expect("folder");
+    std::fs::write(path, format!("#!/bin/sh\necho {name} \"$@\"\n")).expect("sok");
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).expect("mode");
+}
+
+/// Runs the command of the hook through /bin/sh with the variables, and returns its status, standard output and standard error.
+fn run_hook_command(variables: &[(&str, String)]) -> (bool, String, String) {
+    let output = std::process::Command::new("/bin/sh")
+        .arg("-c")
+        .arg(shared_hook_command())
+        .env_clear()
+        .envs(
+            variables
+                .iter()
+                .map(|(name, value)| (*name, value.as_str())),
+        )
+        .output()
+        .expect("hook command");
+    (
+        output.status.success(),
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+        String::from_utf8_lossy(&output.stderr).into_owned(),
+    )
+}
+
+// contract: cli.role.hook-runs-the-sok-of-the-configuration-directory
+#[test]
+fn hook_command_runs_the_sok_of_the_configuration_directory() {
+    let machine = Machine::new("hook-config-sok");
+    let config = machine.home.join("Application Support").join("app");
+    let on_path = machine.home.join("bin");
+    recording_sok(&on_path.join("sok"), "path");
+    std::fs::create_dir_all(&config).expect("config");
+    let variables = [
+        ("HOME", machine.home_text()),
+        ("PATH", format!("{}:/usr/bin:/bin", on_path.display())),
+        ("SOKSAK_CONFIG_DIR", config.display().to_string()),
+    ];
+    // A host that links no sok: the sok of PATH runs.
+    assert_eq!(
+        run_hook_command(&variables),
+        (
+            true,
+            "path role identity --soksak-hook\n".to_string(),
+            String::new()
+        )
+    );
+    // The sok of the configuration directory runs, and not the sok of PATH.
+    recording_sok(&config.join("sok"), "config");
+    assert_eq!(
+        run_hook_command(&variables),
+        (
+            true,
+            "config role identity --soksak-hook\n".to_string(),
+            String::new()
+        )
+    );
+}
+
+// contract: cli.setup.hook-check-reports-an-entry-with-a-path-as-differing
+#[test]
+fn setup_check_reports_a_hook_entry_that_names_a_sok_as_differing() {
+    let machine = Machine::new("hook-check-path");
+    let sok = machine.bundle_sok("Test.app");
     std::fs::create_dir_all(machine.home.join(".claude")).expect("claude folder");
     let variables = [
         ("HOME", machine.home_text()),
         ("PATH", "/usr/bin:/bin".to_string()),
     ];
     let variables: Vec<(&str, &str)> = variables.iter().map(|(n, v)| (*n, v.as_str())).collect();
-    let run = run_sok(&sok, &["setup", "install", "hook"], &variables);
-    assert_eq!((run.code, run.stderr.as_str()), (0, ""), "{}", run.stdout);
-    let data = std::fs::read_to_string(settings_file(&machine)).expect("settings");
-    for escape in [r"\u0026", r"\u003c", r"\u003e"] {
-        assert!(
-            data.contains(escape),
-            "the command has no {escape}:\n{data}"
+    let hook_state = |stdout: &str| -> Vec<(String, String, String)> {
+        let parts: Value = serde_json::from_str(stdout).expect("parts");
+        parts["parts"]
+            .as_array()
+            .expect("parts")
+            .iter()
+            .filter(|part| part["part"] == "hook")
+            .map(|part| {
+                (
+                    part["state"].as_str().unwrap_or("").to_string(),
+                    part["reason"].as_str().unwrap_or("").to_string(),
+                    part["error"].as_str().unwrap_or("").to_string(),
+                )
+            })
+            .collect()
+    };
+    for named in [
+        sok.display().to_string(),
+        "/private/tmp/gone/soksak.app/Contents/MacOS/sok".to_string(),
+    ] {
+        let entry = json!({"hooks": {"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": format!("[ -n \"$SOKSAK_CONFIG_DIR\" ] || exit 0; exec {named} role identity --soksak-hook")}]}]}});
+        std::fs::write(settings_file(&machine), format!("{entry}\n")).expect("settings");
+        let check = run_sok(&sok, &["setup", "check"], &variables);
+        assert_eq!(
+            hook_state(&check.stdout),
+            vec![("missing".to_string(), "differs".to_string(), String::new())],
+            "{named}: {}",
+            check.stdout
+        );
+        let install = run_sok(&sok, &["setup", "install", "hook"], &variables);
+        assert_eq!(
+            (install.code, install.stderr.as_str()),
+            (0, ""),
+            "{named}: {}",
+            install.stdout
+        );
+        assert_eq!(
+            soksak_commands(&settings_file(&machine)),
+            vec![("SessionStart".to_string(), shared_hook_command())],
+            "{named}"
+        );
+        let check = run_sok(&sok, &["setup", "check"], &variables);
+        assert_eq!(
+            hook_state(&check.stdout),
+            vec![("ok".to_string(), String::new(), String::new())],
+            "{named}: {}",
+            check.stdout
         );
     }
-    let want = format!(
-        "[ -n \"$SOKSAK_CONFIG_DIR\" ] || exit 0; exec {}{}",
-        soksak_sok::setup::step_of(&sok.display().to_string()),
-        HOOK_MARK
-    );
-    assert_eq!(
-        soksak_commands(&settings_file(&machine)),
-        vec![("SessionStart".to_string(), want)]
-    );
 }

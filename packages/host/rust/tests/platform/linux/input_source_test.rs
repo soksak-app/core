@@ -32,6 +32,7 @@ fn expect_current(platform: &dyn Platform, role: Option<&str>, source: &str) -> 
 // A selection of each role makes its engine the global engine of IBus, a restoration selects the engine that a reply named, an
 // engine that IBus does not know fails with its reason, and the end of a pending selection fails it with the held engine and the
 // reason of the end.
+// contract: platform.linux.input-source-role-goes-through-ibus
 pub fn a_role_is_selected_and_read_back_through_ibus() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     for (role, engine) in [

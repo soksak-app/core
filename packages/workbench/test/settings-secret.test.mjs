@@ -111,3 +111,20 @@ test("opening the page reads each declared secret key and reports its stored sta
   assert.deepEqual(secrets.status(), { "tty.token": "set" });
   assert.deepEqual(failed.map((entry) => [entry.key, entry.error.message]), [["tty.broken", "secret tty.broken: keychain is locked"]]);
 });
+
+// A platform without a keychain answers each keychain call with the refusal `not implemented on <os>`: the call fails as any keychain
+// failure does, and the secret settings keep the refusal, which the page shows on every secret row (docs/spec/settings.md#secret-settings).
+test("a keychain call that answers not implemented keeps the refusal for the secret rows", async () => {
+  let changes = 0;
+  const call = async () => { throw new Error("not implemented on linux"); };
+  const secrets = createSecretSettings({ call, definitions: () => definitions, surfacePlugin: () => null, changed: () => { changes += 1; } });
+  assert.equal(secrets.unsupported(), null);
+  await assert.rejects(secrets.set({ plugin: "tty", key: "token", value: "x" }), { message: "secret tty.token: not implemented on linux" });
+  assert.equal(secrets.unsupported(), "not implemented on linux");
+  assert.deepEqual(secrets.status(), {});
+  assert.equal(changes, 1);
+  const failed = await secrets.load();
+  assert.deepEqual(failed.map((entry) => entry.error.message), ["secret tty.token: not implemented on linux"]);
+  assert.equal(secrets.unsupported(), "not implemented on linux");
+  assert.equal(changes, 1, "the same refusal again changes nothing");
+});

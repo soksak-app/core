@@ -30,6 +30,21 @@ async function implementation(operation, platform) {
   return selected;
 }
 
+// The commands of the tools that one system provides (scripts/platform/<platform>/commands.mjs). A command table holds only functions
+// that return data and reads nothing of the system, so the selector loads each table with this module, and a script that runs a tool
+// takes its command synchronously on any computer, as a test of that script does.
+const commandTables = new Map([['darwin', await import('./darwin/commands.mjs')]]);
+
+/**
+ * The program and the arguments, `[program, args]`, of the tool command `name` of the platform with the values `values`, which a
+ * caller runs; a platform without that command fails with the named error (docs/spec/hosts.md#structure-checks).
+ */
+export function systemCommand(name, values, { platform = process.platform } = {}) {
+  const command = commandTables.get(platform)?.[name];
+  if (typeof command !== 'function') throw new PlatformOperationNotImplemented(name, platform);
+  return command(...values);
+}
+
 /** The system that runs the script, as a value of process.platform: `darwin`, `linux` or `win32`. */
 export function currentSystem({ platform = process.platform } = {}) {
   return platform;
@@ -101,6 +116,14 @@ export async function openDisplaySession(folder, { platform = process.platform }
   return (await implementation('openDisplaySession', platform))(folder);
 }
 
+/**
+ * Removes what the display session of a run left outside its folder `folder` when the run ended without calling its `end`, such as a
+ * run that SIGKILL ended, and resolves with the removed paths; a session that ended or never opened left nothing.
+ */
+export async function removeEndedDisplaySession(folder, { platform = process.platform } = {}) {
+  return (await implementation('removeEndedDisplaySession', platform))(folder);
+}
+
 /** Resolves with true once no process holds the lock file `lock`, and with false when `seconds` pass first. */
 export async function waitForLockRelease(lock, seconds, { platform = process.platform } = {}) {
   return (await implementation('waitForLockRelease', platform))(lock, seconds);
@@ -147,4 +170,25 @@ export async function nativeSyntaxTree(file, { platform = process.platform, cwd,
 /** Reads the executable the kernel associates with the live PID. */
 export async function processExecutable(pid, { platform = process.platform, ...options } = {}) {
   return (await implementation('processExecutable', platform))(pid, options);
+}
+
+/**
+ * The memory state of the system as one line, for the observation of a test process that a signal ended
+ * (docs/operations/examples.md#signal-ends).
+ */
+export async function memoryState({ platform = process.platform } = {}) {
+  return (await implementation('memoryState', platform))();
+}
+
+/**
+ * The lines of the kernel log of the system from `sinceMs` (ms since the epoch) to now that can name the end of the process `pid` by
+ * a signal: a line that names the pid, a memory kill or a code signing kill (docs/operations/examples.md#signal-ends).
+ */
+export async function kernelLog({ sinceMs, pid }, { platform = process.platform } = {}) {
+  return (await implementation('kernelLog', platform))({ sinceMs, pid });
+}
+
+/** The command line that shows the whole kernel log of the system from `sinceMs` (ms since the epoch) on, for a person to run. */
+export async function kernelLogCommand(sinceMs, { platform = process.platform } = {}) {
+  return (await implementation('kernelLogCommand', platform))(sinceMs);
 }

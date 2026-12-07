@@ -61,7 +61,8 @@ export function plane(doc = document) {
   const path = doc.createElementNS(SVG, "path");
   path.id = "railPath";
   rail.append(path);
-  const drop = part("div", "drop", "drop", { "data-expose": "core.drop" }, doc);
+  // The host repeats the drop preview over the surface hosts as the shape drop (docs/spec/hosts.md#platform-interface).
+  const drop = part("div", "drop", "drop", { "data-expose": "core.drop", "data-shape": "drop" }, doc);
   drop.hidden = true;
   const picker = part("div", "picker", "picker", { "data-native-modal": "menu" }, doc);
   picker.hidden = true;
@@ -95,9 +96,9 @@ export function workArea(doc = document) {
 /** The status bar of the window (the project, the cards, the theme and the mode) and the status of the home. Each is a child of the body
  * after the work area, so it stays visible while the settings tab is in front. */
 export function statusBars(doc = document) {
-  const bar = part("div", "statusBar", "", {}, doc);
+  const bar = part("div", "statusBar", "", { "data-expose": "core.statusbar" }, doc);
   bar.hidden = true;
-  const home = part("div", "homeStatus", "", {}, doc);
+  const home = part("div", "homeStatus", "", { "data-expose": "core.home.status" }, doc);
   home.hidden = true;
   return [bar, home];
 }

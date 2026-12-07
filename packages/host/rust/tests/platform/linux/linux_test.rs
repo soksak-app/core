@@ -5,6 +5,9 @@
 
 use soksak_host_test_support::main_thread::{self, MainTest};
 
+#[cfg(target_os = "linux")]
+#[path = "application_appearance_test.rs"]
+mod application_appearance_test;
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 #[path = "capture_test.rs"]
 mod capture_test;
@@ -17,6 +20,12 @@ mod display_test;
 #[cfg(target_os = "linux")]
 #[path = "dock_test.rs"]
 mod dock_test;
+#[cfg(target_os = "linux")]
+#[path = "document_test.rs"]
+mod document_test;
+#[cfg(target_os = "linux")]
+#[path = "events_test.rs"]
+mod events_test;
 #[cfg(target_os = "linux")]
 #[path = "gtk_window.rs"]
 mod gtk_window;
@@ -35,6 +44,21 @@ mod input_watch_test;
 #[cfg(target_os = "linux")]
 #[path = "link_test.rs"]
 mod link_test;
+#[cfg(target_os = "linux")]
+#[path = "memory_pressure_test.rs"]
+mod memory_pressure_test;
+#[cfg(target_os = "linux")]
+#[path = "menu_bar_test.rs"]
+mod menu_bar_test;
+#[cfg(target_os = "linux")]
+#[path = "mouse_buttons_test.rs"]
+mod mouse_buttons_test;
+#[cfg(target_os = "linux")]
+#[path = "notifications_test.rs"]
+mod notifications_test;
+#[cfg(target_os = "linux")]
+#[path = "observation_test.rs"]
+mod observation_test;
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 #[path = "page_objects_test.rs"]
 mod page_objects_test;
@@ -47,6 +71,9 @@ mod process_footprint_test;
 #[cfg(target_os = "linux")]
 #[path = "shapes_test.rs"]
 mod shapes_test;
+#[cfg(target_os = "linux")]
+#[path = "termination_test.rs"]
+mod termination_test;
 #[cfg(target_os = "linux")]
 #[path = "ui_queue_test.rs"]
 mod ui_queue_test;
@@ -94,6 +121,10 @@ fn window_tests() -> Vec<MainTest> {
         (
             "a_full_screen_request_is_answered_through_its_callback",
             || on_display(window_test::a_full_screen_request_is_answered_through_its_callback),
+        ),
+        (
+            "a_settled_wait_presents_a_window_through_its_function",
+            || on_display(window_test::a_settled_wait_presents_a_window_through_its_function),
         ),
         (
             "the_dialogs_of_a_window_are_held_and_answered_through_the_library",
@@ -181,6 +212,17 @@ fn diagnostic_tests() -> Vec<MainTest> {
         }),
         ("a_role_is_selected_and_read_back_through_ibus", || {
             on_display(input_source_test::a_role_is_selected_and_read_back_through_ibus)
+        }),
+        (
+            "a_covered_drawing_is_applied_to_a_window_and_refused_without_one",
+            || {
+                on_display(
+                    document_test::a_covered_drawing_is_applied_to_a_window_and_refused_without_one,
+                )
+            },
+        ),
+        ("the_viewport_marker_answers_the_library", || {
+            on_display(document_test::the_viewport_marker_answers_the_library)
         }),
     ]
 }
@@ -272,6 +314,17 @@ fn webview_tests() -> Vec<MainTest> {
         ("the_host_renders_a_web_view_while_occluded", || {
             on_display(webview_test::the_host_renders_a_web_view_while_occluded)
         }),
+        ("the_host_gives_the_window_overlays_to_the_library", || {
+            on_display(webview_test::the_host_gives_the_window_overlays_to_the_library)
+        }),
+        (
+            "the_host_sends_the_collection_request_of_a_web_view",
+            || on_display(webview_test::the_host_sends_the_collection_request_of_a_web_view),
+        ),
+        (
+            "the_end_of_the_web_process_is_delivered_to_its_receiver",
+            || on_display(webview_test::the_end_of_the_web_process_is_delivered_to_its_receiver),
+        ),
         ("the_host_presents_an_image_region", || {
             on_display(image_test::the_host_presents_an_image_region)
         }),
@@ -293,7 +346,7 @@ fn webview_tests() -> Vec<MainTest> {
     ]
 }
 
-/// The tests of the display check, of the UI queue of the library and of the shapes.
+/// The tests of the display check, of the UI queue of the library, of the shapes and of the creation error of a document region.
 #[cfg(target_os = "linux")]
 fn main_loop_tests() -> Vec<MainTest> {
     vec![
@@ -305,6 +358,63 @@ fn main_loop_tests() -> Vec<MainTest> {
         }),
         ("a_window_without_a_main_web_view_refuses_a_shape", || {
             on_display(shapes_test::a_window_without_a_main_web_view_refuses_a_shape)
+        }),
+        ("a_creation_reports_the_native_cause", || {
+            on_display(document_test::a_creation_reports_the_native_cause)
+        }),
+        ("a_creation_reports_a_missing_native_cause", || {
+            on_display(document_test::a_creation_reports_a_missing_native_cause)
+        }),
+    ]
+}
+
+/// The tests of the services of the session and of the observers of the process: the appearance, the event ring, the memory
+/// pressure, the menu bar, the mouse buttons, the notifications, the observations of a window and the termination.
+#[cfg(target_os = "linux")]
+fn process_tests() -> Vec<MainTest> {
+    vec![
+        (
+            "the_appearance_is_the_scheme_of_the_portal_and_has_one_observer",
+            || {
+                on_display(application_appearance_test::the_appearance_is_the_scheme_of_the_portal_and_has_one_observer)
+            },
+        ),
+        ("the_event_ring_refuses_values_outside_their_forms", || {
+            on_display(events_test::the_event_ring_refuses_values_outside_their_forms)
+        }),
+        ("the_clock_of_the_event_ring_does_not_go_back", || {
+            on_display(events_test::the_clock_of_the_event_ring_does_not_go_back)
+        }),
+        ("the_source_reports_an_injected_level", || {
+            on_display(memory_pressure_test::the_source_reports_an_injected_level)
+        }),
+        ("the_menu_bar_answers_the_library", || {
+            on_display(menu_bar_test::the_menu_bar_answers_the_library)
+        }),
+        (
+            "the_button_watch_reports_the_held_buttons_at_its_start",
+            || {
+                on_display(
+                    mouse_buttons_test::the_button_watch_reports_the_held_buttons_at_its_start,
+                )
+            },
+        ),
+        ("the_start_of_the_notifications_reports_their_state", || {
+            on_display(notifications_test::the_start_of_the_notifications_reports_their_state)
+        }),
+        ("the_observations_of_a_window_start_and_report", || {
+            on_display(observation_test::the_observations_of_a_window_start_and_report)
+        }),
+        (
+            "the_termination_function_receives_the_signal_with_its_sender",
+            || {
+                on_display(
+                    termination_test::the_termination_function_receives_the_signal_with_its_sender,
+                )
+            },
+        ),
+        ("the_quit_request_installs_once", || {
+            on_display(termination_test::the_quit_request_installs_once)
         }),
     ]
 }
@@ -321,6 +431,7 @@ fn tests() -> Vec<MainTest> {
         input_tests(),
         webview_tests(),
         service_tests(),
+        process_tests(),
     ]
     .concat()
 }
@@ -334,6 +445,7 @@ fn tests() -> Vec<MainTest> {
         input_tests(),
         webview_tests(),
         service_tests(),
+        process_tests(),
     ]
     .concat()
 }

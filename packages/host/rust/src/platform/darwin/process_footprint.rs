@@ -75,12 +75,13 @@ pub fn process_footprint(pid: u32) -> Result<ProcessFootprint, String> {
     }
     if negative_ledger >= 0 {
         let ledger = usize::try_from(negative_ledger)
-            .ok()
-            .and_then(|index| LEDGERS.get(index))
-            .ok_or_else(|| {
-                format!(
-                    "hostProcessFootprint for pid {pid}: the unknown negative ledger {negative_ledger}"
-                )
+            .map_err(|error| format!("hostProcessFootprint for pid {pid}: the negative ledger {negative_ledger}: {error}"))
+            .and_then(|index| {
+                LEDGERS.get(index).ok_or_else(|| {
+                    format!(
+                        "hostProcessFootprint for pid {pid}: the unknown negative ledger {negative_ledger}"
+                    )
+                })
             })?;
         return Err(format!(
             "task_info for pid {pid}: {ledger} is {negative_value}"

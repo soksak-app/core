@@ -253,3 +253,34 @@ fn background_ticket_is_released_after_pre_enqueue_errors() {
     assert!(!retained());
     assert_eq!(data.view_source_origins.pending_background_calls(), 0);
 }
+
+// The refusal of a window send refuses only a view webview, so the main webview, a surface webview and a plugin page address pass
+// it, and each of them then sends without a view source, as the native workbench of a window without a main page does. Such a send
+// is admitted for a surface that no view has mounted and reaches the sidecar.
+// contract: sidecars.window-send.main-and-surface-callers-are-admitted
+#[test]
+fn a_window_send_of_a_main_or_surface_caller_is_admitted_for_an_unmounted_surface() {
+    for caller in ["main", "surface-main-probe", "soksak://plugin/agents/page"] {
+        assert_eq!(super::refuse_view_sidecar_send(caller), Ok(()), "{caller}");
+    }
+    let folder = crate::test_folder::Folder::new();
+    let data = Arc::new(WindowData::default());
+    *data.root.lock().unwrap() = "/fixture/project-a".into();
+    let (sidecars, read) = crate::sidecars::session_retention_test::mounted_project_probe_wire::<
+        MountedOwner,
+    >(folder.path());
+    let body = serde_json::value::RawValue::from_string(r#"{"operation":"list"}"#.into()).unwrap();
+    let result = super::window_sidecar_send(
+        &data,
+        &sidecars,
+        &MountedOwner(data.clone()),
+        "fixture-sidecar",
+        "probe-surface",
+        &body,
+        &[],
+    );
+    assert_eq!(result, Ok(()));
+    let sent = read().expect("the admitted send reaches the sidecar");
+    assert_eq!(sent["surface"], "probe-surface", "{sent}");
+    assert_eq!(data.view_source_origins.pending_background_calls(), 0);
+}

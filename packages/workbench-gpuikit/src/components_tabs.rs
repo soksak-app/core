@@ -10,9 +10,10 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, declared, hovered, mix, transparent},
+    components::{FrameLook, Look, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// The mark of the close control of a tab.
@@ -36,7 +37,7 @@ pub fn tab_colors(
     tint: Option<Rgba>,
     hover: bool,
 ) -> (Rgba, Rgba) {
-    let d = declared();
+    let d = declarations();
     let p = look.palette;
     match (on, tint, kind) {
         (true, Some(tint), _) => (p.fg, mix(tint, d.share("project-tab-mix"), transparent())),
@@ -111,13 +112,14 @@ impl BarTab {
         self
     }
 
-    /// activity shows the icon of the activity activity as the element name.
+    /// activity shows the icon of the activity activity as the element name, and none for None.
     pub fn activity(
         mut self,
         name: impl Into<SharedString>,
-        activity: impl Into<SharedString>,
+        activity: Option<impl Into<SharedString>>,
     ) -> Self {
-        self.activity = Some((name.into(), activity.into()));
+        let name = name.into();
+        self.activity = activity.map(|activity| (name, activity.into()));
         self
     }
 
@@ -177,7 +179,7 @@ impl RenderOnce for BarTab {
                 .text_size(size)
                 .text_color(color)
                 .when(!close_hover, |mark| {
-                    mark.opacity(declared().number("bar-tab-x-opacity"))
+                    mark.opacity(declarations().number("bar-tab-x-opacity"))
                 })
                 .on_hover(on_close_hover)
                 .on_click(move |_, window, cx| {
@@ -187,6 +189,8 @@ impl RenderOnce for BarTab {
                 .child(CLOSE_MARK);
             Bound::new(self.binder.clone(), close.name, mark)
                 .role("button")
+                .text(CLOSE_MARK)
+                .disabled(false)
                 .on_press(close.press)
         });
         let press = self.press.clone();
@@ -199,7 +203,7 @@ impl RenderOnce for BarTab {
             .h(high)
             .pl(pad)
             .pr(pad)
-            .rounded(declared().length("bar-tab-radius") * look.frame)
+            .rounded(declarations().length("bar-tab-radius") * look.frame)
             .bg(fill)
             .on_hover(on_hover)
             .on_click(move |event, window, cx| {
@@ -214,10 +218,13 @@ impl RenderOnce for BarTab {
             .when_some(self.activity, |chip, (name, activity)| {
                 chip.child(div().flex_none().mr(gap).child(ActivityIcon::new(
                     &self.binder,
-                    name,
+                    (name, self.key.clone()),
                     activity,
                     icon,
-                    look.palette,
+                    Look {
+                        palette: look.palette,
+                        size: look.size,
+                    },
                 )))
             })
             .child(
@@ -229,10 +236,13 @@ impl RenderOnce for BarTab {
                     .whitespace_nowrap()
                     .text_size(look.text("bar-tab-at-base"))
                     .text_color(color)
-                    .child(self.title),
+                    .child(self.title.clone()),
             )
             .children(close);
-        let bound = Bound::new(self.binder, self.name, chip).role("button");
+        let bound = Bound::new(self.binder, self.name, chip)
+            .role("button")
+            .text(self.title)
+            .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
             None => bound,
@@ -284,7 +294,11 @@ impl RenderOnce for DropZone {
             .w(self.size.0)
             .h(self.size.1)
             .rounded(self.radius)
-            .bg(mix(p.focus, declared().share("drop-mix"), transparent()))
+            .bg(mix(
+                p.focus,
+                declarations().share("drop-mix"),
+                transparent(),
+            ))
             .border(self.border)
             .border_color(p.focus);
         Bound::new(self.binder, self.name, zone).role("group")

@@ -34,15 +34,31 @@ func capturer(t *testing.T) (platform.Platform, platform.Capturer, platform.NewW
 	return system, capture, hold
 }
 
+// inStep runs step in a step of the main thread, whose Go code runs on the worker of the main-thread protocol while the main thread
+// waits, as the Go code of a callback of the framework runs, and returns when step returned.
+func inStep(t *testing.T, system platform.Platform, step func()) {
+	t.Helper()
+	done := make(chan struct{})
+	if err := system.EnqueueUI(func() {
+		defer close(done)
+		step()
+	}); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+}
+
 // A still that a thread other than the main thread asks for writes the PNG image of the window while the main thread runs the main
-// context. A still on the main thread would wait for itself, so it is refused.
+// context. A still in a step of the main thread, on the worker, would wait for steps of the main thread that wait for the worker,
+// so it is refused. The end of the token of a still ends its wait for the frame of a window that it redirects for the first time,
+// also an end that came before the still.
 // contract: recording.linux.still-off-the-main-thread
 func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
-	_, capture, _ := capturer(t)
+	system, capture, _ := capturer(t)
 	number := shownTestWindow(t, 40, 40).number()
 	folder := t.TempDir()
 	path := filepath.Join(folder, "window.png")
-	if err := capture.CaptureStill(number, path, 0); err != nil {
+	if err := capture.CaptureStill(number, path, 1); err != nil {
 		t.Fatalf("the still answered %v", err)
 	}
 	image, err := os.ReadFile(path)
@@ -53,18 +69,26 @@ func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 		t.Fatalf("%s is not a PNG image", path)
 	}
 	var onMain error
-	onMainThread(func() { onMain = capture.CaptureStill(number, filepath.Join(folder, "main.png"), 0) })
-	if onMain == nil || !strings.Contains(onMain.Error(), "a still is taken off the main thread") {
+	inStep(t, system, func() { onMain = capture.CaptureStill(number, filepath.Join(folder, "main.png"), 2) })
+	if onMain == nil || !strings.Contains(onMain.Error(), "a still is taken off the worker") {
 		t.Fatalf("a still on the main thread answered %v", onMain)
+	}
+	fresh := shownTestWindow(t, 120, 40).number()
+	capture.CaptureBeginWait(3)
+	defer capture.CaptureFinishWait(3)
+	capture.CaptureEndWait(3, "the end of the check")
+	const ended = "still capture failed: still capture did not answer before the end of the check"
+	if err := capture.CaptureStill(fresh, filepath.Join(folder, "ended.png"), 3); err == nil || err.Error() != ended {
+		t.Fatalf("a still whose token ended answered %v, want %q", err, ended)
 	}
 }
 
 // A recording that a thread other than the main thread opens, starts and stops writes a frame of each still that its plan
 // requested, stills.jsonl and display-link.json, while the main thread runs the main context; its counts follow the plan. An open
-// on the main thread would wait for itself, so it is refused.
+// in a step of the main thread would wait for itself, so it is refused.
 // contract: recording.linux.recording-off-the-main-thread
 func TestARecordingOffTheMainThreadWritesTheFramesOfTheWindow(t *testing.T) {
-	_, capture, _ := capturer(t)
+	system, capture, _ := capturer(t)
 	number := shownTestWindow(t, 40, 40).number()
 	frames := filepath.Join(t.TempDir(), "recording")
 	if err := os.Mkdir(frames, 0o755); err != nil {
@@ -94,8 +118,8 @@ func TestARecordingOffTheMainThreadWritesTheFramesOfTheWindow(t *testing.T) {
 		}
 	}
 	var onMain error
-	onMainThread(func() { onMain = capture.CaptureOpen(number, false) })
-	if onMain == nil || !strings.Contains(onMain.Error(), "so it runs off the main thread") {
+	inStep(t, system, func() { onMain = capture.CaptureOpen(number, false) })
+	if onMain == nil || !strings.Contains(onMain.Error(), "so it runs off the worker") {
 		t.Fatalf("an open on the main thread answered %v", onMain)
 	}
 }
@@ -107,18 +131,12 @@ func TestARecordingOffTheMainThreadWritesTheFramesOfTheWindow(t *testing.T) {
 func TestEachListOfTheDeliveredNotificationsReachesItsCaller(t *testing.T) {
 	system, capture, _ := capturer(t)
 	answers := make(chan string, 2)
-	var started error
+	startedNotifications(t, system)
 	onMainThread(func() {
-		if started = system.StartNotifications(func(string) {}); started != nil {
-			return
-		}
 		for _, caller := range []string{"first", "second"} {
 			capture.DeliveredNotifications(func(json string) { answers <- caller + " " + json })
 		}
 	})
-	if started != nil {
-		t.Fatalf("the start of the notifications answered %v", started)
-	}
 	if first, second := <-answers, <-answers; first != "first []" || second != "second []" {
 		t.Fatalf("the lists answered %q and %q", first, second)
 	}

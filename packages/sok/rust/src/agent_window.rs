@@ -264,8 +264,28 @@ pub enum OwnSurface {
     Refused(String),
 }
 
-/// Asks the endpoint for the surface of the process of this sok with `agent.surface` (docs/spec/sidecars.md#process-identity).
-pub fn own_surface(request: &mut Requester) -> Result<OwnSurface, Failure> {
+/// Whether this process can be a process of a surface, from the value of `SOKSAK_CONFIG_DIR` in its environment: the host starts every
+/// sidecar with it, and every process that a sidecar starts for a surface inherits it, so a process without it, such as a shell that
+/// the person opened outside the application, belongs to no surface (docs/spec/cli.md#the-window-of-an-agent).
+pub fn surface_process(config_dir_variable: Option<&str>) -> bool {
+    config_dir_variable.is_some_and(|dir| !dir.is_empty())
+}
+
+/// The refusal of a process whose environment has no `SOKSAK_CONFIG_DIR`.
+fn outside_text() -> String {
+    format!(
+        "process {} is not a process of a surface: its environment has no {}, which the application gives every process of a surface",
+        std::process::id(),
+        crate::CONFIG_DIR_VARIABLE
+    )
+}
+
+/// Asks the endpoint for the surface of the process of this sok with `agent.surface` (docs/spec/sidecars.md#process-identity). A process
+/// that is no `surface_process` belongs to no surface, so it is refused without a request, as the endpoint would refuse it.
+pub fn own_surface(request: &mut Requester, surface_process: bool) -> Result<OwnSurface, Failure> {
+    if !surface_process {
+        return Ok(OwnSurface::Refused(outside_text()));
+    }
     let result = match request("agent.surface", None) {
         Err(Failure::Endpoint {
             code: NO_SURFACE_OF,
@@ -287,8 +307,11 @@ pub fn own_surface(request: &mut Requester) -> Result<OwnSurface, Failure> {
 
 /// Asks `agent.surface` and, for a surface, `surface.window`: the home of the surface of this process, or None when `agent.surface`
 /// refuses with 1014 (docs/spec/cli.md#the-window-of-an-agent).
-pub fn agent_home(request: &mut Requester) -> Result<Option<SurfaceHome>, Failure> {
-    match own_surface(request)? {
+pub fn agent_home(
+    request: &mut Requester,
+    surface_process: bool,
+) -> Result<Option<SurfaceHome>, Failure> {
+    match own_surface(request, surface_process)? {
         OwnSurface::Refused(_) => Ok(None),
         OwnSurface::Surface(surface) => Ok(Some(surface_window(request, &surface)?)),
     }
@@ -435,12 +458,16 @@ pub fn key_window(request: &mut Requester) -> Result<String, Failure> {
 
 /// `{configDirectory, surface, window}` of `sok context` and the tool agent_context: the surface that `agent.surface` answers and its
 /// window, or null for both when `agent.surface` refuses with 1014.
-pub fn agent_context(request: &mut Requester, config_dir: &str) -> Result<String, Failure> {
+pub fn agent_context(
+    request: &mut Requester,
+    config_dir: &str,
+    surface_process: bool,
+) -> Result<String, Failure> {
     let mut context = Object::new();
     context.insert("configDirectory".into(), raw(config_dir)?);
     context.insert("surface".into(), null());
     context.insert("window".into(), null());
-    if let Some(home) = agent_home(request)? {
+    if let Some(home) = agent_home(request, surface_process)? {
         context.insert("surface".into(), raw(&home.surface)?);
         context.insert("window".into(), raw(&home.window)?);
     }
@@ -1249,9 +1276,10 @@ pub fn describe_request(
     full: bool,
     after: &str,
     limit: usize,
+    surface_process: bool,
 ) -> Result<String, Failure> {
     let mut home = home;
-    if !asked && let OwnSurface::Surface(own) = own_surface(request)? {
+    if !asked && let OwnSurface::Surface(own) = own_surface(request, surface_process)? {
         match surface_window(request, &own) {
             Ok(found) => home = Some(found),
             Err(Failure::Other(text)) if text == no_window_text(&own) => {}
@@ -1293,6 +1321,7 @@ pub(crate) fn run_agent_view(
     a: &Arguments,
     stdout: &mut dyn Write,
     connect: &mut dyn FnMut() -> Result<Client, Error>,
+    surface_process: bool,
 ) -> Option<Result<(), Error>> {
     // default: a run without a positional names no view command and continues to the command dispatch, which reports it.
     let command = a.positionals.first().map(String::as_str).unwrap_or("");
@@ -1310,7 +1339,7 @@ pub(crate) fn run_agent_view(
         }
         return None;
     }
-    Some(view(command, a, stdout, connect))
+    Some(view(command, a, stdout, connect, surface_process))
 }
 
 fn view(
@@ -1318,6 +1347,7 @@ fn view(
     a: &Arguments,
     stdout: &mut dyn Write,
     connect: &mut dyn FnMut() -> Result<Client, Error>,
+    surface_process: bool,
 ) -> Result<(), Error> {
     if a.positionals.len() > 1 {
         return Err(Error::Usage(format!(
@@ -1345,7 +1375,7 @@ fn view(
             })? as usize;
     }
     let mut client = connect()?;
-    let outcome = view_with(command, a, kind, limit, &mut client);
+    let outcome = view_with(command, a, kind, limit, &mut client, surface_process);
     // When the command succeeded, the code also reports the result of closing the connection. When it failed, that failure is the result.
     let closed = client.close();
     let out = outcome?;
@@ -1362,9 +1392,10 @@ fn view_with(
     kind: &str,
     limit: usize,
     client: &mut Client,
+    surface_process: bool,
 ) -> Result<String, Error> {
     // The window of the agent's surface is asked once, and its answer gives the space of the agent too.
-    let (window, home, asked) = crate::select_window_home(a, client)?;
+    let (window, home, asked) = crate::select_window_home(a, client, surface_process)?;
     let mut request = |method: &str, params: Option<Value>| {
         client.request(method, params, &mut |_: &str, _: &RawValue| Ok(()))
     };
@@ -1380,6 +1411,7 @@ fn view_with(
             a.flag("full"),
             text("after"),
             limit,
+            surface_process,
         )?);
     }
     let result = request(

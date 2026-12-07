@@ -26,7 +26,8 @@ type Panic struct {
 	Stack string
 }
 
-// panicRecorder stores a panic of a goroutine and waits until it is stored; Logged installs it for the run.
+// panicRecorder stores a panic of a goroutine with the command, flushes the event file and closes it, or reports that the run had
+// already ended the file; it waits until that is done. Logged installs it for the run.
 var panicRecorder atomic.Pointer[func(Panic)]
 
 // Go runs fn in a goroutine called name. A panic of fn is recorded and ends the process with PanicStatus.

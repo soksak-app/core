@@ -13,6 +13,7 @@ function launcherView(runs) {
     runCore: async () => { throw new Error("no core command runs in this test"); },
     runtime: {
       dependsOn: (plugin, owner) => plugin === "launcher" && owner === "agents",
+      chosen: () => false,
       declared: (kind, name) => kind === "command" && name === "agents.session.start",
     },
   };

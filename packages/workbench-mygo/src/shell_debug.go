@@ -230,11 +230,17 @@ type debugViewState struct {
 	state     *debugStateShown
 	operation *debugOperation
 	failure   *string
-	scroll    ui.ScrollState
-	tasks     []func(done func())
-	tokens    int
+	// rejected holds the error of each event file of another schema number that the query of the last page left out
+	// (docs/spec/debug.md#timeline).
+	rejected []string
+	scroll   ui.ScrollState
+	tasks    []func(done func())
+	tokens   int
 	// toldFollowing is whether the shell last told the host that the view follows the event files; a window starts not following.
 	toldFollowing bool
+	// errors shows each failure of the view when it fails, so a close of the view before its next frame keeps the notice and the
+	// record of the failure; the frame shows the same failure again without a second notice.
+	errors *ShownErrors
 }
 
 // tellDebugFollowing tells the host with debugFollow whether the view follows the event files when that changed since the last
@@ -255,9 +261,32 @@ func (s *Shell) tellDebugFollowing() {
 	})
 }
 
+// problems is the text of the error display of the view: the error of a failed step, then, while a timeline is shown, the line
+// `rejected: <error>` of each file that the query of the last page left out, one per line; nil when there is none
+// (docs/spec/debug.md#timeline).
+func (d *debugViewState) problems() *string {
+	var lines []string
+	if d.failure != nil {
+		lines = append(lines, *d.failure)
+	}
+	if d.timeline != nil {
+		for _, text := range d.rejected {
+			lines = append(lines, "rejected: "+text)
+		}
+	}
+	if len(lines) == 0 {
+		return nil
+	}
+	text := strings.Join(lines, "\n")
+	return &text
+}
+
 func (d *debugViewState) fail(step string, err error) {
 	text := step + ": " + err.Error()
 	d.failure = &text
+	if d.errors != nil {
+		d.errors.Show(debugErrorPlace, text, "")
+	}
 }
 
 // exclusive runs task after the earlier tasks of the timeline. The task calls done when it ended, whatever its outcome.
@@ -397,15 +426,17 @@ func (s *Shell) debugPage(request map[string]any, answer func(rows []debugRow, p
 			answer(nil, sok.LogPage{}, err)
 			return
 		}
-		if page.Rows == nil || page.Tail == nil {
+		if page.Rows == nil || page.Tail == nil || page.Rejected == nil {
 			encoded, err := json.Marshal(value)
 			if err != nil {
 				answer(nil, sok.LogPage{}, err)
 				return
 			}
-			answer(nil, sok.LogPage{}, fmt.Errorf("the host answered a page without rows and a tail: %s", encoded))
+			answer(nil, sok.LogPage{}, fmt.Errorf("the host answered a page without rows, a tail and the rejected files: %s", encoded))
 			return
 		}
+		// The view shows the files that the query of the last page left out (docs/spec/debug.md#timeline).
+		s.debugView.rejected = page.Rejected
 		rows := make([]debugRow, len(page.Rows))
 		for index, row := range page.Rows {
 			if rows[index], err = debugRowOf(row); err != nil {
@@ -457,7 +488,7 @@ func (s *Shell) openDebug(answer func(any, error)) {
 		return
 	}
 	s.settingsTab.open = false
-	*d = debugViewState{open: true, tasks: d.tasks, tokens: d.tokens}
+	*d = debugViewState{open: true, tasks: d.tasks, tokens: d.tokens, errors: d.errors}
 	s.options.Invalidate()
 	s.calls.Call("debugRecord", map[string]any{"workbench": s.debugStatuses()}, func(value any, err error) {
 		if err != nil {
@@ -1204,7 +1235,7 @@ func (s *Shell) debugScreen() DebugView {
 	// between the chrome and the status bar.
 	share := s.options.Declared.ChromeNumber("set-card-max-h", "vh") / 100
 	view := DebugView{CardWidth: float32(width), CardMaxHeight: s.drawnSize[1] * float32(share), Entries: d.entries,
-		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.failure, Scroll: &d.scroll, Style: s.debugStyle()}
+		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.problems(), Scroll: &d.scroll, Style: s.debugStyle()}
 	if operation := d.operation; operation != nil {
 		view.Operation = &DebugOperation{Action: operation.Action, State: operation.State, Writing: operation.Total != nil}
 		if operation.Path != nil {
@@ -1241,7 +1272,7 @@ func (s *Shell) drawDebug(c *ui.Context, width float32) {
 	if !d.open {
 		return
 	}
-	ui.Overlay(c, func() {
+	overlayLayer(c, func() {
 		target := d.tail
 		DrawDebugView(c, s.binder, s.debugScreen(), s.errors).Children(func() {
 			s.drawErrorToasts(c, width)

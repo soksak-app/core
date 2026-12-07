@@ -467,3 +467,45 @@ fn the_role_operations_of_one_surface_run_in_arrival_order() {
     );
     assert_eq!(ready["state"], json!("ready"));
 }
+
+// contract: roles.layout-write-keeps-role-record
+#[test]
+fn a_layout_write_keeps_the_stored_role_record_of_each_tab() {
+    let (directory, store) = fixture();
+    ask(
+        &store,
+        json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
+    );
+    let record = stored_role(&directory, "tab-aaaaaa");
+    // The window writes the spaces of its own layout, which holds the member role as the tab was created, null, and a new tab.
+    let document: Value =
+        serde_json::from_str(&fs::read_to_string(directory.join("projects.json")).unwrap())
+            .unwrap();
+    let mut spaces = document["projects"][0]["spaces"].clone();
+    let tabs = spaces[0]["layout"]["state"]["root"]["kids"][1]["node"]["data"]["tabs"]
+        .as_array_mut()
+        .unwrap();
+    tabs[0]["role"] = Value::Null;
+    tabs.push(json!({"id": "tab-cccccc", "plugin": "terminal", "title": "c", "role": null}));
+    ask(
+        &store,
+        json!({"kind": "patch", "id": "prj-aaaaaa", "patch": {"spaces": spaces}}),
+    );
+    assert_eq!(
+        stored_role(&directory, "tab-aaaaaa"),
+        record,
+        "the layout write replaced the stored record"
+    );
+    assert_eq!(
+        stored_role(&directory, "tab-cccccc"),
+        Value::Null,
+        "the new tab stores another member role than null"
+    );
+    let status = ask(&store, json!({"kind": "role", "tab": "tab-aaaaaa"}));
+    assert_eq!(
+        (&status["role"], &status["state"], &status["generation"]),
+        (&json!("a"), &json!("pending"), &json!(1)),
+        "the status after the layout write is {status}"
+    );
+    let _ = fs::remove_dir_all(&directory);
+}

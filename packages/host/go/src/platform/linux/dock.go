@@ -22,7 +22,7 @@ var (
 	mainSpMenuItems         func() *byte
 	mainSpMenuSelect        func(window uintptr, menu, title string) *byte
 	mainSpAppMainWindow     func() uintptr
-	installDockMenu         func(identifier string) *byte
+	installDockMenu         func(identifier, newWindowTitle string) *byte
 	mainSpDockItems         func() *byte
 	mainSpDockSelect        func(title string) bool
 )
@@ -78,15 +78,18 @@ func (implementation) MainWindow() (platform.Window, error) {
 	return platform.Window(mainSpAppMainWindow()), nil
 }
 
-// InstallDock installs the launcher actions of the application identifier, whose new window action calls newWindow, and whose
-// application passes the address of each deep link of the desktop to openLink. Both functions are set before the registration, so
-// no action and no link arrives before them.
-func (implementation) InstallDock(identifier string, newWindow func(), openLink func(string)) error {
+// InstallDock installs the launcher actions of the application identifier, whose new window action has the title newWindowTitle and
+// calls newWindow, and whose application passes the address of each deep link of the desktop to openLink. Both functions are set
+// before the registration, so no action and no link arrives before them.
+func (implementation) InstallDock(identifier, newWindowTitle string, newWindow func(), openLink func(string)) error {
 	if err := withoutNul("application identifier", identifier); err != nil {
 		return err
 	}
+	if err := withoutNul("new window title", newWindowTitle); err != nil {
+		return err
+	}
 	dockNewWindow, dockOpenLink = newWindow, openLink
-	if failure := installDockMenu(identifier); failure != nil {
+	if failure := installDockMenu(identifier, newWindowTitle); failure != nil {
 		dockNewWindow, dockOpenLink = nil, nil
 		return errors.New(ownedText(failure))
 	}

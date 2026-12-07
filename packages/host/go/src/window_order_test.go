@@ -52,7 +52,7 @@ func TestWindowReportsItsDisplayAndItsPlaceAmongTheWindowsOnTheScreen(t *testing
 		{name: "a window that is not on the screen", display: "null", order: "null"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			status, err := windowStatusMembers(t, fmt.Sprintf(`{"display":%s,"order":%s,"nativeSurfaces":[],"webviews":[],`+
+			status, err := windowStatusMembers(t, fmt.Sprintf(`{"pageProcess":0,"display":%s,"order":%s,"nativeSurfaces":[],"webviews":[],`+
 				`"activationObservation":{"registered":false,"count":"0"}}`, c.display, c.order), false)
 			if err != nil {
 				t.Fatal(err)

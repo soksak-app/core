@@ -18,7 +18,8 @@ type homeState struct {
 	query string
 	// selected is the project id of the row that Enter opens, and confirm the project id of the row in the removal confirm state.
 	selected, confirm string
-	// cloneLines holds the output lines of git that the clone sent.
+	// cloning tells that the clone of the home runs, and cloneLines holds the output lines of git that the clone sent.
+	cloning    bool
 	cloneLines []string
 	// folderErrors holds the reason of each project folder that cannot be read, checks the latest check of each root, and foldersFor the
 	// roots that were last checked.
@@ -26,10 +27,35 @@ type homeState struct {
 	checks       map[string]int
 	checkCount   int
 	foldersFor   string
+	// layoutErrors holds the error of the stored layout that the home shows for each project root.
+	layoutErrors map[string]string
 }
 
 func newHomeState() homeState {
-	return homeState{folderErrors: map[string]string{}, checks: map[string]int{}}
+	return homeState{folderErrors: map[string]string{}, checks: map[string]int{}, layoutErrors: map[string]string{}}
+}
+
+// showLayoutErrors shows the error of the stored layout of each project once, at the place home layout <root>, in place of an earlier
+// error of that project, and hides the error of a project whose layout passes or that left the registry
+// (docs/spec/projects.md#persistence).
+func (s *Shell) showLayoutErrors() {
+	errors := map[string]string{}
+	for i := range s.projects {
+		if failure := s.storedLayoutFailure(&s.projects[i]); failure != "" {
+			errors[s.projects[i].Root] = failure
+		}
+	}
+	for root, failure := range s.home.layoutErrors {
+		if errors[root] != failure {
+			s.errors.Hide("home layout " + root)
+		}
+	}
+	for root, failure := range errors {
+		if s.home.layoutErrors[root] != failure {
+			s.errors.Show("home layout "+root, failure, "")
+		}
+	}
+	s.home.layoutErrors = errors
 }
 
 // inHome tells whether the project home is shown.
@@ -356,8 +382,10 @@ func (s *Shell) registerHome() {
 					return
 				}
 				address := strings.TrimSpace(value.Address)
-				s.home.cloneLines = nil
+				s.home.cloneLines, s.home.cloning = nil, true
 				s.calls.Call("projectClone", map[string]string{"address": address, "target": filepath.Join(chosen, name)}, func(out any, err error) {
+					// The home shows the progress line of the clone until the clone answers.
+					s.home.cloning = false
 					if err != nil {
 						done(err)
 						return
@@ -440,7 +468,7 @@ type pathParam struct {
 }
 
 // newFolderName is the name that the save panel of core.home.add offers for a new project folder.
-const newFolderName = "새 프로젝트"
+const newFolderName = "my-project"
 
 // projectByID returns the saved project with id.
 func (s *Shell) projectByID(id string) (projectRecord, bool) {
@@ -476,7 +504,8 @@ func (s *Shell) performHome(action func(done func(error)), ended func()) {
 	})
 }
 
-// cloneLine adds an output line of git to cloneLines. The host sends one project-clone event for each line while the clone runs.
+// cloneLine adds an output line of git to cloneLines and draws the home again. The host sends one project-clone event for each line
+// while the clone runs.
 func (s *Shell) cloneLine(data []any) {
 	body, err := eventBody[struct {
 		Line string `json:"line"`
@@ -486,4 +515,14 @@ func (s *Shell) cloneLine(data []any) {
 		return
 	}
 	s.home.cloneLines = append(s.home.cloneLines, body.Line)
+	s.options.Invalidate()
+}
+
+// cloneProgress returns the progress line of the home: the last output line of git while the clone runs and a line arrived
+// (docs/spec/projects.md#project-folder).
+func (s *Shell) cloneProgress() (string, bool) {
+	if !s.home.cloning || len(s.home.cloneLines) == 0 {
+		return "", false
+	}
+	return s.home.cloneLines[len(s.home.cloneLines)-1], true
 }

@@ -159,6 +159,9 @@ func Bind(callbacks abi.Callbacks) (abi.CallbackTable, error) {
 	if callbacks.DeepLinkOpened == nil {
 		return abi.CallbackTable{}, fmt.Errorf("native callback is missing: deep_link_opened")
 	}
+	if callbacks.MenuSelected == nil {
+		return abi.CallbackTable{}, fmt.Errorf("native callback is missing: menu_selected")
+	}
 	table := abi.CallbackTable{
 		purego.NewCallback(callbacks.NativeCommitted),
 		purego.NewCallback(callbacks.NativeTerminated),
@@ -206,6 +209,7 @@ func Bind(callbacks abi.Callbacks) (abi.CallbackTable, error) {
 		purego.NewCallback(callbacks.MouseButtonsChanged),
 		purego.NewCallback(callbacks.AppearanceChanged),
 		purego.NewCallback(callbacks.DeepLinkOpened),
+		purego.NewCallback(callbacks.MenuSelected),
 	}
 	callbackAddressesBound = true
 	return table, nil

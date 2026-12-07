@@ -1,0 +1,15 @@
+{
+  "name": "window-check-inactive-observation-foreground",
+  "description": "An inactive session reads host.window before its body and once more after its cleanups; a second reading that shows an activation flushes the event log of the host, so the failure names the activations and the deactivations of the application.",
+  "replay": false,
+  "reason": "The case reads the activation observation of the window of the application, which a replay would not leave unchanged.",
+  "variables": {"before": {"type": "object", "example": {"active": false, "activationObservation": {"registered": true, "count": "0"}}}, "after": {"type": "object", "example": {"active": false, "activationObservation": {"registered": true, "count": "1"}}}},
+  "steps": [
+    {"send": {"jsonrpc": "2.0", "id": 1, "method": "status.get", "params": {"window": "main", "name": "host.window"}}},
+    {"reply": {"jsonrpc": "2.0", "id": 1, "result": "$before"}},
+    {"send": {"jsonrpc": "2.0", "id": 2, "method": "status.get", "params": {"window": "main", "name": "host.window"}}},
+    {"reply": {"jsonrpc": "2.0", "id": 2, "result": "$after"}},
+    {"send": {"jsonrpc": "2.0", "id": 3, "method": "diagnostics.log.flush", "params": {"window": "main"}}},
+    {"reply": {"jsonrpc": "2.0", "id": 3, "result": null}}
+  ]
+}

@@ -9,6 +9,7 @@ import (
 
 // Each result of the viewport marker is counted; while the fault point names fail a successful marker fails, and an error of the
 // marker stays its own error (docs/operations/examples.md#test-kinds).
+// contract: diagnostics.fault.viewport-marker-counts-and-fails-where-the-point-names-it
 func TestTheViewportMarkerResultIsCountedAndFailsWhereTheFaultPointNamesIt(t *testing.T) {
 	before := viewportMarkerCalls.Load()
 	t.Setenv(faultViewportMarker, "")

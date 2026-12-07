@@ -9,9 +9,10 @@ import (
 // The pages of the settings tab (docs/spec/settings.md#pages). Each builder adds the groups of one page in document order. A builder
 // fails only when the stored choices or the catalog name no label.
 
-// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
-// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
-func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
+// themeRow is the row of the Theme component of the label label: one swatch per theme of the catalog, whose press runs core.settings.theme
+// with its name (docs/spec/settings.md#controls), and the scope marks of the theme, whose reset control the label names
+// (docs/spec/settings.md#scope-of-a-control). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
+func (s *Shell) themeRow(b *settingsBuilder, label string) settingsRow {
 	themeScope := s.controlScope("theme")
 	theme := settingsRow{key: "theme", wide: true}
 	for i := range s.settings.Catalog.Themes {
@@ -21,7 +22,7 @@ func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
 		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
 		theme.controls = append(theme.controls, swatch)
 	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
+	theme.controls = append(theme.controls, s.overrideControls(b, "theme", label)...)
 	return theme
 }
 

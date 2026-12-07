@@ -5,16 +5,12 @@ use super::*;
 #[test]
 fn the_current_platform_is_the_operating_system_and_the_architecture() {
     let key = current_platform().expect("platform key");
-    let os = match std::env::consts::OS {
-        "macos" => "darwin",
-        other => other,
-    };
-    let arch = key
-        .strip_prefix(&format!("{os}-"))
-        .unwrap_or_else(|| panic!("current_platform() = {key:?}, want {os}-<arch>"));
+    let (system, architecture) = key
+        .split_once('-')
+        .unwrap_or_else(|| panic!("current_platform() = {key:?}, want <system>-<architecture>"));
     assert!(
-        !arch.is_empty(),
-        "current_platform() = {key:?} has no architecture"
+        !system.is_empty() && !architecture.is_empty() && !architecture.contains('-'),
+        "current_platform() = {key:?}, want <system>-<architecture>"
     );
 }
 
@@ -30,6 +26,11 @@ fn a_replacement_writes_the_whole_file_and_leaves_no_temporary_file() {
         std::fs::read_to_string(&path).expect("replaced file"),
         r#"{"new":true}"#
     );
+    // The mode of the replaced file is the mode that a replacement keeps, as for a shell profile.
+    let mode = std::fs::metadata(&path)
+        .expect("replaced file")
+        .permissions();
+    replace_file_mode(&path, b"#!/bin/sh\n", mode).expect("replacement with a mode");
     let names: Vec<_> = std::fs::read_dir(folder.path())
         .expect("folder")
         .map(|entry| entry.expect("entry").file_name())
@@ -49,6 +50,45 @@ fn a_replacement_in_a_missing_folder_is_refused() {
     let error = replace_file(&path, b"{}").expect_err("the folder is missing");
     assert_eq!(error, crate::files::file_error(path.display(), &missing));
     assert!(!folder.path().join("missing").exists());
+}
+
+// A write of a replacement that fails names the file and leaves no new file. The file size limit 0 of a process makes each write
+// of a file fail with EFBIG, so the test runs itself again in a shell that sets that limit and ignores SIGXFSZ, and that run
+// replaces the file that SOK_LIMITED_REPLACEMENT names.
+// contract: cli.output.replacement-write-failure-names-the-file
+#[test]
+fn a_failed_write_of_a_replacement_names_the_file() {
+    if let Some(path) = std::env::var_os("SOK_LIMITED_REPLACEMENT") {
+        let path = Path::new(&path);
+        let error = replace_file(path, b"{}").expect_err("the size limit stops the write");
+        assert_eq!(error, format!("{}: file too large", path.display()));
+        return;
+    }
+    let folder = tempfile::tempdir().expect("temporary folder");
+    let path = folder.path().join("state.json");
+    let output = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(r#"trap "" XFSZ; ulimit -f 0; exec "$0" "$@""#)
+        .arg(std::env::current_exe().expect("the test executable"))
+        .args([
+            "--exact",
+            "output::tests::a_failed_write_of_a_replacement_names_the_file",
+        ])
+        .env("SOK_LIMITED_REPLACEMENT", &path)
+        .output()
+        .expect("run the test with the size limit");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("test result: ok. 1 passed"),
+        "the run with the size limit ended with {}: {stdout} {}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let names: Vec<_> = std::fs::read_dir(folder.path())
+        .expect("folder")
+        .map(|entry| entry.expect("entry").file_name())
+        .collect();
+    assert_eq!(names, Vec::<std::ffi::OsString>::new());
 }
 
 // Bytes are written as two lowercase hexadecimal digits each.

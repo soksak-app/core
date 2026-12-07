@@ -1,7 +1,9 @@
-// The caches of a document region (docs/features.md F196.9.4): one document region navigates through 60 pages of one site,
-// each with about 2 MB of DOM and a 1 MB image. The physical footprint of the WebContent process of the region is read after
-// pages 10, 20, 40 and 60. WebKit caches (the back-forward cache and the memory cache) are bounded, so the footprint after 60
-// pages stays below 1.5 times the footprint after 20 pages. The check does not activate the application.
+// The caches of a document region (F196.9.4, F1834): one document region navigates through 60 pages of one site, each with about
+// 2 MB of DOM and a 1 MB image. The physical footprint of the WebContent process of the region is read after each of the pages
+// 16 to 20 and 56 to 60. WebKit caches (the back-forward cache and the memory cache) are bounded, so the median of the late
+// window stays below 1.5 times the median of the early window. One reading moves by a third between two pages as the system
+// reclaims memory, so the check compares the medians of five readings, not two single readings. The check does not activate
+// the application.
 #import <Cocoa/Cocoa.h>
 #import <Network/Network.h>
 #import <WebKit/WebKit.h>
@@ -19,12 +21,34 @@ static const int rowsPerPage = 22500;
 static const int imageWidth = 512;
 static const int imageHeight = 683;
 static const double growthLimit = 1.5;
+enum { windowSize = 5 };
+static const int earlyWindowEnd = 20;
+static const int lateWindowEnd = 60;
 
 static int failures = 0;
 
 static void check(BOOL condition, NSString *message) {
     fprintf(condition ? stdout : stderr, "%s: %s\n", condition ? "PASS" : "FAIL", message.UTF8String);
     if (!condition) failures++;
+}
+
+// The median of five footprints.
+static long medianOf(const long *values) {
+    long sorted[windowSize];
+    memcpy(sorted, values, sizeof sorted);
+    for (int i = 1; i < windowSize; i++) {
+        for (int j = i; j > 0 && sorted[j - 1] > sorted[j]; j--) {
+            long swap = sorted[j];
+            sorted[j] = sorted[j - 1];
+            sorted[j - 1] = swap;
+        }
+    }
+    return sorted[windowSize / 2];
+}
+
+// Whether the late window stays bounded: its median is below the growth limit times the median of the early window.
+static BOOL growthBounded(const long *early, const long *late) {
+    return (double)medianOf(late) < growthLimit * (double)medianOf(early);
 }
 
 static double nowSeconds(void) {
@@ -268,7 +292,19 @@ int main(void) { @autoreleasepool {
     view = (WKWebView *)document;
     sp_document_place(document, 10, 20, 30, 40, true);
 
-    NSMutableDictionary<NSNumber *, NSNumber *> *footprints = [NSMutableDictionary dictionary];
+    // The criterion holds a window with one reading of a third more, as a shared runner reads, and refuses a window that grew
+    // in every reading. The readings are KB of a run whose single reading at page 60 was 1.503 times the one at page 20.
+    {
+        const long early[windowSize] = {213090, 202722, 205000, 199000, 208000};
+        const long spike[windowSize] = {160210, 210000, 304706, 205000, 198000};
+        const long grown[windowSize] = {320000, 330000, 340000, 350000, 360000};
+        check((double)spike[2] >= growthLimit * (double)early[1], @"a single reading of the recorded run exceeds the growth limit");
+        check(growthBounded(early, spike), @"the medians hold a window with one high reading");
+        check(!growthBounded(early, grown), @"the medians refuse a window that grew in every reading");
+    }
+
+    long earlyFootprints[windowSize] = {0};
+    long lateFootprints[windowSize] = {0};
     for (int page = 1; page <= pageCount; page++) {
         NSString *step = [NSString stringWithFormat:@"navigate page %d", page];
         fprintf(stdout, "start %s\n", step.UTF8String);
@@ -284,7 +320,9 @@ int main(void) { @autoreleasepool {
         fflush(stdout);
         pid_t process = currentProcess(page);
 
-        if (page == 10 || page == 20 || page == 40 || page == 60) {
+        BOOL early = page > earlyWindowEnd - windowSize && page <= earlyWindowEnd;
+        BOOL late = page > lateWindowEnd - windowSize && page <= lateWindowEnd;
+        if (early || late) {
             // The page decodes its image before the footprint is read, so that the allocations of the load are counted.
             settle([NSString stringWithFormat:@"settle page %d", page]);
             process = currentProcess(page);
@@ -293,19 +331,19 @@ int main(void) { @autoreleasepool {
             long width = decodedImageWidth();
             fprintf(stdout, "footprint page %d: pid %d footprint_kb %ld image_width %ld\n", page, process, footprint / 1024, width);
             fflush(stdout);
-            footprints[@(page)] = @(footprint);
+            if (early) earlyFootprints[page - (earlyWindowEnd - windowSize) - 1] = footprint;
+            if (late) lateFootprints[page - (lateWindowEnd - windowSize) - 1] = footprint;
         }
     }
 
-    long at20 = [footprints[@20] longValue];
-    long at60 = [footprints[@60] longValue];
-    double ratio = (double)at60 / (double)at20;
-    fprintf(stdout, "footprint page 10: %ld KB, page 20: %ld KB, page 40: %ld KB, page 60: %ld KB\n",
-        [footprints[@10] longValue] / 1024, at20 / 1024, [footprints[@40] longValue] / 1024, at60 / 1024);
-    fprintf(stdout, "growth from page 20 to page 60: %ld KB (ratio %.3f, limit %.2f)\n", (at60 - at20) / 1024, ratio, growthLimit);
-    check(at60 < growthLimit * at20,
-        [NSString stringWithFormat:@"the footprint after 60 pages is below 1.5 times the footprint after 20 pages (%ld KB against %ld KB, ratio %.3f)",
-            at60 / 1024, at20 / 1024, ratio]);
+    long earlyMedian = medianOf(earlyFootprints);
+    long lateMedian = medianOf(lateFootprints);
+    double ratio = (double)lateMedian / (double)earlyMedian;
+    fprintf(stdout, "footprint median of pages 16 to 20: %ld KB, of pages 56 to 60: %ld KB (ratio %.3f, limit %.2f)\n",
+        earlyMedian / 1024, lateMedian / 1024, ratio, growthLimit);
+    check(growthBounded(earlyFootprints, lateFootprints),
+        [NSString stringWithFormat:@"the median footprint of pages 56 to 60 is below 1.5 times that of pages 16 to 20 (%ld KB against %ld KB, ratio %.3f)",
+            lateMedian / 1024, earlyMedian / 1024, ratio]);
     check(!NSApp.isActive, @"the application stays inactive");
 
     // Cleanup: the document, its surface and window, and the server; the store is removed at exit.

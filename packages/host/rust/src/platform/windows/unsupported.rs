@@ -78,6 +78,12 @@ pub fn create_surface(_window: Handle) -> Result<Handle, String> {
 pub fn mark_dialog_surface(_surface: Handle) -> Result<(), String> {
     missing("dialog surface host")
 }
+pub fn retain_view(_view: Handle) -> Result<(), String> {
+    missing("view retain")
+}
+pub fn release_view(_view: Handle) -> Result<(), String> {
+    missing("view release")
+}
 pub fn close_surface(_surface: Handle) -> Result<(), String> {
     missing("surface host removal")
 }
@@ -99,12 +105,16 @@ pub fn focus_surface_for_region(_surface: Handle) -> Result<(), String> {
 pub fn set_surface_alpha_handle(_surface: Handle, _alpha: f64) -> Result<(), String> {
     missing("surface opacity")
 }
-pub fn set_window_overlays(_main: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
+pub fn set_window_overlays(_window: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
     missing("window DOM overlays")
 }
 
 pub fn set_surface_overlays(_surface: Handle, _overlays: &[DOMOverlay]) -> Result<(), String> {
     missing("surface DOM overlays")
+}
+
+pub fn stall_main_stack() -> Result<String, String> {
+    missing("main thread state")
 }
 
 pub fn collect_garbage(_view: &PlatformWebview) -> Result<(), String> {
@@ -416,4 +426,8 @@ pub fn close_image(_image: Handle) -> Result<(), String> {
 
 pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
+}
+
+pub fn replace_symlink(_path: &std::path::Path, _target: &std::path::Path) -> Result<(), String> {
+    missing("symbolic link replacement")
 }

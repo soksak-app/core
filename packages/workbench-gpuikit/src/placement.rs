@@ -1,0 +1,653 @@
+//! The placement of the surfaces of a window of the gpuikit workbench ([native views](../../../docs/spec/hosts.md#native-views)): the
+//! lines that a frame left ([surfaces](crate::surfaces)) become the request of the preparation `syncSurfaces`, with the declaration
+//! of each composition that the host does not hold yet, which the workbench sends before the request, and the start values of each
+//! view that the host does not hold ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+
+use std::collections::{HashMap, HashSet};
+
+use serde_json::{Map, Value, json};
+
+use crate::{
+    declarations::declarations,
+    layout::{spaces::space_tabs, state::read_state},
+    plugins::{LoadedPlugin, TabOverlay},
+    shell::{Model, Project},
+    surfaces::{Placement, Shape},
+};
+
+/// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
+const KINDS: [&str; 3] = ["status", "commands", "element"];
+
+/// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
+/// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
+/// start values, which a request with the same layout and the same start values repeats, and the refusal of each tab whose view
+/// did not start, which a later placement of the same refusal does not show again. frames holds the declared frame `{x, y, w, h}`
+/// of each surface of the placement in window points, the bounds of its slot, which `core.surfaces` states beside the applied frame
+/// of the request. resend is whether the host refused the last request: it then holds no start values, and the next request carries
+/// the start values of each view ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Held {
+    pub declared: HashSet<String>,
+    pub starts: HashMap<String, Value>,
+    pub surfaces: Vec<Value>,
+    pub last: Option<Value>,
+    pub refused: HashMap<String, String>,
+    pub frames: HashMap<String, Value>,
+    pub resend: bool,
+}
+
+/// Built is the placement of the lines of a frame: the arguments of `compositionDeclare` that precede the request, in the order of
+/// the surfaces, the argument of `syncSurfaces`, the refusal of each tab whose view does not start, what the host holds after it
+/// takes the request, and the services that the host holds with other start values, which the window restarts with `viewReload`
+/// after the placement ([services](../../../docs/spec/plugins.md#services)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Built {
+    pub declares: Vec<Value>,
+    pub request: Value,
+    pub refusals: Vec<String>,
+    pub held: Held,
+    pub reloads: Vec<String>,
+}
+
+/// SERVICE is the start of the id of a service surface, `service/<window>/<plugin>`
+/// ([services](../../../docs/spec/plugins.md#services)).
+pub const SERVICE: &str = "service/";
+
+/// OVERLAY is the start of the id of a tab overlay surface, `overlay/<tab id>/<overlay>`
+/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+pub const OVERLAY: &str = "overlay/";
+
+/// SurfaceKind is the kind of a view surface of a window, which its id tells: a tab, the service of a plugin, or a tab overlay.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SurfaceKind {
+    Tab,
+    Service,
+    Overlay,
+}
+
+impl SurfaceKind {
+    /// of returns the kind of the surface id: a service for an id that starts with `service/`, a tab overlay for an id that starts
+    /// with `overlay/`, which no tab id has, and a tab otherwise.
+    pub fn of(id: &str) -> Self {
+        if id.starts_with(SERVICE) {
+            Self::Service
+        } else if id.starts_with(OVERLAY) {
+            Self::Overlay
+        } else {
+            Self::Tab
+        }
+    }
+
+    /// name returns the kind as `core.surfaces` reports it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Tab => "tab",
+            Self::Service => "service",
+            Self::Overlay => "overlay",
+        }
+    }
+}
+
+/// service_id returns the id of the service surface of plugin in the window named window.
+pub fn service_id(window: &str, plugin: &str) -> String {
+    format!("{SERVICE}{window}/{plugin}")
+}
+
+/// overlay_id returns the id of the surface of the tab overlay overlay over the tab tab.
+pub fn overlay_id(tab: &str, overlay: &str) -> String {
+    format!("{OVERLAY}{tab}/{overlay}")
+}
+
+/// overlay_of returns the tab id and the overlay name of the tab overlay surface id, None for an id of another kind. A tab id holds
+/// no `/`, so the first `/` after the start ends it.
+pub fn overlay_of(id: &str) -> Option<(&str, &str)> {
+    id.strip_prefix(OVERLAY)?.split_once('/')
+}
+
+/// declared_overlay returns the plugin that declares the overlay named name among the loaded plugins of model and its declaration,
+/// None for a name that no loaded plugin declares.
+pub fn declared_overlay<'a>(
+    model: &'a Model,
+    name: &str,
+) -> Option<(&'a LoadedPlugin, &'a TabOverlay)> {
+    model.plugins.iter().find_map(|plugin| {
+        plugin
+            .overlays
+            .iter()
+            .find(|overlay| overlay.name(&plugin.id) == name)
+            .map(|overlay| (plugin, overlay))
+    })
+}
+
+/// held_service returns the id of the service of the plugin plugin that held states that the host holds in the window named window,
+/// and refuses a plugin without a service in that placement with `plugin <plugin> has no service in this window`
+/// ([services](../../../docs/spec/plugins.md#services)).
+pub fn held_service(held: &Held, window: &str, plugin: &Value) -> Result<String, String> {
+    let named = plugin.as_str().ok_or_else(|| {
+        format!("core.service.reload: the parameter plugin is {plugin}, not a text")
+    })?;
+    let id = service_id(window, named);
+    match held.declared.contains(&id) {
+        true => Ok(id),
+        false => Err(format!("plugin {named} has no service in this window")),
+    }
+}
+
+/// Service is the service surface of a loaded plugin with `service`: its id, its plugin, its composition `{kind: "view", page}`, the
+/// programs of the plugin and its start values.
+struct Service {
+    id: String,
+    plugin: String,
+    composition: Value,
+    programs: Value,
+    start: Value,
+}
+
+/// view_process returns the value of the setting `viewProcess`, `plugin` or `view`, and refuses another value.
+fn view_process(model: &Model) -> Result<String, String> {
+    match model.applied("viewProcess").0 {
+        Value::String(process) if process == "plugin" || process == "view" => Ok(process),
+        other => Err(format!(
+            "the setting viewProcess is {other}, not plugin or view"
+        )),
+    }
+}
+
+/// services returns the service surface of each loaded plugin with `service` in the window that model shows, in the order of the
+/// plugins: its start values carry `params` null, the origin `{directory: null}`, the project of the window or null, and `section`
+/// and `dialog` null ([services](../../../docs/spec/plugins.md#services)).
+fn services(model: &Model, process: &str) -> Result<Vec<Service>, String> {
+    let project = model.opened().map_or(
+        Value::Null,
+        |project| json!({"id": project.id, "root": project.root}),
+    );
+    let mut services = Vec::new();
+    for plugin in &model.plugins {
+        let Some(page) = &plugin.service else {
+            continue;
+        };
+        services.push(Service {
+            id: service_id(&model.window, &plugin.id),
+            plugin: plugin.id.clone(),
+            composition: json!({"kind": "view", "page": page}),
+            programs: plugin.programs.clone(),
+            start: json!({
+                "params": null,
+                "origin": {"directory": null},
+                "project": project,
+                "declarations": declarations_of(plugin)?,
+                "diagnostics": null,
+                "section": null,
+                "dialog": null,
+                "process": process,
+            }),
+        });
+    }
+    Ok(services)
+}
+
+/// services_pending returns whether the services of the window that model shows differ from the services that held states that the
+/// host holds: a service that the host does not hold, one whose start values changed and a held service of a plugin that is no
+/// longer loaded each need a placement, also when no frame drew other lines.
+pub fn services_pending(model: &Model, held: &Held) -> Result<bool, String> {
+    let services = services(model, &view_process(model)?)?;
+    let changed = services
+        .iter()
+        .any(|service| held.starts.get(&service.id) != Some(&service.start));
+    let left = held.surfaces.iter().any(|placed| {
+        placed["id"].as_str().is_some_and(|id| {
+            SurfaceKind::of(id) == SurfaceKind::Service
+                && !services.iter().any(|service| service.id == id)
+        })
+    });
+    Ok(changed || left)
+}
+
+/// declarations_of returns the declarations of the start values of a view of plugin: for each kind, the entries of that kind that a
+/// surface document registers, in the order of `exposure.json`, and then the entries of that kind of the `exposes` of the plugin, in
+/// the order of plugin.json. An `exposes` member of a kind that is not a list is refused with the plugin and the kind.
+pub fn declarations_of(plugin: &LoadedPlugin) -> Result<Value, String> {
+    let mut declared = Map::new();
+    for kind in KINDS {
+        let mut entries = declarations().surface_document(kind).to_vec();
+        match plugin.exposes.get(kind) {
+            // default: a plugin without entries of a kind adds none.
+            None => {}
+            Some(Value::Array(own)) => entries.extend(own.iter().cloned()),
+            Some(other) => {
+                return Err(format!(
+                    "plugin {}: exposes.{kind} is {other}, not a list",
+                    plugin.id
+                ));
+            }
+        }
+        declared.insert(kind.to_string(), Value::Array(entries));
+    }
+    Ok(Value::Object(declared))
+}
+
+/// shown_tab returns the id of the card and the entry of the tab id in the active space of project, or None when no card of that
+/// space holds the tab.
+fn shown_tab(project: &Project, id: &str) -> Result<Option<(String, Value)>, String> {
+    let Some(space) = project.active_space() else {
+        return Ok(None);
+    };
+    let root = read_state(&space["layout"]["state"])
+        .map_err(|error| format!("project {}: {error}", project.id))?;
+    Ok(root.cards().into_iter().find_map(|card| {
+        let tabs = card.data.as_ref()?.get("tabs")?.as_array()?;
+        tabs.iter()
+            .find(|tab| tab["id"].as_str() == Some(id))
+            .map(|tab| (card.id.clone(), tab.clone()))
+    }))
+}
+
+/// held_tab returns whether a space of a project that the window opened holds the tab id in its layout, which keeps the view of the
+/// tab in the window while another space or screen shows.
+fn held_tab(model: &Model, id: &str) -> bool {
+    model
+        .open
+        .iter()
+        .filter_map(|project| model.project(project))
+        .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
+        // silent: the reader of the project refused a space whose state does not read and showed that error.
+        .filter_map(|space| read_state(&space["layout"]["state"]).ok())
+        .any(|root| {
+            root.cards().iter().any(|card| {
+                card.data
+                    .as_ref()
+                    .and_then(|data| data["tabs"].as_array())
+                    .is_some_and(|tabs| tabs.iter().any(|tab| tab["id"].as_str() == Some(id)))
+            })
+        })
+}
+
+/// origin_of returns the origin of the view tab tab of the plugin plugin, `{directory}` with an absolute path or null, and refuses
+/// a missing origin and one of another form with the tab and its plugin ([tab origin](../../../docs/spec/projects.md#tab-origin)).
+fn origin_of(tab: &Value, id: &str, plugin: &str) -> Result<Value, String> {
+    // default: a tab without origin is refused below as a missing origin.
+    let origin = tab.get("origin").unwrap_or(&Value::Null);
+    let valid = origin.as_object().is_some_and(|members| {
+        members.len() == 1
+            && match members.get("directory") {
+                Some(Value::Null) => true,
+                Some(Value::String(path)) => path.starts_with('/'),
+                _ => false,
+            }
+    });
+    match valid {
+        true => Ok(origin.clone()),
+        false => Err(format!(
+            "tab {id} of plugin {plugin}: the origin {origin} is not {{directory}} with an absolute path or null, so its view does not start"
+        )),
+    }
+}
+
+/// View is the view of a slot of a tab or of a tab overlay: the plugin whose page draws it, its composition, and the `params` and
+/// the `origin` of its start values.
+struct View<'a> {
+    plugin: &'a LoadedPlugin,
+    composition: &'a Value,
+    params: Value,
+    origin: Value,
+}
+
+/// Refused is why a slot has no view: an error that fails the placement, or the refusal of the origin of its tab, which leaves the
+/// slot out of the request.
+enum Refused {
+    Placement(String),
+    Origin(String),
+}
+
+/// view_of returns the view of the slot id over the stored tab tab of the shown space. A tab takes the view composition of its
+/// plugin and its own `params`; a tab overlay `overlay/<tab id>/<overlay>` takes the composition of the overlay of the plugin that
+/// declares it and the `params` `{tab: <tab id>}`. Both take the origin of the tab ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+fn view_of<'a>(model: &'a Model, id: &str, tab: &Value) -> Result<View<'a>, Refused> {
+    // default: a stored tab may have no plugin (layout/stored.json), and the empty plugin names no loaded plugin.
+    let tab_plugin = tab["plugin"].as_str().unwrap_or_default();
+    if let Some((tab_id, name)) = overlay_of(id) {
+        let (plugin, overlay) = declared_overlay(model, name).ok_or_else(|| {
+            Refused::Placement(format!(
+                "surface {id}: no loaded plugin declares the tab overlay {name}"
+            ))
+        })?;
+        return Ok(View {
+            plugin,
+            composition: &overlay.composition,
+            params: json!({"tab": tab_id}),
+            origin: origin_of(tab, tab_id, tab_plugin).map_err(Refused::Origin)?,
+        });
+    }
+    let plugin = model
+        .plugins
+        .iter()
+        .find(|plugin| plugin.surface && plugin.id == tab_plugin)
+        .ok_or_else(|| {
+            Refused::Placement(format!("surface {id}: plugin {tab_plugin} has no surface"))
+        })?;
+    let composition = plugin
+        .composition
+        .as_ref()
+        .filter(|composition| composition["kind"] == "view")
+        .ok_or_else(|| {
+            Refused::Placement(format!(
+                "plugin {tab_plugin}: surface.composition is {}, not a view composition",
+                // default: the error names a missing composition as null.
+                plugin.composition.clone().unwrap_or(Value::Null)
+            ))
+        })?;
+    Ok(View {
+        plugin,
+        composition,
+        // default: a tab without params gives its view the params null.
+        params: tab.get("params").cloned().unwrap_or(Value::Null),
+        origin: origin_of(tab, id, tab_plugin).map_err(Refused::Origin)?,
+    })
+}
+
+/// kept returns whether the host keeps the held surface id as invisible: a tab that a space of the window still holds, and a tab
+/// overlay whose tab a space of the window still holds and whose overlay a loaded plugin declares, so a hidden overlay keeps its view
+/// until its tab closes or its plugin leaves ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)). An unloaded tab is not
+/// kept, so the host releases its view ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+fn kept(model: &Model, id: &str) -> bool {
+    match overlay_of(id) {
+        Some((tab, name)) => held_tab(model, tab) && declared_overlay(model, name).is_some(),
+        None => held_tab(model, id) && !model.tab_unloaded(id),
+    }
+}
+
+/// hidden_mounts returns each view tab that the window mounts while it is hidden, with the project whose space holds it: while the
+/// setting `memorySaver` is off, each tab of a loaded plugin with a surface in a space of a project that the window opened mounts at
+/// startup ([memory saver](../../../docs/spec/plugins.md#memory-saver)). An unloaded tab stays out, so its show restores it.
+fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
+    if model.applied("memorySaver").0 == Value::Bool(true) {
+        return Vec::new();
+    }
+    let mut mounts = Vec::new();
+    for project in model.open.iter().filter_map(|id| model.project(id)) {
+        // silent: the reader of the project refused a space whose state does not read and showed that error.
+        let Ok(tabs) = space_tabs(&project.record) else {
+            continue;
+        };
+        for tab in tabs {
+            let viewed = tab["plugin"].as_str().is_some_and(|plugin| {
+                model
+                    .plugins
+                    .iter()
+                    .any(|loaded| loaded.surface && loaded.id == plugin)
+            });
+            let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
+            if viewed && !unloaded {
+                mounts.push((project, tab));
+            }
+        }
+    }
+    mounts
+}
+
+/// mounts_pending returns whether a hidden tab that the window mounts (hidden_mounts) is no surface that held states that the host
+/// holds and has no refused origin, so the window places it also when no frame drew other lines.
+pub fn mounts_pending(model: &Model, held: &Held) -> bool {
+    hidden_mounts(model).iter().any(|(_, tab)| {
+        tab["id"]
+            .as_str()
+            .is_some_and(|id| !held.declared.contains(id) && !held.refused.contains_key(id))
+    })
+}
+
+/// build returns the placement of the lines of placement in the window that model shows, with what held states that the host holds,
+/// or None when the request would repeat the last request with the same start values, which is not sent. Each slot is the surface of
+/// a tab of the shown space or of the tab overlay that such a tab shows in its seat: a view tab whose origin is refused stays out of
+/// the request, with its refusal when held holds no refusal of the same text for it, and so does its overlay; each other surface
+/// that the host holds and that `kept` keeps stays in the request as invisible, so the host keeps its view, and each hidden tab that
+/// the window mounts (hidden_mounts) and that the request does not hold yet follows as invisible with a seat of no area.
+/// The service of each loaded plugin with `service` follows them with a seat of no area that is never visible, and a service that
+/// the host holds with other start values, such as the start values of another project, is a reload of the placement. A
+/// slot of no tab of the shown space, a plugin without a view composition and a `viewProcess` that is not `plugin` or `view` fail
+/// the placement.
+pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option<Built>, String> {
+    let mut table: Vec<Value> = Vec::new();
+    let mut surfaces = Vec::new();
+    let mut declares = Vec::new();
+    let mut refusals = Vec::new();
+    let mut next = Held::default();
+    let mut sent = false;
+    let mut reloads = Vec::new();
+    let process = view_process(model)?;
+    let dim = model.applied("dim").0 == Value::Bool(true);
+    for slot in &placement.slots {
+        let id = slot.surface.to_string();
+        let project = model
+            .opened()
+            .ok_or_else(|| format!("surface {id} is drawn while the window shows no project"))?;
+        let tab_id = overlay_of(&id).map_or(id.as_str(), |(tab, _)| tab);
+        let (card, tab) = shown_tab(project, tab_id)?.ok_or_else(|| {
+            format!(
+                "surface {id} is no tab of the shown space of {}",
+                project.id
+            )
+        })?;
+        let view = match view_of(model, &id, &tab) {
+            Ok(view) => view,
+            Err(Refused::Placement(error)) => return Err(error),
+            // The refusal of the origin of a tab is held by the tab, so the overlay of the same tab does not show it again.
+            Err(Refused::Origin(refusal)) => {
+                if held.refused.get(tab_id) != Some(&refusal) {
+                    refusals.push(refusal.clone());
+                }
+                next.refused.insert(tab_id.to_string(), refusal);
+                continue;
+            }
+        };
+        let (plugin, composition) = (view.plugin, view.composition);
+        let plugin_id = plugin.id.as_str();
+        let focused = project
+            .active_space()
+            .and_then(|space| space["layout"]["focusedId"].as_str());
+        let applied = slot.applied();
+        let mut entry = json!({
+            "id": id,
+            "x": f64::from(f32::from(applied.origin.x)),
+            "y": f64::from(f32::from(applied.origin.y)),
+            "w": f64::from(f32::from(applied.size.width)),
+            "h": f64::from(f32::from(applied.size.height)),
+            "visible": slot.visible(),
+            "dim": dim && focused != Some(card.as_str()),
+            "plugin": plugin_id,
+            "composition": composition,
+            "programs": plugin.programs,
+        });
+        next.surfaces.push(entry.clone());
+        let bounds = slot.bounds;
+        next.frames.insert(
+            id.clone(),
+            json!({
+                "x": f64::from(f32::from(bounds.origin.x)),
+                "y": f64::from(f32::from(bounds.origin.y)),
+                "w": f64::from(f32::from(bounds.size.width)),
+                "h": f64::from(f32::from(bounds.size.height)),
+            }),
+        );
+        let start = json!({
+            "params": view.params,
+            "origin": view.origin,
+            "project": {"id": project.id, "root": project.root},
+            "declarations": declarations_of(plugin)?,
+            "diagnostics": null,
+            "section": null,
+            "dialog": null,
+            "process": process,
+        });
+        if held.resend || held.starts.get(&id) != Some(&start) {
+            entry["start"] = wire_start(&mut table, &start);
+            sent = true;
+        }
+        next.starts.insert(id.clone(), start);
+        if !held.declared.contains(&id) {
+            declares.push(json!({"surface": id, "plugin": plugin_id, "composition": composition}));
+        }
+        next.declared.insert(id);
+        surfaces.push(entry);
+    }
+    for retained in &held.surfaces {
+        // default: the placement writes each held surface with its text id; the empty id is not reached.
+        let id = retained["id"].as_str().unwrap_or_default();
+        if next.declared.contains(id) || !kept(model, id) {
+            continue;
+        }
+        let mut entry = retained.clone();
+        entry["visible"] = json!(false);
+        next.surfaces.push(entry.clone());
+        if let Some(start) = held.starts.get(id) {
+            if held.resend {
+                entry["start"] = wire_start(&mut table, start);
+                sent = true;
+            }
+            next.starts.insert(id.to_string(), start.clone());
+        }
+        if let Some(frame) = held.frames.get(id) {
+            next.frames.insert(id.to_string(), frame.clone());
+        }
+        next.declared.insert(id.to_string());
+        surfaces.push(entry);
+    }
+    for (project, tab) in hidden_mounts(model) {
+        // default: hidden_mounts takes only a tab with a text id.
+        let id = tab["id"].as_str().unwrap_or_default().to_string();
+        if next.declared.contains(&id) {
+            continue;
+        }
+        let view = match view_of(model, &id, &tab) {
+            Ok(view) => view,
+            Err(Refused::Placement(error)) => return Err(error),
+            Err(Refused::Origin(refusal)) => {
+                if held.refused.get(&id) != Some(&refusal) {
+                    refusals.push(refusal.clone());
+                }
+                next.refused.insert(id, refusal);
+                continue;
+            }
+        };
+        let mut entry = json!({
+            "id": id, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
+        });
+        next.surfaces.push(entry.clone());
+        let start = json!({
+            "params": view.params,
+            "origin": view.origin,
+            "project": {"id": project.id, "root": project.root},
+            "declarations": declarations_of(view.plugin)?,
+            "diagnostics": null,
+            "section": null,
+            "dialog": null,
+            "process": process,
+        });
+        if held.resend || held.starts.get(&id) != Some(&start) {
+            entry["start"] = wire_start(&mut table, &start);
+            sent = true;
+        }
+        next.starts.insert(id.clone(), start);
+        if !held.declared.contains(&id) {
+            declares.push(
+                json!({"surface": id, "plugin": view.plugin.id, "composition": view.composition}),
+            );
+        }
+        next.declared.insert(id);
+        surfaces.push(entry);
+    }
+    for service in services(model, &process)? {
+        let id = service.id;
+        let mut entry = json!({
+            "id": id, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "plugin": service.plugin, "composition": service.composition, "programs": service.programs,
+        });
+        next.surfaces.push(entry.clone());
+        match held.starts.get(&id) {
+            Some(start) if *start == service.start && !held.resend => {}
+            Some(start) if *start == service.start => {
+                entry["start"] = wire_start(&mut table, &service.start);
+                sent = true;
+            }
+            stood => {
+                if stood.is_some() {
+                    reloads.push(id.clone());
+                }
+                entry["start"] = wire_start(&mut table, &service.start);
+                sent = true;
+            }
+        }
+        next.starts.insert(id.clone(), service.start);
+        if !held.declared.contains(&id) {
+            declares.push(json!({"surface": id, "plugin": service.plugin, "composition": service.composition}));
+        }
+        next.declared.insert(id);
+        surfaces.push(entry);
+    }
+    let mut layout = json!({
+        "settled": true,
+        "overlays": [],
+        "surfaces": next.surfaces,
+        "titlebar": f64::from(f32::from(placement.row)),
+        "viewport": {
+            "width": f64::from(f32::from(placement.viewport.width)),
+            "height": f64::from(f32::from(placement.viewport.height)),
+        },
+    });
+    // The shapes of the frame, which the host applies with the placements; the member is absent while the window shows no shape
+    // ([shapes](../../../docs/spec/hosts.md#platform-interface)).
+    if !placement.shapes.is_empty() {
+        layout["shapes"] = placement.shapes.iter().map(wire_shape).collect();
+    }
+    if !sent && declares.is_empty() && held.last.as_ref() == Some(&layout) {
+        return Ok(None);
+    }
+    let mut request = layout.clone();
+    request["declarations"] = Value::Array(table);
+    request["surfaces"] = Value::Array(surfaces);
+    next.last = Some(layout);
+    Ok(Some(Built {
+        declares,
+        request,
+        refusals,
+        held: next,
+        reloads,
+    }))
+}
+
+/// wire_shape returns shape as the layout request carries it: `{id, rect, radius, lineWidth, fill, line}` with `rect` its applied
+/// rectangle in window points, the coordinates of the surface rectangles.
+fn wire_shape(shape: &Shape) -> Value {
+    let rect = shape.applied();
+    json!({
+        "id": shape.id.as_ref(),
+        "rect": {
+            "x": f64::from(f32::from(rect.origin.x)),
+            "y": f64::from(f32::from(rect.origin.y)),
+            "w": f64::from(f32::from(rect.size.width)),
+            "h": f64::from(f32::from(rect.size.height)),
+        },
+        "radius": f64::from(f32::from(shape.radius)),
+        "lineWidth": f64::from(f32::from(shape.line_width)),
+        "fill": shape.fill,
+        "line": shape.line,
+    })
+}
+
+/// wire_start returns the start values start as the request carries them: their declarations as the index of the equal entry of
+/// table, which gains them when it holds none.
+fn wire_start(table: &mut Vec<Value>, start: &Value) -> Value {
+    let mut wire = start.clone();
+    let index = match table
+        .iter()
+        .position(|entry| *entry == start["declarations"])
+    {
+        Some(index) => index,
+        None => {
+            table.push(start["declarations"].clone());
+            table.len() - 1
+        }
+    };
+    wire["declarations"] = json!(index);
+    wire
+}

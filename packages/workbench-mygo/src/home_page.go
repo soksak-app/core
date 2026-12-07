@@ -17,6 +17,7 @@ import (
 func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 	s.surfaces.drawnHome = true
 	s.checkFolders()
+	s.showLayoutErrors()
 	s.drawHomeFrame(c, width, height, func() {
 		s.drawHomeStart(c)
 		s.drawHomeSearch(c)
@@ -37,8 +38,16 @@ func (s *Shell) askRemoval() error {
 }
 
 // drawHomeRows draws the rows of the projects in the groups Pinned and Recent; the group Recent is shown only while a pinned row exists. With a
-// query that starts with / or ~ and matches no project, it draws the row that opens the path.
+// query that starts with / or ~ and matches no project, it draws the row that opens the path. While a clone runs, the progress line follows.
 func (s *Shell) drawHomeRows(c *ui.Context) {
+	s.drawHomeGroups(c)
+	if line, ok := s.cloneProgress(); ok {
+		s.drawHomeCloneProgress(c, line)
+	}
+}
+
+// drawHomeGroups draws the rows of the projects in their groups, or the line that stands in for them.
+func (s *Shell) drawHomeGroups(c *ui.Context) {
 	rows := s.homeRows()
 	if len(rows) == 0 {
 		s.drawHomeNoRows(c)

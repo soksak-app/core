@@ -1,0 +1,15 @@
+{
+  "name": "command-run-caller-outside",
+  "description": "A command.run of a connection whose process no surface started reaches the page with the caller {kind: outside}.",
+  "replay": false,
+  "reason": "the surface of the process of a connection comes from the sidecars of the application, which the case states with processSurface",
+  "page": "scripted",
+  "windows": ["main"],
+  "processSurface": { "refused": "process 7 is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface" },
+  "steps": [
+    { "send": { "jsonrpc": "2.0", "id": 1, "method": "command.run", "params": { "window": "main", "name": "probe.run", "params": {} } } },
+    { "page": { "call": { "name": "command.run", "payload": { "name": "probe.run", "params": {}, "caller": { "kind": "outside" } } } } },
+    { "page": { "reply": { "result": null } } },
+    { "reply": { "jsonrpc": "2.0", "id": 1, "result": null } }
+  ]
+}

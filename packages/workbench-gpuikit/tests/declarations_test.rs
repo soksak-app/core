@@ -1,0 +1,272 @@
+//! The declarations that the workbench embeds are the copies of the declaration files, which `make check-exposure` holds equal to their
+//! source ([workbench conformance](../../../docs/spec/host-parity.md#workbench-conformance), rule 1).
+
+use gpui_kit::px;
+use serde_json::{Value, json};
+use soksak_workbench_gpuikit::declarations::{Declarations, declarations, rgba};
+
+/// The declarations name the entries of the workbench, the first row of the shortcut table and the chrome metrics.
+#[test]
+fn the_declarations_name_the_entries_of_the_workbench() {
+    let declared = declarations();
+    assert!(declared.is_status("core.layout"));
+    assert!(declared.is_command("core.space.add"));
+    assert!(declared.is_element("core.chrome.left"));
+    assert!(!declared.is_element("core.absent"));
+    assert!(declared.is_many("core.tab.reload"));
+    assert!(!declared.is_many("core.home.add"));
+    assert_eq!(declared.shortcuts()[0].key, "cmd+h");
+    assert!(declared.length("head-h") > px(0.));
+    assert_eq!(
+        declared.font_stack("mono-system"),
+        "ui-monospace,SFMono-Regular,Menlo,monospace"
+    );
+}
+
+/// A value that a component reads and the declaration does not hold is a defect of the build: the read stops with its name, so no
+/// measure falls back to a value of the component.
+#[test]
+#[should_panic(expected = "workbench.json declares no chrome token none")]
+fn a_chrome_token_that_is_not_declared_stops_with_its_name() {
+    declarations().length("none");
+}
+
+/// A chrome token of another unit stops with its name and its text.
+#[test]
+#[should_panic(
+    expected = "workbench.json: chrome token set-card-max-h is \"74vh\", not a length in px"
+)]
+fn a_chrome_token_of_another_unit_stops_with_its_name() {
+    declarations().length("set-card-max-h");
+}
+
+/// A box of one to four lengths gives its four edges in the order of CSS.
+#[test]
+fn a_box_gives_its_four_edges() {
+    let declared = declarations();
+    let [top, right, bottom, left] = declared.lengths("notice-item-pad");
+    let text = declared.token("notice-item-pad");
+    let lengths: Vec<f32> = text
+        .split_whitespace()
+        .map(|length| length.trim_end_matches("px").parse().unwrap())
+        .collect();
+    let expected = match lengths[..] {
+        [all] => [all; 4],
+        [y, x] => [y, x, y, x],
+        [top, x, bottom] => [top, x, bottom, x],
+        [top, right, bottom, left] => [top, right, bottom, left],
+        _ => panic!("notice-item-pad is {text}"),
+    };
+    assert_eq!([top, right, bottom, left].map(f32::from), expected);
+}
+
+/// A box takes a length of zero without its unit, as CSS takes it: `notice-filter-pad` is `0 9px`.
+#[test]
+fn a_box_takes_a_zero_without_its_unit() {
+    let declared = declarations();
+    assert_eq!(declared.token("notice-filter-pad"), "0 9px");
+    assert_eq!(
+        declared.lengths("notice-filter-pad"),
+        [px(0.), px(9.), px(0.), px(9.)]
+    );
+}
+
+/// A shadow straight down has no offset across, and a shadow that declares one has it.
+#[test]
+fn a_shadow_takes_its_offset_across_only_when_it_declares_one() {
+    let declared = declarations();
+    let down = declared.shadow("notice-shadow", false);
+    assert_eq!(down.x, px(0.));
+    assert_eq!(down.y, declared.length("notice-shadow-y"));
+    assert_eq!(down.blur, declared.length("notice-shadow-blur"));
+    assert_eq!(down.alpha, declared.number("notice-shadow-alpha"));
+    assert_eq!(
+        declared.shadow("notice-drawer-shadow", true).x,
+        declared.length("notice-drawer-shadow-x")
+    );
+}
+
+/// exposure returns an exposure declaration that holds the entries that a surface document registers and the commands commands.
+fn exposure(commands: Vec<Value>) -> Value {
+    let named = |name: &str| json!({"name": name});
+    let command = |name: &str| json!({"name": name, "params": {}});
+    let mut declared = vec![command("core.surface.hit"), command("core.surface.clock")];
+    declared.extend(commands);
+    json!({"exposes": {
+        "status": [named("core.surface.document"), named("core.surface.input")],
+        "commands": declared,
+        "element": [named("core.modal.place"), named("core.modal.places"), named("core.modal.close")],
+    }})
+}
+
+/// A declaration file without a part is refused with the file and the part, and an exposure declaration without an entry that a
+/// surface document registers is refused with the entry
+/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)).
+#[test]
+fn a_declaration_without_a_part_is_refused_with_the_file_and_the_part() {
+    let exposure_parts = exposure(Vec::new())["exposes"].clone();
+    let exposure = &exposure(Vec::new()).to_string();
+    let shortcuts = r#"{"shortcuts": []}"#;
+    let refused = |exposure: &str, shortcuts: &str, workbench: &str| {
+        Declarations::parse(exposure, shortcuts, workbench)
+            .err()
+            .unwrap()
+    };
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            r#"{"fonts": [], "chrome": {}, "themes": []}"#
+        ),
+        "workbench.json declares no icons"
+    );
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            r#"{"fonts": [], "chrome": [], "themes": [], "icons": {}}"#
+        ),
+        "workbench.json: chrome is [], not an object"
+    );
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            r#"{"fonts": [], "chrome": {}, "themes": [], "icons": {}}"#
+        ),
+        "workbench.json declares no cardTools"
+    );
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            r#"{"fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}}"#
+        ),
+        "workbench.json declares no activities"
+    );
+    let parts = r#""fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}, "activities": {}"#;
+    assert_eq!(
+        refused(exposure, shortcuts, &format!("{{{parts}}}")),
+        "workbench.json declares no settings"
+    );
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            &format!(r#"{{{parts}, "settings": {{"defaults": {{}}}}, "settingsPages": []}}"#)
+        ),
+        "workbench.json declares no menuLanguages"
+    );
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            &format!(
+                r#"{{{parts}, "settings": {{"defaults": {{}}}}, "menuLanguages": [], "settingsPages": []}}"#
+            )
+        ),
+        "workbench.json declares no settingsMenu"
+    );
+    assert_eq!(
+        refused(
+            &json!({"exposes": {
+                "status": exposure_parts["status"], "commands": exposure_parts["commands"],
+            }})
+            .to_string(),
+            shortcuts,
+            "{}"
+        ),
+        "exposure.json declares no element"
+    );
+    assert_eq!(
+        refused(
+            &json!({"exposes": {
+                "status": [{"name": "core.surface.input"}], "commands": [], "element": [],
+            }})
+            .to_string(),
+            shortcuts,
+            "{}"
+        ),
+        "exposure.json declares no status core.surface.document, which a surface document registers"
+    );
+    assert_eq!(
+        refused(
+            r#"{"exposes": {"status": [], "commands": [], "element": [{"name": "a"}, {"name": "a"}]}}"#,
+            shortcuts,
+            "{}"
+        ),
+        "exposure.json declares element a twice"
+    );
+    assert_eq!(
+        refused(exposure, r#"{"shortcuts": [{"key": "cmd+h"}]}"#, "{}"),
+        "shortcuts.json: an entry of shortcuts has no owner: {\"key\":\"cmd+h\"}"
+    );
+}
+
+/// A color is `#rrggbb` or `#rrggbbaa`, and any other text is refused with that text.
+#[test]
+fn a_color_that_is_not_hexadecimal_is_refused() {
+    assert_eq!(rgba("#1e1e1e"), Ok(0x1e1e1eff));
+    assert_eq!(rgba("#4a50d02b"), Ok(0x4a50d02b));
+    assert_eq!(
+        rgba("1e1e1e"),
+        Err("\"1e1e1e\" is not a color #rrggbb or #rrggbbaa".to_string())
+    );
+}
+
+/// Each case of docs/spec/cases/command-params.json gives the refusal of the params of its command by the schema of the case before
+/// the command runs, or none: the workbench refuses each run of a command with the refusal of its declared params schema
+/// ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
+// contract: exposure.command-params.checked-before-the-run
+#[test]
+fn the_params_of_each_case_are_refused_with_the_text_of_the_case() {
+    let read = |path: &str| {
+        std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))
+            .unwrap_or_else(|error| panic!("{path}: {error}"))
+    };
+    let file: Value = serde_json::from_str(&read("../../docs/spec/cases/command-params.json"))
+        .expect("command-params.json is JSON");
+    let cases = file["cases"].as_array().expect("cases is a list");
+    assert!(
+        cases.len() >= 8,
+        "command-params.json holds {} cases, fewer than eight",
+        cases.len()
+    );
+    let (shortcuts, workbench) = (read("src/shortcuts.json"), read("src/workbench.json"));
+    let mut failures = Vec::new();
+    for case in cases {
+        let exposure = exposure(vec![json!({
+            "name": case["command"], "description": "Runs.", "params": case["schema"], "result": {"type": "null"},
+        })]);
+        let declared = Declarations::parse(&exposure.to_string(), &shortcuts, &workbench)
+            .expect("the declarations of the case");
+        let command = case["command"].as_str().expect("a case has a command");
+        let got = declared.params_refusal(command, &case["params"]);
+        let want = case["error"].as_str().map(str::to_string);
+        if got != want {
+            failures.push(format!(
+                "{}: refused with {got:?}, want {want:?}",
+                case["name"]
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Params that are no object and a command that the declaration does not hold are refused with the texts of the page.
+#[test]
+fn params_that_are_no_object_and_an_undeclared_command_are_refused() {
+    let declared = declarations();
+    assert_eq!(
+        declared.params_refusal("core.home.search", &Value::Null),
+        Some("command.run for core.home.search requires params".to_string())
+    );
+    assert_eq!(
+        declared.params_refusal("core.absent", &json!({})),
+        Some("command core.absent is not registered".to_string())
+    );
+    assert_eq!(
+        declared.params_refusal("core.home.search", &json!({"query": "a"})),
+        None
+    );
+}

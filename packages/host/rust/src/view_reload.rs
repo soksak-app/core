@@ -53,9 +53,7 @@ pub fn reload_view(window: &Window, surface: &str) -> Result<(), String> {
                 "view-reloaded",
             );
             data.documents.remove(&key)?;
-            for (plugin, command) in &open_calls {
-                record_view_call_peer_lost(plugin, command);
-            }
+            record_view_calls_reloaded(&open_calls);
             log_failure("view channel", platform.close_document(document));
             let (region_documents, region_images) =
                 remove_view_regions(&data.documents, &data.streams, &data.images, surface);

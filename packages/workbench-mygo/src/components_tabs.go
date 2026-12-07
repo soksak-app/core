@@ -71,3 +71,21 @@ func (s *Shell) drawDropZone(c *ui.Context, left, top, width, height, border flo
 	ui.Box(s.binder.Name(c, "core.drop", "")).Role(ui.RoleGroup).Label("놓을 자리").Absolute().Left(left).Top(top).Size(width, height).Radius(s.palette.CardRadius()).
 		Background(faded(s.palette.Focus, s.metrics.dropMix)).Border(border, s.palette.Focus)
 }
+
+// barTabColors returns the text color and the fill of a tab.
+func (s *Shell) barTabColors(tab barTab, hovered bool) (ui.Color, ui.Color) {
+	m := s.metrics
+	if tab.on {
+		if tab.tint != "" {
+			return s.palette.Fg, faded(ui.Hex(tab.tint), m.projectTabMix)
+		}
+		if !tab.project {
+			return s.palette.Fg, s.palette.AccSoft
+		}
+		return s.palette.Fg, faded(s.palette.Rail, m.chipOnMix)
+	}
+	if hovered {
+		return s.palette.Fg3, faded(s.palette.Fg, m.chipHoverMix)
+	}
+	return s.palette.Fg3, ui.Transparent
+}

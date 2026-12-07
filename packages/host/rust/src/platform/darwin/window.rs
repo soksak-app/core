@@ -2,12 +2,12 @@
 
 use std::ffi::{CStr, CString, c_char, c_void};
 
-use block2::{Block, RcBlock};
-
 use crate::framework::Window;
+use block2::{Block, RcBlock};
 use serde_json::Value;
 
-use super::super::{Frame, FullscreenResult, Handle, Hit, WindowFactsRead};
+use super::super::{Frame, FullscreenResult, Handle, Hit};
+use super::WindowFactsRead;
 
 /// Returns the NSWindow address of the window.
 pub fn handle(window: &Window) -> Result<Handle, String> {
@@ -160,7 +160,7 @@ pub fn on_screen(window: Handle) -> Result<bool, String> {
 /// Calls changed with whether the window is on screen whenever the occlusion state of the window changes (NSWindowDidChangeOcclusionStateNotification).
 pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
     unsafe extern "C" {
-        // The block argument is the one-byte C bool; block2 encodes Rust bool arguments as no type, so the flag arrives as u8.
+        // The block takes the C bool of the library as u8 (native.rs).
         fn sp_window_observe_occlusion(window: *mut c_void, changed: &Block<dyn Fn(u8)>) -> bool;
     }
     let changed = RcBlock::new(move |on_screen: u8| changed(on_screen != 0));
@@ -279,7 +279,7 @@ pub fn answer_dialog(
         .collect::<Result<_, _>>()
     {
         Ok(texts) => texts,
-        Err(error) => return answered(Err(format!("a path holds a NUL byte: {error}"))),
+        Err(_) => return answered(Err("a path holds a NUL byte".into())),
     };
     let pointers: Vec<*const c_char> = texts.iter().map(|text| text.as_ptr()).collect();
     // The native layer calls the block once; the cell hands answered to that call.

@@ -67,6 +67,10 @@ func (implementation) SecretGet(string, string) ([]byte, bool, error) {
 func (implementation) SecretDelete(string, string) error {
 	return unsupported("secret store")
 }
+func (implementation) StallMainStack() (string, error) {
+	return "", unsupported("main thread state")
+}
+
 func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }
@@ -317,7 +321,7 @@ func (implementation) SetSurfaceAlphaHandle(unsafe.Pointer, float64) {
 	unreachable("surface opacity")
 }
 
-func (implementation) SetWindowOverlays(unsafe.Pointer, []platform.WindowOverlay) error {
+func (implementation) SetWindowOverlays(platform.Window, []platform.WindowOverlay) error {
 	return unsupported("window DOM overlays")
 }
 
@@ -371,6 +375,10 @@ func (implementation) RaiseShape(unsafe.Pointer) {
 
 func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
+}
+
+func (implementation) ReplaceSymlink(string, string) error {
+	return unsupported("symbolic link replacement")
 }
 
 func (implementation) CreateImage(unsafe.Pointer, string, func(string), func(uint64, uint64, int)) (unsafe.Pointer, error) {
@@ -430,4 +438,12 @@ func (implementation) ImageTokenKind() string { return "" }
 func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error) {
 	read, err := conn.Read(buffer)
 	return read, nil, err
+}
+
+func (implementation) FileMode(os.FileInfo) (uint32, error) {
+	return 0, unsupported("file mode")
+}
+
+func (implementation) SetFileMode(string, uint32) error {
+	return unsupported("file mode change")
 }

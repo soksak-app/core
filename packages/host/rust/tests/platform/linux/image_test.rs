@@ -130,6 +130,7 @@ fn presents_a_region_in_the_lease_mode(
     Ok(())
 }
 
+// contract: platform.linux.lease-region-gives-its-released-frames, platform.linux.refused-frame-answers-the-reason-of-the-library
 pub fn the_host_presents_an_image_region() -> Result<(), String> {
     use std::os::fd::AsRawFd;
     let platform = soksak_host::platform::current()?;
@@ -277,6 +278,7 @@ fn inode(descriptor: std::os::fd::RawFd) -> Result<u64, String> {
 
 /// A persistent connection gives each line with the transfer image that came with it and no other line an image, also when one
 /// receive returns a line without an image before the line of an image (docs/spec/native-surfaces.md#image-frames-on-linux).
+// contract: images.linux.frame-line-brings-its-transfer-image
 pub fn a_frame_line_brings_its_transfer_image() -> Result<(), String> {
     use soksak_host::sidecars::{MessageLine, ReceivedLines};
     use std::io::Write;
@@ -333,6 +335,7 @@ pub fn a_frame_line_brings_its_transfer_image() -> Result<(), String> {
 /// A receive that recvmsg fails gives no byte and an error that names the receive of the service. The supplier closes the
 /// connection while bytes of the host wait unread in its socket, so the kernel resets the connection and recvmsg fails with
 /// ECONNRESET (unix(7)).
+// contract: platform.linux.failed-service-receive-names-the-receive
 pub fn a_failed_receive_of_the_service_is_an_error_that_names_the_receive() -> Result<(), String> {
     use std::io::Write;
     let platform = soksak_host::platform::current()?;
@@ -369,6 +372,7 @@ pub fn a_failed_receive_of_the_service_is_an_error_that_names_the_receive() -> R
 /// A memfd token presents the transfer image of its line, whose descriptor the decision holds, and a memfd token without a
 /// transfer image is answered `notFound`; an IOSurface token is answered `unsupported` on Linux
 /// (docs/spec/native-surfaces.md#image-frames-on-linux).
+// contract: images.linux.memfd-frame-presents-its-transfer-image
 pub fn a_memfd_frame_presents_the_transfer_image_of_its_line() -> Result<(), String> {
     use soksak_host::images::{Decision, Images, Key, decide};
     use soksak_host::message_body::MessageBody;

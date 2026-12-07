@@ -122,23 +122,23 @@ func TestAPlacedDialogSurfaceBlursTheOtherDocumentsButNotItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.documents.Set(documentKey, probe.document)
-	imageKey := ImageKey{Surface: "dialog/probe/edit", Name: "viewer"}
+	imageKey := ImageKey{Surface: "dialog/main/probe/edit", Name: "viewer"}
 	if err := s.images.Reserve(imageKey, &ImageOwner{SidecarName: "viewer-sidecar", SidecarOwner: imageStatusTestOwner{}}); err != nil {
 		t.Fatal(err)
 	}
 	s.images.Set(imageKey, probe.image)
 	runOnMainThread(func() {
-		s.placedDialog([]Placement{{ID: "tab-1", Visible: true}, {ID: "dialog/probe/edit", Visible: true}})
+		s.placedDialog([]Placement{{ID: "tab-1", Visible: true}, {ID: "dialog/main/probe/edit", Visible: true}})
 	})
 	if !s.dialog() || !probe.documentBlurred(t) || probe.imageBlurred(t) {
 		t.Fatalf("with the dialog surface shown the state is %v, the other document has the background %v and the region of the dialog %v",
 			s.dialog(), probe.documentBlurred(t), probe.imageBlurred(t))
 	}
-	if s.backgroundOf("dialog/probe/edit") || !s.backgroundOf("tab-1") {
+	if s.backgroundOf("dialog/main/probe/edit") || !s.backgroundOf("tab-1") {
 		t.Fatal("a region made for the dialog surface is blurred or a region made for another surface is not")
 	}
 	runOnMainThread(func() {
-		s.placedDialog([]Placement{{ID: "tab-1", Visible: true}, {ID: "dialog/probe/edit", Visible: false}})
+		s.placedDialog([]Placement{{ID: "tab-1", Visible: true}, {ID: "dialog/main/probe/edit", Visible: false}})
 	})
 	if s.dialog() || probe.documentBlurred(t) {
 		t.Fatalf("with the dialog surface hidden the state is %v and the document has the background %v", s.dialog(), probe.documentBlurred(t))
@@ -151,7 +151,7 @@ func TestAPlacedDialogSurfaceBlursTheOtherDocumentsButNotItsOwn(t *testing.T) {
 // contract: keyboard.dialog-surface-key-wait
 func TestTheKeysWaitForTheDialogSurfaceUntilItTakesTheKeyboard(t *testing.T) {
 	s := &Surfaces{invoke: func(work func()) { work() }, documents: NewDocuments(), images: NewImages()}
-	shown := []Placement{{ID: "tab-1", Visible: true}, {ID: "dialog/probe/edit", Visible: true}}
+	shown := []Placement{{ID: "tab-1", Visible: true}, {ID: "dialog/main/probe/edit", Visible: true}}
 	s.placedDialog(shown)
 	if !s.dialogKeys {
 		t.Fatal("the first placement of the dialog surface starts no key wait")
@@ -161,7 +161,7 @@ func TestTheKeysWaitForTheDialogSurfaceUntilItTakesTheKeyboard(t *testing.T) {
 	if !s.dialogKeys {
 		t.Fatal("a placement of the shown dialog or the keyboard of another surface ended the key wait")
 	}
-	s.dialogKeysFocused("dialog/probe/edit")
+	s.dialogKeysFocused("dialog/main/probe/edit")
 	if s.dialogKeys {
 		t.Fatal("the keyboard of the dialog surface does not end the key wait")
 	}

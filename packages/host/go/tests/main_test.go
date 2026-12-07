@@ -21,6 +21,10 @@ func TestMain(m *testing.M) {
 	if filepath.Base(os.Args[0]) == processSidecarName {
 		os.Exit(runProcessSidecar())
 	}
+	// The test binary started with a run ledger is a run that records itself and crashes (crash_report_test.go).
+	if runs := os.Getenv(crashRunVariable); runs != "" {
+		os.Exit(runCrashingRun(runs))
+	}
 	testplatform.InstallMainThread()
 	// The child that starts the host runs the main loop of the system on the main thread and its tests on other threads, as a host
 	// runs its start (event_native_activity_test.go).
@@ -31,6 +35,26 @@ func TestMain(m *testing.M) {
 			os.Exit(1)
 		}
 		os.Exit(code)
+	}
+	// The child that runs the start of the host and then the termination signal runs the main loop of the system as well, because
+	// the start opens the application (termination_test.go).
+	if directory := os.Getenv(terminationStart); directory != "" {
+		if _, err := testplatform.RunHostStart(func() int { quitAfterTheStart(directory); return 0 }); err != nil {
+			fmt.Println(err)
+			os.Exit(2)
+		}
+		return
+	}
+	if directory := os.Getenv(agentVariablesStart); directory != "" {
+		environmentAfterTheStart(directory)
+		return
+	}
+	if scenario := os.Getenv(memoryPressureChild); scenario != "" {
+		if err := runMemoryPressureChild(scenario); err != nil {
+			fmt.Println(err)
+			os.Exit(2)
+		}
+		os.Exit(0)
 	}
 	os.Exit(m.Run())
 }

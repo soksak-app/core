@@ -38,9 +38,12 @@ func (f startFramework) SaveFile(host.Frontend, string, string) (string, error) 
 	f.reached("SaveFile")
 	return "", nil
 }
-func (f startFramework) SetMenu([]host.Menu) error              { f.reached("SetMenu"); return nil }
-func (f startFramework) InstallDock(func(), func(string)) error { f.reached("InstallDock"); return nil }
-func (f startFramework) Windows() []host.Frontend               { f.reached("Windows"); return nil }
+func (f startFramework) SetMenu([]host.Menu) error { f.reached("SetMenu"); return nil }
+func (f startFramework) InstallDock(string, func(), func(string)) error {
+	f.reached("InstallDock")
+	return nil
+}
+func (f startFramework) Windows() []host.Frontend { f.reached("Windows"); return nil }
 func (f startFramework) NewWindow(host.WindowOptions) host.Frontend {
 	f.reached("NewWindow")
 	return nil

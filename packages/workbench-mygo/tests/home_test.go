@@ -897,3 +897,36 @@ func TestTheRemovalConfirmationRowDrawsTheErrorTint(t *testing.T) {
 		t.Fatalf("no pixel of the confirmation row %v has the error color at 8%% over the card %v, want about %.1f %.1f %.1f", row.Bounds, palette.Card, expected[0], expected[1], expected[2])
 	}
 }
+
+// A row whose folder the host cannot read is marked Folder cannot be opened under its path, and a row whose stored layout fails is marked
+// Layout cannot be opened and shows the error of the layout once at the place home layout <root>; the reasons go through the error
+// display and not onto the row (docs/spec/projects.md#persistence).
+func TestARowOfAnUnreadableFolderOrLayoutIsMarkedAndShowsItsErrorOnce(t *testing.T) {
+	project := storedProject(tab("tab-aaaaaa", "notes"))
+	project["spaces"].([]map[string]any)[0]["layout"].(map[string]any)["edgeWidth"] = 200
+	f := startedShell(t, &storedHost{projects: []map[string]any{project},
+		failing: map[string]error{"projectFolder": fmt.Errorf("project directory does not exist: /a")}})
+	// The steps run without settle, which fails on each error record that the test did not declare before.
+	for range 2 {
+		f.pending.drain(t)
+		f.tester.Frame()
+	}
+	for _, text := range []string{"/a", "폴더를 열 수 없음", "레이아웃을 열 수 없음"} {
+		if !f.tester.HasText(text) {
+			t.Fatalf("the row does not show %q: %q", text, f.tester.Texts())
+		}
+	}
+	read := status[homeRead](t, f, "core.home")
+	if read.PreviewErrors["prj-a"] == "" || read.FolderErrors["prj-a"] == "" {
+		t.Fatalf("the status reports %v and %v", read.PreviewErrors, read.FolderErrors)
+	}
+	var layouts []string
+	for _, record := range f.shownRecords() {
+		if record.where == "home layout /a" {
+			layouts = append(layouts, record.text)
+		}
+	}
+	if len(layouts) != 1 || layouts[0] != read.PreviewErrors["prj-a"] {
+		t.Fatalf("the layout errors shown are %q, want one %q", layouts, read.PreviewErrors["prj-a"])
+	}
+}

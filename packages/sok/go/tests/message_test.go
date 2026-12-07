@@ -25,6 +25,8 @@ const messageLimit = 64 * 1024
 func messageSend(t *testing.T, home, config, thread string, args ...string) (int, string, string) {
 	t.Helper()
 	support.SetSokEnvironment(t, home)
+	// A message is sent by a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, config)
 	t.Setenv("CODEX_THREAD_ID", thread)
 	if thread == "" {
 		if err := os.Unsetenv("CODEX_THREAD_ID"); err != nil {

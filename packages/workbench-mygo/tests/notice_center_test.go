@@ -3,6 +3,7 @@ package workbench_test
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -204,8 +205,15 @@ func TestClearAllKeepsProgressEntries(t *testing.T) {
 
 func TestEntriesAreWrittenToTheHostOnChange(t *testing.T) {
 	f, stored := centerShell(t, nil)
+	// An error notice writes its error record `<where>: <text>` as the workbench of the page does (F1912), so the test declares the
+	// record of the notice it adds and reads that the shell wrote it once (F1940).
+	record := shownRecord{"plugin fieldprobe", ""}
+	f.declared = append(f.declared, record)
 	if err := f.finish("core.notices.add", map[string]any{"plugin": "fieldprobe", "kind": "error", "title": "Broken"}); err != nil {
 		t.Fatal(err)
+	}
+	if records := f.shownRecords(); !slices.Equal(records, []shownRecord{record}) {
+		t.Fatalf("the shell recorded %v, want the record of the error notice once", records)
 	}
 	document, ok := stored.notices.(map[string]any)
 	if !ok {

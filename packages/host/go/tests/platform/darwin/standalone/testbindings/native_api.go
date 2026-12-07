@@ -86,5 +86,20 @@ func Functions() abi.NativeFunctions {
 		SpHostTestWaitHandledCrash: func(a0 uintptr, a1 *int32, a2 *int32) *byte {
 			return (*byte)(unsafe.Pointer(C.sp_host_test_wait_handled_crash(C.uintptr_t(a0), (*C.int)(unsafe.Pointer(a1)), (*C.int)(unsafe.Pointer(a2)))))
 		},
+		SpHostTestAutoreleasePoolPush: func() unsafe.Pointer { return C.sp_host_test_autorelease_pool_push() },
+		SpHostTestAutoreleasePoolPop:  func(a0 unsafe.Pointer) { C.sp_host_test_autorelease_pool_pop(a0) },
+		SpHostTestThrowUnansweredCopy: func() { C.sp_host_test_throw_unanswered_copy() },
+		SpHostTestWindowAlignedFrame: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 float64, a4 float64, a5 *float64) *byte {
+			return (*byte)(unsafe.Pointer(C.sp_host_test_window_aligned_frame(a0, C.double(a1), C.double(a2), C.double(a3), C.double(a4), (*C.double)(unsafe.Pointer(a5)))))
+		},
+		SpHostTestViewFrame: func(a0 unsafe.Pointer, a1 *float64) *byte {
+			return (*byte)(unsafe.Pointer(C.sp_host_test_view_frame(a0, (*C.double)(unsafe.Pointer(a1)))))
+		},
+		SpHostTestWindowContentViews: func(a0 unsafe.Pointer, a1 *uint64, a2 *unsafe.Pointer) *byte {
+			return (*byte)(unsafe.Pointer(C.sp_host_test_window_content_views(a0, (*C.uint64_t)(unsafe.Pointer(a1)), (*unsafe.Pointer)(unsafe.Pointer(a2)))))
+		},
+		SpHostTestViewLayerBorder: func(a0 unsafe.Pointer, a1 *float64, a2 *float64) *byte {
+			return (*byte)(unsafe.Pointer(C.sp_host_test_view_layer_border(a0, (*C.double)(unsafe.Pointer(a1)), (*C.double)(unsafe.Pointer(a2)))))
+		},
 	}
 }

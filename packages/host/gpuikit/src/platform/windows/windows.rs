@@ -2,8 +2,10 @@
 //! message loop of the main thread also runs the WebView2 controllers of the wry web views, the window operations on the
 //! HWND of a GPUI window, which is the window of this implementation, and the wry web views, WebView2 controllers in container
 //! windows that wry creates as children of that HWND; the window that the host library reads is the container of the main web
-//! view. The application menu is the menu bar of each GPUI window (menu.rs), and the folder and the save panels are the file
-//! dialogs of the system owned by the window (panels.rs).
+//! view. The main page of the web views is page.rs, whose calls the bindings of the main page route to the library (the
+//! bindings of the macOS main page, `../darwin/bindings.rs`, which hold no macOS code). The application menu is the menu bar of
+//! each GPUI window (menu.rs), the folder and the save panels are the file dialogs of the system owned by the window
+//! (panels.rs), and the deep links of this start and of each later start arrive through deep_links.rs.
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
@@ -23,10 +25,18 @@ use soksak_host::menu::Menu;
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment;
 use wry::{Rect, WebView, WebViewBuilderExtWindows as _, WebViewExtWindows as _};
 
-use super::{Platform, WindowListener};
+use super::{MainPage, PanelAnswer, Platform, WindowListener};
 
+#[path = "../darwin/bindings.rs"]
+mod bindings;
+#[path = "deep_links.rs"]
+pub mod deep_links;
 #[path = "menu.rs"]
 pub mod menu;
+#[path = "menu_bar.rs"]
+mod menu_bar;
+#[path = "page.rs"]
+mod page;
 #[path = "panels.rs"]
 pub mod panels;
 #[path = "window.rs"]
@@ -204,7 +214,7 @@ fn window_of(view: *mut WebView) -> Result<*mut c_void, String> {
 }
 
 /// Builds a web view of the host as a child of window at bounds. WebView2 registers the schemes of the host for each web view,
-/// so every web view takes them; a child web view takes the environment of the main web view of its window, which holds the
+/// so every web view takes them (page.rs); a child web view takes the environment of the main web view of its window, which holds the
 /// browser process and the user data folder, as the configuration of the main web view holds them on macOS.
 fn build_webview(
     window: *mut c_void,
@@ -215,12 +225,12 @@ fn build_webview(
     bounds: Rect,
     environment: Option<ICoreWebView2Environment>,
 ) -> Result<*mut WebView, String> {
-    let mut base = crate::frontend::with_schemes(wry::WebViewBuilder::new(), app.clone());
+    let mut base = page::with_schemes(wry::WebViewBuilder::new(), app.clone());
     if let Some(environment) = environment {
         base = base.with_environment(environment);
     }
     let view = build_child(
-        crate::frontend::webview_builder(base, app, label, url, background),
+        page::webview_builder(base, app, label, url, background),
         &ParentWindow(HWND(window)),
         bounds,
     )
@@ -277,6 +287,72 @@ fn register_main(view: &WebView) -> Result<(), String> {
     menu::add_window(window as *mut c_void)
 }
 
+/// Creates the main web view of the GPUI window at the page address url over the whole client area and registers it as the main
+/// web view of its window.
+fn main_webview(
+    window: &gpui::Window,
+    app: AppHandle,
+    label: &str,
+    url: String,
+    background: Option<Color>,
+) -> Result<*mut WebView, String> {
+    let window = parent_window(window)?.window();
+    let size = window::size(window)?;
+    let view = build_webview(
+        window,
+        app,
+        label,
+        url,
+        background,
+        logical_bounds(LogicalPosition::new(0.0, 0.0), size),
+        None,
+    )?;
+    if let Err(error) = register_main(unsafe { &*view }) {
+        close_webview(view);
+        return Err(error);
+    }
+    Ok(view)
+}
+
+/// Adds a child web view to the window of the main web view main, in the environment of the main web view.
+fn add_child(
+    main: *mut WebView,
+    label: String,
+    url: url::Url,
+    background: Option<Color>,
+    focused: bool,
+    position: LogicalPosition,
+    size: LogicalSize,
+) -> Result<*mut WebView, String> {
+    let window = window_of(main)?;
+    let view = build_webview(
+        window,
+        crate::app(),
+        &label,
+        url.to_string(),
+        background,
+        logical_bounds(position, size),
+        Some(unsafe { (*main).environment() }),
+    )?;
+    if focused {
+        unsafe { (*view).focus() }.map_err(|error| format!("webview {label}: focus: {error}"))?;
+    }
+    Ok(view)
+}
+
+/// Forgets the placement of the web view and drops it, which removes it from its window.
+fn close_webview(view: *mut WebView) {
+    placements().remove(&(view as usize));
+    // SAFETY: view is a web view that build_webview boxed, and its caller gives it up here.
+    drop(unsafe { Box::from_raw(view) });
+}
+
+/// The native handles of a web view of the host.
+fn platform_webview(view: *mut WebView) -> Result<PlatformWebview, String> {
+    window_of(view)?;
+    webview_handles(unsafe { &*view })
+}
+
 impl Platform for Windows {
     fn application(&self) -> Result<gpui::Application, String> {
         application()
@@ -284,30 +360,64 @@ impl Platform for Windows {
 
     /// WebView2 delivers its events as window messages of the thread that created it, which the message loop of GPUI already
     /// dispatches, so no loop of a toolkit runs inside GPUI.
+    ///
+    /// The start also registers the program for the deep link scheme of the current user and delivers the address of this start
+    /// and of each later start to the host, before the host opens the configuration directory, whose lock the running process
+    /// holds. When another process of the application identifier receives the deep links, such as a run of the same build with
+    /// another configuration directory, a start with an address delivers it to that process and ends with status 0, and a start
+    /// without one runs without deep links, as on Linux.
     fn start_main_context(&self, _cx: &mut gpui::App) -> Result<(), String> {
-        Ok(())
+        let app = crate::app();
+        let id = soksak_sok::identity::identity();
+        let opened = app.clone();
+        let (registration, running) =
+            deep_links::register(id, soksak_host::deep_link::SCHEME, move |url| {
+                soksak_host::deep_link::open(&opened, url);
+            })?;
+        let launch = soksak_host::launch_deep_link();
+        match (registration, running, launch) {
+            (deep_links::Registration::Primary, _, Some(url)) => {
+                soksak_host::deep_link::open(&app, url.to_string());
+                Ok(())
+            }
+            (deep_links::Registration::Primary, _, None) => Ok(()),
+            (deep_links::Registration::Remote, Some(window), Some(url)) => {
+                deep_links::send(window, url)?;
+                soksak_host::application_log::log_info(
+                    "deep link",
+                    format!("the running process of {id} received the deep link of this start"),
+                );
+                std::process::exit(0);
+            }
+            (deep_links::Registration::Remote, _, _) => {
+                soksak_host::application_log::log_info(
+                    "deep link",
+                    format!("another process of {id} receives the deep links"),
+                );
+                Ok(())
+            }
+        }
     }
 
     /// The message loop of GPUI dispatches the messages of WebView2, so host work outside it leaves nothing to wake.
     fn wake_main_context(&self) {}
 
-    /// WebView2 has no custom scheme here: wry serves each custom protocol `<scheme>://<host>` at `http://<scheme>.<host>`, because
-    /// the adapter leaves its https form off, so the page files `app://localhost` have the origin `http://app.localhost`.
-    fn page_origin(&self) -> &'static str {
-        "http://app.localhost"
-    }
-
-    /// WebView2 refuses a cross-origin request of a scheme that is not http or https (`CorsDisabledScheme`), so the page requests a
-    /// document `soksak://<owner>/<path>` at `http://soksak.<owner>.localhost/<path>`: wry serves a custom protocol
-    /// `<scheme>://<rest>` at `http://<scheme>.<rest>`, which Tauri documents as `http://<scheme>.localhost/<path>`, and the owner
-    /// under `localhost` keeps one origin for each owner on a loopback name. wry gives the handler that request as
-    /// `soksak://<owner>.localhost/<path>`.
-    fn scheme_document(&self, address: &http::Uri) -> (String, String) {
-        soksak_host::start::owner_in_local_host(address)
-    }
-
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         parent_window(window).map(|parent| parent.window())
+    }
+
+    /// Each window shows the page workbench in the main web view of the main page of Windows.
+    fn main_page(&self) -> Option<&'static dyn MainPage> {
+        Some(&page::Page)
+    }
+
+    /// A window of Windows always holds the main web view of the main page, so the framework asks for no window composition.
+    fn composition_window(
+        &self,
+        _window: &gpui::Window,
+        _inset: Box<dyn Fn(f64)>,
+    ) -> Result<*mut c_void, String> {
+        Err("a window of Windows shows the main page and holds no window composition".to_string())
     }
 
     fn title(&self, window: *mut c_void) -> Result<String, String> {
@@ -332,12 +442,7 @@ impl Platform for Windows {
 
     /// Windows destroys the child windows of a window with it, the WebView2 windows among them, and the subclass of the window
     /// reports its close to the listeners in WM_DESTROY (`window.rs`), so GPUI closes the window now.
-    fn end_window(
-        &self,
-        _window: *mut c_void,
-        _views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
-        _remove: Box<dyn FnOnce() + Send>,
-    ) -> bool {
+    fn end_window(&self, _window: *mut c_void, _remove: Box<dyn FnOnce() + Send>) -> bool {
         true
     }
 
@@ -385,113 +490,48 @@ impl Platform for Windows {
         window::observe(window, listener)
     }
 
-    fn main_webview(
+    /// The subclass of the native window reports its events (`window.rs`), so nothing observes the GPUI window.
+    fn watch_window(
         &self,
-        window: &gpui::Window,
-        app: AppHandle,
-        label: &str,
-        background: Option<Color>,
-    ) -> Result<*mut WebView, String> {
-        let window = parent_window(window)?.window();
-        let size = window::size(window)?;
-        let view = build_webview(
-            window,
-            app,
-            label,
-            format!("{}/", crate::PAGE_APP_ORIGIN),
-            background,
-            logical_bounds(LogicalPosition::new(0.0, 0.0), size),
-            None,
-        )?;
-        if let Err(error) = register_main(unsafe { &*view }) {
-            self.close_webview(view);
-            return Err(error);
-        }
-        Ok(view)
-    }
-
-    fn add_child(
-        &self,
-        main: *mut WebView,
-        label: String,
-        url: url::Url,
-        background: Option<Color>,
-        focused: bool,
-        position: LogicalPosition,
-        size: LogicalSize,
-    ) -> Result<*mut WebView, String> {
-        let window = window_of(main)?;
-        let view = build_webview(
-            window,
-            crate::app(),
-            &label,
-            url.to_string(),
-            background,
-            logical_bounds(position, size),
-            Some(unsafe { (*main).environment() }),
-        )?;
-        if focused {
-            unsafe { (*view).focus() }
-                .map_err(|error| format!("webview {label}: focus: {error}"))?;
-        }
-        Ok(view)
-    }
-
-    fn close_webview(&self, view: *mut WebView) {
-        placements().remove(&(view as usize));
-        drop(unsafe { Box::from_raw(view) });
-    }
-
-    fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String> {
-        window_of(view)?;
-        webview_handles(unsafe { &*view })
-    }
-
-    fn set_webview_auto_resize(&self, view: *mut WebView, auto_resize: bool) -> Result<(), String> {
-        set_auto_resize(view, auto_resize)
+        _native: *mut c_void,
+        _window: &mut gpui::Window,
+        _cx: &mut gpui::Context<crate::Shell>,
+    ) {
     }
 
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String> {
-        menu::set_menu(menus, super::menu_bar::host_items(app))
-    }
-
-    /// Receives the deep links of later starts through the host library, which registers the scheme of the current user and
-    /// delivers the address of this start and of each later start; a later start with an address delivers it to the running
-    /// process and ends with status 0, and one without an address runs without deep links, as on Linux.
-    fn register_deep_links(&self, app: AppHandle) -> Result<(), String> {
-        soksak_host::deep_link::receive_later_starts(&app)
+        menu::set_menu(menus, menu_bar::host_items(app))
     }
 
     /// Installs the jump list of the application identifier of the build, the Dock menu of Windows, through the host platform
-    /// operation, as the other hosts install it; on Windows `register_deep_links` receives the deep links.
+    /// operation, as the other hosts install it; on Windows `start_main_context` receives the deep links (deep_links.rs).
     fn install_dock(
         &self,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
         soksak_host::platform::current()?.install_dock_menu(
             soksak_sok::identity::identity(),
+            new_window_title,
             new_window,
             open_link,
         )
     }
 
-    /// The dialog of a panel runs on a thread of its own, and the calling thread waits for it.
-    fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {
-        panels::choose_folder(window, title)
+    /// The dialog of a panel runs on a thread of its own, and answer receives its answer on the main thread.
+    fn choose_folder(&self, window: *mut c_void, title: &str, answer: PanelAnswer) {
+        panels::show_folder(window, title, answer);
     }
 
-    /// The dialog of a panel runs on a thread of its own, and the calling thread waits for it.
+    /// The dialog of a panel runs on a thread of its own, and answer receives its answer on the main thread.
     fn save_file(
         &self,
         window: *mut c_void,
         name: &str,
         directory: Option<PathBuf>,
-    ) -> Result<Option<PathBuf>, String> {
-        panels::save_file(window, name, directory)
+        answer: PanelAnswer,
+    ) {
+        panels::show_save(window, name, directory, answer);
     }
 }
-
-#[cfg(test)]
-#[path = "../../../tests/platform/windows/scheme_test.rs"]
-mod scheme_test;

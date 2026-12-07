@@ -12,10 +12,9 @@
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 
-// The action of the new window, which the desktop entry lists and the GApplication exports, and its title, the title of the new window
-// item of the Dock menu of macOS.
+// The action of the new window, which the desktop entry lists and the GApplication exports. Its title is the title of the new window
+// item of the menu table of the host, which the installation receives.
 static const char newWindowAction[] = "new-window";
-static const char newWindowTitle[] = "\xec\x83\x88 \xec\xb0\xbd";
 static const char place[] = "dock menu";
 
 // The application that holds the registration on the session bus for the life of the process, its identifier and the desktop entry
@@ -106,7 +105,7 @@ static char *writeDataFile(const char *folder, const char *name, const char *con
 // Activate and ActivateAction under identifier and ignores Exec; the Exec keys call the same methods through gapplication(1) for a
 // launcher that does not implement it. StartupWMClass is the class of the X windows of GTK, so the launcher shows the windows of the
 // process under this entry and its actions.
-static char *desktopEntry(const char *identifier, const char *name, const char *windowClass) {
+static char *desktopEntry(const char *identifier, const char *name, const char *windowClass, const char *newWindowTitle) {
     GKeyFile *entry = g_key_file_new();
     const char *group = G_KEY_FILE_DESKTOP_GROUP;
     g_key_file_set_string(entry, group, G_KEY_FILE_DESKTOP_KEY_TYPE, G_KEY_FILE_DESKTOP_TYPE_APPLICATION);
@@ -152,7 +151,7 @@ static char *serviceFile(const char *identifier, char **failure) {
     return text;
 }
 
-static char *writeFiles(const char *identifier, char **entry) {
+static char *writeFiles(const char *identifier, const char *newWindowTitle, char **entry) {
     const char *name = g_get_application_name();
     if (!name) return refuse(g_strdup("the application has no name for its desktop entry"));
     const char *windowClass = gdk_get_program_class();
@@ -165,7 +164,7 @@ static char *writeFiles(const char *identifier, char **entry) {
     g_free(serviceName);
     g_free(service);
     if (failure) return failure;
-    char *text = desktopEntry(identifier, name, windowClass);
+    char *text = desktopEntry(identifier, name, windowClass, newWindowTitle);
     char *entryName = g_strdup_printf("%s.desktop", identifier);
     failure = writeDataFile("applications", entryName, text, entry);
     g_free(entryName);
@@ -173,11 +172,14 @@ static char *writeFiles(const char *identifier, char **entry) {
     return failure;
 }
 
-char *sp_launcher_install(const char *identifier) {
+char *sp_launcher_install(const char *identifier, const char *newWindowTitle) {
     if (application) return refuse(g_strdup("the launcher actions are already installed"));
     if (!identifier || !g_application_id_is_valid(identifier)) {
         return refuse(g_strdup_printf("%s is not a valid application identifier", identifier ? identifier : "(none)"));
     }
+    if (!newWindowTitle || !*newWindowTitle) return refuse(g_strdup("the new window action has no title"));
+    // A desktop entry is UTF-8 text (Desktop Entry Specification, Basic format of the file).
+    if (!g_utf8_validate(newWindowTitle, -1, NULL)) return refuse(g_strdup("the title of the new window action is not UTF-8"));
     // A process has one GApplication under its identifier, because a second one cannot export its objects at the object path of the
     // identifier on the same connection of the session bus. No framework of the hosts creates one under the identifier of the build,
     // so this application receives the launcher actions and the deep links (docs/spec/hosts.md#launcher-actions).
@@ -202,7 +204,7 @@ char *sp_launcher_install(const char *identifier) {
         return refuse(g_strdup_printf("the application %s is not registered on the session bus: no session bus is reachable", identifier));
     }
     char *entry = NULL;
-    char *failure = writeFiles(identifier, &entry);
+    char *failure = writeFiles(identifier, newWindowTitle, &entry);
     if (failure) {
         g_object_unref(registered);
         return failure;

@@ -61,9 +61,15 @@ func goHost_quit_request(senderPid int32, sender *byte) {
 
 func (implementation) QuitEventType() int { return int(native.MainSpQuitRequestEventType()) }
 
+// OnQuitRequest installs the one handler of the process. A second installation is refused before the handler is replaced, so the
+// handler of the installed request stays.
 func (implementation) OnQuitRequest(quit func(senderPid int, sender string)) error {
+	if quitRequest != nil {
+		return errors.New("the quit request handler is already installed")
+	}
 	quitRequest = quit
 	if !native.InstallQuitRequest() {
+		quitRequest = nil
 		return errors.New("failed to register the quit request handler")
 	}
 	return nil

@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 import { Session } from "@soksak/window-check/app.mjs";
 import { failureWithSlowestPhase, phasedSession, slowestPhase, timePhase } from "../reload-phases.mjs";
@@ -16,7 +17,7 @@ process.once("exit", () => rmSync(app.configDir, { recursive: true, force: true 
 async function play(t, name) {
   const server = await startCasePlayer(name);
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return new Session(app, client);
 }

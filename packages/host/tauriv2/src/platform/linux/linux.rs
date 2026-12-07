@@ -97,10 +97,10 @@ impl Platform for Linux {
         Ok(builder.plugin(page_process_plugin(ended)))
     }
 
-    /// Selects the X11 backend of GDK. tao initializes GTK when `tauri::Builder::build` creates its event loop, so the call
-    /// before the build comes before `gtk_init`.
+    /// Selects the X11 backend of GDK through the native library. tao initializes GTK when `tauri::Builder::build` creates its
+    /// event loop, so the call before the build comes before `gtk_init`.
     fn select_display_backend(&self) -> Result<(), String> {
-        gtk::gdk::set_allowed_backends("x11");
+        soksak_host::platform::select_display_backend();
         Ok(())
     }
 
@@ -185,3 +185,7 @@ fn page_process_plugin(ended: PageProcessEnd) -> tauri::plugin::TauriPlugin<taur
         })
         .build()
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/linux/linux_test.rs"]
+mod tests;

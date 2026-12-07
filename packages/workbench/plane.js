@@ -12,46 +12,52 @@ import { alignPlane, gridScale } from "./device-grid.js";
 import { CHROME, THEME_BORDER_WIDTHS, gripMetrics, placeFocusMark } from "./chrome-metrics.js";
 import { activeTab, appendTab, cardTextSize, noticeTargetIn, removeTab, settleActiveTab, tabDescription, tabsOf } from "./card-data.js";
 import { fitHead, headLead, minimumCardWidth } from "./head-fit.js";
-import { hasPlugin, isPlace, plugin, plugins } from "./registry.js";
+import { hasPlugin, isPlace, overlay as registeredOverlay, plugin, plugins } from "./registry.js";
 import { sectionSurfaceShown } from "./section-surfaces.js";
 import { clearSet, drawSet, restoreSidebarChoices, setSidebarsHidden, sidebarChoices } from "./sidebar-sections.js";
 import { bindSidebarGrip } from "./sidebar-grip.js";
 import { targetCardInsets } from "./card-insets.js";
-import { CARD_TOOL_MENUS, createCardTools, updateCardTools } from "./card-tools.js";
+import { CARD_TOOL_MENUS, createCardTools, emptyCardBody, updateCardTools } from "./card-tools.js";
 import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resolveSidebarSet, setSidebar, sideName, sizeSidebar, spaceFoldText, toggleSidebar } from "./card-sidebars.js";
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
 import { cardNumber, memberId, readGroupTree, targetIds } from "./group-tree.js";
-import { drawGroupCards } from "./group-cards.js";
+import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
 import { layoutTree, sameJson, stateCards } from "./layout-tree.js";
 import { buildTree, planArrangement, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
-import { clearSlotSurface, setSlotSurface, standIn } from "./compositor.js";
+import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
 import { followRing, keyboardOwed } from "./keyboard.js";
-import { native, onSurfaceInput, overlay, report, shapes, windowSidecar } from "./host.js";
+import { native, onSurfaceInput, overlay, report, windowSidecar } from "./host.js";
 import { declaredIcons } from "./icons.js";
 import { issueId } from "./ids.js";
 import { drawActivity } from "./activity.js";
+import { screenRead } from "./background-read.js";
 import { bind, delegate, mark, run, runOn } from "./commands.js";
 import { fillPicker, pickerAnswer, pickerColumns, pickerGroups, pickerItems } from "./picker-layer.js";
-import { emptySlot, mountSurface, mountedSurface, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
-import { onDialogChange } from "./dialogs.js";
+import { isOverlaySurface, overlaySurfaceId } from "./tab-overlays.js";
+import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceholder, surfaceForTab } from "./surface-modules.js";
+import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
+import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
+import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
 import { imageDetachHold } from "./image-detach-waits.js";
-import { clearVisibleNotices, missingOriginRecords, onTabReports, recordOrigin, reportError, setVisibleTab, storedLayoutState, tabButtonData, tabError, tabFooter,
+import { clearVisibleNotices, missingOriginRecords, onTabReports, recordOrigin, refusalText, reportError, setVisibleTab, storedLayoutState, tabButtonData, tabError, tabFooter,
   tabLabel, tabModified, tabOrigin, reportFocusedCard, setTargetOfTab, notificationStore } from "./tab-reports.js";
 import { cardNoticeLine } from "./notice-view.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import { registry } from "./exposure.js";
 import { configureSystemNotifications } from "./system-notifications.js";
+import { tabStateStore } from "./projects.js";
+import { parseUrlTarget, urlRefusal } from "./url-open.js";
 import { active as activeProject, all as allProjects, initialProjectContextFailed, initialProjectContextReady, local as localProjects, storedTabTaken, waitForInitialProjectContext } from "./projects.js";
 
 const NEEDS = ["cards", "card", "insertAt", "moveTo", "standings", "moveBoundary", "zoneAt",
@@ -146,14 +152,8 @@ const treeOptions = () => ({ gap: grid.gap, minWidth: grid.minWidth, minHeight: 
 
 
 // The name of the window of this page, which its start document carries and the errors of the layout operations name
-// (docs/spec/native-host.md#page-start). It is null until the start names it.
-let windowName = null;
-
-/** Takes the name of the window of this page from its start document. A name that is not a nonempty string is refused. */
-export function nameWindow(name) {
-  if (typeof name !== "string" || name === "") throw new TypeError(`start document window must be the name of the window, not ${JSON.stringify(name)}`);
-  windowName = name;
-}
+// (docs/spec/native-host.md#page-start).
+export { nameOfWindow, nameWindow };
 
 /* The one move of the focus ring: the keyboard follows it (keyboard.js). */
 function focusOn(id) {
@@ -164,9 +164,10 @@ function focusOn(id) {
   keyboardOwed();
 }
 // default: without a grid, a card or a tab, or with a tab of a plugin that is not loaded, the ring has no surface.
+// The shown overlay of the tab takes the keyboard of its card (docs/spec/plugins.md#tab-overlays).
 followRing(() => {
   const tab = activeTab(grid?.card(focusedId));
-  return tab && hasPlugin(tab.plugin) ? tab.id : null;
+  return tab && hasPlugin(tab.plugin) ? seatedId(tab) : null;
 });
 // The space of the layout that the plane holds, which qualifies the section surface ids of its sidebars (docs/spec/plugins.md#sections);
 // null while the plane holds no layout. The project state can change before the plane changes, so the ids follow the plane.
@@ -286,7 +287,7 @@ function createCard(card) {
     const id = el.dataset.cardId;
     // The pressed card is the scope of the text size (docs/spec/text-size.md).
     if (id) setTextScope({ kind: "card", card: id });
-    if (!id || isPlace(id) || e.target.closest(".tab__x, .chrome__act, .chrome__ham, .card-sidebar__grip, .set button")) return;
+    if (!id || isPlace(id) || e.target.closest(".tab__x, .chrome__overlay, .chrome__act, .chrome__ham, .card-sidebar__grip, .set button")) return;
     if (focusedId !== id) {
       return Promise.resolve(run("core.card.focus", { card: id }));
     }
@@ -428,6 +429,8 @@ function updateCard(el, card, rect) {
     fullscreen: el.dataset.fullscreen === "true",
   });
   drawSideToggles(acts, el, card.id);
+  if (!chrome.querySelector(":scope > .chrome__overlays")) acts.before(parts.chromeOverlays());
+  drawOverlayToggles(chrome, card);
 
   // The slot of a surface. The compositor does not know the structure of the plane, so the needed values are recorded here.
   //
@@ -436,15 +439,18 @@ function updateCard(el, card, rect) {
   const slot = el.querySelector(".slot");
   const shown = activeTab(card);
   if (!shown) {
-    // An empty card shows no surface and no placeholder: its body stays empty below the head with the add-tab control.
+    // An empty card shows no surface and no placeholder: its body shows the empty state with the button that opens the add menu
+    // (docs/spec/example-model.md#empty-card).
     clearSlotSurface(slot);
     for (const key of ["nativeSurface", "nativeSurfaceId", "nativeLayer", "nativePlugin", "nativeTitle", "nativeDim"]) delete slot.dataset[key];
     emptySlot(slot);
+    drawEmptyState(slot, el, el.dataset.fullscreen === "true");
     slot.dataset.surfaceStatus = "empty";
     cardFolds.set(card.id, folded);
     paintFoot(statusText, card, cardStatusText(card, tabs, folded));
     return;
   }
+  slot.querySelector(":scope > [data-empty-card]")?.remove();
   const paramsProblem = hasPlugin(shown.plugin) ? storedParamsProblem(shown.plugin,
     pluginUnits().find((unit) => unit.id === shown.plugin).version, plugin(shown.plugin).params, shown.params) : null;
   // A tab whose image detach is pending is not placed, so the host creates no view for it, and it shows its starting state;
@@ -475,29 +481,31 @@ function updateCard(el, card, rect) {
     paintFoot(statusText, card, cardStatusText(card, tabs, folded));
     return;
   }
+  // The shown overlay of the tab takes the seat of the tab, and the tab keeps its surface out of sight (docs/spec/plugins.md#tab-overlays).
+  const surface = seatedSurface(shown);
   setData(slot, "nativeSurface", "view");
-  setData(slot, "nativeSurfaceId", shown.id);
+  setData(slot, "nativeSurfaceId", surface.surfaceId);
   setData(slot, "nativeLayer", "10");
-  setData(slot, "nativePlugin", shown.plugin);
+  setData(slot, "nativePlugin", surface.pluginId);
   setData(slot, "nativeTitle", shown.title);
   setData(slot, "nativeDim", String(dimmed(card.id)));
-  // default: a tab opened without parameters mounts with params null.
-  const surface = surfaceForTab(shown);
   setSlotSurface(slot, surface);
+  // The state of the mount is the state of the seated surface, the shown overlay or the tab (docs/spec/plugins.md#tab-overlays).
+  const seated = surface.surfaceId;
   mountSurface(slot, surface, {
     onState: (state) => {
       slot.dataset.surfaceStatus = state.phase;
-      setSurfaceStatus(status, shown.id, state);
+      setSurfaceStatus(status, seated, state);
       const next = { phase: state.phase, error: state.phase === "error" ? surfaceErrorText(state) : null };
       // A redraw of a mounted surface gives its current state again; an unchanged state announces nothing, because each
       // announcement reads every core status again ahead of the placement of the drawing.
-      const previous = surfaceStates.get(shown.id);
+      const previous = surfaceStates.get(seated);
       if (previous?.phase === next.phase && previous.error === next.error) return;
-      surfaceStates.set(shown.id, next);
+      surfaceStates.set(seated, next);
       surfaceStateChanged();
     },
   }).catch((error) => {
-    report(`surface ${shown.id} mount failed: ${error.message}`);
+    report(`surface ${seated} mount failed: ${error.message}`);
   });
   cardFolds.set(card.id, folded);
   paintFoot(statusText, card, cardStatusText(card, tabs, folded));
@@ -568,6 +576,25 @@ function placeholderReason(id) {
   if (row.state === "refused") return "refused";
   if (row.state === "requires") return "requires";
   return row.installed.enabled ? "reload" : "disabled";
+}
+
+/**
+ * Draws the empty state in the slot of the card element el (docs/spec/example-model.md#empty-card). The frame stays across draws, so an
+ * add menu that its button opened keeps its anchor, and the button takes the state of the add tool of the head.
+ */
+function drawEmptyState(slot, el, fullscreen) {
+  const state = emptyCardBody({ tabs: 0, fullscreen });
+  let frame = slot.querySelector(":scope > [data-empty-card]");
+  if (!frame) {
+    frame = parts.emptyCardFrame(state.line, state.action);
+    bind(frame.querySelector("button"), "core.card.empty-add", () => ({ card: el.dataset.cardId }));
+    slot.append(frame);
+  }
+  const button = frame.querySelector("button");
+  if (button.disabled !== !state.enabled) button.disabled = !state.enabled;
+  // default: an enabled button has no tooltip (title null), because its label names the action.
+  const title = state.title ?? "";
+  if (button.title !== title) button.title = title;
 }
 
 /**
@@ -871,10 +898,20 @@ export function onPicker(fn) {
   pickerChanged = fn;
 }
 
+/**
+ * The index of the item of the layer that holds the keyboard focus, or null. The native menu view takes the keys of its layer, so
+ * no item of the hidden element holds the focus then (docs/spec/exposure.md#keyboard-shortcuts).
+ */
+function pickerFocused() {
+  const index = [...pickerEl.querySelectorAll(".picker__item")].indexOf(document.activeElement);
+  return index < 0 ? null : index;
+}
+
 /** The state of the picker layer. The title and the items are read from the element. */
 export const pickerState = () => ({
   open: picker !== null,
   title: picker ? pickerEl.getAttribute("aria-label") : "",
+  focused: picker ? pickerFocused() : null,
   items: picker ? pickerItems(pickerEl) : [],
   groups: picker ? pickerGroups(pickerEl) : [],
   columns: picker ? picker.columns : { groups: [], items: [] },
@@ -893,6 +930,8 @@ const PICKER_ASK = {
 };
 
 delegate(pickerEl);
+// A focus that moves between the items changes the focused item of the status, by a key or by a command.
+pickerEl.addEventListener("focusin", () => { if (picker) pickerChanged(); });
 
 const onPickerOutside = (e) => {
   if (pickerEl.contains(e.target)) return;
@@ -901,8 +940,25 @@ const onPickerOutside = (e) => {
   if (picker?.anchor?.contains(e.target)) return;
   return run("core.picker.close");
 };
+// The keys of the workbench rows of shortcuts.json whose command is core.picker.close, Escape, Tab and Shift+Tab, which close an open
+// layer (docs/spec/exposure.md#keyboard-shortcuts), each with whether it holds Shift. The layer takes them with its own listener, which
+// compares Shift only, so a row of another modifier is an error that names the row.
+const PICKER_CLOSE_KEYS = shortcutTable.shortcuts
+  .filter((row) => row.owner === "workbench" && row.command === "core.picker.close")
+  .map((row) => {
+    const parts = row.key.length > 1 ? row.key.split("+") : [row.key];
+    const modifiers = parts.slice(0, -1);
+    if (modifiers.some((modifier) => modifier !== "shift")) throw new Error(`shortcut ${row.key} of core.picker.close has a modifier other than shift, which the picker layer does not take`);
+    return { key: parts.at(-1), shift: modifiers.includes("shift") };
+  });
 const onPickerKey = (e) => {
-  if (e.key !== "Escape") return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    e.stopPropagation();
+    return run("core.picker.focus", { step: e.key === "ArrowDown" ? 1 : -1 });
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!PICKER_CLOSE_KEYS.some((row) => row.key === e.key && row.shift === e.shiftKey)) return;
   e.stopPropagation();
   return run("core.picker.close");
 };
@@ -1008,12 +1064,14 @@ function closePicker(reason) {
 }
 
 /** Follow-up of the + button. It adds only a tab and does not change the layout. */
-function addTab(cardId, plugin, params) {
+function addTab(cardId, plugin, params, state = null) {
   if (view.fullscreenCard !== cardId) restoreFullscreen();
   const card = grid.card(cardId);
   if (!card?.data) return;
   // default: a card without an active tab has no tab to inherit.
   const t = newTab(plugin, params, activeTab(card)?.id ?? null, "new tab");
+  // A tab that a modal became starts with the state of the modal (docs/spec/plugins.md#presentations).
+  if (state !== null) tabStateStore()?.write(t.id, state);
   appendTab(card, t);
   focusOn(cardId);
   settle();
@@ -1025,7 +1083,7 @@ function addTab(cardId, plugin, params) {
 const SPLIT_SIDES = ["left", "right", "top", "bottom"];
 const TOOL_SPLIT_SIDE = { x: "right", y: "bottom", gx: "right", gy: "bottom" };
 
-function splitWith(cardId, side, plugin, params) {
+function splitWith(cardId, side, plugin, params, state = null) {
   restoreFullscreen();
   const card = grid.card(cardId);
   if (!card?.data) return;
@@ -1038,15 +1096,12 @@ function splitWith(cardId, side, plugin, params) {
   }
   // default: a card without an active tab has no tab to inherit.
   const t = newTab(plugin, params, activeTab(card)?.id ?? null, "split");
+  if (state !== null) tabStateStore()?.write(t.id, state);
   const born = tree.split(cardId, side, { tabs: [t], activeId: t.id });
   focusOn(born);
   settle();
   return { card: born, tab: t.id };
 }
-
-/* Whether the preview is in a view of the host. The view is kept during one drag and only its position is updated.
-   Recreating it every frame makes it flicker. */
-let dropShown = false;
 
 /**
  * The rectangle of the card that this drop produces. It returns undefined when the layout rejects the operation.
@@ -1135,34 +1190,36 @@ function showDrop(fromId, hit) {
 function drawDrop(half) {
   if (!half) { hideDrop(); return null; }
   dropPreview = { x: half.x, y: half.y, w: half.w, h: half.h };
-  // The preview must be drawn over the surface. When there is a host, it is drawn as a native shape — the fill is
-  // translucent, so a web view cannot compose it over a surface. The CSS of this document decides the shape, and its computed
-  // values are sent as they are.
-  if (native) {
-    const css = getComputedStyle(dropEl);
-    shapes.set("drop", half, {
-      radius: parseFloat(css.borderTopLeftRadius),
-      lineWidth: parseFloat(css.borderTopWidth),
-      fill: css.backgroundColor,
-      line: css.borderTopColor,
-    });
-    dropShown = true;
-    return half;
-  }
+  // The preview stands below the surfaces, so the host repeats it over them as the shape of this element, which the placement of
+  // the next frame measures (docs/spec/hosts.md#platform-interface).
   dropEl.hidden = false;
   dropEl.style.left = `${half.x}px`; dropEl.style.top = `${half.y}px`;
   dropEl.style.width = `${half.w}px`; dropEl.style.height = `${half.h}px`;
+  publishShapes();
   return half;
 }
 
-/** Clears the preview. If the host is drawing it, that shape is removed too. */
+/** The animation frame that publishes the shapes of the plane, or 0 while none is requested. */
+let shapesFrame = 0;
+
+/**
+ * Publishes the plane once in the next animation frame of the window, so the placement carries the latest shapes of its frame and no
+ * more than one per frame (docs/spec/hosts.md#platform-interface). Without a host no shape is drawn.
+ */
+function publishShapes() {
+  if (!native || shapesFrame) return;
+  shapesFrame = requestAnimationFrame(() => {
+    shapesFrame = 0;
+    publish();
+  });
+}
+
+/** Clears the preview, and the shape that the host repeats over the surface hosts with the next placement. */
 function hideDrop() {
   dropPreview = null;
-  if (dropShown) {
-    shapes.clear("drop");
-    dropShown = false;
-  }
+  if (dropEl.hidden) return;
   dropEl.hidden = true;
+  publishShapes();
 }
 
 /**
@@ -1355,7 +1412,7 @@ function settle() {
   // the shown plane (onChange with the reason resize).
   unsized = !(grid.width > 0 && grid.height > 0);
   arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
-    windowSidebars, value("sidebarWidth"), side => value(side));
+    windowSidebars, value("sidebarWidth"), value("sidebarMinWidth"), side => value(side));
   // The window sidebars change the tree through the layout library, so the heads follow its boxes again.
   tree.reframe();
   // A focused card that left the plane clears the ring: the workbench chooses no other card for it
@@ -1376,6 +1433,16 @@ let backgroundContextWait = null;
 
 // The last decision recorded for each tab with a background declaration, so a settle that changes nothing records nothing.
 const backgroundDecisions = new Map();
+
+/* The receiver of the program state and the activity of the background sessions, which core.grid and core.activity report
+   (docs/spec/program-state.md#background-sessions, docs/spec/activity.md#activity-of-a-tab): set(tab, sidecar, value) for each event
+   program.state of the sidecar of a session, activity(tab, sidecar, value) for each event activity, end(tab) when the session of the tab
+   ends. */
+let backgroundPrograms = { set: () => {}, activity: () => {}, end: () => {} };
+/** Sets the receiver of the program state of the background sessions. */
+export function setBackgroundProgramReceiver(receiver) {
+  backgroundPrograms = receiver;
+}
 
 /**
  * Records a decision of the background session of a tab (F192): `open` and `reopen` send the declared operation, `skip` sends
@@ -1420,7 +1487,7 @@ function syncBackgroundSessions() {
     if (tab.params?.session !== undefined) {
       const session = backgroundSessions.get(tab.id);
       if (session) {
-        stopBackground(session);
+        stopBackground(tab.id, session);
         backgroundSessions.delete(tab.id);
       }
       recordBackground(tab, descriptor, "owned", surface);
@@ -1432,7 +1499,7 @@ function syncBackgroundSessions() {
     if (active || surface === "mounted") {
       const session = backgroundSessions.get(tab.id);
       if (session) {
-        stopBackground(session);
+        stopBackground(tab.id, session);
         backgroundSessions.delete(tab.id);
         recordBackground(tab, descriptor, "stop", surface);
       } else if (!active) {
@@ -1444,7 +1511,7 @@ function syncBackgroundSessions() {
     recordBackground(tab, descriptor, "open", surface);
     const port = windowSidecar(descriptor.sidecar);
     if (!port) throw new Error(`background sidecar unavailable: ${descriptor.sidecar}`);
-    const state = { stop: null, stopped: false };
+    const state = { stop: null, stopped: false, sidecar: descriptor.sidecar, opened: false };
     backgroundSessions.set(tab.id, state);
     // The manifest states the operation. The sidecar transport keeps the existing wire field `op`, and this location is the
     // only protocol conversion point.
@@ -1481,6 +1548,20 @@ function syncBackgroundSessions() {
         }
         return;
       }
+      // The sidecar reports the program of the session, which no page reports for a tab without a mounted surface
+      // (docs/spec/persistent-services.md#background-session-messages).
+      if (body?.event === "program.state") {
+        backgroundPrograms.set(tab.id, descriptor.sidecar, body.program);
+        return;
+      }
+      // The sidecar reports the activity of the session, which no page derives for a tab without a mounted surface
+      // (docs/spec/persistent-services.md#background-session-messages).
+      if (body?.event === "activity") {
+        backgroundPrograms.activity(tab.id, descriptor.sidecar, body.activity);
+        return;
+      }
+      // A read of core.tab.read answers its own request, which waits for it by its correlation identifier.
+      if (body?.event === "screen") return;
       if (body?.error || body?.body?.error) {
         const reply = body.error ? body : body.body;
         report(`background session ${tab.id}: ${reply.error}${typeof reply.reason === "string" ? `: ${reply.reason}` : ""}`);
@@ -1494,7 +1575,9 @@ function syncBackgroundSessions() {
       state.stop = stop;
       // The host delivers the reply of the open only to a registered listener, so the open follows the subscription
       // (docs/spec/sidecars.md#page-interface).
-      open().catch((error) => {
+      open().then(() => {
+        state.opened = true;
+      }, (error) => {
         if (backgroundSessions.get(tab.id) === state) backgroundSessions.delete(tab.id);
         report(`background session ${tab.id} open failed: ${error.message}`);
       });
@@ -1505,19 +1588,46 @@ function syncBackgroundSessions() {
   }
   for (const [tabId, state] of backgroundSessions) {
     if (tabs.has(tabId)) continue;
-    stopBackground(state);
+    stopBackground(tabId, state);
     backgroundSessions.delete(tabId);
   }
   for (const tabId of backgroundDecisions.keys()) if (!tabs.has(tabId)) backgroundDecisions.delete(tabId);
 }
 
-/** Ends a background session: its listener stops now, or when its subscription finishes if that has not happened yet. */
-function stopBackground(state) {
+/**
+ * Ends the background session of tab: its listener stops now, or when its subscription finishes if that has not happened yet, and its
+ * program state ends, because the surface of a mounted tab reports it again (docs/spec/program-state.md#background-sessions).
+ */
+function stopBackground(tab, state) {
   state.stopped = true;
+  backgroundPrograms.end(tab);
   // default: the subscription finishes asynchronously, so before that there is no function to stop yet; the subscription
   // stops itself when it finishes, because the session is marked stopped.
   state.stop?.();
 }
+
+/**
+ * core.tab.read: the visible rows of the screen of the background session of tab as text, top row first, and the zero-based cursor in them,
+ * {rows, cells, cursor: {row, column}} (docs/spec/plugins.md#background-sessions). The sidecar answers screen.read with the full form of the
+ * screen message (docs/spec/persistent-services.md#screen-message).
+ */
+export async function readBackgroundTab(tab) {
+  if (typeof tab !== "string" || !grid?.cards.some((card) => tabsOf(card).some((item) => item.id === tab))) {
+    throw new Error(`core.tab.read: tab ${tab} is not open`);
+  }
+  const state = backgroundSessions.get(tab);
+  if (!state || state.stopped || !state.opened || mountedSurface(tab)) throw new Error(`core.tab.read: tab ${tab} has no background session`);
+  const port = windowSidecar(state.sidecar);
+  if (!port) throw new Error(`core.tab.read: background sidecar unavailable: ${state.sidecar}`);
+  const reply = await port.ask(tab, { operation: "screen.read" }, [crypto.randomUUID()]);
+  if (reply?.error !== undefined) {
+    throw new Error(`core.tab.read: ${[reply.error, reply.rule, reply.reason].filter((part) => part !== undefined && part !== "").join(": ")}`);
+  }
+  return screenRead(reply);
+}
+
+/** Whether the tab holds a background session, so its surface registers nothing until the tab is shown. */
+export const holdsBackgroundSession = (tab) => backgroundSessions.has(tab) && !mountedSurface(tab);
 
 /**
  * Scrolls the active tab to the center of the tab list.
@@ -1573,8 +1683,8 @@ const PEEK = parseFloat(CHROME["tab-peek-w"]), MIN_TAB = parseFloat(CHROME["tab-
  * The inputs of fitHead for a chrome row from the declared chrome metrics and the widths that layout measured. The stylesheet sets the row's
  * padding and gap, the width of ⋯ and the lead (the accent dot, its gap and the leading button) from the metrics card-head-pad, card-head-gap, card-button, card-head-dot and
  * card-tabs-gap, so the fold reads those values from the declaration: a computed style in a runtime without layout gives "auto" and
- * "normal", which are not lengths. measured holds width (the row), toolsWidth (the tool row), keptWidths (the rects of the kept tools) and
- * tabWidths (the rects of the tabs). A metric that is not a length is refused by name.
+ * "normal", which are not lengths. measured holds width (the row), toolsWidth (the tool row), keptWidths (the rects of the kept tools),
+ * tabWidths (the rects of the tabs) and overlaysWidth (the row of the overlay toggles, 0 without one). A metric that is not a length is refused by name.
  */
 export function chromeEdges(metrics, measured) {
   const length = (name) => {
@@ -1584,12 +1694,16 @@ export function chromeEdges(metrics, measured) {
   };
   const gap = length("card-head-gap");
   const pad = length("card-head-pad");
+  if (!Number.isFinite(measured.overlaysWidth) || measured.overlaysWidth < 0) throw new Error(`measured overlaysWidth is not a width: ${measured.overlaysWidth}`);
   return {
     width: measured.width,
     paddingLeft: pad,
     paddingRight: pad,
     gap,
     lead: headLead(metrics),
+    // The fold counts the overlay toggles of the shown tab with the lead and folds them into ⋯ before the tab drops
+    // (docs/spec/plugins.md#tab-overlays).
+    overlaysWidth: measured.overlaysWidth,
     toolsWidth: measured.toolsWidth,
     moreWidth: length("card-button"),
     keptWidth: measured.keptWidths.reduce((sum, width) => sum + width + gap, 0),
@@ -1601,8 +1715,11 @@ export function chromeEdges(metrics, measured) {
 /** The inputs of fitHead for the chrome row of a card: the declared metrics and the rects of its tool row and tabs. */
 export function chromeFitEdges(chrome, strip) {
   const acts = chrome.querySelector(".chrome__acts");
+  const overlays = chrome.querySelector(":scope > .chrome__overlays");
   return chromeEdges(CHROME, {
     width: chrome.clientWidth,
+    // default: a head drawn before its toggle row, or whose shown tab has no overlay, measures no toggle.
+    overlaysWidth: overlays && !overlays.hidden ? overlays.getBoundingClientRect().width : 0,
     toolsWidth: acts.getBoundingClientRect().width,
     keptWidths: keptTools(acts).map((b) => b.getBoundingClientRect().width),
     tabWidths: [...strip.querySelectorAll(".tab")].map((tab) => tab.getBoundingClientRect().width),
@@ -1611,9 +1728,10 @@ export function chromeFitEdges(chrome, strip) {
 
 function fitChrome(chrome, strip) {
   if (!chrome.querySelector(".chrome__acts")) return;
-  // To measure at every stage, it starts with all tabs and the tool row shown.
+  // To measure at every stage, it starts with all tabs, the overlay toggles and the tool row shown.
   chrome.dataset.fit = "strip";
   chrome.dataset.tools = "bar";
+  chrome.dataset.overlays = "bar";
   foldHead(chrome, chromeFitEdges(chrome, strip));
 }
 
@@ -1632,6 +1750,8 @@ function fitGroupHead(head) {
   const acts = head.querySelector(".chrome__acts");
   const edges = chromeEdges(CHROME, {
     width: head.clientWidth,
+    // A group header has no tab, so it draws no overlay toggle.
+    overlaysWidth: 0,
     toolsWidth: acts.getBoundingClientRect().width,
     keptWidths: keptTools(acts).map((b) => b.getBoundingClientRect().width),
     tabWidths: [],
@@ -1651,9 +1771,10 @@ function fitGroupHead(head) {
  */
 function foldHead(row, edges) {
   const mark = leaderMark(row.querySelector(".chrome__acts"));
-  const { fit, tools } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const { fit, tools, overlays } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
   row.dataset.fit = fit;
   row.dataset.tools = tools;
+  row.dataset.overlays = overlays;
   if (mark && tools === "menu") row.dataset.mark = "leader";
   else delete row.dataset.mark;
 }
@@ -1676,11 +1797,51 @@ export function setActivityReader(read) {
   readActivities = read;
 }
 
-/** Draws the activity icons of the tabs of the cards and of the group headers of the plane. */
+/* The reader of the overlays of a tab, [{overlay, label, shown}] for its id and its plugin (docs/spec/plugins.md#tab-overlays). */
+let readTabOverlays = () => [];
+
+/** Sets the reader of the overlays of a tab, which the drawing of the card heads reads. */
+export function setTabOverlayReader(read) {
+  readTabOverlays = read;
+}
+
+/**
+ * Draws in the head chrome of the content card card one toggle for each overlay of its shown tab, each running core.tab.overlay with its
+ * tab, its overlay and the opposite of its shown state; the other tabs of the card draw none. The toggles are made again only when the
+ * overlays of the shown tab changed.
+ */
+function drawOverlayToggles(chrome, card) {
+  const row = chrome.querySelector(":scope > .chrome__overlays");
+  const shown = activeTab(card);
+  // default: a card without an active tab, or whose tab is of a plugin that the window did not load, draws no toggle.
+  const overlays = shown && hasPlugin(shown.plugin) ? readTabOverlays(shown.id, shown.plugin) : [];
+  // default: a card without an active tab keys its empty row with null, so a later tab draws its toggles.
+  const key = JSON.stringify([shown ? shown.id : null, overlays]);
+  if (row.dataset.overlays === key) return;
+  row.dataset.overlays = key;
+  row.replaceChildren(...overlays.map(({ overlay, label, shown: on }) => {
+    const button = parts.overlayToggle(label, on);
+    // A press leaves the DOM focus where it is, as a card tool does, and the Tab key still stops here.
+    button.addEventListener("mousedown", (e) => e.preventDefault());
+    bind(button, "core.tab.overlay", { tab: shown.id, overlay, shown: !on });
+    return button;
+  }));
+  row.hidden = overlays.length === 0;
+}
+
+/**
+ * Draws the activity icons of the tabs of the cards, the overlay toggles of the card heads, whose overlays follow the program states, and
+ * the activity icons of the group headers of the plane.
+ */
 function drawActivities() {
   const { tabs, groups } = readActivities();
   for (const b of plane.querySelectorAll(".chrome__tabs .tab[data-tab-id]")) {
     drawActivity(b, b.querySelector(".tab__name"), Object.hasOwn(tabs, b.dataset.tabId) ? tabs[b.dataset.tabId] : null, "core.activity.tab");
+  }
+  for (const chrome of plane.querySelectorAll(".card[data-card-id] > .chrome:has(> .chrome__overlays)")) {
+    // default: a head outside the cards of the grid draws no toggle.
+    const card = grid.card(chrome.parentElement.dataset.cardId);
+    if (card) drawOverlayToggles(chrome, card);
   }
   for (const head of plane.querySelectorAll(".group[data-group-card] > .group__head")) {
     const id = head.parentElement.dataset.groupCard;
@@ -1691,6 +1852,7 @@ function drawActivities() {
 /** Draws the activity icons again after the activities changed and fits the heads to their new widths. */
 export function redrawActivities() {
   if (!grid) return;
+  storeOfferedOverlays();
   drawActivities();
   centreTabs();
 }
@@ -1725,7 +1887,7 @@ function markFocus() {
   const card = on ? grid.card(focusedId) : null;
   const shown = card ? activeTab(card) : null;
   const slot = shown
-    ? plane.querySelector(`[data-native-surface-id="${shown.id}"][data-native-surface]`)
+    ? plane.querySelector(`[data-native-surface-id="${seatedId(shown)}"][data-native-surface]`)
     : null;
   if (!slot) { mark.hidden = true; return; }
   placeFocusMark(mark, plane, slot);
@@ -1854,7 +2016,7 @@ function seats(rects) {
       }));
       inset = targetCardInsets(el, slot, bands);
     }
-    out.set(card.id, { id: activeTab(card).id, dim: dimmed(card.id), inset, bands, presentation, grid: pixels });
+    out.set(card.id, { id: seatedId(activeTab(card)), dim: dimmed(card.id), inset, bands, presentation, grid: pixels });
   }
   return out;
 }
@@ -1870,7 +2032,7 @@ function seatsHeld(seated) {
   const cards = grid.cards.filter((card) => !isPlace(card.id) && activeTab(card));
   return cards.length === seated.size && cards.every((card) => {
     const seat = seated.get(card.id);
-    return seat !== undefined && seat.id === activeTab(card).id && seat.dim === dimmed(card.id);
+    return seat !== undefined && seat.id === seatedId(activeTab(card)) && seat.dim === dimmed(card.id);
   });
 }
 
@@ -2239,7 +2401,7 @@ export function drawnCardRects() {
  */
 function layoutChangeable(id) {
   const shown = fullscreenCard();
-  if (shown !== null) throw new Error(`card ${id}: the layout does not change while card ${shown} is fullscreen; restore the arrangement first`);
+  if (shown !== null) throw new Error(layoutHeld(id, shown));
 }
 
 function restoreFullscreen() {
@@ -2289,6 +2451,23 @@ export function openCardMenu(id, menu) {
 }
 
 /**
+ * Opens the add menu of the empty card id under the button of its body, and closes it when it is open there
+ * (docs/spec/example-model.md#empty-card). The menu is the one of the add tool of the head, which a narrow head folds into its ⋯ menu.
+ */
+export function openEmptyCardMenu(id) {
+  if (tree?.isGroup(id)) throw new Error(`no card ${id}`);
+  const card = paneCard(id);
+  if (tabsOf(card).length > 0) throw new Error(`card ${id} is not empty`);
+  layoutChangeable(id);
+  const anchor = cardElement(id)?.querySelector(':scope > .slot > [data-empty-card] [data-expose="core.card.empty-add"]');
+  if (!anchor) throw new Error(`card ${id} has no empty state`);
+  if (picker?.anchor === anchor) { closePicker("toggle"); return; }
+  focusOn(id);
+  settle();
+  openPicker(anchor, "add", id);
+}
+
+/**
  * Opens the tool menu of a card. If it is open, it closes it. The menu lists the sidebar buttons that will be visible in
  * the head and the active tools in the same order, and the chosen item runs the same command as that button. Adding a tab
  * and splitting ask for the plugin of the new tab under the same button.
@@ -2299,13 +2478,21 @@ export function openCardTools(id) {
   if (!group) paneCard(id);
   const holder = group ? plane.querySelector(`.group[data-group-card="${CSS.escape(id)}"] > .group__head`) : cardElement(id);
   const anchor = holder?.querySelector(".chrome__more");
-  if (!anchor) throw new Error(`card ${id} has no tool menu button`);
+  // ⋯ shows only in the stages menu and all, and the command is its press, so a head in the stage bar refuses it
+  // (docs/spec/example-model.md#card-tools).
+  // default: a head that has not folded its tools draws them in the bar.
+  if (!anchor || (anchor.parentElement.dataset.tools ?? "bar") === "bar") throw new Error(`card ${id} has no tool menu button`);
   if (picker?.anchor === anchor) { closePicker("toggle"); return; }
   const acts = holder.querySelector(".chrome__acts");
   // The head keeps the leader mark and the fullscreen toggle in the menu stage, so the menu does not hold them then; in the stage all it
   // holds them (docs/spec/groups.md#headers, docs/spec/example-model.md#card-tabs).
   const kept = shownKept(holder.querySelector(".chrome__more").parentElement, acts);
-  const items = [...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
+  // A head that folded its overlay toggles lists them first, in their order, under their tooltips (docs/spec/plugins.md#tab-overlays).
+  const toggles = !group && holder.querySelector(".chrome").dataset.overlays === "menu"
+    ? [...holder.querySelectorAll(":scope > .chrome > .chrome__overlays > .chrome__overlay")] : [];
+  const overlayItems = toggles.map((b, index) => ({ key: `overlay-${index}`, name: b.title, mark: "", svg: "",
+    active: b.getAttribute("aria-pressed") === "true" }));
+  const items = [...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
     // A sidebar button has no data-do and points to a side with data-side.
     key: b.classList.contains("chrome__side") ? `side-${b.dataset.side}` : b.dataset.do,
     name: b.title,
@@ -2313,10 +2500,12 @@ export function openCardTools(id) {
     svg: b.querySelector("svg").innerHTML,
     viewBox: b.querySelector("svg").getAttribute("viewBox"),
     active: b.getAttribute("aria-pressed") === "true",
-  }));
+  }))];
   focusOn(group ? tree.focusable(id) : id);
   settle();
   openLayer(anchor, "카드 도구", items, (key) => {
+    // The item of a folded toggle runs the command of the toggle with its parameters.
+    if (key.startsWith("overlay-")) return run("core.tab.overlay", JSON.parse(toggles[Number(key.slice(8))].dataset.params));
     if (key.startsWith("side-")) return run("core.card.sidebar.toggle", { card: id, side: key.slice(5) });
     if (key === "fullscreen") return run("core.card.fullscreen", { card: id });
     if (key === "close") return run("core.card.close", { card: id });
@@ -2390,35 +2579,45 @@ export function openSpaceApps(id) {
     return `<rect x="${(r.x * sx).toFixed(2)}" y="${(r.y * sy).toFixed(2)}" width="${(r.w * sx).toFixed(2)}" ` +
       `height="${(r.h * sy).toFixed(2)}" rx=".6" data-own="${card.id === own}"/>`;
   }).join("");
-  const groups = [];
-  // A card stands at the depth of the number of cuts above it minus one, in the order of the stored tree. Cards under the same cut have
-  // the same depth, a box adds no cut, and a window sidebar has no data and is not listed.
-  const walk = (node, cuts) => {
-    if (node.box !== undefined) {
-      walk(node.inner, cuts);
-      return;
-    }
-    if (node.cut === undefined) {
-      const card = grid.card(node.card);
-      if (!card.data) return;
-      groups.push({
-        heading: { id: card.id, name: `카드 ${groups.length + 1}`, depth: Math.max(0, cuts - 1), map: map(card.id) },
-        items: tabsOf(card).map((t) => ({
-          // The name holds the mark, as in the tab list.
-          key: `${card.id}/${t.id}`, name: tabName(t), mark: "", svg: hasPlugin(t.plugin) ? plugin(t.plugin).svg : "",
-          active: card.id === id && t.id === card.data.activeId,
-        })),
-      });
-      return;
-    }
-    for (const kid of node.kids) walk(kid.node, cuts + 1);
-  };
-  walk(grid.toJSON().root, 0);
+  const groups = slicedCards(grid.toJSON().root).map(({ card: cardId, depth }, index) => {
+    const card = grid.card(cardId);
+    return {
+      heading: { id: card.id, name: `카드 ${index + 1}`, depth, map: map(card.id) },
+      items: tabsOf(card).map((t) => ({
+        // The name holds the mark, as in the tab list.
+        key: `${card.id}/${t.id}`, name: tabName(t), mark: "", svg: hasPlugin(t.plugin) ? plugin(t.plugin).svg : "",
+        active: card.id === id && t.id === card.data.activeId,
+      })),
+    };
+  });
   const total = groups.reduce((n, group) => n + group.items.length, 0);
   openLayer(anchor, `스페이스 앱 ${total}개`, [], (key) => {
     const [cardId, tabId] = key.split("/");
     showFullscreen(cardId, tabId);
   }, "left", groups);
+}
+
+/**
+ * The content cards of the stored tree root in the order of the slicing tree, each with its depth: the number of the cuts above it that
+ * divide two or more listed cards, minus one (docs/spec/example-model.md#card-fullscreen). A content card is listed; a window sidebar has
+ * no data and is not, so a cut beside window sidebars alone adds no depth. Cards under the same cut have the same depth, and a box adds no
+ * cut.
+ */
+export function slicedCards(root) {
+  const lists = (node) => (node.box !== undefined ? lists(node.inner)
+    : node.cut === undefined ? Boolean(node.data) : node.kids.some((kid) => lists(kid.node)));
+  const cards = [];
+  const walk = (node, cuts) => {
+    if (node.box !== undefined) walk(node.inner, cuts);
+    else if (node.cut === undefined) {
+      if (node.data) cards.push({ card: node.card, depth: Math.max(0, cuts - 1) });
+    } else {
+      const divides = node.kids.filter((kid) => lists(kid.node)).length > 1;
+      for (const kid of node.kids) walk(kid.node, divides ? cuts + 1 : cuts);
+    }
+  };
+  walk(root, 0);
+  return cards;
 }
 
 /** Moves fullscreen to the card cardId and shows its tab tabId. Fullscreen is kept. */
@@ -2521,19 +2720,7 @@ function reportSaveError(tabId, save, error) {
   // default: a thrown value that is not an Error has no message, so its String form is the cause.
   const cause = String(error?.message ?? error).replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
   report(`${save} failed on tab ${tabId}: ${cause}`);
-  const prefix = `저장하지 못했습니다 · ${save}: `;
-  const limit = 1024;
-  let shown = `${prefix}${cause}`;
-  if (shown.length > limit) {
-    const ellipsis = "…";
-    let kept = "";
-    for (const character of cause) {
-      if (prefix.length + kept.length + character.length + ellipsis.length > limit) break;
-      kept += character;
-    }
-    shown = `${prefix}${kept}${ellipsis}`;
-  }
-  reportError(tabId, shown);
+  reportError(tabId, refusalText(`저장하지 못했습니다 · ${save}: `, cause));
 }
 
 /**
@@ -2678,11 +2865,6 @@ export async function closeTabById(tabId) {
    core.layout.open, core.layout.select and core.layout.close (docs/spec/cli.md#acting-on-a-layout). Each decides and changes the layout
    in the turn that runs it, so two applications sent at once run one after the other and the second finds what the first made. */
 
-/** The name of the window of this page for the errors of the layout operations. */
-function nameOfWindow() {
-  if (windowName === null) throw new Error("the window of this page has no name; the start document did not name it");
-  return windowName;
-}
 
 /** The content cards of the plane: the cards that are not place cards of window sidebars. */
 const contentCards = () => grid.cards.filter((card) => !isPlace(card.id));
@@ -2726,6 +2908,12 @@ function layoutCard(id) {
   throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
 }
 
+/** The identifiers of the tabs of the cards of the shown plane. */
+export function shownTabIds() {
+  // default: a window without a plane shows no tab.
+  return new Set((grid?.cards ?? []).flatMap((card) => tabsOf(card).map((t) => t.id)));
+}
+
 /** The tab named by id, or by current the active tab of the focused card, with its card; null for a tab that this window closed. */
 function layoutTab(id) {
   if (id === "current") {
@@ -2750,14 +2938,30 @@ function layoutTab(id) {
  * workbench order, adds a content card inside it and splits its rectangle (docs/spec/groups.md#card-commands-on-a-group-card); the
  * neighbour toward side is a content card of the level of card. Returns {card, tab}, the card that holds the tab; a refusal changes nothing.
  */
-export function openInLayout({ card: cardId, plugin: kind, params, path, side }) {
+export function openInLayout({ card: cardId, plugin: kind, params, path, side, neighbour = false, presentation = "tab" }, caller = null) {
   if (kind !== undefined && path !== undefined) throw new Error("core.layout.open takes plugin or path, not both");
   if (kind === undefined && path === undefined) throw new Error("core.layout.open needs plugin or path");
   if (path !== undefined && params !== undefined) throw new Error("core.layout.open takes params only with plugin");
   if (side !== undefined && !SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
+  if (typeof neighbour !== "boolean") throw new Error("neighbour must be a boolean");
+  if (neighbour && side === undefined) throw new Error("neighbour needs a side");
+  if (presentation !== "tab" && presentation !== "modal") throw new Error(`unknown presentation ${presentation}; use tab or modal`);
+  if (presentation === "modal" && path !== undefined) throw new Error("core.layout.open takes path only for a tab");
   const id = treeCard(cardId);
   if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
   layoutChangeable(id);
+  if (presentation === "modal") {
+    knownPlugin(kind);
+    if (!plugin(kind).presentations.includes("modal")) throw new Error(`plugin ${kind} does not declare the presentation modal`);
+    const wanted = checkTabParams(kind, plugin(kind).params, params);
+    // The place is checked as the open of a tab checks it: a side of a group card or a split without room is refused when the modal
+    // becomes a tab, and the card and the side are valid now (docs/spec/plugins.md#presentations).
+    // default: a caller that is no surface, a press or a step of core, opens the modal for core.
+    const opener = caller?.kind === "surface" ? caller.surface : "core";
+    // default: an open without a side places the modal in the card itself when it becomes a tab.
+    const tab = openModal({ plugin: kind, params: wanted, place: { card: id, side: side ?? null, neighbour }, opener });
+    return { card: null, tab };
+  }
   let opener, wanted;
   if (path !== undefined) {
     const normal = checkOpenPath(path);
@@ -2774,6 +2978,8 @@ export function openInLayout({ card: cardId, plugin: kind, params, path, side })
     const inside = new Set(tree.contents(tree.node(id)));
     targets = tree.order().map((entry) => entry.id).filter((entry) => inside.has(entry));
   }
+  // neighbour: a new tab joins the content card toward side when there is one, and card splits only when there is none.
+  const joined = neighbour ? targets[0] : null;
   for (const target of targets) {
     if (!target || isPlace(target) || tree.isGroup(target)) continue;
     // default: a tab stored without params has the params null.
@@ -2788,6 +2994,7 @@ export function openInLayout({ card: cardId, plugin: kind, params, path, side })
     return { card: focusedId, tab };
   }
   if (side === undefined) return { card: id, tab: addTab(id, opener, wanted) };
+  if (joined && !isPlace(joined) && !tree.isGroup(joined)) return { card: joined, tab: addTab(joined, opener, wanted) };
   if (tree.isGroup(id)) return splitGroup(id, side, opener, wanted);
   const made = splitWith(id, side, opener, wanted);
   if (!made) throw new Error(`card ${id} cannot split toward ${side}`);
@@ -2817,6 +3024,213 @@ export function moveInLayout({ tab: tabId, card: cardId, side }) {
   // default: a move without side joins the card, as a drop on its centre does.
   moveTab(named.tab.id, id, side ?? "centre");
   return { card: cardOfTab(named.tab.id).id, tab: named.tab.id };
+}
+
+/**
+ * core.url.open: opens the http or https address url in a web plugin of this window, where target chooses (docs/spec/cli.md#opening-an-address),
+ * for caller, the caller of the command. webPlugins are the web plugins of the window, [{id, name}]. Returns {target, plugin, card, tab};
+ * a refusal opens nothing.
+ */
+export function openUrlInLayout({ url, target }, caller, webPlugins) {
+  const refused = urlRefusal(url);
+  if (refused !== null) throw new Error(refused);
+  if (caller?.kind !== "surface" && caller?.kind !== "core") {
+    throw new Error("core.url.open opens an address for a surface or for core; the caller is outside every surface");
+  }
+  const { where, place, plugin: named } = parseUrlTarget(target);
+  const ids = webPlugins.map((entry) => entry.id);
+  let plugin;
+  if (named !== null) {
+    if (!ids.includes(named)) throw new Error(`plugin ${named} is not a web plugin of the window`);
+    plugin = named;
+  } else if (ids.length === 0) throw new Error("the window has no web plugin");
+  else if (ids.length > 1) throw new Error(`the window has the web plugins ${ids.join(", ")}; name one with plugin=<id>`);
+  else [plugin] = ids;
+  // The card of the caller: the card of its tab, or of the tab that its tab overlay covers; any other caller has the focused card.
+  let callerCard = "current";
+  if (caller.kind === "surface") {
+    const tab = caller.surface.startsWith("overlay/") ? caller.surface.split("/")[1] : caller.surface;
+    // default: a surface that no card of the shown plane holds has no card, and its places name the focused card.
+    callerCard = grid?.cards.find((card) => !isPlace(card.id) && tabsOf(card).some((t) => t.id === tab))?.id ?? "current";
+  }
+  const card = place.card === "caller" ? callerCard : place.card;
+  // default: a place without a side opens the tab in the card itself.
+  const side = place.side ?? undefined;
+  const opened = openInLayout({ card, plugin, params: { url }, side, neighbour: side !== undefined,
+    ...(where === "modal" ? { presentation: "modal" } : {}) }, caller);
+  return { target: where, plugin, card: opened.card, tab: opened.tab };
+}
+
+/**
+ * core.modal.place: turns the modal tab into a tab of its plugin with its params, at its place without card, else in card, or with side in
+ * the neighbour of card toward side, which a split of card makes when there is none (docs/spec/plugins.md#presentations). The new tab
+ * starts with the last tab state of the view of the modal, and the modal ends. Returns {card, tab} with the new tab; a refusal of the
+ * layout leaves the modal.
+ */
+export function placeModalInLayout({ tab: modalId, card: cardId, side }) {
+  const entry = modalOf(modalId);
+  if (entry === null) throw new Error(`tab ${modalId} is no modal of window ${nameOfWindow()}`);
+  if (side !== undefined && !SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
+  // default: a place without card is the place of the modal, with its side.
+  const place = cardId === undefined ? { card: entry.place.card, side: entry.place.side ?? undefined } : { card: cardId, side };
+  const id = treeCard(place.card);
+  if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
+  layoutChangeable(id);
+  const state = modalTabState(modalId);
+  const seed = (made) => {
+    if (state !== null) tabStateStore()?.write(made.tab, state);
+    return made;
+  };
+  const next = place.side === undefined ? null : tree.neighbour(id, place.side);
+  let made;
+  if (place.side === undefined && tree.isGroup(id)) made = seed({ tab: addToGroup(id, entry.plugin, entry.params), card: null });
+  else if (place.side === undefined) made = { card: id, tab: addTab(id, entry.plugin, entry.params, state) };
+  else if (next && !isPlace(next) && !tree.isGroup(next)) made = { card: next, tab: addTab(next, entry.plugin, entry.params, state) };
+  else if (tree.isGroup(id)) made = seed(splitGroup(id, place.side, entry.plugin, entry.params));
+  else {
+    made = splitWith(id, place.side, entry.plugin, entry.params, state);
+    if (!made) throw new Error(`card ${id} cannot split toward ${place.side}`);
+  }
+  if (made.card === null) made.card = focusedId;
+  closeModal(modalId);
+  return made;
+}
+
+/**
+ * The tab named by id, or by current the active tab of the focused card, of the shown space as {card, tab, plugin}, which core.tab.overlay
+ * shows its overlay over (docs/spec/plugins.md#tab-overlays); a tab that is not there fails as core.layout.select fails.
+ */
+export function tabInLayout(id) {
+  const named = layoutTab(id);
+  if (named === null) throw new Error(`tab ${id} is not in the layout of window ${nameOfWindow()}`);
+  return { card: named.card.id, tab: named.tab.id, plugin: named.tab.plugin };
+}
+
+/* The tab overlays that a show created on each tab of this page, by tab id (docs/spec/plugins.md#tab-overlays). A hide keeps an overlay open,
+   so its view and its state stay until its tab closes, its plugin leaves the window or the page reloads. */
+const overlaysOpen = new Map();
+
+/** The shown overlay of the tab tab, the name that the tab stores, or null when it shows its own content or no loaded plugin declares it. */
+// default: a tab without the member overlay shows its own content.
+const shownOverlay = (tab) => (registeredOverlay(tab.overlay ?? "") === null ? null : tab.overlay);
+
+/** The names of the overlays open on the tab tabId, in the order of their first show. */
+// default: a tab on which no overlay was shown has none open.
+export const openOverlaysOf = (tabId) => [...(overlaysOpen.get(tabId) ?? [])];
+
+/** The overlays that matched the tab tabId and that it stores, which stay overlays of it (docs/spec/plugins.md#tab-overlays). */
+// default: a tab that no overlay matched stores none.
+export const storedOverlaysOf = (tabId) => layoutTab(tabId)?.tab.overlays ?? [];
+
+/**
+ * Stores in each tab of the grid the overlays that its reader offers and the tab does not store yet, after the program state of a tab
+ * changed: an overlay that matched a tab stays an overlay of it while the tab exists (docs/spec/plugins.md#tab-overlays).
+ */
+function storeOfferedOverlays() {
+  let changed = false;
+  for (const card of grid.cards) {
+    // default: a seat card has no data, so it holds no tab.
+    for (const tab of card.data?.tabs ?? []) {
+      if (!hasPlugin(tab.plugin)) continue;
+      // default: a tab that no overlay matched stores none yet.
+      const stored = tab.overlays ?? [];
+      const added = readTabOverlays(tab.id, tab.plugin).map(({ overlay }) => overlay).filter((name) => !stored.includes(name));
+      if (added.length === 0) continue;
+      tab.overlays = [...stored, ...added];
+      changed = true;
+    }
+  }
+  if (changed) settle();
+}
+
+/** The stored shown overlay of the tab tabId, or null when it stores none (docs/spec/plugins.md#tab-overlays). */
+export const storedOverlayOf = (tabId) => layoutTab(tabId)?.tab.overlay ?? null; // default: a tab that stores no overlay shows itself.
+
+/** Keeps the overlay name open on the tab tabId, so its surface stays a candidate of each placement while the tab exists. */
+function openOverlay(tabId, name) {
+  if (!overlaysOpen.has(tabId)) overlaysOpen.set(tabId, new Set());
+  overlaysOpen.get(tabId).add(name);
+}
+
+/**
+ * The surface that the seat of the shown tab tab holds: the surface of its shown overlay, which a show opens on it, or else the surface of
+ * the tab (docs/spec/plugins.md#tab-overlays).
+ */
+function seatedSurface(tab) {
+  const name = shownOverlay(tab);
+  // default: a tab opened without parameters mounts with params null.
+  if (name === null) return surfaceForTab(tab);
+  openOverlay(tab.id, name);
+  return registeredOverlay(name).surface(tab.id);
+}
+
+/** The id of the surface that the seat of the shown tab tab holds, its shown overlay or the tab itself. */
+export const seatedId = (tab) => {
+  const name = shownOverlay(tab);
+  return name === null ? tab.id : overlaySurfaceId(tab.id, name);
+};
+
+/**
+ * The overlay surfaces that are open on tabs of the window and hold no seat, as {tab, overlay, surface} with the surface of each: they stay
+ * candidates of each placement with no visible seat, so the host keeps their views (docs/spec/plugins.md#tab-overlays). tabs is every tab
+ * that the window holds; an open overlay of a tab that left them, or of a plugin that is no longer loaded, is forgotten here.
+ */
+export function unseatedOverlays(tabs, seated) {
+  const live = new Map(tabs.map((tab) => [tab.id, tab]));
+  for (const id of [...overlaysOpen.keys()]) if (!live.has(id)) overlaysOpen.delete(id);
+  const out = [];
+  for (const [tabId, names] of overlaysOpen) {
+    for (const name of [...names]) {
+      const declared = registeredOverlay(name);
+      if (declared === null) {
+        names.delete(name);
+        continue;
+      }
+      const surface = declared.surface(tabId);
+      if (!seated.has(surface.surfaceId)) out.push({ tab: tabId, overlay: name, surface });
+    }
+  }
+  return out;
+}
+
+/**
+ * Shows the overlay name over the tab tabId when shown is true and hides it when shown is false (docs/spec/plugins.md#tab-overlays): the tab
+ * stores the shown overlay as its member overlay, a show opens the overlay surface on the tab, and the active tab and the focused card stay.
+ * It answers {tab, overlay, shown, surface}; an application that changes nothing answers the same.
+ */
+export function showTabOverlay(tabId, name, shown) {
+  const named = layoutTab(tabId);
+  if (named === null) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
+  const { tab } = named;
+  if (shown) {
+    openOverlay(tab.id, name);
+    if (tab.overlay !== name) {
+      tab.overlay = name;
+      settle();
+    }
+  } else if (tab.overlay === name) {
+    delete tab.overlay;
+    settle();
+  }
+  return { tab: tab.id, overlay: name, shown, surface: overlaySurfaceId(tab.id, name) };
+}
+
+/**
+ * The view call tab.params: replaces the params of the tab with params, checked as the open of a tab checks them, so core.grid, the
+ * saved layout and the matching of core.layout.open and of the tab actions read them; null removes them, and equal params change
+ * nothing. The tab keeps its identifier, its view and the session that it shows (docs/spec/plugins.md#pluginjson).
+ */
+onTabParams((tabId, params) => replaceTabParams(tabId, params));
+export function replaceTabParams(tabId, params) {
+  const named = layoutTab(tabId);
+  if (named === null) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
+  const { tab } = named;
+  const wanted = checkTabParams(tab.plugin, plugin(tab.plugin).params, params);
+  // default: a tab stored without params has the params null.
+  if (sameJson(tab.params ?? null, wanted)) return;
+  if (wanted === null) delete tab.params;
+  else tab.params = wanted;
+  settle();
 }
 
 /** core.layout.select: makes the tab active and its card focused; a tab that is already so is left as it is. Returns {card, tab}. */
@@ -2849,8 +3263,11 @@ export async function closeInLayout({ tab: tabId }) {
 
 /* ── Planning an arrangement (docs/spec/cli.md#planning-an-arrangement) ───────────────────────────── */
 
-/** The operations of the size rule of the layout library (packages/soksak/docs/layout.md#add-and-remove) on the content cards of the plane. */
-function windowFrame(rect) {
+/**
+ * The frame of the grid rectangle rect in the coordinates of the page. The page cannot read the place of its web view in the window, so
+ * the host adds it to each frame of a plan (docs/spec/cli.md#planning-an-arrangement).
+ */
+function pageFrame(rect) {
   const origin = plane.getBoundingClientRect();
   return { x: origin.left + rect.x, y: origin.top + rect.y, width: rect.w, height: rect.h };
 }
@@ -2877,6 +3294,7 @@ function directMembers(box) {
   return members(holder(root).inner);
 }
 
+/** The operations of the size rule of the layout library (packages/soksak/docs/layout.md#add-and-remove) on the content cards of the plane. */
 const planOperations = {
   cards: () => contentCards().map((card) => card.id),
   boxes: () => tree.nodes().map((node) => node.card),
@@ -2888,7 +3306,7 @@ const planOperations = {
   setData: (id, data) => grid.setData(id, data),
   head: () => tree.headStep(),
   even: () => grid.even(),
-  frame: (id) => windowFrame(grid.rect(id)),
+  frame: (id) => pageFrame(grid.rect(id)),
 };
 
 /** The active space as planArrangement reads it (packages/workbench/layout-plan.js). */
@@ -2995,9 +3413,9 @@ export function applyInLayout(params, check = () => {}, opened = () => {}) {
 /**
  * The layout of the window description (docs/spec/exposure.md#window-snapshot): the shown space, the focused card, the tree of the
  * members of the root level, in which a group card is a node of its group with the tree of its members, each content card with its
- * frame in window points, its group card (parent, null at the root level), whether it leads its level and its tabs, and the list of every
- * group card once with its frame and the identifiers of its members (docs/spec/groups.md#status-and-queries). It is null while the
- * plane shows no space.
+ * frame, its group card (parent, null at the root level), whether it leads its level and its tabs, and the list of every group card
+ * once with its frame and the identifiers of its members (docs/spec/groups.md#status-and-queries). It is null while the plane shows no
+ * space. The frames are in the coordinates of the page, and the host adds the place of the web view in the window to them.
  */
 export function layoutDescription() {
   if (!grid) return null;
@@ -3113,6 +3531,20 @@ export function pickItem(index) {
   return Promise.resolve();
 }
 
+/**
+ * Moves the keyboard focus of the open layer to the next item with step 1 and to the previous item with step -1, wrapping at the
+ * ends of the list, as the WAI-ARIA menu pattern defines Down Arrow and Up Arrow (docs/spec/exposure.md#keyboard-shortcuts). With
+ * no focused item, step 1 focuses the first item and step -1 the last.
+ */
+export function focusPickerItem(step) {
+  if (!picker) throw new Error("no menu is open");
+  if (native) throw new Error("core.picker.focus: the native menu view takes the keys of the menu");
+  const items = [...pickerEl.querySelectorAll(".picker__item")];
+  const at = pickerFocused();
+  const next = at === null ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+  items[next]?.focus();
+}
+
 export { closePicker };
 
 /**
@@ -3163,7 +3595,8 @@ export function cardActs(id) {
   ]));
   // default: the head of a card whose tab row is not yet fitted is an unfolded strip.
   // default: a card whose head is not yet fitted shows the tools in one row.
-  return { ...buttons, fit: chrome.dataset.fit ?? "strip", tools: chrome.dataset.tools ?? "bar" };
+  // default: a head that has not folded its overlay toggles draws them in the head.
+  return { ...buttons, fit: chrome.dataset.fit ?? "strip", tools: chrome.dataset.tools ?? "bar", overlays: chrome.dataset.overlays ?? "bar" };
 }
 
 /** The rail outline and the focus mark. */
@@ -3302,12 +3735,16 @@ export function dissolveGroup(id) {
 export function openGroupMenu(id, menuAnchor) {
   const card = treeCard(id);
   tree.requireGroup(card);
+  // A fullscreen card refuses the menu, whose every item changes the layout (docs/spec/groups.md#headers).
+  const menu = groupCloseMenu(card, fullscreenCard());
+  if (menu.refused) throw new Error(menu.refused);
   // The close item of the tool menu of a folded header opens the menu under ⋯, menuAnchor, and its close button otherwise.
   // default: without menuAnchor, the menu opens under the close button of the group card.
   const anchor = menuAnchor ?? plane.querySelector(`[data-group-card="${CSS.escape(card)}"] [data-do="group-menu"]`);
   if (!anchor) throw new Error(`group ${card} has no close button`);
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
-  openLayer(anchor, "그룹 메뉴", [{ key: "close", name: "그룹 닫기", mark: "", svg: "" }, { key: "dissolve", name: "그룹 풀기", mark: "", svg: "" }],
+  // No item of the close menu draws an icon (docs/spec/groups.md#headers).
+  openLayer(anchor, "그룹 메뉴", menu.items.map(({ key, name }) => ({ key, name, mark: "", svg: "" })),
     (key) => run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card }));
   return null;
 }
@@ -3401,9 +3838,12 @@ export function currentTextScope() {
 
 /** The actual text scale of a surface. A tab has the frame scale multiplied by the scale of the card that holds it, and a section that a drawn sidebar holds has the frame scale. Any other surface is not in the plane and is null. */
 function surfaceTextSize(surfaceId) {
-  const card = grid?.cards.find((item) => tabsOf(item).some((t) => t.id === surfaceId));
+  // A tab overlay has the text size of the tab that it covers (docs/spec/plugins.md#tab-overlays).
+  const tabId = isOverlaySurface(surfaceId) ? surfaceId.split("/")[1] : surfaceId;
+  const card = grid?.cards.find((item) => tabsOf(item).some((t) => t.id === tabId));
   if (card) return value("textSize") * cardTextSize(card);
-  return sectionSurfaceShown(surfaceId) ? value("textSize") : null;
+  // A section and the open dialog surface, a shown modal included, are in no card and read the frame factor (docs/spec/text-size.md).
+  return sectionSurfaceShown(surfaceId) || dialogSurface() === surfaceId ? value("textSize") : null;
 }
 
 setSurfaceTextSize(surfaceTextSize);

@@ -60,12 +60,26 @@ func dropStart() map[string]any {
 			kidNode(0.25, cardNode("card-3", tab("tab-aaaaa3", "plain"))))}}}
 }
 
-// dropShell is a layout shell that shows the stored layout at the size of the check.
+// dropShell is a layout shell that shows the stored layout at the size of the check, with the view of each tab ready. Once it settled
+// it asks for no frame, so each pointer move of a drag draws the one frame of that move; a frame that asks for another, such as one
+// with the turning ring of a loading view, has the tester draw up to 20 frames for each move. The view of a tab is ready once it made
+// its first call, here the cancel of a call that has no pending call, which ends nothing (docs/spec/native-surfaces.md#view-surfaces).
 func dropShell(t *testing.T, stored map[string]any) *tabShell {
 	t.Helper()
 	f := layoutShell(t, map[string]any{"id": "spc-aaaaaa", "title": "spc-aaaaaa", "layout": stored})
 	f.tester.SetSize(dropWidth, dropHeight)
 	f.settle()
+	for id, held := range storedTabs(stored["state"].(map[string]any)["root"].(map[string]any)) {
+		var tab []any
+		if err := json.Unmarshal([]byte(held), &tab); err != nil {
+			t.Fatal(err)
+		}
+		f.shell.Event("view-call", []any{map[string]any{"surface": id, "plugin": tab[0], "generation": 1, "id": 1, "cancel": true}})
+	}
+	f.settle()
+	if f.tester.FramePending() {
+		t.Fatalf("the settled drop shell asks for a frame; it shows %q", f.tester.Texts())
+	}
 	return f
 }
 

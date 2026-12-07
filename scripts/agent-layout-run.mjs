@@ -10,6 +10,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { judge } from "./agent-layout.mjs";
 import { waitForEndpoint, waitForReady } from "./agent-layout-ready.mjs";
+import { systemCommand } from "./platform/platform.js";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 // AGENT_LAYOUT_APP names the host: mygo (default), wailsv3 or tauriv2. Each host runs its debug bundle of the checkout.
@@ -22,7 +23,7 @@ const { requests } = JSON.parse(readFileSync(join(root, "docs/spec/cases/agent-l
 
 // The token is read from the keychain item and kept in memory only.
 function sessionToken() {
-  return execFileSync("security", ["find-generic-password", "-s", "soksak-soul-check", "-w"], { encoding: "utf8" }).trim();
+  return execFileSync(...systemCommand("keychainSecret", ["soksak-soul-check"]), { encoding: "utf8" }).trim();
 }
 
 function sok(config, args) {

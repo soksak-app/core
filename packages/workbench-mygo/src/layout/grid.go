@@ -18,7 +18,7 @@ import (
 const eps = 1e-9
 
 // Options are the layout options. A field that is nil takes its default: gap 24, minWidth 96, minHeight 96, grabSize 11, snapDistance 7, snap
-// "merge", width and height 0.
+// "merge", width and height 0. A number that is not a finite number from 0 and a snap that is neither merge nor off are refused.
 type Options struct {
 	Gap          *float64 `json:"gap"`
 	MinWidth     *float64 `json:"minWidth"`
@@ -109,30 +109,47 @@ type Grid struct {
 
 func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
 
-// New makes a grid from a state, or, with no state, one card filling the plane.
+// measure refuses a number option that is not a finite number from 0, naming the option and the value.
+func measure(name string, px float64) error {
+	if !finite(px) || px < 0 {
+		return fmt.Errorf("soksak: %s is %s; use a finite number from 0", name, jsString(px))
+	}
+	return nil
+}
+
+// option is the value of a number option, or its default when the option is nil; a value that is not a finite number from 0 is
+// refused.
+func option(name string, px *float64, fallback float64) (float64, error) {
+	if px == nil {
+		return fallback, nil
+	}
+	return *px, measure(name, *px)
+}
+
+// New makes a grid from a state, or, with no state, one card filling the plane. An option that is not one is refused.
 func New(state *State, options Options) (*Grid, error) {
-	g := &Grid{splitMemo: map[string]bool{}, gap: 24}
-	if options.Gap != nil {
-		g.SetGap(*options.Gap)
+	g := &Grid{splitMemo: map[string]bool{}}
+	var err error
+	if g.gap, err = option("gap", options.Gap, 24); err != nil {
+		return nil, err
 	}
-	g.minW, g.minH = 96, 96
-	if options.MinWidth != nil && finite(*options.MinWidth) && *options.MinWidth >= 0 {
-		g.minW = *options.MinWidth
+	if g.minW, err = option("minWidth", options.MinWidth, 96); err != nil {
+		return nil, err
 	}
-	if options.MinHeight != nil && finite(*options.MinHeight) && *options.MinHeight >= 0 {
-		g.minH = *options.MinHeight
+	if g.minH, err = option("minHeight", options.MinHeight, 96); err != nil {
+		return nil, err
 	}
-	g.grab = 11
-	if options.GrabSize != nil {
-		g.SetGrabSize(*options.GrabSize)
+	if g.grab, err = option("grabSize", options.GrabSize, 11); err != nil {
+		return nil, err
 	}
-	g.snapAt = 7
-	if options.SnapDistance != nil {
-		g.SetSnapDistance(*options.SnapDistance)
+	if g.snapAt, err = option("snapDistance", options.SnapDistance, 7); err != nil {
+		return nil, err
 	}
 	g.snapMode = "merge"
 	if options.Snap != nil {
-		g.SetSnap(*options.Snap)
+		if err := g.SetSnap(*options.Snap); err != nil {
+			return nil, err
+		}
 	}
 	g.frameAt = "corridor"
 	if options.Frames != nil {
@@ -141,14 +158,17 @@ func New(state *State, options Options) (*Grid, error) {
 		}
 		g.frameAt = *options.Frames
 	}
-	width, height := 0.0, 0.0
-	if options.Width != nil {
-		width = *options.Width
+	width, err := option("width", options.Width, 0)
+	if err != nil {
+		return nil, err
 	}
-	if options.Height != nil {
-		height = *options.Height
+	height, err := option("height", options.Height, 0)
+	if err != nil {
+		return nil, err
 	}
-	g.Resize(width, height)
+	if err := g.Resize(width, height); err != nil {
+		return nil, err
+	}
 	if state != nil {
 		if err := CheckState(*state); err != nil {
 			return nil, err
@@ -172,10 +192,10 @@ func (g *Grid) load(state State) {
 // Gap is the gap between two cards, in px.
 func (g *Grid) Gap() float64 { return g.gap }
 
-// SetGap sets the gap. A value that is not a finite non-negative number is ignored.
-func (g *Grid) SetGap(px float64) {
-	if !finite(px) || px < 0 {
-		return
+// SetGap sets the gap. A value that is not a finite number from 0 is refused and changes nothing.
+func (g *Grid) SetGap(px float64) error {
+	if err := measure("gap", px); err != nil {
+		return err
 	}
 	g.gap = px
 	clear(g.splitMemo)
@@ -184,6 +204,18 @@ func (g *Grid) SetGap(px float64) {
 	if len(g.list) > 0 {
 		g.derive()
 	}
+	return nil
+}
+
+// jsonText is the JSON text of a string, as a refusal names a value.
+func jsonText(value string) (string, error) {
+	var text bytes.Buffer
+	encoder := json.NewEncoder(&text)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(value); err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(text.String(), "\n"), nil
 }
 
 // frameMode refuses a value that is no frame mode, naming it. corridor: the frame of a box takes one corridor on its left, right and
@@ -194,13 +226,11 @@ func frameMode(mode string) error {
 	if mode == "corridor" || mode == "none" {
 		return nil
 	}
-	var text bytes.Buffer
-	encoder := json.NewEncoder(&text)
-	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(mode); err != nil {
+	text, err := jsonText(mode)
+	if err != nil {
 		return err
 	}
-	return fmt.Errorf("soksak: frames is %s; use \"corridor\" or \"none\"", strings.TrimSuffix(text.String(), "\n"))
+	return fmt.Errorf("soksak: frames is %s; use \"corridor\" or \"none\"", text)
 }
 
 // Frames is what the frame of a box takes on its left, right and bottom side (R5).
@@ -235,68 +265,80 @@ func (g *Grid) minOn(axis Axis) float64 {
 	return g.minH
 }
 
-// SetMinWidth sets the minimum width. A value that is not a finite non-negative number is ignored.
-func (g *Grid) SetMinWidth(px float64) {
-	if !finite(px) || px < 0 {
-		return
+// SetMinWidth sets the minimum width. A value that is not a finite number from 0 is refused and changes nothing.
+func (g *Grid) SetMinWidth(px float64) error {
+	if err := measure("minWidth", px); err != nil {
+		return err
 	}
 	g.minW = px
 	clear(g.splitMemo)
 	g.rev++
+	return nil
 }
 
-// SetMinHeight sets the minimum height. A value that is not a finite non-negative number is ignored.
-func (g *Grid) SetMinHeight(px float64) {
-	if !finite(px) || px < 0 {
-		return
+// SetMinHeight sets the minimum height. A value that is not a finite number from 0 is refused and changes nothing.
+func (g *Grid) SetMinHeight(px float64) error {
+	if err := measure("minHeight", px); err != nil {
+		return err
 	}
 	g.minH = px
 	clear(g.splitMemo)
 	g.rev++
+	return nil
 }
 
 // GrabSize is the smallest grab area of a boundary, in px.
 func (g *Grid) GrabSize() float64 { return g.grab }
 
-// SetGrabSize sets the grab size. A value that is not a finite non-negative number is ignored.
-func (g *Grid) SetGrabSize(px float64) {
-	if !finite(px) || px < 0 {
-		return
+// SetGrabSize sets the grab size. A value that is not a finite number from 0 is refused and changes nothing.
+func (g *Grid) SetGrabSize(px float64) error {
+	if err := measure("grabSize", px); err != nil {
+		return err
 	}
 	g.grab = px
+	return nil
 }
 
 // SnapDistance is how near a dragged boundary must come to a neighbour to land on it, in px.
 func (g *Grid) SnapDistance() float64 { return g.snapAt }
 
-// SetSnapDistance sets the snap distance. A value that is not a finite non-negative number is ignored.
-func (g *Grid) SetSnapDistance(px float64) {
-	if !finite(px) || px < 0 {
-		return
+// SetSnapDistance sets the snap distance. A value that is not a finite number from 0 is refused and changes nothing.
+func (g *Grid) SetSnapDistance(px float64) error {
+	if err := measure("snapDistance", px); err != nil {
+		return err
 	}
 	g.snapAt = px
+	return nil
 }
 
 // Snap is whether a dragged boundary lands on a neighbour it nearly meets: "merge" or "off".
 func (g *Grid) Snap() string { return g.snapMode }
 
-// SetSnap sets the snap mode. A value other than "merge" and "off" is ignored.
-func (g *Grid) SetSnap(mode string) {
+// SetSnap sets the snap mode. A value other than "merge" and "off" is refused and changes nothing.
+func (g *Grid) SetSnap(mode string) error {
 	if mode != "merge" && mode != "off" {
-		return
+		text, err := jsonText(mode)
+		if err != nil {
+			return err
+		}
+		return fmt.Errorf("soksak: snap is %s; use \"merge\" or \"off\"", text)
 	}
 	g.snapMode = mode
+	return nil
 }
 
-// Resize sets the plane size. A size that is not a finite non-negative number is ignored.
-func (g *Grid) Resize(width, height float64) {
+// Resize sets the plane size. A width or a height that is not a finite number from 0 is refused and changes nothing.
+func (g *Grid) Resize(width, height float64) error {
 	defer g.begin()()
-	if !finite(width) || !finite(height) || width < 0 || height < 0 {
-		return
+	if err := measure("width", width); err != nil {
+		return err
+	}
+	if err := measure("height", height); err != nil {
+		return err
 	}
 	// The workbench sizes the plane in each frame; a size that does not change keeps the answers of CanSplit.
 	if width == g.w && height == g.h {
-		return
+		return nil
 	}
 	g.w = width
 	g.h = height
@@ -306,6 +348,7 @@ func (g *Grid) Resize(width, height float64) {
 	if len(g.list) > 0 {
 		g.derive()
 	}
+	return nil
 }
 
 // Probes is the number of trial splits that CanSplit ran to answer: an answer that it kept runs none.
@@ -507,8 +550,8 @@ func (g *Grid) Rects() map[string]Rect {
 	return out
 }
 
-// ZoneAt is where a drop lands, in the plane's own coordinates, or nil.
-func (g *Grid) ZoneAt(x, y float64, options ZoneOptions) *ZoneHit {
+// ZoneAt is where a drop lands, in the plane's own coordinates, or nil; an option that is not one is refused.
+func (g *Grid) ZoneAt(x, y float64, options ZoneOptions) (*ZoneHit, error) {
 	return zoneAt(g.plane(), x, y, options)
 }
 
@@ -1014,7 +1057,8 @@ func (g *Grid) hasArea(flat map[string]bool) bool {
 	return true
 }
 
-// stillFits is whether every card still has the smaller of the size it had and the minimum size.
+// stillFits is whether every card still has the smaller of the size it had and the minimum size. A card drawn below that size by no
+// more than a relative 1e-9 of it still has it: the fractions of a cut round in their last bits (packages/soksak/docs/layout.md#the-rules).
 func (g *Grid) stillFits(axis Axis, before map[string]float64, flat map[string]bool) bool {
 	if !g.hasArea(flat) {
 		return false
@@ -1024,7 +1068,8 @@ func (g *Grid) stillFits(axis Axis, before map[string]float64, flat map[string]b
 		if !ok {
 			continue
 		}
-		if now < math.Min(g.minOn(axis), was) {
+		floor := math.Min(g.minOn(axis), was)
+		if now < floor-floor*1e-9 {
 			return false
 		}
 	}

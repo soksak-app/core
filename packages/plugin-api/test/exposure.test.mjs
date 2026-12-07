@@ -7,6 +7,9 @@ import {
   validateManifest,
 } from "../index.js";
 
+// The caller of a request that core made (docs/spec/exposure.md#the-caller-of-a-command).
+const CORE = { kind: "core" };
+
 const exposes = () => ({
   status: [{ name: "probe.lines", description: "Lines.", schema: { type: "array", items: { type: "string" } } }],
   commands: [{
@@ -84,7 +87,7 @@ test("exposes are rejected for each invalid field", () => {
   assert.throws(() => validateManifest({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", sections: [{ id: "probe.list", name: "List", module: "ui/list.js" }], exposes: exposes() }),
     /section probe.list module is removed/);
   assert.throws(() => validateManifest({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", exposes: exposes() }),
-    /exposes require a surface or sections/);
+    /exposes require a surface, sections, a service or tab overlays/);
   assert.throws(() => validateExposureFile({ exposes: exposes() }), /must be core.<name>/);
   assert.throws(() => validateExposureFile({ exposes: {}, extra: 1 }), /unknown field extra/);
 });
@@ -181,14 +184,14 @@ test("registered entries answer requests and reject undeclared or unregistered n
     if (data === "fail") throw new Error("refused");
     sent.push(data);
   });
-  assert.deepEqual(await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "x" } })),
+  assert.deepEqual(await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "x" }, caller: CORE })),
     { result: null });
   // command.run always carries params. It is not converted into empty parameters and run.
   assert.equal(await code(() => entries.answer("command.run", { name: "probe.send" })), EXPOSURE_ERRORS.invalidParams);
   assert.deepEqual(sent, ["x"]);
   assert.equal(await code(() => entries.answer("command.run", { name: "probe.send", params: { data: 1 } })),
     EXPOSURE_ERRORS.invalidParams);
-  assert.deepEqual(await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "fail" } })),
+  assert.deepEqual(await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "fail" }, caller: CORE })),
     { error: { code: EXPOSURE_ERRORS.failed, message: "refused" } });
   assert.deepEqual(sent, ["x"]);
   assert.throws(() => entries.command("probe.send", () => {}), /already registered/);
@@ -296,6 +299,8 @@ test("a surface page registers declared names once through its port and answers 
   const replies = [];
   let request = null;
   const port = {
+
+    caller: { kind: "surface", surface: "probe-surface" },
     register: async (kind, name) => { registered.push([kind, name]); },
     onRequest: async (fn) => { request = fn; },
     reply: (id, payload) => { replies.push([id, payload]); },
@@ -318,7 +323,7 @@ test("a surface page registers declared names once through its port and answers 
     "the same name registers once per kind");
   assert.equal(rows[1].dataset.expose, "probe.row");
 
-  request({ id: 7, method: "command.run", params: { name: "probe.send", params: { data: "abc" } } });
+  request({ id: 7, method: "command.run", params: { name: "probe.send", params: { data: "abc" }, caller: CORE } });
   request({ id: 8, method: "element.rect", params: { name: "probe.row", index: 1 } });
   request({ id: 9, method: "status.get", params: { name: "probe.missing" } });
   await new Promise((resolve) => setImmediate(resolve));
@@ -334,6 +339,8 @@ test("an element entry of many elements takes a provider of the current elements
   const replies = [];
   let request = null;
   const port = {
+
+    caller: { kind: "surface", surface: "probe-surface" },
     register: async (kind, name) => { registered.push([kind, name]); },
     onRequest: async (fn) => { request = fn; },
     reply: (id, payload) => { replies.push([id, payload]); },
@@ -399,6 +406,8 @@ test("a rejected stale exposure reply is reported instead of becoming an unhandl
   const reports = [];
   let request;
   const port = {
+
+    caller: { kind: "surface", surface: "probe-surface" },
     register: async () => {},
     onRequest: async (fn) => { request = fn; },
     reply: async () => { throw new Error("exposure reply 11928 has no matching request"); },
@@ -407,7 +416,7 @@ test("a rejected stale exposure reply is reported instead of becoming an unhandl
   };
   const expose = createExpose(port, async () => exposes());
   await expose.command("probe.send", ({ data }) => data.length);
-  request({ id: 11928, method: "command.run", params: { name: "probe.send", params: { data: "abc" } } });
+  request({ id: 11928, method: "command.run", params: { name: "probe.send", params: { data: "abc" }, caller: CORE } });
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(reports, ["exposure reply 11928: exposure reply 11928 has no matching request"]);
 });
@@ -415,6 +424,16 @@ test("a rejected stale exposure reply is reported instead of becoming an unhandl
 test("a port without report is refused when the exposure is created, because a failed reply needs a place to be reported", () => {
   const port = { register: async () => {}, onRequest: async () => {}, reply: async () => {} };
   assert.throws(() => createExpose(port, async () => exposes()), /createExpose requires the port report function/);
+});
+
+test("a press of a document without a port caller and without surface start values is refused, because a press runs a command for a caller, and the exposure of that document still serves its statuses", async () => {
+  const port = { register: async () => {}, onRequest: async () => {}, reply: async () => {}, report: async () => {}, changed: async () => {} };
+  assert.throws(() => createExpose({ ...port, caller: { kind: "surface" } }, async () => exposes()), /createExpose port caller is not a command caller/);
+  const expose = createExpose(port, async () => exposes());
+  let ran = false;
+  await expose.command("probe.send", () => { ran = true; });
+  await assert.rejects(expose.run("probe.send", { data: "abc" }), /a press needs the port caller or the start values of a surface document/);
+  assert.equal(ran, false);
 });
 
 test("a port without changed is refused when the exposure is created, because a watched value has no other way out", () => {
@@ -427,6 +446,8 @@ test("a forwarded status watch sends the values through the port changed", async
   let request = null;
   let emit = null;
   const port = {
+
+    caller: { kind: "surface", surface: "probe-surface" },
     register: async () => {},
     onRequest: async (fn) => { request = fn; },
     reply: async () => {},
@@ -445,6 +466,8 @@ test("a forwarded status watch sends the values through the port changed", async
 test("a report that fails is given with both errors to reportError, which dispatches the page error event", async (t) => {
   let request;
   const port = {
+
+    caller: { kind: "surface", surface: "probe-surface" },
     register: async () => {},
     onRequest: async (fn) => { request = fn; },
     reply: async () => { throw new Error("the host refused the reply"); },
@@ -457,14 +480,14 @@ test("a report that fails is given with both errors to reportError, which dispat
   t.after(() => { delete globalThis.reportError; });
   const expose = createExpose(port, async () => exposes());
   await expose.command("probe.send", ({ data }) => data.length);
-  request({ id: 31, method: "command.run", params: { name: "probe.send", params: { data: "abc" } } });
+  request({ id: 31, method: "command.run", params: { name: "probe.send", params: { data: "abc" }, caller: CORE } });
   await new Promise((resolve) => setImmediate(resolve));
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(reported.length, 1, "the failed report reaches the page error path once");
   assert.match(String(reported[0]?.message), /exposure reply 31: the host refused the reply; report failed: the report channel is closed/);
 });
 
-test("diagnostic declarations extend a plugin with a surface or sections once and are rejected otherwise", () => {
+test("diagnostic declarations extend a plugin with a surface, sections, a service or tab overlays once and are rejected otherwise", () => {
   const manifest = { ...page, exposes: exposes() };
   const inject = {
     name: "probe.inject", description: "Injects.", params: { type: "object", properties: {} }, result: { type: "null" },
@@ -477,8 +500,10 @@ test("diagnostic declarations extend a plugin with a surface or sections once an
     /command probe\.send is declared twice/);
   const section = { id: "probe.list", name: "List", composition: { kind: "view", page: "ui/list.html" }, height: "fill" };
   assert.equal(validateDiagnostics({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", sections: [section] }, diagnostics), diagnostics);
+  // A service is a view of the plugin, so a plugin whose only view is its service reads its diagnostic declaration from its start values.
+  assert.equal(validateDiagnostics({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", service: { page: "ui/service.html" } }, diagnostics), diagnostics);
   assert.throws(() => validateDiagnostics({ id: "probe", maker: "soksak", name: "Probe", description: "검사용 플러그인.", contributes: {} }, diagnostics),
-    { message: "plugin probe diagnostics.json: diagnostics require a surface or sections" });
+    { message: "plugin probe diagnostics.json: diagnostics require a surface, sections, a service or tab overlays" });
   assert.throws(() => validateDiagnostics(manifest, { ...diagnostics, module: "../probe.js" }), /module must be a JavaScript path/);
   assert.throws(() => validateDiagnostics(manifest, { ...diagnostics, extra: true }), /extra/);
   assert.throws(() => validateDiagnostics(manifest, { module: "ui/probe-diagnostics.js", exposes: { commands: [{ ...inject, name: "other.inject" }] } }),
@@ -577,18 +602,35 @@ test("an element request gives an index or an address, never both, and an addres
   assert.equal(await code(() => entries.answer("element.rect", { name: "probe.row", address: { key: "none" } })), 1009);
 });
 
-test("a command run hands the cids of its cause and the surface of its caller to the handler as its context, and refuses a list a line cannot hold", async () => {
+test("a command run hands the cids of its cause, the surface it names and its caller to the handler as its context, and refuses a list a line cannot hold", async () => {
   const entries = exposureEntries(declarationMap(exposes()));
   const contexts = [];
+  const core = { kind: "core" };
+  const tab = { kind: "surface", surface: "tab-bbbbbb" };
   entries.command("probe.send", (params, context) => { contexts.push(context); return null; });
-  await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "x" }, cids: ["p1700000000000.7"] }));
-  await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "y" } }));
-  await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "w" }, surface: "tab-aaaaaa" }));
-  assert.deepEqual(contexts, [{ cids: ["p1700000000000.7"] }, { cids: undefined }, { cids: undefined, surface: "tab-aaaaaa" }]);
+  await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "x" }, cids: ["p1700000000000.7"], caller: core }));
+  await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "y" }, caller: { kind: "outside" } }));
+  await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "w" }, surface: "tab-aaaaaa", caller: tab }));
+  assert.deepEqual(contexts, [
+    { cids: ["p1700000000000.7"], caller: core },
+    { cids: undefined, caller: { kind: "outside" } },
+    { cids: undefined, surface: "tab-aaaaaa", caller: tab },
+  ]);
   const code = async (work) => (await replyPayload(work)).error?.code;
-  assert.equal(await code(() => entries.answer("command.run", { name: "probe.send", params: { data: "z" }, cids: ["p1.7\"x"] })),
+  assert.equal(await code(() => entries.answer("command.run", { name: "probe.send", params: { data: "z" }, cids: ["p1.7\"x"], caller: core })),
     EXPOSURE_ERRORS.invalidParams);
   assert.equal(contexts.length, 3, "a refused list reaches no handler");
+});
+
+test("a command run without a valid caller is refused with its text and reaches no handler", async () => {
+  const entries = exposureEntries(declarationMap(exposes()));
+  let runs = 0;
+  entries.command("probe.send", () => { runs += 1; return null; });
+  for (const caller of [undefined, null, "core", { kind: "surface" }, { kind: "surface", surface: "" }, { kind: "core", surface: "tab-a" }, { kind: "tab", surface: "tab-a" }]) {
+    const reply = await replyPayload(() => entries.answer("command.run", { name: "probe.send", params: { data: "x" }, ...(caller === undefined ? {} : { caller }) }));
+    assert.deepEqual(reply.error, { code: EXPOSURE_ERRORS.invalidParams, message: "command.run for probe.send requires a caller" }, JSON.stringify(caller));
+  }
+  assert.equal(runs, 0);
 });
 
 test("an element request refuses an index that is not a non-negative integer instead of reading it as the first element", async () => {
@@ -615,12 +657,12 @@ test("an undefined status value or command result is refused with an error that 
   const status = await failure("status.get", { name: "probe.lines" });
   assert.equal(status.error?.code, EXPOSURE_ERRORS.failed, JSON.stringify(status));
   assert.match(status.error.message, /status probe\.lines value is undefined/);
-  const command = await failure("command.run", { name: "probe.value", params: {} });
+  const command = await failure("command.run", { name: "probe.value", params: {}, caller: CORE });
   assert.equal(command.error?.code, EXPOSURE_ERRORS.failed, JSON.stringify(command));
   assert.match(command.error.message, /command probe\.value result is undefined/);
   const nullResult = exposureEntries(declarationMap(exposes()));
   nullResult.command("probe.send", () => null);
-  assert.deepEqual(await replyPayload(() => nullResult.answer("command.run", { name: "probe.send", params: {} })), { result: null });
+  assert.deepEqual(await replyPayload(() => nullResult.answer("command.run", { name: "probe.send", params: {}, caller: CORE })), { result: null });
 });
 
 test("the owner of a document can place an element that the document does not lay out", async () => {

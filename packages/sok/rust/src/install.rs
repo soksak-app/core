@@ -888,6 +888,9 @@ fn typed<T: for<'de> Deserialize<'de>>(value: &Value) -> Result<T, String> {
     serde_json::from_value(value.clone()).map_err(|error| error.to_string())
 }
 
+/// The required members of the registry index in sorted order; core is optional.
+const INDEX_MEMBERS: [&str; 5] = ["format", "packs", "plugins", "revoked", "sidecars"];
+
 /// Checks the registry index. For each entry it checks the format, that names do not overlap, that packs and revoked entries refer to existing plugins and
 /// sidecars, and that each plugin version has sidecar versions that satisfy the sidecar ranges it requires.
 pub fn validate_registry_index(value: &Value) -> Result<Index, String> {
@@ -897,6 +900,13 @@ pub fn validate_registry_index(value: &Value) -> Result<Index, String> {
         root,
         &["core", "format", "packs", "plugins", "revoked", "sidecars"],
     )?;
+    // Every member but core is required, so a missing member is refused by its name before any member is read.
+    if let Some(member) = INDEX_MEMBERS
+        .into_iter()
+        .find(|member| !root.contains_key(*member))
+    {
+        return Err(format!("registry index: {member} is required"));
+    }
     if let Some(core) = root.get("core") {
         validate_registry_core(core)?;
     }

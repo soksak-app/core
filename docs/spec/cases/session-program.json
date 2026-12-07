@@ -1,0 +1,69 @@
+{
+  "description": "The program state reports of the owners of owned sessions (docs/spec/plugins.md#owned-sessions, docs/spec/persistent-services.md#owned-session-messages), applied in order. The session ses-keep is owned by tab-aaaaa1 and the session ses-other by tab-bbbbb1, and both open with the program null. Each report is the body of a surface event of its surface; program is the program of ses-keep after it, failure the error that it records or null, and published the fields of the event workbench.session.program that it publishes or null. The state null is the state of records without a state (docs/spec/terminal-state.md#program-state-value).",
+  "cases": [
+    {
+      "name": "a state that is not a program state is refused",
+      "surface": "tab-aaaaa1",
+      "body": { "event": "session.program", "session": "ses-keep", "state": "busy" },
+      "program": null,
+      "failure": { "where": "core.session.program", "text": "invalid session.program body: state" },
+      "published": null
+    },
+    {
+      "name": "a report of a session that is not open is refused",
+      "surface": "tab-aaaaa1",
+      "body": { "event": "session.program", "session": "ses-9", "state": "idle" },
+      "program": null,
+      "failure": { "where": "core.session.program ses-9", "text": "session ses-9 is not open" },
+      "published": null
+    },
+    {
+      "name": "a report of the session of another owner is refused",
+      "surface": "tab-aaaaa1",
+      "body": { "event": "session.program", "session": "ses-other", "state": "working" },
+      "program": null,
+      "failure": { "where": "core.session.program ses-other", "text": "surface tab-aaaaa1 does not own session ses-other" },
+      "published": null
+    },
+    {
+      "name": "a state change of the owner is accepted and published",
+      "surface": "tab-aaaaa1",
+      "body": { "event": "session.program", "session": "ses-keep", "state": "working" },
+      "program": { "state": "working" },
+      "failure": null,
+      "published": { "session": "ses-keep", "state": "working" }
+    },
+    {
+      "name": "the state that the session has changes nothing",
+      "surface": "tab-aaaaa1",
+      "body": { "event": "session.program", "session": "ses-keep", "state": "working" },
+      "program": { "state": "working" },
+      "failure": null,
+      "published": null
+    },
+    {
+      "name": "the state null of records without a state gives the program null",
+      "surface": "tab-aaaaa1",
+      "body": { "event": "session.program", "session": "ses-keep", "state": null },
+      "program": null,
+      "failure": null,
+      "published": { "session": "ses-keep", "state": null }
+    },
+    {
+      "name": "the state null of a session without a program changes nothing",
+      "surface": "tab-aaaaa1",
+      "body": { "event": "session.program", "session": "ses-keep", "state": null },
+      "program": null,
+      "failure": null,
+      "published": null
+    },
+    {
+      "name": "a state after null is accepted and published",
+      "surface": "tab-aaaaa1",
+      "body": { "event": "session.program", "session": "ses-keep", "state": "idle" },
+      "program": { "state": "idle" },
+      "failure": null,
+      "published": { "session": "ses-keep", "state": "idle" }
+    }
+  ]
+}

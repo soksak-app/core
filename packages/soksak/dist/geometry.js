@@ -8,7 +8,7 @@
  *
  * Every function here is pure and takes the plane as an argument.
  */
-import { AXES, SPAN, fixedSize, other, spanOf } from './card.js';
+import { AXES, SPAN, fixedSize, measure, other, spanOf, valueText } from './card.js';
 /** The frames of a card on the lo or the hi side of an axis. */
 function frameSide(frames, axis, side) {
     if (!frames)
@@ -419,23 +419,23 @@ export function dividers(plane, grabSize) {
     }
     return out;
 }
-/** A px measurement from the host, or 0 when it is not one. */
-const size = (px) => Number.isFinite(px) && px >= 0 ? px : 0;
 export function zoneAt(plane, x, y, options = {}) {
-    var _a;
+    var _a, _b, _c;
+    // Every option is refused the way the plane's are. A chrome height that is not
+    // a number makes every comparison below false and every point land on the card
+    // rather than a side; a fraction outside the body makes every point land on a side.
+    // default: a card without chrome excludes nothing from its body.
+    const header = measure('headerPx', (_a = options.headerPx) !== null && _a !== void 0 ? _a : 0);
+    // default: a card without chrome excludes nothing from its body.
+    const footer = measure('footerPx', (_b = options.footerPx) !== null && _b !== void 0 ? _b : 0);
+    // default: `edge` is optional and documented as 0.25.
+    const edge = (_c = options.edge) !== null && _c !== void 0 ? _c : 0.25;
+    if (typeof edge !== 'number' || !Number.isFinite(edge) || edge < 0 || edge > 0.5) {
+        throw new Error(`soksak: edge is ${valueText(edge)}; use a finite number from 0 to 0.5`);
+    }
     if (!Number.isFinite(x) || !Number.isFinite(y))
         return null;
     const frame = frameOf(plane);
-    // Every option is checked the same way the plane's are. A chrome height that
-    // is not a number makes every comparison below false and every point land on
-    // the card rather than a side.
-    const header = size(options.headerPx);
-    const footer = size(options.footerPx);
-    // Every option is checked the same way the plane's are. A fraction that is
-    // not one, or one outside the body, makes every point land on a side.
-    // default: `edge` is optional and documented as 0.25.
-    const asked = (_a = options.edge) !== null && _a !== void 0 ? _a : 0.25;
-    const edge = Number.isFinite(asked) && asked >= 0 && asked <= 0.5 ? asked : 0.25;
     for (const card of plane.cards) {
         const r = rectIn(frame, card);
         if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h)

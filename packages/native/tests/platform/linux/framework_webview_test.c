@@ -1,12 +1,11 @@
 // The web views of a framework on Linux (webview_geometry.h): a web view that Tauri puts in a GtkFixed with a GdkWindow of its own
-// and a web view that wry puts in a container window take a frame in the coordinates of the page of the main web view, rise above
-// the web views beside them, draw with round corners and render while a window covers their window, and a handle that is no web
-// view, a frame that is no rectangle, a radius that is no finite number of at least 0 and a web view in another container are refused
-// with their reason.
+// takes a frame in the coordinates of the page of the main web view, rises above the web views beside it, draws with round corners
+// and renders while a window covers its window, and a handle that is no web view, a frame that is no rectangle, a radius that is no
+// finite number of at least 0 and a web view in another container, as the box of a window that another client reparented into its
+// X window, are refused with their reason.
 #include "host_api_webview.h"
 #include "webview_geometry.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
 #include "support/main_window.h"
 
 #include <X11/Xlib.h>
@@ -80,35 +79,6 @@ static GtkWidget *tauriWindow(mainWindow window) {
     g_object_unref(main);
     gtk_widget_show(fixed);
     return fixed;
-}
-
-// The index of the X window of the realized widget among the children of its parent X window, from the bottom.
-static long stackIndex(GtkWidget *widget) {
-    GdkWindow *window = gtk_widget_get_window(widget);
-    Display *display = GDK_WINDOW_XDISPLAY(window);
-    XSync(display, False);
-    Window root, parent, *children = NULL, *above = NULL;
-    unsigned int count = 0;
-    XQueryTree(display, GDK_WINDOW_XID(window), &root, &parent, &above, &count);
-    if (above) XFree(above);
-    XQueryTree(display, parent, &root, &parent, &children, &count);
-    long index = -1;
-    for (unsigned int at = 0; at < count; at++)
-        if (children[at] == GDK_WINDOW_XID(window)) index = at;
-    if (children) XFree(children);
-    return index;
-}
-
-// The place and the size of the X window of the realized widget in its parent.
-static XWindowAttributes placeOf(GtkWidget *widget) {
-    GdkWindow *window = gtk_widget_get_window(widget);
-    XSync(GDK_WINDOW_XDISPLAY(window), False);
-    XWindowAttributes attributes;
-    if (!XGetWindowAttributes(GDK_WINDOW_XDISPLAY(window), GDK_WINDOW_XID(window), &attributes)) {
-        fprintf(stderr, "FAIL: the X server gives no attributes of the container window\n");
-        exit(1);
-    }
-    return attributes;
 }
 
 int main(int argc, char **argv) {
@@ -217,43 +187,33 @@ int main(int argc, char **argv) {
     mainWindow boxed = mainWindowCreate(0, 0, 200, 150, bluePage);
     error = NULL;
     answered = sp_webview_place(boxed.webview, 0, 0, 10, 10, &error);
-    check(refusedWith(answered, error, "the web view is neither in a GtkFixed nor in a container window"),
+    check(refusedWith(answered, error, "the web view is not in a GtkFixed"),
           "a web view in a box is refused", NULL);
     error = NULL;
     answered = sp_webview_raise(boxed.webview, &error);
-    check(refusedWith(answered, error, "the web view is neither in a GtkFixed nor in a container window"),
+    check(refusedWith(answered, error, "the web view is not in a GtkFixed"),
           "a raise of a web view in a box is refused", NULL);
 
-    // A web view in a container window that wry made in an X window places its container in that X window.
+    // A web view in a GtkWindow that another client reparented into its X window is in no GtkFixed either.
     Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
     Window top = XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0, 400, 300, 0, 0, 0);
     XMapWindow(display, top);
-    mainWindow contained = mainWindowCreate(0, 0, 50, 50, redPage);
-    foreignContainer(contained.window, top, 0, 0, 50, 50);
+    mainWindow reparented = mainWindowCreate(0, 0, 50, 50, redPage);
+    gtk_widget_realize(GTK_WIDGET(reparented.window));
+    GdkWindow *parent = gdk_x11_window_foreign_new_for_display(gdk_display_get_default(), top);
+    gdk_window_reparent(gtk_widget_get_window(GTK_WIDGET(reparented.window)), parent, 0, 0);
+    g_object_unref(parent);
+    XSync(display, False);
     error = NULL;
-    check(sp_webview_place(contained.webview, 30, 40, 100, 60, &error), "the web view in a container window is placed", error);
-    free(error);
-    XWindowAttributes place = placeOf(GTK_WIDGET(contained.window));
-    check(place.x == 30 && place.y == 40 && place.width == 100 && place.height == 60,
-          "the container window takes the frame in its parent window", NULL);
+    answered = sp_webview_place(reparented.webview, 30, 40, 100, 60, &error);
+    check(refusedWith(answered, error, "the web view is not in a GtkFixed"),
+          "a web view in a window in the X window of another client is refused", NULL);
     error = NULL;
-    check(sp_webview_place(contained.webview, 5, 6, 0, 0, &error), "an empty frame is placed", error);
-    free(error);
-    place = placeOf(GTK_WIDGET(contained.window));
-    check(place.x == 5 && place.y == 6 && place.width == 1 && place.height == 1, "an empty frame makes a container of 1 pixel",
-          NULL);
-    // The raise of a web view in a container window raises the container among the children of its parent X window.
-    mainWindow beside = mainWindowCreate(0, 0, 50, 50, greenPage);
-    foreignContainer(beside.window, top, 0, 0, 50, 50);
-    check(stackIndex(GTK_WIDGET(beside.window)) > stackIndex(GTK_WIDGET(contained.window)),
-          "a container made later stands above the earlier one", NULL);
-    error = NULL;
-    check(sp_webview_raise(contained.webview, &error), "the web view in a container window is raised", error);
-    free(error);
-    check(stackIndex(GTK_WIDGET(contained.window)) > stackIndex(GTK_WIDGET(beside.window)),
-          "the raise puts the container above the other container", NULL);
-    foreignContainerEnd(beside.window);
-    foreignContainerEnd(contained.window);
+    answered = sp_webview_raise(reparented.webview, &error);
+    check(refusedWith(answered, error, "the web view is not in a GtkFixed"),
+          "a raise of a web view in a window in the X window of another client is refused", NULL);
+    gtk_widget_destroy(GTK_WIDGET(reparented.window));
+    XSync(display, False);
 
     mainWindowEnd();
     XDestroyWindow(display, top);

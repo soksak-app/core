@@ -1,194 +1,105 @@
 //! The shared base of the component set of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)):
-//! the declared measures, tokens and icons that every component reads from `workbench.json`, the colors of the applied theme and the
-//! declared icon. A component takes each measure from the declaration that the page workbench reads as a CSS token, so no component
-//! keeps a constant that repeats a declaration.
+//! the declared measures, tokens and icons that every component reads from `workbench.json`, the colors of the applied theme, the
+//! font stacks read as the families that GPUI resolves and the declared icon. A component takes each measure from the declaration
+//! that the page workbench reads as a CSS token, so no component keeps a constant that repeats a declaration.
 
-use std::{borrow::Cow, sync::OnceLock};
+use std::{borrow::Cow, cell::RefCell, collections::HashSet};
 
 use gpui_kit::{
-    App, AssetSource, ElementId, IntoElement, Pixels, RenderOnce, Rgba, SharedString, Styled,
-    Window, img, px, svg,
+    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FontFallbacks, Hsla, IntoElement,
+    ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
+    Styled, Window,
+    base::{TestTextExt, Tooltip as TooltipBase, TypographyTokens},
+    img, point, px, svg,
 };
-use serde_json::{Map, Value};
+use svgtypes::FontFamily;
 
-/// The declaration of the workbench that the page workbench reads as `workbench.json`.
-const WORKBENCH_DECLARATION: &str = include_str!("../../workbench/workbench.json");
+use crate::declarations::{declarations, rgba};
 
 /// The prefix of the asset path of a declared icon, which [DeclaredIcons] serves.
 const ICON_PATH: &str = "icons/";
 
-/// Declared holds the parts of `workbench.json` that the components read: the chrome tokens, the themes and the icons.
-pub struct Declared {
-    chrome: Map<String, Value>,
-    themes: Vec<Value>,
-    icons: Map<String, Value>,
+/// The prefix of the asset path of a map of the cards of a plane, which [DeclaredIcons] serves.
+const MAP_PATH: &str = "map/";
+
+/// The prefix of the asset path of the icon of a plugin, which [DeclaredIcons] serves.
+const PLUGIN_PATH: &str = "plugin/";
+
+/// plugin_icon returns the asset path of the icon of a plugin whose manifest declares the SVG elements elements for a 16×16 view
+/// box ([plugin.json](../../../docs/spec/plugins.md#pluginjson)). The elements come from the manifest and not from `workbench.json`,
+/// so the path carries them in hexadecimal and the asset source needs no record of the loaded plugins.
+pub fn plugin_icon(elements: &str) -> String {
+    format!("{PLUGIN_PATH}{}.svg", hex::encode(elements))
 }
 
-/// declared returns the declaration of the workbench. The declaration is part of the build, so a declaration that does not parse
-/// or lacks a part is a defect of the build, and the first read stops with the file and what it found.
-pub fn declared() -> &'static Declared {
-    static DECLARED: OnceLock<Declared> = OnceLock::new();
-    DECLARED.get_or_init(|| {
-        Declared::parse(WORKBENCH_DECLARATION).unwrap_or_else(|error| panic!("{error}"))
-    })
+/// plugin_icon_svg returns the SVG document of the icon of a plugin whose elements the part of a [plugin_icon] path after its prefix
+/// and before `.svg` encodes, as an item of the picker draws an icon (`.picker__item svg` of the page workbench): on the box 16,
+/// without a fill, stroked in the current color at `icon-stroke` with round caps and joins.
+fn plugin_icon_svg(encoded: &str) -> Result<String, String> {
+    let elements = hex::decode(encoded)
+        // silent: a path that is no hexadecimal text is refused below with the path.
+        .ok()
+        // silent: elements that are no UTF-8 are refused below with the path.
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .ok_or_else(|| format!("{PLUGIN_PATH}{encoded}.svg is no plugin icon path plugin/<hexadecimal UTF-8 elements>.svg"))?;
+    Ok(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="{}" stroke-linecap="round" stroke-linejoin="round">{elements}</svg>"#,
+        declarations().token("icon-stroke")
+    ))
 }
 
-impl Declared {
-    /// parse reads the chrome tokens, the themes and the icons of the declaration text.
-    pub fn parse(text: &str) -> Result<Self, String> {
-        let mut root: Map<String, Value> =
-            serde_json::from_str(text).map_err(|error| format!("workbench.json: {error}"))?;
-        let mut part = |name: &str| {
-            root.remove(name)
-                .ok_or_else(|| format!("workbench.json declares no {name}"))
+/// The view box of a map of the cards of a plane, 16 by 10 (fillPicker of packages/workbench/picker-layer.js).
+const MAP_BOX: (f64, f64) = (16., 10.);
+
+/// plane_map returns the asset path of the map of a plane of width by height whose cards stand at rects, `(x, y, w, h)` in the
+/// plane, with the card at own filled: the heading of a group of the space apps draws it
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+pub fn plane_map(
+    rects: &[(f64, f64, f64, f64)],
+    (width, height): (f64, f64),
+    own: usize,
+) -> String {
+    let (sx, sy) = (MAP_BOX.0 / width, MAP_BOX.1 / height);
+    let rects = rects
+        .iter()
+        .map(|(x, y, w, h)| format!("{:.2},{:.2},{:.2},{:.2}", x * sx, y * sy, w * sx, h * sy))
+        .collect::<Vec<_>>()
+        .join(";");
+    format!("{MAP_PATH}{own}/{rects}.svg")
+}
+
+/// map_svg returns the SVG document of the map path, the part of a [plane_map] path after its prefix and before `.svg`: the outline
+/// of each card in the current color at the stroke `picker-group-stroke`, the card at the index of the path filled.
+fn map_svg(path: &str) -> Result<String, String> {
+    let refused = || format!("{MAP_PATH}{path}.svg is no map path map/<own>/<x,y,w,h;…>.svg");
+    let (own, rects) = path.split_once('/').ok_or_else(refused)?;
+    let own: usize = own.parse().map_err(|_| refused())?;
+    let mut elements = String::new();
+    for (index, rect) in rects.split(';').enumerate() {
+        let numbers = rect
+            .split(',')
+            .map(str::parse::<f64>)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| refused())?;
+        let [x, y, w, h] = numbers[..] else {
+            return Err(refused());
         };
-        let chrome = match part("chrome")? {
-            Value::Object(chrome) => chrome,
-            other => return Err(format!("workbench.json: chrome is {other}, not an object")),
-        };
-        let themes = match part("themes")? {
-            Value::Array(themes) => themes,
-            other => return Err(format!("workbench.json: themes is {other}, not a list")),
-        };
-        let icons = match part("icons")? {
-            Value::Object(icons) => icons,
-            other => return Err(format!("workbench.json: icons is {other}, not an object")),
-        };
-        Ok(Self {
-            chrome,
-            themes,
-            icons,
-        })
+        let fill = if index == own { "currentColor" } else { "none" };
+        elements.push_str(&format!(
+            r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx=".6" fill="{fill}"/>"#
+        ));
     }
-
-    /// token returns the text of the chrome token name.
-    pub fn token(&self, name: &str) -> &str {
-        match self.chrome.get(name) {
-            Some(Value::String(text)) => text,
-            Some(other) => panic!("workbench.json: chrome token {name} is {other}, not a text"),
-            None => panic!("workbench.json declares no chrome token {name}"),
-        }
-    }
-
-    /// number returns the chrome token name as a number: a length in points without its unit `px`, or a plain number such as an
-    /// opacity or a weight.
-    pub fn number(&self, name: &str) -> f32 {
-        let text = self.token(name);
-        text.strip_suffix("px")
-            .unwrap_or(text)
-            .parse()
-            .unwrap_or_else(|_| panic!("workbench.json: chrome token {name} is {text:?}, not a number or a length in px"))
-    }
-
-    /// length returns the chrome token name, a length in points.
-    pub fn length(&self, name: &str) -> Pixels {
-        let text = self.token(name);
-        if !text.ends_with("px") {
-            panic!("workbench.json: chrome token {name} is {text:?}, not a length in px");
-        }
-        px(self.number(name))
-    }
-
-    /// share returns the chrome token name, a percentage such as `28%`, as a share from 0 to 1.
-    pub fn share(&self, name: &str) -> f32 {
-        let text = self.token(name);
-        let percent: f32 = text
-            .strip_suffix('%')
-            .and_then(|number| number.parse().ok())
-            .unwrap_or_else(|| {
-                panic!("workbench.json: chrome token {name} is {text:?}, not a percentage")
-            });
-        percent / 100.
-    }
-
-    /// color returns the chrome token name, a color in hexadecimal notation.
-    pub fn color(&self, name: &str) -> Rgba {
-        hex(self.token(name))
-            .unwrap_or_else(|error| panic!("workbench.json: chrome token {name}: {error}"))
-    }
-
-    /// icon returns the SVG elements of the declared icon name.
-    pub fn icon(&self, name: &str) -> &str {
-        match self.icons.get(name) {
-            Some(Value::String(elements)) => elements,
-            Some(other) => panic!("workbench.json: icon {name} is {other}, not a text"),
-            None => panic!("workbench.json declares no icon {name}"),
-        }
-    }
-
-    /// palette returns the colors of the theme theme in the mode mode (`dark` or `light`), with the border width of the theme.
-    pub fn palette(&self, theme: &str, mode: &str) -> Result<Palette, String> {
-        let found = self
-            .themes
-            .iter()
-            .find(|candidate| candidate.get("name").and_then(Value::as_str) == Some(theme))
-            .ok_or_else(|| format!("workbench.json declares no theme {theme}"))?;
-        let colors = found
-            .get(mode)
-            .and_then(Value::as_object)
-            .ok_or_else(|| format!("workbench.json: theme {theme} declares no mode {mode}"))?;
-        let color = |name: &str| -> Result<Rgba, String> {
-            let text = colors.get(name).and_then(Value::as_str).ok_or_else(|| {
-                format!("workbench.json: theme {theme} declares no {name} for mode {mode}")
-            })?;
-            hex(text)
-                .map_err(|error| format!("workbench.json: theme {theme} {mode} {name}: {error}"))
-        };
-        let shape = |name: &str| -> Result<f32, String> {
-            found
-                .get("shape")
-                .and_then(|shape| shape.get(name))
-                .and_then(Value::as_str)
-                .and_then(|text| text.strip_suffix("px"))
-                .and_then(|number| number.parse::<f32>().ok())
-                .ok_or_else(|| {
-                    format!("workbench.json: theme {theme} declares no shape {name} in px")
-                })
-        };
-        let rail = color("rail")?;
-        Ok(Palette {
-            bg: color("bg")?,
-            card: color("card")?,
-            fg: color("fg")?,
-            muted: color("muted")?,
-            edge: color("edge")?,
-            rule: color("rule")?,
-            rail,
-            focus: color("focus")?,
-            no: color("no")?,
-            fail: color("fail")?,
-            ok: color("ok")?,
-            warn: color("warn")?,
-            bg0: color("bg0")?,
-            bg1: color("bg1")?,
-            bg2: color("bg2")?,
-            bg4: color("bg4")?,
-            line: color("line")?,
-            line2: color("line2")?,
-            fg2: color("fg2")?,
-            fg3: color("fg3")?,
-            acc_soft: color("acc-soft")?,
-            acc_fg: accent_foreground(rail),
-            bw: px(shape("bw")?),
-            r: px(shape("r")?),
-        })
-    }
+    Ok(format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{0}" height="{1}" viewBox="0 0 {0} {1}" fill="none" stroke="currentColor" stroke-width="{2}">{elements}</svg>"#,
+        MAP_BOX.0,
+        MAP_BOX.1,
+        declarations().token("picker-group-stroke")
+    ))
 }
 
 /// hex reads a color in the notation `#rrggbb` or `#rrggbbaa`.
 pub fn hex(text: &str) -> Result<Rgba, String> {
-    let digits = text
-        .strip_prefix('#')
-        .filter(|digits| digits.len() == 6 || digits.len() == 8);
-    let value = digits
-        .and_then(|digits| u32::from_str_radix(digits, 16).ok())
-        .ok_or_else(|| format!("{text:?} is not a color #rrggbb or #rrggbbaa"))?;
-    let value = if text.len() == 7 {
-        value << 8 | 0xff
-    } else {
-        value
-    };
-    Ok(gpui_kit::rgba(value))
+    rgba(text).map(gpui_kit::rgba)
 }
 
 /// Palette is the colors of the applied theme in its mode, the tokens that the page workbench sets on its root, and the border
@@ -224,9 +135,51 @@ pub struct Palette {
 }
 
 impl Palette {
+    /// declared returns the colors of the theme theme in the mode mode (`dark` or `light`), with the border width and the radius of the
+    /// theme.
+    pub fn declared(theme: &str, mode: &str) -> Result<Self, String> {
+        let declarations = declarations();
+        let color = |token: &str| {
+            declarations
+                .theme_color(theme, mode, token)
+                .map(gpui_kit::rgba)
+        };
+        let rail = color("rail")?;
+        Ok(Palette {
+            bg: color("bg")?,
+            card: color("card")?,
+            fg: color("fg")?,
+            muted: color("muted")?,
+            edge: color("edge")?,
+            rule: color("rule")?,
+            rail,
+            focus: color("focus")?,
+            no: color("no")?,
+            fail: color("fail")?,
+            ok: color("ok")?,
+            warn: color("warn")?,
+            bg0: color("bg0")?,
+            bg1: color("bg1")?,
+            bg2: color("bg2")?,
+            bg4: color("bg4")?,
+            line: color("line")?,
+            line2: color("line2")?,
+            fg2: color("fg2")?,
+            fg3: color("fg3")?,
+            acc_soft: color("acc-soft")?,
+            acc_fg: accent_foreground(rail),
+            bw: px(declarations.theme_shape(theme, "bw")?),
+            r: px(declarations.theme_shape(theme, "r")?),
+        })
+    }
+
     /// chip_on is the fill of a chosen choice: rail mixed with transparent at the chrome share chip-on-mix (`--chip-on`).
     pub fn chip_on(&self) -> Rgba {
-        mix(self.rail, declared().share("chip-on-mix"), transparent())
+        mix(
+            self.rail,
+            declarations().share("chip-on-mix"),
+            transparent(),
+        )
     }
 }
 
@@ -239,10 +192,19 @@ pub struct Look {
 }
 
 impl Look {
+    /// scaled returns the look of the content of a card whose card factor is factor: the content of a card draws at its effective
+    /// factor, the frame factor of this look times the card factor ([rendering](../../../docs/spec/text-size.md#rendering)).
+    pub fn scaled(&self, factor: f32) -> Look {
+        Look {
+            palette: self.palette,
+            size: self.size * factor,
+        }
+    }
+
     /// text returns the frame text size whose chrome number at the base size is at_base, such as `text-caption-at-base`: the text
     /// size setting times that number over the chrome number `text-base`.
     pub fn text(&self, at_base: &str) -> Pixels {
-        let declared = declared();
+        let declared = declarations();
         px(self.size * declared.number(at_base) / declared.number("text-base"))
     }
 }
@@ -260,25 +222,25 @@ pub struct FrameLook {
 impl FrameLook {
     /// length returns the chrome length name at the frame factor.
     pub fn length(&self, name: &str) -> Pixels {
-        declared().length(name) * self.frame
+        declarations().length(name) * self.frame
     }
 
     /// text returns the size of a frame text whose chrome number at the base size is at_base, at the frame factor.
     pub fn text(&self, at_base: &str) -> Pixels {
-        let declared = declared();
+        let declared = declarations();
         px(self.size * declared.number(at_base) / declared.number("text-base") * self.frame)
     }
 
     /// line returns the height of a line of a text of size text: the whole points of the text size times the chrome number
     /// line-height, as a line box of WebKit is.
     pub fn line(&self, text: Pixels) -> Pixels {
-        px((f32::from(text) * declared().number("line-height") + 1e-3).floor())
+        px((f32::from(text) * declarations().number("line-height") + 1e-3).floor())
     }
 
     /// radius_small returns the radius of a tab and of a control of the chrome (`--r-xs`): the radius of the theme times the chrome
     /// number r-xs-ratio, in whole points.
     pub fn radius_small(&self) -> Pixels {
-        px((f32::from(self.palette.r) * declared().number("r-xs-ratio")).round())
+        px((f32::from(self.palette.r) * declarations().number("r-xs-ratio")).round())
     }
 }
 
@@ -304,6 +266,206 @@ pub fn hovered(
     };
     (now, listener)
 }
+
+/// pop_shadow returns the shadow of the popover of the design, `.set-pop`: black at `set-pop-shadow-opacity`, `set-pop-shadow-y`
+/// below the surface and blurred by `set-pop-shadow-blur`.
+pub fn pop_shadow() -> BoxShadow {
+    let d = declarations();
+    BoxShadow {
+        color: Hsla::from(gpui_kit::rgba(0x000000ff)).opacity(d.number("set-pop-shadow-opacity")),
+        offset: point(px(0.), d.length("set-pop-shadow-y")),
+        blur_radius: d.length("set-pop-shadow-blur"),
+        spread_radius: px(0.),
+        inset: false,
+    }
+}
+
+/// Tooltip is the tooltip of an element, the `title` of the page workbench, which the web view draws as the tooltip of the platform
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the popup `gpui_base::Tooltip`, which gives the role
+/// `tooltip`, in the frame of the popover of the design, the border of the theme width in edge, the radius `set-pop-r`, the fill card
+/// and the shadow of [pop_shadow], around its text in fg at the small text size with the line height `line-height-tight`, inside
+/// the padding `space-1` above and below and `space-2` at the sides, one line for each line of the text. An element takes it through
+/// [Tipped], so GPUI shows it at the pointer after its delay and hides it on a leave, a press, a scroll and a key press.
+pub struct Tooltip {
+    text: SharedString,
+    look: Look,
+}
+
+impl Render for Tooltip {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let size = self.look.text("text-small-at-base");
+        TooltipBase::new("tooltip")
+            .py(d.length("space-1"))
+            .px(d.length("space-2"))
+            .border(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-pop-r"))
+            .bg(p.card)
+            .shadow(vec![pop_shadow()])
+            .text_size(size)
+            .line_height(px(f32::from(size) * d.number("line-height-tight")))
+            .text_color(p.fg)
+            .whitespace_nowrap()
+            .child(self.text.clone())
+            .test_text(self.text.clone())
+    }
+}
+
+/// Tipped gives an element the [Tooltip] of a text through the tooltip of a GPUI element, which shows it 500 ms after the pointer
+/// rests on the element, one point right of and below the pointer, and hides it on a leave, a press, a scroll and a key press, as the
+/// platform tooltip of a `title` behaves.
+pub trait Tipped: StatefulInteractiveElement + Sized {
+    /// tipped gives the element the tooltip text in the look look.
+    fn tipped(self, text: impl Into<SharedString>, look: Look) -> Self {
+        let text = text.into();
+        self.tooltip(move |_, cx| {
+            let text = text.clone();
+            cx.new(|_| Tooltip { text, look }).into()
+        })
+    }
+}
+
+impl<E: StatefulInteractiveElement> Tipped for E {}
+
+thread_local! {
+    /// The font families that the text system of the application of this thread holds, which [read_font_families] reads.
+    static FONT_FAMILIES: RefCell<Option<HashSet<String>>> = const { RefCell::new(None) };
+}
+
+/// read_font_families reads the font families that the text system of cx holds, from which [StackFont::stack_font] chooses the family
+/// of a font stack on this thread. The shell of a window reads them on the thread of the window when it makes the window, before a
+/// component draws, because a component builds its elements without the application.
+pub fn read_font_families(cx: &App) {
+    let families = cx.text_system().all_font_names().into_iter().collect();
+    FONT_FAMILIES.with(|held| *held.borrow_mut() = Some(families));
+}
+
+/// FontStack is a font stack of `workbench.json`, a CSS font-family list, read as the families that GPUI resolves.
+///
+/// GPUI takes one family name and a list of fallback families (`Font.fallbacks`). The text system of gpui-pre 0.3.15 resolves the
+/// family by its exact name and, when no face of that name exists, draws with its own fallback stack and leaves `Font.fallbacks`
+/// unread (`resolve_font_uncached` of `text_system.rs`); `Font.fallbacks` only give the faces for the characters that the family has
+/// no glyph for (`load_family` of `cosmic_text_system.rs`, `apply_features_and_fallbacks` of the Core Text system and the font
+/// fallbacks of DirectWrite). A stack therefore takes as its family the first of its families that the text system holds, and the
+/// held families after it as the fallbacks, which is the family that CSS takes for each character of the stack.
+///
+/// GPUI resolves no CSS generic family. The generic families take the families of the default typography of gpui-base
+/// (`TypographyTokens`): `monospace` and `ui-monospace` its mono family, which it names for each platform (Menlo, Consolas or DejaVu
+/// Sans Mono), and `sans-serif`, `ui-sans-serif`, `system-ui` and the names of the system font of WebKit and Blink (`-apple-system`,
+/// `BlinkMacSystemFont`) its sans family `.SystemUIFont`, which the text system of each platform resolves itself to the system UI
+/// font (`font_name_with_fallbacks` of `text_system.rs`, `.SystemUIFont` of `direct_write.rs`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FontStack {
+    families: Vec<SharedString>,
+}
+
+impl FontStack {
+    /// read reads the CSS font-family list stack: each family in its order, a generic family as the family that GPUI resolves for
+    /// it, and each family once. A list that CSS does not parse, a list without a family and a generic family that GPUI does not
+    /// resolve, such as `serif`, are refused.
+    pub fn read(stack: &str) -> Result<Self, String> {
+        let parsed = svgtypes::parse_font_families(stack).map_err(|error| {
+            format!("the font stack {stack:?} is no CSS font-family list: {error}")
+        })?;
+        let typography = TypographyTokens::default();
+        let mut families: Vec<SharedString> = Vec::new();
+        for family in parsed {
+            let name = match &family {
+                FontFamily::Monospace => typography.mono.clone(),
+                FontFamily::SansSerif => typography.sans.clone(),
+                FontFamily::Named(name) => match name.as_str() {
+                    "ui-monospace" => typography.mono.clone(),
+                    "ui-sans-serif" | "system-ui" | "-apple-system" | "BlinkMacSystemFont" => {
+                        typography.sans.clone()
+                    }
+                    "ui-serif" | "ui-rounded" => return Err(unresolved(stack, name)),
+                    _ => SharedString::from(name.clone()),
+                },
+                FontFamily::Serif | FontFamily::Cursive | FontFamily::Fantasy => {
+                    return Err(unresolved(stack, &family.to_string()));
+                }
+            };
+            if !families.contains(&name) {
+                families.push(name);
+            }
+        }
+        if families.is_empty() {
+            return Err(format!("the font stack {stack:?} names no family"));
+        }
+        Ok(Self { families })
+    }
+
+    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration.
+    pub fn declared(stack: &str) -> Self {
+        Self::read(stack).expect("workbench.json")
+    }
+
+    /// families returns the families of the stack in their order.
+    pub fn families(&self) -> &[SharedString] {
+        &self.families
+    }
+
+    /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
+    /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
+    /// first family, which GPUI replaces with its own fallback stack and logs.
+    pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
+        let sans = TypographyTokens::default().sans;
+        let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
+        let Some(at) = self.families.iter().position(is_held) else {
+            return (self.families[0].clone(), FontFallbacks::default());
+        };
+        let fallbacks = self.families[at + 1..]
+            .iter()
+            .filter(|family| is_held(family))
+            .map(SharedString::to_string)
+            .collect();
+        (
+            self.families[at].clone(),
+            FontFallbacks::from_fonts(fallbacks),
+        )
+    }
+}
+
+/// ui_font returns the UI font of the declaration (`ui-font`), in which the settings tab draws its text whatever the font setting is,
+/// as the settings of the page workbench draw them in `--ui-font`.
+pub fn ui_font() -> FontStack {
+    FontStack::declared(declarations().token("ui-font"))
+}
+
+/// mono_font returns the UI mono font of the declaration (`ui-mono-font`), in which the controls and the settings draw the values of
+/// code, as the settings of the page workbench draw them in `--ui-mono-font`.
+pub fn mono_font() -> FontStack {
+    FontStack::declared(declarations().token("ui-mono-font"))
+}
+
+/// unresolved returns the error of the stack stack that names the generic family generic, which GPUI does not resolve.
+fn unresolved(stack: &str, generic: &str) -> String {
+    format!(
+        "the font stack {stack:?} names the generic family {generic}, which GPUI resolves on no platform"
+    )
+}
+
+/// StackFont gives an element the family and the fallbacks of a font stack.
+pub trait StackFont: Styled + Sized {
+    /// stack_font sets the family and the fallbacks that stack takes over the font families of the text system of this thread
+    /// ([read_font_families]) as the font of the element and its children; the weight and the style stay as the element sets them.
+    fn stack_font(mut self, stack: &FontStack) -> Self {
+        let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
+            Some(held) => stack.choose(held),
+            None => panic!(
+                "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+            ),
+        });
+        let style = self.text_style();
+        style.font_family = Some(family);
+        style.font_fallbacks = Some(fallbacks);
+        self
+    }
+}
+
+impl<E: Styled> StackFont for E {}
 
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {
@@ -345,11 +507,11 @@ pub fn accent_foreground(accent: Rgba) -> Rgba {
     };
     let luminance =
         0.2126 * linear(accent.r) + 0.7152 * linear(accent.g) + 0.0722 * linear(accent.b);
-    let declared = declared();
-    if luminance > declared.number("acc-fg-threshold") {
-        declared.color("acc-fg-on-light")
+    let declarations = declarations();
+    if luminance > declarations.number("acc-fg-threshold") {
+        gpui_kit::rgba(declarations.rgba("acc-fg-on-light"))
     } else {
-        declared.color("acc-fg-on-dark")
+        gpui_kit::rgba(declarations.rgba("acc-fg-on-dark"))
     }
 }
 
@@ -364,14 +526,36 @@ pub fn icon_svg(name: &str, stroke: &str) -> String {
 pub fn icon_on_box(name: &str, side: &str, stroke: &str) -> String {
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" viewBox="0 0 {side} {side}" fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round">{}</svg>"#,
-        declared().icon(name)
+        declarations().icon(name)
+    )
+}
+
+/// head_icon_svg returns the SVG document of the declared icon name as a button of a card head draws it, the `.chrome__act` and
+/// `.chrome__more` of the page workbench: on the box 16, with its lines stroked at the stroke width stroke, or filled without a stroke
+/// when stroke is None, and the `.half` part of a split icon filled in the current color without a stroke at the opacity
+/// `card-act-half-opacity`.
+pub fn head_icon_svg(name: &str, stroke: Option<&str>) -> String {
+    let declared = declarations();
+    let half = format!(
+        r#"fill="currentColor" stroke="none" opacity="{}""#,
+        declared.number("card-act-half-opacity")
+    );
+    let paint = match stroke {
+        Some(stroke) => format!(
+            r#"fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round""#
+        ),
+        None => r#"fill="currentColor" stroke="none""#.to_string(),
+    };
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" {paint}>{}</svg>"#,
+        declared.icon(name).replace(r#"class="half""#, &half)
     )
 }
 
 /// logo_svg returns the SVG document of the brand logo in the mode mode: the declared icon brand-logo in its box brand-logo-box, with
 /// the brand text color of the mode (brand-text-dark or brand-text-light) for the current color.
 pub fn logo_svg(mode: &str) -> String {
-    let declared = declared();
+    let declared = declarations();
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{}">{}</svg>"#,
         declared.token("brand-logo-box"),
@@ -384,14 +568,17 @@ pub fn logo_svg(mode: &str) -> String {
 
 /// logo_shape returns the width over the height of the box brand-logo-box.
 pub fn logo_shape() -> f32 {
-    let box_text = declared().token("brand-logo-box");
-    let numbers: Vec<f32> = box_text
+    let box_text = declarations().token("brand-logo-box");
+    let numbers: Vec<f32> = match box_text
         .split_whitespace()
         .map(|number| number.parse::<f32>())
         .collect::<Result<_, _>>()
-        .unwrap_or_else(|_| {
+    {
+        Ok(numbers) => numbers,
+        Err(_) => {
             panic!("workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers")
-        });
+        }
+    };
     match numbers[..] {
         [_, _, wide, high] if high > 0. => wide / high,
         _ => panic!(
@@ -402,11 +589,20 @@ pub fn logo_shape() -> f32 {
 
 /// DeclaredIcons is the asset source of the declared icons: the path `icons/<name>.svg` gives the SVG document of the icon name at
 /// the stroke width of the design icons, `icons/<side>/<stroke>/<name>.svg` the icon on the box side with the stroke width stroke,
-/// and `logo/<mode>.svg` the brand logo of the mode. The application installs it, so an [Icon] and a [Logo] find their documents.
+/// `icons/head/<stroke>/<name>.svg` and `icons/head/fill/<name>.svg` the icon of a card head button ([head_icon_svg]),
+/// `logo/<mode>.svg` the brand logo of the mode, a [plane_map] path the map of the cards of a plane, and a [plugin_icon] path the
+/// icon of a plugin. The application installs it,
+/// so an [Icon], a [Logo] and the heading of a group of the picker find their documents.
 pub struct DeclaredIcons;
 
 /// The prefix of the asset path of the brand logo, which [DeclaredIcons] serves.
 const LOGO_PATH: &str = "logo/";
+
+/// The segment of the asset path of a card head icon after `icons/`.
+const HEAD_PATH: &str = "head";
+
+/// The segment of the asset path of a filled card head icon in place of its stroke width.
+const HEAD_FILL: &str = "fill";
 
 /// The stroke width of a design icon (designIcon of the page workbench).
 const DESIGN_STROKE: &str = "1.6";
@@ -424,6 +620,20 @@ impl AssetSource for DeclaredIcons {
             }
             return Ok(Some(Cow::Owned(logo_svg(mode).into_bytes())));
         }
+        if let Some(map) = path
+            .strip_prefix(MAP_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        {
+            let svg = map_svg(map).map_err(std::io::Error::other)?;
+            return Ok(Some(Cow::Owned(svg.into_bytes())));
+        }
+        if let Some(icon) = path
+            .strip_prefix(PLUGIN_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        {
+            let svg = plugin_icon_svg(icon).map_err(std::io::Error::other)?;
+            return Ok(Some(Cow::Owned(svg.into_bytes())));
+        }
         let Some(file) = path
             .strip_prefix(ICON_PATH)
             .and_then(|file| file.strip_suffix(".svg"))
@@ -432,6 +642,25 @@ impl AssetSource for DeclaredIcons {
         };
         let (side, stroke, name) = match file.split('/').collect::<Vec<_>>()[..] {
             [name] => ("16", DESIGN_STROKE, name),
+            [HEAD_PATH, paint, name] => {
+                let stroke = match paint {
+                    HEAD_FILL => None,
+                    stroke if stroke.parse::<f32>().is_ok() => Some(stroke),
+                    _ => {
+                        return Err(std::io::Error::other(format!(
+                            "{path}: the stroke {paint} is no number and no {HEAD_FILL}"
+                        ))
+                        .into());
+                    }
+                };
+                if !declarations().has_icon(name) {
+                    return Err(std::io::Error::other(format!(
+                        "workbench.json declares no icon {name}"
+                    ))
+                    .into());
+                }
+                return Ok(Some(Cow::Owned(head_icon_svg(name, stroke).into_bytes())));
+            }
             [side, stroke, name] => (side, stroke, name),
             _ => {
                 return Err(std::io::Error::other(format!(
@@ -446,7 +675,7 @@ impl AssetSource for DeclaredIcons {
             ))
             .into());
         }
-        if !declared().icons.contains_key(name) {
+        if !declarations().has_icon(name) {
             return Err(
                 std::io::Error::other(format!("workbench.json declares no icon {name}")).into(),
             );
@@ -460,52 +689,73 @@ impl AssetSource for DeclaredIcons {
         if !ICON_PATH.starts_with(path) && !path.starts_with(ICON_PATH) {
             return Ok(Vec::new());
         }
-        Ok(declared()
-            .icons
-            .keys()
+        Ok(declarations()
+            .icon_names()
             .map(|name| format!("{ICON_PATH}{name}.svg").into())
             .collect())
     }
 }
 
+/// drawn_icon returns the asset path of the declared icon name on the square box of the side side with the stroke width of the chrome
+/// number stroke, which [DeclaredIcons] serves.
+pub fn drawn_icon(name: &str, side: &str, stroke: &str) -> String {
+    let stroke = declarations().token(stroke);
+    format!("{ICON_PATH}{side}/{stroke}/{name}.svg")
+}
+
 /// Icon is a declared icon in a square of the side size, drawn in the color color.
-#[derive(IntoElement)]
+#[derive(IntoElement, Clone, Debug, PartialEq)]
 pub struct Icon {
     name: SharedString,
     size: Pixels,
     color: Rgba,
-    drawn: Option<(&'static str, SharedString)>,
+    path: SharedString,
 }
 
 impl Icon {
     /// new returns the declared icon name. The name must be an icon of `workbench.json`.
     pub fn new(name: impl Into<SharedString>, size: Pixels, color: Rgba) -> Self {
         let name = name.into();
-        declared().icon(&name);
+        declarations().icon(&name);
         Self {
+            path: format!("{ICON_PATH}{name}.svg").into(),
             name,
             size,
             color,
-            drawn: None,
         }
     }
 
     /// drawn draws the icon on the square box of the side side with the stroke width of the chrome number stroke, in place of the box
     /// and the stroke of the design icons.
     pub fn drawn(mut self, side: &'static str, stroke: &str) -> Self {
-        self.drawn = Some((side, declared().token(stroke).into()));
+        self.path = drawn_icon(&self.name, side, stroke).into();
         self
+    }
+
+    /// head draws the icon as a card head button draws a tool, with the stroke width of the chrome number stroke and the half of a
+    /// split icon filled ([head_icon_svg]).
+    pub fn head(mut self, stroke: &str) -> Self {
+        let stroke = declarations().token(stroke);
+        self.path = format!("{ICON_PATH}{HEAD_PATH}/{stroke}/{}.svg", self.name).into();
+        self
+    }
+
+    /// head_filled draws the icon as the tool menu button of a card head draws it, filled without a stroke ([head_icon_svg]).
+    pub fn head_filled(mut self) -> Self {
+        self.path = format!("{ICON_PATH}{HEAD_PATH}/{HEAD_FILL}/{}.svg", self.name).into();
+        self
+    }
+
+    /// path returns the asset path of the document of the icon, which [DeclaredIcons] serves.
+    pub fn path(&self) -> SharedString {
+        self.path.clone()
     }
 }
 
 impl RenderOnce for Icon {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let path = match self.drawn {
-            None => format!("{ICON_PATH}{}.svg", self.name),
-            Some((side, stroke)) => format!("{ICON_PATH}{side}/{stroke}/{}.svg", self.name),
-        };
         svg()
-            .path(SharedString::from(path))
+            .path(self.path)
             .flex_none()
             .size(self.size)
             .text_color(self.color)

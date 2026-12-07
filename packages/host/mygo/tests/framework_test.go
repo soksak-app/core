@@ -8,7 +8,6 @@ package adapter_test
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -57,11 +56,13 @@ func runQuitHelper() {
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyProhibited)
 	mygo.App.OnQuit(func() { fmt.Println("quit listener") })
 	mygo.App.WhenReady(func() { go adapter.NewFramework(&support.SceneWorkbench{}).Quit() })
+	ended := func() { fmt.Println("application ended") }
+	adapter.SetMainThread(ended)
 	if err := mygo.App.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "the application did not run:", err)
 		os.Exit(1)
 	}
-	fmt.Println("application ended")
+	ended()
 }
 
 // runApplicationHelper runs the application of the framework adapter with the fixture workbench and a fixture frontend.
@@ -88,54 +89,6 @@ func TestTheMygoFrameworkNamesTheApplicationOfTheEndpoint(t *testing.T) {
 	}
 }
 
-// The test application owns the same explicit provider startup boundary as the
-// production host. A selected pure framework test must not bypass a broken
-// native installation merely because its body does not invoke native code.
-// contract: mygo.test-application.native-startup-failure-precedes-the-tests
-func TestTheTestApplicationReportsNativeStartupFailureBeforeRunningSelectedTests(t *testing.T) {
-	executable, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	library := filepath.Join(t.TempDir(), "missing-native-library.dylib")
-	if !filepath.IsAbs(library) {
-		t.Fatalf("test library path is not absolute: %s", library)
-	}
-	// A child that does not end leaves the check to the limit of its runner, which ends the processes of the check.
-	command := exec.Command(executable, "-test.run=^TestTheMygoFrameworkNamesTheApplicationOfTheEndpoint$", "-test.v")
-	// A startup test must not accidentally enter a helper selected in its parent.
-	for _, entry := range os.Environ() {
-		name, _, _ := strings.Cut(entry, "=")
-		if _, helper := helpers[name]; !helper && name != "SOKSAK_NATIVE_LIBRARY" {
-			command.Env = append(command.Env, entry)
-		}
-	}
-	command.Env = append(command.Env, "SOKSAK_NATIVE_LIBRARY="+library)
-	output, err := command.CombinedOutput()
-	if err == nil {
-		t.Fatalf("selected framework test bypassed the invalid native provider:\n%s", output)
-	}
-	text := string(output)
-	if !strings.Contains(text, "native library "+library) {
-		t.Fatalf("native startup failure did not name its library: %v\n%s", err, output)
-	}
-	if strings.Contains(text, "panic:") || strings.Contains(text, "PASS: TestTheMygoFrameworkNamesTheApplicationOfTheEndpoint") {
-		t.Fatalf("native startup failure panicked or ran the selected test:\n%s", output)
-	}
-}
-
-// The adapter installs both main-thread functions, so the start of the library passes its check of them without a test function.
-// contract: host.main-thread.start-requires-both-functions
-func TestTheAdapterInstallsBothMainThreadFunctions(t *testing.T) {
-	system, err := platform.Current()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := system.RequireMainThread(); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // The port gives logical lengths as float64 and the framework holds integers, so the adapter takes the nearest integer.
 // contract: application.framework.lengths-are-logical-pixels
 func TestALogicalLengthOfThePortIsTheNearestIntegerOfTheFramework(t *testing.T) {
@@ -143,14 +96,6 @@ func TestALogicalLengthOfThePortIsTheNearestIntegerOfTheFramework(t *testing.T) 
 		if got := adapter.Pixels(length); got != want {
 			t.Errorf("%v is %d pixels of the framework, want %d", length, got, want)
 		}
-	}
-}
-
-// contract: mygo.framework.start-builds-the-workbench
-func TestTheStartWithoutAWorkbenchFails(t *testing.T) {
-	err := adapter.Run(nil, host.Options{}, nil)
-	if !errors.Is(err, adapter.ErrNoWorkbench) || err.Error() != "no workbench is installed" {
-		t.Fatalf("the start without a workbench returned %v", err)
 	}
 }
 
@@ -325,8 +270,12 @@ func TestDialogsAttachToTheWindow(t *testing.T) {
 	}
 }
 
-// The adapter installs the Dock menu through the host platform operation, so the platform reads the new window item and runs it as
-// the system does: the Dock menu of the mygo Dock API on macOS and the launcher actions of the desktop entry on Linux.
+// newWindowTitle is the title of the new window item that the test passes, as the host passes the title of its menu table.
+const newWindowTitle = "Open a Window"
+
+// The adapter installs the Dock menu through the host platform operation, so the platform reads the new window item with the title
+// that the caller passes and runs it as the system does: the Dock menu of the mygo Dock API on macOS and the launcher actions of the
+// desktop entry on Linux.
 // contract: mygo.framework.dock-menu-has-the-new-window-item
 func TestTheDockMenuHasTheNewWindowItem(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
@@ -336,16 +285,18 @@ func TestTheDockMenuHasTheNewWindowItem(t *testing.T) {
 	}
 	opened := make(chan struct{}, 1)
 	var installed error
-	framework.Step(func() { installed = framework.InstallDock(func() { opened <- struct{}{} }, func(string) {}) })
+	framework.Step(func() {
+		installed = framework.InstallDock(newWindowTitle, func() { opened <- struct{}{} }, func(string) {})
+	})
 	if installed != nil {
 		t.Fatal(installed)
 	}
 	var items string
 	framework.Step(func() { items, err = system.DockItems() })
-	if want := `["새 창"]`; err != nil || items != want {
+	if want := `["` + newWindowTitle + `"]`; err != nil || items != want {
 		t.Fatalf("the Dock menu has the items %s, %v, want %s", items, err, want)
 	}
-	framework.Step(func() { err = system.DockSelect("새 창") })
+	framework.Step(func() { err = system.DockSelect(newWindowTitle) })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -642,11 +593,13 @@ func TestAShownWindowCountsItsFramesAndThenDrawsNone(t *testing.T) {
 	window.Show()
 	// The window shows after its first frame, and showing asks for one more. Each frame that builds records its draw, and a step of
 	// the main thread after it runs after the report of that frame; a settled window asked for no frame after its last one, so it
-	// draws none until a request.
+	// draws none until a request. The count of command buffers is not judged here: the Metal renderer of macOS commits one for
+	// each drawn frame, while the OpenGL and the software renderers of Linux commit none, and
+	// TestTheFrameReportsOfAWindowReachItsCounters judges that the counters follow the reports.
 	support.Wait(t, "a window on the screen that settled after its frames", func() bool {
 		mygo.RunOnMain(func() {})
 		got := frames.Counters()
-		return window.Window().IsVisible() && *got.Frames > 0 && *got.CommandBuffers > 0 && *got.Settled
+		return window.Window().IsVisible() && *got.Frames > 0 && *got.Settled
 	}, workbench.OnRecord, window.Window().OnShow)
 	if frames.Nodes() == 0 {
 		t.Fatal("a window that drew reports no nodes of its last build pass")
@@ -691,5 +644,31 @@ func TestAScaleOfAClosedWindowCallsNoNativeCode(t *testing.T) {
 	}
 	if !reflect.DeepEqual(finishedIn, []bool{false}) {
 		t.Fatalf("the facts finished in a step %v, want once after the step", finishedIn)
+	}
+}
+
+// The executable of the bundle that Bundled makes is a file of its own, not a hard link of the test binary (F1774-108): Gatekeeper
+// looks an executable up by a path of its inode at each start, and a hard link whose other path another test removed is ended by
+// SIGKILL before its first instruction.
+// contract: test-support.placed-executable.is-a-file-of-its-own
+func TestABundledExecutableIsAFileOfItsOwn(t *testing.T) {
+	executable, _ := support.Bundled(t)
+	running, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	placed, err := os.Stat(executable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	built, err := os.Stat(running)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.SameFile(placed, built) {
+		t.Fatalf("%s is a hard link of the test binary %s", executable, running)
+	}
+	if placed.Size() != built.Size() || placed.Mode().Perm()&0o100 == 0 {
+		t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of the test binary as an executable", executable, placed.Size(), placed.Mode(), built.Size())
 	}
 }

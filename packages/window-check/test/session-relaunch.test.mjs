@@ -1,6 +1,7 @@
 // A relaunch of the host ends when the page of the new process is ready, so the requests of the check and of its cleanups
 // that the page answers do not fail with `the main page is not ready` (F192.3-3-1).
 import assert from "node:assert/strict";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
@@ -8,7 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
 import { startCasePlayer } from "@soksak/client/testing";
 
 import { Session } from "../app.mjs";
@@ -20,9 +21,9 @@ const idleProcess = fileURLToPath(new URL("../fixtures/idle-process.mjs", import
 async function runningSession(t, name, pid) {
   const server = await startCasePlayer(name, { pid });
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
-  return { server, session: new Session({ name: "probe", configDir: server.configDir }, client) };
+  return { server, session: new Session({ name: "probe", sok: builtSok(), configDir: server.configDir }, client) };
 }
 
 /** Replaces endpoint.json of the folder as the host does, through a temporary file that it renames. */
@@ -58,7 +59,8 @@ test("a relaunch whose process exited and that no process replaced fails with th
   const { pid } = host;
   const { server, session } = await runningSession(t, "window-check-relaunch-request", pid);
   const configDir = server.configDir;
-  mkdirSync(join(configDir, "logs"));
+  // The sok of the session writes its own log into the folder, so the folder may exist.
+  mkdirSync(join(configDir, "logs"), { recursive: true });
   writeFileSync(join(configDir, "logs", `host-1794212313-${pid}.jsonl`), [
     { seq: 5404, level: "info", event: "log.closed", fields: { cause: "update" } },
     { seq: 5417, level: "error", event: "host.record.error", fields: { text: "the main webview is not in the window hierarchy", where: "main webview identity" } },

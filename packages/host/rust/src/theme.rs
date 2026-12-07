@@ -58,10 +58,14 @@ pub fn set(window: &Window, theme: Theme) -> Result<(), String> {
         let platform = crate::platform::current()?;
         crate::exposure::with_view(&main, move |view| platform.set_main_appearance(view, dark))?;
     }
-    let platform = crate::platform::current()?;
-    for document in documents {
-        platform.set_document_appearance(document, dark)?;
-    }
+    // The documents belong to the main thread, and a page call of the GPUI host runs on a thread of its own.
+    crate::exposure::on_main(window, move || {
+        let platform = crate::platform::current()?;
+        for document in documents {
+            platform.set_document_appearance(document, dark)?;
+        }
+        Ok(())
+    })?;
     // A view receives the theme after its ready message, so the views with a ready document receive the change here.
     crate::documents::post_theme_to_views(window)?;
     emit_window(window, "theme", theme).map_err(|e| e.to_string())

@@ -134,10 +134,11 @@ func RoleTexts(roleFile string) map[string]string {
 	}
 }
 
-// checkSurface refuses a surface identifier that is empty, names a relative path part, or holds a path separator or a control
-// character, so that the role folder of the surface stays inside the configuration directory.
+// checkSurface refuses a surface identifier that is empty, names a relative path part, or holds a control character. The role
+// folder is named by the percent-encoding of the identifier (roleFolder), which encodes every separator, so the folder stays
+// inside the configuration directory.
 func checkSurface(surface string) error {
-	if surface == "" || surface == "." || surface == ".." || strings.ContainsAny(surface, `/\`) || strings.IndexFunc(surface, unicode.IsControl) >= 0 {
+	if surface == "" || surface == "." || surface == ".." || strings.IndexFunc(surface, unicode.IsControl) >= 0 {
 		return fmt.Errorf("surface %q holds a path part or a control character", surface)
 	}
 	return nil
@@ -185,7 +186,7 @@ func prepareRoleFile(configDirectory, surface, identifier, text, ko string, file
 	if err != nil {
 		return nil, err
 	}
-	folder := filepath.Join(configDirectory, "agents", surface)
+	folder := roleFolder(configDirectory, surface)
 	if err := system.CreatePrivateDirectories(folder); err != nil {
 		return nil, writeFailed(folder, err)
 	}
@@ -199,10 +200,10 @@ func prepareRoleFile(configDirectory, surface, identifier, text, ko string, file
 		}
 	}
 	prepared := &preparedRole{folder: folder, rolePath: filepath.Join(folder, roleFileName), koPath: filepath.Join(folder, roleKoFileName)}
-	if prepared.roleTemporary, err = writeRoleTemporary(folder, prepared.rolePath, RoleFileContent(identifier, text, files)); err != nil {
+	if prepared.roleTemporary, err = writeRoleTemporary(system, folder, prepared.rolePath, RoleFileContent(identifier, text, files)); err != nil {
 		return nil, err
 	}
-	if prepared.koTemporary, err = writeRoleTemporary(folder, prepared.koPath, roleKoFileContent(identifier, text, ko, files)); err != nil {
+	if prepared.koTemporary, err = writeRoleTemporary(system, folder, prepared.koPath, roleKoFileContent(identifier, text, ko, files)); err != nil {
 		prepared.discard()
 		return nil, err
 	}
@@ -239,8 +240,8 @@ func renameFailed(path string, err error) error {
 
 // writeRoleTemporary writes content to a new temporary file in folder, checks its mode, closes it, and returns its path. A
 // failure is refused with the write-failed text of the file that the temporary file replaces, or the mode text of the spec,
-// and removes the temporary file.
-func writeRoleTemporary(folder, path, content string) (string, error) {
+// and removes the temporary file. The mode is the Unix mode that the platform reads (FileMode).
+func writeRoleTemporary(system platform.Platform, folder, path, content string) (string, error) {
 	file, err := os.CreateTemp(folder, roleTempPattern)
 	if err != nil {
 		return "", writeFailed(path, err)
@@ -248,8 +249,13 @@ func writeRoleTemporary(folder, path, content string) (string, error) {
 	temporary := file.Name()
 	info, err := writeRoleContent(file, content)
 	closeErr := file.Close()
-	if err == nil && closeErr == nil && info.Mode().Perm() != 0o600 {
-		err = fmt.Errorf("role file %s: mode %o is not 0600", path, info.Mode().Perm())
+	if err == nil && closeErr == nil {
+		var mode uint32
+		if mode, err = system.FileMode(info); err != nil {
+			err = writeFailed(path, err)
+		} else if mode&0o777 != 0o600 {
+			err = fmt.Errorf("role file %s: mode %o is not 0600", path, mode&0o777)
+		}
 	}
 	if err := errors.Join(err, closeErr); err != nil {
 		return "", errors.Join(err, removeTemporary(temporary))
@@ -266,4 +272,25 @@ func writeRoleContent(file *os.File, content string) (os.FileInfo, error) {
 		return nil, err
 	}
 	return file.Stat()
+}
+
+// roleFolder returns the role folder of surface in the configuration directory: agents/<name>, where <name> is the RFC 3986
+// percent-encoding of the surface identifier that keeps the unreserved characters (letters, digits, "-", ".", "_" and "~"), so a
+// section or service surface identifier, which holds "/", names one folder and a tab identifier names itself
+// (docs/spec/agent-roles.md#role-file). The standard library has no RFC 3986 encoder: url.PathEscape keeps ":" and url.QueryEscape
+// writes a space as "+".
+func roleFolder(configDirectory, surface string) string {
+	const hex = "0123456789ABCDEF"
+	var name strings.Builder
+	for i := 0; i < len(surface); i++ {
+		c := surface[i]
+		if 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '.' || c == '_' || c == '~' {
+			name.WriteByte(c)
+			continue
+		}
+		name.WriteByte('%')
+		name.WriteByte(hex[c>>4])
+		name.WriteByte(hex[c&15])
+	}
+	return filepath.Join(configDirectory, "agents", name.String())
 }

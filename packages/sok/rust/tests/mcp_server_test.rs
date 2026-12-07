@@ -17,6 +17,8 @@ use serde_json::{Value, json};
 #[path = "support/platform/system.rs"]
 mod system;
 
+#[path = "support/access_denied.rs"]
+mod access_denied;
 #[path = "support/folder.rs"]
 mod folder;
 
@@ -52,7 +54,21 @@ impl Session {
     /// Starts the built sok as `sok mcp` with args, the home of the test, PATH and the variables of the case; no other variable
     /// of the test process reaches it.
     fn start(args: &[String], home: &Path, environment: &[(String, String)]) -> Session {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_sok"));
+        Session::start_command(
+            Command::new(env!("CARGO_BIN_EXE_sok")),
+            args,
+            home,
+            environment,
+        )
+    }
+
+    /// Starts command, which starts the built sok, as `start` does.
+    fn start_command(
+        mut command: Command,
+        args: &[String],
+        home: &Path,
+        environment: &[(String, String)],
+    ) -> Session {
         command
             .arg("mcp")
             .args(args)
@@ -630,21 +646,19 @@ fn the_mcp_server_replays_the_endpoint_cases() {
 // contract: cli.mcp.lists-the-fixed-tools
 #[test]
 fn the_mcp_server_lists_the_fixed_tools() {
-    // The only endpoint request of the case is agent.surface of its call of agent_context; tools/list sends none.
+    // The call of agent_context of a process outside every surface sends no endpoint request, and tools/list sends none.
     let mut run = run_case("mcp-protocol-2025-11-25", &[]);
     let methods = run.player.as_ref().expect("the player").methods();
-    assert_eq!(
-        methods,
-        ["agent.surface"],
-        "the case sent the endpoint requests"
+    assert!(
+        methods.is_empty(),
+        "the case sent the endpoint requests {methods:?}"
     );
     let id = run.session.request("tools/list", None);
     let reply = run.session.response(&id);
     let methods = run.player.as_ref().expect("the player").methods();
-    assert_eq!(
-        methods,
-        ["agent.surface"],
-        "tools/list sent endpoint requests"
+    assert!(
+        methods.is_empty(),
+        "tools/list sent endpoint requests {methods:?}"
     );
     let tools = &reply["result"]["tools"];
     assert!(
@@ -833,16 +847,22 @@ fn the_mcp_server_brings_the_skill_current_at_start() {
     for folder in [".claude", ".agents"] {
         let skill_folder = home.join(folder).join("skills/soksak");
         std::fs::create_dir_all(&skill_folder).expect("create the skill folder");
-        crate::system::set_mode(&skill_folder, 0o555).expect("lock the skill folder");
         files.push(skill_folder.join("SKILL.md").display().to_string());
         locked.push(skill_folder);
     }
+    let folders: Vec<&Path> = locked.iter().map(|folder| folder.as_path()).collect();
+    let writer = access_denied::lock_folders(Path::new(env!("CARGO_BIN_EXE_sok")), &folders);
     let config = Folder::new("mcp");
-    let mut session = Session::start(&["--config-dir".into(), config.text().into()], &home, &[]);
+    let mut session = Session::start_command(
+        writer,
+        &["--config-dir".into(), config.text().into()],
+        &home,
+        &[],
+    );
     session.initialize();
     let stderr = session.end();
     for folder in &locked {
-        crate::system::set_mode(folder, 0o755).expect("unlock the skill folder");
+        access_denied::unlock_folder(folder);
     }
     for file in &files {
         let line = format!("sok: skill: {file}: permission denied");

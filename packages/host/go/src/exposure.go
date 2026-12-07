@@ -551,6 +551,13 @@ func (h *Host) ExposureChanged(ctx context.Context, changeJSON json.RawMessage) 
 	if len(value) == 0 {
 		value = json.RawMessage("null")
 	}
+	// A main page states the frames of its surfaces in the coordinates of its own page, as a read of the status answers them; a
+	// workbench without a main page states them in window points.
+	if framework.MainPage() && change.Name == "core.surfaces" && change.Surface == "" {
+		if value, err = s.inWindow(value, surfacesInWindow); err != nil {
+			return err
+		}
+	}
 	h.endpoint.StatusChanged(s.name, change.Name, change.Surface, value)
 	return nil
 }
@@ -688,8 +695,16 @@ func (s *Surfaces) exposureRegister(viewID uint64, req SurfaceRegistration) erro
 	caller := s.surfaceOf(viewID)
 	s.mu.Lock()
 	_, hasView := s.views[req.Surface]
+	_, ended := s.endedSurfaces[req.Surface]
 	s.mu.Unlock()
 	isMainPage := caller == "" && viewID == uint64(s.window.ID())
+	if isMainPage && !hasView && ended {
+		// The workbench relays the registration of a view while the close of its surface runs; the view has ended, so the
+		// registration has nothing to describe and is discarded with its record.
+		EmitHost(LevelDebug, "host.exposure.discarded", map[string]any{"window": s.window.Name(), "surface": req.Surface,
+			"kind": req.Kind, "name": req.Name, "reason": "surface-removed"})
+		return nil
+	}
 	if err := CheckRegistrationCaller(caller, req.Surface, isMainPage, hasView); err != nil {
 		return err
 	}
@@ -774,7 +789,7 @@ func (s *Surfaces) reloadPage() error {
 	pageReady := s.ready
 	s.host.mu.Unlock()
 	if pageReady {
-		flush := map[string]any{"name": "core.projects.flush", "params": map[string]any{}}
+		flush := map[string]any{"name": "core.projects.flush", "params": map[string]any{}, "caller": coreCaller}
 		if _, err := s.host.ask(context.Background(), s, "command.run", flush); err != nil {
 			return err
 		}
@@ -926,7 +941,366 @@ func (b hostBackend) PageRequest(ctx context.Context, window, method string, par
 	if err != nil {
 		return nil, err
 	}
-	return b.h.ask(ctx, s, method, params)
+	reply, err := b.h.ask(ctx, s, method, params)
+	if err != nil || !framework.MainPage() {
+		return reply, err
+	}
+	switch method {
+	case "element.rect":
+		return s.inWindow(reply, elementRectInWindow)
+	case "exposure.snapshot":
+		return s.inWindow(reply, snapshotInWindow)
+	case "status.get":
+		// The page answered the request, so its params are the object {name, surface?} of a status.
+		var read struct {
+			Name    string  `json:"name"`
+			Surface *string `json:"surface"`
+		}
+		if err := json.Unmarshal(params, &read); err != nil {
+			return nil, rpcError(codeInternal, "status.get params: %v", err)
+		}
+		if read.Name == "core.surfaces" && read.Surface == nil {
+			return s.inWindow(reply, surfacesInWindow)
+		}
+	case "command.run":
+		// The page answered the request, so its params are the object {name, params} of a command.
+		var run struct {
+			Name string `json:"name"`
+		}
+		if err := json.Unmarshal(params, &run); err != nil {
+			return nil, rpcError(codeInternal, "command.run params: %v", err)
+		}
+		if run.Name == "core.layout.plan" || run.Name == "core.layout.apply" {
+			return s.inWindow(reply, func(reply json.RawMessage, facts string) (json.RawMessage, error) {
+				return layoutPlanInWindow(run.Name, reply, facts)
+			})
+		}
+	}
+	return reply, nil
+}
+
+// inWindow gives the reply of the main page of the window in window coordinates with place, which adds the place of the main web
+// view that the native window facts read now (docs/spec/exposure.md#methods).
+func (s *Surfaces) inWindow(reply json.RawMessage, place func(json.RawMessage, string) (json.RawMessage, error)) (json.RawMessage, error) {
+	var begun platform.WindowFactsRead
+	if err := s.useWindow(func(window platform.Window) error {
+		var err error
+		begun, err = system.WindowFactsBegin(window)
+		return err
+	}); err != nil {
+		return nil, nativeError(codeInternal, err)
+	}
+	facts, err := system.WindowFactsFinish(begun)
+	if err != nil {
+		return nil, rpcError(codeInternal, "%v", err)
+	}
+	placed, err := place(reply, facts)
+	if err != nil {
+		return nil, rpcError(codeInternal, "%v", err)
+	}
+	return placed, nil
+}
+
+// mainWebviewOrigin is the place of the main web view in the window facts text facts. The main page answers in the coordinates of
+// its own page, and it cannot read where its web view lies in the window: on Linux the main web view lies below the menu bar of
+// the window.
+func mainWebviewOrigin(facts string) (point, error) {
+	var read struct {
+		Webviews []windowWebviewFacts `json:"webviews"`
+	}
+	if err := json.Unmarshal([]byte(facts), &read); err != nil {
+		return point{}, fmt.Errorf("window facts: %w", err)
+	}
+	if read.Webviews == nil {
+		return point{}, errors.New("window facts missing webviews")
+	}
+	index := slices.IndexFunc(read.Webviews, func(view windowWebviewFacts) bool { return view.Main })
+	if index < 0 {
+		return point{}, errors.New("window facts list no main web view")
+	}
+	return point{X: read.Webviews[index].X, Y: read.Webviews[index].Y}, nil
+}
+
+// elementRectInWindow adds the place of the main web view in the window facts text facts to the document origin of the
+// element.rect reply of the main page.
+func elementRectInWindow(reply json.RawMessage, facts string) (json.RawMessage, error) {
+	var rect map[string]json.RawMessage
+	if err := json.Unmarshal(reply, &rect); err != nil {
+		return nil, fmt.Errorf("page element.rect is %s, not an object", reply)
+	}
+	var document struct{ X, Y *float64 }
+	if raw, ok := rect["document"]; !ok || json.Unmarshal(raw, &document) != nil || document.X == nil || document.Y == nil {
+		return nil, errors.New("page element.rect has no document origin")
+	}
+	main, err := mainWebviewOrigin(facts)
+	if err != nil {
+		return nil, err
+	}
+	origin, err := json.Marshal(point{X: *document.X + main.X, Y: *document.Y + main.Y})
+	if err != nil {
+		return nil, err
+	}
+	rect["document"] = origin
+	return json.Marshal(rect)
+}
+
+// snapshotInWindow adds the place of the main web view in the window facts text facts to the x and y of the rect of each item and
+// of the frame of each node and group card of the layout of the exposure.snapshot reply of the main page
+// (docs/spec/exposure.md#window-snapshot).
+func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, error) {
+	main, err := mainWebviewOrigin(facts)
+	if err != nil {
+		return nil, err
+	}
+	var snapshot map[string]json.RawMessage
+	if err := json.Unmarshal(reply, &snapshot); err != nil {
+		return nil, fmt.Errorf("page exposure.snapshot is %s, not an object", reply)
+	}
+	var groups []map[string]json.RawMessage
+	if err := json.Unmarshal(snapshot["groups"], &groups); err != nil || groups == nil {
+		return nil, fmt.Errorf("page exposure.snapshot groups is %s, not an array of objects", snapshot["groups"])
+	}
+	for _, group := range groups {
+		var owner string
+		// default: a group without a string owner is no group of the main document, and its statuses stay as the page answered.
+		if json.Unmarshal(group["owner"], &owner) == nil && owner == "core" {
+			var statuses []map[string]json.RawMessage
+			if err := json.Unmarshal(group["status"], &statuses); err != nil || statuses == nil {
+				return nil, fmt.Errorf("page exposure.snapshot group status is %s, not an array of objects", group["status"])
+			}
+			for _, status := range statuses {
+				var name string
+				// default: a status entry whose read failed has an error and no value, which the host passes on.
+				if json.Unmarshal(status["name"], &name) != nil || name != "core.surfaces" || status["value"] == nil {
+					continue
+				}
+				value, err := surfaceFramesInWindow(status["value"], main)
+				if err != nil {
+					return nil, err
+				}
+				status["value"] = value
+			}
+			group["status"] = mustJSON(statuses)
+		}
+		var entries []map[string]json.RawMessage
+		if err := json.Unmarshal(group["element"], &entries); err != nil || entries == nil {
+			return nil, fmt.Errorf("page exposure.snapshot group element is %s, not an array of objects", group["element"])
+		}
+		for _, entry := range entries {
+			var name string
+			if err := json.Unmarshal(entry["name"], &name); err != nil {
+				return nil, fmt.Errorf("page exposure.snapshot element entry has no name: %s", entry["name"])
+			}
+			var items []map[string]json.RawMessage
+			if err := json.Unmarshal(entry["items"], &items); err != nil || items == nil {
+				return nil, fmt.Errorf("page exposure.snapshot element %s has no items", name)
+			}
+			for _, item := range items {
+				var rect map[string]json.RawMessage
+				var x, y *float64
+				if json.Unmarshal(item["rect"], &rect) != nil || rect == nil || json.Unmarshal(rect["x"], &x) != nil || json.Unmarshal(rect["y"], &y) != nil || x == nil || y == nil {
+					return nil, fmt.Errorf("page exposure.snapshot element %s has an item without a rect origin", name)
+				}
+				rect["x"], rect["y"] = mustJSON(*x+main.X), mustJSON(*y+main.Y)
+				item["rect"] = mustJSON(rect)
+			}
+			entry["items"] = mustJSON(items)
+		}
+		group["element"] = mustJSON(entries)
+	}
+	snapshot["groups"] = mustJSON(groups)
+	// The numbers stay json.Number, so the members that the host does not move keep their text.
+	raw, ok := snapshot["layout"]
+	if !ok {
+		return nil, errors.New("page exposure.snapshot has no layout")
+	}
+	var layout any
+	if err := decodeNumbers(raw, &layout); err != nil {
+		return nil, fmt.Errorf("page exposure.snapshot layout: %w", err)
+	}
+	if err := layoutInWindow(layout, main); err != nil {
+		return nil, err
+	}
+	snapshot["layout"] = mustJSON(layout)
+	return json.Marshal(snapshot)
+}
+
+// layoutInWindow adds main to the x and y of the frame of each split, content card and group card of the layout of an
+// exposure.snapshot reply of the main page, and of each group card of its groups. A window that shows no space has the layout null.
+func layoutInWindow(layout any, main point) error {
+	if layout == nil {
+		return nil
+	}
+	object, ok := layout.(map[string]any)
+	if !ok {
+		return fmt.Errorf("page exposure.snapshot layout is %s, not an object", mustJSON(layout))
+	}
+	root, ok := object["root"]
+	if !ok {
+		return errors.New("page exposure.snapshot layout has no root")
+	}
+	// default: a space without a content card has the root null.
+	if root != nil {
+		if err := layoutNodeInWindow(root, main); err != nil {
+			return err
+		}
+	}
+	groups, ok := object["groups"].([]any)
+	if !ok {
+		return fmt.Errorf("page exposure.snapshot layout groups is %s, not an array", mustJSON(object["groups"]))
+	}
+	for _, group := range groups {
+		if !frameInWindow(group, main) {
+			return errors.New("page exposure.snapshot layout has a group card without a frame origin")
+		}
+	}
+	return nil
+}
+
+// layoutNodeInWindow adds main to the frame of the layout node node and of each node inside it: the children of a split and the
+// root of the members of a group card.
+func layoutNodeInWindow(node any, main point) error {
+	if !frameInWindow(node, main) {
+		return errors.New("page exposure.snapshot layout has a node without a frame origin")
+	}
+	object := node.(map[string]any)
+	if _, split := object["direction"]; split {
+		children, ok := object["children"].([]any)
+		if !ok {
+			return errors.New("page exposure.snapshot layout has a split without children")
+		}
+		for _, child := range children {
+			if err := layoutNodeInWindow(child, main); err != nil {
+				return err
+			}
+		}
+	}
+	if group, held := object["group"]; held {
+		members, ok := group.(map[string]any)
+		if !ok || members["root"] == nil {
+			return errors.New("page exposure.snapshot layout has a group card without a root")
+		}
+		return layoutNodeInWindow(members["root"], main)
+	}
+	return nil
+}
+
+// layoutPlanInWindow adds the place of the main web view in the window facts text facts to the x and y of the frame of each card of
+// the reply of the main page to the command name, core.layout.plan or core.layout.apply, and of each card of its proposal
+// (docs/spec/cli.md#planning-an-arrangement).
+func layoutPlanInWindow(name string, reply json.RawMessage, facts string) (json.RawMessage, error) {
+	main, err := mainWebviewOrigin(facts)
+	if err != nil {
+		return nil, err
+	}
+	// The numbers stay json.Number, so the members that the host does not move keep their text.
+	var value any
+	if err := decodeNumbers(reply, &value); err != nil {
+		return nil, fmt.Errorf("page %s: %w", name, err)
+	}
+	plan, ok := value.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("page %s is %s, not an object", name, reply)
+	}
+	if err := cardFramesInWindow("page "+name, plan, main); err != nil {
+		return nil, err
+	}
+	// default: a plan that is feasible and the result of an apply have no proposal.
+	if proposal := plan["proposal"]; proposal != nil {
+		object, ok := proposal.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("page %s proposal is %s, not an object", name, mustJSON(proposal))
+		}
+		if err := cardFramesInWindow("page "+name+" proposal", object, main); err != nil {
+			return nil, err
+		}
+	}
+	return json.Marshal(plan)
+}
+
+// cardFramesInWindow adds main to the frame of each card of the cards of plan, which owner names in its errors.
+func cardFramesInWindow(owner string, plan map[string]any, main point) error {
+	cards, ok := plan["cards"].([]any)
+	if !ok {
+		return fmt.Errorf("%s has no cards", owner)
+	}
+	for _, card := range cards {
+		if !frameInWindow(card, main) {
+			return fmt.Errorf("%s has a card without a frame origin", owner)
+		}
+	}
+	return nil
+}
+
+// frameInWindow adds main to the x and y of the frame of value and reports whether value is an object whose frame has a numeric x and
+// y.
+func frameInWindow(value any, main point) bool {
+	object, ok := value.(map[string]any)
+	if !ok {
+		return false
+	}
+	frame, ok := object["frame"].(map[string]any)
+	if !ok {
+		return false
+	}
+	x, xRead := frame["x"].(json.Number)
+	y, yRead := frame["y"].(json.Number)
+	if !xRead || !yRead {
+		return false
+	}
+	left, xErr := x.Float64()
+	top, yErr := y.Float64()
+	if xErr != nil || yErr != nil {
+		return false
+	}
+	frame["x"], frame["y"] = left+main.X, top+main.Y
+	return true
+}
+
+// surfacesInWindow adds the place of the main web view in the window facts text facts to the declared and applied frames of the value
+// of the status core.surfaces of the main page (docs/spec/exposure.md#plugin-processes).
+func surfacesInWindow(value json.RawMessage, facts string) (json.RawMessage, error) {
+	main, err := mainWebviewOrigin(facts)
+	if err != nil {
+		return nil, err
+	}
+	return surfaceFramesInWindow(value, main)
+}
+
+// surfaceFramesInWindow adds main to the x and y of the declared and applied frame of each entry of the value of the status
+// core.surfaces of the main page. A placeholder has no frames and a retained view has them null, so its entry stays as it is.
+func surfaceFramesInWindow(value json.RawMessage, main point) (json.RawMessage, error) {
+	// The numbers stay json.Number, so the members that the host does not move keep their text.
+	var entries []any
+	if err := decodeNumbers(value, &entries); err != nil || entries == nil {
+		return nil, fmt.Errorf("page status core.surfaces is %s, not an array", value)
+	}
+	for _, entry := range entries {
+		object, ok := entry.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("page status core.surfaces has the entry %s, not an object", mustJSON(entry))
+		}
+		for _, member := range []string{"declared", "applied"} {
+			// default: a placeholder has no frame and a retained view has the frame null.
+			if object[member] == nil {
+				continue
+			}
+			frame, isObject := object[member].(map[string]any)
+			x, xRead := frame["x"].(json.Number)
+			y, yRead := frame["y"].(json.Number)
+			left, xErr := x.Float64()
+			top, yErr := y.Float64()
+			if !isObject || !xRead || !yRead || xErr != nil || yErr != nil {
+				surface, named := object["surface"].(string)
+				if !named {
+					surface = string(mustJSON(object["surface"]))
+				}
+				return nil, fmt.Errorf("page status core.surfaces entry %s has no %s origin", surface, member)
+			}
+			frame["x"], frame["y"] = left+main.X, top+main.Y
+		}
+	}
+	return json.Marshal(entries)
 }
 
 // PageCommand runs the declared command name with params on the main page of window of h and returns the reply of the page. It sends
@@ -934,7 +1308,8 @@ func (b hostBackend) PageRequest(ctx context.Context, window, method string, par
 // an endpoint connection: ctx ends the request. The page refuses a command that it does not declare with its error. It is a function,
 // not a method of Host, because the call entrance of Host takes only the methods whose parameters it can decode.
 func PageCommand(ctx context.Context, h *Host, window, name string, params json.RawMessage) (json.RawMessage, error) {
-	request, err := json.Marshal(map[string]any{"name": name, "params": params})
+	// The request comes from outside every surface, as an endpoint request of a process of no surface (docs/spec/exposure.md#the-caller-of-a-command).
+	request, err := json.Marshal(map[string]any{"name": name, "params": params, "caller": outsideCaller})
 	if err != nil {
 		return nil, fmt.Errorf("encode command %s: %w", name, err)
 	}
@@ -1390,7 +1765,8 @@ type windowFacts struct {
 	Order       *WindowOrder `json:"order"`
 	Children    int          `json:"children"`
 	Sheet       *WindowSheet `json:"sheet"`
-	PageProcess int          `json:"pageProcess"`
+	// PageProcess is the WebContent process of the main web view, 0 before it has one; facts without it are refused.
+	PageProcess *int `json:"pageProcess"`
 	// PagelessProcesses is null on a platform whose facts do not report the WebContent processes without a page.
 	PagelessProcesses []PagelessProcess    `json:"pagelessProcesses"`
 	Controls          []WindowControl      `json:"controls"`
@@ -1413,8 +1789,9 @@ type windowWebviewFacts struct {
 	Document bool    `json:"document"`
 	Draws    bool    `json:"draws"`
 	Alpha    float64 `json:"alpha"`
-	Process  int     `json:"process"`
-	Blurred  bool    `json:"blurred"`
+	// Process is the WebContent process of the web view, 0 before it has one; a document row without it is refused.
+	Process *int `json:"process"`
+	Blurred bool `json:"blurred"`
 }
 
 // WindowSurface is one surface of host.window.
@@ -1440,9 +1817,12 @@ type WindowDocument struct {
 }
 
 // windowDocument is the host.window entry of the document web view of key at order.
-func windowDocument(key DocumentKey, order int, view windowWebviewFacts) WindowDocument {
+func windowDocument(key DocumentKey, order int, view windowWebviewFacts) (WindowDocument, error) {
+	if view.Process == nil {
+		return WindowDocument{}, fmt.Errorf("webview facts missing process")
+	}
 	return WindowDocument{Surface: key.Surface, Document: key.Name,
-		Frame: view.frame, Visible: !view.Hidden, Focused: view.Focused, Order: order, Process: view.Process, Blurred: view.Blurred}
+		Frame: view.frame, Visible: !view.Hidden, Focused: view.Focused, Order: order, Process: *view.Process, Blurred: view.Blurred}, nil
 }
 
 // PagelessProcess is a WebContent process that held a page of the application and holds none, while it lives. Ending is true when
@@ -1788,8 +2168,11 @@ func (s *Surfaces) windowStatusFromFacts(text string, mainPage bool, named map[u
 		Controls: facts.Controls, Surfaces: []WindowSurface{}, Documents: []WindowDocument{}, Regions: regions,
 		Webviews: []WindowWebview{}, PagelessProcesses: facts.PagelessProcesses,
 	}
+	if facts.PageProcess == nil {
+		return WindowStatus{}, fmt.Errorf("window facts missing pageProcess")
+	}
 	if mainPage {
-		out.PageProcess = &facts.PageProcess
+		out.PageProcess = facts.PageProcess
 	}
 	if s.window != nil {
 		if frames := s.window.Frames(); frames != nil {
@@ -1843,7 +2226,11 @@ func (s *Surfaces) windowStatusFromFacts(text string, mainPage bool, named map[u
 	for order, view := range facts.Webviews {
 		out.Webviews = append(out.Webviews, windowWebviewRow(order, view))
 		if key, ok := documents[view.View]; ok {
-			out.Documents = append(out.Documents, windowDocument(key, order, view))
+			document, err := windowDocument(key, order, view)
+			if err != nil {
+				return WindowStatus{}, err
+			}
+			out.Documents = append(out.Documents, document)
 		}
 	}
 	out.Responder = windowResponder(facts.Responder.Class, facts.Responder.Webview, facts.Responder.Surface, facts.Responder.Main, facts.Responder.Reference, mainPage, named, documents, modalHandle)

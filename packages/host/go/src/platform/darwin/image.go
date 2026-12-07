@@ -32,6 +32,9 @@ func goHost_image_changed(context uintptr, json *byte) {
 
 func (implementation) CreateImage(surface unsafe.Pointer, name string, changed func(event string),
 	released func(generation, raster uint64, sequence int)) (unsafe.Pointer, error) {
+	if err := withoutNul("image region name", name); err != nil {
+		return nil, err
+	}
 	cname := native.CString(name)
 	defer native.Free(unsafe.Pointer(cname))
 	receiver := handles.NewHandle(changed)
@@ -121,7 +124,7 @@ func (implementation) SetImageBackground(image unsafe.Pointer, enabled bool) {
 func (implementation) FactsImage(image unsafe.Pointer) (string, error) {
 	json := native.MainSpRegionFacts(image)
 	if json == nil {
-		return "", errors.New("cannot get image region facts")
+		return "", errors.New("image facts are unavailable")
 	}
 	defer native.Free(unsafe.Pointer(json))
 	return native.GoString(json), nil

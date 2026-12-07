@@ -40,7 +40,7 @@ pub fn window_background(snapshot: &Value) -> Result<Option<Color>, String> {
 }
 
 /// Returns the string value of a common setting, or its declared default when the setting is absent.
-fn stored_setting(
+pub(crate) fn stored_setting(
     common: &serde_json::Map<String, Value>,
     defaults: &Value,
     key: &str,

@@ -1,0 +1,14 @@
+{
+  "name": "sok-status-not-registered",
+  "description": "A status read of a declared status that no owner has registered yet fails with 1002. The command reports the error and exits 1, and its records sok.status.read and sok.command are at info with the reason not-registered, because the refusal answers the request and is no failure of the application.",
+  "replay": false,
+  "reason": "A declared status that no owner registered exists only while its owner starts, such as a service while it reloads, which the window check does not hold.",
+  "variables": {
+    "message": { "type": "string", "example": "status fixture.value is not registered" }
+  },
+  "steps": [
+    { "send": { "jsonrpc": "2.0", "id": 1, "method": "status.get", "params": { "name": "fixture.value", "window": "main" } } },
+    { "reply": { "jsonrpc": "2.0", "id": 1, "error": { "code": 1002, "message": "$message" } } },
+    { "close": "client" }
+  ]
+}

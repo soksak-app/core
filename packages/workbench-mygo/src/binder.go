@@ -50,7 +50,7 @@ func (b *Binder) Bound(element ui.Element, name string) ui.Element {
 // Press creates a button without a look that runs command with params, and gives it the element name name. item tells it from
 // the elements of the same name. Add its look and its children to the element that it returns.
 func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui.Element {
-	return b.Bound(ui.ButtonBase(b.next(c, name, command, item, params)).OnClick(func() {
+	return b.Bound(pressElement(b.next(c, name, command, item, params)).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
 		}
@@ -60,7 +60,7 @@ func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui
 
 // PressWith is Press with the parameters that params returns at the press, so a button sends what the page holds at that moment.
 func (b *Binder) PressWith(c *ui.Context, name, command, item string, params func() map[string]any) ui.Element {
-	return b.Bound(ui.ButtonBase(b.next(c, name, command, item, nil)).OnClick(func() {
+	return b.Bound(pressElement(b.next(c, name, command, item, nil)).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
 		}
@@ -74,7 +74,7 @@ func (b *Binder) PressOn(c *ui.Context, name, command, item, surface string) ui.
 	if !b.registry.declared.Elements[name] {
 		panic(fmt.Sprintf("element name %s is not declared", name))
 	}
-	return b.Bound(ui.ButtonBase(c.Key(Exposed{Name: name, Command: command, Item: item})).OnClick(func() {
+	return b.Bound(pressElement(c.Key(Exposed{Name: name, Command: command, Item: item})).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
 		}
@@ -139,7 +139,7 @@ func (b *Binder) run(command string, params any) {
 	}
 	// A command of a plugin runs on a surface of the plugin that registered it, as a run of the exposure does.
 	if !b.registry.declared.Commands[command] {
-		b.registry.RunOwned(command, raw, nil, ownerOf(command), "", "", answer)
+		b.registry.RunOwned(command, raw, nil, ownerOf(command), "", "", coreCaller, answer)
 		return
 	}
 	b.registry.RunLater(command, raw, answer)
@@ -204,7 +204,7 @@ func (b *Binder) PressAll(c *ui.Context, name, item string, steps ...PressStep) 
 		}
 	}
 	first := steps[0]
-	return b.Bound(ui.ButtonBase(b.next(c, name, first.Command, item, first.Params)).OnClick(func() {
+	return b.Bound(pressElement(b.next(c, name, first.Command, item, first.Params)).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
 		}

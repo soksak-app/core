@@ -2,19 +2,21 @@
 // points, without the X server: a move, a press and a release, a drag, a double click and a scroll
 // (docs/spec/hosts.md#x11-display). A press or a release whose document does not receive it, and a scroll whose web view ends
 // during its wait or whose window is not shown, answer SP_INPUT_UNRECEIVED and write the reason to the application log. In a
-// GtkWindow around a foreign GdkWindow, as wry makes the container of a child web view of the gpuikit host, the points are window
-// coordinates of the top-level window (docs/spec/hosts.md#linux-state). Each key that the library injects writes its key record
+// composition window of a GPUI window, which holds the web views of the gpuikit host, the points are window coordinates of the
+// GPUI window (docs/spec/hosts.md#linux-state). Each key that the library injects writes its key record
 // to the application log when it is sent or refused (docs/spec/diagnostics.md).
 #include "host_api_input.h"
 #include "host_api_webview.h"
+#include "input_inject_linux.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/input_page.h"
 #include "support/main_window.h"
 #include "support/records.h"
 #include "webview_input.h"
 #include "window_keyboard.h"
 #include <X11/Xlib.h>
+#include <gdk/gdkx.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -297,66 +299,77 @@ int main(int argc, char **argv) {
     g_object_unref(ended);
     g_free(lastEnd);
 
+    // An injected event carries the time of the X server, which GTK compares with the times of the events of the X server, as for
+    // a double click: its time lies between two reads of the server time around its making. On an X server whose clock is not the
+    // monotonic clock of the process, a time of that clock lies outside them.
+    inputPage *timed = inputPageOpen(0, 0);
+    GdkWindow *target = gtk_widget_get_window(GTK_WIDGET(timed->view));
+    guint32 before = gdk_x11_get_server_time(gdk_window_get_toplevel(target));
+    GdkEvent *made[] = {
+        sp_input_button_event(GDK_BUTTON_PRESS, target, 10, 10, 0, 0),
+        sp_input_motion_event(target, 12, 12, 1),
+        sp_input_scroll_event(target, 12, 12, 0, 40),
+    };
+    guint32 after = gdk_x11_get_server_time(gdk_window_get_toplevel(target));
+    const char *madeNames[] = {"button", "motion", "scroll"};
+    for (size_t index = 0; index < G_N_ELEMENTS(made); index++) {
+        guint32 time = gdk_event_get_time(made[index]);
+        char detail[160];
+        snprintf(detail, sizeof detail, "the %s event has the time %u, the server times are %u and %u", madeNames[index], time,
+            before, after);
+        check(before <= time && time <= after, "an injected event carries the time of the X server", detail);
+        gdk_event_free(made[index]);
+    }
+    inputPageClose(timed);
+
     // A web view without the input registration has no receipt, and a press that another widget takes does not reach it.
     inputPage *unregistered = inputPageOpen(0, 0);
     checkGrabbed(unregistered, "a web view without the input registration");
     inputPageClose(unregistered);
 
-    // The top-level window of the framework, which a client of its own creates, as GPUI does, holds the container of the web view
-    // at (40, 30), and a bar of 24 points lies above the web view in the container, so the page lies at (40, 54) of the top-level
-    // window. Each point of the page lies elsewhere in the coordinates of the container.
-    Display *framework = XOpenDisplay(NULL);
-    if (!framework) {
-        fprintf(stderr, "FAIL: the client of the framework opens no connection to the X server\n");
-        return 1;
-    }
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
-    inputPage *contained = inputPageCreate(40, 30);
-    GtkWidget *bar = gtk_drawing_area_new();
-    gtk_widget_set_size_request(bar, -1, 24);
-    GtkWidget *box = gtk_bin_get_child(GTK_BIN(contained->window));
-    gtk_box_pack_start(GTK_BOX(box), bar, FALSE, FALSE, 0);
-    gtk_box_reorder_child(GTK_BOX(box), bar, 0);
-    foreignContainer(contained->window, top, 40, 30, 400, 300);
+    // The composition window lies at the top left of the window of GPUI, which a client of its own creates, and holds the web view
+    // as a native web view at (40, 54), so each point of the page lies at that place in the GPUI window.
+    gpuiWindow gpui = gpuiWindowOpen(10, 20, 640, 480);
+    inputPage *contained = inputPageCreate(0, 0);
+    gpuiWindowTakeView(&gpui, contained->window, contained->view, 40, 54, 400, 276);
+    contained->window = gpui.window;
     inputPageWaitLoaded(contained);
-    failure = nativeWindowSetMainWebview((uintptr_t)contained->window);
-    check(failure == NULL, "the web view of a foreign container takes the input registration", failure);
+    failure = main_webviewInputRegister(contained->view);
+    check(failure == NULL, "the web view of a composition window takes the input registration", failure);
     free(failure);
 
     // A press answers after its document received it, so the check waits for the records of the page only after a press that the
     // page received, and a press that reaches no page fails without a wait.
     press = inject(contained, 90, 84, 1, 0, 0, 1);
     bool received = press == SP_INPUT_DELIVERED && lastView == (uintptr_t)contained->view;
-    check(received, "a press at a point of the top-level window answers after the document of the foreign container received it",
+    check(received, "a press at a point of the GPUI window answers after the document in the composition window received it",
           press == SP_INPUT_DELIVERED ? "another view received it" : "the press is not delivered");
     if (received) {
         down = inputPageWait(contained, "pointerdown", 1);
         check(inputRecordHas(down, "\"trusted\":true") && inputRecordHas(down, "\"x\":50") && inputRecordHas(down, "\"y\":30"),
-              "the page of a foreign container receives the press at the point of the top-level window minus the place of the page",
+              "the page in a composition window receives the press at the point of the GPUI window minus the place of the page",
               down);
         check(inject(contained, 120, 94, 3, 0, 0, 1) == SP_INPUT_DELIVERED && lastView == (uintptr_t)contained->view,
-              "a release at a point of the top-level window is delivered to the press of the foreign container", NULL);
+              "a release at a point of the GPUI window is delivered to the press in the composition window", NULL);
         up = inputPageWait(contained, "pointerup", 1);
         check(inputRecordHas(up, "\"x\":80") && inputRecordHas(up, "\"y\":40"),
-              "the page of a foreign container receives the release at the point of the top-level window minus the place of the "
-              "page", up);
+              "the page in a composition window receives the release at the point of the GPUI window minus the place of the page",
+              up);
         moves = inputPageCount(contained, "pointermove");
         check(inject(contained, 100, 89, 0, 0, 0, 1) == SP_INPUT_DELIVERED,
-              "a move at a point of the top-level window is delivered to a foreign container", NULL);
+              "a move at a point of the GPUI window is delivered to a composition window", NULL);
         move = inputPageWait(contained, "pointermove", moves + 1);
         check(inputRecordHas(move, "\"x\":60") && inputRecordHas(move, "\"y\":35"),
-              "the page of a foreign container receives the move at the point of the top-level window minus the place of the "
-              "page", move);
+              "the page in a composition window receives the move at the point of the GPUI window minus the place of the page",
+              move);
     }
-    check(inject(contained, 20, 10, 1, 0, 0, 1) == SP_INPUT_REJECTED,
-          "a press of the top-level window outside the foreign container reaches no widget of it", NULL);
-    check(injectLogged("error", "{\"kind\":\"pointer\",\"pointer\":\"main\",\"x\":20,\"y\":10,\"phase\":1,",
+    check(inject(contained, 700, 10, 1, 0, 0, 1) == SP_INPUT_REJECTED,
+          "a press outside the GPUI window reaches no widget of its composition window", NULL);
+    check(injectLogged("error", "{\"kind\":\"pointer\",\"pointer\":\"main\",\"x\":700,\"y\":10,\"phase\":1,",
           "\"result\":\"rejected\",\"reason\":\""), "a rejected press writes its pointer record as an error", NULL);
-    check(inputPageCount(contained, "pointerdown") == 1, "the page of a foreign container receives no press outside it", NULL);
+    check(inputPageCount(contained, "pointerdown") == 1, "the page in a composition window receives no press outside it", NULL);
 
-    foreignContainerEnd(contained->window);
+    gpuiWindowClose(&gpui);
     inputPageForget(contained);
 
     // The first input of a page that just loaded is a scroll. WebKit has the scroll tree of a document after its first rendering
@@ -460,9 +473,7 @@ int main(int argc, char **argv) {
           "\"result\":\"rejected\",\"reason\":\"the window closed while the key waited\",", "\"held\":true}"),
           "a key that the close of its window drops writes its key record as rejected", NULL);
     mainWindowEnd();
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
-    // GDK writes a warning of the end of a foreign container at the event that the end sends, which arrives in a later turn.
+    // GDK writes a warning of the end of a composition window at the event that the end sends, which arrives in a later turn.
     check(gdkWarnings == 0, "the check writes no warning of GDK", NULL);
     return failures ? 1 : 0;
 }

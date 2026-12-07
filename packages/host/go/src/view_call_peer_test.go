@@ -1,6 +1,9 @@
 package host
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // contract: view.call.peer-lost
 // A view process that ends with a call open ends that call with the reason process-ended, and the host writes
@@ -61,7 +64,7 @@ func TestSuccessfulViewDeliveryKeepsTheViewAlive(t *testing.T) {
 				case "event":
 					_, err = p.s.pushViewEvent(ViewEventRequest{Surface: "probe-surface", Generation: generation, Event: "probe.changed", Data: []byte(`null`)})
 				case "request":
-					_, err = p.s.pushViewRequest(ViewRequestRequest{Surface: "probe-surface", Generation: generation, ID: 7, Command: "probe.read"})
+					_, err = p.s.pushViewRequest(ViewRequestRequest{Surface: "probe-surface", Generation: generation, ID: 7, Command: "probe.read", Caller: json.RawMessage(`{"kind":"core"}`)})
 				}
 			})
 			if err != nil {
@@ -69,6 +72,44 @@ func TestSuccessfulViewDeliveryKeepsTheViewAlive(t *testing.T) {
 			}
 			if !lifecycle.live["probe-surface"] {
 				t.Fatal("successful message delivery ended the live view")
+			}
+		})
+	}
+}
+
+// contract: view.call.peer-lost
+// A reload ends the view without a failure (core.tab.reload, core.service.reload, the project switch of a service), so a call that the
+// view had open ends with the reason view-reloaded, and its host.call.peer-lost is an info record: the host ended the view on purpose,
+// and the new view makes its calls again (docs/spec/native-surfaces.md#view-surfaces).
+func TestViewReloadWritesPeerLostAtInfoWithTheReasonViewReloaded(t *testing.T) {
+	// A registration of a native call and a status watch are both calls that stay open until the view ends; a service reloaded at
+	// the open of a project holds watches of statuses.
+	for _, call := range []struct{ command, params string }{
+		{"runtime.native.call", `{"name":"registered"}`},
+		{"runtime.status.watch", `{"name":"core.grid"}`},
+	} {
+		t.Run(call.command, func(t *testing.T) {
+			isolateTraceRecords(t)
+			s, views, _ := newLifecycleSurfaces(t)
+			s.views = map[string]*nativeWebview{"probe-surface": {}}
+			recordWindowEvents(s)
+			if err := s.viewMessage("probe-surface", `{"message":{"sok":1,"id":9,"command":"`+call.command+`","params":`+call.params+`}}`); err != nil {
+				t.Fatalf("view call: %v", err)
+			}
+			if _, err := s.reloadView("probe-surface", viewTestEpoch, closersOf(views)); err != nil {
+				t.Fatalf("reload: %v", err)
+			}
+			records.Lock()
+			var levels []Level
+			for _, record := range records.buffer {
+				if record.event == "host.call.peer-lost" {
+					levels = append(levels, record.level)
+				}
+			}
+			got := tracesOf(t, "host.call.peer-lost")
+			records.Unlock()
+			if len(got) != 1 || got[0]["command"] != call.command || got[0]["reason"] != "view-reloaded" || levels[0] != LevelInfo {
+				t.Fatalf("host.call.peer-lost records %v at levels %v, want one with the reason view-reloaded at info", got, levels)
 			}
 		})
 	}

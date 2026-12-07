@@ -13,6 +13,11 @@ fn host_window_reports_the_processes_without_a_page() {
         json!([])
     );
     assert_eq!(window_pageless_processes(&json!({})).unwrap(), Value::Null);
+    // The Linux facts write the member as null, because they do not report the processes.
+    assert_eq!(
+        window_pageless_processes(&json!({"pagelessProcesses": null})).unwrap(),
+        Value::Null
+    );
     for invalid in [
         json!({"pagelessProcesses": {}}),
         json!({"pagelessProcesses": [{"pid": 0, "ending": true}]}),

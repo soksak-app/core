@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // skillSource is the skill text of packages/sok/go/src/agents/SKILL.md.
@@ -185,13 +187,18 @@ func TestSkillInstallReportsAFailedWrite(t *testing.T) {
 	lockedSkills := filepath.Join(h.home, "config", "skills")
 	written := filepath.Join(h.home, ".agents", "skills", "soksak", "SKILL.md")
 	mkdirs(t, locked, lockedSkills, filepath.Join(h.home, ".agents"))
+	// The writer is a process of the built sok, because the mode cannot stop a write of this process when it overrides the
+	// permissions.
+	writer, err := support.LockFolders(builtSok(t), locked, lockedSkills)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := runCommand(t, writer, environment(), "skill", "install")
 	for _, dir := range []string{locked, lockedSkills} {
-		if err := os.Chmod(dir, 0o555); err != nil {
+		if err := support.UnlockFolder(dir); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { os.Chmod(dir, 0o755) })
 	}
-	code, stdout, stderr := run("skill", "install")
 	var out struct {
 		Skills []skillFile `json:"skills"`
 	}
@@ -238,5 +245,32 @@ func TestTheSkillAndTheInstructionsNameTheArrangementCommands(t *testing.T) {
 	}
 	if !strings.Contains(server.Instructions, "read the frames of the layout again and compare them with the request") {
 		t.Error("the instructions of the MCP server do not state the comparison of the frames with the request")
+	}
+}
+
+// Each sok that a test places is a file of its own, not a hard link of its source (F1774-108). Gatekeeper looks an executable up
+// by a path of its inode at each start, and a hard link whose other path another test removed is ended by SIGKILL before its first
+// instruction.
+// contract: test-support.placed-executable.is-a-file-of-its-own
+func TestAPlacedSokIsAFileOfItsOwn(t *testing.T) {
+	source := testExecutable(t)
+	built, err := os.Stat(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sok := range []string{
+		bundleSok(t, source, "Test"),
+		copyExecutable(t, source, filepath.Join(t.TempDir(), "build", "sok")),
+	} {
+		placed, err := os.Stat(sok)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if os.SameFile(placed, built) {
+			t.Fatalf("%s is a hard link of %s", sok, source)
+		}
+		if placed.Size() != built.Size() || placed.Mode().Perm()&0o111 == 0 {
+			t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of %s as an executable", sok, placed.Size(), placed.Mode(), built.Size(), source)
+		}
 	}
 }

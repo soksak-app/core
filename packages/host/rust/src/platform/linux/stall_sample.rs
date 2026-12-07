@@ -61,3 +61,9 @@ pub fn stall_schedule() -> Result<(i32, u64), String> {
     }
     Ok((priority, cpu))
 }
+
+/// The state of the main thread as JSON {waits, turn_ms, frames}. The library of Linux records no turn of the main context and
+/// reads no stack of the main thread at a stall, so the state is an error, which the stall record stores in `moment_error`.
+pub fn stall_main_stack() -> Result<String, String> {
+    Err("main thread state is not implemented on linux".into())
+}

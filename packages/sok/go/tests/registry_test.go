@@ -574,6 +574,27 @@ func TestRegistryBuildWritesTheInstallsOfEachPluginFromItsReleases(t *testing.T)
 	}
 }
 
+// contract: cli.registry.writes-checked-index
+func TestRegistryBuildNamesThePluginTheReadAndWhatItListedWhenNoReleaseHoldsAFile(t *testing.T) {
+	dir, pluginSum, _ := registryTree(t)
+	// The releases API now lists the releases of a registry folder without plugins: one release with no file.
+	empty := t.TempDir()
+	if err := os.Mkdir(filepath.Join(empty, "plugins"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	support.ServeGitHubReleases(t, empty)
+	code, _, stderr := run("registry", "build", dir)
+	file := filepath.Base(strings.Fields(pluginSum)[0])
+	want := "sok: plugin probe: installs: no release of https://github.com/soksak-app/probe holds " + file + ": " +
+		os.Getenv("SOK_GITHUB_API") + "/repos/soksak-app/probe/releases listed 1 releases with 0 files\n"
+	if code != 1 || stderr != want {
+		t.Fatalf("code %d stderr %q, want 1 and %q", code, stderr, want)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "index.json")); !os.IsNotExist(err) {
+		t.Fatalf("the failed build wrote index.json: %v", err)
+	}
+}
+
 // registryWithPluginJSON writes a registry folder whose release of the plugin probe carries plugin as its plugin.json, and whose
 // sidecar release is the one of registryTree.
 func registryWithPluginJSON(t *testing.T, plugin string) string {

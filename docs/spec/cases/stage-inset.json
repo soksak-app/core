@@ -1,0 +1,12 @@
+{
+"description":"The inset of the stage (docs/spec/settings.md#values): each case gives the stored common settings of a window and the inset, the distance from the outer edge of the stage to the plane on each side, the border of the stage included and the part of a device pixel that puts the plane on the device pixel grid left out: the gap, or at a gap of 0, where the stage has no margin, the border width of the applied theme. A setting that the common settings do not store takes its default, the shape of the default theme.",
+"cases":[
+ {"name":"without stored settings the inset is the gap of the default theme","settings":{},"inset":12},
+ {"name":"the gap sets the inset","settings":{"gap":20},"inset":20},
+ {"name":"an odd gap is the whole inset","settings":{"gap":7},"inset":7},
+ {"name":"the least gap is the inset","settings":{"gap":1},"inset":1},
+ {"name":"a gap of 0 makes the inset the border width","settings":{"gap":0},"inset":1},
+ {"name":"a gap of 0 takes the border width of the applied theme","settings":{"theme":"solar","gap":0},"inset":2},
+ {"name":"the gap sets the inset in a theme of a wider border","settings":{"theme":"solar","gap":9},"inset":9}
+]
+}

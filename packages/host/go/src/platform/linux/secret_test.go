@@ -95,6 +95,7 @@ func endProcess(t *testing.T, command *exec.Cmd, name string) {
 	}
 }
 
+// contract: platform.linux.secret-is-an-item-of-the-secret-service
 func TestSecretItemIsWrittenReadOverwrittenAndRemoved(t *testing.T) {
 	if address := os.Getenv(childBus); address != "" {
 		secretItemIsWrittenReadOverwrittenAndRemoved(t, address)

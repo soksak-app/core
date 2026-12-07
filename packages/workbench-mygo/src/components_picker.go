@@ -1,11 +1,16 @@
 package workbench
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/egoist/mygo/ui"
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // drawPickerLayer draws the popover of the open layer of width by height at its anchor, or at its position when the anchor is not drawn,
-// and returns whether the popover stays open.
+// and returns whether the popover stays open: a press outside it and each key of a workbench row of core.picker.close in the shortcut
+// table, Escape, Tab and Shift+Tab, close it (docs/spec/exposure.md#keyboard-shortcuts).
 func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pickerMetrics) bool {
 	layer := &s.picker
 	anchor, attached := layer.drawn[layer.anchor]
@@ -34,6 +39,12 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 			}
 			s.drawPickerList(c, metrics)
 		})
+		// The focus stands in the layer, so the panel takes each key of a row of core.picker.close ahead of the move of the focus by Tab.
+		for _, row := range s.keys.rowsOf("core.picker.close") {
+			if panel.Shortcut(row.mods, row.key) {
+				open = false
+			}
+		}
 	})
 	return open
 }
@@ -48,6 +59,7 @@ func (s *Shell) drawPickerHead(c *ui.Context, title string, metrics pickerMetric
 // drawPickerList draws the items of the layer in a scroll area, with the heading of each group before its first item.
 func (s *Shell) drawPickerList(c *ui.Context, metrics pickerMetrics) {
 	layer := &s.picker
+	layer.focusedItem = nil
 	ui.Scroll(c).Grow(1).Column().ThinScrollbars(true).Children(func() {
 		heading := ""
 		for index, item := range layer.items {
@@ -89,8 +101,17 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metric
 		if index == s.pickerTakesFocus() {
 			button.AutoFocus()
 		}
+		if s.picker.focusItem != nil && *s.picker.focusItem == index {
+			button.Focus()
+			s.picker.focusItem = nil
+			s.picker.keyedItem = &index
+		}
+		if button.Focused() {
+			s.picker.focusedItem = &index
+		}
+		keyed := s.picker.keyedItem != nil && *s.picker.keyedItem == index && button.Focused()
 		switch {
-		case button.Hovered() || button.FocusVisible():
+		case button.Hovered() || button.FocusVisible() || keyed:
 			row.Background(faded(s.palette.Fg, s.metrics.chipHoverMix))
 		case item.Active:
 			row.Background(faded(s.palette.Fg, s.metrics.chipSelMix))
@@ -113,3 +134,50 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metric
 		})
 	})
 }
+
+// pickerGroup is a heading of a grouped layer: its name, its tree depth, and its map of the plane.
+type pickerGroup struct {
+	ID, Name string
+	Depth    int
+	Map      *ui.SVG
+}
+
+// planeMap is the icon of a group heading: the cards of the plane, with the card own filled.
+func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMetrics) *ui.SVG {
+	var elements strings.Builder
+	sx, sy := pickerMapWidth/s.plane.Width(), pickerMapHeight/s.plane.Height()
+	for _, card := range cards {
+		rect, _ := s.plane.Rect(card.ID) // silent: the card comes from the slices of this plane.
+		fill := "none"
+		if card.ID == own {
+			fill = "currentColor"
+		}
+		fmt.Fprintf(&elements, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx=".6" fill="%s"/>`, rect.X*sx, rect.Y*sy, rect.W*sx, rect.H*sy, fill)
+	}
+	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, metrics.groupStroke)
+	return s.declaredIcon(fmt.Sprintf("0 0 %d %d", pickerMapWidth, pickerMapHeight), paint, elements.String())
+}
+
+func (s *Shell) dialogScrim() ui.Color {
+	return ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "px")))
+}
+
+// pickerIcon returns the icon of the SVG elements of an item, or nil for an item without one. An icon that does not parse shows
+// its error, since the manifest reader of the plugin holds the form of these elements.
+func (s *Shell) pickerIcon(elements string) *ui.SVG {
+	if elements == "" {
+		return nil
+	}
+	if icon, ok := s.icons[elements]; ok {
+		return icon
+	}
+	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
+	if err != nil {
+		s.fail(fmt.Errorf("icon %s: %w", elements, err))
+	}
+	s.icons[elements] = icon
+	return icon
+}
+
+// iconCache holds each parsed icon by the text that it was parsed from, so a frame parses an icon once.
+type iconCache map[string]*ui.SVG

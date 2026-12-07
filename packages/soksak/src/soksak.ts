@@ -17,7 +17,7 @@
  * whose structure stays. `geometry.ts` computes the coordinates.
  */
 
-import { SIDES, SPAN, axisOf, fixedSize, isAhead, other } from './card.js';
+import { SIDES, SPAN, axisOf, fixedSize, isAhead, measure, other, valueText } from './card.js';
 import type { Axis, Card, Rect, Side } from './card.js';
 import {
   cardInset,
@@ -176,14 +176,13 @@ export class Soksak {
 
   private g = 24;
 
-  /** Gap between two cards, in px. Clamped to 0; a negative value overlaps cards. */
+  /** Gap between two cards, in px. A value that is not a finite number from 0 is refused. */
   get gap(): number {
     return this.g;
   }
 
   set gap(px: number) {
-    if (!Number.isFinite(px) || px < 0) return;
-    this.g = px;
+    this.g = measure('gap', px);
     this.splitMemo.clear();
     // The fractions stay, and the tree is laid with the new corridor.
     if (this.list.length) this.derive();
@@ -198,8 +197,7 @@ export class Soksak {
 
   /** Assigning it clears the values cached against the previous one. */
   set minWidth(px: number) {
-    if (!Number.isFinite(px) || px < 0) return;
-    this.minW = px;
+    this.minW = measure('minWidth', px);
     this.splitMemo.clear();
   }
 
@@ -210,8 +208,7 @@ export class Soksak {
 
   /** Assigning it clears the values cached against the previous one. */
   set minHeight(px: number) {
-    if (!Number.isFinite(px) || px < 0) return;
-    this.minH = px;
+    this.minH = measure('minHeight', px);
     this.splitMemo.clear();
   }
 
@@ -229,8 +226,7 @@ export class Soksak {
   }
 
   set grabSize(px: number) {
-    if (!Number.isFinite(px) || px < 0) return;
-    this.grab = px;
+    this.grab = measure('grabSize', px);
   }
 
   private snapAt: number;
@@ -241,8 +237,7 @@ export class Soksak {
   }
 
   set snapDistance(px: number) {
-    if (!Number.isFinite(px) || px < 0) return;
-    this.snapAt = px;
+    this.snapAt = measure('snapDistance', px);
   }
 
   private snapMode: SnapMode;
@@ -267,22 +262,19 @@ export class Soksak {
   }
 
   set snap(mode: SnapMode) {
-    if (mode !== 'merge' && mode !== 'off') return;
+    if (mode !== 'merge' && mode !== 'off') throw new Error(`soksak: snap is ${valueText(mode)}; use "merge" or "off"`);
     this.snapMode = mode;
   }
 
   constructor(state?: SoksakState, options: SoksakOptions = {}) {
     // default: each layout option is optional and documented with this default in SoksakOptions.
     this.gap = options.gap ?? 24;
+    // Every option is checked the same way and a value that is not one is refused. A number that is not one puts NaN
+    // into every rect the plane computes, and the elements then carry a length the CSSOM discards.
     // default: documented in SoksakOptions.
-    const minW = options.minWidth ?? 96;
-    this.minW = Number.isFinite(minW) && minW >= 0 ? minW : 96;
+    this.minW = measure('minWidth', options.minWidth ?? 96);
     // default: a card without a minimum height keeps the minimum height of 96 points.
-    const minH = options.minHeight ?? 96;
-    this.minH = Number.isFinite(minH) && minH >= 0 ? minH : 96;
-    // Every option is checked the same way. A number that is not one puts NaN
-    // into every rect the plane computes, and the elements then carry a length
-    // the CSSOM discards.
+    this.minH = measure('minHeight', options.minHeight ?? 96);
     this.grab = 11;
     // default: documented in SoksakOptions.
     this.grabSize = options.grabSize ?? 11;
@@ -765,9 +757,8 @@ export class Soksak {
   // ---- the plane ---------------------------------------------------------
 
   resize(width: number, height: number): void {
-    if (!Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) {
-      return;
-    }
+    measure('width', width);
+    measure('height', height);
     this.w = width;
     this.h = height;
     this.splitMemo.clear();      // plane size changes the answer
@@ -1714,7 +1705,9 @@ export class Soksak {
    * Whether every card still has the smaller of the size it had and the minimum.
    *
    * A new line adds a gap, taken from the sharing slots, so a split can reduce a
-   * card elsewhere on the plane.
+   * card elsewhere on the plane. A card drawn below that size by no more than a
+   * relative 1e-9 of it still has it: the fractions of a cut round in their last
+   * bits (packages/soksak/docs/layout.md#the-rules).
    */
   private stillFits(axis: Axis, before: Map<string, number>, flat?: ReadonlySet<string>): boolean {
     // Every card must have a non-zero area, including one just created.
@@ -1724,7 +1717,8 @@ export class Soksak {
       // has the size it was given, and `cutAt` checks the halves of a cut.
       const was = before.get(id);
       if (was === undefined) continue;
-      if (now < Math.min(this.minOn(axis), was) - 0.01) return false;
+      const floor = Math.min(this.minOn(axis), was);
+      if (now < floor - floor * 1e-9) return false;
     }
     return true;
   }

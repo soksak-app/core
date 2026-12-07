@@ -1,5 +1,5 @@
 {
-  "description": "The check of the parameters of a command against its params schema before it runs (docs/spec/exposure.md#command-parameters). Each case names a command, its params schema and the parameters of a request, and the error text that the registry refuses them with, or null when the command runs. The registry of the page, the registry of the mygo workbench and the endpoints of the Go and Rust hosts run every case.",
+  "description": "The check of the parameters of a command against its params schema before it runs (docs/spec/exposure.md#command-parameters). Each case names a command, its params schema and the parameters of a request, and the error text that the registry refuses them with, or null when the command runs. The registry of the page, the registry of the mygo workbench, the gpuikit workbench and the endpoints of the Go and Rust hosts run every case.",
   "cases": [
     {
       "name": "a member of another type than its schema is refused",

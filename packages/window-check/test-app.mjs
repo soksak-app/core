@@ -1,8 +1,8 @@
 // The window-check run of a plugin repository against the published core application (docs/spec/plugins.md#window-checks-of-a-plugin):
 //   sok-test-app [--app <host>] [--pack <command> | --index <index>] [--check-timeout <seconds>] [<file, folder or glob>...]
 // run from the root of the plugin repository (`pnpm exec sok-test-app`). The core version is the version of this installed
-// @soksak/window-check, the core release that the plugin repository names. For each application of the run (`--app`, or requiredApps
-// of app.mjs, so SOKSAK_APP selects one) the run downloads the published application release `soksak-<version>-<platform>-<host>.<extension>`
+// @soksak/window-check, the core release that the plugin repository names. For each application of the run (`--app`, or releasedApps,
+// so SOKSAK_APP selects one) the run downloads the published application release `soksak-<version>-<platform>-<host>.<extension>`
 // into build/app-cache/<version>/ of the repository once and extracts its application there. The release platform, the application
 // and its executables, the extraction, the quit keys, the lock wait and the process list are the platform operations of platform/platform.mjs;
 // a platform that does not implement one fails the step that calls it, before any download. Each run makes a new configuration
@@ -10,7 +10,8 @@
 // (`make pack OUT={out}` by default; `{out}` is the release folder), the `pnpm pack` release of the start probe that this package
 // ships (fixtures/start-probe) and of each fixture plugin under e2e/fixtures (a folder that holds plugin.json), and the entry of each
 // sidecar that these plugins name, copied from the public registry index; `sok registry build` of the first bundle writes its
-// index.json. The `sok` of each bundle sets that index and installs every plugin of the folder into the configuration of its
+// index.json, reading the installs of the releases from the local releases API of the kit (SOK_GITHUB_API), since no GitHub release
+// holds them. The `sok` of each bundle sets that index and installs every plugin of the folder into the configuration of its
 // application. With `--index`, a file URL or a path of a built registry index such as the one that `make build` of the registry
 // writes, the run builds no registry folder and installs no plugin: the `sok` of each bundle sets that index, and the first run of
 // each application installs the starter pack that its environment.json names from it; `--index` takes no `--pack`.
@@ -31,12 +32,31 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { startGithubStub } from "@soksak/kit/github-stub";
 import { APP_NAMES, requiredApps } from "./app.mjs";
 import { untilFolderState } from "./folder-wait.mjs";
 import { groupRuns, signalGroup } from "./process-group.mjs";
 import { applicationBundle, applicationExecutables, extractApplication, listProcesses, nodeProgramCommand, quitKeys, releaseExtension,
   releasePlatform, runPlatform, waitForLockRelease } from "./platform/platform.mjs";
 import { START_PROBE } from "./start.mjs";
+
+// The applications that a core release publishes, in the order of APP_NAMES. A window session of core covers every application of
+// APP_NAMES, and a run of a plugin repository downloads its applications from the release, so it covers only these
+// (scripts/test/workflows.test.mjs holds the list equal to the application files of the release workflow).
+export const RELEASED_APPS = Object.freeze(["wailsv3", "tauriv2", "mygo"]);
+
+/**
+ * The applications of a run: those that SOKSAK_APP of env names (requiredApps of app.mjs), or every application of RELEASED_APPS
+ * when it is unset. An application that the release does not publish fails, because the run has no release file to download.
+ */
+export function releasedApps(env) {
+  if (!env.SOKSAK_APP) return [...RELEASED_APPS];
+  const apps = requiredApps(env);
+  for (const name of apps) {
+    if (!RELEASED_APPS.includes(name)) throw new Error(`the core release publishes no ${name} application; a run takes ${RELEASED_APPS.join(", ")}`);
+  }
+  return apps;
+}
 
 /** The release files of core. */
 export const RELEASES = "https://github.com/soksak-app/core/releases/download";
@@ -214,7 +234,7 @@ export function parseTestAppOptions(argv, env = process.env) {
   }
   const pack = index === undefined ? values.pack ?? DEFAULT_PACK : undefined;
   if (pack !== undefined) packArgv(pack, "{out}");
-  const apps = values.app === undefined ? requiredApps(env) : requiredApps({ SOKSAK_APP: values.app });
+  const apps = values.app === undefined ? releasedApps(env) : releasedApps({ SOKSAK_APP: values.app });
   return { apps, pack, index, checkTimeout, checks: positionals.length ? positionals : undefined };
 }
 
@@ -342,10 +362,12 @@ export async function cachedBundle(cache, version, host, { platform = runPlatfor
 /**
  * Builds the registry folder `folder` of the repository `root`: the pack command writes the release of the repository, `pnpm pack`
  * the release of each fixture plugin, the entry of each sidecar that a plugin names is copied from the public index, and
- * `sok registry build` writes index.json. Resolves with the index path and the plugin ids. `pnpm` is the file of a pnpm to start in place
- * of the pnpm of the run, which starts through nodeProgramCommand (docs/spec/verification.md#node-programs).
+ * `sok registry build` writes index.json with the installs that the local releases API of the kit lists for the folder. Resolves
+ * with the index path, the plugin ids and the installs of each plugin that the index lists (measuredInstalls), and writes them
+ * through `write`. `pnpm` is the file of a pnpm to start in place of the pnpm of the run, which starts through nodeProgramCommand
+ * (docs/spec/verification.md#node-programs).
  */
-export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pnpm, signal, indexUrl = PUBLIC_INDEX }) {
+export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pnpm, signal, indexUrl = PUBLIC_INDEX, write = () => {} }) {
   const releases = join(folder, "releases");
   mkdirSync(releases, { recursive: true });
   // The start probe is packed from a copy inside the registry folder, so the pack reads no workspace of the installed package.
@@ -382,9 +404,48 @@ export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pn
     writeJson(join(folder, "plugins", `${manifest.id}.json`), pluginEntry(manifest, pkg, release, sidecarNames));
   }
   writeJson(join(folder, "revoked.json"), { plugins: [], sidecars: [] });
-  const built = await step("registry build", async () => JSON.parse(await run(sok, ["registry", "build", folder],
-    { cwd: root, signal, timeout: LIMITS.registry, capture: true })));
-  return { index: built.index, ids: plugins.map(({ manifest }) => manifest.id) };
+  // No GitHub release holds the releases that the run packs, so the build reads their installs from the local releases API of
+  // the kit, which lists the files of `releases` (docs/spec/registry.md#build): the counts are test data and no network is read.
+  const releasesApi = await startGithubStub(folder);
+  let built;
+  try {
+    built = await step("registry build", async () => {
+      try {
+        return JSON.parse(await run(sok, ["registry", "build", folder],
+          { cwd: root, signal, timeout: LIMITS.registry, capture: true, env: { SOK_GITHUB_API: releasesApi.address } }));
+      } catch (error) {
+        // The failure names what the build could read: the address of the local releases API and the files that it lists.
+        const files = readdirSync(releases).filter((name) => name.endsWith(".tgz")).sort();
+        throw new Error(`${error.message}; the local releases API ${releasesApi.address} lists the ${files.length} files of ${releases}: ${files.join(", ")}`,
+          { cause: error });
+      }
+    });
+  } finally {
+    await releasesApi.close();
+  }
+  const ids = plugins.map(({ manifest }) => manifest.id);
+  const installs = await step("registry build result", () => measuredInstalls(built.index, ids));
+  write(`registry ${built.index}: ${ids.length} plugins, installs ${ids.map((id) => `${id} ${installs[id]}`).join(", ")}`);
+  return { index: built.index, ids, installs };
+}
+
+/**
+ * Measures the index that the registry build wrote against the plugins of the run: every plugin id is listed once with the installs
+ * that the local releases API reports, one for each listed version. Resolves with the installs of each id; a plugin that the index
+ * lacks or whose installs differ fails with the plugin, the expected and the measured value.
+ */
+export function measuredInstalls(index, ids) {
+  const entries = JSON.parse(readFileSync(index, "utf8")).plugins ?? [];
+  const installs = {};
+  for (const id of ids) {
+    const listed = entries.filter((entry) => entry.id === id);
+    if (listed.length !== 1) throw new Error(`${index} lists the plugin ${id} ${listed.length} times, expected once`);
+    const [entry] = listed;
+    const expected = entry.versions?.length ?? 0;
+    if (entry.installs !== expected) throw new Error(`${index} lists the plugin ${id} with installs ${entry.installs}, expected ${expected}, one for each of its versions`);
+    installs[id] = entry.installs;
+  }
+  return installs;
 }
 
 /**
@@ -394,11 +455,11 @@ export async function buildRegistry({ root, folder, sok, pack = DEFAULT_PACK, pn
  * installs nothing: the first run of each application installs the starter pack that its environment.json names from that index
  * (docs/spec/installation.md#first-run). A missing or unreadable index fails the step that names it.
  */
-export async function installRegistry({ root, folder, executables, configDir, index, pack = DEFAULT_PACK, pnpm, signal, indexUrl }) {
+export async function installRegistry({ root, folder, executables, configDir, index, pack = DEFAULT_PACK, pnpm, signal, indexUrl, write }) {
   const hosts = [...executables.keys()];
   let registry;
   if (index === undefined) {
-    registry = await buildRegistry({ root, folder, sok: executables.get(hosts[0]).sok, pack, pnpm, signal, indexUrl });
+    registry = await buildRegistry({ root, folder, sok: executables.get(hosts[0]).sok, pack, pnpm, signal, indexUrl, write });
   } else {
     const path = resolve(root, index);
     await step(`registry index ${path}`, () => {
@@ -497,7 +558,7 @@ export function remainingProcesses(processes, paths, self = process.pid) {
  * Runs the window checks of the plugin repository `root` (`sok-test-app`). Resolves with the failures, each
  * `<step>: <reason>`; an empty list is a passed run.
  */
-export async function testApp({ root, apps = requiredApps(process.env), pack = DEFAULT_PACK, index, checks,
+export async function testApp({ root, apps = releasedApps(process.env), pack = DEFAULT_PACK, index, checks,
   checkTimeout = LIMITS.checks, signal, platform = runPlatform(), write = (line) => process.stdout.write(`test-app: ${line}\n`) }) {
   const version = coreVersion();
   const hosts = apps;
@@ -525,7 +586,7 @@ export async function testApp({ root, apps = requiredApps(process.env), pack = D
         executables.set(host, await applicationExecutables(bundle, host, { platform }));
       });
     }
-    const registry = await installRegistry({ root, folder: join(configRoot, "registry"), executables, configDir, index, pack, signal });
+    const registry = await installRegistry({ root, folder: join(configRoot, "registry"), executables, configDir, index, pack, signal, write });
     for (const host of hosts) {
       write(`starting ${host}`);
       children.set(host, await step(`start ${host}`, () => start(executables.get(host).application, configDir(host), join(configRoot, `${host}.out`), root)));

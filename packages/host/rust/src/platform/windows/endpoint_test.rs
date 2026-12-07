@@ -56,6 +56,7 @@ fn start_reader() -> std::process::Child {
 }
 
 // The wait for a service process answers its end (docs/spec/persistent-services.md#updates).
+// contract: platform.windows.persistent.service-process-wait-answers-its-end
 #[test]
 fn the_wait_for_a_service_process_answers_its_end() {
     let mut service = start_reader();
@@ -68,6 +69,7 @@ fn the_wait_for_a_service_process_answers_its_end() {
 }
 
 // A process that does not exist has ended.
+// contract: platform.windows.persistent.service-process-wait-answers-its-end
 #[test]
 fn a_service_process_that_does_not_exist_has_ended() {
     let mut service = Command::new(shell())
@@ -91,6 +93,7 @@ fn a_service_process_that_does_not_exist_has_ended() {
 
 // The stop ends the wait for a service process that runs, which answers that the process did not end; a stopped signal
 // answers so at once.
+// contract: platform.windows.persistent.service-process-wait-answers-its-end
 #[test]
 fn the_stop_ends_the_wait_for_a_service_process() {
     let mut service = start_reader();

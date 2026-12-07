@@ -70,8 +70,6 @@ mod endpoint;
 mod endpoint_test;
 #[path = "events.rs"]
 mod events;
-#[path = "file_watch.rs"]
-mod file_watch;
 #[path = "identity.rs"]
 mod identity;
 #[cfg(test)]
@@ -110,6 +108,8 @@ mod login_shell;
 mod login_shell_test;
 #[path = "memory_pressure.rs"]
 mod memory_pressure;
+#[path = "menu_bar.rs"]
+mod menu_bar;
 #[path = "mouse_buttons.rs"]
 mod mouse_buttons;
 #[path = "native.rs"]
@@ -170,16 +170,26 @@ mod window_objects;
 #[path = "window_test.rs"]
 mod window_test;
 
-pub use display::check_display;
+pub use display::{check_display, select_display_backend, start_display};
 pub use endpoint::TransferImage;
+pub use menu_bar::set_menu_bar;
 pub use webview::observe_web_process_end;
 
 /// The token kind of the images that Linux presents: a sealed memfd whose descriptor comes with the line of the envelope
 /// (docs/spec/native-surfaces.md#image-frames-on-linux).
 pub const IMAGE_TOKEN_KIND: Option<&str> = Some("memfd");
 
+/// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
+/// window_facts_finish reads from the X server after the step. read is the address of the native facts and order the X window
+/// whose order the X server holds, 0 for a window that the system does not show. A read that is dropped unfinished releases its
+/// native facts.
+pub struct WindowFactsRead {
+    read: usize,
+    order: i64,
+}
+
 /// Releases the native facts of a window facts read that was dropped unfinished.
-impl Drop for super::WindowFactsRead {
+impl Drop for WindowFactsRead {
     fn drop(&mut self) {
         window::release_facts(self);
     }
@@ -302,10 +312,10 @@ impl Platform for Linux {
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         window::hit(window, x, y)
     }
-    fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
+    fn window_facts_begin(&self, window: Handle) -> Result<WindowFactsRead, String> {
         window::facts_begin(window)
     }
-    fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
+    fn window_facts_finish(&self, read: WindowFactsRead) -> Result<Value, String> {
         window::facts_finish(read)
     }
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
@@ -378,6 +388,14 @@ impl Platform for Linux {
         webview::mark_dialog_surface(surface);
         Ok(())
     }
+    fn retain_view(&self, view: Handle) -> Result<(), String> {
+        webview::retain_view(view);
+        Ok(())
+    }
+    fn release_view(&self, view: Handle) -> Result<(), String> {
+        webview::release_view(view);
+        Ok(())
+    }
     fn close_surface(&self, surface: Handle) -> Result<(), String> {
         webview::close_surface(surface);
         Ok(())
@@ -429,9 +447,12 @@ impl Platform for Linux {
         webview::set_surface_alpha_handle(surface, alpha);
         Ok(())
     }
-    fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
-        webview::set_window_overlays(main, overlays);
-        Ok(())
+    fn set_window_overlays(
+        &self,
+        window: Handle,
+        overlays: &[WindowOverlay],
+    ) -> Result<(), String> {
+        webview::set_window_overlays(window, overlays)
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         webview::file_drop(main, receive)
@@ -454,6 +475,9 @@ impl Platform for Linux {
 
     fn stall_schedule(&self) -> Result<(i32, u64), String> {
         stall_sample::stall_schedule()
+    }
+    fn stall_main_stack(&self) -> Result<String, String> {
+        stall_sample::stall_main_stack()
     }
     fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
         connection_activity::hold_connection_activity(held)
@@ -730,6 +754,9 @@ impl Platform for Linux {
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         layout::main_presentation(view)
     }
+    fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
+        layout::function_presentation(present)
+    }
     fn after_settled(
         &self,
         window: Handle,
@@ -863,6 +890,14 @@ impl Platform for Linux {
         capture::RECORDING.end_wait(token, reason);
     }
     #[cfg(feature = "diagnostics")]
+    fn capture_begin_wait(&self, token: u64) {
+        capture::RECORDING.begin_wait(token);
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_finish_wait(&self, token: u64) {
+        capture::RECORDING.finish_wait(token);
+    }
+    #[cfg(feature = "diagnostics")]
     fn capture_hold_new_window(&self) -> Result<(), String> {
         capture::RECORDING.hold_new_window()
     }
@@ -891,10 +926,8 @@ impl Platform for Linux {
         Ok(capture::RECORDING.clock())
     }
     #[cfg(feature = "diagnostics")]
-    // The native still takes no token: it waits for its steps on the main thread, and for a window that it redirects for the first
-    // time it waits for the paint of the window, which the unmap of the window ends and no end of token ends.
-    fn capture_still(&self, window_number: isize, path: &str, _token: u64) -> Result<(), String> {
-        capture::still(window_number, path)
+    fn capture_still(&self, window_number: isize, path: &str, token: u64) -> Result<(), String> {
+        capture::still(window_number, path, token)
     }
     #[cfg(feature = "diagnostics")]
     fn delivered_notifications(&self, done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {
@@ -1025,13 +1058,6 @@ impl Platform for Linux {
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
         events::set_policy(levels)
     }
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String> {
-        file_watch::watch_file(path, changed)
-    }
     fn monotonic_ns(&self) -> Result<u64, String> {
         events::monotonic_ns()
     }
@@ -1057,10 +1083,11 @@ impl Platform for Linux {
     fn install_dock_menu(
         &self,
         identifier: &str,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
-        dock::install_menu(identifier, new_window, open_link)
+        dock::install_menu(identifier, new_window_title, new_window, open_link)
     }
     fn dock_items(&self) -> Result<Value, String> {
         dock::items()
@@ -1132,6 +1159,9 @@ impl Platform for Linux {
 
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)
+    }
+    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String> {
+        private_files::replace_symlink(path, target)
     }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)

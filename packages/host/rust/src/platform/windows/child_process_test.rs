@@ -35,6 +35,7 @@ fn line_with(output: impl Read + Send + 'static, prefix: &str) -> String {
 }
 
 /// The body of a process of a test group; it does nothing in a test run.
+// contract: platform.windows.process-group.job-holds-the-processes-of-the-leader
 #[test]
 fn group_child() {
     // default: a test run has no role variable, and the body does nothing in it.

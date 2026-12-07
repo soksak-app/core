@@ -45,6 +45,7 @@ type End = unsafe extern "C" fn() -> *const c_char;
 /// The functions of the native test interface that these tests call.
 struct NativeTest {
     window_create: WindowCreate,
+    window_create_titled: WindowCreate,
     window_close: WindowClose,
     window_main_webview: WindowMainWebview,
     webview_loaded: WebviewLoaded,
@@ -88,6 +89,9 @@ fn native_test() -> Result<&'static NativeTest, String> {
                 Ok(NativeTest {
                     window_create: std::mem::transmute::<*mut c_void, WindowCreate>(symbol(
                         c"sp_host_test_window_create",
+                    )?),
+                    window_create_titled: std::mem::transmute::<*mut c_void, WindowCreate>(symbol(
+                        c"sp_host_test_window_create_titled",
                     )?),
                     window_close: std::mem::transmute::<*mut c_void, WindowClose>(symbol(
                         c"sp_host_test_window_close",
@@ -144,8 +148,8 @@ fn wait_off_main<T: Send + 'static>(
         .map_err(|_| "the wait of the native test interface panicked".to_string())
 }
 
-/// A window of create_main_window. Only create_main_window makes one and close_window takes it, so a value is a window that
-/// is open, and the window is closed at most once.
+/// A window of create_main_window or create_titled_window. Only those functions make one and close_window takes it, so a value is
+/// a window that is open, and the window is closed at most once.
 pub struct MainWindow(*mut c_void);
 
 impl MainWindow {
@@ -192,7 +196,17 @@ pub fn create_main_window(
     }
 }
 
-/// Closes the window of create_main_window on the main thread.
+/// A real window of width by height logical pixels with the title bar and the frame of a framework window and without a web view.
+/// It runs on the main thread.
+pub fn create_titled_window(width: f64, height: f64) -> Result<MainWindow, String> {
+    let native = native_test()?;
+    let mut window: *mut c_void = std::ptr::null_mut();
+    // SAFETY: the interface writes the window into the result address.
+    native_error(unsafe { (native.window_create_titled)(width, height, &mut window) })?;
+    Ok(MainWindow(window))
+}
+
+/// Closes the window of create_main_window or create_titled_window on the main thread.
 pub fn close_window(window: MainWindow) -> Result<(), String> {
     // SAFETY: a MainWindow is a window that create_main_window opened and that no call closed, because this call takes it.
     native_error(unsafe { (native_test()?.window_close)(window.0) })

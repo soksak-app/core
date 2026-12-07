@@ -4,7 +4,7 @@ import { stateCards } from "./layout-tree.js";
 /**
  * The kind of a surface, the sidebar of a section surface and the dialog of a dialog surface, as core.surfaces reports them
  * (docs/spec/plugins.md#sections, docs/spec/plugins.md#dialogs): a descriptor with a section is a section surface of that sidebar, a
- * descriptor with a dialog is the dialog surface {name, opener}, and any other is a tab
+ * descriptor with a dialog is the dialog surface {name, opener}, a descriptor with an overlay is a tab overlay, and any other is a tab
  * surface with sidebar and dialog null.
  */
 export function surfaceKindOf(descriptor) {
@@ -12,7 +12,14 @@ export function surfaceKindOf(descriptor) {
   const section = descriptor.section ?? null;
   // default: a tab or a section descriptor has no dialog.
   const dialog = descriptor.dialog ?? null;
+  // A modal is a dialog surface that presents the surface of a tab (docs/spec/plugins.md#presentations).
+  if (dialog !== null && descriptor.modal === true) return { kind: "modal", sidebar: null, dialog: { name: dialog.name, opener: dialog.opener } };
   if (dialog !== null) return { kind: "dialog", sidebar: null, dialog: { name: dialog.name, opener: dialog.opener } };
+  // A service presents nothing and has no section or dialog (docs/spec/plugins.md#services).
+  if (descriptor.service === true) return { kind: "service", sidebar: null, dialog: null };
+  // A tab overlay covers a tab and is not a tab (docs/spec/plugins.md#tab-overlays).
+  // default: a descriptor of a tab, a section, a dialog or a service has no overlay.
+  if ((descriptor.overlay ?? null) !== null) return { kind: "overlay", sidebar: null, dialog: null };
   return section === null ? { kind: "tab", sidebar: null, dialog: null } : { kind: "section", sidebar: section.sidebar, dialog: null };
 }
 
@@ -28,7 +35,8 @@ export function retainedSurfaceEntries(mounts, seatedIds) {
   return mounts.filter((mount) => mount.composition === "view" && !seatedIds.has(mount.surface)).map((mount) => ({
     surface: mount.surface, plugin: mount.plugin, visible: false, dim: null, declared: null, applied: null,
     exposes: mount.exposes, status: mount.status, placeholder: null, composition: mount.composition, state: mount.state,
-    kind: mount.kind, sidebar: mount.sidebar,
+    // default: a mount whose descriptor is no dialog has the dialog null of core.surfaces.
+    kind: mount.kind, sidebar: mount.sidebar, dialog: mount.dialog ?? null,
   }));
 }
 

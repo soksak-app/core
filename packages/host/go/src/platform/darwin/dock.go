@@ -5,6 +5,7 @@ package darwin
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -26,12 +27,20 @@ func goHost_deep_link_opened(address *byte) {
 	dockOpenLink(native.GoString(address))
 }
 
-// InstallDock registers the Dock menu of the bundle that runs, which the system knows by its identifier.
-func (implementation) InstallDock(identifier string, newWindow func(), openLink func(string)) error {
-	text := native.CString(identifier)
+// InstallDock registers the Dock menu of the bundle that runs, which the system knows by its identifier, with the new window item
+// of the title newWindowTitle.
+func (implementation) InstallDock(identifier, newWindowTitle string, newWindow func(), openLink func(string)) error {
+	if err := withoutNul("Dock identifier", identifier); err != nil {
+		return err
+	}
+	if err := withoutNul("new window title", newWindowTitle); err != nil {
+		return err
+	}
+	text, title := native.CString(identifier), native.CString(newWindowTitle)
 	defer native.Free(unsafe.Pointer(text))
+	defer native.Free(unsafe.Pointer(title))
 	dockNewWindow, dockOpenLink = newWindow, openLink
-	if failure := native.InstallDockMenu(text); failure != nil {
+	if failure := native.InstallDockMenu(text, title); failure != nil {
 		defer native.Free(unsafe.Pointer(failure))
 		return errors.New(native.GoString(failure))
 	}
@@ -50,11 +59,18 @@ func (implementation) MenuItems() (string, error) {
 // window_facts.h). The caller decides whether that tag is a language of the contract table.
 func (implementation) PreferredLanguage() (string, error) {
 	tag := native.MainSpPreferredLanguage()
-	defer native.Free(unsafe.Pointer(tag))
+	// The library allocates the tag as it allocates its facts (sp_facts_free).
+	defer native.SpFactsFree(tag)
 	return native.GoString(tag), nil
 }
 
 func (implementation) MenuSelect(window platform.Window, menu, title string) error {
+	if err := withoutNul("menu title", menu); err != nil {
+		return err
+	}
+	if err := withoutNul("menu item title", title); err != nil {
+		return err
+	}
 	menuText, titleText := native.CString(menu), native.CString(title)
 	defer native.Free(unsafe.Pointer(menuText))
 	defer native.Free(unsafe.Pointer(titleText))
@@ -69,10 +85,21 @@ func (implementation) MainWindow() (platform.Window, error) {
 }
 
 func (implementation) DockSelect(title string) error {
+	if err := withoutNul("Dock menu item title", title); err != nil {
+		return err
+	}
 	text := native.CString(title)
 	defer native.Free(unsafe.Pointer(text))
 	if !native.MainSpDockSelect(text) {
 		return fmt.Errorf("Dock menu has no item %q", title)
+	}
+	return nil
+}
+
+// withoutNul refuses a text for the library that holds a NUL byte, at which the C text of the library would end.
+func withoutNul(what, text string) error {
+	if strings.IndexByte(text, 0) >= 0 {
+		return fmt.Errorf("%s contains a NUL byte", what)
 	}
 	return nil
 }

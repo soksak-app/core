@@ -215,6 +215,139 @@ fn a_panic_of_a_routine_is_recorded_and_ends_the_process() {
     );
 }
 
+// The thread of a signal ends the run while the command ends by itself, as a watch does after SIGTERM closed its connection
+// (docs/spec/cli.md#event-log): the run stores its command once, flushes the event file once, and reports no failure of the
+// flush, in either order of the two ends. The recorder writes its report on the standard error of the process, so each order
+// runs in a child process of the test.
+// contract: cli.log.an-interrupt-and-the-end-of-the-command-close-the-record-once
+#[test]
+fn an_interrupt_and_the_end_of_the_command_close_the_record_once() {
+    const NAME: &str = "an_interrupt_and_the_end_of_the_command_close_the_record_once";
+    if let (Some(order), Some(config)) = (
+        std::env::var_os("SOK_INTERRUPT_ORDER"),
+        std::env::var_os("SOK_INTERRUPT_CONFIG"),
+    ) {
+        let after = std::cell::RefCell::new(None);
+        let command = |_: &[String], _: &mut dyn Write, _: &mut dyn Write, _: &Options| -> i32 {
+            let record = soksak_sok::routine::interrupt_recorder()
+                .expect("the run installed no recorder of an interrupt");
+            if order == "before" {
+                // The thread of the signal closes the file while the command has not ended yet.
+                record(1, "sok: the connection closed");
+            } else {
+                // The thread of the signal took the recorder before the command ended and stores after the end of the
+                // command closed the file.
+                *after.borrow_mut() = Some(record);
+            }
+            1
+        };
+        let (code, stderr) = logged(
+            Path::new(&config),
+            &command,
+            &["status", "host.window", "--watch"],
+        );
+        eprint!("{stderr}");
+        if let Some(record) = after.take() {
+            record(1, "sok: the connection closed");
+        }
+        assert_eq!(code, 1, "the run ended with {code}");
+        return;
+    }
+    for order in ["after", "before"] {
+        let config = Folder::new("log");
+        support::store_every_level(config.path());
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", NAME, "--nocapture"])
+            .env("SOK_INTERRUPT_ORDER", order)
+            .env("SOK_INTERRUPT_CONFIG", config.path())
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success() && !stderr.contains("sok: event log:"),
+            "interrupt {order} the end of the command: the child ended with {:?}; stderr {stderr:?}",
+            output.status
+        );
+        let events = events_of(config.path());
+        let commands = named(&events, "sok.command");
+        assert!(
+            commands.len() == 1 && commands[0]["fields"]["status"] == 1,
+            "interrupt {order} the end of the command: sok.command = {commands:?}"
+        );
+    }
+}
+
+// A panic of a thread ends the run while the command ends by itself (docs/spec/cli.md#event-log): a panic that the thread
+// records before the end of the command stores `sok.panic` and `sok.command` with the status 4 once and reports no failure of
+// the flush; a panic that the thread records after the end of the command closed the file reports that the panic was not
+// stored, instead of a failure of the flush. The recorder writes its report on the standard error of the process, so each
+// order runs in a child process of the test.
+// contract: cli.log.a-panic-of-a-routine-and-the-end-of-the-command-close-the-record-once
+#[test]
+fn a_panic_of_a_routine_and_the_end_of_the_command_close_the_record_once() {
+    const NAME: &str = "a_panic_of_a_routine_and_the_end_of_the_command_close_the_record_once";
+    let broke = soksak_sok::routine::Panic {
+        name: "worker".into(),
+        text: "the routine broke".into(),
+        stack: "stack".into(),
+    };
+    if let (Some(order), Some(config)) = (
+        std::env::var_os("SOK_PANIC_ORDER"),
+        std::env::var_os("SOK_PANIC_CONFIG"),
+    ) {
+        let after = std::cell::RefCell::new(None);
+        let command = |_: &[String], _: &mut dyn Write, _: &mut dyn Write, _: &Options| -> i32 {
+            let record =
+                soksak_sok::routine::recorder().expect("the run installed no recorder of a panic");
+            if order == "before" {
+                record(&broke);
+            } else {
+                *after.borrow_mut() = Some(record);
+            }
+            0
+        };
+        let (_, stderr) = logged(Path::new(&config), &command, &["windows"]);
+        eprint!("{stderr}");
+        if let Some(record) = after.take() {
+            record(&broke);
+        }
+        return;
+    }
+    for (order, want) in [
+        ("before", ""),
+        (
+            "after",
+            "sok: event log: the panic of worker was not stored: the run had ended its event file\n",
+        ),
+    ] {
+        let config = Folder::new("log");
+        support::store_every_level(config.path());
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", NAME, "--nocapture"])
+            .env("SOK_PANIC_ORDER", order)
+            .env("SOK_PANIC_CONFIG", config.path())
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            output.status.success() && stderr == want,
+            "panic {order} the end of the command: the child ended with {:?}; stderr {stderr:?}, want {want:?}",
+            output.status
+        );
+        if order == "before" {
+            let events = events_of(config.path());
+            let commands = named(&events, "sok.command");
+            let panics = named(&events, "sok.panic");
+            assert!(
+                commands.len() == 1
+                    && commands[0]["fields"]["status"] == PANIC_STATUS
+                    && panics.len() == 1,
+                "panic {order} the end of the command: sok.command = {commands:?}, sok.panic = {panics:?}"
+            );
+        }
+    }
+}
+
 // contract: cli.log.reports-a-folder-that-cannot-be-written
 #[test]
 fn a_folder_that_cannot_be_written_is_reported_and_the_command_runs() {

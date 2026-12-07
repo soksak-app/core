@@ -1,0 +1,1202 @@
+{
+  "name": "layout-writes",
+  "description": "The page activates the project of the window and runs core.tab.select, core.tab.overlay and core.space.activate in the order of docs/spec/cases/layout-writes.json, and after each command it writes the layout of the project with workspace {kind: patch} and the host answers true.",
+  "replay": true,
+  "start": "start-415acc00",
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-3",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "cut": "x",
+                      "kids": [
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "main",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "tab-aaaaa1",
+                              "tabs": [
+                                {
+                                  "id": "tab-aaaaa1",
+                                  "plugin": "termprobe",
+                                  "title": "a1",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                },
+                                {
+                                  "id": "$generated-4",
+                                  "plugin": "termprobe",
+                                  "title": "a2",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "card-2",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-5",
+                              "tabs": [
+                                {
+                                  "id": "$generated-5",
+                                  "plugin": "termprobe",
+                                  "title": "a3",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 2,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "$generated-6",
+                "title": "SPACE2",
+                "layout": {
+                  "focusedId": "main",
+                  "named": 0,
+                  "windowSidebars": {},
+                  "sidebars": {},
+                  "leader": "main",
+                  "lastCard": 1,
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "data": {
+                        "activeId": "tab-bbbbb1",
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbb1",
+                            "plugin": "termprobe",
+                            "title": "b1",
+                            "origin": {
+                              "directory": null
+                            },
+                            "role": null
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-3",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "windowState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 1,
+          "y": 2,
+          "width": 300,
+          "height": 200
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "geometry": {
+              "x": 1,
+              "y": 2,
+              "width": 300,
+              "height": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "$root-prj-aaaaaa"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "$root-prj-aaaaaa",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectOpen",
+        "payload": {
+          "id": "$generated-1",
+          "root": "$root-prj-aaaaaa",
+          "separate": true,
+          "geometry": null
+        },
+        "cids": [
+          "$generated-7"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "local": true,
+          "staged": false
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-aaaaaa",
+              "root": "$root-prj-aaaaaa",
+              "identity": "1:1",
+              "title": "project",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "cut": "x",
+                        "kids": [
+                          {
+                            "share": 0.5,
+                            "node": {
+                              "card": "main",
+                              "fixed": false,
+                              "data": {
+                                "activeId": "tab-aaaaa1",
+                                "tabs": [
+                                  {
+                                    "id": "tab-aaaaa1",
+                                    "plugin": "termprobe",
+                                    "title": "a1",
+                                    "role": null,
+                                    "origin": {
+                                      "directory": null
+                                    }
+                                  },
+                                  {
+                                    "id": "tab-aaaaa2",
+                                    "plugin": "termprobe",
+                                    "title": "a2",
+                                    "role": null,
+                                    "origin": {
+                                      "directory": null
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "share": 0.5,
+                            "node": {
+                              "card": "card-2",
+                              "fixed": false,
+                              "data": {
+                                "activeId": "tab-aaaaa3",
+                                "tabs": [
+                                  {
+                                    "id": "tab-aaaaa3",
+                                    "plugin": "termprobe",
+                                    "title": "a3",
+                                    "role": null,
+                                    "origin": {
+                                      "directory": null
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 2,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-bbbbbb",
+                  "title": "SPACE2",
+                  "layout": {
+                    "focusedId": "main",
+                    "named": 0,
+                    "windowSidebars": {},
+                    "sidebars": {},
+                    "leader": "main",
+                    "lastCard": 1,
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "activeId": "tab-bbbbb1",
+                          "tabs": [
+                            {
+                              "id": "tab-bbbbb1",
+                              "plugin": "termprobe",
+                              "title": "b1",
+                              "origin": {
+                                "directory": null
+                              },
+                              "role": null
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": [],
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectShown",
+        "payload": {
+          "project": {
+            "id": "$generated-1",
+            "root": "$root-prj-aaaaaa",
+            "title": "project"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "lastOpened": "<measured>"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-3",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "cut": "x",
+                      "kids": [
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "main",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "tab-aaaaa1",
+                              "tabs": [
+                                {
+                                  "id": "tab-aaaaa1",
+                                  "plugin": "termprobe",
+                                  "title": "a1",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                },
+                                {
+                                  "id": "$generated-4",
+                                  "plugin": "termprobe",
+                                  "title": "a2",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "card-2",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-5",
+                              "tabs": [
+                                {
+                                  "id": "$generated-5",
+                                  "plugin": "termprobe",
+                                  "title": "a3",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 2,
+                  "focusedId": "card-2",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "$generated-6",
+                "title": "SPACE2",
+                "layout": {
+                  "focusedId": "main",
+                  "named": 0,
+                  "windowSidebars": {},
+                  "sidebars": {},
+                  "leader": "main",
+                  "lastCard": 1,
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "data": {
+                        "activeId": "tab-bbbbb1",
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbb1",
+                            "plugin": "termprobe",
+                            "title": "b1",
+                            "origin": {
+                              "directory": null
+                            },
+                            "role": null
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-3",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-3",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "cut": "x",
+                      "kids": [
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "main",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-4",
+                              "tabs": [
+                                {
+                                  "id": "tab-aaaaa1",
+                                  "plugin": "termprobe",
+                                  "title": "a1",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                },
+                                {
+                                  "id": "$generated-4",
+                                  "plugin": "termprobe",
+                                  "title": "a2",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "card-2",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-5",
+                              "tabs": [
+                                {
+                                  "id": "$generated-5",
+                                  "plugin": "termprobe",
+                                  "title": "a3",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 2,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "$generated-6",
+                "title": "SPACE2",
+                "layout": {
+                  "focusedId": "main",
+                  "named": 0,
+                  "windowSidebars": {},
+                  "sidebars": {},
+                  "leader": "main",
+                  "lastCard": 1,
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "data": {
+                        "activeId": "tab-bbbbb1",
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbb1",
+                            "plugin": "termprobe",
+                            "title": "b1",
+                            "origin": {
+                              "directory": null
+                            },
+                            "role": null
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-3",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-3",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "cut": "x",
+                      "kids": [
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "main",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-4",
+                              "tabs": [
+                                {
+                                  "id": "tab-aaaaa1",
+                                  "plugin": "termprobe",
+                                  "title": "a1",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                },
+                                {
+                                  "id": "$generated-4",
+                                  "plugin": "termprobe",
+                                  "title": "a2",
+                                  "role": null,
+                                  "overlay": "guiprobe.log",
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "card-2",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-5",
+                              "tabs": [
+                                {
+                                  "id": "$generated-5",
+                                  "plugin": "termprobe",
+                                  "title": "a3",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 2,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "$generated-6",
+                "title": "SPACE2",
+                "layout": {
+                  "focusedId": "main",
+                  "named": 0,
+                  "windowSidebars": {},
+                  "sidebars": {},
+                  "leader": "main",
+                  "lastCard": 1,
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "data": {
+                        "activeId": "tab-bbbbb1",
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbb1",
+                            "plugin": "termprobe",
+                            "title": "b1",
+                            "origin": {
+                              "directory": null
+                            },
+                            "role": null
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-3",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-3",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "cut": "x",
+                      "kids": [
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "main",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-4",
+                              "tabs": [
+                                {
+                                  "id": "tab-aaaaa1",
+                                  "plugin": "termprobe",
+                                  "title": "a1",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                },
+                                {
+                                  "id": "$generated-4",
+                                  "plugin": "termprobe",
+                                  "title": "a2",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "card-2",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-5",
+                              "tabs": [
+                                {
+                                  "id": "$generated-5",
+                                  "plugin": "termprobe",
+                                  "title": "a3",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 2,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "$generated-6",
+                "title": "SPACE2",
+                "layout": {
+                  "focusedId": "main",
+                  "named": 0,
+                  "windowSidebars": {},
+                  "sidebars": {},
+                  "leader": "main",
+                  "lastCard": 1,
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "data": {
+                        "activeId": "tab-bbbbb1",
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbb1",
+                            "plugin": "termprobe",
+                            "title": "b1",
+                            "origin": {
+                              "directory": null
+                            },
+                            "role": null
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-3",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-3",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "cut": "x",
+                      "kids": [
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "main",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-4",
+                              "tabs": [
+                                {
+                                  "id": "tab-aaaaa1",
+                                  "plugin": "termprobe",
+                                  "title": "a1",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                },
+                                {
+                                  "id": "$generated-4",
+                                  "plugin": "termprobe",
+                                  "title": "a2",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "card-2",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-5",
+                              "tabs": [
+                                {
+                                  "id": "$generated-5",
+                                  "plugin": "termprobe",
+                                  "title": "a3",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 2,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "$generated-6",
+                "title": "SPACE2",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "fixed": false,
+                      "data": {
+                        "activeId": "tab-bbbbb1",
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbb1",
+                            "plugin": "termprobe",
+                            "title": "b1",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-6",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-3",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "cut": "x",
+                      "kids": [
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "main",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-4",
+                              "tabs": [
+                                {
+                                  "id": "tab-aaaaa1",
+                                  "plugin": "termprobe",
+                                  "title": "a1",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                },
+                                {
+                                  "id": "$generated-4",
+                                  "plugin": "termprobe",
+                                  "title": "a2",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "share": 0.5,
+                          "node": {
+                            "card": "card-2",
+                            "fixed": false,
+                            "data": {
+                              "activeId": "$generated-5",
+                              "tabs": [
+                                {
+                                  "id": "$generated-5",
+                                  "plugin": "termprobe",
+                                  "title": "a3",
+                                  "role": null,
+                                  "origin": {
+                                    "directory": null
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 2,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "$generated-6",
+                "title": "SPACE2",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "fixed": false,
+                      "data": {
+                        "activeId": "tab-bbbbb1",
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbb1",
+                            "plugin": "termprobe",
+                            "title": "b1",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-3",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-8",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-8",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-8",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "root-prj-aaaaaa": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "prj-aaaaaa",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "spc-aaaaaa",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "tab-aaaaa2",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "tab-aaaaa3",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "spc-bbbbbb",
+      "source": "page"
+    },
+    "generated-7": {
+      "type": "string",
+      "example": "p71ad67e3-a357-46d6-8842-f17fee15272c.2",
+      "source": "page"
+    },
+    "generated-8": {
+      "type": "string",
+      "example": "71ad67e3-a357-46d6-8842-f17fee15272c",
+      "source": "page"
+    }
+  }
+}

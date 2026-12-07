@@ -1,124 +1,31 @@
-//! The tests of the shapes of the macOS module (src/platform/darwin/shapes.rs) against the native library on a real window.
+//! The surface hosts and the file drop of the macOS module (src/platform/darwin/webview.rs) against the native library on real
+//! windows.
 
-use objc2::msg_send;
-use objc2::runtime::AnyObject;
-use objc2::{Encode, Encoding};
+use soksak_host_test_support::platform::surface_drawing::{
+    close_window, create_main_window, release_pool,
+};
 
-use soksak_host::platform::Handle;
+use crate::titled_window::TitledWindow;
 
-use super::titled_window::TitledWindow;
-
-/// A rectangle in AppKit coordinates, as CGRect lays it out.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Rect {
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-}
-
-unsafe impl Encode for Rect {
-    const ENCODING: Encoding = Encoding::Struct(
-        "CGRect",
-        &[
-            Encoding::Struct("CGPoint", &[f64::ENCODING; 2]),
-            Encoding::Struct("CGSize", &[f64::ENCODING; 2]),
-        ],
-    );
-}
-
-/// The AppKit frame that the page frame (x, y, w, h) takes in the content view of window: flipped to the lower left origin of the
-/// content view and fitted inward to the pixels of the backing store.
-fn aligned(window: *mut AnyObject, (x, y, w, h): (f64, f64, f64, f64)) -> Rect {
-    // SAFETY: window is an open NSWindow with a content view, and the test runs on the main thread.
-    unsafe {
-        let content: *mut AnyObject = msg_send![window, contentView];
-        let bounds: Rect = msg_send![content, bounds];
-        let up = Rect {
-            x,
-            y: bounds.h - y - h,
-            w,
-            h,
-        };
-        // NSAlignAllEdgesInward is MinX|MinY|MaxX|MaxY, the four lower option bits.
-        msg_send![window, backingAlignedRect: up, options: 15usize]
-    }
-}
-
-/// The frame of the shape view.
-fn frame_of(shape: Handle) -> Rect {
-    // SAFETY: shape is a view that the test has not destroyed.
-    unsafe { msg_send![shape as *mut AnyObject, frame] }
-}
-
-/// The number of the views of the content view of window.
-fn content_views(window: *mut AnyObject) -> usize {
-    // SAFETY: as in aligned.
-    unsafe {
-        let content: *mut AnyObject = msg_send![window, contentView];
-        let views: *mut AnyObject = msg_send![content, subviews];
-        msg_send![views, count]
-    }
-}
-
-// The host creates a shape in the content view of the window on the pixels of the backing store, places it there again, raises it
-// above the other views, styles its layer and removes it; each step is the operation of the native library that the Go host of macOS
-// calls.
-pub fn the_host_places_shapes_on_the_pixels_of_the_window() -> Result<(), String> {
+// A window without a window composition, which holds no main web view, makes no surface host and answers an error, and a window
+// with its main web view makes surface hosts and receives file drops in its composition.
+// contract: platform.darwin.surfaces-need-a-window-composition
+pub fn surfaces_need_a_window_composition() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
-    let window = TitledWindow::new()?;
-    let native = window.0 as *mut AnyObject;
-    let before = content_views(native);
-    let created = (10.3, 20.6, 50.2, 30.4);
-    let shape = platform.create_shape(window.handle(), created)?;
-    let mut failures = Vec::new();
-    if frame_of(shape) != aligned(native, created) {
-        failures.push(format!(
-            "the created shape took the frame {:?} and not the frame {:?} on the pixels of the window",
-            frame_of(shape),
-            aligned(native, created)
+    let bare = TitledWindow::new()?;
+    let refused = platform.create_surface(bare.handle());
+    if refused != Err("the window has no registered main webview".to_string()) {
+        return Err(format!(
+            "a window without a composition answered {refused:?}"
         ));
     }
-    let placed = (30.7, 40.2, 20.5, 20.5);
-    platform.place_shape(shape, placed)?;
-    if frame_of(shape) != aligned(native, placed) {
-        failures.push(format!(
-            "the placed shape took the frame {:?} and not the frame {:?} on the pixels of the window",
-            frame_of(shape),
-            aligned(native, placed)
-        ));
-    }
-    // SAFETY: as in content_views.
-    let top: *mut AnyObject = unsafe {
-        let content: *mut AnyObject = msg_send![native, contentView];
-        let views: *mut AnyObject = msg_send![content, subviews];
-        msg_send![views, lastObject]
-    };
-    if top as Handle != shape {
-        failures.push("the placed shape is not the top view of the content view".to_string());
-    }
-    platform.style_shape(shape, 4.0, 1.5, [1.0, 0.0, 0.0, 0.5], [0.0, 0.0, 1.0, 1.0])?;
-    // SAFETY: shape is a layer-backed view that the test has not destroyed.
-    let (radius, line_width): (f64, f64) = unsafe {
-        let layer: *mut AnyObject = msg_send![shape as *mut AnyObject, layer];
-        (
-            msg_send![layer, cornerRadius],
-            msg_send![layer, borderWidth],
-        )
-    };
-    if (radius, line_width) != (4.0, 1.5) {
-        failures.push(format!(
-            "the styled shape has the corner radius {radius} and the line width {line_width}, not 4 and 1.5"
-        ));
-    }
-    platform.destroy_shape(shape)?;
-    if content_views(native) != before {
-        failures.push("the destroyed shape is still a view of the content view".to_string());
-    }
-    if failures.is_empty() {
-        Ok(())
-    } else {
-        Err(failures.join("; "))
-    }
+    drop(bare);
+    let (window, main) = create_main_window(400.0, 300.0, "main-page.html")?;
+    let checked = release_pool(|| -> Result<(), String> {
+        let surface = platform.create_surface(window.address())?;
+        platform.close_surface(surface)?;
+        platform.file_drop(main as usize, Box::new(|_| {}))
+    });
+    close_window(window)?;
+    checked
 }

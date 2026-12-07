@@ -36,13 +36,14 @@ export function fillPicker(el, ask, groups, mark) {
   return keys;
 }
 
-/** The state of a drawn item. The group of an item without a group is null. */
+/** The state of a drawn item. The group of an item without a group is null, and icon tells whether its icon slot draws an icon. */
 export function pickerItems(el) {
   return [...el.querySelectorAll(".picker__item")].map((b) => ({
     key: b.dataset.key,
     name: b.querySelector(".picker__name").textContent,
     active: b.dataset.active === "true",
     group: b.dataset.group === undefined ? null : b.dataset.group,
+    icon: b.querySelector('[data-expose="core.picker.item-icon"]').childElementCount > 0,
   }));
 }
 

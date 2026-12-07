@@ -271,9 +271,9 @@ fn a_dialog_surface_blurs_the_regions_of_the_other_surfaces_only() {
     let documents = std::cell::RefCell::new(Vec::new());
     let images = std::cell::RefCell::new(Vec::new());
     super::set_regions_background(
-        regions_of(&[(1, "tab-1"), (2, "dialog/probe/edit")]),
-        regions_of(&[(3, "dialog/probe/edit")]),
-        Some("dialog/probe/edit".to_string()),
+        regions_of(&[(1, "tab-1"), (2, "dialog/main/probe/edit")]),
+        regions_of(&[(3, "dialog/main/probe/edit")]),
+        Some("dialog/main/probe/edit".to_string()),
         true,
         |handle, enabled| {
             documents.borrow_mut().push((handle, enabled));

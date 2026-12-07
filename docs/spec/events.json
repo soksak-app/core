@@ -395,6 +395,7 @@
       "class": "call",
       "level": [
         "debug",
+        "info",
         "warn"
       ],
       "fields": {
@@ -419,6 +420,15 @@
           "error": {
             "type": "string"
           },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "invalid-params",
+              "unknown-name",
+              "not-registered",
+              "process-of-no-surface"
+            ]
+          },
           "truncated": {
             "type": "boolean"
           }
@@ -431,13 +441,14 @@
           "status"
         ]
       },
-      "description": "One run of the command line tool: the command word, the arguments and the error text cut to 1024 bytes (`truncated` is true when either was cut), the microseconds, the exit status, and the first line of its standard error for a status other than 0."
+      "description": "One run of the command line tool: the command word, the arguments and the error text cut to 1024 bytes (`truncated` is true when either was cut), the microseconds, the exit status, and the first line of its standard error for a status other than 0. A command that the application refused for the request itself is at info with `reason`, as `host.endpoint.call` (docs/spec/logging.md#entrances)."
     },
     "sok.status.read": {
       "layer": "sok",
       "class": "call",
       "level": [
         "debug",
+        "info",
         "warn"
       ],
       "fields": {
@@ -465,6 +476,15 @@
           "error": {
             "type": "string"
           },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "invalid-params",
+              "unknown-name",
+              "not-registered",
+              "process-of-no-surface"
+            ]
+          },
           "truncated": {
             "type": "boolean"
           }
@@ -477,7 +497,7 @@
           "ok"
         ]
       },
-      "description": "One status read that the command line tool sends with status.get: the window, the status name, the surface that the command named (null when it named none), the microseconds, and for a failed read the error text cut to 1024 bytes (`truncated` is true when it was cut)."
+      "description": "One status read that the command line tool sends with status.get: the window, the status name, the surface that the command named (null when it named none), the microseconds, and for a failed read the error text cut to 1024 bytes (`truncated` is true when it was cut). A read that the application refused for the request itself is at info with `reason`, as `host.endpoint.call` (docs/spec/logging.md#entrances)."
     },
     "sok.exec": {
       "layer": "sok",
@@ -1314,7 +1334,10 @@
     "host.call.peer-lost": {
       "layer": "host",
       "class": "call",
-      "level": "error",
+      "level": [
+        "info",
+        "error"
+      ],
       "fields": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1335,7 +1358,7 @@
           "reason"
         ]
       },
-      "description": "A call that a view had open when its view process ended was ended by the host with the reason process-ended: plugin and command name the call (docs/spec/native-surfaces.md#view-surfaces)."
+      "description": "A call that a view had open when its view ended was ended by the host: plugin and command name the call. The reason is process-ended at error when the view process ended, and view-reloaded at info when the host ended the view without a failure on a reload, after which the new view makes its calls again (docs/spec/native-surfaces.md#view-surfaces)."
     },
     "host.trace.view.presentation-abandoned": {
       "layer": "host",
@@ -3128,6 +3151,7 @@
       "class": "call",
       "level": [
         "debug",
+        "info",
         "warn"
       ],
       "result": true,
@@ -3152,6 +3176,15 @@
           },
           "error": {
             "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "invalid-params",
+              "unknown-name",
+              "not-registered",
+              "process-of-no-surface"
+            ]
           }
         },
         "required": [
@@ -3162,7 +3195,7 @@
           "truncated"
         ]
       },
-      "description": "A method that a client of the endpoint called; `args` is the params as received (`null` when absent) cut to 1024 bytes, `error` is the code and the message that the client received."
+      "description": "A method that a client of the endpoint called; `args` is the params as received (`null` when absent) cut to 1024 bytes, `error` is the code and the message that the client received. A failed request is at warn, except a refusal of the request itself, the answer to a fault or an early request of the requester, which is at info with `reason`: invalid-params (-32602), unknown-name (1001), not-registered (1002), or process-of-no-surface for the refusal 1014 of agent.surface (docs/spec/logging.md#entrances)."
     },
     "host.endpoint.end": {
       "layer": "host",
@@ -3312,7 +3345,7 @@
         "type": "object",
         "properties": {
           "session": { "type": "string" },
-          "state": { "enum": ["idle", "working", "blocked"] }
+          "state": { "enum": ["idle", "working", "blocked", null] }
         },
         "required": ["session", "state"]
       },
@@ -4026,6 +4059,28 @@
       },
       "description": "The workbench dropped the reply of a modal that the host relayed: `id` names the modal of the reply, `key` its control, and `shown` the id of the modal that the page shows or the empty text when it shows none or has no receiver for it."
     },
+    "workbench.status.late": {
+      "layer": "workbench",
+      "class": "input",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tab": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tab",
+          "status"
+        ]
+      },
+      "description": "The workbench dropped a value that the watch of the status `status` of the surface of the tab `tab` delivered after the workbench ended its follow of that status on that tab: the tab left the layouts of the window, or its plugin no longer declares the status as an activity status or as the program status (docs/spec/activity.md#activity-of-a-tab). A late value is no error and changes no state."
+    },
     "workbench.settings.change": {
       "layer": "workbench",
       "class": "call",
@@ -4202,6 +4257,34 @@
         ]
       },
       "description": "A message of a sidecar that names the correlation identifiers of a request or states an error, or the failure of a sidecar that ends the requests it did not answer."
+    },
+    "host.window.drag": {
+      "layer": "host",
+      "class": "input",
+      "level": [
+        "info"
+      ],
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "webview": {
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "started",
+              "not-held"
+            ]
+          }
+        },
+        "required": [
+          "webview",
+          "result"
+        ],
+        "additionalProperties": false
+      },
+      "description": "A request of the page of a web view of the gpuikit application on macOS to move its window by a press on its drag region (docs/spec/native-host.md). started: AppKit takes the press and moves the window with it; not-held: the person holds no primary button when the request arrives, which a click and a synthetic press of sok input both leave, and the window does not move."
     },
     "host.window.event": {
       "layer": "host",
@@ -4954,7 +5037,10 @@
     "host.view.killed": {
       "layer": "host",
       "class": "lifecycle",
-      "level": "warn",
+      "level": [
+        "info",
+        "warn"
+      ],
       "fields": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4982,7 +5068,7 @@
           "unsent"
         ]
       },
-      "description": "The host ended a view that it observes (kill, close or crash); plugin and surface name the view, caller names the cause of the end, and unsent is true because the records of the view that were not yet sent to the writer may be lost, which the event states and no count gives. The writer stores it through its own path, so it passes every gate."
+      "description": "The host ended a view that it observes (kill, close or crash); plugin and surface name the view, caller names the cause of the end, and unsent is true because the records of the view that were not yet sent to the writer may be lost, which the event states and no count gives. The level is warn for the callers process-ended and queue-overflow, a failure of the view, and info for the other callers, an end without a failure. The writer stores it through its own path, so it passes every gate."
     },
     "host.view.call": {
       "layer": "host",
@@ -5121,7 +5207,41 @@
           "disposition"
         ]
       },
-      "description": "After generation validation, the host records the view-reply dispatch result; for a current target, it records after the native post operation returns. disposition is posted when the native post API accepts the message, or discarded when the target generation is no longer current; reason is view-generation-not-current for discarded. posted does not prove JavaScript receipt or handling. A native post error rejects the host call and writes no dispatch record."
+      "description": "After generation validation, the host records the view-reply dispatch result; for a current target, it records after the native post operation returns. disposition is posted when the native post API accepts the message, or discarded when the target generation is no longer current or the window of the reply closed; reason is view-generation-not-current or window-closed for discarded. posted does not prove JavaScript receipt or handling. A native post error rejects the host call and writes no dispatch record."
+    },
+    "host.exposure.discarded": {
+      "layer": "host",
+      "class": "call",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "window": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "window",
+          "surface",
+          "kind",
+          "name",
+          "reason"
+        ]
+      },
+      "description": "The host discards a registration that the main page relays for a surface whose view a layout removed: the workbench can relay a registration of a view while the close of its surface runs. reason is surface-removed. The relay for a surface that never had a view is still refused."
     },
     "host.stall": {
       "layer": "host",
@@ -5139,6 +5259,12 @@
           },
           "priority": {
             "type": "number"
+          },
+          "moment": {
+            "type": "string"
+          },
+          "moment_error": {
+            "type": "string"
           }
         },
         "required": [
@@ -5146,7 +5272,7 @@
           "watch_late_ms"
         ]
       },
-      "description": "The heartbeat of the main thread of the host was late_ms milliseconds late, 1 s or more: the main thread ran nothing else in that time. watch_late_ms is the lateness of the watch's own wake beyond its 250 ms beat: at least half of late_ms means the process was not scheduled, and less than half means the main thread was blocked. priority is the scheduling priority of the process when the watch found the stall, 4 while the system runs it in the background; a read that fails leaves it out."
+      "description": "The heartbeat of the main thread of the host was late_ms milliseconds late, 1 s or more: the main thread ran nothing else in that time. watch_late_ms is the lateness of the watch's own wake beyond its 250 ms beat: at least half of late_ms means the process was not scheduled, and less than half means the main thread was blocked. priority is the scheduling priority of the process when the watch found the stall, 4 while the system runs it in the background; a read that fails leaves it out. moment is the file of the state of the main thread at the beat that found the stall, with the stacks of the goroutines in a Go host; moment_error is the failure of its read."
     },
     "host.stall.sampled": {
       "layer": "host",
@@ -5478,7 +5604,7 @@
           "previous_bundle"
         ]
       },
-      "description": "The application became active: `previous_pid` and `previous_bundle` name the application that the workspace activated last before it, which was frontmost when this one became active, or 0 and the empty text before the workspace activated another application."
+      "description": "The application became active: `previous_pid` and `previous_bundle` name the application that the workspace activated last before it, which was frontmost when this one became active, or 0 and the empty text before the workspace activated another application. It passes every gate (docs/spec/logging.md#policy)."
     },
     "native.app.deactivated": {
       "layer": "native",
@@ -5506,7 +5632,7 @@
           "frontmost_bundle"
         ]
       },
-      "description": "The application resigned active. The frontmost process snapshot names the app that receives key events at the native deactivation callback, when available; it does not establish why focus changed."
+      "description": "The application resigned active. The frontmost process snapshot names the app that receives key events at the native deactivation callback, when available; it does not establish why focus changed. It passes every gate (docs/spec/logging.md#policy)."
     },
     "native.app.hidden": {
       "layer": "native",
@@ -5662,6 +5788,97 @@
         "additionalProperties": false
       },
       "description": "A turn of the main run loop that started at a wake and ended in a wait, stored while the class frame stores its debug events (docs/spec/logging.md#entrances): the times of that wake and that wait on the monotonic clock of the records, and capture, whether the turn ran work of the recording of a check."
+    },
+    "native.layout.commit": {
+      "layer": "native",
+      "class": "frame",
+      "level": "trace",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "path": {
+            "enum": [
+              "present",
+              "start",
+              "view-join",
+              "view-abandon",
+              "cancel",
+              "input"
+            ]
+          },
+          "entered_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "returned_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "cpu_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "runnable_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "commit_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "committed_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "commit_cpu_ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "flush_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "flushed_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "ended_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "ended_return_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        },
+        "required": [
+          "ticket",
+          "path",
+          "entered_ns",
+          "returned_ns",
+          "cpu_ns",
+          "runnable_ns"
+        ],
+        "dependentRequired": {
+          "commit_ns": [
+            "committed_ns",
+            "commit_cpu_ns"
+          ],
+          "flush_ns": [
+            "flushed_ns"
+          ],
+          "ended_ns": [
+            "ended_return_ns"
+          ]
+        },
+        "additionalProperties": false
+      },
+      "description": "The parts of the end of one layout transaction of macOS, stored while the class frame stores its trace events (docs/spec/logging.md#entrances), on the monotonic clock of the records, which is also the clock of the dispatch stamps of the hosts (host.frame.surface.dispatch): ticket and path (the commit path of the layout trace), entered_ns and returned_ns the call, commit_ns and committed_ns the commit of the Core Animation hold that sends the layout to the render server, flush_ns and flushed_ns the flush of the implicit transaction, ended_ns and ended_return_ns the call of the host that hears the end; a part that did not run is absent. cpu_ns is the CPU time of the main thread over the call and commit_cpu_ns over the commit of the hold, and runnable_ns the time that the threads of the process spent runnable without running over the call, so a wait, a busy main thread and a starved one can be told apart."
     },
     "native.memory.pressure": {
       "layer": "native",

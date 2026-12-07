@@ -6,17 +6,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "5f2edd58-054c-4bf5-83bf-2b7df156428f",
+      "example": "fc2ab4d2-549e-4a32-a42c-27753b84b7b7",
       "source": "page"
     },
     "main-surface": {
       "type": "string",
-      "example": "tab-uvhpdb",
+      "example": "tab-nnpct7",
       "source": "page"
     },
     "opened-surface": {
       "type": "string",
-      "example": "tab-ulsjdd",
+      "example": "tab-7uelth",
       "source": "page"
     },
     "authorization": {
@@ -25,12 +25,12 @@
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1796152945340000,
+      "example": 1796479464651000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 376911458,
+      "example": 1738694417,
       "source": "page"
     },
     "theme-1": {
@@ -301,7 +301,24 @@
                   "registered": false
                 }
               ],
-              "element": []
+              "element": [
+                {
+                  "name": "core.modal.place",
+                  "description": "The button 탭으로 열기 of the head of a shown modal, which its view draws and registers; it runs core.modal.place with the tab of the modal.",
+                  "registered": false
+                },
+                {
+                  "name": "core.modal.places",
+                  "description": "The buttons of the row of the other places of a shown modal in order: 같은 카드, the four sides of the card of its place and each other card; each runs core.modal.place with the tab of the modal and its card and side.",
+                  "many": true,
+                  "registered": false
+                },
+                {
+                  "name": "core.modal.close",
+                  "description": "The button 닫기 of the head of a shown modal, which its view draws and registers; it runs core.modal.close with the tab of the modal.",
+                  "registered": false
+                }
+              ]
             }
           ],
           "viewport": {
@@ -362,8 +379,8 @@
                 "sent": "<measured>",
                 "answered": "<measured>",
                 "ticket": 1,
-                "declarationInlineBytes": 2268,
-                "declarationTableBytes": 2270
+                "declarationInlineBytes": 2973,
+                "declarationTableBytes": 2975
               }
             }
           ]
@@ -954,7 +971,24 @@
                   "registered": false
                 }
               ],
-              "element": []
+              "element": [
+                {
+                  "name": "core.modal.place",
+                  "description": "The button 탭으로 열기 of the head of a shown modal, which its view draws and registers; it runs core.modal.place with the tab of the modal.",
+                  "registered": false
+                },
+                {
+                  "name": "core.modal.places",
+                  "description": "The buttons of the row of the other places of a shown modal in order: 같은 카드, the four sides of the card of its place and each other card; each runs core.modal.place with the tab of the modal and its card and side.",
+                  "many": true,
+                  "registered": false
+                },
+                {
+                  "name": "core.modal.close",
+                  "description": "The button 닫기 of the head of a shown modal, which its view draws and registers; it runs core.modal.close with the tab of the modal.",
+                  "registered": false
+                }
+              ]
             }
           ],
           "viewport": {

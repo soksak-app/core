@@ -1,8 +1,9 @@
 //! The keyboard of a web view of the Linux module (src/platform/linux/webview.rs) against a real WebKitWebView in a GTK window on the
 //! X server.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_int, c_uint, c_void};
+use std::rc::Rc;
 
 use soksak_host::framework::PlatformWebview;
 
@@ -13,10 +14,19 @@ unsafe extern "C" {
     fn webviewInputRegistered(view: *mut c_void) -> bool;
 }
 
+// The input region that the native library keeps for a GdkWindow (webview_geometry.h): whether a point in the coordinates of the
+// window is in it.
+unsafe extern "C" {
+    fn sp_window_input_holds(window: *mut c_void, x: c_int, y: c_int) -> bool;
+}
+
 #[link(name = "webkit2gtk-4.1")]
 unsafe extern "C" {
     fn webkit_web_context_new() -> *mut c_void;
     fn webkit_web_view_new_with_context(context: *mut c_void) -> *mut c_void;
+    fn webkit_web_view_load_html(view: *mut c_void, content: *const c_char, base: *const c_char);
+    fn webkit_web_view_is_loading(view: *mut c_void) -> c_int;
+    fn webkit_web_view_terminate_web_process(view: *mut c_void);
 }
 
 #[link(name = "gtk-3")]
@@ -33,6 +43,9 @@ unsafe extern "C" {
         ...
     );
     fn gtk_widget_get_size_request(widget: *mut c_void, width: *mut c_int, height: *mut c_int);
+    fn gtk_widget_set_size_request(widget: *mut c_void, width: c_int, height: c_int);
+    fn gtk_widget_get_realized(widget: *mut c_void) -> c_int;
+    fn gtk_widget_get_parent_window(widget: *mut c_void) -> *mut c_void;
     fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
     fn gtk_entry_new() -> *mut c_void;
     fn gtk_label_new(text: *const c_char) -> *mut c_void;
@@ -215,6 +228,7 @@ pub fn the_host_gives_the_keyboard_to_a_web_view() -> Result<(), String> {
 // The host places a surface host in the window composition of the registered main web view: the frame of the host is the declared
 // frame on the logical pixels of GTK, a surface that awaits its region holds the keyboard, and a shape is created, placed, styled and
 // destroyed over it; a window without a main web view creates no surface host.
+// contract: platform.linux.refused-surface-host-or-shape-is-an-error, platform.linux.surface-host-frame-is-the-frame-of-the-library
 pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
@@ -242,7 +256,7 @@ pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
         platform.set_surface_hidden_handle(surface, false)?;
         platform.set_surface_alpha_handle(surface, 0.5)?;
         platform.set_surface_overlays(surface, &[])?;
-        platform.set_window_overlays(view as usize, &[])?;
+        platform.set_window_overlays(window.window, &[])?;
         platform.mark_dialog_surface(surface)?;
         platform.focus_surface_for_region(surface)?;
         // SAFETY: the window is alive.
@@ -279,7 +293,7 @@ pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
 }
 
 // The host places a web view of the framework in the GtkFixed of its window at a frame in the coordinates of the main page, on the
-// logical pixels of GTK, and a web view in no container of a framework is refused with the reason of the library.
+// logical pixels of GTK, and a web view outside a GtkFixed is refused with the reason of the library.
 pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
@@ -340,19 +354,15 @@ pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
         ));
     }
     match refused {
-        Err(reason)
-            if reason == "the web view is neither in a GtkFixed nor in a container window" =>
-        {
-            Ok(())
-        }
+        Err(reason) if reason == "the web view is not in a GtkFixed" => Ok(()),
         other => Err(format!(
-            "a web view in no container answered {other:?} for the placement"
+            "a web view outside a GtkFixed answered {other:?} for the placement"
         )),
     }
 }
 
-/// The host puts a web view of the framework in a GtkFixed on top of the web views beside it, and refuses a web view in no
-/// container of the framework.
+/// The host puts a web view of the framework in a GtkFixed on top of the web views beside it, and refuses a web view outside a
+/// GtkFixed.
 pub fn the_host_raises_a_web_view_of_the_framework() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
@@ -392,13 +402,9 @@ pub fn the_host_raises_a_web_view_of_the_framework() -> Result<(), String> {
         return Err("the raised web view is not on top of the web views beside it".into());
     }
     match refused {
-        Err(reason)
-            if reason == "the web view is neither in a GtkFixed nor in a container window" =>
-        {
-            Ok(())
-        }
+        Err(reason) if reason == "the web view is not in a GtkFixed" => Ok(()),
         other => Err(format!(
-            "a web view in no container answered {other:?} for the raise"
+            "a web view outside a GtkFixed answered {other:?} for the raise"
         )),
     }
 }
@@ -606,5 +612,212 @@ pub fn the_host_renders_a_web_view_while_occluded() -> Result<(), String> {
     match refused {
         Err(reason) if reason == "the rendering while occluded names no web view" => Ok(()),
         other => Err(format!("a handle that is no web view answered {other:?}")),
+    }
+}
+
+/// Creates a WebKitWebView of context in the GtkFixed of window and shows it; the window destroys the web view with itself.
+fn shown_web_view(context: *mut c_void, window: &TestWindow) -> *mut c_void {
+    // SAFETY: GTK runs on this thread, and the window holds the GtkFixed of TestWindow, which takes the web view.
+    unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(window.window as *mut c_void), view);
+        gtk_widget_show(view);
+        view
+    }
+}
+
+/// Loads a page into view and returns once WebKit ended the load, so the web process of the view runs.
+fn load_page(view: *mut c_void) {
+    // SAFETY: view is a live WebKitWebView, and the page is a static NUL-terminated text.
+    unsafe {
+        webkit_web_view_load_html(
+            view,
+            c"<!doctype html><html><body>page</body></html>".as_ptr(),
+            std::ptr::null(),
+        )
+    };
+    // SAFETY: as above.
+    wait_until(|| (unsafe { webkit_web_view_is_loading(view) } == 0).then_some(()));
+}
+
+/// Counts the drops of the receiver of a process end observation, so a test reads when the module released it.
+struct Dropped(Rc<Cell<usize>>);
+
+impl Drop for Dropped {
+    fn drop(&mut self) {
+        self.0.set(self.0.get() + 1);
+    }
+}
+
+// The host gives the visible window overlays of a window to the library, whose window composition then passes the pointer to the
+// main web view inside each of them, and refuses the window overlays of the handle 0, which names no window, before the library.
+// contract: platform.linux.window-overlays-are-given-to-the-library
+pub fn the_host_gives_the_window_overlays_to_the_library() -> Result<(), String> {
+    use soksak_host::platform::WindowOverlay;
+
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let main = shown_web_view(context, &window);
+    // The main web view fills the window, as the main web view of a framework window does.
+    // SAFETY: main is a live widget.
+    unsafe { gtk_widget_set_size_request(main, 320, 200) };
+    let given = (|| -> Result<(), String> {
+        platform.set_main_webview(window.window, main as usize)?;
+        let surface = platform.create_surface(window.window)?;
+        platform.place_surface(surface, 20.0, 30.0, 100.0, 60.0)?;
+        platform.set_surface_hidden_handle(surface, false)?;
+        // SAFETY: surface is the GtkFixed of a live surface host.
+        wait_until(|| {
+            (unsafe { gtk_widget_get_realized(surface as *mut c_void) } != 0).then_some(())
+        });
+        // The container of the surface hosts fills the GdkWindow that the window composition gives it, whose input region the
+        // library sets from the window overlays; the main web view takes the pointer where that region holds no point.
+        // SAFETY: the surface host is realized, so its parent window is the window of the container.
+        let layer = unsafe { gtk_widget_get_parent_window(surface as *mut c_void) };
+        if layer.is_null() {
+            return Err("the container of the surface hosts has no window".into());
+        }
+        // SAFETY: layer is the live GdkWindow of the container.
+        let in_main = |x: i32, y: i32| !unsafe { sp_window_input_holds(layer, x, y) };
+        let shown = WindowOverlay {
+            x: 30.0,
+            y: 40.0,
+            w: 20.0,
+            h: 20.0,
+            visible: true,
+            cut: false,
+        };
+        let hidden = WindowOverlay {
+            x: 70.0,
+            y: 40.0,
+            w: 20.0,
+            h: 20.0,
+            visible: false,
+            cut: false,
+        };
+        let before = in_main(40, 50);
+        platform.set_window_overlays(window.window, &[shown, hidden])?;
+        let answers = [in_main(40, 50), in_main(80, 50), in_main(60, 50)];
+        platform.set_window_overlays(window.window, &[])?;
+        let ended = in_main(40, 50);
+        platform.close_surface(surface)?;
+        if before {
+            return Err("the main web view takes the pointer over the surface hosts before any window overlay".into());
+        }
+        if answers != [true, false, false] || ended {
+            return Err(format!(
+                "the main web view takes the pointer {answers:?} in the visible overlay, in the hidden overlay and outside \
+                 them, and {ended} after the overlays ended; want [true, false, false] and false"
+            ));
+        }
+        Ok(())
+    })();
+    let refused = platform.set_window_overlays(0, &[]);
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    wait_for_child_processes()?;
+    given?;
+    match refused {
+        Err(reason) if reason == "cannot set window overlays without a window" => Ok(()),
+        other => Err(format!(
+            "the window overlays of the handle 0 answered {other:?}"
+        )),
+    }
+}
+
+// The host sends the JavaScript garbage collection request of a web view to the library, and a view that the library refuses,
+// one that is no web view, is an error.
+// contract: platform.linux.refused-collection-request-is-an-error
+pub fn the_host_sends_the_collection_request_of_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    let view = shown_web_view(context, &window);
+    load_page(view);
+    let sent = platform.collect_garbage(&platform_webview(view, handle));
+    let refused = platform.collect_garbage(&platform_webview(handle, handle));
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    wait_for_child_processes()?;
+    sent?;
+    match refused {
+        Err(reason)
+            if reason
+                == "the JavaScript garbage collection request is refused: the application log states the reason" =>
+        {
+            Ok(())
+        }
+        other => Err(format!("a view that is no web view answered {other:?}")),
+    }
+}
+
+// The end of the web process of a web view is delivered to the receiver of its observation with the reason of the library, the
+// end of the web view releases the receiver, and a view that is no web view is refused and keeps no receiver.
+// contract: platform.linux.web-process-end-is-delivered-to-its-receiver
+pub fn the_end_of_the_web_process_is_delivered_to_its_receiver() -> Result<(), String> {
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let view = shown_web_view(context, &window);
+    load_page(view);
+    let reasons = Rc::new(RefCell::new(Vec::new()));
+    let released = Rc::new(Cell::new(0));
+    let (record, witness) = (reasons.clone(), Dropped(released.clone()));
+    let observed = soksak_host::platform::observe_web_process_end(
+        view as usize,
+        Box::new(move |reason| {
+            std::hint::black_box(&witness);
+            record.borrow_mut().push(reason.to_string());
+        }),
+    );
+    if observed.is_ok() {
+        // SAFETY: view is a live WebKitWebView whose web process runs.
+        unsafe { webkit_web_view_terminate_web_process(view) };
+        wait_until(|| (!reasons.borrow().is_empty()).then_some(()));
+    }
+    let kept = released.get();
+    let refused_released = Rc::new(Cell::new(0));
+    let refused_witness = Dropped(refused_released.clone());
+    let refused = soksak_host::platform::observe_web_process_end(
+        window.window,
+        Box::new(move |_| {
+            std::hint::black_box(&refused_witness);
+        }),
+    );
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    wait_for_child_processes()?;
+    observed?;
+    if *reasons.borrow() != ["terminated by the API"] {
+        return Err(format!(
+            "the receiver took the reasons {:?}, want the one reason \"terminated by the API\"",
+            reasons.borrow()
+        ));
+    }
+    if kept != 0 || released.get() != 1 {
+        return Err(format!(
+            "the receiver was released {kept} time(s) while the web view lived and {} time(s) after its end, want 0 and 1",
+            released.get()
+        ));
+    }
+    match refused {
+        Err(reason)
+            if reason
+                == "the end of the web process cannot be observed: the view is no web view"
+                && refused_released.get() == 1 =>
+        {
+            Ok(())
+        }
+        other => Err(format!(
+            "a view that is no web view answered {other:?} and released its receiver {} time(s)",
+            refused_released.get()
+        )),
     }
 }

@@ -150,11 +150,11 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
         &[List {
             name: "cases",
             fields: &[
-                "state", "order", "sides", "shown", "records", "initial", "returns", "cards",
-                "keeps", "throws",
+                "state", "order", "sides", "shown", "records", "initial", "minimum", "returns",
+                "cards", "keeps", "throws", "again",
             ],
         }],
-        &["options"],
+        &["options", "minimum"],
         run_window_sidebars,
     ),
     (
@@ -255,6 +255,7 @@ fn run_head(_: &CaseFile, case: &Case) -> Result<(), String> {
         padding_left: number(head, "paddingLeft")?,
         padding_right: number(head, "paddingRight")?,
         lead: number(head, "lead")?,
+        overlays_width: number(head, "overlaysWidth")?,
         gap: number(head, "gap")?,
         tools_width: number(head, "toolsWidth")?,
         more_width: number(head, "moreWidth")?,
@@ -270,11 +271,13 @@ fn run_head(_: &CaseFile, case: &Case) -> Result<(), String> {
             .filter_map(Value::as_f64)
             .collect(),
     };
-    let (fit, tools) = head::fold(&widths);
+    let (fit, tools, overlays) = head::fold(&widths);
     expect(
         "fold",
         &case.fields,
-        Ok(Some(json!({"fit": fit.name(), "tools": tools.name()}))),
+        Ok(Some(
+            json!({"fit": fit.name(), "tools": tools.name(), "overlays": overlays.name()}),
+        )),
     )
 }
 
@@ -322,6 +325,7 @@ fn run_outline(_: &CaseFile, case: &Case) -> Result<(), String> {
     )
 }
 
+// contract: layout.tree.one-tree-per-arrangement
 fn run_tree(_: &CaseFile, case: &Case) -> Result<(), String> {
     let root = state::read_state(&case.fields["layout"])?;
     let tree = tree::content_tree(&root);
@@ -577,12 +581,12 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
             let value = arg(1);
             let px = value.as_f64().unwrap_or(f64::NAN);
             match arg(0).as_str().unwrap_or_default() {
-                "gap" => grid.set_gap(px),
-                "minWidth" => grid.set_min_width(px),
-                "minHeight" => grid.set_min_height(px),
-                "grabSize" => grid.set_grab_size(px),
-                "snapDistance" => grid.set_snap_distance(px),
-                "snap" => grid.set_snap(value.as_str().unwrap_or_default()),
+                "gap" => grid.set_gap(px)?,
+                "minWidth" => grid.set_min_width(px)?,
+                "minHeight" => grid.set_min_height(px)?,
+                "grabSize" => grid.set_grab_size(px)?,
+                "snapDistance" => grid.set_snap_distance(px)?,
+                "snap" => grid.set_snap(&value)?,
                 "frames" => grid.set_frames(&value)?,
                 other => return Err(format!("unknown property {other}")),
             }
@@ -590,7 +594,7 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
         }
         "toJSON" => some(grid.to_json()),
         "resize" => {
-            grid.resize(line_of(&arg(0)), line_of(&arg(1)));
+            grid.resize(line_of(&arg(0)), line_of(&arg(1)))?;
             Ok(None)
         }
         "rects" => some(Value::Object(
@@ -683,7 +687,7 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
                 other => Some(other.as_f64().unwrap_or(f64::NAN)),
             }
         ))),
-        "zoneAt" => Ok(grid.zone_at(line_of(&arg(0)), line_of(&arg(1)), &arg(2))),
+        "zoneAt" => grid.zone_at(line_of(&arg(0)), line_of(&arg(1)), &arg(2)),
         "even" => grid.even().map(|_| None),
         "arrange" => grid.arrange(&arg(0), &arg(1)).map(|done| Some(json!(done))),
         "setHeads" => grid
@@ -758,10 +762,6 @@ fn run_grid(_: &CaseFile, case: &Case) -> Result<(), String> {
     Ok(())
 }
 
-/// The smallest size of a window sidebar that the cases arrange with: the default of `sidebarMinWidth`
-/// (docs/spec/settings.md#layout-values).
-const SIDEBAR_MIN_WIDTH: f64 = 120.0;
-
 fn names(value: Option<&Value>) -> Vec<String> {
     value
         .and_then(Value::as_array)
@@ -787,20 +787,34 @@ fn run_window_sidebars(file: &CaseFile, case: &Case) -> Result<(), String> {
         .get("initial")
         .and_then(Value::as_f64)
         .unwrap_or(f64::NAN);
-    let result = window_sidebars::arrange_window_sidebars(
-        &mut grid,
-        &names(fields.get("order")),
-        &names(fields.get("sides")),
-        &names(fields.get("shown")),
-        &mut records,
-        initial,
-        SIDEBAR_MIN_WIDTH,
-    );
-    let changed = result.map(|changed| Some(json!(changed)));
-    if fields.contains_key("throws") {
-        return expect("the arrangement", fields, changed);
-    }
+    let minimum = fields
+        .get("minimum")
+        .or_else(|| file.shared.get("minimum"))
+        .and_then(Value::as_f64)
+        .ok_or("the case has no number minimum")?;
+    let arrange = |grid: &mut Grid, records: &mut Map<String, Value>| {
+        window_sidebars::arrange_window_sidebars(
+            grid,
+            &names(fields.get("order")),
+            &names(fields.get("sides")),
+            &names(fields.get("shown")),
+            records,
+            initial,
+            minimum,
+        )
+    };
+    let changed = arrange(&mut grid, &mut records).map(|changed| Some(json!(changed)));
     expect("the arrangement", fields, changed)?;
+    // A refusal that leaves the other sides standing gives the plane and the records after it.
+    if fields.contains_key("throws") && !fields.contains_key("cards") {
+        return Ok(());
+    }
+    if let Some(again) = fields.get("again") {
+        let mut want = Map::new();
+        want.insert("returns".into(), again.clone());
+        let changed = arrange(&mut grid, &mut records).map(|changed| Some(json!(changed)));
+        expect("the second arrangement", &want, changed)?;
+    }
     let mut cards: Vec<Value> = grid
         .cards()
         .iter()
@@ -830,9 +844,9 @@ const GROUP_OPTIONS: [&str; 9] = [
 ];
 
 /// The members of the arguments of a step of `groups.json` that its runner reads.
-const GROUP_ARGUMENTS: [&str; 13] = [
+const GROUP_ARGUMENTS: [&str; 14] = [
     "card", "side", "group", "name", "target", "arrange", "axis", "line", "position", "x", "y",
-    "moving", "points",
+    "moving", "points", "grip",
 ];
 
 /// A string argument of a step of `groups.json`.
@@ -907,6 +921,28 @@ fn group_call(
         "rect" => Ok(tree.rect(word(args, "card")?).map(rect_json)),
         "path" => Ok(tree.path(word(args, "card")?)),
         "level" => Ok(tree.level(word(args, "card")?).map(|level| json!(level))),
+        "fullscreen" => {
+            let area = outline::Rect {
+                x: 0.,
+                y: 0.,
+                w: tree.grid().width(),
+                h: tree.grid().height(),
+            };
+            Ok(tree.fullscreen(word(args, "group")?, area).map(|rects| {
+                Value::Object(
+                    rects
+                        .into_iter()
+                        .map(|(id, rect)| (id, rect_json(rect)))
+                        .collect(),
+                )
+            }))
+        }
+        "dividers" => some(Value::Array(
+            tree.drawn_dividers(number(&measures, "grip")?)?
+                .iter()
+                .map(|divider| divider.to_json())
+                .collect(),
+        )),
         "drop" | "drag" => {
             let options = TargetOptions {
                 group: match args.get("moving") {

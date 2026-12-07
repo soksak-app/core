@@ -39,7 +39,10 @@
           "method": "command.run",
           "params": {
             "name": "core.fixture.fine",
-            "params": {}
+            "params": {},
+            "caller": {
+              "kind": "outside"
+            }
           }
         }
       }
@@ -52,7 +55,10 @@
           "method": "command.run",
           "params": {
             "name": "core.fixture.broken",
-            "params": {}
+            "params": {},
+            "caller": {
+              "kind": "outside"
+            }
           }
         }
       }

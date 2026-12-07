@@ -61,6 +61,7 @@ for (const app of Object.values(APPS)) {
 
   test(`${app.name}: the update list shows the core release first and a refused release fails the operation`, { timeout: 90000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /application update 99\.0\.0: /, reason: "the check updates to a release whose download fails, which the workbench shows as an error notice" }]);
     await fresh(s);
     await keepCommonSettings(s);
     const before = await s.get("core.plugins");
@@ -97,7 +98,7 @@ for (const app of Object.values(APPS)) {
 
     // The operation stops at the download of the release, reports the failed step, and the installation is unchanged.
     // The command reports the failed step as its error and the status keeps the failure (docs/spec/settings.md).
-    s.expectError(/application update 99\.0\.0: /);
+    s.expectError(/application update 99\.0\.0: /, "the check updates to a release whose download fails, which the settings tab shows");
     await assert.rejects(s.run("core.app.update"), /application update 99\.0\.0: /);
     const failed = await s.until("core.app", (value) => value.operation?.state === "failed", "the operation did not report its failure");
     assert.equal(failed.operation.version, NEWER);
@@ -107,6 +108,7 @@ for (const app of Object.values(APPS)) {
 
   test(`${app.name}: a release without a published page offers no release link`, { timeout: 90000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /application update 99\.0\.0: /, reason: "the check updates to a release whose download fails, which the workbench shows as an error notice" }]);
     await fresh(s);
     await keepCommonSettings(s);
     const listed = await serve(s, readIndex((await s.get("core.plugins")).registry).index, "file:///no/such/soksak-99.0.0.zip", "0".repeat(64));
@@ -115,7 +117,7 @@ for (const app of Object.values(APPS)) {
     await s.until("core.settings-tab", (value) => value?.page === "installed", "the settings tab did not show the installed page");
     assert.equal(listed.available.release, null, "a release without a published page offers no release link");
     // The command reports the failed step as its error and the status keeps the failure (docs/spec/settings.md).
-    s.expectError(/application update 99\.0\.0: /);
+    s.expectError(/application update 99\.0\.0: /, "the check updates to a release whose download fails, which the settings tab shows");
     await assert.rejects(s.run("core.app.update"), /application update 99\.0\.0: /);
     const failed = await s.until("core.app", (value) => value.operation?.state === "failed", "the operation did not report its failure");
     assert.match(failed.operation.error, /application update/);

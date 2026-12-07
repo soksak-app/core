@@ -8,7 +8,7 @@
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/main_window.h"
 
 #include <X11/Xatom.h>
@@ -176,33 +176,28 @@ int main(int argc, char **argv) {
     gtk_widget_destroy(GTK_WIDGET(shown.window));
     check(answerIs(7, 2, "the window closed during the full screen request"), "the close of the window answers its request");
 
-    // A GtkWindow around a foreign GdkWindow asks for full screen of its top-level window.
+    // A composition window asks for full screen of its GPUI window.
     answering = true;
-    Display *framework = XOpenDisplay(NULL);
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
-    mainWindow contained = mainWindowCreate(40, 30, 320, 240, "<body></body>");
-    foreignContainer(contained.window, top, 40, 30, 320, 240);
-    check(nativeWindowFullscreen((uintptr_t)contained.window, true, 8), "the request of a window in a foreign top-level window is accepted");
-    eventWait("the window manager reports full screen of the top-level window", answeredRequest, (void *)8);
-    check(answerIs(8, 0, NULL) && holdsState(top) && !holdsState(GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(contained.window)))),
-          "the request of a foreign container asks for full screen of its top-level window");
-    check(nativeWindowFullscreen((uintptr_t)contained.window, false, 9), "the request of a foreign container to leave is accepted");
-    eventWait("the window manager reports the end of full screen of the top-level window", answeredRequest, (void *)9);
-    check(answerIs(9, 0, NULL) && !holdsState(top), "the foreign container leaves full screen");
-    XUnmapWindow(framework, top);
-    XSync(framework, False);
-    check(nativeWindowFullscreen((uintptr_t)contained.window, true, 10) && answerIs(10, 1, "the window is not shown"),
-          "a window in an unmapped top-level window refuses full screen");
-    XMapWindow(framework, top);
-    XSync(framework, False);
+    gpuiWindow gpui = gpuiWindowOpen(10, 20, 640, 480);
+    check(nativeWindowFullscreen((uintptr_t)gpui.window, true, 8), "the request of a composition window is accepted");
+    eventWait("the window manager reports full screen of the GPUI window", answeredRequest, (void *)8);
+    check(answerIs(8, 0, NULL) && holdsState(gpui.top) && !holdsState(GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(gpui.window)))),
+          "the request of a composition window asks for full screen of its GPUI window");
+    check(nativeWindowFullscreen((uintptr_t)gpui.window, false, 9), "the request of a composition window to leave is accepted");
+    eventWait("the window manager reports the end of full screen of the GPUI window", answeredRequest, (void *)9);
+    check(answerIs(9, 0, NULL) && !holdsState(gpui.top), "the composition window leaves full screen");
+    XUnmapWindow(gpui.client, gpui.top);
+    XSync(gpui.client, False);
+    check(nativeWindowFullscreen((uintptr_t)gpui.window, true, 10) && answerIs(10, 1, "the window is not shown"),
+          "a composition window in an unmapped GPUI window refuses full screen");
+    XMapWindow(gpui.client, gpui.top);
+    XSync(gpui.client, False);
 
     // Without a window manager that supports the state, a request is refused.
     XDestroyWindow(manager, checkWindow);
     XSync(manager, False);
     eventWait("GDK finds no window manager", noManager, NULL);
-    check(nativeWindowFullscreen((uintptr_t)contained.window, true, 11) &&
+    check(nativeWindowFullscreen((uintptr_t)gpui.window, true, 11) &&
               answerIs(11, 1, "no window manager supports _NET_WM_STATE_FULLSCREEN"),
           "a window without a window manager that supports full screen refuses it");
 
@@ -212,9 +207,7 @@ int main(int argc, char **argv) {
     XDeleteProperty(manager, root, atom("_NET_SUPPORTED"));
     XSync(manager, False);
     XCloseDisplay(manager);
-    foreignContainerEnd(contained.window);
+    gpuiWindowClose(&gpui);
     mainWindowEnd();
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
     return failures ? 1 : 0;
 }

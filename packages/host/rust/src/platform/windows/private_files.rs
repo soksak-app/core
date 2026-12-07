@@ -3,6 +3,8 @@
 //! its one entry allows the current user all access.
 
 use std::ffi::c_void;
+
+use super::Checked;
 use std::fs::File;
 use std::io::{ErrorKind, Write};
 use std::os::windows::ffi::OsStrExt;
@@ -391,8 +393,7 @@ pub fn secure_service_directory(path: &Path) -> Result<(), String> {
                 None,
             )
         }
-        // silent: ok turns the status of SetNamedSecurityInfoW into the Result reported on the next line
-        .ok()
+        .checked()
         .map_err(|error| {
             format!(
                 "{} cannot be made private: {}",
@@ -438,8 +439,7 @@ pub fn private_directory(path: &Path) -> Result<(), String> {
             &mut descriptor,
         )
     }
-    // silent: ok turns the status of GetNamedSecurityInfoW into the Result reported on the next line
-    .ok()
+    .checked()
     .map_err(|error| format!("{}: {}", path.display(), io_error(error)))?;
     let checked =
         User::current().and_then(|user| check_private_access(path, descriptor, user.sid()));

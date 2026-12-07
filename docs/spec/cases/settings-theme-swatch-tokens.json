@@ -1,0 +1,18 @@
+{
+  "description": "The colors of a theme swatch (docs/spec/settings.md#theme). parts gives the token of each part of a swatch: the parts of the preview, preview, preview-edge, rail, card, card-edge and dot, take the token of the theme of the swatch in the scheme of the shown mode, and the parts of the chosen swatch, chosen-edge and chosen-fill, take the token of the theme of the window in that scheme. Each case names the theme of the window, the theme of a swatch and the scheme; the page, the mygo workbench and the gpuikit workbench give each part of the swatch with the color that they draw it in, and the color is the value of its token in the theme of workbench.json.",
+  "parts": {
+    "preview": "bg1",
+    "preview-edge": "line",
+    "rail": "rail",
+    "card": "bg2",
+    "card-edge": "line2",
+    "dot": "rail",
+    "chosen-edge": "rail",
+    "chosen-fill": "acc-soft"
+  },
+  "cases": [
+    { "name": "a swatch of another theme in the dark scheme", "window": "midnight", "swatch": "nord", "scheme": "dark" },
+    { "name": "a swatch of another theme in the light scheme", "window": "paper", "swatch": "forest", "scheme": "light" },
+    { "name": "the swatch of the theme of the window", "window": "ember", "swatch": "ember", "scheme": "dark" }
+  ]
+}

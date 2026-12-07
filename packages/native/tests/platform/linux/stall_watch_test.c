@@ -1,7 +1,10 @@
 // The stall watch of Linux (stall_watch.h): the first heartbeat installs the watch of the poll function of the default GLib main
 // context, a heartbeat while the context waits reports the start of the wait as both times, sp_stall_await_awake
 // returns after the context wakes, a heartbeat while the main thread runs reports the time since its last poll, each turn that ends
-// in a wait is stored as native.main.turn, and sp_stall_schedule reads the priority and the CPU time of the process.
+// in a wait is stored as native.main.turn, and sp_stall_schedule reads the priority and the CPU time of the process. The counts
+// state the polls of the context and no wake of the watch, and the fault injection makes the next wait of the watch wake the waiting
+// context and return without blocking, which the counts state as a send into a wait. The poll hook of the checks hears each wait of
+// the context with the timeout of its poll and then its wake, and the send of the fault injection lies between the two.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <semaphore.h>
@@ -85,6 +88,46 @@ static gpointer wakeWhenWaiting(gpointer unused) {
     return NULL;
 }
 
+static atomic_bool faultBlocked;
+static atomic_bool faultReturned;
+
+static void markFaultBlocked(void) { atomic_store(&faultBlocked, true); }
+
+// Sets the fault injection once the context waits and waits for its wake: the watch wakes the context and returns.
+static gpointer sendIntoTheWait(gpointer unused) {
+    (void)unused;
+    sem_wait(&contextWaits);
+    sp_stall_set_blocked_hook_for_test(markFaultBlocked);
+    sp_stall_set_send_in_next_wait_for_test(true);
+    sp_stall_await_awake();
+    sp_stall_set_blocked_hook_for_test(NULL);
+    atomic_store(&faultReturned, true);
+    eventWake();
+    return NULL;
+}
+
+// The calls of the poll hook of the checks (sp_stall_set_poll_hook_for_test) in their order: whether each heard a wake, the timeout
+// of its poll, and the sends of the watch into a wait at the call. The hook runs on the main thread alone.
+#define HEARD_CAPACITY 16
+static struct {
+    bool wake;
+    int timeout;
+    uint64_t sentInWait;
+} heard[HEARD_CAPACITY];
+static int heardCount;
+
+static void hearPoll(bool wake, int timeout) {
+    uint64_t sent = 0, sentInWait = 0, polls = 0;
+    sp_stall_counts(&sent, &sentInWait, &polls);
+    if (heardCount < HEARD_CAPACITY) heard[heardCount] = (typeof(heard[0])){wake, timeout, sentInWait};
+    heardCount++;
+}
+
+static gboolean keepSource(gpointer unused) {
+    (void)unused;
+    return G_SOURCE_CONTINUE;
+}
+
 // Runs the context through one wait that a source ends: the context waits, the thread of the check attaches an idle source, and
 // the context wakes and dispatches it.
 static void waitAndWake(void) {
@@ -139,6 +182,57 @@ int main(void) {
     check(sp_observe_count("stall_watch.waits") >= 1 && sp_observe_count("stall_watch.wakes") >= 1
             && sp_observe_count("stall_watch.turns") >= 1,
         "each wait, wake and turn of the context is counted");
+
+    uint64_t sent = 0, sentInWait = 0, polls = 0;
+    sp_stall_counts(&sent, &sentInWait, &polls);
+    uint64_t pollsBefore = polls;
+    waitAndWake();
+    sp_stall_counts(&sent, &sentInWait, &polls);
+    check(sent == 0 && sentInWait == 0 && polls > pollsBefore, "the counts state each poll of the context and no wake of the watch");
+    while (sem_trywait(&contextWaits) == 0) {}
+    thread = g_thread_new("stall-watch-fault", sendIntoTheWait, NULL);
+    eventWait("the return of the watch that sends into the wait", flagSet, &faultReturned);
+    g_thread_join(thread);
+    sp_stall_counts(&sent, &sentInWait, &polls);
+    check(sent == 1 && sentInWait == 1 && !atomic_load(&faultBlocked),
+        "the fault injection wakes the waiting context once and returns without blocking, a send into the wait");
+
+    // The hook hears a wait with the timeout of its poll and then its wake: a timer of 50 ms gives the poll a timeout, and the idle
+    // source of the check ends the wait before the timer.
+    while (sem_trywait(&contextWaits) == 0) {}
+    guint timer = g_timeout_add(50, keepSource, NULL);
+    heardCount = 0;
+    sp_stall_set_poll_hook_for_test(hearPoll);
+    waitAndWake();
+    sp_stall_set_poll_hook_for_test(NULL);
+    g_source_remove(timer);
+    bool heardWait = heardCount >= 2 && !heard[0].wake && heard[0].timeout > 0 && heard[0].timeout <= 50 && heard[1].wake
+        && heard[1].timeout == heard[0].timeout;
+    check(heardWait, "the poll hook hears a wait with the timeout of its poll and then its wake");
+    if (!heardWait && heardCount >= 2) {
+        fprintf(stderr, "%d calls, the first wake %d timeout %d, the second wake %d timeout %d\n", heardCount, heard[0].wake,
+            heard[0].timeout, heard[1].wake, heard[1].timeout);
+    }
+    // The send of the fault injection into a wait lies between the wait and the wake that the hook heard.
+    while (sem_trywait(&contextWaits) == 0) {}
+    heardCount = 0;
+    atomic_store(&faultReturned, false);
+    sp_stall_set_poll_hook_for_test(hearPoll);
+    thread = g_thread_new("stall-watch-fault", sendIntoTheWait, NULL);
+    eventWait("the return of the watch that sends into the wait", flagSet, &faultReturned);
+    g_thread_join(thread);
+    sp_stall_set_poll_hook_for_test(NULL);
+    int wait = -1;
+    for (int index = 0; index + 1 < heardCount && index + 1 < HEARD_CAPACITY; index++) {
+        if (!heard[index].wake && heard[index + 1].wake && heard[index + 1].sentInWait == heard[index].sentInWait + 1) wait = index;
+    }
+    check(wait >= 0, "the send of the watch into a wait lies between the wait and the wake that the poll hook heard");
+    sp_stall_counts(&sent, &sentInWait, &polls);
+    heardCount = 0;
+    sp_stall_set_poll_hook_for_test(hearPoll);
+    sp_stall_set_poll_hook_for_test(NULL);
+    waitAndWake();
+    check(heardCount == 0, "a removed poll hook hears no wait");
 
     int32_t priority = 0;
     uint64_t cpu = 0;

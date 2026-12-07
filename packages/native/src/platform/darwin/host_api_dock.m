@@ -10,9 +10,9 @@
 
 // The menu action runs its Go function on the worker, and the native calls run on the main thread (main_thread.h). The system knows
 // the Dock menu by the bundle that runs, so the identifier is not read; appInstallDockMenu stores the error record of a refusal.
-char *installDockMenu(const char *identifier) {
+char *installDockMenu(const char *identifier, const char *newWindowTitle) {
     (void)identifier;
-    if (ON_MAIN(bool, appInstallDockMenu(^{ hostRunOnWorker(^{ sp_host_callback_dock_new_window(); }); }))) return NULL;
+    if (ON_MAIN(bool, appInstallDockMenu(newWindowTitle, ^{ hostRunOnWorker(^{ sp_host_callback_dock_new_window(); }); }))) return NULL;
     return strdup("failed to register the Dock menu");
 }
 char *main_sp_dock_items(void) { return ON_MAIN(char *, sp_dock_items()); }

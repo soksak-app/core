@@ -2,7 +2,9 @@
 
 // Block asynchronous signals on the calling native main thread before starting the framework.
 // Synchronous fault masks stay unchanged. On Linux the sample signal of a stall stays unblocked after its handler is installed
-// (src/platform/linux/stall_sample.h). Return 0, -1 off the main thread, or the error number of sigaction or pthread_sigmask.
+// (src/platform/linux/stall_sample.h), and so does the signal with which JavaScriptCore suspends a thread for a collection:
+// SIGUSR1, or the number that JSC_SIGNAL_FOR_GC holds. Return 0, -1 off the main thread, -2 on Linux when JSC_SIGNAL_FOR_GC holds
+// no whole decimal number of a signal that JavaScriptCore can use, or the error number of sigaction or pthread_sigmask.
 int sp_block_async_signals(void);
 
 // Records the process that sends each termination signal (SIGTERM, SIGINT, SIGHUP, from si_pid of SA_SIGINFO) and passes each

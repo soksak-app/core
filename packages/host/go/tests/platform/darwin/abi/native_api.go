@@ -64,6 +64,13 @@ type NativeFunctions struct {
 	SpHostTestRegionPresentLease         func(unsafe.Pointer, uint64, uint64, int32) *byte
 	SpHostTestSpawnHandledCrash          func(*byte, *byte, *byte, int32, *int32, *uintptr) *byte
 	SpHostTestWaitHandledCrash           func(uintptr, *int32, *int32) *byte
+	SpHostTestAutoreleasePoolPush        func() unsafe.Pointer
+	SpHostTestAutoreleasePoolPop         func(unsafe.Pointer)
+	SpHostTestThrowUnansweredCopy        func()
+	SpHostTestWindowAlignedFrame         func(unsafe.Pointer, float64, float64, float64, float64, *float64) *byte
+	SpHostTestViewFrame                  func(unsafe.Pointer, *float64) *byte
+	SpHostTestWindowContentViews         func(unsafe.Pointer, *uint64, *unsafe.Pointer) *byte
+	SpHostTestViewLayerBorder            func(unsafe.Pointer, *float64, *float64) *byte
 }
 
 func (functions NativeFunctions) Validate() error {
@@ -183,6 +190,27 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SpHostTestWaitHandledCrash == nil {
 		return fmt.Errorf("native API function is missing: sp_host_test_wait_handled_crash")
+	}
+	if functions.SpHostTestAutoreleasePoolPush == nil {
+		return fmt.Errorf("native API function is missing: sp_host_test_autorelease_pool_push")
+	}
+	if functions.SpHostTestAutoreleasePoolPop == nil {
+		return fmt.Errorf("native API function is missing: sp_host_test_autorelease_pool_pop")
+	}
+	if functions.SpHostTestThrowUnansweredCopy == nil {
+		return fmt.Errorf("native API function is missing: sp_host_test_throw_unanswered_copy")
+	}
+	if functions.SpHostTestWindowAlignedFrame == nil {
+		return fmt.Errorf("native API function is missing: sp_host_test_window_aligned_frame")
+	}
+	if functions.SpHostTestViewFrame == nil {
+		return fmt.Errorf("native API function is missing: sp_host_test_view_frame")
+	}
+	if functions.SpHostTestWindowContentViews == nil {
+		return fmt.Errorf("native API function is missing: sp_host_test_window_content_views")
+	}
+	if functions.SpHostTestViewLayerBorder == nil {
+		return fmt.Errorf("native API function is missing: sp_host_test_view_layer_border")
 	}
 	return nil
 }

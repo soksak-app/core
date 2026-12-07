@@ -1,6 +1,6 @@
 [package]
 name = "soksak-sok"
-version = "0.0.67"
+version = "0.0.76"
 edition = "2024"
 description = "Command line sok in Rust"
 
@@ -58,6 +58,10 @@ path = "tests/platform/darwin/service_process_test.rs"
 [[test]]
 name = "service_process_linux"
 path = "tests/platform/linux/service_process_test.rs"
+
+[[test]]
+name = "process_linux"
+path = "tests/platform/linux/process_test.rs"
 
 [[test]]
 name = "private_files_windows"

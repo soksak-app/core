@@ -39,6 +39,13 @@ func (implementation) CaptureStart(directory string, gap, seconds float64, frame
 	return nil
 }
 
+// CaptureBeginWait has nothing to prepare: captureEndWait keeps every end of a token until the call of the token returns, so an
+// end that comes before its call waits ends the call when it waits.
+func (implementation) CaptureBeginWait(uint64) {}
+
+// CaptureFinishWait forgets the end of token once its operation returned (forgetFinishedEnd).
+func (implementation) CaptureFinishWait(token uint64) { forgetFinishedEnd(token) }
+
 // CaptureStop stops the recording and returns the number of written frames. The error of the recording fails the stop, which has
 // ended the recording all the same.
 func (implementation) CaptureStop(after float64, token uint64) (int, error) {

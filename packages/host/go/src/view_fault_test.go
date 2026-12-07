@@ -6,6 +6,7 @@ import "testing"
 
 // The step of a view that the fault point names fails with its name, the load fails when the point names load, and the post of a
 // view fails when its own point names post; no other step fails (docs/operations/examples.md#test-kinds).
+// contract: diagnostics.fault.view-steps-fail-where-the-points-name-them
 func TestTheViewFaultPointsFailTheStepsThatTheyName(t *testing.T) {
 	t.Setenv(faultViewStep, "create")
 	t.Setenv(faultViewPost, "")

@@ -1,0 +1,1271 @@
+//! The work area of a window ([groups](../../../docs/spec/groups.md), [card tabs](../../../docs/spec/example-model.md#card-tabs)):
+//! the row of the spaces of the shown project and the stage of its active space, whose plane holds the cards at the rectangles that
+//! the layout model gives them. Each card shows its head with its tabs and its tools ([card tools](../../../docs/spec/example-model.md#card-tools)),
+//! its body and its status line.
+
+use gpui_kit::{Bounds, IntoElement, Pixels, Point, Size, px};
+use serde_json::{Value, json};
+
+use crate::{
+    binder::Binder,
+    components_cards::{
+        CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
+        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status, card_status_row,
+        dragged, group_card, group_focus_color, stage, status_note,
+    },
+    components_chrome::BarAdd,
+    components_controls::WorkbenchButton,
+    components_errors::toast_close,
+    components_notice::{notice_action, notice_card_line, notice_icon},
+    components_plane::{
+        Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
+    },
+    components_sidebar::{
+        SidebarLook, card_surface, head_badge, head_fold_absent, head_number, head_spacer,
+        head_title, set_header,
+    },
+    components_spaces::{SpaceRow, space_row_height},
+    components_tabs::{BarTab, TabClose, TabKind},
+    components_work::{ProjectTabs, WorkParts, empty_state, work_area, work_column},
+    declarations::declarations,
+    layout::{
+        card_data,
+        groups::{DrawnDivider, GroupOptions, GroupTree, clear_of_heads},
+        outline::Rect,
+        state::{Axis, read_state},
+        tree::is_place,
+    },
+    notices::{Line, Notice},
+    program_state::ProgramState,
+    shell::{Draw, Model, Project},
+    tab_overlays::TabOverlayState,
+};
+
+/// card_count returns the number of the content cards of the active space of project, without the places of the window sidebars,
+/// which are no cards ([status bar](../../../docs/spec/external-sidebars.md#status-bar)).
+pub fn card_count(project: &Project) -> usize {
+    project
+        .active_space()
+        // silent: a space whose state does not read draws no plane; the read of the space reports the error.
+        .and_then(|space| read_state(&space["layout"]["state"]).ok())
+        .map_or(0, |root| {
+            root.cards()
+                .into_iter()
+                .filter(|card| !is_place(&card.id))
+                .count()
+        })
+}
+
+/// work draws the work area of width by height for project: its space row and the stage of its active space.
+pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
+    let row = space_row_height(&draw.frame);
+    work_area(
+        width,
+        height,
+        ProjectTabs::default(),
+        WorkParts {
+            work: work_column(
+                spaces(draw, project, width),
+                plane(draw, project, width, (height - row).max(px(0.))),
+            )
+            .into_any_element(),
+            left: None,
+            right: None,
+            bottom: None,
+        },
+    )
+}
+
+/// spaces draws the space row of project, width wide: a tab for each space, with its close control while the project has more than
+/// one space, and the button that adds a space.
+fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
+    let list = project.record["spaces"]
+        .as_array()
+        .cloned()
+        // default: a project without spaces lists none.
+        .unwrap_or_default();
+    let active = project
+        .active_space()
+        .and_then(|space| space["id"].as_str());
+    let closable = list.len() > 1;
+    let mut row = SpaceRow::new(width, draw.frame);
+    for space in &list {
+        // default: a space without a text id shows the empty id.
+        let id = space["id"].as_str().unwrap_or_default().to_string();
+        // default: a space without a text title shows the empty title.
+        let title = space["title"].as_str().unwrap_or_default().to_string();
+        if crate::chrome::renamed(draw, "space", &id) {
+            row = row.part(crate::chrome::rename_field(draw));
+            continue;
+        }
+        let mut tab = BarTab::new(
+            draw.binder,
+            "core.space-tab",
+            id.clone(),
+            title,
+            TabKind::Space,
+            draw.frame,
+        )
+        .on(active == Some(id.as_str()))
+        .activity(
+            "core.activity.space",
+            draw.model
+                .space_activity(&project.id, &id)
+                .map(str::to_string),
+        )
+        .on_press(draw.press("core.space.activate", json!({"id": id})))
+        .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
+        if closable {
+            tab = tab.close(TabClose {
+                name: "core.space-tab.close".into(),
+                label: "닫기".into(),
+                press: draw.press("core.space.close", json!({"id": id})),
+            });
+        }
+        row = row.part(tab);
+    }
+    row.part(
+        BarAdd::new(
+            draw.binder,
+            "core.space-tab.add",
+            TabKind::Space,
+            draw.frame,
+        )
+        .on_press(draw.press("core.space.add", json!({}))),
+    )
+}
+
+/// plane draws the stage of the active space of project, width by height: the plane at the inset of the stage, the gap setting
+/// or the border width at the seam, each card and group card that the plane shows at its drawn rectangle in workbench order, so a
+/// group card stands below the cards inside it, and at the seam the rules where the cards break on a line, cut where they would
+/// cross a group header ([drawing](../../../docs/spec/groups.md#drawing)), and each window sidebar at its rectangle; a fullscreen card
+/// stands alone across the plane, and a fullscreen group card with the cards inside it, without rules and window sidebars
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). While `focusInd` is `corner`, the focus mark of the
+/// focused content card that shows a tab stands over every card ([focus](../../../docs/spec/groups.md#focus)). The stage draws its line
+/// in rule with the radius and half the gap, none at the seam, where it starts on the bottom line of the space bar and is that much
+/// higher ([values](../../../docs/spec/settings.md#values)).
+fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
+    let p = draw.palette();
+    let gap = draw.applied.gap;
+    let seam = gap == 0.;
+    let edge = Frame {
+        border: p.bw,
+        radius: if seam { px(0.) } else { p.r + px(gap / 2.) },
+        color: p.rule,
+    };
+    let share = if seam { p.bw } else { px(0.) };
+    let height = height + share;
+    let inset = draw.applied.stage_inset(&p);
+    let plane = Size {
+        width: (width - px(2. * inset)).max(px(0.)),
+        height: (height - px(2. * inset)).max(px(0.)),
+    };
+    let mut parts =
+        vec![plane_element(draw.binder, px(inset), plane.width, plane.height).into_any_element()];
+    match space_tree(project, gap, plane) {
+        None => {}
+        Some(Err(error)) => {
+            parts.push(
+                status_note(&draw.look, format!("{}: {error}", project.title), p.no)
+                    .into_any_element(),
+            );
+        }
+        Some(Ok(tree)) => {
+            let grid = tree.grid();
+            let fullscreen = draw.model.fullscreen.as_deref();
+            let at = |x: f64, y: f64, w: f64, h: f64| Bounds {
+                origin: Point {
+                    x: px(x as f32 + inset),
+                    y: px(y as f32 + inset),
+                },
+                size: Size {
+                    width: px(w as f32),
+                    height: px(h as f32),
+                },
+            };
+            let fullscreen = fullscreen.filter(|id| tree.holds(id));
+            let focused = project
+                .active_space()
+                .and_then(|space| space["layout"]["focusedId"].as_str());
+            let corner = draw.model.applied("focusInd").0 == "corner";
+            let mut marks = Vec::new();
+            if seam && fullscreen.is_none() {
+                let heads = tree.head_rects();
+                for line in grid.rules() {
+                    if line["virtual"] == true {
+                        continue;
+                    }
+                    // default: a member that the line does not report is 0.
+                    let number = |key: &str| line[key].as_f64().unwrap_or_default();
+                    let whole = Rect {
+                        x: number("x"),
+                        y: number("y"),
+                        w: number("w"),
+                        h: number("h"),
+                    };
+                    // A rule no wider than it is high is the rule of a line of the axis x.
+                    let axis = if whole.w <= whole.h { Axis::X } else { Axis::Y };
+                    for (from, to) in clear_of_heads(axis, whole, &heads) {
+                        let rect = match axis {
+                            Axis::X => at(whole.x, from, whole.w, to - from),
+                            Axis::Y => at(from, whole.y, to - from, whole.h),
+                        };
+                        parts.push(rule(&draw.look, rect, false).into_any_element());
+                    }
+                }
+            }
+            for (id, rect) in shown_cards(&tree, fullscreen) {
+                let tools = head_tools(draw, &tree, &id, fullscreen);
+                let rect = at(rect.x, rect.y, rect.w, rect.h);
+                if tree.is_group(&id) {
+                    parts.push(group(draw, &tree, &id, rect, seam, tools).into_any_element());
+                    continue;
+                }
+                let data = grid
+                    .card(&id)
+                    .and_then(|cell| cell.data.clone())
+                    // default: a card without data has the data null.
+                    .unwrap_or(Value::Null);
+                let whole = fullscreen == Some(id.as_str());
+                let border = if seam { px(0.) } else { p.bw };
+                let mark = (corner
+                    && focused == Some(id.as_str())
+                    && card_data::active_tab(&data).is_some())
+                .then(|| focus_mark_rect(rect, border));
+                marks.extend(mark);
+                let mark = mark.map(|mark| Bounds {
+                    origin: Point {
+                        x: mark.origin.x - px(inset),
+                        y: mark.origin.y - px(inset),
+                    },
+                    size: mark.size,
+                });
+                parts.push(
+                    card(draw, &id, &data, rect, (seam, whole), (tools, mark)).into_any_element(),
+                );
+            }
+            // A fullscreen card hides the window sidebars with the other cards.
+            if fullscreen.is_none() {
+                for id in tree.cards().into_iter().filter(|id| is_place(id)) {
+                    if let Some(rect) = tree.rect(&id) {
+                        let rect = at(rect.x, rect.y, rect.w, rect.h);
+                        parts.push(window_sidebar(draw, &id, rect, seam).into_any_element());
+                    }
+                }
+            }
+            // The grip length of the drawn stretches is the length of the grip that the divider draws.
+            let grip = f64::from(f32::from(declarations().length("sp-grip-length")));
+            if fullscreen.is_none() {
+                match tree.drawn_dividers(grip) {
+                    Ok(drawn) => parts.extend(
+                        drawn
+                            .into_iter()
+                            .map(|stretch| plane_divider(draw, stretch, &at).into_any_element()),
+                    ),
+                    Err(error) => parts.push(
+                        status_note(&draw.look, format!("{}: {error}", project.title), p.no)
+                            .into_any_element(),
+                    ),
+                }
+            }
+            parts.extend(
+                marks
+                    .into_iter()
+                    .map(|mark| focus_mark(&draw.look, mark).into_any_element()),
+            );
+            let preview = draw
+                .model
+                .dragging
+                .as_ref()
+                .and_then(|dragging| dragging.preview());
+            if let Some(preview) = preview {
+                let rect = at(preview.x, preview.y, preview.w, preview.h);
+                parts.push(
+                    drop_preview(draw.binder, draw.surfaces, &draw.look, rect, seam)
+                        .into_any_element(),
+                );
+            }
+        }
+    }
+    dragged(
+        stage(edge, share, width, height, parts),
+        draw.stage_drag(px(inset)),
+    )
+}
+
+/// plane_divider draws the grab area of stretch, a drawn stretch of a boundary of the plane, over the cards beside it, cut where it
+/// would cross a group header, with its grip while the stretch holds `sp-grip-length` ([drawing](../../../docs/spec/groups.md#drawing));
+/// at places a rectangle of the plane in the stage. A press of the grab area, and a double press, centers its boundary between its
+/// neighbouring lines with `core.boundary.center`.
+fn plane_divider(
+    draw: &Draw,
+    stretch: DrawnDivider,
+    at: &dyn Fn(f64, f64, f64, f64) -> Bounds<Pixels>,
+) -> impl IntoElement {
+    let center = draw.press(
+        "core.boundary.center",
+        json!({"axis": stretch.axis.name(), "line": stretch.line}),
+    );
+    let on_double = center.clone();
+    let r = stretch.rect;
+    divider(
+        draw.binder,
+        &draw.look,
+        Boundary {
+            id: stretch.key.into(),
+            axis: match stretch.axis {
+                Axis::X => PlaneAxis::X,
+                Axis::Y => PlaneAxis::Y,
+            },
+            rect: at(r.x, r.y, r.w, r.h),
+            held: false,
+        },
+        center,
+        move |event, window, cx| {
+            cx.stop_propagation();
+            if event.click_count == 2 {
+                on_double(window, cx);
+            }
+        },
+    )
+}
+
+/// window_sidebar draws the fixed window sidebar of side at rect, a card of the plane in the frame of a content card, 0 wide at the
+/// seam: its head shows the number of the side in `sidebarOrder`, the title of the set that it shows or the side name, the layout
+/// word of the set, and the fold control, which runs `core.settings.change {key: side, value: false, scope}` with the scope of the
+/// applied value of the side and stands out of the layout, as while the pointer is not on the sidebar
+/// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)). A head that the settings do not give
+/// shows its error.
+fn window_sidebar(draw: &Draw, side: &str, rect: Bounds<Pixels>, seam: bool) -> impl IntoElement {
+    let p = draw.palette();
+    let look = SidebarLook::declared(&draw.frame);
+    let frame = Frame::content(&p, seam, false);
+    let scope = draw.model.applied(side).1;
+    let fold = head_fold_absent(
+        draw.binder,
+        draw.press(
+            "core.settings.change",
+            json!({"key": side, "value": false, "scope": scope}),
+        ),
+    );
+    let head = match draw.model.window_sidebar_head(side) {
+        Ok(head) => set_header(
+            draw.binder,
+            &look,
+            [
+                Some(head_number(head.number, &look, look.text).into_any_element()),
+                Some(head_title(head.title, &look).into_any_element()),
+                head.badge
+                    .map(|badge| head_badge(badge, &look).into_any_element()),
+                Some(head_spacer().into_any_element()),
+                Some(fold.into_any_element()),
+            ]
+            .into_iter()
+            .flatten(),
+        )
+        .into_any_element(),
+        Err(error) => status_note(&draw.look, error, p.no).into_any_element(),
+    };
+    card_surface(
+        draw.binder,
+        rect,
+        0.,
+        f32::from(frame.border),
+        f32::from(frame.radius),
+        &look,
+        [head],
+    )
+    .into_any_element()
+}
+
+/// focus_mark_rect returns the rectangle of the focus mark of the content card at rect whose frame has the border width border: the
+/// body of the card, inside the border below the head of `head-h` and above the status line of `foot-h`, outside it on every side by
+/// `focus-mark-t`, so the arms of the mark lie outside the body, as the page places `.focus-mark` around the slot of the card
+/// ([focus](../../../docs/spec/groups.md#focus)).
+fn focus_mark_rect(rect: Bounds<Pixels>, border: Pixels) -> Bounds<Pixels> {
+    let d = declarations();
+    let (head, foot, out) = (
+        d.length("head-h"),
+        d.length("foot-h"),
+        d.length("focus-mark-t"),
+    );
+    let body = (rect.size.height - border * 2. - head - foot).max(px(0.));
+    Bounds {
+        origin: Point {
+            x: rect.origin.x + border - out,
+            y: rect.origin.y + border + head - out,
+        },
+        size: Size {
+            width: (rect.size.width - border * 2.).max(px(0.)) + out * 2.,
+            height: body + out * 2.,
+        },
+    }
+}
+
+/// shown_cards returns the content cards and the group cards that the plane of tree draws, in workbench order, each at its drawn
+/// rectangle in the plane ([drawn rectangles](../../../docs/spec/groups.md#drawn-rectangles)): every card and group card, or the
+/// fullscreen content card fullscreen alone at the whole plane, or the fullscreen group card fullscreen with the cards and the group
+/// cards inside it laid out across the whole plane ([card commands on a group card](../../../docs/spec/groups.md#card-commands-on-a-group-card)).
+pub fn shown_cards(tree: &GroupTree, fullscreen: Option<&str>) -> Vec<(String, Rect)> {
+    let grid = tree.grid();
+    let area = Rect {
+        x: 0.,
+        y: 0.,
+        w: grid.width(),
+        h: grid.height(),
+    };
+    match fullscreen {
+        Some(id) if grid.card(id).is_some() => vec![(id.to_string(), area)],
+        // default: a group card without a fullscreen plane draws no card.
+        Some(id) if tree.is_group(id) => tree.fullscreen(id, area).unwrap_or_default(),
+        _ => tree
+            .cards()
+            .into_iter()
+            .filter(|id| !is_place(id))
+            .filter_map(|id| tree.rect(&id).map(|rect| (id, rect)))
+            .collect(),
+    }
+}
+
+/// space_tree returns the group tree of the active space of project on a plane of the size plane, with the gap setting gap and the
+/// minimum card width of the declaration ([minimum size](../../../docs/spec/groups.md#minimum-size)), or None for a project without
+/// a space.
+pub fn space_tree(
+    project: &Project,
+    gap: f32,
+    plane: Size<Pixels>,
+) -> Option<Result<GroupTree, String>> {
+    project
+        .active_space()
+        .map(|space| layout_tree(&space["layout"], gap, plane))
+}
+
+/// layout_tree returns the group tree of the stored layout of a space on a plane of the size plane, with the gap setting gap and the
+/// minimum card width of the declaration.
+pub fn layout_tree(layout: &Value, gap: f32, plane: Size<Pixels>) -> Result<GroupTree, String> {
+    let d = declarations();
+    GroupTree::read(
+        layout,
+        &json!({
+            "gap": gap, "minWidth": d.card_minimum_width()?,
+            "width": f32::from(plane.width), "height": f32::from(plane.height),
+        }),
+        GroupOptions {
+            head: f64::from(f32::from(d.length("head-h"))),
+            seam: gap == 0.,
+        },
+    )
+}
+
+/// rail returns the value of the status `core.rail` of the window that shows model and whose elements record into binder, with the
+/// plane of the size plane that the window drew last: null while `core.grid` is null, and otherwise the rail outline `path` and its
+/// `groups`, which join a content card with the fixed window sidebars that its plugin overrides
+/// ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)), and `focusMark`,
+/// the rectangle of the focus mark of the focused content card in plane points that the last frame drew, or null without one
+/// ([focus](../../../docs/spec/groups.md#focus)). The gpuikit workbench applies no plugin override of a window sidebar, so no card
+/// joins one: the path is empty and the list of the groups is empty.
+pub fn rail(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+    let grid = grid(model, binder, plane)?;
+    let Some(cards) = grid["cards"].as_array() else {
+        return Ok(Value::Null);
+    };
+    let mark = cards
+        .iter()
+        .filter_map(|card| card["id"].as_str())
+        .filter_map(|id| binder.reported("core.card", id))
+        .map(|report| report["mark"].clone())
+        .find(|mark| !mark.is_null())
+        // default: no tab of the card reports a mark.
+        .unwrap_or(Value::Null);
+    Ok(json!({"path": "", "groups": [], "focusMark": mark}))
+}
+
+/// grid returns the value of the status `core.grid` of the window that shows model and whose elements record into binder, with
+/// the plane of the size plane that the window drew last ([status and queries](../../../docs/spec/groups.md#status-and-queries)):
+/// null while the window shows no project, has drawn no plane or its project has no space. It reports the plane in the window,
+/// `{0, 0, 0, 0}` while the last frame drew no plane, its lines, the content cards in workbench order at their drawn rectangles,
+/// and the group cards. A card reports its tabs with their program states and their overlays and with no report of a surface,
+/// which the window does not show, its active tab, the text of its status line, its level and the `acts` that its head reported in
+/// the last frame, which gives it its pane, or null for both when the last frame drew no head of it. While a card is fullscreen,
+/// `fullscreen` names it, it reports the whole plane as its rectangle, and every other card reports an empty rectangle
+/// ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)). The card that the stored layout of the space focuses
+/// reports `focused: true` and every other card `false` ([focus](../../../docs/spec/groups.md#focus)). A card reports the `id`, the
+/// `kind` and the title of the notice that its status line shows as `notice`, with the status text null while it shows one, and no
+/// card shows a card sidebar ([card status line](../../../docs/spec/notifications.md#card-status-line)).
+pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Result<Value, String> {
+    let (Some(project), Some(applied), Some(size)) = (model.opened(), model.look()?, plane) else {
+        return Ok(Value::Null);
+    };
+    let tree = match space_tree(project, applied.gap, size) {
+        None => return Ok(Value::Null),
+        Some(tree) => tree.map_err(|error| format!("{}: {error}", project.title))?,
+    };
+    let grid = tree.grid();
+    let number = |pixels: Pixels| f64::from(f32::from(pixels));
+    let plane = drawn_plane(binder).map_or(json!({"x": 0., "y": 0., "w": 0., "h": 0.}), |bounds| {
+        json!({
+            "x": number(bounds.origin.x),
+            "y": number(bounds.origin.y),
+            "w": number(bounds.size.width),
+            "h": number(bounds.size.height),
+        })
+    });
+    let lines = |axis| {
+        (0..grid.lines(axis).len())
+            .map(|line| grid.boundary_pos(axis, line as f64))
+            .collect::<Vec<_>>()
+    };
+    let level = |id: &str| {
+        let parent = tree.parent(id);
+        let leader = tree.leader(parent.as_deref()).as_deref() == Some(id);
+        (parent, leader)
+    };
+    let fullscreen = model.fullscreen.as_deref().filter(|id| tree.holds(id));
+    let focused = project
+        .active_space()
+        .and_then(|space| space["layout"]["focusedId"].as_str());
+    let shown = shown_cards(&tree, fullscreen);
+    let (mut cards, mut groups, mut pane) = (Vec::new(), Vec::new(), 0);
+    for id in tree.cards() {
+        if is_place(&id) {
+            continue;
+        }
+        // A card that the fullscreen card hides reports an empty rectangle.
+        let rect = shown.iter().find(|(card, _)| *card == id).map_or(
+            Rect {
+                x: 0.,
+                y: 0.,
+                w: 0.,
+                h: 0.,
+            },
+            |(_, rect)| *rect,
+        );
+        let (parent, leader) = level(&id);
+        if tree.is_group(&id) {
+            groups.push(json!({
+                "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h, "parent": parent, "leader": leader,
+                "group": {
+                    // default: a group without a name has the empty name.
+                    "name": tree.name(&id).unwrap_or_default(),
+                    "level": tree.level(&id).map(|level| level + 1),
+                    // default: a level without a leader has the empty leader.
+                    "leader": tree.leader(Some(&id)).unwrap_or_default(),
+                },
+            }));
+            continue;
+        }
+        let cell = grid
+            .card(&id)
+            .ok_or_else(|| format!("card {id} is no card of the grid"))?;
+        // default: a card without data has the data null.
+        let data = cell.data.clone().unwrap_or(Value::Null);
+        let tabs = card_data::tabs_of(&data)
+            .iter()
+            .filter_map(|tab| {
+                let tab_id = tab["id"].as_str()?;
+                let mut entry = card_data::tab_description(&data, tab_id, None)?;
+                let program = model
+                    .program(tab_id)
+                    .map_or(Value::Null, ProgramState::value);
+                let overlays = model
+                    .tab_overlay_states(tab)
+                    .iter()
+                    .map(TabOverlayState::value)
+                    .collect::<Vec<_>>();
+                for (key, value) in [
+                    ("label", Value::Null),
+                    ("footer", Value::Null),
+                    ("modified", json!(model.modified.contains(tab_id))),
+                    (
+                        "error",
+                        model
+                            .tab_error(tab_id)
+                            .map_or(Value::Null, |error| Value::String(error.text.clone())),
+                    ),
+                    ("program", program),
+                    ("overlays", Value::Array(overlays)),
+                ] {
+                    entry[key] = value;
+                }
+                Some(entry)
+            })
+            .collect::<Vec<_>>();
+        let active = card_data::active_tab(&data).map(|tab| tab["id"].clone());
+        let acts = binder.reported("core.card.header", &id);
+        let shown = acts.as_ref().map(|_| {
+            pane += 1;
+            pane - 1
+        });
+        let (status, notice) = match model.card_line(&id) {
+            Some((_, entry)) => (
+                Value::Null,
+                json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
+            ),
+            None => (json!(status_text(&data)), Value::Null),
+        };
+        cards.push(json!({
+            "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
+            "c0": cell.c0, "c1": cell.c1, "r0": cell.r0, "r1": cell.r1, "fixed": cell.fixed, "width": cell.width,
+            "focused": focused == Some(id.as_str()), "pane": shown, "tabs": tabs, "status": status, "notice": notice,
+            "active": active, "acts": acts, "sidebars": {}, "parent": parent, "leader": leader,
+        }));
+    }
+    Ok(json!({
+        "fullscreen": fullscreen,
+        "width": grid.width(),
+        "height": grid.height(),
+        "gap": grid.gap(),
+        "minimum": {"width": grid.min_width(), "height": grid.min_height()},
+        "plane": plane,
+        "lines": {"x": lines(Axis::X), "y": lines(Axis::Y)},
+        "cards": cards,
+        "groups": groups,
+    }))
+}
+
+/// drawn_plane returns the bounds of the plane in the window in the last frame, or None when the last frame drew no plane.
+pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
+    binder
+        .tree()
+        .into_iter()
+        .find(|element| element.name == "core.plane")
+        .and_then(|element| element.bounds)
+}
+
+/// notice_line draws the notice entry that the status line of a card with data shows through line, as
+/// `● <title> · <text> · [<action>] · ×` with the name of its tab before the title when that tab is not the active tab and the count
+/// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
+fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
+    let p = draw.palette();
+    let (icon, tone) = match entry.kind.as_str() {
+        "success" => (p.ok, None),
+        "warning" => (p.warn, Some(p.warn)),
+        "error" => (p.no, Some(p.no)),
+        "progress" => (p.muted, None),
+        _ => (p.rail, None),
+    };
+    let mut title = match entry.count {
+        1 => entry.title.clone(),
+        count => format!("{} ×{count}", entry.title),
+    };
+    let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
+    if active.as_deref() != Some(line.tab.as_str()) {
+        // default: a source without a text label shows the empty label before the title.
+        let label = entry.source["label"].as_str().unwrap_or_default();
+        title = format!("{label} · {title}");
+    }
+    let mut tail = Vec::new();
+    if !entry.text.is_empty() {
+        tail.push(status_note(&draw.look, entry.text.clone(), p.muted).into_any_element());
+    }
+    // The line shows the first action only.
+    if let Some(action) = entry.actions.first() {
+        tail.push(
+            notice_action(
+                draw.binder,
+                &draw.look,
+                entry.id.clone(),
+                // default: check_action_form requires a text label of each action.
+                action["label"].as_str().unwrap_or_default().to_string(),
+                draw.press(
+                    // default: check_action_form requires a text command of each action.
+                    action["command"].as_str().unwrap_or_default(),
+                    // default: an action without params runs its command with the empty params.
+                    action.get("params").cloned().unwrap_or_else(|| json!({})),
+                ),
+            )
+            .into_any_element(),
+        );
+    }
+    tail.push(
+        toast_close(
+            draw.binder,
+            &draw.look,
+            entry.id.clone(),
+            "닫기",
+            draw.press("core.notices.close", json!({"id": entry.id})),
+        )
+        .into_any_element(),
+    );
+    notice_card_line(
+        draw.binder,
+        &draw.look,
+        tone,
+        title,
+        notice_icon(
+            &format!("notice-{}", entry.kind),
+            declarations().length("notice-glyph"),
+            icon,
+        ),
+        tail,
+    )
+}
+
+/// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.
+fn status_text(data: &Value) -> String {
+    card_data::active_tab(data)
+        .and_then(|tab| tab["plugin"].as_str().map(str::to_string))
+        // default: a card without an active tab names no plugin.
+        .unwrap_or_default()
+}
+
+/// ToolState is the state of a tool of the head of a content card: its element name, the command that it runs with its parameters,
+/// its member of `acts`, its key in the ⋯ menu, its declared icon, its title, whether it is enabled and its pressed state for a
+/// switch ([card tools](../../../docs/spec/example-model.md#card-tools)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ToolState {
+    pub name: &'static str,
+    pub command: &'static str,
+    pub params: Value,
+    pub status: &'static str,
+    pub key: &'static str,
+    pub icon: &'static str,
+    pub title: String,
+    pub enabled: bool,
+    pub pressed: Option<bool>,
+}
+
+/// tool_states returns the tools of the head of the content card id of tree in their order ([card tools](../../../docs/spec/example-model.md#card-tools)):
+/// add, the two splits and the two group splits, each enabled while its change of the layout would succeed, the leader tool in a
+/// level of two or more cards that can lead, pressed on the leader ([headers](../../../docs/spec/groups.md#headers)), the fullscreen
+/// toggle and the close, which states its refusal while no neighbour can fill its place. While a card or a group card is fullscreen
+/// (fullscreen), the tools that change the layout are disabled with the reason of a fullscreen layout, and the toggle of the
+/// fullscreen card is pressed and restores the arrangement ([card fullscreen](../../../docs/spec/example-model.md#card-fullscreen)).
+/// The names and the refusals are those of `cardTools`.
+pub fn tool_states(tree: &GroupTree, id: &str, fullscreen: Option<&str>) -> Vec<ToolState> {
+    let d = declarations();
+    let held = fullscreen.is_some();
+    let whole = fullscreen == Some(id);
+    let succeeds = |change: &dyn Fn(&mut GroupTree) -> bool| change(&mut tree.clone());
+    let card = json!({ "card": id });
+    let tool =
+        |name, command, (status, key): (&'static str, &'static str), icon, params| ToolState {
+            name,
+            command,
+            params,
+            status,
+            key,
+            icon,
+            title: d.card_tool(status).to_string(),
+            enabled: true,
+            pressed: None,
+        };
+    // A tool that changes the layout is enabled while its change would succeed and no card is fullscreen.
+    let changes = |mut tool: ToolState, can: bool| {
+        tool.enabled = can && !held;
+        if held {
+            tool.title = d.card_tool("layout-held").to_string();
+        }
+        tool
+    };
+    let menu = |name, (status, key), icon, can| {
+        changes(
+            tool(
+                name,
+                "core.card.menu",
+                (status, key),
+                icon,
+                json!({"card": id, "menu": status}),
+            ),
+            can,
+        )
+    };
+    let mut tools = vec![
+        menu("core.card.add", ("add", "add"), "card-add", true),
+        menu(
+            "core.card.split-x",
+            ("split-x", "x"),
+            "card-split-x",
+            succeeds(&|tree| tree.split(id, "right").is_ok()),
+        ),
+        menu(
+            "core.card.split-y",
+            ("split-y", "y"),
+            "card-split-y",
+            succeeds(&|tree| tree.split(id, "bottom").is_ok()),
+        ),
+        menu(
+            "core.card.group-x",
+            ("group-x", "gx"),
+            "card-split-x",
+            succeeds(&|tree| tree.create(id, "right").is_ok()),
+        ),
+        menu(
+            "core.card.group-y",
+            ("group-y", "gy"),
+            "card-split-y",
+            succeeds(&|tree| tree.create(id, "bottom").is_ok()),
+        ),
+    ];
+    let level = tree.parent(id);
+    let leads = tree
+        .members(level.as_deref())
+        .iter()
+        .filter(|member| !is_place(member))
+        .count();
+    if leads >= 2 {
+        let leader = ToolState {
+            pressed: Some(tree.leader(level.as_deref()).as_deref() == Some(id)),
+            ..tool(
+                "core.card.leader",
+                "core.group.leader",
+                ("leader", "leader"),
+                "card-leader",
+                card.clone(),
+            )
+        };
+        tools.push(changes(leader, true));
+    }
+    tools.push(fullscreen_tool(
+        tool(
+            "core.card.fullscreen",
+            "core.card.fullscreen",
+            ("fullscreen", "fullscreen"),
+            "card-expand",
+            card.clone(),
+        ),
+        whole,
+    ));
+    let closes = succeeds(&|tree| tree.close(id).is_ok());
+    let mut close = tool(
+        "core.card.close",
+        "core.card.close",
+        ("close", "close"),
+        "card-close",
+        card,
+    );
+    if !closes {
+        close.title = d.card_tool("close-refused").to_string();
+    }
+    tools.push(changes(close, closes));
+    tools
+}
+
+/// fullscreen_tool returns the fullscreen toggle tool, pressed with the title and the icon of the restore while whole is true. The
+/// toggle stays enabled while its card is fullscreen, so a second press restores the arrangement.
+fn fullscreen_tool(mut tool: ToolState, whole: bool) -> ToolState {
+    tool.pressed = Some(whole);
+    if whole {
+        tool.title = declarations().card_tool("restore").to_string();
+        tool.icon = "card-restore";
+    }
+    tool
+}
+
+/// group_tool_states returns the head buttons of the group card id of tree in the order of [headers](../../../docs/spec/groups.md#headers):
+/// the two splits and the two group splits, each enabled while its change of the layout would succeed, the leader tool in a level of
+/// two or more members that can lead, pressed on the leader, the fullscreen toggle and the close button, which opens the close menu
+/// of the group; a group header holds no add button. While a card or a group card is fullscreen (fullscreen), every button that
+/// changes the layout is disabled with the reason of a fullscreen layout, and the toggle of the fullscreen group card is pressed and
+/// restores the arrangement. The names are those of `groupHeadTools` of the page.
+pub fn group_tool_states(tree: &GroupTree, id: &str, fullscreen: Option<&str>) -> Vec<ToolState> {
+    let d = declarations();
+    let held = fullscreen.is_some();
+    let succeeds = |change: &dyn Fn(&mut GroupTree) -> bool| change(&mut tree.clone());
+    let tool =
+        |name, command, (status, key): (&'static str, &'static str), icon, params| ToolState {
+            name,
+            command,
+            params,
+            status,
+            key,
+            icon,
+            title: d.card_tool(status).to_string(),
+            enabled: true,
+            pressed: None,
+        };
+    let changes = |mut tool: ToolState, can: bool| {
+        tool.enabled = can && !held;
+        if held {
+            tool.title = d.card_tool("layout-held").to_string();
+        }
+        tool
+    };
+    let menu = |name, (status, key), icon, can| {
+        changes(
+            tool(
+                name,
+                "core.card.menu",
+                (status, key),
+                icon,
+                json!({"card": id, "menu": status}),
+            ),
+            can,
+        )
+    };
+    let mut tools = vec![
+        menu(
+            "core.group.split-x",
+            ("split-x", "x"),
+            "card-split-x",
+            succeeds(&|tree| tree.split(id, "right").is_ok()),
+        ),
+        menu(
+            "core.group.split-y",
+            ("split-y", "y"),
+            "card-split-y",
+            succeeds(&|tree| tree.split(id, "bottom").is_ok()),
+        ),
+        menu(
+            "core.group.group-x",
+            ("group-x", "gx"),
+            "card-split-x",
+            succeeds(&|tree| tree.create(id, "right").is_ok()),
+        ),
+        menu(
+            "core.group.group-y",
+            ("group-y", "gy"),
+            "card-split-y",
+            succeeds(&|tree| tree.create(id, "bottom").is_ok()),
+        ),
+    ];
+    let level = tree.parent(id);
+    let leads = tree
+        .members(level.as_deref())
+        .iter()
+        .filter(|member| !is_place(member))
+        .count();
+    if leads >= 2 {
+        let leader = ToolState {
+            pressed: Some(tree.leader(level.as_deref()).as_deref() == Some(id)),
+            ..tool(
+                "core.card.leader",
+                "core.group.leader",
+                ("leader", "leader"),
+                "card-leader",
+                json!({ "card": id }),
+            )
+        };
+        tools.push(changes(leader, true));
+    }
+    tools.push(fullscreen_tool(
+        tool(
+            "core.group.fullscreen",
+            "core.card.fullscreen",
+            ("fullscreen", "fullscreen"),
+            "card-expand",
+            json!({ "card": id }),
+        ),
+        fullscreen == Some(id),
+    ));
+    let close = ToolState {
+        title: d.card_tool("group-menu").to_string(),
+        ..tool(
+            "core.group.close",
+            "core.group.menu",
+            ("close", "group-menu"),
+            "card-close",
+            json!({ "group": id }),
+        )
+    };
+    tools.push(changes(close, true));
+    tools
+}
+
+/// head_tool_states returns the tools of the head of the card id of tree: the head buttons of a group card or the tools of a content
+/// card, while the card fullscreen is fullscreen.
+pub fn head_tool_states(tree: &GroupTree, id: &str, fullscreen: Option<&str>) -> Vec<ToolState> {
+    match tree.is_group(id) {
+        true => group_tool_states(tree, id, fullscreen),
+        false => tool_states(tree, id, fullscreen),
+    }
+}
+
+/// EmptyCardState is the empty state of the body of an empty card: its line, the label of its button, whether the button is enabled
+/// and the tooltip of the button ([empty card](../../../docs/spec/example-model.md#empty-card)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct EmptyCardState {
+    pub line: String,
+    pub action: String,
+    pub enabled: bool,
+    pub title: Option<String>,
+}
+
+/// empty_card_body returns what the body of a card of tabs tabs shows, fullscreen or not: None for a card that holds a tab, and
+/// otherwise its empty state (`docs/spec/cases/empty-card.json`). The button runs the add menu of the head tool, so it takes the name
+/// `add` of `cardTools` and, in a fullscreen card, the disabled state and the reason `layout-held` of the tool as its tooltip; an
+/// enabled button has no tooltip, because its label names the action.
+pub fn empty_card_body(tabs: usize, fullscreen: bool) -> Option<EmptyCardState> {
+    let d = declarations();
+    (tabs == 0).then(|| EmptyCardState {
+        line: d.card_tool("empty").to_string(),
+        action: d.card_tool("add").to_string(),
+        enabled: !fullscreen,
+        title: fullscreen.then(|| d.card_tool("layout-held").to_string()),
+    })
+}
+
+/// head_tools returns the tools of the head of the card or the group card id of tree, while the card fullscreen is fullscreen, with
+/// the presses that run their commands.
+fn head_tools(draw: &Draw, tree: &GroupTree, id: &str, fullscreen: Option<&str>) -> Vec<HeadTool> {
+    head_tool_states(tree, id, fullscreen)
+        .into_iter()
+        .map(|tool| HeadTool {
+            name: tool.name,
+            command: tool.command,
+            status: tool.status,
+            icon: tool.icon,
+            title: tool.title.into(),
+            enabled: tool.enabled,
+            pressed: tool.pressed,
+            press: draw.press(tool.command, tool.params),
+        })
+        .collect()
+}
+
+/// group_focus returns the number of levels from the focused card focused of tree up to the group card id, 1 for the group card
+/// that holds it directly, or None when id holds no focused card ([focus](../../../docs/spec/groups.md#focus)).
+pub fn group_focus(tree: &GroupTree, focused: Option<&str>, id: &str) -> Option<usize> {
+    let path = tree.groups(focused?)?;
+    let index = path.iter().position(|group| group == id)?;
+    Some(path.len() - index)
+}
+
+/// group draws the group card id of tree at rect in the stage with its head buttons tools ([drawing](../../../docs/spec/groups.md#drawing)):
+/// its body in the colors of the level of its members, its header of `head-h` at its top with its name and its buttons, and its frame
+/// with the edge line and the radius of the theme, no frame at the seam. A group card that holds the focused card of the shown space
+/// marks its frame line with the focus color faded for each level up to it while `focusInd` is `border`, also at the seam. A press of
+/// the group card or of its name clears the focus, since a group card takes no focus ([focus](../../../docs/spec/groups.md#focus)).
+fn group(
+    draw: &Draw,
+    tree: &GroupTree,
+    id: &str,
+    rect: Bounds<Pixels>,
+    seam: bool,
+    tools: Vec<HeadTool>,
+) -> impl IntoElement {
+    let d = declarations();
+    let p = draw.palette();
+    let border = if seam { px(0.) } else { p.bw };
+    let focused = draw
+        .model
+        .opened()
+        .and_then(Project::active_space)
+        .and_then(|space| space["layout"]["focusedId"].as_str());
+    let focus = group_focus(tree, focused, id);
+    let marked = draw.model.applied("focusInd").0 == "border";
+    let frame = Frame {
+        border,
+        radius: if seam { px(0.) } else { p.r },
+        color: match focus {
+            Some(depth) if marked => group_focus_color(&p, depth),
+            _ => p.edge,
+        },
+    };
+    // default: a group card of the tree has a level.
+    let level = tree.level(id).unwrap_or_default() as i32 + 1;
+    let colors = GroupColors::level(&draw.look, level, seam);
+    let blur = || draw.press("core.card.focus", json!({ "card": null }));
+    let head = GroupHead::new(
+        draw.binder,
+        id.to_string(),
+        (draw.look, colors),
+        (
+            (rect.size.width, d.length("head-h")),
+            d.length("card-head-pad") + border,
+        ),
+        // default: a group without a name has the empty name.
+        tree.name(id).unwrap_or_default(),
+        GroupPresses {
+            name: blur(),
+            tools: draw.press("core.card.tools", json!({ "card": id })),
+        },
+    )
+    .tools(tools)
+    .on_rename(draw.press("core.rename.begin", json!({"kind": "group", "id": id})))
+    .on_drag(draw.drag_begin(id));
+    // The field of a group name has the text size of the name, and its text starts where the text of the name started.
+    let head = match crate::chrome::renamed(draw, "group", id) {
+        true => head.renaming(
+            crate::chrome::rename_field(draw)
+                .text(draw.look.text("text-small-at-base"))
+                .grow(d.length("tab-pad-x") - p.bw - draw.frame.length("bar-tab-root-pad")),
+        ),
+        false => head,
+    };
+    let space = draw
+        .model
+        .opened()
+        .and_then(|project| Some((project.id.as_str(), project.active_space()?["id"].as_str()?)));
+    let head =
+        match space.and_then(|(project, space)| draw.model.group_activity(project, space, id)) {
+            Some(activity) => head.activity(activity.to_string()),
+            None => head,
+        };
+    group_card(
+        draw.binder,
+        &draw.look,
+        (id.to_string().into(), rect),
+        blur(),
+        (colors, frame),
+        focus,
+        head,
+    )
+}
+
+/// card draws the content card id with its data at rect in the stage: the frame with the edge line and the radius of the theme, no
+/// line and no radius at the seam, in the focus color of the ring for the focused card of the shown space while `focusInd` is
+/// `border`, also at the seam ([focus](../../../docs/spec/groups.md#focus)), the head with the tabs of the card, whose active tab draws the focus border while the card is focused
+/// ([card tabs](../../../docs/spec/example-model.md#card-tabs)), and its tools, with the space apps button in place of ≡ while
+/// the card is fullscreen, the body, which shows the empty state of a card without tabs, its line and the add button that runs
+/// `core.card.empty-add` ([empty card](../../../docs/spec/example-model.md#empty-card)), and the status line of its active tab. The card
+/// reports mark, the rectangle of its focus mark in plane points, which the plane draws.
+fn card(
+    draw: &Draw,
+    id: &str,
+    data: &Value,
+    rect: Bounds<Pixels>,
+    (seam, fullscreen): (bool, bool),
+    (tools, mark): (Vec<HeadTool>, Option<Bounds<Pixels>>),
+) -> impl IntoElement {
+    let d = declarations();
+    let p = draw.palette();
+    let focused = draw
+        .model
+        .opened()
+        .and_then(Project::active_space)
+        .and_then(|space| space["layout"]["focusedId"].as_str());
+    let ring = focused == Some(id) && draw.model.applied("focusInd").0 == "border";
+    let frame = Frame::content(&p, seam, ring);
+    let border = frame.border;
+    let inner = (rect.size.width - border * 2.).max(px(0.));
+    let active = card_data::active_tab(data);
+    let active_id = active
+        .as_ref()
+        .and_then(|tab| tab["id"].as_str())
+        // default: a card without an active tab has no active key.
+        .unwrap_or_default();
+    let activities = draw
+        .model
+        .window_activities()
+        .map(|activities| activities.tabs)
+        // silent: a layout that the derivation cannot read shows its error from the publication of the activities, and its tabs draw no
+        // activity.
+        .unwrap_or_default();
+    let tabs = card_data::tabs_of(data).into_iter().map(|tab| {
+        // default: the stored tab check does not require a text id, so a tab without one is keyed by the empty id.
+        let key = tab["id"].as_str().unwrap_or_default().to_string();
+        let activity = activities
+            .get(&key)
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        CardTab::new(
+            draw.binder,
+            key.clone(),
+            card_data::tab_name(&tab, None, draw.model.modified.contains(&key)),
+            draw.look,
+        )
+        .on(key == active_id)
+        .focused(focused == Some(id))
+        .activity(activity)
+        .on_press(draw.press("core.tab.select", json!({"tab": key})))
+        .on_close(draw.press("core.tab.close", json!({"tab": key})))
+    });
+    // The head draws the toggles of the overlays of the shown tab of a loaded plugin
+    // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    let overlays = draw
+        .model
+        .head_overlays(data)
+        .map(|(tab, states)| {
+            states
+                .into_iter()
+                .map(|overlay| {
+                    let params =
+                        json!({"tab": tab, "overlay": overlay.overlay, "shown": !overlay.shown});
+                    OverlayToggle::new(
+                        draw.binder,
+                        format!("{tab}/{}", overlay.overlay),
+                        overlay.label,
+                        overlay.shown,
+                        draw.look,
+                        draw.press("core.tab.overlay", params),
+                    )
+                })
+                .collect()
+        })
+        // default: a card without a shown tab of a loaded plugin draws no toggle.
+        .unwrap_or_default();
+    // The surface of the shown tab whose view stopped shows its failed state before the status text
+    // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    let failed =
+        (!active_id.is_empty() && draw.model.stopped_view(active_id).is_some()).then(|| {
+            (
+                active_id,
+                draw.press("core.tab.reload", json!({ "tab": active_id })),
+            )
+        });
+    // The status line shows the newest notice of the card that is not closed, and else the status text of the card.
+    let status = match draw.model.card_line(id) {
+        Some((line, entry)) => notice_line(draw, line, entry, data).into_any_element(),
+        None => card_status(draw.binder, &draw.look, status_text(data), p.muted, failed)
+            .into_any_element(),
+    };
+    // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
+    let content = draw.look.scaled(card_data::card_text_size(data) as f32);
+    // A place of a window sidebar is no content card, so it shows no empty state. The active tab of a plugin with a surface shows its
+    // surface through the native view element of the surface, whose id is the id of the tab, or the id of the tab overlay that the
+    // tab shows in its seat ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    let shown = active
+        .as_ref()
+        .filter(|tab| {
+            let plugin = tab["plugin"].as_str();
+            draw.model
+                .plugins
+                .iter()
+                .any(|loaded| loaded.surface && Some(loaded.id.as_str()) == plugin)
+        })
+        .map(|tab| {
+            NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
+        });
+    let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
+        .filter(|_| !is_place(id))
+        .map(|state| {
+            let button =
+                WorkbenchButton::new(draw.binder, "core.card.empty-add", state.action, content)
+                    .key(id.to_string())
+                    .disabled(!state.enabled)
+                    .title(state.title)
+                    .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
+            empty_state(&content, state.line, button).into_any_element()
+        });
+    card_place(
+        draw.binder,
+        (id.to_string(), rect),
+        (
+            draw.press("core.card.focus", json!({"card": id})),
+            draw.press_card(id),
+        ),
+        (
+            ring,
+            mark,
+            card_frame(
+                &draw.look,
+                frame,
+                rect.size.width,
+                rect.size.height,
+                [
+                    CardHead::new(
+                        draw.binder,
+                        id.to_string(),
+                        draw.look,
+                        p.line,
+                        (inner, d.length("head-h")),
+                        HeadPresses {
+                            tab_list: draw.press("core.card.tab-list", json!({ "card": id })),
+                            space_apps: draw.press("core.space.apps", json!({ "card": id })),
+                            tools: draw.press("core.card.tools", json!({ "card": id })),
+                        },
+                    )
+                    .tabs(tabs)
+                    .overlays(overlays)
+                    .tools(tools)
+                    .fullscreen(fullscreen)
+                    .into_any_element(),
+                    card_body(empty.or(shown)).into_any_element(),
+                    card_status_row(draw.binder, &draw.look, p.line, d.length("foot-h"), status)
+                        .into_any_element(),
+                ],
+            ),
+        ),
+    )
+}

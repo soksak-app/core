@@ -3,10 +3,12 @@
 // The workbench does not know any specific plugin. The plugin list comes from /installed-plugins.json that the host provides
 // (docs/spec/installation.md), and the layout of a new space and the sidebar defaults come from environment.json.
 import { contributionsOf, installContributions } from "./contributions.js";
+import { overlaySurfaceId } from "./tab-overlays.js";
 import { registry as exposure } from "./exposure.js";
 import { declareProjectData } from "./plugin-data.js";
-import { registerDialog, registerPlugin, registerSection } from "./registry.js";
+import { registerDialog, registerOverlay, registerPlugin, registerSection, registerService } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
+import { nameOfWindow } from "./window-name.js";
 import { setPluginSettings, setSidebarDefaults } from "./settings.js";
 import {
   checkReferences, manifestSidecars, mergeExposes, modulePath, validateDiagnostics, normalizeSidebarDefaults, validateEnvironment,
@@ -59,15 +61,42 @@ function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars
 
 /**
  * Converts a dialog declaration into a function that returns the target of its dialog surface for the surface of the view that opens
- * it and the params of the open call (docs/spec/plugins.md#dialogs). A window holds one dialog, so the id names the plugin and the
- * dialog; its "/" keeps it out of the tab surfaces, and no space has the id dialog.
+ * it and the params of the open call (docs/spec/plugins.md#dialogs). A window holds one dialog, and two windows may show the same
+ * dialog at once while the host keys a surface across the windows, so the id names the window, the plugin and the dialog; its "/"
+ * keeps it out of the tab surfaces, and no space has the id dialog.
  * It carries the programs of the plugin, as a section surface does.
  */
 function dialogSurfaceOf(pluginId, name, { page, regions }, declarations, diagnostics, sidecars, programs) {
   // default: regions is optional in a dialog; a dialog without it declares no region, as a view composition without regions.
   const composition = regions === undefined ? { kind: "view", page } : { kind: "view", page, regions };
-  return (opener, params) => ({ composition, surfaceId: `dialog/${pluginId}/${name}`, pluginId, declarations, sidecars,
+  return (opener, params) => ({ composition, surfaceId: `dialog/${nameOfWindow()}/${pluginId}/${name}`, pluginId, declarations, sidecars,
     diagnostics, programs, unload: false, params, section: null, dialog: { name, opener },
+    contributions: (point) => contributionsOf(pluginId, point) });
+}
+
+/**
+ * Converts a service declaration into a function that returns the target of the service surface for its id
+ * `service/<window>/<plugin>` (docs/spec/plugins.md#services). A service presents nothing, so its composition is a view without
+ * regions, no tab opened it and it has no params, section or dialog. It carries the programs of the plugin, as a section surface does.
+ */
+function serviceSurfaceOf(pluginId, { page }, declarations, diagnostics, sidecars, programs) {
+  return (surfaceId) => ({ composition: { kind: "view", page }, surfaceId, pluginId, declarations, sidecars, diagnostics, programs,
+    unload: false, params: null, section: null, dialog: null, service: true,
+    contributions: (point) => contributionsOf(pluginId, point) });
+}
+
+/**
+ * Converts a tab overlay declaration into a function that returns the target of its overlay surface over a tab
+ * (docs/spec/plugins.md#tab-overlays): the id `overlay/<tab id>/<plugin>.<id>`, the composition of the declaration, the params {tab} that name the
+ * tab, and the member overlay {tab, overlay, pluginName, state} that the origin of the tab and core.surfaces read, whose state is the
+ * declared {format, maxBytes} of the overlay state or null (docs/spec/plugins.md#overlay-state). It carries the programs of the plugin, as
+ * a section surface does, and it is never unloaded.
+ */
+function overlaySurfaceOf({ id: pluginId, name }, { id, composition, state = null }, declarations, diagnostics, sidecars, programs) {
+  const overlay = `${pluginId}.${id}`;
+  // The overlay member names the tab, the overlay and the plugin name: a plugin whose only views are tab overlays registers no tab plugin.
+  return (tab) => ({ composition, surfaceId: overlaySurfaceId(tab, overlay), pluginId, declarations, sidecars, diagnostics, programs,
+    unload: false, params: { tab }, section: null, dialog: null, overlay: { tab, overlay, pluginName: name, state },
     contributions: (point) => contributionsOf(pluginId, point) });
 }
 
@@ -160,6 +189,9 @@ export function installEnvironment(environmentDocument, installedDocument) {
         drop: manifest.surface?.drop ?? null,
         // default: surface.params is optional; a plugin without it opens tabs without parameters (null).
         params: manifest.surface.params ?? null,
+        // default: surface.presentations is optional; a plugin without it presents its surface as a tab only
+        // (docs/spec/plugins.md#presentations).
+        presentations: manifest.surface.presentations ?? ["tab"],
         // default: surface.opens is optional; a plugin without it opens no file (null).
         opens: manifest.surface.opens?.extensions ?? null,
         // default: surface.save is optional; a plugin without it cannot save before a modified tab closes (null).
@@ -200,6 +232,18 @@ export function installEnvironment(environmentDocument, installedDocument) {
         // default: exposes is an optional field of plugin.json; without it there is no declaration.
         surface: dialogSurfaceOf(manifest.id, name, dialog, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
     }
+    // default: service is an optional field of plugin.json; without it the plugin runs no service (docs/spec/plugins.md#services).
+    if (manifest.service !== undefined) {
+      registerService({ plugin: manifest.id, page: manifest.service.page,
+        // default: exposes is an optional field of plugin.json; without it there is no declaration.
+        surface: serviceSurfaceOf(manifest.id, manifest.service, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
+    }
+    // default: tabOverlays is an optional field of plugin.json; without it the plugin draws over no tab (docs/spec/plugins.md#tab-overlays).
+    for (const overlay of manifest.tabOverlays ?? []) {
+      registerOverlay({ overlay: `${manifest.id}.${overlay.id}`, plugin: manifest.id, label: overlay.label,
+        // default: exposes is an optional field of plugin.json; without it there is no declaration.
+        surface: overlaySurfaceOf(manifest, overlay, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
+    }
     if (exposes) exposure.declare(manifest.id, exposes);
     // default: data is an optional field of plugin.json; without it the plugin declares no project data.
     declareProjectData(manifest.id, manifest.data ?? {});
@@ -217,6 +261,8 @@ export function installEnvironment(environmentDocument, installedDocument) {
     // default: accounts is an optional field of plugin.json; without it the plugin keeps no accounts (docs/spec/plugins.md#accounts).
     // default: categories is optional; without it the plugin serves no category (docs/spec/plugins.md#plugin-categories).
     categories: manifest.categories ?? [],
+    // default: tabOverlays is optional; without it the plugin draws over no tab (docs/spec/plugins.md#tab-overlays).
+    tabOverlays: manifest.tabOverlays ?? [],
     // default: a manifest without accounts declares none.
     accounts: manifest.accounts ?? null,
     // default: programs is an optional field of plugin.json; without it the plugin runs no program.

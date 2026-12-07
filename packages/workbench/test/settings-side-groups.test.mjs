@@ -56,9 +56,9 @@ test("a side list row has the grid, height, padding, separator and text of the d
   assert.equal(ruleOf(".set-side-list"), "margin:0;padding:0;list-style:none;");
   assert.equal(ruleOf(".set-side-row"), "display:grid;grid-template-columns:var(--set-side-n)var(--set-side-name-w)minmax(0,1fr)var(--set-order-select-w);"
     + "grid-auto-flow:column;grid-auto-columns:auto;column-gap:var(--space-2);align-items:center;box-sizing:border-box;min-height:var(--set-side-row-min-h);"
-    + "padding:var(--set-side-pad-y)var(--set-side-pad-end)var(--set-side-pad-y)var(--set-side-pad-start);border-top:var(--bw)solidvar(--line);");
+    + "padding:var(--set-side-pad-y)var(--set-side-pad-end)var(--set-side-pad-y)var(--set-side-pad-start);border-top:var(--bw)solidvar(--rule);");
   assert.equal(ruleOf(".set-side-row:first-child"), "border-top:0;");
-  assert.equal(ruleOf(".set-side__n"), "color:var(--fg3);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:600;");
+  assert.equal(ruleOf(".set-side__n"), "color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:600;");
   assert.equal(ruleOf(".set-side__name"), "font-size:var(--set-text);font-weight:600;");
   assert.deepEqual(["set-side-n", "set-side-name-w", "set-side-row-min-h", "set-side-pad-y", "set-side-pad-end", "set-side-pad-start", "set-order-select-w"].map((name) => CHROME[name]),
     ["18px", "56px", "44px", "6px", "8px", "14px", "200px"]);

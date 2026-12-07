@@ -10,6 +10,19 @@ import declaration from "./workbench.json" with { type: "json" };
 /** The names of the card tools, declared in workbench.json for both workbenches (docs/spec/example-model.md#card-tools). */
 const names = declaration.cardTools;
 
+/** The refusal of a change of the layout of the card id while the card shown is fullscreen (docs/spec/example-model.md#card-fullscreen). */
+export const layoutHeld = (id, shown) => `card ${id}: the layout does not change while card ${shown} is fullscreen; restore the arrangement first`;
+
+/**
+ * What core.group.menu opens for the group card id while the card fullscreen is fullscreen, null while none is
+ * (docs/spec/groups.md#headers, docs/spec/cases/group-close-menu.json): {items} with the key, the name and whether it draws an icon of
+ * each item of the close menu, or {refused} with the refusal of the layout tools while a card is fullscreen, which opens no menu.
+ */
+export function groupCloseMenu(id, fullscreen) {
+  if (fullscreen !== null) return { refused: layoutHeld(id, fullscreen) };
+  return { items: [{ key: "close", name: names["group-close"], icon: false }, { key: "dissolve", name: names["group-dissolve"], icon: false }] };
+}
+
 /**
  * The head buttons of the group card id in the order of docs/spec/groups.md#headers: the two splits, the two group splits, enabled while
  * their group succeeds, the leader button in a level of two or more members, fullscreen and close; a group header holds no add button.

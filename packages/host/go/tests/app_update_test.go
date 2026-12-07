@@ -105,6 +105,32 @@ func TestTheHostStagesTheCandidateAndNoOtherVersion(t *testing.T) {
 	}
 }
 
+// contract: app-update.state.no-registry-offers-no-candidate
+func TestADirectoryWithoutARegistryOffersNoCandidateAndAnInfoRecord(t *testing.T) {
+	log := support.UseEventLog(t)
+	key := "darwin-arm64-" + sok.CoreHosts[0]
+	state, err := host.ReadAppUpdateState(t.TempDir(), "0.0.8", key)
+	if err != nil {
+		t.Fatalf("a directory without a registry: %v", err)
+	}
+	if state.Version != "0.0.8" || state.Available != nil {
+		t.Fatalf("the state is %+v, want the running version and no candidate", state)
+	}
+	if err := log.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	var records []map[string]any
+	for _, event := range readEventLog(t, log.Path()) {
+		if fields, _ := event["fields"].(map[string]any); fields != nil && fields["where"] == "application update" {
+			records = append(records, event)
+		}
+	}
+	if len(records) != 1 || records[0]["event"] != "host.record.info" || records[0]["level"] != "info" ||
+		records[0]["fields"].(map[string]any)["text"] != "no registry is configured" {
+		t.Fatalf("the records of the application update are %v, want one info record", records)
+	}
+}
+
 // contract: app-update.apply.starts-sok-from-a-copy-and-checks-the-bundle
 func TestTheUpdateStartsSokFromACopyBesideTheUpdatesAndChecksTheStagedBundle(t *testing.T) {
 	config := t.TempDir()

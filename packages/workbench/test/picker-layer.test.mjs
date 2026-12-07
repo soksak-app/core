@@ -11,7 +11,7 @@ test("a grouped picker draws headings that take no press and counts only the ite
   const marked = [];
   const keys = fillPicker(el, "스페이스 앱 3개", [
     { heading: { id: "a", name: "카드 1", depth: 0, map: '<rect x="0" y="0" width="5" height="10"/>' },
-      items: [{ key: "a:t1", name: "터미널", mark: ">", svg: "", active: true }] },
+      items: [{ key: "a:t1", name: "터미널", mark: ">", svg: '<path d="M2 2h12"/>', active: true }] },
     { heading: { id: "b", name: "카드 2", depth: 1, map: "" },
       items: [{ key: "b:t2", name: "브라우저", mark: "B", svg: "" }, { key: "b:t3", name: "파일", mark: "F", svg: "" }] },
   ], (button, index) => marked.push([button.dataset.key, index]));
@@ -22,9 +22,9 @@ test("a grouped picker draws headings that take no press and counts only the ite
     [["a", undefined, "0", "카드 1"], ["b", undefined, "1", "카드 2"]]);
   assert.equal(headings[0].querySelector("svg").innerHTML, '<rect x="0" y="0" width="5" height="10"></rect>');
   assert.deepEqual(pickerItems(el), [
-    { key: "a:t1", name: "터미널", active: true, group: "a" },
-    { key: "b:t2", name: "브라우저", active: false, group: "b" },
-    { key: "b:t3", name: "파일", active: false, group: "b" },
+    { key: "a:t1", name: "터미널", active: true, group: "a", icon: true },
+    { key: "b:t2", name: "브라우저", active: false, group: "b", icon: false },
+    { key: "b:t3", name: "파일", active: false, group: "b", icon: false },
   ]);
 });
 
@@ -36,7 +36,7 @@ test("an item that gives its own element name carries it instead of core.picker.
     { key: "t1", name: "터미널", mark: ">", svg: "" },
   ] }], () => {});
   assert.deepEqual([...el.querySelectorAll(".picker__item")].map((b) => b.dataset.expose), ["core.tab.menu-keep", "core.picker.item"]);
-  assert.deepEqual(pickerItems(el)[0], { key: "keep", name: "메모리에 유지", active: true, group: null });
+  assert.deepEqual(pickerItems(el)[0], { key: "keep", name: "메모리에 유지", active: true, group: null, icon: false });
 });
 
 test("an ungrouped picker draws its items with no heading and no group", () => {
@@ -46,7 +46,7 @@ test("an ungrouped picker draws its items with no heading and no group", () => {
   assert.deepEqual(keys, ["t1"]);
   assert.equal(el.querySelectorAll(".picker__group").length, 0);
   assert.equal(el.querySelector(".picker__head").textContent, "탭 1개");
-  assert.deepEqual(pickerItems(el), [{ key: "t1", name: "터미널", active: false, group: null }]);
+  assert.deepEqual(pickerItems(el), [{ key: "t1", name: "터미널", active: false, group: null, icon: false }]);
 });
 
 // So that a window check can measure the x of the columns, the icon and name of a title and an item carry declared element names, and the title is reported as groups of core.picker.
@@ -93,7 +93,7 @@ test("a picker without a question draws no head", () => {
   const el = document.getElementById("picker");
   fillPicker(el, "", [{ heading: null, items: [{ key: "t1", name: "터미널", mark: ">", svg: "" }] }], () => {});
   assert.equal(el.querySelector(".picker__head"), null, "the picker without a question draws a head");
-  assert.deepEqual(pickerItems(el), [{ key: "t1", name: "터미널", active: false, group: null }]);
+  assert.deepEqual(pickerItems(el), [{ key: "t1", name: "터미널", active: false, group: null, icon: false }]);
 });
 
 // A picker item draws its icon and its mark as given. An item that passes no svg or mark throws and names the item, so no text undefined reaches the icon slot.

@@ -7,7 +7,8 @@
 // the view import map (rule 4). Its imports are the call layer, the plugin runtime and the composition controller with its
 // region handles, which import nothing else.
 
-import { causeCids, createCalls } from "./calls.js";
+import { installModalFrame, isModalStart } from "./modal-frame.js";
+import { causeCids, createCalls, isCommandCaller } from "./calls.js";
 import { createOperationCids } from "./operation.js";
 import { createPluginRuntime } from "./plugin-runtime.js";
 import { createEventBatcher } from "./log-batch.js";
@@ -21,6 +22,16 @@ const PLUGIN = /^[a-z][a-z0-9-]*$/;
 const BINARY_ID = /^[0-9a-f]{32}$/;
 /** The code of a command that the view did not register: EXPOSURE_ERRORS.unregistered of index.js, which this module does not import. */
 const UNREGISTERED_COMMAND = 1002;
+
+// unlistenedAnswer is the answer of a forwarded exposure request in a view whose plugin listens for none: the exposure of a plugin that
+// registered no entry answers the same (docs/spec/exposure.md#window-snapshot).
+const unlistenedAnswer = (method, name, kind) => {
+  if (method === "exposure.snapshot") return { result: { status: [], commands: [], element: [] } };
+  if (method === "status.unwatch") return { result: null };
+  return { error: { code: UNREGISTERED_COMMAND, message: `${kind} ${name} is not registered` } };
+};
+// The code of a request whose parameters are refused: EXPOSURE_ERRORS.invalidParams of plugin-api.
+const INVALID_PARAMS = -32602;
 /** The code of a command that failed: EXPOSURE_ERRORS.failed of index.js. */
 const FAILED_COMMAND = -32000;
 /** Runs a command handler with its params and its context and settles with the reply payload {result} or {error: {code, message}}, as the exposure relay expects. */
@@ -71,7 +82,7 @@ export function createViewChannel({ handler }) {
  * Creates the report function of createViewBridge for a view page. An error report and a peer that
  * was lost for another reason than a closed surface reach reportError, which the view page passes as its global error hook, so the
  * start script of the view writes them to the application log. The open-call counts are console debug records, and a call that
- * ended because its surface closed is a console info record.
+ * ended because its surface closed and a reply that came after the cancel of its call are console info records.
  */
 export function createViewReporter({ reportError, console }) {
   if (typeof reportError !== "function") throw new TypeError("createViewReporter requires reportError");
@@ -85,6 +96,12 @@ export function createViewReporter({ reportError, console }) {
     }
     if (event?.kind === "peer-lost" && event.reason === "surface-closed") {
       console.info("view bridge closed call", event);
+      return;
+    }
+    // A reply after the cancel of its call is expected: the cancel ended the call, and the peer answers it when its work ends
+    // (docs/spec/plugin-processes.md, rule 3).
+    if (event?.kind === "late-reply") {
+      console.info("view bridge late reply after the cancel of its call", event);
       return;
     }
     const fields = [];
@@ -140,6 +157,9 @@ export function createViewBridge({ handler, report }) {
   const channel = createViewChannel({ handler });
   let onCall = null;
   let onCoreExposure = null;
+  // The listener of the core surface entries on exposure-request, which keeps the one native subscription of the view; dispatch hands
+  // the requests of those entries to onCoreExposure, so it receives none itself.
+  const coreRequests = () => {};
   // The listeners of the view by key (see keyOf), and the last theme that the host sent. A key has one subscription call on the
   // page, made by its first listener; a theme has none, because the host sends it.
   const listeners = new Map();
@@ -215,6 +235,89 @@ export function createViewBridge({ handler, report }) {
     // message). It is derived on each read, so a caller that does not read ready creates no promise that could stay unhandled.
     const started = subscriptions.get(key);
     Object.defineProperty(stop, "ready", { get: () => started.then(() => undefined) });
+    return stop;
+  };
+  // The screen watches of the owned sessions of the surface: one page subscription per session, and each listener of the watch receives
+  // {session} after each change of the screen. A refused watch removes its listeners and records the refusal as an error line of the
+  // view; the stop function ends the watch when no listener of the session remains (docs/spec/plugins.md#owned-sessions).
+  const watchSession = (session, listener) => {
+    if (typeof session !== "string" || session === "") throw new TypeError("runtime.session.watch requires a non-empty session");
+    if (typeof listener !== "function") throw new TypeError("runtime.session.watch requires a listener");
+    const key = `session.screen:${session}`;
+    if (!listeners.has(key)) listeners.set(key, new Set());
+    listeners.get(key).add(listener);
+    if (!subscriptions.has(key)) {
+      const pending = calls.request("runtime.session.watch", { session });
+      subscriptions.set(key, pending);
+      pending.catch((error) => {
+        if (subscriptions.get(key) !== pending) return;
+        subscriptions.delete(key);
+        listeners.delete(key);
+        recordError(`session ${session}`)(error);
+      });
+    }
+    let watching = true;
+    const stop = () => {
+      if (!watching) return;
+      watching = false;
+      const set = listeners.get(key);
+      set?.delete(listener);
+      if (set && set.size > 0) return;
+      listeners.delete(key);
+      subscriptions.delete(key);
+      calls.request("runtime.session.unwatch", { session }).catch(recordError(`session ${session}`));
+    };
+    // ready resolves when the page accepted the watch and rejects with its refusal, as the ready of a status watch does.
+    const started = subscriptions.get(key);
+    Object.defineProperty(stop, "ready", { get: () => started.then(() => undefined) });
+    return stop;
+  };
+  // The file watches of the view (docs/spec/native-surfaces.md#file-watches): each watch is one call, whose reply {watch} names the watch,
+  // and each listener of a watch receives {watch} after each change of its paths. The host answers the same watch for the same paths and
+  // recursion, counting each answer, so each stop releases one answer. A refused watch records the refusal as an error line of the view.
+  // The host posts the event of a change to the view itself while the reply of the call passes through the main page, so a change after
+  // the answer of the host can arrive before the reply: the changes that arrive while a watch call waits are kept, and the listener of a
+  // watch that changed meanwhile receives the change at the reply.
+  let waitingFileWatches = 0;
+  const changedWhileWaiting = new Set();
+  const watchFiles = (paths, listener, { recursive = false } = {}) => {
+    if (!Array.isArray(paths) || paths.length === 0 || !paths.every((path) => typeof path === "string")) {
+      throw new TypeError("runtime.files.watch requires paths as a non-empty array of texts");
+    }
+    if (typeof listener !== "function") throw new TypeError("runtime.files.watch requires a listener");
+    if (typeof recursive !== "boolean") throw new TypeError("runtime.files.watch requires recursive as a boolean");
+    // Each watch has a listener of its own, so a listener given to two watches of the same paths is removed once by each stop.
+    const each = (data) => listener(data);
+    let watching = true;
+    let key = null;
+    waitingFileWatches += 1;
+    const started = calls.request("runtime.files.watch", { paths, recursive }).then(({ watch }) => {
+      if (!watching) {
+        calls.request("runtime.files.unwatch", { watch }).catch(recordError("files watch"));
+        return { watch };
+      }
+      key = `files.changed:${watch}`;
+      if (!listeners.has(key)) listeners.set(key, new Set());
+      listeners.get(key).add(each);
+      if (changedWhileWaiting.has(watch)) each({ watch });
+      return { watch };
+    }).finally(() => {
+      waitingFileWatches -= 1;
+      if (waitingFileWatches === 0) changedWhileWaiting.clear();
+    });
+    started.catch(recordError("files watch"));
+    const stop = () => {
+      if (!watching) return;
+      watching = false;
+      // A stop before the reply releases the watch at the reply.
+      if (key === null) return;
+      const set = listeners.get(key);
+      set?.delete(each);
+      if (set?.size === 0) listeners.delete(key);
+      calls.request("runtime.files.unwatch", { watch: Number(key.slice("files.changed:".length)) }).catch(recordError("files watch"));
+    };
+    // ready resolves with {watch} after the host holds every path and rejects with the refusal, as the ready of a status watch does.
+    Object.defineProperty(stop, "ready", { get: () => started.then((reply) => reply) });
     return stop;
   };
   // Records the refusal of a call that the view makes on its own as an error line of the view at the place where.
@@ -300,6 +403,17 @@ export function createViewBridge({ handler, report }) {
     // (docs/spec/plugins.md#sections).
     status: {
       watch: watchStatus,
+    },
+    // The screen of an owned session of the surface (docs/spec/plugins.md#owned-sessions): watch(session, listener) calls listener({session})
+    // after each change of the screen, which the owner reads with core.session.read, and returns the function that ends the watch, with ready.
+    session: {
+      watch: watchSession,
+    },
+    // The files at absolute paths (docs/spec/native-surfaces.md#file-watches): watch(paths, listener, {recursive}) calls listener({watch})
+    // after each change of the paths, which the view reads through its own means, and returns the function that ends the watch, with
+    // ready, which resolves with {watch} after the system holds every path.
+    files: {
+      watch: watchFiles,
     },
     // The project data of the plugin for the project of the view (docs/spec/plugins.md#project-data): get(key) resolves with the stored
     // value or the default, and set(key, value) resolves with null after the store accepted the write. on(listener) registers listener({key})
@@ -442,6 +556,8 @@ export function createViewBridge({ handler, report }) {
     }
     if (message.event === "sidecar.message" || message.event === "sidecar.failure") return `${message.event}:${message.data?.id}`;
     if (message.event === "status") return statusKey(message.data?.name, message.data?.surface);
+    if (message.event === "session.screen") return `session.screen:${message.data?.session}`;
+    if (message.event === "files.changed") return `files.changed:${message.data?.watch}`;
     return `native:${message.event}`;
   };
   // The command handlers of the view by command name, registered through commands.register.
@@ -467,11 +583,14 @@ export function createViewBridge({ handler, report }) {
   const answerRequest = (request) => {
     if (!Number.isInteger(request.id)) throw new TypeError("command request has no integer id");
     const run = handlers.get(request.command);
-    // The context of the handler holds the cids of the cause of the request, and no cids member when the request has none.
-    const context = request.cids === undefined ? {} : { cids: request.cids };
-    const reply = run
-      ? runCommand(run, request.params, context)
-      : Promise.resolve({ error: { code: UNREGISTERED_COMMAND, message: `view command ${request.command} is not registered` } });
+    // The context of the handler holds the caller of the request, which core sets on every request, and the cids of its cause, with no
+    // cids member when the request has none (docs/spec/exposure.md#the-caller-of-a-command).
+    const context = { caller: request.caller, ...(request.cids === undefined ? {} : { cids: request.cids }) };
+    const reply = !isCommandCaller(request.caller)
+      ? Promise.resolve({ error: { code: INVALID_PARAMS, message: `view command ${request.command} has no valid caller` } })
+      : run
+        ? runCommand(run, request.params, context)
+        : Promise.resolve({ error: { code: UNREGISTERED_COMMAND, message: `view command ${request.command} is not registered` } });
     reply.then((payload) => channel.send({ sok: 1, reply: request.id, ...payload }));
   };
   const dispatch = (message) => {
@@ -481,7 +600,10 @@ export function createViewBridge({ handler, report }) {
       window.requestAnimationFrame(() => {});
       return;
     }
-    if (message.event === "exposure-request" && surfaceDocumentEntry(message.data?.params?.name)) {
+    // A request for a command goes to the page of the plugin, an element request for an element of the frame to the core exposure.
+    const method = message.data?.method;
+    const requestKind = typeof method === "string" && method.startsWith("element.") ? "element" : method === "command.run" ? "command" : "status";
+    if (message.event === "exposure-request" && surfaceDocumentEntry(message.data?.params?.name, requestKind)) {
       // Each forwarded request gets its answer, so a request without the handler is answered with the refusal
       // (docs/spec/plugin-processes.md, rule 4).
       if (!onCoreExposure) {
@@ -494,11 +616,26 @@ export function createViewBridge({ handler, report }) {
       onCoreExposure(message.data);
       return;
     }
+    // The exposure of the plugin answers the forwarded requests, and it listens for them from its first registered entry. A view whose
+    // plugin registered no entry, also a view that the workbench reloaded and whose plugin has not registered yet, has no such listener,
+    // so the bridge answers each forwarded request as the exposure of a plugin without entries answers it: a snapshot with the part of
+    // the plugin, which holds no entry, the release of a watch with null, because no watch remains, and any other request with the
+    // refusal 1002. A request that no document answers would otherwise stay open with no end (docs/spec/exposure.md#window-snapshot).
+    const exposureListeners = listeners.get("native:exposure-request");
+    if (message.event === "exposure-request"
+      && !(exposureListeners !== undefined && [...exposureListeners].some((listener) => listener !== coreRequests))) {
+      const { id, method: asked, params } = message.data;
+      exposure.reply(id, unlistenedAnswer(asked, params?.name, requestKind)).catch((error) =>
+        report({ where: "core surface entries", text: `exposure reply ${id}`, error }));
+      return;
+    }
     if (message.event === "theme") {
       lastTheme = message.data;
       applyTheme(window.document.documentElement, lastTheme);
       recordTheme("host", lastTheme);
     }
+    // A change of a watch whose call waits for its reply is kept for that reply (watchFiles).
+    if (message.event === "files.changed" && waitingFileWatches > 0) changedWhileWaiting.add(message.data?.watch);
     // A status value reaches its listeners as the value, without the name that keys the event.
     const data = message.event === "status" ? message.data.value : message.data;
     // default: an event that no listener has has no listener to pass it to, so it is passed to none.
@@ -595,19 +732,32 @@ export function createViewBridge({ handler, report }) {
       return createSurfaceCompositionController(port, declaration, { regions, overlays, input }, window);
     },
   };
+  // The exposure of the core entries of the surface document, which the frame of a modal registers its elements in, and the replies of
+  // its element requests that the page has not taken yet.
+  let coreExpose = null;
+  const coreReplies = new Set();
+  const coreRepliesTaken = () => Promise.allSettled([...coreReplies]);
   // Only a surface document, which has window.sokSurface, owns these entries.
   if (window.sokSurface !== undefined) {
     const view = window;
     const state = observeSurfaceDocument(view);
-    const expose = createExpose({
+    const expose = coreExpose = createExpose({
       register: exposure.register,
-      reply: exposure.reply,
+      // Each reply of a core entry is held until the page took it, so a press of the frame of a modal runs its command after the reply
+      // of the element request that pressed it (modal-frame.js).
+      reply: (id, payload) => {
+        const sent = exposure.reply(id, payload);
+        coreReplies.add(sent);
+        const done = () => coreReplies.delete(sent);
+        sent.then(done, done);
+        return sent;
+      },
       changed: exposure.changed,
       report: (text) => runtime.error("core surface entries", text),
       onRequest: async (answer) => {
         onCoreExposure = answer;
         // One native subscription is shared with plugin listeners; dispatch above reserves the core document requests.
-        const stop = await runtime.native.on("exposure-request", () => {});
+        const stop = await runtime.native.on("exposure-request", coreRequests);
         return () => { onCoreExposure = null; stop(); };
       },
     }, () => view.sokSurface.declarations);
@@ -635,8 +785,12 @@ export function createViewBridge({ handler, report }) {
       focusRead = true;
       queueMicrotask(readFocus);
     };
-    view.document.addEventListener("focusin", focusMoved, true);
-    view.document.addEventListener("focusout", focusMoved, true);
+    // A service presents nothing, so it reports no focus and opens no menu (docs/spec/plugins.md#services).
+    const presents = !String(view.sokSurface.surface).startsWith("service/");
+    if (presents) {
+      view.document.addEventListener("focusin", focusMoved, true);
+      view.document.addEventListener("focusout", focusMoved, true);
+    }
     // A right click opens the surface menu through the page (docs/spec/native-surfaces.md#view-surfaces, view calls): the default
     // menu of the web view holds operations, such as Reload, that no command declares. A right click that the plugin cancelled is its own.
     const openMenu = (event) => {
@@ -644,7 +798,7 @@ export function createViewBridge({ handler, report }) {
       event.preventDefault();
       calls.request("surface.menu", { x: event.clientX, y: event.clientY }).catch(recordError("surface menu"));
     };
-    view.addEventListener("contextmenu", openMenu);
+    if (presents) view.addEventListener("contextmenu", openMenu);
     view.addEventListener("pagehide", () => {
       if (batcher !== null) batcher.flush().catch(recordError("log batch flush"));
       view.document.removeEventListener("focusin", focusMoved, true);
@@ -654,5 +808,8 @@ export function createViewBridge({ handler, report }) {
       expose.dispose().catch(recordError("core surface entries"));
     }, { once: true });
   }
-  return { calls, runtime, commands, exposure, contributions, composition };
+  const bridge = { calls, runtime, commands, exposure, contributions, composition };
+  // A modal shows the page of a tab over the window, and the bridge draws its frame (docs/spec/plugins.md#presentations).
+  if (isModalStart(window.sokSurface)) installModalFrame(bridge, { window, report: recordError("modal frame"), expose: coreExpose, repliesTaken: coreRepliesTaken });
+  return bridge;
 }

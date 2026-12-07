@@ -5,6 +5,7 @@ package darwin
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"unsafe"
 
@@ -136,6 +137,13 @@ func goHost_native_dialog_requested(value uintptr, request uint64, json *byte) {
 }
 
 func (implementation) AnswerDialog(request uint64, paths []string, cancel bool, answered func(failure string)) {
+	// A C text ends at its first NUL, so the library would answer the dialog with the path cut there.
+	for _, path := range paths {
+		if strings.IndexByte(path, 0) >= 0 {
+			answered("a path holds a NUL byte")
+			return
+		}
+	}
 	handle := handles.NewHandle(answered)
 	var list **byte
 	if len(paths) > 0 {

@@ -7,12 +7,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // The observation of a window (docs/spec/cli.md#agent-skill, docs/spec/endpoint.md): a still capture needs no activation, an occluded
-// window draws no image region and opens no terminal session, draw-covered makes a covered window draw, and the diagnostic methods
+// window draws no image region while its terminals keep their sessions, capture --covered draws a covered window for one still, and the diagnostic methods
 // exist only in diagnostic builds, which every 0.0.x release is (docs/spec/endpoint.md).
 const PHRASES = [
   "A still capture (`diagnostics.capture.still`, `sok capture`) shows what the window draws and needs no activation.",
-  "A fully occluded window draws no image region and its terminals open no session, so read `occluded` in `host.window` before judging an empty view.",
-  "To observe a covered window, turn on `diagnostics.window.draw-covered {window, draw: true}` and turn it off afterwards.",
+  "A fully occluded window draws no image region, while its terminals keep their sessions and their screens, which `terminal.screen.read` reads and the region draws again once the window is on screen, so read `occluded` in `host.window` before judging an empty view.",
+  "To capture a covered window, run `sok capture --covered`, which makes its regions draw for the still and turns that off afterwards.",
   "These diagnostic methods exist only in diagnostic builds, which every 0.0.x release is; a release of a later version series rejects them.",
 ];
 

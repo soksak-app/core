@@ -59,7 +59,8 @@
     X(V, void, dock_new_window, (void), ()) \
     X(V, void, mouse_buttons_changed, (uintptr_t context, unsigned long long mask), (context, mask)) \
     X(V, void, appearance_changed, (bool dark), (dark)) \
-    X(V, void, deep_link_opened, (char *address), (address))
+    X(V, void, deep_link_opened, (char *address), (address)) \
+    X(V, void, menu_selected, (char *id), (id))
 
 // These callbacks exist only in the diagnostic host build.
 #define SP_HOST_DIAGNOSTIC_CALLBACKS(X) \

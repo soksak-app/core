@@ -6,6 +6,13 @@
 //! runs on any thread, so the worker function runs each block on the calling thread. `hostRunOnMain` runs a block on the main
 //! thread: on that thread it runs the block at once, and on another thread it hands the block to the main queue of the library and
 //! waits until the block returned.
+//!
+//! The host runs a block of the library through `block2`, and it passes a Rust function to a function of the library that takes a
+//! block as an `RcBlock` of `block2`, which GPUI and Tauri bring on macOS (docs/spec/hosts.md#host-function-sources, H5). The
+//! `extern "C"` declaration of such a function names the type of its block, so the compiler checks each closure against it. A
+//! block argument of the C type `bool` is `u8` in Rust: `block2` takes only argument types with an Objective-C encoding, objc2
+//! gives `bool` none because the Objective-C `BOOL` is another type on some targets, and a C `bool` is one unsigned byte that
+//! holds 0 or 1, which `u8` passes in the same way on every Apple target.
 
 use std::ffi::{CStr, c_char};
 use std::sync::OnceLock;
@@ -78,9 +85,10 @@ pub fn is_main_thread() -> bool {
     unsafe { libc::pthread_main_np() != 0 }
 }
 
-/// The worker function of the library: the host has no worker thread of its own, so the block runs on the calling thread.
+/// The worker function of the library: the host has no worker thread of its own, so the block runs on the calling thread. The
+/// library passes a block without arguments that stays alive until this function returns.
 extern "C" fn run_on_worker(task: &Block<dyn Fn()>) {
-    task.call(());
+    task.call(())
 }
 
 /// A block that another thread hands to the main thread. The block belongs to the waiting caller, which waits until the main
@@ -91,7 +99,7 @@ impl Forwarded {
     /// Runs the block.
     fn run(self) {
         // SAFETY: the caller waits until the block ran, so the block is alive while it runs.
-        unsafe { &*self.0 }.call(());
+        unsafe { &*self.0 }.call(())
     }
 }
 
@@ -103,6 +111,7 @@ unsafe impl Send for Forwarded {}
 /// the call to have run when this function returns.
 extern "C" fn run_on_main(task: &Block<dyn Fn()>) {
     if is_main_thread() {
+        // The library passes a block without arguments that stays alive until this function returns.
         task.call(());
         return;
     }
@@ -127,5 +136,5 @@ extern "C" fn run_on_main(task: &Block<dyn Fn()>) {
 }
 
 #[cfg(test)]
-#[path = "native_startup_test.rs"]
-mod native_startup_test;
+#[path = "native_test.rs"]
+mod native_test;

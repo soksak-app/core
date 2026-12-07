@@ -263,3 +263,7 @@ pub fn project_clone(
             .map_err(|e| e.to_string())
     })
 }
+
+#[cfg(test)]
+#[path = "projects_test.rs"]
+mod projects_test;

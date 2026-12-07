@@ -12,7 +12,7 @@ test("a mounted view outside the seated record is listed with its exposes and no
   assert.deepEqual(retainedSurfaceEntries(mounts, new Set(["tab-b"])), [{
     surface: "tab-a", plugin: "probeview", visible: false, dim: null, declared: null, applied: null,
     exposes: ["status core.surface.document", "status probeview.location"], status: { phase: "ready", error: null },
-    placeholder: null, composition: "view", state: "loaded", kind: "tab", sidebar: null,
+    placeholder: null, composition: "view", state: "loaded", kind: "tab", sidebar: null, dialog: null,
   }]);
 });
 
@@ -39,7 +39,7 @@ test("a section surface is listed with kind section and its sidebar, and a tab s
 });
 
 test("a dialog surface is listed with kind dialog, sidebar null and its dialog {name, opener}", () => {
-  assert.deepEqual(surfaceKindOf({ surfaceId: "dialog/probe/edit", section: null, dialog: { name: "edit", opener: "tab-a" } }),
+  assert.deepEqual(surfaceKindOf({ surfaceId: "dialog/main/probe/edit", section: null, dialog: { name: "edit", opener: "tab-a" } }),
     { kind: "dialog", sidebar: null, dialog: { name: "edit", opener: "tab-a" } });
 });
 

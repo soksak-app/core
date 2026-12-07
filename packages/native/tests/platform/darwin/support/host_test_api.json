@@ -38,7 +38,14 @@
     "sp_host_test_window_open_key_wait",
     "sp_host_test_region_present_lease",
     "sp_host_test_spawn_handled_crash",
-    "sp_host_test_wait_handled_crash"
+    "sp_host_test_wait_handled_crash",
+    "sp_host_test_autorelease_pool_push",
+    "sp_host_test_autorelease_pool_pop",
+    "sp_host_test_throw_unanswered_copy",
+    "sp_host_test_window_aligned_frame",
+    "sp_host_test_view_frame",
+    "sp_host_test_window_content_views",
+    "sp_host_test_view_layer_border"
   ],
   "diagnostics": [],
   "records": [],

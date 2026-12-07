@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { untilFolderState } from "@soksak/window-check/folder-wait.mjs";
+import { systemCommand } from "./platform/platform.js";
 
 const NEWER = "99.0.0";
 const WAIT_MS = 120_000;
@@ -116,12 +117,12 @@ async function main() {
     mkdirSync(join(work, "run"));
     mkdirSync(join(work, "new"));
     mkdirSync(join(config, "plugins"), { recursive: true });
-    run("ditto", [options.bundle, running]);
-    run("ditto", [options.bundle, newer]);
-    run("plutil", ["-replace", "CFBundleShortVersionString", "-string", NEWER, join(newer, "Contents", "Info.plist")]);
-    run("codesign", ["--force", "--deep", "--sign", "-", newer]);
+    run(...systemCommand("applicationCopy", [options.bundle, running]));
+    run(...systemCommand("applicationCopy", [options.bundle, newer]));
+    run(...systemCommand("applicationVersionWrite", [newer, NEWER]));
+    run(...systemCommand("applicationSign", [newer]));
     const zip = join(work, `soksak-${NEWER}.zip`);
-    run("ditto", ["-c", "-k", "--keepParent", newer, zip]);
+    run(...systemCommand("applicationRelease", [newer, zip]));
     const sha256 = createHash("sha256").update(readFileSync(zip)).digest("hex");
     const index = withCore(JSON.parse(readFileSync(options.registry, "utf8")), releaseKey(options.host), pathToFileURL(zip).href, sha256);
     const indexPath = join(work, "index.json");
@@ -196,7 +197,7 @@ async function main() {
     pids.add(second.pid);
     console.log(`restarted ${second.pid}`);
 
-    const version = run("plutil", ["-extract", "CFBundleShortVersionString", "raw", join(running, "Contents", "Info.plist")]).trim();
+    const version = run(...systemCommand("applicationVersionRead", [running])).trim();
     if (version !== NEWER) throw new Error(`the bundle holds version ${version}, not ${NEWER}`);
     if (existsSync(`${running}.previous`)) throw new Error(`${running}.previous stayed after the update`);
     if (alive(first.pid)) throw new Error(`the earlier application ${first.pid} still runs`);

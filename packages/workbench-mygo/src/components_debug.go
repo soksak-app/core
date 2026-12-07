@@ -239,3 +239,18 @@ func drawDebugFilterField(c *ui.Context, binder *Binder, st DebugStyle, timeline
 func (st DebugStyle) mono(text ui.Element) ui.Element {
 	return text.Wrap().Selectable().Font(debugMonoFont).FontSize(st.TextSmall).LineHeight(st.LineHeight)
 }
+
+// DebugStyle is the look of the card: the colors of the theme, the chrome metrics of workbench.json that .set-card and .dbg-card of
+// packages/workbench/app.css name, and the drawing of the close switch.
+type DebugStyle struct {
+	Card, Background, Edge, Rail, Fg, Muted, Scrim               ui.Color
+	Border, Radius, ButtonRadius, Top                            float32
+	HeadH, HeadGap, HeadPadStart, HeadPadEnd                     float32
+	ShadowY, ShadowBlur, ShadowAlpha                             float32
+	PanePadX, PaneTop, PaneBottom                                float32
+	RowGap, RowH, ActW, BarGap, CaptionGap                       float32
+	ActionsGap, ActionsMargin, FieldPadY, Space1, Space2, Space3 float32
+	LineHeight, TextControl, TextSmall                           float32
+	Plain                                                        PlainControls
+	Close                                                        func(c *ui.Context, button ui.Element, title string)
+}

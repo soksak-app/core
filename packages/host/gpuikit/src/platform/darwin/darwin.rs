@@ -1,13 +1,19 @@
 //! The macOS implementation of the platform interface of the GPUI framework adapter: the NSWindow operations of the port, the
-//! wry web views with the soksak and app schemes in the content view of an NSWindow, the window notifications, the
-//! application menu, the panels and the Apple event deep links.
+//! main page (`page.rs`), whose wry web views with the soksak and app schemes lie in the content view of an NSWindow and whose
+//! page runtime calls `bindings.rs` routes, the window events, the application menu, the panels and the deep links. The window events and the deep links come from GPUI; the other operations call AppKit through
+//! objc2, which GPUI brings on macOS, where GPUI gives no interface that meets the port (docs/spec/hosts.md#host-function-sources):
+//! GPUI gives no NSWindow content view for the child web views of wry, the window of GPUI has no position setter, no minimized
+//! state and no close through the closing hook (`remove_window` skips it), and the port calls these operations with the native
+//! window outside an update of GPUI. The menu (`menu.rs`) and the panels state the requirements that the GPUI interfaces miss.
 
+use std::cell::RefCell;
 use std::ffi::c_void;
+use std::ptr::NonNull;
 
 use gpui_kit as gpui;
+use objc2::msg_send;
 use objc2::rc::Retained;
-use objc2::{AnyThread, DefinedClass as _, define_class, msg_send};
-use objc2_app_kit::{NSApp, NSWindow, NSWindowStyleMask};
+use objc2_app_kit::{NSApp, NSEvent, NSEventMask, NSWindow, NSWindowStyleMask};
 use objc2_foundation::{MainThreadMarker, NSString};
 use raw_window_handle::{AppKitWindowHandle, HasWindowHandle, RawWindowHandle};
 use soksak_host::framework::{
@@ -16,10 +22,14 @@ use soksak_host::framework::{
 use soksak_host::menu::Menu;
 use wry::{Rect, WebView, WebViewBuilderExtMacos, WebViewExtMacOS};
 
-use super::{Platform, WindowListener};
+use super::{MainPage, Platform, WindowListener};
 
+#[path = "bindings.rs"]
+mod bindings;
 #[path = "menu.rs"]
 mod menu;
+#[path = "page.rs"]
+mod page;
 pub use menu::key_equivalent;
 
 /// The macOS implementation of the platform interface.
@@ -45,6 +55,80 @@ impl HasWindowHandle for ParentView {
     }
 }
 
+thread_local! {
+    /// The last press of the primary button that a window of the application received, from which a drag request of the page
+    /// moves its window. Only the main thread receives events, so only its value is ever set.
+    static LAST_PRESS: RefCell<Option<Retained<NSEvent>>> = const { RefCell::new(None) };
+}
+
+/// Starts to record each press of the primary button in LAST_PRESS, once for the process, before the first main web view takes a
+/// press. The message of the page that asks for a drag arrives after the press went through the event loop, when the current
+/// event of the application is another event, and AppKit starts the move of a window only from the press that began it.
+fn watch_presses() {
+    static WATCH: std::sync::Once = std::sync::Once::new();
+    WATCH.call_once(|| {
+        let record = block2::RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
+            // SAFETY: AppKit passes a live event to the monitor for the duration of the call.
+            let press = unsafe { Retained::retain(event.as_ptr()) };
+            LAST_PRESS.with(|last| *last.borrow_mut() = press);
+            event.as_ptr()
+        });
+        // SAFETY: the block returns the event that it received, which AppKit then dispatches as before.
+        let monitor = unsafe {
+            NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+                NSEventMask::LeftMouseDown,
+                &record,
+            )
+        };
+        // The monitor records presses for the life of the process, so it is never removed.
+        std::mem::forget(monitor);
+    });
+}
+
+/// Moves the window of the press of the primary button that is still held, as the title bar of AppKit does, for the request of
+/// the page (page::WINDOW_DRAG) of the web view webview. A release before the request arrives was a click and moves nothing. Each
+/// request that it decides writes `host.window.drag` with its result: `started` when AppKit takes the press, `not-held` when the
+/// person holds no primary button, which a click and a synthetic press of `sok input` both leave, because AppKit reports the buttons
+/// of a synthetic press only while that press is delivered (docs/spec/exposure.md#named-pointers).
+fn start_window_drag(webview: &str) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        soksak_host::application_log::log_error(
+            "window drag",
+            "the request of the page arrived off the main thread",
+        );
+        return;
+    };
+    if NSEvent::pressedMouseButtons() & 1 == 0 {
+        drag_result(webview, "not-held");
+        return;
+    }
+    let Some(press) = LAST_PRESS.with(|last| last.borrow().clone()) else {
+        soksak_host::application_log::log_error(
+            "window drag",
+            "no press of the primary button was recorded for the request of the page",
+        );
+        return;
+    };
+    let Some(window) = press.window(mtm) else {
+        soksak_host::application_log::log_error(
+            "window drag",
+            "the press of the request of the page belongs to no window",
+        );
+        return;
+    };
+    drag_result(webview, "started");
+    window.performWindowDragWithEvent(&press);
+}
+
+/// Writes the result of a drag request of the page of the web view webview.
+fn drag_result(webview: &str, result: &str) {
+    soksak_host::event_record::emit_host(
+        soksak_host::event_log::Level::Info,
+        "host.window.drag",
+        serde_json::json!({"webview": webview, "result": result}),
+    );
+}
+
 /// The NSWindow of a raw NSWindow pointer. The record of the window holds the NSWindow for its lifetime.
 fn ns_window(handle: *mut c_void) -> &'static NSWindow {
     unsafe { &*handle.cast::<NSWindow>() }
@@ -65,11 +149,12 @@ fn ns_window_of(window: &gpui::Window) -> Result<*mut c_void, String> {
 }
 
 /// The raw NSWindow of a view, or an error when the view is not in a window: a view outside a window has no content view for the
-/// web views of the host.
+/// web views of the host. GPUI holds the window until its close, so the pointer keeps no reference: a reference that it kept would
+/// keep the closed window, its content view and the page of its main web view.
 fn window_pointer(view: &objc2_app_kit::NSView) -> Result<*mut c_void, String> {
     let window: Option<Retained<NSWindow>> = unsafe { msg_send![view, window] };
     window
-        .map(|window| Retained::into_raw(window) as *mut c_void)
+        .map(|window| Retained::as_ptr(&window) as *mut c_void)
         .ok_or_else(|| "the view is not in a window".to_string())
 }
 
@@ -77,6 +162,96 @@ fn window_pointer(view: &objc2_app_kit::NSView) -> Result<*mut c_void, String> {
 #[cfg(feature = "test-seam")]
 pub fn window_pointer_for_test(view: &objc2_app_kit::NSView) -> Result<*mut c_void, String> {
     window_pointer(view)
+}
+
+/// Runs work with a wry web view in a new window of the test and the content view of that window, and closes both after it,
+/// for the main-thread window test. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+fn with_test_webview<T>(
+    work: impl FnOnce(*mut WebView, &objc2_app_kit::NSView) -> Result<T, String>,
+) -> Result<T, String> {
+    let mtm = MainThreadMarker::new().ok_or("the test runs off the main thread")?;
+    // SAFETY: a new window on the main thread, which the test owns.
+    let window = unsafe { NSWindow::new(mtm) };
+    // SAFETY: the test owns the window and closes it at its end, so AppKit must not release it a second time.
+    unsafe { window.setReleasedWhenClosed(false) };
+    let content = window
+        .contentView()
+        .ok_or("the window of the test has no content view")?;
+    let parent = ParentView(Retained::as_ptr(&content) as *mut c_void);
+    let built = wry::WebViewBuilder::new()
+        .with_html("<!doctype html>")
+        .build_as_child(&parent)
+        .map_err(|error| format!("the web view of the test: {error}"))?;
+    let view = Box::into_raw(Box::new(built));
+    let result = work(view, &content);
+    // SAFETY: view is the web view that this function boxed, and it closes here.
+    drop(unsafe { Box::from_raw(view) });
+    window.close();
+    result
+}
+
+/// The retain counts of the objects that read names before and after `reads` more runs of read, each count read after the
+/// autorelease pool of the runs before it drained, so an object that a run only autoreleased is not counted.
+#[cfg(feature = "test-seam")]
+fn retains_around<const N: usize>(
+    reads: usize,
+    mut read: impl FnMut() -> [*mut c_void; N],
+) -> ([usize; N], [usize; N]) {
+    let first = objc2::rc::autoreleasepool(|_| read());
+    // SAFETY: each pointer is a live object that the web view or the window of the test holds.
+    let counts = || -> [usize; N] {
+        first.map(|object| unsafe {
+            msg_send![object as *mut objc2::runtime::AnyObject, retainCount]
+        })
+    };
+    let before = objc2::rc::autoreleasepool(|_| counts());
+    objc2::rc::autoreleasepool(|_| {
+        for _ in 0..reads {
+            read();
+        }
+    });
+    let after = objc2::rc::autoreleasepool(|_| counts());
+    (before, after)
+}
+
+/// The retain counts of the WKWebView, its content controller and its window of a web view in a window before and after `reads`
+/// reads of its platform web view, for the main-thread window test. A read that kept a reference would keep the web view, and its
+/// web process, after the close of the web view. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+pub fn retains_around_platform_reads_for_test(
+    reads: usize,
+) -> Result<([usize; 3], [usize; 3]), String> {
+    with_test_webview(|view, _| {
+        Ok(retains_around(reads, || {
+            let read = platform_webview(view);
+            [read.webview, read.controller, read.window]
+        }))
+    })
+}
+
+/// The retain counts of the WKWebView of a web view in a window and of that window before and after `reads` reads of the raw
+/// WKWebView (`raw_wk`) and of the window of the content view (`window_pointer`), which the open of each window reads, for the
+/// main-thread window test. A read that kept a reference would keep the window and its main web view after the close of the
+/// window. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+pub fn retains_around_window_reads_for_test(
+    reads: usize,
+) -> Result<([usize; 2], [usize; 2]), String> {
+    with_test_webview(|view, content| {
+        let mut failure = None;
+        let counts = retains_around(reads, || match window_pointer(content) {
+            Ok(window) => [raw_wk(view), window],
+            Err(error) => {
+                failure = Some(error);
+                [std::ptr::null_mut(); 2]
+            }
+        });
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(counts),
+        }
+    })
 }
 
 /// The screen of the window, or the main screen of a window that no screen holds.
@@ -115,41 +290,32 @@ fn set_webview_auto_resize(view: *mut WebView, auto_resize: bool) {
 
 /// The native handles of a wry web view.
 fn platform_webview(view: *mut WebView) -> PlatformWebview {
-    unsafe {
-        PlatformWebview {
-            webview: Retained::into_raw((*view).webview()) as *mut c_void,
-            controller: Retained::into_raw((*view).manager()) as *mut c_void,
-            window: Retained::into_raw((*view).ns_window()) as *mut c_void,
-        }
+    // The pointers are valid during the work of the read (framework::PlatformWebview), while the web view holds each object, so
+    // the read keeps no reference: a reference that it kept would keep the web view and its web process after its close.
+    // SAFETY: view is a web view that build_webview boxed, and the main thread reads it while it is open.
+    let (webview, controller, window) =
+        unsafe { ((*view).webview(), (*view).manager(), (*view).ns_window()) };
+    PlatformWebview {
+        webview: Retained::as_ptr(&webview) as *mut c_void,
+        controller: Retained::as_ptr(&controller) as *mut c_void,
+        window: Retained::as_ptr(&window) as *mut c_void,
     }
 }
 
-/// The shared configuration of every web view of a window, which holds the process pool, the data store and the
-/// scheme handlers of the main web view.
-fn shared_configuration(main: *mut WebView) -> Retained<objc2_web_kit::WKWebViewConfiguration> {
-    unsafe { (*main).webview().configuration() }
-}
-
-/// Creates the main web view of the window in the GPUI window and registers it as the main web view of the native
-/// window.
+/// Creates the main web view of the window in the GPUI window at the page address address and registers it as the main web
+/// view of the native window.
 fn main_webview(
     window: &gpui::Window,
     app: port::AppHandle,
     label: &str,
+    address: String,
     background: Option<port::Color>,
 ) -> Result<*mut WebView, String> {
     let ns_window = ns_window_of(window)?;
     let parent = ParentView(content_view(ns_window)?);
     let content = content_size(ns_window)?;
-    let view = build_webview(
-        parent,
-        app,
-        label,
-        format!("{}/", crate::PAGE_APP_ORIGIN),
-        background,
-        true,
-        None,
-    )?;
+    watch_presses();
+    let view = build_webview(parent, app, label, address, background, true, None)?;
     let platform = soksak_host::platform::current()?;
     platform
         .set_main_webview(ns_window as usize, raw_wk(view) as usize)
@@ -188,7 +354,7 @@ fn add_child(
         url.to_string(),
         background,
         focused,
-        Some(shared_configuration(main)),
+        Some(main),
     )?;
     unsafe {
         (*view).set_bounds(Rect {
@@ -202,9 +368,12 @@ fn add_child(
     Ok(view)
 }
 
-/// The raw WKWebView of a wry web view.
+/// The raw WKWebView of a wry web view. The wry web view holds the WKWebView until its close and the window registration of
+/// native keeps it without a reference, so the pointer keeps none: a reference that it kept would keep the page of a closed window.
 fn raw_wk(view: *mut WebView) -> *mut c_void {
-    unsafe { Retained::into_raw((*view).webview()) as *mut c_void }
+    // SAFETY: view is a web view that the host boxed and has not closed.
+    let webview = unsafe { (*view).webview() };
+    Retained::as_ptr(&webview) as *mut c_void
 }
 
 /// The content view of a window.
@@ -215,8 +384,36 @@ fn content_view(window: *mut c_void) -> Result<*mut c_void, String> {
     Ok(Retained::as_ptr(&view) as *mut c_void)
 }
 
+/// Gives the configuration of a child web view of a main web view a content controller of its own. The configuration is a copy of
+/// the configuration of the main web view, which shares its process pool, its data store and its scheme handlers. A copy shares the content controller of main,
+/// whose script message handlers hold their names, so the input registration of the child would add a second handler of a name
+/// that the registration of main holds, which WebKit refuses (F1798-458).
+/// The native library sets the controller (sp_webview_configuration_own_controller of packages/native), and wry gives the
+/// configuration in the WebKit type of objc2, which the adapter passes on without naming it.
+fn own_controller<T: objc2::Message>(configuration: &Retained<T>) -> Result<(), String> {
+    unsafe extern "C" {
+        fn sp_webview_configuration_own_controller(configuration: *mut c_void) -> bool;
+    }
+    if MainThreadMarker::new().is_none() {
+        return Err("the adapter builds web views on the main thread".to_string());
+    }
+    // SAFETY: the configuration is a live WKWebViewConfiguration that no web view uses yet, and the call runs on the main thread.
+    if unsafe {
+        sp_webview_configuration_own_controller(Retained::as_ptr(configuration) as *mut c_void)
+    } {
+        Ok(())
+    } else {
+        Err(
+            "the configuration of a child web view took no content controller of its own"
+                .to_string(),
+        )
+    }
+}
+
 /// Builds one web view of the host in the parent view: the web view of the shared builder, which takes the first mouse click
-/// of an inactive window and, for a child, the configuration of the main web view.
+/// of an inactive window and, for a child of the main web view main, the configuration of main, which holds the process pool,
+/// the data store and the scheme handlers of the window. wry gives that configuration in the WebKit type of objc2, which wry
+/// brings, so the adapter passes it on without naming the type.
 #[allow(clippy::too_many_arguments)]
 fn build_webview(
     parent: ParentView,
@@ -225,12 +422,15 @@ fn build_webview(
     url: String,
     background: Option<port::Color>,
     focused: bool,
-    shared: Option<Retained<objc2_web_kit::WKWebViewConfiguration>>,
+    main: Option<*mut WebView>,
 ) -> Result<*mut WebView, String> {
-    let base = crate::frontend::with_schemes(wry::WebViewBuilder::new(), app.clone());
-    let mut builder = crate::frontend::webview_builder(base, app, label, url, background)
-        .with_accept_first_mouse(true);
-    if let Some(configuration) = shared {
+    let base = page::with_schemes(wry::WebViewBuilder::new(), app.clone());
+    let mut builder =
+        page::webview_builder(base, app, label, url, background).with_accept_first_mouse(true);
+    if let Some(main) = main {
+        // SAFETY: main is a web view that build_webview boxed, and the main thread builds web views.
+        let configuration = unsafe { (*main).webview().configuration() };
+        own_controller(&configuration)?;
         builder = builder.with_webview_configuration(configuration);
     }
     let view = builder
@@ -243,75 +443,60 @@ fn build_webview(
     Ok(Box::into_raw(Box::new(view)))
 }
 
-// The window notifications of the port.
+// The window events of the port.
 
 /// The listeners of the window events of each window, by the address of its NSWindow.
 static LISTENERS: std::sync::OnceLock<
     std::sync::Mutex<std::collections::HashMap<usize, Vec<WindowListener>>>,
 > = std::sync::OnceLock::new();
 
-/// The windows whose notifications a block of this adapter already observes.
-static OBSERVED: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<usize>>> =
-    std::sync::OnceLock::new();
-
-/// The AppKit notifications of a window that the adapter observes, each with the port event that it reports.
-pub fn window_notifications() -> Vec<(&'static objc2_foundation::NSString, WindowEvent)> {
-    // SAFETY: the notification names are constant NSString objects of AppKit that live as long as the process.
-    unsafe {
-        vec![
-            (
-                objc2_app_kit::NSWindowDidResizeNotification,
-                WindowEvent::Resized,
-            ),
-            (
-                objc2_app_kit::NSWindowDidMoveNotification,
-                WindowEvent::Moved,
-            ),
-            (
-                objc2_app_kit::NSWindowDidBecomeKeyNotification,
-                WindowEvent::Focused(true),
-            ),
-            (
-                objc2_app_kit::NSWindowDidResignKeyNotification,
-                WindowEvent::Focused(false),
-            ),
-            (
-                objc2_app_kit::NSWindowWillCloseNotification,
-                WindowEvent::Destroyed,
-            ),
-        ]
-    }
-}
-
-/// Observes the resize, move, key and close notifications of the window and reports them as port events. The
-/// observations live as long as the window; a listener that ends leaves its calls unused.
+/// Adds listener to the listeners of the window, which the GPUI observations of `watch_window` and the end of the window report
+/// to.
 fn observe_window(window: *mut c_void, listener: WindowListener) {
-    let key = window as usize;
     crate::frontend::locked(LISTENERS.get_or_init(Default::default), "window listeners")
-        .entry(key)
+        .entry(window as usize)
         .or_default()
         .push(listener);
-    let mut observed =
-        crate::frontend::locked(OBSERVED.get_or_init(Default::default), "observed windows");
-    if !observed.insert(key) {
-        return;
+}
+
+/// The port events of a change of the bounds of a window from previous to current, in screen points: a resize when the size
+/// changed and a move when the origin changed. GPUI also reports bounds that did not change, as on a change of the key window,
+/// which give no event.
+pub fn bounds_events(
+    previous: gpui::Bounds<gpui::Pixels>,
+    current: gpui::Bounds<gpui::Pixels>,
+) -> Vec<WindowEvent> {
+    let mut events = Vec::new();
+    if current.size != previous.size {
+        events.push(WindowEvent::Resized);
     }
-    unsafe {
-        let center = objc2_foundation::NSNotificationCenter::defaultCenter();
-        for (name, event) in window_notifications() {
-            let block = block2::RcBlock::new(
-                move |note: std::ptr::NonNull<objc2_foundation::NSNotification>| {
-                    let note = note.as_ptr();
-                    let window: *mut c_void = msg_send![note, object];
-                    fire(window as usize, &event);
-                },
-            );
-            // default: the note names its window, so the observer needs no object and fire chooses the listeners.
-            center.addObserverForName_object_queue_usingBlock(Some(name), None, None, &block);
-            // default: the observer lives as long as the window, which outlives the listeners of its pages.
-            std::mem::forget(block);
+    if current.origin != previous.origin {
+        events.push(WindowEvent::Moved);
+    }
+    events
+}
+
+/// Observes the bounds and the activation of the GPUI window of the native window through GPUI, once for the window, and reports
+/// them to the listeners of the native window. The observations end with the root view of the window.
+fn watch_window(
+    native: *mut c_void,
+    window: &mut gpui::Window,
+    cx: &mut gpui::Context<crate::Shell>,
+) {
+    let key = native as usize;
+    let mut previous = window.bounds();
+    cx.observe_window_bounds(window, move |_shell, window, _cx| {
+        let current = window.bounds();
+        for event in bounds_events(previous, current) {
+            fire(key, &event);
         }
-    }
+        previous = current;
+    })
+    .detach();
+    cx.observe_window_activation(window, move |_shell, window, _cx| {
+        fire(key, &WindowEvent::Focused(window.is_window_active()));
+    })
+    .detach();
 }
 
 /// Reports event to every listener of the window with the address key.
@@ -328,53 +513,25 @@ fn fire(key: usize, event: &WindowEvent) {
 
 // The deep links.
 
-// The handler of the GURL Apple events, which holds the application of the host.
-define_class!(
-    #[unsafe(super(objc2_foundation::NSObject))]
-    #[thread_kind = AnyThread]
-    #[ivars = port::AppHandle]
-    struct LinkHandler;
-
-    impl LinkHandler {
-        #[unsafe(method(handleGURL:withReplyEvent:))]
-        fn handle_gurl(
-            &self,
-            event: &objc2_foundation::NSAppleEventDescriptor,
-            _reply: *mut objc2::runtime::AnyObject,
-        ) {
-            let url = event
-                .descriptorForKeyword(0x4755_524c /* GURL */)
-                .and_then(|descriptor| descriptor.stringValue().map(|text| text.to_string()));
-            if let Some(url) = url {
-                soksak_host::deep_link::open(self.ivars(), url);
-            }
+/// Passes each URL that the system asks the application to open to the deep links of the host. GPUI receives the URLs in
+/// `application:openURLs:` of its application delegate, which AppKit calls with the URL of each GURL Apple event, for the link that
+/// launched the application and for every link that arrives while it runs; the handler is set before the application runs, so
+/// the link of the launch finds it.
+fn receive_deep_links(application: &gpui::Application) {
+    let app = crate::framework::application();
+    application.on_open_urls(move |urls| {
+        for url in urls {
+            soksak_host::deep_link::open(&app, url);
         }
-    }
-);
-
-/// The handler of the GURL Apple events of the process, which the adapter installs once.
-static LINK_HANDLER: std::sync::OnceLock<Retained<LinkHandler>> = std::sync::OnceLock::new();
-
-/// Registers the Apple event handler of the GURL deep links, which the system sends for the link that launched the
-/// application and for every link that arrives while it runs.
-fn register_deep_links(app: port::AppHandle) {
-    let handler = LINK_HANDLER.get_or_init(|| {
-        let allocated = LinkHandler::alloc().set_ivars(app.clone());
-        // default: the init of NSObject is the designated initializer of the handler.
-        unsafe { objc2::msg_send![super(allocated), init] }
     });
-    unsafe {
-        let manager = objc2_foundation::NSAppleEventManager::sharedAppleEventManager();
-        manager.setEventHandler_andSelector_forEventClass_andEventID(
-            handler,
-            objc2::sel!(handleGURL:withReplyEvent:),
-            0x4755_524c, /* GURL, the event class of an Internet address */
-            0x4755_524c, /* GURL, the event id of an open request */
-        );
-    }
 }
 
 // The panels and the directories.
+//
+// GPUI shows its panels (`prompt_for_paths` and `prompt_for_new_path` of gpui-pre-macos 0.3.15) by
+// `beginWithCompletionHandler:`, as panels that no window holds, sets only the label of the default button of the folder panel
+// (`setPrompt:`) and requires a directory of the save panel, so it misses the panel attached to the window, the title of the
+// folder panel and the save panel without a directory of the port; the adapter shows the AppKit panels itself.
 
 /// Shows the folder panel attached to the window and returns the chosen path.
 fn choose_folder(window: *mut c_void, title: &str) -> Result<Option<std::path::PathBuf>, String> {
@@ -438,7 +595,9 @@ fn save_file(
 
 impl Platform for Darwin {
     fn application(&self) -> Result<gpui::Application, String> {
-        Ok(gpui::application())
+        let application = gpui::application();
+        receive_deep_links(&application);
+        Ok(application)
     }
 
     /// AppKit runs the run loop of WebKit, which is the event loop of GPUI.
@@ -449,18 +608,25 @@ impl Platform for Darwin {
     /// The run loop of AppKit wakes for each source that any thread adds.
     fn wake_main_context(&self) {}
 
-    /// WebKit loads the page files at the app scheme, so the page has the origin of `app://localhost`.
-    fn page_origin(&self) -> &'static str {
-        crate::PAGE_APP_ORIGIN
-    }
-
-    /// WebKit gives the handler the address that the page requests, `soksak://<owner>/<path>`.
-    fn scheme_document(&self, address: &http::Uri) -> (String, String) {
-        soksak_host::start::owner_in_host(address)
-    }
-
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         ns_window_of(window)
+    }
+
+    /// A window on macOS still shows the page workbench in its main web view, until the composition of K2 above the content view of
+    /// GPUI replaces it (docs/spec/hosts.md#gpuikit-decisions).
+    fn main_page(&self) -> Option<&'static dyn MainPage> {
+        Some(&page::Page)
+    }
+
+    fn composition_window(
+        &self,
+        _window: &gpui::Window,
+        _inset: Box<dyn Fn(f64)>,
+    ) -> Result<*mut c_void, String> {
+        Err(
+            "the window composition without a main web view is not implemented on darwin"
+                .to_string(),
+        )
     }
 
     fn title(&self, window: *mut c_void) -> Result<String, String> {
@@ -492,14 +658,13 @@ impl Platform for Darwin {
         Ok(())
     }
 
-    /// AppKit reports the close of the window (`NSWindowWillCloseNotification`) before it closes the window, and the web
-    /// views close with their window, so GPUI closes the window now.
-    fn end_window(
-        &self,
-        _window: *mut c_void,
-        _views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
-        _remove: Box<dyn FnOnce() + Send>,
-    ) -> bool {
+    /// Every close of a window of the adapter asks the closing hook of GPUI, whose allowed close calls this function before
+    /// AppKit closes the window, so the close is reported to the listeners of the window here. GPUI closes the window now, and
+    /// the adapter ends the record of the window and closes its web views after this function (frontend::end).
+    fn end_window(&self, window: *mut c_void, _remove: Box<dyn FnOnce() + Send>) -> bool {
+        fire(window as usize, &WindowEvent::Destroyed);
+        crate::frontend::locked(LISTENERS.get_or_init(Default::default), "window listeners")
+            .remove(&(window as usize));
         true
     }
 
@@ -573,62 +738,32 @@ impl Platform for Darwin {
         Ok(())
     }
 
-    fn main_webview(
+    fn watch_window(
         &self,
-        window: &gpui::Window,
-        app: port::AppHandle,
-        label: &str,
-        background: Option<port::Color>,
-    ) -> Result<*mut WebView, String> {
-        main_webview(window, app, label, background)
-    }
-
-    fn add_child(
-        &self,
-        main: *mut WebView,
-        label: String,
-        url: url::Url,
-        background: Option<port::Color>,
-        focused: bool,
-        position: LogicalPosition,
-        size: LogicalSize,
-    ) -> Result<*mut WebView, String> {
-        add_child(main, label, url, background, focused, position, size)
-    }
-
-    fn close_webview(&self, view: *mut WebView) {
-        drop(unsafe { Box::from_raw(view) });
-    }
-
-    fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String> {
-        Ok(platform_webview(view))
-    }
-
-    fn set_webview_auto_resize(&self, view: *mut WebView, auto_resize: bool) -> Result<(), String> {
-        set_webview_auto_resize(view, auto_resize);
-        Ok(())
+        native: *mut c_void,
+        window: &mut gpui::Window,
+        cx: &mut gpui::Context<crate::Shell>,
+    ) {
+        watch_window(native, window, cx);
     }
 
     fn set_menu(&self, app: &port::AppHandle, menus: Vec<Menu>) -> Result<(), String> {
         menu::set_menu(app, menus)
     }
 
-    fn register_deep_links(&self, app: port::AppHandle) -> Result<(), String> {
-        register_deep_links(app);
-        Ok(())
-    }
-
     fn install_dock(
         &self,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         _open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
         // The application delegate of GPUI answers the dock menu request, so the menu goes through the
         // dock menu of GPUI and its action runs the new window item.
         crate::framework::DOCK_NEW_WINDOW.with(|item| *item.borrow_mut() = Some(new_window));
-        crate::service::post(Box::new(|cx: &mut gpui::App| {
+        let name = gpui::SharedString::from(new_window_title.to_owned());
+        crate::service::post(Box::new(move |cx: &mut gpui::App| {
             cx.set_dock_menu(vec![gpui::MenuItem::Action {
-                name: "새 창".into(),
+                name,
                 action: Box::new(crate::framework::DockNewWindow),
                 os_action: None,
                 checked: false,
@@ -637,24 +772,19 @@ impl Platform for Darwin {
         }))
     }
 
-    /// AppKit shows a panel on the main thread.
-    fn choose_folder(
-        &self,
-        window: *mut c_void,
-        title: &str,
-    ) -> Result<Option<std::path::PathBuf>, String> {
-        let (window, title) = (window as usize, title.to_string());
-        crate::service::on_main(move || choose_folder(window as *mut c_void, &title))?
+    /// The panel runs modal through runModal, which answers before the call returns.
+    fn choose_folder(&self, window: *mut c_void, title: &str, answer: super::PanelAnswer) {
+        answer(choose_folder(window, title));
     }
 
-    /// AppKit shows a panel on the main thread.
+    /// The panel runs modal through runModal, which answers before the call returns.
     fn save_file(
         &self,
         window: *mut c_void,
         name: &str,
         directory: Option<std::path::PathBuf>,
-    ) -> Result<Option<std::path::PathBuf>, String> {
-        let (window, name) = (window as usize, name.to_string());
-        crate::service::on_main(move || save_file(window as *mut c_void, &name, directory))?
+        answer: super::PanelAnswer,
+    ) {
+        answer(save_file(window, name, directory));
     }
 }

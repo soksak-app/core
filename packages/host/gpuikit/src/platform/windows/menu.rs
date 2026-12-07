@@ -26,7 +26,7 @@ use ::windows::core::HSTRING;
 use soksak_host::framework::WindowEvent;
 use soksak_host::menu::Menu;
 
-use crate::platform::menu_bar;
+use super::menu_bar;
 
 thread_local! {
     /// The installed menu, which every window of the host shows.
@@ -117,7 +117,8 @@ fn show(menu: &muda::Menu, window: usize) -> Result<(), String> {
 }
 
 /// The popup menu of the installed menu, which holds the submenus of the menu with the same items and the same command ids, or
-/// None before the first `set_menu`.
+/// None before the first `set_menu`. The window tests read it; the host reads the menu from the window property.
+#[cfg(feature = "test-seam")]
 pub fn popup_menu() -> Option<isize> {
     MENU.with(|installed| {
         installed

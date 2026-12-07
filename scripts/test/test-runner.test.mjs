@@ -8,8 +8,10 @@ import { spawn, spawnSync } from "node:child_process";
 import test from "node:test";
 
 import { EVENT_PREFIX } from "../test-event-reporter.mjs";
-import { processes } from "@soksak/window-check/platform/platform.mjs";
+import { processes, usageFields } from "@soksak/window-check/platform/platform.mjs";
 import { killGroup, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
+import { processFolderRoot } from "../platform/platform.js";
+import { pathInside } from "../temporary-folder.mjs";
 import { eventWatchdog, runTests } from "../test-runner.mjs";
 import { unlockFolder } from "./fixtures/read-only-folder.mjs";
 
@@ -771,12 +773,15 @@ test("a test process that passes and leaves an entry in its temporary folder fai
 // A temporary folder that the runner cannot remove names what it still holds, so the process that wrote into it is found from the entries.
 test("a temporary folder that the runner cannot remove fails the test and names the entries that it holds", async (t) => {
   const out = mkdtempSync(join(tmpdir(), "runner-temporary-"));
-  t.after(() => {
+  t.after(async () => {
     const made = readFileSync(join(out, "made"), "utf8");
-    unlockFolder(made, 0o700);
-    // The folder of the run, which holds the folder of the test that holds the locked folder.
-    rmSync(dirname(dirname(made)), { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
+    // The folder of the run, which holds the folder of the test that holds the locked folder. A process that ended before it wrote
+    // its folder names none, and the folder of the folder of an empty path is the current folder, so pathInside refuses a folder
+    // outside the folder of the temporary folders of the runs.
+    const run = pathInside(dirname(dirname(made)), await processFolderRoot());
+    unlockFolder(made, 0o700);
+    rmSync(run, { recursive: true, force: true });
   });
   // The folder of the run holds the folder of the test, so the run also fails to remove its own folder and rejects after the report
   // with the error of that removal, which names the folder; the error code is the one of the system and of the lock (ENOTEMPTY on
@@ -832,4 +837,164 @@ test("a test process that passes with its home written fails with no leftover, a
   const { results } = await run([node("homewritten", script, { env: { OUT: out } })], { concurrency: 1 });
   assert.equal(results.get("homewritten").status, "pass", results.get("homewritten").detail);
   assert.equal(existsSync(readFileSync(join(out, "seen"), "utf8")), false);
+});
+
+// The record of the processes that a signal ends (docs/operations/examples.md#signal-ends). The memory state and the process table are
+// read from the system; the kernel lines are given, so the test states which of them the record keeps.
+const kernelLines = (pid) => [
+  ...Array.from({ length: 50 }, (_, index) => `kernel line ${index} of another process`),
+  `kernel: process ${pid}[node] was killed`,
+];
+
+test("a test process that another process kills with SIGKILL is recorded with the signal, the sender, its usage, the memory, the processes and the kernel lines", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
+  const signalLog = join(folder, "signal-ends.log");
+  const token = `outside-kill-${process.pid}-${Date.now()}`;
+  let killed = null;
+  // The samples that found the process: the kill is sent after the first of them, and a sample that runs before the runner sees the
+  // end of the process still finds its pid, whose ended process no longer shows the command, so the record names as many samples as
+  // found the pid.
+  let found = 0;
+  // The first sample that finds the process kills it from outside the runner, after the runner took the sample.
+  const sample = () => {
+    const rows = processes({ command: true, ...usageFields() });
+    const row = rows.find((entry) => entry.command?.includes(token));
+    if (rows.some((entry) => entry.pid === (killed ?? row?.pid))) found += 1;
+    if (row !== undefined && killed === null) {
+      killed = row.pid;
+      setImmediate(() => process.kill(row.pid, "SIGKILL"));
+    }
+    return rows;
+  };
+  try {
+    const { results, lines } = await run([node("outside", `/* ${token} */ ${sleeping(60000)}`, { timeoutMs: 60_000 })], {
+      concurrency: 1, sample, sampleMs: 50, signalLog, signalProbes: { kernel: async ({ pid }) => kernelLines(pid) },
+    });
+    const result = results.get("outside");
+    assert.equal(result.status, "fail", result.output);
+    assert.equal(result.detail, "signal SIGKILL");
+    const start = lines.findIndex((line) => line.startsWith("SIGNAL outside: "));
+    assert.ok(start >= 0, JSON.stringify(lines));
+    const record = lines.slice(start, lines.findIndex((line) => line.startsWith("FAIL outside")));
+    assert.match(record[0], new RegExp(`^SIGNAL outside: pid ${killed} ended by SIGKILL \\d+\\.\\d{3}s after its start \\(`));
+    assert.equal(record[1], `  sender: not the runner, which recorded no kill of pid ${killed} or the group ${killed}; the system or another process sent it`);
+    // The lifetime peak of the footprint is a figure of the macOS kernel only.
+    assert.ok(found >= 1, "no sample found the process");
+    assert.match(record[2], new RegExp(`^ {2}usage: (peak footprint \\d+\\.\\d MiB, )?peak resident \\d+\\.\\d MiB, peak resident of its group \\d+\\.\\d MiB, CPU \\d+\\.\\d{3} s \\(${found} samples of the runner, the last \\d+\\.\\d{3} s after the start\\)$`));
+    assert.match(record[3], /^ {2}memory: (?!not read)/);
+    assert.match(record[4], /^ {2}processes: \d+ alive; the tree of the runner \(\d+\):$/);
+    assert.ok(record.some((line) => new RegExp(`^ {4}pid ${process.pid} `).test(line)), "the tree of the runner names the runner");
+    const log = record.findIndex((line) => line.startsWith("  system log: "));
+    assert.equal(record[log], `  system log: 40 of 51 kernel lines since ${record[log].split(" since ")[1].split(" ")[0]} that name the pid, a memory, code signing or other kill, or sok:`);
+    // The line that names the pid is kept with the latest 39 others.
+    assert.equal(record[log + 1], "    kernel line 11 of another process");
+    assert.equal(record[log + 40], `    kernel: process ${killed}[node] was killed`);
+    const kept = readFileSync(signalLog, "utf8");
+    assert.match(kept, new RegExp(`^\\d{4}-\\d\\d-\\d\\dT[^ ]+ SIGNAL outside: pid ${killed} ended by SIGKILL`, "m"));
+    assert.match(kept, /^\S+ {3}sender: not the runner/m);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("a kill of the runner at a limit is announced with its reason, its limit and the elapsed time before it is sent, and the record names the runner as the sender", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
+  const signalLog = join(folder, "signal-ends.log");
+  try {
+    const { results, lines } = await run([node("slow", sleeping(60000), { timeoutMs: 300 })], {
+      concurrency: 1, signalLog, signalProbes: { kernel: async () => { throw new Error("the kernel log is not read for a kill of the runner"); } },
+    });
+    assert.equal(results.get("slow").status, "timeout");
+    const kill = lines.findIndex((line) => line.startsWith("KILL slow "));
+    const signal = lines.findIndex((line) => line.startsWith("SIGNAL slow: "));
+    const time = lines.findIndex((line) => line.startsWith("TIME slow "));
+    assert.ok(kill >= 0 && kill < signal && signal < time, JSON.stringify(lines));
+    const pid = /^KILL slow group (\d+) /.exec(lines[kill])[1];
+    assert.match(lines[kill], new RegExp(`^KILL slow group ${pid} with SIGKILL: exceeded 0\\.300s and was killed; limit 0\\.300s, elapsed 0\\.\\d{3}s; it ends the test process ${pid}$`));
+    assert.match(lines[signal], new RegExp(`^SIGNAL slow: pid ${pid} ended by SIGKILL \\d+\\.\\d{3}s after its start`));
+    assert.equal(lines[signal + 1], `  sender: the runner, which killed the group ${pid} of slow: exceeded 0.300s and was killed`);
+    assert.ok(lines.includes("  system log: not read, because the runner sent the signal"), JSON.stringify(lines));
+    const kept = readFileSync(signalLog, "utf8").split("\n");
+    assert.ok(kept.some((line) => line.endsWith(lines[kill])), "the file holds the announcement");
+    assert.ok(kept.findIndex((line) => line.endsWith(lines[kill])) < kept.findIndex((line) => line.endsWith(lines[signal])), "the announcement precedes the record");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("a program that a test names with a SOKSAK-SIGNAL-END line is recorded with the usage that its parent read", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
+  const signalLog = join(folder, "signal-ends.log");
+  const now = Date.now() * 1000;
+  const end = { pid: 424242, signal: 9, command: "sok skill print", started_us: now - 812_000, ended_us: now, elapsed_ms: 812, stdout_bytes: 0,
+    usage: { source: "wait4", peak_resident_bytes: 12 << 20, user_seconds: 0.25, system_seconds: 0.125 } };
+  try {
+    const { results, lines } = await run([node("names", `console.log(${JSON.stringify(`SOKSAK-SIGNAL-END ${JSON.stringify(end)}`)}); process.exit(101)`)], {
+      concurrency: 1, signalLog, signalProbes: { kernel: async () => [] },
+    });
+    assert.equal(results.get("names").status, "fail");
+    const start = lines.findIndex((line) => line.startsWith("SIGNAL names: "));
+    assert.equal(lines[start], "SIGNAL names: pid 424242 ended by SIGKILL 0.812s after its start (sok skill print)");
+    assert.match(lines[start + 1], /^ {2}sender: not the runner, which recorded no kill of pid 424242 or the group \d+; the system or another process sent it$/);
+    assert.equal(lines[start + 2], "  usage: peak resident 12.0 MiB, CPU 0.250 s user + 0.125 s system (wait4 of its parent)");
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("a line that names the SIGNAL-END marker inside other text, such as a test name that a reporter prints, writes no record", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
+  const signalLog = join(folder, "signal-ends.log");
+  const marker = ["SOKSAK", "SIGNAL", "END"].join("-");
+  const printed = [`✔ the ${marker} lines of an output are read where a line starts with them (0.3ms)`, `  # Subtest: ${marker} {broken`];
+  try {
+    const { results, lines } = await run([node("names", `console.log(${JSON.stringify(printed.join("\n"))})`)], { concurrency: 1, signalLog, signalProbes: { kernel: async () => [] } });
+    assert.equal(results.get("names").status, "pass");
+    assert.deepEqual(lines.filter((line) => /^(KILL|SIGNAL) /.test(line)), []);
+    assert.equal(existsSync(signalLog), false);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("a run in which no process ends by a signal and the runner kills nothing writes no record", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "signal-end-"));
+  const signalLog = join(folder, "signal-ends.log");
+  try {
+    const { lines } = await run([node("passes", sleeping(150)), node("fails", "process.exit(3)")], { concurrency: 2, sampleMs: 20, signalLog });
+    assert.deepEqual(lines.filter((line) => /^(KILL|SIGNAL) /.test(line)), []);
+    assert.equal(existsSync(signalLog), false);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("a test process inherits no variable of git that names a repository, so a git command of the test acts in its own folder", async () => {
+  // A git hook runs its commands with GIT_DIR and the other local variables of the repository that it acts in; a test that inherited
+  // them and ran git init or git commit in its temporary folder would change that repository.
+  const victim = mkdtempSync(join(tmpdir(), "soksak-runner-git-"));
+  try {
+    spawnSync("git", ["init", "-q", victim]);
+    const before = readFileSync(join(victim, ".git", "config"), "utf8");
+    const saved = { GIT_DIR: process.env.GIT_DIR, GIT_INDEX_FILE: process.env.GIT_INDEX_FILE, GIT_WORK_TREE: process.env.GIT_WORK_TREE };
+    process.env.GIT_DIR = join(victim, ".git");
+    process.env.GIT_INDEX_FILE = join(victim, ".git", "index");
+    process.env.GIT_WORK_TREE = victim;
+    let outcome;
+    try {
+      outcome = await run([node("a::git", [
+        "const { execFileSync } = require('node:child_process'); const { mkdtempSync } = require('node:fs');",
+        "const { join } = require('node:path'); const { tmpdir } = require('node:os');",
+        "const own = mkdtempSync(join(tmpdir(), 'own-'));",
+        "console.log(Object.keys(process.env).filter((name) => /^GIT_(DIR|INDEX_FILE|WORK_TREE)$/.test(name)).join(','));",
+        "execFileSync('git', ['init', '-q', '--bare', own]); require('node:fs').rmSync(own, { recursive: true, force: true });",
+      ].join(" "))], { concurrency: 1 });
+    } finally {
+      for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+    assert.equal(outcome.results.get("a::git").status, "pass", outcome.lines.join("\n"));
+    assert.equal(readFileSync(join(victim, ".git", "config"), "utf8"), before, "the repository named by the variables was changed");
+  } finally {
+    rmSync(victim, { recursive: true, force: true });
+  }
 });

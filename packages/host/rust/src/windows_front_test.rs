@@ -66,7 +66,7 @@ impl crate::windows::NewWindowShow for NewWindowRecord {
 #[test]
 fn a_new_window_is_placed_before_it_shows() {
     let window = NewWindowRecord::default();
-    crate::windows::show_new_window(&window).unwrap();
+    crate::windows::show_new_window(&window, true).unwrap();
     assert_eq!(
         *window.calls.borrow(),
         ["place", "reveal", "show"],

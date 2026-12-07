@@ -9,7 +9,7 @@
  * Every function here is pure and takes the plane as an argument.
  */
 
-import { AXES, SPAN, fixedSize, other, spanOf } from './card.js';
+import { AXES, SPAN, fixedSize, measure, other, spanOf, valueText } from './card.js';
 import type { Axis, Card, Rect, Side } from './card.js';
 
 /** Everything a coordinate depends on. */
@@ -558,23 +558,21 @@ export interface ZoneOptions {
   centreOnly?: string;
 }
 
-/** A px measurement from the host, or 0 when it is not one. */
-const size = (px: number | undefined): number =>
-  Number.isFinite(px) && (px as number) >= 0 ? (px as number) : 0;
-
 export function zoneAt(plane: Plane, x: number, y: number, options: ZoneOptions = {}): ZoneHit | null {
+  // Every option is refused the way the plane's are. A chrome height that is not
+  // a number makes every comparison below false and every point land on the card
+  // rather than a side; a fraction outside the body makes every point land on a side.
+  // default: a card without chrome excludes nothing from its body.
+  const header = measure('headerPx', options.headerPx ?? 0);
+  // default: a card without chrome excludes nothing from its body.
+  const footer = measure('footerPx', options.footerPx ?? 0);
+  // default: `edge` is optional and documented as 0.25.
+  const edge = options.edge ?? 0.25;
+  if (typeof edge !== 'number' || !Number.isFinite(edge) || edge < 0 || edge > 0.5) {
+    throw new Error(`soksak: edge is ${valueText(edge)}; use a finite number from 0 to 0.5`);
+  }
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   const frame = frameOf(plane);
-  // Every option is checked the same way the plane's are. A chrome height that
-  // is not a number makes every comparison below false and every point land on
-  // the card rather than a side.
-  const header = size(options.headerPx);
-  const footer = size(options.footerPx);
-  // Every option is checked the same way the plane's are. A fraction that is
-  // not one, or one outside the body, makes every point land on a side.
-  // default: `edge` is optional and documented as 0.25.
-  const asked = options.edge ?? 0.25;
-  const edge = Number.isFinite(asked) && asked >= 0 && asked <= 0.5 ? asked : 0.25;
 
   for (const card of plane.cards) {
     const r = rectIn(frame, card);

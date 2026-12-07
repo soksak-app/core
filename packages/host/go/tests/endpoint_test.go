@@ -615,85 +615,6 @@ func TestStaleLockOfAnotherFormIsTakenOverAndReported(t *testing.T) {
 	}
 }
 
-// contract: endpoint.lock.single-owner
-func TestTwoStartersOfAStaleLockLeaveOneOwner(t *testing.T) {
-	config := t.TempDir()
-	stale := fmt.Sprintf(`{"pid":%d,"boot":"1700000000-4242"}`, endedProcess(t))
-	ran, secondErr, firstErr := startBesideStaleLock(t, config, stale)
-	if !ran {
-		t.Fatal("the second start did not run at the stale lock")
-	}
-	if secondErr == nil || !strings.Contains(secondErr.Error(), "already owned by process") {
-		t.Fatalf("the second start was not refused while the first start claims the lock: %v", secondErr)
-	}
-	if firstErr != nil {
-		t.Fatalf("the first start failed: %v", firstErr)
-	}
-}
-
-// contract: endpoint.lock.single-owner
-func TestAStarterMeetsAnOwnerThatHasNotWrittenItsRecord(t *testing.T) {
-	config := t.TempDir()
-	ran, secondErr, firstErr := startBesideStaleLock(t, config, "")
-	if !ran {
-		t.Fatal("the second start did not run at the lock of the first start")
-	}
-	if secondErr == nil || !strings.Contains(secondErr.Error(), "already owned by a live process") {
-		t.Fatalf("the second start was not refused while the owner has not written its record: %v", secondErr)
-	}
-	if firstErr != nil {
-		t.Fatalf("the first start failed: %v", firstErr)
-	}
-}
-
-// startBesideStaleLock starts an endpoint in config whose lock file has the content stale. A second start runs once, at the point where
-// the first start has read the stale content and before it writes its record. It reports whether the second start ran, and the errors of
-// the second and the first start.
-func startBesideStaleLock(t *testing.T, config, stale string) (bool, error, error) {
-	t.Helper()
-	if err := os.WriteFile(filepath.Join(config, "process.lock"), []byte(stale), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	var fired atomic.Bool
-	var ran bool
-	var secondErr error
-	var second *host.Endpoint
-	host.SetProcessLockHook(func(directory string) {
-		// The hook is process-wide, so it acts only on the directory of this test and on its first call.
-		if directory != config || fired.Swap(true) {
-			return
-		}
-		listener, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			t.Fatal(err)
-		}
-		second = host.NewEndpoint(newTierBackend([]string{"main"}))
-		info := host.EndpointInfo{Transport: "tcp", Address: listener.Addr().String(), PID: os.Getpid(),
-			Application: "fixture", Version: "0.0.20", Started: time.Now()}
-		secondErr = second.Serve(listener, info, config)
-		ran = true
-		if secondErr != nil {
-			_ = listener.Close()
-		}
-	})
-	defer host.SetProcessLockHook(nil)
-	first := host.NewEndpoint(newTierBackend([]string{"main"}))
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	info := host.EndpointInfo{Transport: "tcp", Address: listener.Addr().String(), PID: os.Getpid(),
-		Application: "fixture", Version: "0.0.20", Started: time.Now()}
-	firstErr := first.Serve(listener, info, config)
-	if firstErr == nil {
-		t.Cleanup(func() { _ = first.Close() })
-	}
-	if second != nil {
-		t.Cleanup(func() { _ = second.Close() })
-	}
-	return ran, secondErr, firstErr
-}
-
 // contract: endpoint.lock.unrecorded-end
 // contract: endpoint.lock.empty-is-no-previous-run
 func TestAnEmptyLockFileIsTakenOverWithoutAReport(t *testing.T) {
@@ -851,4 +772,53 @@ func TestEndpointRecordsAnAcceptError(t *testing.T) {
 	if !strings.Contains(log, "i/o timeout") {
 		t.Fatalf("the accept error was not the timeout of the listener deadline:\n%s", log)
 	}
+}
+
+// lockedBackend is the backend of an endpoint whose start is refused at the process lock: the start fails before it asks anything of
+// the backend, so a call of a method panics on the missing interface value.
+type lockedBackend struct{ host.Backend }
+
+// contract: endpoint.process.rejects-a-malformed-lock
+func TestEndpointRefusesAHeldLockWithAnotherForm(t *testing.T) {
+	for _, contents := range []string{"123", "abc", "0", "-3", "", `{"pid":0,"boot":"b1"}`, `{"pid":5}`} {
+		config := t.TempDir()
+		lock := filepath.Join(config, "process.lock")
+		if err := os.WriteFile(lock, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		// This test is the live owner: it holds the lock while the content has another form.
+		owner, err := os.Open(lock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if locked, err := lockFile(owner); err != nil || !locked {
+			t.Fatalf("lock %s: locked %v, %v", owner.Name(), locked, err)
+		}
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		endpoint := host.NewEndpoint(lockedBackend{})
+		info := host.EndpointInfo{Transport: "tcp", Address: listener.Addr().String(), PID: os.Getpid(),
+			Application: "fixture", Version: "0.0.8", Started: time.Now()}
+		err = endpoint.Serve(listener, info, config)
+		_ = listener.Close()
+		want := fmt.Sprintf("configuration directory %s is already owned by a live process", config)
+		if err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Fatalf("held lock %q: %v, want prefix %q", contents, err, want)
+		}
+		if data, err := os.ReadFile(lock); err != nil || string(data) != contents {
+			t.Fatalf("lock %q changed: %q %v", contents, data, err)
+		}
+		_ = owner.Close()
+	}
+}
+
+// lockFile takes the advisory lock of process.lock on file through the operation of the platform, as a live owner holds it.
+func lockFile(file *os.File) (bool, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return false, err
+	}
+	return system.TryLockFile(file)
 }

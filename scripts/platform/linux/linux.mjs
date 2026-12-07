@@ -9,7 +9,8 @@ import { promisify } from 'node:util';
 export { applicationArtifact, applicationExecutables, verifyApplicationArtifact } from './artifacts.mjs';
 export { listProcesses, quitApplication, waitForLockRelease } from './end-to-end.mjs';
 export { processExecutable } from './process-executable.mjs';
-export { openDisplaySession } from './session.mjs';
+export { openDisplaySession, removeEndedDisplaySession } from './session.mjs';
+export { kernelLog, kernelLogCommand, memoryState } from './signal-end.mjs';
 
 /**
  * The folder of the temporary folders of a test run: `/tmp` with its symbolic links resolved, as on macOS, so that the sockets of

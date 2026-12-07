@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
-const settings = await readFile(new URL("../settings.js", import.meta.url), "utf8");
+// The theme token values are computed by tokensOf (theme-tokens.js), which settings.js sends.
+const settings = await readFile(new URL("../theme-tokens.js", import.meta.url), "utf8");
 
 test("the icon and its gap are shares of the text size of the name in every holder", { timeout: 5000 }, () => {
   assert.match(css, /\.activity\{[^}]*width:var\(--activity-icon-em\)/, "the icon width is no share of the text size");

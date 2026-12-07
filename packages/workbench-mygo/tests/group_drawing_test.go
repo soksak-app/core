@@ -19,11 +19,12 @@ import (
 )
 
 // The header of a group card holds its name and its buttons, and the headers of content cards stay the headers of the content cards.
+// contract: group.cards.draw-the-header
 func TestAGroupHeaderShowsItsNameAndItsButtons(t *testing.T) {
 	f := groupedShell(t)
 	f.settle()
 	for _, name := range []string{"core.group", "core.group.header", "core.group.name", "core.group.split-x", "core.group.split-y",
-		"core.group.group-x", "core.group.group-y", "core.group.close"} {
+		"core.group.group-x", "core.group.group-y", "core.group.fullscreen", "core.group.close"} {
 		if !f.has(name, "card-2") {
 			t.Errorf("the group card card-2 has no %s", name)
 		}
@@ -99,38 +100,98 @@ func TestEachGroupSplitButtonGroupsTowardItsSide(t *testing.T) {
 	}
 }
 
-// The close button of a group header opens its menu, whose dissolve item dissolves the group and keeps its cards.
+// The close button of a group header opens its menu, which the same command closes; its close item closes the group with its cards
+// and its dissolve item dissolves the group and keeps its cards.
+// contract: group.menu.closes-or-dissolves-the-group
 func TestTheCloseMenuOfAGroupDissolvesIt(t *testing.T) {
 	f := groupedShell(t)
 	f.settle()
+	before := f.read("core.layout")
 	f.click("core.group.close", "card-2")
 	menu := f.menu()
-	keys := []string{}
+	names := []string{}
 	for _, item := range menu.Items {
-		keys = append(keys, item.Key)
+		names = append(names, fmt.Sprintf("%s %s %t", item.Key, item.Name, item.Icon))
 	}
-	if !slices.Equal(keys, []string{"close", "dissolve"}) {
-		t.Fatalf("the close menu holds %v", keys)
+	if !menu.Open || menu.Title != "그룹 메뉴" || !slices.Equal(names, []string{"close 그룹 닫기 false", "dissolve 그룹 풀기 false"}) {
+		t.Fatalf("the close menu is %+v", menu)
 	}
+	if after := f.read("core.layout"); fmt.Sprint(after) != fmt.Sprint(before) {
+		t.Fatalf("the menu changed the layout to %v", after)
+	}
+	if _, err := f.apply("core.group.menu", `{"group": "card-2"}`); err != nil || f.menu().Open {
+		t.Fatalf("the same command leaves the menu open: %v", err)
+	}
+	f.click("core.group.close", "card-2")
 	f.click("core.picker.item", "dissolve")
 	cards := f.gridCards()
 	if _, kept := cards["card-2"]; kept || cards["main"] == nil || cards["card-3"] == nil {
 		t.Fatalf("after 그룹 풀기 the grid holds %v", cards)
 	}
+	if answer, err := f.apply("core.group.dissolve", `{"group": "card-2"}`); err != nil || answer != `{"dissolved":true}` {
+		t.Fatalf("a dissolved group answered %s, %v", answer, err)
+	}
 	if _, err := f.apply("core.group.menu", `{"group": "main"}`); err == nil || err.Error() != "card main is not a group" {
 		t.Fatalf("core.group.menu of a content card answered %v", err)
 	}
+	f = groupedShell(t)
+	if _, err := f.apply("core.card.split", `{"card": "card-2", "side": "right", "plugin": "plain"}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.apply("core.card.focus", `{"card": "main"}`); err != nil {
+		t.Fatal(err)
+	}
+	f.click("core.group.close", "card-2")
+	f.click("core.picker.item", "close")
+	cards = f.gridCards()
+	if _, kept := cards["main"]; kept || cards["card-2"] != nil || cards["card-3"] != nil || cards["card-4"] == nil {
+		t.Fatalf("after 그룹 닫기 the grid holds %v", cards)
+	}
+	if got := f.read("core.layout")["focusedId"]; got != nil {
+		t.Fatalf("the close of the focused card main leaves the focus on %v", got)
+	}
+	// A fullscreen card refuses the menu, whose every item changes the layout, and no menu opens.
+	f = groupedShell(t)
+	f.settle()
+	if _, err := f.apply("core.card.fullscreen", `{"card": "card-2"}`); err != nil {
+		t.Fatal(err)
+	}
+	want := "card card-2: the layout does not change while card card-2 is fullscreen; restore the arrangement first"
+	if _, err := f.apply("core.group.menu", `{"group": "card-2"}`); err == nil || err.Error() != want {
+		t.Fatalf("core.group.menu of a fullscreen group answered %v", err)
+	}
+	if f.menu().Open {
+		t.Fatalf("the refused command opened the menu %+v", f.menu())
+	}
 }
 
-// A rename of a group in place commits the new name.
+// A double click on the name of a group begins its rename with the rename field in the place of the name, the commit stores the name
+// without the white space at both ends, and an empty name keeps the name (docs/spec/groups.md#headers).
+// contract: group.rename.renames-the-group-in-place
 func TestAGroupIsRenamedInPlace(t *testing.T) {
 	f := groupedShell(t)
 	f.settle()
-	f.shellFixture.run("core.rename.begin", map[string]string{"kind": "group", "id": "card-2"})
-	f.shellFixture.run("core.rename.set", map[string]string{"value": "작업"})
+	doubleClick(f.shellFixture, f.box("core.group.name", "card-2"))
+	if got := status[*renameRead](t, f.shellFixture, "core.rename"); got == nil || got.Kind != "group" || got.ID != "card-2" || got.Value != "그룹 1" {
+		t.Fatalf("a double click on the name of card-2 began the rename %+v", got)
+	}
+	if !f.has("core.rename.input", "") || f.has("core.group.name", "card-2") {
+		t.Fatal("the rename field is not in the place of the name")
+	}
+	f.shellFixture.run("core.rename.set", map[string]string{"value": "  작업  "})
 	f.shellFixture.run("core.rename.commit", nil)
+	f.settle()
 	if group := f.gridCards()["card-2"]["group"].(map[string]any); group["name"] != "작업" {
 		t.Fatalf("after the rename the group is %v", group)
+	}
+	if !f.has("core.group.name", "card-2") {
+		t.Fatal("the name does not show again after the commit")
+	}
+	f.shellFixture.run("core.rename.begin", map[string]string{"kind": "group", "id": "card-2"})
+	f.shellFixture.run("core.rename.set", map[string]string{"value": "   "})
+	f.shellFixture.run("core.rename.commit", nil)
+	if group := f.gridCards()["card-2"]["group"].(map[string]any); group["name"] != "작업" {
+		t.Fatalf("an empty name changed the group to %v", group)
 	}
 }
 

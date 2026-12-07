@@ -140,7 +140,7 @@ type metrics struct {
 	// The square, the corner radius, and the saturation and lightness of the hue of a mark (docs/design/settings-projects-plugins.html, .p-ic and pIcon).
 	markSize, markRadius, markSaturation, markLightness float32
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
-	markFg    ui.Color
+	markFg    string
 	setTextSm float32
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
@@ -329,7 +329,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-icon-stroke", &m.homeIconStroke)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
-	m.markFg = ui.Hex(declared.ChromeValue("mark-fg"))
+	m.markFg = declared.ChromeValue("mark-fg")
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
 	// The activity icon and its gap are lengths in em of the text size of their holder, as the page declares them.
@@ -548,11 +548,15 @@ func (record *projectRecord) take(members map[string]any) error {
 
 // Shell is the workbench of one window.
 type Shell struct {
+	// background holds the program states of the tabs that hold a background session (background_programs_shell.go).
+	background backgroundPrograms
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.
 	toastStackHovered bool
-	// roles holds the last role status of each tab, and rolesMu guards it (roles_status.go).
-	rolesMu sync.Mutex
-	roles   map[string]map[string]any
+	// roles holds the last role status of each tab as the JSON value of the answer of the host, rolesReading the tabs whose first read
+	// waits for the host, and rolesMu guards both (roles_status.go).
+	rolesMu      sync.Mutex
+	roles        map[string]any
+	rolesReading map[string]bool
 	// rolesStatus is the last status core.roles that the host answered, nil before the first answer (roles_status.go).
 	rolesStatus any
 	// transcript records the host calls of the workbench while diagnostics.transcript is on, and replyHold holds the exposure
@@ -563,6 +567,9 @@ type Shell struct {
 	// answers as closed, and asked each tab whose close question is open (docs/spec/cli.md#acting-on-a-layout).
 	closedTabs map[string]bool
 	asked      map[string]bool
+	// overlaysOpen holds the tab overlays that a show opened on each tab, by tab id, in the order of their first show
+	// (docs/spec/plugins.md#tab-overlays).
+	overlaysOpen map[string][]string
 	// cardReads holds the decoded data of the cards, and railRead the last rail outline.
 	cardReads map[string]cardRead
 	railRead  railRead
@@ -570,7 +577,10 @@ type Shell struct {
 	secretStates map[string]string
 	// secretHostCall runs the secret host calls of the registered commands (settings_secret.go).
 	secretHostCall secretCall
-	options        ShellOptions
+	// secretRefusal is the refusal `not implemented on <os>` of a platform without a keychain once a secret host call answered it, and
+	// empty before; it disables every secret row (settings_secret.go).
+	secretRefusal string
+	options       ShellOptions
 	// drawn tells that a frame of this start of the workbench drew the shell.
 	drawn    bool
 	metrics  metrics
@@ -650,8 +660,13 @@ type Shell struct {
 	settings    *SettingsStore
 	settingsTab settingsTab
 	// dialog is the open dialog surface of the window, or nil (docs/spec/plugins.md#dialogs).
-	dialog    *dialogSurface
-	debugView debugViewState
+	dialog *dialogSurface
+	// modals are the modals of the window, the shown one first and then the waiting ones, modalCount counts the modals that the
+	// workbench opened, and modalsOpened holds the id of each of them (docs/spec/plugins.md#presentations).
+	modals       []*modalEntry
+	modalCount   int
+	modalsOpened map[string]bool
+	debugView    debugViewState
 	// Diagnostic listing input belongs to this shell lifetime, not the live log store.
 	debugFixtureEntries []DebugEntry
 	debugFixtureActive  bool
@@ -666,13 +681,16 @@ type Shell struct {
 	settingsActor string
 
 	picker picker
-	icons  map[string]*ui.SVG
+	icons  iconCache
 	// backgroundTold is the value that the host last received of the background of a dialog.
 	backgroundTold bool
 	// windowSidebars holds the widths of the fixed sidebars of the shown space, which outlive their columns.
 	windowSidebars map[string]layout.WindowSidebar
 
 	units map[string]*installedUnit
+	// serving tells that the start decided the first screen of the window, from which the window holds the service of each loaded
+	// plugin that declares one (docs/spec/plugins.md#services).
+	serving bool
 	// activity follows the statuses that declare activity on the surface of each tab of the window (docs/spec/activity.md).
 	activity *ActivityFollow
 	// projectRecord is the record of the project activities of the application that the host sent last, revision -1 before the first
@@ -784,8 +802,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if err := json.Unmarshal(options.Environment, &environment); err != nil {
 		return nil, fmt.Errorf("environment declaration: %w", err)
 	}
-	s := &Shell{closedTabs: map[string]bool{}, dissolved: map[string]bool{}, groupRequests: map[string]map[string]map[string]string{}, asked: map[string]bool{}, windowProjects: map[string]bool{}, savedGeometry: map[string]json.RawMessage{}, cardReads: map[string]cardRead{}, options: options, metrics: read, palette: palette, registry: NewRegistry(options.Declared), calls: options.Calls,
-		grid: environment.Workspace.Grid, focus: environment.Workspace.Focus, browsing: true, home: newHomeState(), strips: map[string]*stripPlace{}, icons: map[string]*ui.SVG{}, heads: map[string]layout.HeadFit{}}
+	s := &Shell{closedTabs: map[string]bool{}, overlaysOpen: map[string][]string{}, dissolved: map[string]bool{}, groupRequests: map[string]map[string]map[string]string{}, asked: map[string]bool{}, windowProjects: map[string]bool{}, savedGeometry: map[string]json.RawMessage{}, cardReads: map[string]cardRead{}, options: options, metrics: read, palette: palette, registry: NewRegistry(options.Declared), calls: options.Calls,
+		grid: environment.Workspace.Grid, focus: environment.Workspace.Focus, browsing: true, home: newHomeState(), strips: map[string]*stripPlace{}, icons: iconCache{}, heads: map[string]layout.HeadFit{}}
 	// Every frame that the shell asks for passes this count: a command answers after the frame that its run asked for.
 	invalidate := options.Invalidate
 	s.options.Invalidate = func() {
@@ -797,6 +815,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.owned = NewOwnedSessions(s.ownedPorts())
 	s.verification = NewVerification()
 	s.events = NewEvents(EventsOptions{Calls: s.calls, Post: options.Post, Report: options.Report, Now: time.Now,
+		// timer port: the timer of the events, whose reason the gated report states at its call.
 		After: func(delay time.Duration, task func()) { time.AfterFunc(delay, task) }})
 	s.calls.Observe(s.events.Clock(), s.events.Call)
 	s.exposedFocus.OnTransition(s.events.Info)
@@ -815,6 +834,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	})
 	s.registry.Watch(s.watchLayout)
 	s.errors = NewShownErrors(s.events.Error)
+	s.debugView.errors = s.errors
+	s.errors.SetInform(s.events.Info)
 	s.errors.SetFocusSource(func() string { return s.focused })
 	s.binder = NewBinder(s.registry, func(_ string, err error) { s.pressFailed(err) })
 	s.pointer = NewPointerSequence(options.Elements, func() { s.options.Invalidate() }, s.fail)
@@ -863,8 +884,9 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.activity = NewActivityFollow(func(name, surface string, fn func(value any)) (func(), func()) {
 		return s.registry.ObserveSurface(name, surface, fn)
 	},
-		s.activityStatuses, s.programStatus, s.activityProjects, s.options.Invalidate, s.activityError, s.programError, s.fail,
-		s.publishActivity)
+		s.activityStatuses, s.programStatus, s.activityProjects, s.activityChanged, s.activityError, s.programError, s.fail,
+		s.publishActivity, s.statusLate)
+	s.activity.UseBackground(func() map[string]string { return s.background.activities })
 	s.projectRecord = ActivityRecord{Revision: -1, Projects: map[string]ActivityProjectState{}}
 	s.contributions = NewContributions()
 	if err := s.contributions.Install(s.installed); err != nil {
@@ -883,16 +905,13 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		return ToastState{Toasts: s.errors.ToastStatuses(), ListOpen: s.errors.toastListOpen}
 	})
 	s.sidebars, err = NewSidebars(SidebarsOptions{Declared: options.Declared, Registry: s.registry, Binder: s.binder,
-		Look:        func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
-		Order:       func() (ui.Color, float32) { return s.palette.AccSoft, s.textOrder() },
-		HeadText:    func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
-		HeadColors:  func() (ui.Color, ui.Color) { return s.palette.Fg2, s.palette.Fg3 },
-		SectionCap:  func() (float32, ui.Color) { return s.textSidebarSection(), s.palette.Fg3 },
-		TabText:     func() ui.Color { return s.palette.Fg2 },
-		TabBg:       func() ui.Color { return s.palette.Bg4 },
-		Environment: options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
-		Progress: s.sectionProgress, Rail: func() ui.Color { return s.palette.Rail }, Warn: func() ui.Color { return s.palette.Focus },
-		Plugin: s.missingPluginLine, Notices: s.errors})
+		Look:           func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
+		OrderText:      s.textOrder,
+		HeadText:       func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
+		SectionCapText: s.textSidebarSection,
+		Palette:        func() Palette { return s.palette },
+		Environment:    options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
+		Progress: s.sectionProgress, Plugin: s.missingPluginLine, Notices: s.errors})
 	if err != nil {
 		return nil, err
 	}
@@ -944,6 +963,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	}
 	if s.tabs != nil {
 		s.errors.StartToastExpiry(func(ms int64, expire func()) func() {
+			// timer port: the toast schedule of the shown errors, which states the reason of each toast timer at its call.
 			return s.tabs.after(ms, expire)
 		}, s.options.Invalidate)
 	}
@@ -953,8 +973,9 @@ func NewShell(options ShellOptions) (*Shell, error) {
 // shortcutConditions holds the condition of each workbench row of the shortcut table, by the text of its when. A row whose place
 // takes its key with its own handler never holds, as the field and the layer of the page take theirs, and that handler runs the
 // command of the row: the rename field takes Enter with its submit and Escape with its input handler (drawRenameField), and the
-// popover of the picker layer takes Escape and runs core.picker.close (drawPicker). The focused element and an overlay receive a
-// key ahead of the shortcuts of the window, so a binding of those rows would be a second handler of the key. This shell shows no
+// popover of the picker layer takes each key of the rows of core.picker.close and runs the command (drawPicker). The focused
+// element and an overlay receive a key ahead of the shortcuts of the window, so a binding of those rows would be a second handler
+// of the key. The popover and its items take no arrow key, so the arrow rows of the layer hold while it is open. This shell shows no
 // native modal menu, because it draws the picker itself and keeps the keyboard, and it always runs with the chrome of a host.
 func (s *Shell) shortcutConditions() map[string]func() bool {
 	never := func() bool { return false }
@@ -973,6 +994,8 @@ func (s *Shell) shortcutConditions() map[string]func() bool {
 		"The project home is shown and a row is selected":                                        rowSelected,
 		"The project home is shown and a row is selected; the command gets answer ask":           rowSelected,
 		"A picker layer is open":                                                                 never,
+		"A picker layer is open; the command gets step -1":                                       func() bool { return s.picker.open },
+		"A picker layer is open; the command gets step 1":                                        func() bool { return s.picker.open },
 		"The work screen is shown and no text input has focus; the command gets side left":       work,
 		"The work screen is shown and no text input has focus; the command gets side right":      work,
 		"The work screen is shown and no text input has focus; the command gets side top":        work,
@@ -1018,6 +1041,7 @@ func (s *Shell) Start() {
 			}
 			s.openTabs(func() {
 				s.showRequested(func() {
+					s.serving = true
 					s.options.FirstScreen()
 					// The start reads keep one order in every run: the theme (surfaces) answers, then the notice entries are read, which the first draw
 					// does not wait for, and the ready report follows their answers (docs/spec/notifications.md#notice-center).
@@ -1285,6 +1309,7 @@ func (s *Shell) followSize(width, height float32) {
 	if s.geometrySave != nil {
 		s.geometrySave()
 	}
+	// timer after resize: the resizes of one drag coalesce, so the geometry is saved once after they stop.
 	s.geometrySave = s.tabs.ports.After(geometrySaveDelay, func() {
 		s.geometrySave = nil
 		s.saveGeometry(func(err error) {
@@ -1365,8 +1390,8 @@ func (s *Shell) View(c *ui.Context) {
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {
-		ui.Overlay(c, func() { s.drawErrorToasts(c, width) })
-		ui.Overlay(c, func() { s.drawNoticeCenter(c, width, height) })
+		overlayLayer(c, func() { s.drawErrorToasts(c, width) })
+		overlayLayer(c, func() { s.drawNoticeCenter(c, width, height) })
 	}
 	s.drawPicker(c, width, height)
 	s.drawSettingsTabHost(c, width, height)
@@ -1375,6 +1400,7 @@ func (s *Shell) View(c *ui.Context) {
 	s.forgetUnseated()
 	s.observeSections()
 	s.holdHiddenTabs()
+	s.holdServices()
 	s.followKeyboard(true)
 	s.placeSurfaces()
 	s.followKeyboard(false)

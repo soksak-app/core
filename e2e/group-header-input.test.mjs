@@ -43,7 +43,7 @@ async function notActivated(s, what) {
   const state = await s.get("host.window");
   assert.equal(state.key, false, `${what}: the window became the key window`);
   assert.equal(state.virtualKey, false, `${what}: the window became the virtual key window`);
-  assert.equal(state.active, false, `${what}: the application became active`);
+  if (state.active !== false) assert.fail(`${what}: the application became active; ${await s.foregroundChanges()}`);
 }
 
 for (const app of Object.values(APPS)) {

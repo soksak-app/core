@@ -57,11 +57,18 @@ static gboolean realFocusChanged(GSignalInvocationHint *hint, guint count, const
     GtkWidget *widget = g_value_get_object(&values[0]);
     GdkEventFocus *event = g_value_get_boxed(&values[1]);
     if (!GTK_IS_WINDOW(widget) || !event || !event->in) return TRUE;
-    GtkWindow *previous = virtualWindow;
-    forget("the X server focused a window of the application");
-    if (previous != GTK_WINDOW(widget)) sendFocus(previous, false);
+    sp_input_virtual_end_by_focus(GTK_WINDOW(widget));
     return TRUE;
 }
+
+void sp_input_virtual_end_by_focus(GtkWindow *window) {
+    if (!virtualWindow) return;
+    GtkWindow *previous = virtualWindow;
+    forget("the X server focused a window of the application");
+    if (previous != window) sendFocus(previous, false);
+}
+
+void sp_input_virtual_focus(GtkWindow *window, bool in) { sendFocus(window, in); }
 
 static void observeRealFocus(void) {
     if (observing) return;

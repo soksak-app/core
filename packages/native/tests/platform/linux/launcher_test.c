@@ -1,9 +1,10 @@
 // The launcher actions of Linux, the counterpart of the Dock menu, through the host API: the installation registers the application
-// identifier on a private session bus and writes the desktop entry and the D-Bus service file in the data folder of the check, the
-// items are the titles of the actions of that entry, and the selection runs the action through ActivateAction on the bus, which
-// delivers the new window callback. The application answers the Open calls of the deep links (docs/spec/hosts.md#linux-deep-links)
-// with the deep link callback, one call for each address in the order of the Open call, and an Activate call with one info record.
-// A session bus that cannot be reached, an invalid identifier, a second installation and a title without an action are refused with
+// identifier on a private session bus and writes the desktop entry, whose new window action has the title that the caller passes,
+// and the D-Bus service file in the data folder of the check, the items are the titles of the actions of that entry, and the
+// selection runs the action through ActivateAction on the bus, which delivers the new window callback. The application answers the
+// Open calls of the deep links (docs/spec/hosts.md#linux-deep-links) with the deep link callback, one call for each address in the
+// order of the Open call, and an Activate call with one info record. A session bus that cannot be reached, an invalid identifier, a
+// missing, empty or non-UTF-8 title of the new window action, a second installation and a title without an action are refused with
 // an error record.
 #define _GNU_SOURCE
 #include <glib/gstdio.h>
@@ -33,8 +34,8 @@ static void check(bool passed, const char *name) {
 static void directly(sp_main_thread_task task, void *context) { task(context); }
 
 static const char identifier[] = "app.soksak.launcher-test";
-// The title of the new window action, the title of the new window item of the Dock menu of macOS.
-static const char newWindowTitle[] = "\xec\x83\x88 \xec\xb0\xbd";
+// The title of the new window action that the check passes, as a host passes the title of its menu table.
+static const char newWindowTitle[] = "Open a Window";
 
 static int newWindows;
 static void newWindow(void) {
@@ -165,12 +166,16 @@ int main(int argc, char **argv) {
     testRecordsClear();
     check(!main_sp_dock_select(newWindowTitle) && recorded("native.record.error", "the launcher actions have no action with the requested title"),
         "a selection before the installation is refused with an error record");
-    check(refused(installDockMenu("not an identifier"), "not an identifier is not a valid application identifier"),
+    check(refused(installDockMenu("not an identifier", newWindowTitle), "not an identifier is not a valid application identifier"),
         "an invalid identifier is refused");
+    check(refused(installDockMenu(identifier, NULL), "the new window action has no title"), "a missing title is refused");
+    check(refused(installDockMenu(identifier, ""), "the new window action has no title"), "an empty title is refused");
+    check(refused(installDockMenu(identifier, "\xff"), "the title of the new window action is not UTF-8"),
+        "a title that is not UTF-8 is refused");
     char *missingBus = g_build_filename(data, "no-bus", NULL);
     char *missingAddress = g_strdup_printf("unix:path=%s", missingBus);
     g_setenv("DBUS_SESSION_BUS_ADDRESS", missingAddress, TRUE);
-    char *answer = installDockMenu(identifier);
+    char *answer = installDockMenu(identifier, newWindowTitle);
     check(answer && g_str_has_prefix(answer, "the application app.soksak.launcher-test is not registered on the session bus: ")
               && recorded("native.record.error", answer),
         "a session bus that cannot be reached is refused with an error record");
@@ -179,7 +184,7 @@ int main(int argc, char **argv) {
     g_free(missingBus);
 
     testSessionBusUp();
-    answer = installDockMenu(identifier);
+    answer = installDockMenu(identifier, newWindowTitle);
     check(answer == NULL && g_application_get_default() != NULL &&
               g_strcmp0(g_application_get_application_id(g_application_get_default()), identifier) == 0,
         "the launcher actions install on the session bus in an application that the installation creates");
@@ -202,7 +207,8 @@ int main(int argc, char **argv) {
     char *expectedItems = g_strdup_printf("[\"%s\"]", newWindowTitle);
     check(itemsAre(expectedItems), "the items are the titles of the actions of the desktop entry");
     g_free(expectedItems);
-    check(refused(installDockMenu(identifier), "the launcher actions are already installed"), "a second installation is refused");
+    check(refused(installDockMenu(identifier, newWindowTitle), "the launcher actions are already installed"),
+        "a second installation is refused");
 
     check(main_sp_dock_select(newWindowTitle), "the new window action is selected");
     int one = 1;

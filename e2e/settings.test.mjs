@@ -295,6 +295,7 @@ for (const app of Object.values(APPS)) {
 
   test(`${app.name}: an invalid stored set or link is rejected when it is changed and when it is loaded`, { timeout: 60000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "warning", match: /gone.*: 플러그인이 없어 섹션 \d+개를 못 보여 준다/, reason: "the check stores a set that names a section of a plugin that does not exist" }]);
     await fresh(s);
     await keepCommonSettings(s);
     const sets = await settingsValue(s, "sets");
@@ -317,8 +318,6 @@ for (const app of Object.values(APPS)) {
     s.cleanup(() => rmSync(root, { recursive: true, force: true }));
     mkdirSync(join(root, ".soksak"), { recursive: true });
     writeFileSync(join(root, ".soksak/settings.json"), JSON.stringify({ format: 1, sets: broken }));
-    // The invalid set that this check saved is also reported as a page error every time the settings of that project are reloaded.
-    s.expectError(/settings: set .* names unknown section layoutprobe\.gone/);
     await s.run("core.settings.set", { patch: { projectOpening: "tabs" }, scope: "common" });
     const opened = s.run("core.project.open", { root, color: "#7fe3b0" }).catch((error) => error);
     s.cleanup(async () => {

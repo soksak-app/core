@@ -3,6 +3,7 @@
 // (docs/spec/cases/view-wire/README.md), and the requests of the host reach the view as they do in the application.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { DEFAULT_THEME, THEME_TOKENS } from "../view-theme.js";
 import { openView, turn } from "../testing.js";
 
 const CASES = new URL("../../../docs/spec/cases/view-wire/", import.meta.url);
@@ -119,5 +120,22 @@ test("an IntersectionObserver of the view reports each target at observe and aga
   observer.disconnect();
   window.document.dispatchEvent(new window.Event("scroll"));
   assert.deepEqual(reports, [], "a disconnected observer reports no more");
+  await view.close();
+});
+
+// The testing host starts a view with the theme that core sends: every theme token of core (themeTokens of workbench.json) with its value
+// in the default settings, set on the root of the view document (docs/spec/settings.md#theme-tokens).
+test("the testing host sets every theme token of core on the root of the view", async () => {
+  const view = await openView("probe", { host: {}, start: START, declarations: DECLARATIONS });
+  // The view bridge applies the start theme when the view builds it, as a page module does.
+  assert.ok(view.bridge);
+  const root = view.window.document.documentElement;
+  // view-theme.js is generated from themeTokens of workbench.json, and check-generated-copies holds it to that source.
+  const declared = [...THEME_TOKENS];
+  assert.ok(declared.length > 0);
+  const missing = declared.filter((name) => root.style.getPropertyValue(name) === "");
+  assert.deepEqual(missing, [], "the view root lacks theme tokens");
+  for (const name of declared) assert.equal(root.style.getPropertyValue(name), DEFAULT_THEME.tokens[name], name);
+  assert.equal(root.style.colorScheme, DEFAULT_THEME.scheme);
   await view.close();
 });

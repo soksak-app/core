@@ -242,3 +242,17 @@ func TestARefusedPolicyFileIsStoredAsASokRecordError(t *testing.T) {
 	}
 	t.Fatalf("no sok.record.error of the place log policy naming schema 9: %+v", eventsOf(t, config))
 }
+
+// The activation and the deactivation of the application pass every gate, so a window check that needs the application in the
+// background names which application took the front and when under every selected policy, the default one too.
+// contract: log.native-activity-passes-every-gate
+func TestTheActivityOfTheApplicationPassesEveryGate(t *testing.T) {
+	for _, event := range []string{"native.app.activated", "native.app.deactivated"} {
+		if !sok.PassesEveryGate(event) {
+			t.Errorf("%s does not pass every gate", event)
+		}
+	}
+	if sok.PassesEveryGate("native.app.hidden") {
+		t.Error("native.app.hidden passes every gate; only the activation and the deactivation do")
+	}
+}

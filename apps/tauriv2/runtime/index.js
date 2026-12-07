@@ -8,7 +8,7 @@ import { postDrawingNotice, settlingCalls } from "@soksak/workbench/host-calls.j
 import { surfaceCalls } from "@soksak/workbench/surface-calls.js";
 import { createClipboardBridge } from "@soksak/plugin-api";
 import { platformClock } from "@soksak/plugin-api/log-batch.js";
-import { createLifecycleListener } from "./listener-lifecycle.js";
+import { createLifecycleListener, createSharedListener } from "./listener-lifecycle.js";
 
 const COMMAND = {
   workspace: "workspace",
@@ -21,6 +21,8 @@ const COMMAND = {
   surfaceFocus: "surface_focus",
   programRun: "program_run",
   programCancel: "program_cancel",
+  filesWatch: "files_watch",
+  filesUnwatch: "files_unwatch",
   accountRun: "account_run",
   accountRunCancel: "account_run_cancel",
   accountHomes: "account_homes",
@@ -36,8 +38,6 @@ const COMMAND = {
  
   overlayShow: "overlay_show",
   overlayPlace: "overlay_place",
-  setShape: "set_shape",
-  clearShape: "clear_shape",
   overlayUpdate: "overlay_update",
   overlayHide: "overlay_hide",
   windowControls: "window_controls",
@@ -120,6 +120,8 @@ const ARG = {
   surfaceFocus: (v) => ({ request: v }),
   programRun: (request) => ({ request }),
   programCancel: (request) => ({ request }),
+  filesWatch: (request) => ({ request }),
+  filesUnwatch: (request) => ({ request }),
   accountRun: (request) => ({ request }),
   accountRunCancel: (request) => ({ request }),
   accountHomes: (request) => ({ request }),
@@ -139,8 +141,6 @@ const ARG = {
   appearance: () => ({}),
   overlayShow: (v) => ({ request: v }),
   overlayPlace: (v) => ({ request: v }),
-  setShape: (v) => ({ request: v }),
-  clearShape: (v) => ({ id: v }),
   overlayUpdate: (v) => ({ request: v }),
   overlayHide: (v) => ({ id: v }),
   windowControls: () => ({}),
@@ -224,6 +224,16 @@ function hostInvoke() {
   });
 }
 
+/**
+ * The listeners of the events that the host sends to this webview, with one native listener of each event shared by the listeners of
+ * the page (createSharedListener); the native listeners end when the page unloads.
+ */
+function sharedWebviewListener() {
+  const native = createLifecycleListener((event, fn) => window.__TAURI__.event.listen(event, fn,
+    { target: { kind: "Webview", label: window.__TAURI__.webview.getCurrentWebview().label } }));
+  return createSharedListener(native);
+}
+
 export const host = (() => {
   const invoke = hostInvoke();
   const orderedWindowEvents = new Set([
@@ -279,10 +289,10 @@ export const host = (() => {
       throw error;
     });
   };
+  const shared = sharedWebviewListener();
   const listen = createLifecycleListener((event, fn) => orderedWindowEvents.has(event)
     ? registerOrderedListener(event, fn)
-    : window.__TAURI__.event.listen(event, fn,
-      { target: { kind: "Webview", label: window.__TAURI__.webview.getCurrentWebview().label } }));
+    : shared(event, fn));
   // Calls of the main page. Counts them so that every call sent before the page reloads itself receives a reply (docs/spec/native-host.md#page-reload).
   const mainCalls = settlingCalls((name, arg, options) => {
     const command = COMMAND[name];
@@ -346,8 +356,7 @@ function surfaceWire(surface) {
 export const page = (() => {
   const invoke = hostInvoke();
   const wire = surfaceWire(new URLSearchParams(location.search).get("id"));
-  const listen = createLifecycleListener((event, fn) => window.__TAURI__.event.listen(event, fn,
-    { target: { kind: "Webview", label: window.__TAURI__.webview.getCurrentWebview().label } }));
+  const listen = createLifecycleListener(sharedWebviewListener());
   const calls = surfaceCalls({
     send: (name, ...args) => {
       const entry = wire[name];
@@ -388,6 +397,9 @@ export const page = (() => {
     }),
     // Registration and requests of exposed entries. When a request event has a surface, only the events of this surface are handled.
     exposure: {
+      // A press on a bound element of a modal document, which core presents, runs its command for core
+      // (docs/spec/exposure.md#the-caller-of-a-command).
+      caller: Object.freeze({ kind: "core" }),
       register: (kind, name) => call("exposureRegister", { surface, kind, name }),
       onRequest: (fn) => listen("exposure-request", (e) => {
         if (e.payload.surface === undefined || e.payload.surface === surface) fn(e.payload);

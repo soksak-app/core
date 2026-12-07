@@ -21,6 +21,7 @@ func identityOf(t *testing.T, path string) (string, error) {
 
 // Two paths of one directory, the directory and a symbolic link to it, give one identity of the form DirectoryIdentityForm, and
 // another directory gives another identity.
+// contract: platform.linux.folder-identity-of-the-form
 func TestTwoPathsOfOneDirectoryGiveOneIdentityOfTheForm(t *testing.T) {
 	folder := t.TempDir()
 	directory := filepath.Join(folder, "directory")
@@ -50,6 +51,7 @@ func TestTwoPathsOfOneDirectoryGiveOneIdentityOfTheForm(t *testing.T) {
 }
 
 // The identity names the directory and not its path: a renamed directory keeps its identity.
+// contract: platform.linux.folder-identity-survives-a-rename
 func TestARenamedDirectoryKeepsItsIdentity(t *testing.T) {
 	folder := t.TempDir()
 	before := filepath.Join(folder, "before")
@@ -70,6 +72,7 @@ func TestARenamedDirectoryKeepsItsIdentity(t *testing.T) {
 }
 
 // A path that names no directory is an error that names the path.
+// contract: platform.linux.folder-identity-of-a-missing-directory-names-it
 func TestAMissingDirectoryIsAnErrorThatNamesThePath(t *testing.T) {
 	folder := t.TempDir()
 	info, err := os.Stat(folder)
@@ -85,6 +88,7 @@ func TestAMissingDirectoryIsAnErrorThatNamesThePath(t *testing.T) {
 
 // ValidDirectoryIdentity accepts the form of DirectoryIdentityForm only: the uppercase hyphenated UUID, the decimal handle type
 // and the uppercase hexadecimal handle bytes.
+// contract: platform.linux.folder-identity-form-is-validated
 func TestValidDirectoryIdentityAcceptsOnlyTheForm(t *testing.T) {
 	if !(implementation{}).ValidDirectoryIdentity("023155B9-0D03-44E5-8B1B-C8083752D10D:1:21E00800E45DB835") {
 		t.Fatal("the form is refused")

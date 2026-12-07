@@ -1,11 +1,27 @@
 //! The shared base of the component set: the declarations that the components read, the colors of a theme, the color mix of CSS, the
 //! text color on the accent and the declared icons ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 
-use gpui_kit::{AssetSource, Rgba, px};
+// Each test crate uses a part of the shared window support.
+#[allow(dead_code)]
+#[path = "support/window.rs"]
+mod window;
+
+use std::{collections::HashSet, time::Duration};
+
+use gpui_kit::{
+    AssetSource, InteractiveElement, IntoElement, Modifiers, MouseButton, Pixels, Point, Rgba,
+    SharedString, Styled, TestAppContext, VisualTestContext,
+    base::{TypographyTokens, test_support},
+    div, point, px,
+};
 use serde_json::Value;
-use soksak_workbench_gpuikit::components::{
-    Declared, DeclaredIcons, FrameLook, Look, accent_foreground, declared, hex, icon_on_box,
-    icon_svg, logo_shape, logo_svg, mix, transparent,
+use soksak_workbench_gpuikit::{
+    components::{
+        DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, Tipped,
+        accent_foreground, head_icon_svg, hex, icon_on_box, icon_svg, logo_shape, logo_svg, mix,
+        transparent,
+    },
+    declarations::declarations,
 };
 
 fn case_file(name: &str) -> Value {
@@ -18,7 +34,7 @@ fn case_file(name: &str) -> Value {
 }
 
 fn workbench() -> Value {
-    let path = format!("{}/../workbench/workbench.json", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/src/workbench.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap()
 }
 
@@ -58,9 +74,7 @@ fn every_theme_gives_a_palette_in_both_modes() {
     for theme in root["themes"].as_array().unwrap() {
         let name = theme["name"].as_str().unwrap();
         for mode in &modes {
-            let palette = declared()
-                .palette(name, mode)
-                .unwrap_or_else(|error| panic!("{error}"));
+            let palette = Palette::declared(name, mode).unwrap_or_else(|error| panic!("{error}"));
             assert_eq!(
                 rgba_hex(palette.rail),
                 theme[mode]["rail"].as_str().unwrap()[..7]
@@ -82,28 +96,12 @@ fn every_theme_gives_a_palette_in_both_modes() {
 #[test]
 fn an_unknown_theme_or_mode_is_refused_with_its_name() {
     assert_eq!(
-        declared().palette("none", "dark").unwrap_err(),
+        Palette::declared("none", "dark").unwrap_err(),
         "workbench.json declares no theme none"
     );
     assert_eq!(
-        declared().palette("midnight", "dim").unwrap_err(),
-        "workbench.json: theme midnight declares no mode dim"
-    );
-}
-
-#[test]
-fn a_declaration_without_a_part_is_refused_with_the_part() {
-    assert_eq!(
-        Declared::parse(r#"{"chrome": {}, "themes": []}"#)
-            .err()
-            .unwrap(),
-        "workbench.json declares no icons"
-    );
-    assert_eq!(
-        Declared::parse(r#"{"chrome": [], "themes": [], "icons": {}}"#)
-            .err()
-            .unwrap(),
-        "workbench.json: chrome is [], not an object"
+        Palette::declared("midnight", "dim").unwrap_err(),
+        "the color scheme \"dim\" is neither dark nor light"
     );
 }
 
@@ -123,7 +121,7 @@ fn a_color_that_is_not_hexadecimal_is_refused() {
 
 #[test]
 fn the_tokens_read_lengths_numbers_and_shares() {
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.length("field-h"), px(28.));
     assert_eq!(d.number("set-disabled-opacity"), 0.45);
     assert_eq!(d.number("set-btn-weight"), 500.);
@@ -133,7 +131,7 @@ fn the_tokens_read_lengths_numbers_and_shares() {
 #[test]
 #[should_panic(expected = "workbench.json declares no chrome token none")]
 fn an_undeclared_token_stops_with_its_name() {
-    declared().token("none");
+    declarations().token("none");
 }
 
 #[test]
@@ -141,7 +139,7 @@ fn an_undeclared_token_stops_with_its_name() {
     expected = "workbench.json: chrome token set-disabled-opacity is \".45\", not a length in px"
 )]
 fn a_number_is_no_length() {
-    declared().length("set-disabled-opacity");
+    declarations().length("set-disabled-opacity");
 }
 
 #[test]
@@ -158,7 +156,7 @@ fn a_mix_with_transparent_keeps_the_color_at_its_share_of_opacity() {
 
 #[test]
 fn a_frame_text_size_scales_its_number_at_the_base_size() {
-    let palette = declared().palette("midnight", "dark").unwrap();
+    let palette = Palette::declared("midnight", "dark").unwrap();
     let look = Look { palette, size: 13. };
     assert_eq!(look.text("text-caption-at-base"), px(10.));
     let look = Look { palette, size: 26. };
@@ -173,7 +171,7 @@ fn the_icon_source_serves_each_declared_icon() {
         std::str::from_utf8(&search).unwrap(),
         icon_svg("search", "1.6")
     );
-    assert!(icon_svg("search", "1.6").contains(declared().icon("search")));
+    assert!(icon_svg("search", "1.6").contains(declarations().icon("search")));
     assert!(icons.load("other/search.svg").unwrap().is_none());
     assert_eq!(
         icons.load("icons/none.svg").unwrap_err().to_string(),
@@ -189,7 +187,7 @@ fn the_icon_source_serves_each_declared_icon() {
 
 #[test]
 fn the_frame_look_grows_its_lengths_and_texts_with_the_frame_factor() {
-    let palette = declared().palette("midnight", "dark").unwrap();
+    let palette = Palette::declared("midnight", "dark").unwrap();
     let look = FrameLook {
         palette,
         size: 13.,
@@ -235,5 +233,306 @@ fn the_icon_source_serves_an_icon_on_another_box_and_the_logo() {
     assert_eq!(
         icons.load("logo/dim.svg").unwrap_err().to_string(),
         "logo/dim.svg: the logo has no mode dim"
+    );
+}
+
+#[test]
+fn the_icon_source_serves_a_head_icon_with_its_half_and_the_filled_tool_menu_icon() {
+    let icons = DeclaredIcons;
+    let half = format!(
+        r#"fill="currentColor" stroke="none" opacity="{}""#,
+        declarations().number("card-act-half-opacity")
+    );
+    let split = icons
+        .load("icons/head/1.5/card-split-x.svg")
+        .unwrap()
+        .unwrap();
+    let split = std::str::from_utf8(&split).unwrap();
+    assert_eq!(split, head_icon_svg("card-split-x", Some("1.5")));
+    assert!(
+        split.contains(
+            r#"viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5""#
+        ),
+        "the head icon strokes its lines: {split}"
+    );
+    assert!(
+        split.contains(&format!(r#"<rect {half} x="2" y="3""#)),
+        "the half of a split icon is filled at card-act-half-opacity: {split}"
+    );
+    assert!(!split.contains("class="), "{split}");
+    let more = icons
+        .load("icons/head/fill/card-more.svg")
+        .unwrap()
+        .unwrap();
+    let more = std::str::from_utf8(&more).unwrap();
+    assert_eq!(more, head_icon_svg("card-more", None));
+    assert!(
+        more.contains(r#"viewBox="0 0 16 16" fill="currentColor" stroke="none">"#),
+        "the tool menu icon is filled: {more}"
+    );
+    assert_eq!(
+        icons
+            .load("icons/head/x/card-more.svg")
+            .unwrap_err()
+            .to_string(),
+        "icons/head/x/card-more.svg: the stroke x is no number and no fill"
+    );
+    let color = gpui_kit::rgba(0x000000ff);
+    assert_eq!(
+        Icon::new("card-split-x", px(14.), color)
+            .head("icon-stroke")
+            .path(),
+        format!(
+            "icons/head/{}/card-split-x.svg",
+            declarations().token("icon-stroke")
+        )
+    );
+    assert_eq!(
+        Icon::new("card-more", px(14.), color).head_filled().path(),
+        "icons/head/fill/card-more.svg"
+    );
+}
+
+/// held returns the set of the font families that a text system holds.
+fn held(families: &[&str]) -> HashSet<String> {
+    families.iter().map(|family| family.to_string()).collect()
+}
+
+/// chosen returns the family and the fallbacks that stack takes over the held families, as texts.
+fn chosen(stack: &FontStack, families: &[&str]) -> (String, Vec<String>) {
+    let (family, fallbacks) = stack.choose(&held(families));
+    (family.to_string(), fallbacks.fallback_list().to_vec())
+}
+
+/// A declared font stack takes its first family that the text system holds as the family and the held families after it as the
+/// fallbacks, as a CSS font-family list takes its first available family for each character
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[test]
+fn a_font_stack_takes_its_first_held_family_and_the_held_families_after_it() {
+    let mono = declarations().token("ui-mono-font");
+    let stack = FontStack::read(mono).unwrap();
+    assert_eq!(
+        chosen(&stack, &["Consolas", "D2Coding", "JetBrains Mono"]),
+        (
+            "JetBrains Mono".to_string(),
+            vec!["D2Coding".to_string(), "Consolas".to_string()]
+        )
+    );
+    let jet = FontStack::read("'JetBrains Mono','Fira Code',ui-monospace,monospace").unwrap();
+    let system_mono = TypographyTokens::default().mono.to_string();
+    assert_eq!(
+        chosen(&jet, &["Fira Code", &system_mono]),
+        ("Fira Code".to_string(), vec![system_mono.clone()])
+    );
+}
+
+/// The generic families of CSS take the families that GPUI resolves on each platform, which `gpui-base` declares as its default
+/// typography: ui-monospace and monospace its mono family, and system-ui, ui-sans-serif, sans-serif and the system font names of
+/// WebKit and Blink its sans family `.SystemUIFont`, which the text system of GPUI resolves itself. A family stands once in a stack.
+#[test]
+fn the_generic_families_take_the_families_that_gpui_resolves() {
+    let typography = TypographyTokens::default();
+    let names = |stack: &str| -> Vec<String> {
+        FontStack::read(stack)
+            .unwrap()
+            .families()
+            .iter()
+            .map(SharedString::to_string)
+            .collect()
+    };
+    // The mono family of gpui-base is Menlo on macOS, so the stack holds Menlo once there.
+    let mut mono = vec![typography.mono.to_string(), "SFMono-Regular".to_string()];
+    if !mono.contains(&"Menlo".to_string()) {
+        mono.push("Menlo".to_string());
+    }
+    assert_eq!(names("ui-monospace,SFMono-Regular,Menlo,monospace"), mono);
+    let ui = FontStack::read(declarations().token("ui-font")).unwrap();
+    assert_eq!(
+        ui.families(),
+        [typography.sans.clone(), "Apple SD Gothic Neo".into()]
+    );
+    assert_eq!(
+        chosen(&ui, &["Apple SD Gothic Neo"]),
+        (
+            typography.sans.to_string(),
+            vec!["Apple SD Gothic Neo".to_string()]
+        )
+    );
+    let sans = FontStack::read("ui-sans-serif,-apple-system,'Segoe UI',sans-serif").unwrap();
+    assert_eq!(
+        chosen(&sans, &[]),
+        (typography.sans.to_string(), Vec::new())
+    );
+}
+
+/// A stack of which the text system holds no family takes its first family, which the text system of GPUI replaces with its own
+/// fallback stack and logs.
+#[test]
+fn a_font_stack_without_a_held_family_takes_its_first_family() {
+    let stack = FontStack::read("D2Coding,'Fira Code'").unwrap();
+    assert_eq!(chosen(&stack, &[]), ("D2Coding".to_string(), Vec::new()));
+}
+
+/// A generic family that GPUI does not resolve and a stack that is no CSS font-family list are refused with the stack.
+#[test]
+fn a_font_stack_that_gpui_cannot_resolve_is_refused() {
+    assert_eq!(
+        FontStack::read("Georgia,serif").unwrap_err(),
+        "the font stack \"Georgia,serif\" names the generic family serif, which GPUI resolves on no platform"
+    );
+    assert_eq!(
+        FontStack::read("'Fira Code").unwrap_err(),
+        "the font stack \"'Fira Code\" is no CSS font-family list: unexpected end of stream"
+    );
+    assert_eq!(
+        FontStack::read("").unwrap_err(),
+        "the font stack \"\" names no family"
+    );
+}
+
+/// An element takes the family and the fallbacks of a stack only on a thread whose text system families were read, so a component
+/// never draws a stack that no text system resolved.
+#[test]
+fn a_stack_font_before_the_families_are_read_is_refused() {
+    let stack = FontStack::read("monospace").unwrap();
+    let error = std::thread::spawn(move || {
+        div().stack_font(&stack);
+    })
+    .join()
+    .unwrap_err();
+    assert_eq!(
+        error.downcast_ref::<&str>().copied(),
+        Some(
+            "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+        )
+    );
+}
+
+/// The text of the tooltip of the tests of the Tooltip component.
+const TIP: &str = "카드 도구";
+
+/// tooltip returns the origin of each visible tooltip of the text text that the last drawn frame of the window painted.
+fn tooltip(cx: &mut VisualTestContext, text: &str) -> Vec<Point<Pixels>> {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.text() == text && snapshot.visible())
+            .map(|snapshot| snapshot.bounds().origin)
+            .collect()
+    })
+}
+
+/// rest moves the pointer to at and lets the delay of a tooltip, 500 ms, pass.
+fn rest(cx: &mut VisualTestContext, at: Point<Pixels>) {
+    cx.simulate_mouse_move(at, None, Modifiers::none());
+    cx.executor().advance_clock(Duration::from_millis(500));
+}
+
+/// An element with a tooltip shows the tooltip after the pointer rested on it for 500 ms, with its top left corner one point right
+/// of and below the pointer, and hides it when the pointer leaves, on a press and on a key press, as the platform tooltip of a
+/// `title` of the page workbench does ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[gpui_kit::test]
+fn a_tooltip_shows_at_the_pointer_after_the_delay_and_hides_on_leave_press_and_key(
+    app: &mut TestAppContext,
+) {
+    let look = Look {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+    };
+    let (_, _, cx) = window::draw(app, (0, 300.), move |_, _| {
+        vec![
+            div()
+                .id("tipped")
+                .w(px(80.))
+                .h(px(20.))
+                .tipped(TIP, look)
+                .into_any_element(),
+        ]
+    });
+    let at = point(px(30.), px(10.));
+    cx.simulate_mouse_move(at, None, Modifiers::none());
+    cx.executor().advance_clock(Duration::from_millis(499));
+    assert_eq!(tooltip(cx, TIP), [], "no tooltip before the delay");
+    cx.executor().advance_clock(Duration::from_millis(1));
+    assert_eq!(
+        tooltip(cx, TIP),
+        [point(px(31.), px(11.))],
+        "the tooltip stands one point right of and below the pointer after the delay"
+    );
+    cx.simulate_mouse_move(point(px(200.), px(100.)), None, Modifiers::none());
+    assert_eq!(
+        tooltip(cx, TIP),
+        [],
+        "the tooltip hides when the pointer leaves"
+    );
+
+    rest(cx, at);
+    assert_eq!(tooltip(cx, TIP).len(), 1, "the tooltip shows again");
+    cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    assert_eq!(tooltip(cx, TIP), [], "the tooltip hides on a press");
+    cx.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+
+    rest(cx, point(px(32.), px(10.)));
+    assert_eq!(
+        tooltip(cx, TIP).len(),
+        1,
+        "the tooltip shows after the press"
+    );
+    cx.simulate_keystrokes("a");
+    assert_eq!(tooltip(cx, TIP), [], "the tooltip hides on a key press");
+    cx.executor().advance_clock(Duration::from_millis(1000));
+    assert_eq!(
+        tooltip(cx, TIP),
+        [],
+        "the tooltip stays hidden until the pointer moves"
+    );
+    rest(cx, point(px(33.), px(10.)));
+    assert_eq!(
+        tooltip(cx, TIP),
+        [point(px(34.), px(11.))],
+        "the tooltip shows again after the pointer moved and the delay passed"
+    );
+}
+
+/// The tooltip draws the frame of the popover of the design around its text: the border of the theme width, the padding space-1
+/// above and below and space-2 at the sides, and the text at the small text size with the line height line-height-tight.
+#[gpui_kit::test]
+fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppContext) {
+    let look = Look {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+    };
+    let (_, _, cx) = window::draw(app, (0, 300.), move |_, _| {
+        vec![
+            div()
+                .id("tipped")
+                .w(px(80.))
+                .h(px(20.))
+                .tipped("first line\nsecond line", look)
+                .into_any_element(),
+        ]
+    });
+    rest(cx, point(px(30.), px(10.)));
+    let sizes = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.text() == "first line\nsecond line")
+            .map(|snapshot| snapshot.bounds().size.height)
+            .collect::<Vec<_>>()
+    });
+    let d = declarations();
+    let line = f32::from(look.text("text-small-at-base")) * d.number("line-height-tight");
+    let frame = 2. * f32::from(look.palette.bw) + 2. * f32::from(d.length("space-1"));
+    assert_eq!(
+        sizes,
+        [px(frame + 2. * line)],
+        "the tooltip holds two lines of text inside its padding and border"
     );
 }

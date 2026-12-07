@@ -52,6 +52,11 @@ impl port::Framework for Framework {
         "Tauri v2"
     }
 
+    /// Each window of Tauri shows the workbench in its main web view.
+    fn main_page(&self) -> bool {
+        true
+    }
+
     /// On the main thread Tauri runs the task before it returns.
     fn post(&self, task: Box<dyn FnOnce() + Send>) -> port::Result<()> {
         application().run_on_main_thread(task).map_err(error)
@@ -120,11 +125,17 @@ impl port::Framework for Framework {
 
     fn install_dock(
         &self,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> port::Result<()> {
         soksak_host::platform::current()?
-            .install_dock_menu(soksak_sok::identity::identity(), new_window, open_link)
+            .install_dock_menu(
+                soksak_sok::identity::identity(),
+                new_window_title,
+                new_window,
+                open_link,
+            )
             .map_err(port::Error::from)
     }
 

@@ -125,6 +125,14 @@ extern "C" fn end_wait(token: u64, reason: *const c_char) {
     }
 }
 
+extern "C" fn begin_wait(token: u64) {
+    record(format!("begin {token}"));
+}
+
+extern "C" fn finish_wait(token: u64) {
+    record(format!("finish {token}"));
+}
+
 /// Counts the freed texts and releases them as the CString that hold_new_window made.
 extern "C" fn free_text(text: *mut c_void) {
     FREED.with(|freed| freed.set(freed.get() + 1));
@@ -157,6 +165,8 @@ const LIBRARY: Recording = Recording {
     schedule_wait_new_window,
     release_new_window,
     end_wait,
+    begin_wait,
+    finish_wait,
     free: free_text,
     missed,
     late,
@@ -164,6 +174,7 @@ const LIBRARY: Recording = Recording {
     clock,
 };
 
+// contract: recording.linux.library-answers-the-recording, recording.capture.refuses-a-nul-before-the-library
 #[test]
 fn a_recording_is_opened_started_and_stopped_through_the_answers_of_the_library() {
     let recording = LIBRARY;
@@ -199,6 +210,7 @@ fn a_recording_is_opened_started_and_stopped_through_the_answers_of_the_library(
     );
 }
 
+// contract: recording.linux.library-holds-and-releases-a-new-window
 #[test]
 fn a_new_window_is_held_reported_and_released_through_the_library() {
     let recording = LIBRARY;
@@ -221,20 +233,25 @@ fn a_new_window_is_held_reported_and_released_through_the_library() {
         Err("no new window was shown before the window closed".to_owned())
     );
     recording.release_new_window();
+    recording.begin_wait(3);
     recording.end_wait(3, "the window closed");
     recording.end_wait(4, "the page\0ended");
+    recording.finish_wait(3);
     assert_eq!(
         calls(),
         [
             "wait 1",
             "wait 2",
             "release",
+            "begin 3",
             "end 3 the window closed",
-            "end 4 without a reason"
+            "end 4 without a reason",
+            "finish 3"
         ]
     );
 }
 
+// contract: recording.linux.counts-and-clock-are-the-values-of-the-library
 #[test]
 fn the_counts_and_the_clock_of_the_recording_are_the_values_of_the_library() {
     let recording = LIBRARY;

@@ -15,6 +15,7 @@ import (
 
 // The sample of a stall writes, for one second, the kernel state and the stack of every thread of the process except the thread
 // that samples, so a thread that waits is in the file with its name (docs/spec/hosts.md#linux-thread-sample).
+// contract: platform.linux.stall-sample-writes-every-thread
 func TestTheSampleOfAStallWritesTheStateAndTheStackOfEveryThread(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
@@ -64,6 +65,7 @@ func TestTheSampleOfAStallWritesTheStateAndTheStackOfEveryThread(t *testing.T) {
 }
 
 // A file that cannot be written fails the sample with an error that names the file.
+// contract: platform.linux.stall-sample-to-an-unwritable-file-names-it
 func TestAFileThatCannotBeWrittenFailsTheSampleAndNamesTheFile(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)

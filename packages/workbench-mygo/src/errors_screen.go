@@ -28,6 +28,8 @@ const (
 // ShownErrors records the error of an origin when it appears and holds the error notices that the window displays.
 type ShownErrors struct {
 	report func(line string)
+	// inform writes a line at the level info: the line of a notice of another kind than error (SetInform).
+	inform func(line string)
 	// focusOf returns the card that has the focus; a card sidebar's notice shows no toast while that card has the focus.
 	focusOf     func() string
 	occurrences map[errorOrigin]string
@@ -95,6 +97,11 @@ func NewShownErrors(report func(line string)) *ShownErrors {
 	return &ShownErrors{
 		report: report, occurrences: map[errorOrigin]string{}, recorded: map[string]string{}, now: time.Now, noticeFilter: "all",
 	}
+}
+
+// SetInform sets the writer of the lines at the level info, which the notices of the kinds other than error write.
+func (e *ShownErrors) SetInform(inform func(line string)) {
+	e.inform = inform
 }
 
 // UseClock sets the clock that the deadlines of the toasts read.
@@ -311,6 +318,7 @@ func (e *ShownErrors) scheduleSpan(toast *errorToast, span int64) {
 	if e.schedule == nil || toast.held {
 		return
 	}
+	// timer clock error toast: a toast shows its error for its span, so elapsed time hides it and the screen is drawn again.
 	toast.cancel = e.schedule(span, func() {
 		if at := slices.Index(e.toasts, toast); at >= 0 {
 			e.closeToast(at)
@@ -466,7 +474,8 @@ func (e *ShownErrors) WithdrawTab(tab string) {
 	for origin := range e.occurrences {
 		named := origin.where == "tab error "+tab || origin.where == "restored tab "+tab ||
 			(strings.HasPrefix(origin.where, "surface status ") && strings.HasSuffix(origin.where, " "+tab)) ||
-			(origin.where == workbenchErrorPlace && (origin.source == "program "+tab || origin.source == "activity "+tab))
+			(origin.where == workbenchErrorPlace && (origin.source == "program "+tab || origin.source == "activity "+tab ||
+				origin.source == "background activity "+tab))
 		if named {
 			e.withdraw(origin)
 		}
@@ -505,8 +514,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 		return
 	}
 	m := s.metrics
-	theme := c.Theme()
-	font := ui.Font{Family: theme.Font, Size: theme.FontSize, Lang: c.Locale(), LineHeight: m.lineHeight}
+	measure := newToastMeasure(c, m.lineHeight)
 	style := s.toastStyle()
 	statuses := s.errors.ToastStatuses()
 	shownCount := len(statuses)
@@ -518,7 +526,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	}
 	rest := len(statuses) - shownCount
 	maxWidth := min(m.toastWidth, width-2*m.toastRight)
-	closeGlyph, closeHeight := ui.ShapeText("×", font, 0).Size()
+	closeGlyph, closeHeight := measure.line("×")
 	closeWidth := closeGlyph + 2*m.toastMorePadX
 	textWidth := max(1, maxWidth-m.toastPadX-m.toastPadRight-closeWidth-m.toastGap)
 	// buildRows measures the rows of the statuses in the form rowStyle; the listed toasts of the line form are measured in the card form.
@@ -526,13 +534,13 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 		built := make([]toastRow, 0, len(list))
 		for _, status := range list {
 			toast := s.errors.toastByID(status.ID)
-			_, titleH := ui.ShapeRichTextWith([]ui.Span{{Text: status.Title}}, font, ui.TextShape{Direction: c.Direction(), KeepAll: true, Width: textWidth}).Size()
+			titleH := measure.block(status.Title, textWidth)
 			bodyH := float32(0)
 			if toast.text != "" && rowStyle != "line" {
-				_, bodyH = ui.ShapeRichTextWith([]ui.Span{{Text: toast.text}}, font, ui.TextShape{Direction: c.Direction(), KeepAll: true, Width: textWidth}).Size()
+				bodyH = measure.block(toast.text, textWidth)
 			}
 			height := titleH + bodyH + m.toastPadTop + m.toastPadBottom
-			_, actionsHeight := ui.ShapeText("가", font, 0).Size()
+			_, actionsHeight := measure.line("가")
 			if rowStyle == "line" {
 				height = m.toastLineH
 			}
@@ -548,7 +556,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 						continue
 					}
 					// silent: the height of the label is not used; the line height toast-line-h sets the height of the line.
-					labelWidth, _ := ui.ShapeText(action.Label, ui.Font{Family: theme.Font, Size: s.textControl(), Lang: c.Locale(), LineHeight: m.lineHeight}, 0).Size()
+					labelWidth, _ := measure.lineAt(action.Label, s.textControl())
 					titleWidth -= labelWidth + 2*m.space3 + 2*s.palette.BorderWidth + m.toastGap
 				}
 			}
@@ -586,7 +594,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			stackHovered = stackHovered || held
 			box.Children(func() {
 				drawToastBody(c, s, row.titleWidth, func() {
-					drawErrorText(c, row.status.Title).Width(row.titleWidth).Shrink(0).LineHeight(font.LineHeight).KeepAll()
+					drawErrorText(c, row.status.Title).Width(row.titleWidth).Shrink(0).LineHeight(m.lineHeight).KeepAll()
 					if row.body != "" && row.form != "line" {
 						drawToastText(c, s, row.body, textWidth)
 					}
@@ -598,8 +606,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 					s.drawToastActions(c, row)
 				}
 				close := s.binder.Press(c, "core.notices.close", "core.notices.close", row.status.ID, map[string]any{"id": row.status.ID})
-				close.Size(closeWidth, closeHeight).Shrink(0).PaddingX(m.toastMorePadX).Center().
-					Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer)
+				toastCloseButton(close, closeWidth, closeHeight, m.toastMorePadX)
 				if close.Hovered() {
 					close.Background(faded(s.palette.Fg, m.insetMix))
 				}
@@ -643,7 +650,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 		// The count runs core.toasts.list with the opposite of the list state, so a second press hides the list (docs/spec/notifications.md#toasts).
 		// It lies above the stack of the card and the deck forms, and right of the line of the line form.
 		text := counterText(style, rest)
-		countWidth, countHeight := ui.ShapeText(text, font, 0).Size()
+		countWidth, countHeight := measure.line(text)
 		more := s.binder.Press(c, "core.toasts.more", "core.toasts.list", "", map[string]any{"open": !s.errors.toastListOpen}).Absolute()
 		if style == "line" {
 			more = more.Top(height - bottom - (m.toastLineH+countHeight)/2).Left(left + maxWidth + m.toastGap)
@@ -659,11 +666,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			drawToastScroll(c, s, drawRows)
 		})
 	} else {
-		align := ui.End
-		if style == "line" {
-			align = ui.Center
-		}
-		popup.PassThrough().Column().AlignItems(align).Gap(m.toastGap).Children(drawRows)
+		toastStack(popup, style == "line", m.toastGap, drawRows)
 	}
 	s.toastStackHovered = stackHovered
 }

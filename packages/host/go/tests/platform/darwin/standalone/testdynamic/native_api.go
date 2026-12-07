@@ -401,5 +401,75 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		}
 		purego.RegisterFunc(&functions.SpHostTestWaitHandledCrash, address)
 	}
+	{
+		address, err := purego.Dlsym(library, "sp_host_test_autorelease_pool_push")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_autorelease_pool_push: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_autorelease_pool_push: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpHostTestAutoreleasePoolPush, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_host_test_autorelease_pool_pop")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_autorelease_pool_pop: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_autorelease_pool_pop: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpHostTestAutoreleasePoolPop, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_host_test_throw_unanswered_copy")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_throw_unanswered_copy: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_throw_unanswered_copy: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpHostTestThrowUnansweredCopy, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_host_test_window_aligned_frame")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_window_aligned_frame: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_window_aligned_frame: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpHostTestWindowAlignedFrame, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_host_test_view_frame")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_view_frame: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_view_frame: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpHostTestViewFrame, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_host_test_window_content_views")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_window_content_views: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_window_content_views: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpHostTestWindowContentViews, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_host_test_view_layer_border")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_view_layer_border: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_host_test_view_layer_border: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpHostTestViewLayerBorder, address)
+	}
 	return functions, nil
 }

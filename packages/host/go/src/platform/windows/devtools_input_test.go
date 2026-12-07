@@ -230,15 +230,15 @@ func TestAStepOfACompositionOutsideItsTextIsNotSent(t *testing.T) {
 	}
 }
 
-// fakeProtocol holds the calls of a queue, which end when the test completes them, and the waits of a queue.
-type fakeProtocol struct {
+// mockProtocol holds the calls of a queue, which end when the test completes them, and the waits of a queue.
+type mockProtocol struct {
 	calls     []devToolsCall
 	completes []func(error)
 	refuse    error
 	timers    []func()
 }
 
-func (f *fakeProtocol) send(call devToolsCall, complete func(error)) error {
+func (f *mockProtocol) send(call devToolsCall, complete func(error)) error {
 	if f.refuse != nil {
 		return f.refuse
 	}
@@ -247,13 +247,13 @@ func (f *fakeProtocol) send(call devToolsCall, complete func(error)) error {
 	return nil
 }
 
-func (f *fakeProtocol) after(_ time.Duration, task func()) func() {
+func (f *mockProtocol) after(_ time.Duration, task func()) func() {
 	index := len(f.timers)
 	f.timers = append(f.timers, task)
 	return func() { f.timers[index] = nil }
 }
 
-func (f *fakeProtocol) methods() []string {
+func (f *mockProtocol) methods() []string {
 	methods := []string{}
 	for _, call := range f.calls {
 		methods = append(methods, call.method)
@@ -261,15 +261,15 @@ func (f *fakeProtocol) methods() []string {
 	return methods
 }
 
-func newFakeQueue() (*inputQueue, *fakeProtocol) {
-	f := &fakeProtocol{}
+func newMockQueue() (*inputQueue, *mockProtocol) {
+	f := &mockProtocol{}
 	return &inputQueue{send: f.send, after: f.after}, f
 }
 
 // The protocol may process calls out of order, so a call starts when the one before it completed.
 // contract: platform.windows.input.queue-sends-one-call-at-a-time
 func TestAQueueSendsOneCallAtATime(t *testing.T) {
-	q, f := newFakeQueue()
+	q, f := newMockQueue()
 	var ended []string
 	for _, method := range []string{"a", "b"} {
 		if err := q.push(devToolsCall{method: method}, time.Second, func(err error) {
@@ -299,8 +299,8 @@ func TestAQueueSendsOneCallAtATime(t *testing.T) {
 }
 
 // completingQueue is a queue whose calls a fake protocol completes at once.
-func completingQueue() (*inputQueue, *fakeProtocol) {
-	q, f := newFakeQueue()
+func completingQueue() (*inputQueue, *mockProtocol) {
+	q, f := newMockQueue()
 	q.send = func(call devToolsCall, complete func(error)) error {
 		if err := f.send(call, complete); err != nil {
 			return err
@@ -378,7 +378,7 @@ func TestTheFocusEmulationOfOneWebViewIsTheVirtualKeyWindow(t *testing.T) {
 // A page shows :focus only while it counts as active, and a window behind others does not.
 // contract: platform.windows.input.queue-emulates-focus-before-first-input-only
 func TestAQueueEmulatesTheFocusBeforeItsFirstInputOnly(t *testing.T) {
-	q, f := newFakeQueue()
+	q, f := newMockQueue()
 	if err := q.push(devToolsCall{method: "a"}, time.Second, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -397,7 +397,7 @@ func TestAQueueEmulatesTheFocusBeforeItsFirstInputOnly(t *testing.T) {
 
 // contract: platform.windows.input.failed-call-answers-its-failure
 func TestACallThatFailsAnswersItsFailure(t *testing.T) {
-	q, f := newFakeQueue()
+	q, f := newMockQueue()
 	failure := errors.New("the protocol refused")
 	var got error
 	if err := q.push(devToolsCall{method: "a"}, time.Second, func(err error) { got = err }); err != nil {
@@ -413,7 +413,7 @@ func TestACallThatFailsAnswersItsFailure(t *testing.T) {
 // A key answers before its call ends, so the next input reports the failure of that call.
 // contract: platform.windows.input.unanswered-failure-goes-to-next-input
 func TestTheFailureOfACallWithNoAnswerGoesToTheNextInput(t *testing.T) {
-	q, f := newFakeQueue()
+	q, f := newMockQueue()
 	failure := errors.New("the protocol refused")
 	if err := q.push(devToolsCall{method: "a"}, time.Second, nil); err != nil {
 		t.Fatal(err)
@@ -430,7 +430,7 @@ func TestTheFailureOfACallWithNoAnswerGoesToTheNextInput(t *testing.T) {
 
 // contract: platform.windows.input.call-that-cannot-start-answers-and-next-runs
 func TestACallThatCannotStartAnswersItsFailureAndTheNextOneRuns(t *testing.T) {
-	q, f := newFakeQueue()
+	q, f := newMockQueue()
 	q.focused = true
 	failure := errors.New("no call")
 	f.refuse = failure
@@ -453,7 +453,7 @@ func TestACallThatCannotStartAnswersItsFailureAndTheNextOneRuns(t *testing.T) {
 // A call may never complete, so its wait ends, and a later input fails at once because the order of the calls is lost.
 // contract: platform.windows.input.incomplete-call-ends-wait-and-stops-queue
 func TestACallThatDoesNotCompleteEndsItsWaitAndStopsTheQueue(t *testing.T) {
-	q, f := newFakeQueue()
+	q, f := newMockQueue()
 	q.focused = true
 	var got []error
 	if err := q.push(devToolsCall{method: "a"}, time.Second, func(err error) { got = append(got, err) }); err != nil {
@@ -481,7 +481,7 @@ func TestACallThatDoesNotCompleteEndsItsWaitAndStopsTheQueue(t *testing.T) {
 
 // contract: platform.windows.input.completed-call-ends-its-wait
 func TestACompletedCallEndsItsWait(t *testing.T) {
-	q, f := newFakeQueue()
+	q, f := newMockQueue()
 	q.focused = true
 	if err := q.push(devToolsCall{method: "a"}, time.Second, nil); err != nil {
 		t.Fatal(err)

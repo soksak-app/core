@@ -23,7 +23,7 @@ import (
 
 var (
 	windowNumbers                func(window uintptr, out *int64, max int32) int32
-	scheduleCaptureStill         func(windowNumber int64, path *byte, context uintptr)
+	scheduleCaptureStill         func(windowNumber int64, path *byte, token uint64, context uintptr)
 	scheduleCaptureOpen          func(windowNumber int64, display bool, context uintptr)
 	scheduleCaptureStart         func(directory *byte, gap, seconds float64, frames int32, token uint64, context uintptr)
 	scheduleCaptureStop          func(after float64, token uint64, context uintptr)
@@ -31,6 +31,8 @@ var (
 	scheduleCaptureWaitNewWindow func(token uint64, context uintptr)
 	releaseCaptureNewWindow      func()
 	endCaptureWait               func(token uint64, reason *byte)
+	beginCaptureWait             func(token uint64)
+	finishCaptureWait            func(token uint64)
 	captureMissed                func() int32
 	captureLate                  func() int32
 	captureLongestGap            func() float64
@@ -53,6 +55,8 @@ func init() {
 	bind("scheduleCaptureWaitNewWindow", &scheduleCaptureWaitNewWindow)
 	bind("releaseCaptureNewWindow", &releaseCaptureNewWindow)
 	bind("endCaptureWait", &endCaptureWait)
+	bind("beginCaptureWait", &beginCaptureWait)
+	bind("finishCaptureWait", &finishCaptureWait)
 	bind("sp_capture_missed", &captureMissed)
 	bind("sp_capture_late", &captureLate)
 	bind("sp_capture_longest_gap", &captureLongestGap)
@@ -120,11 +124,11 @@ func captureAnswered(context uintptr, result int64, failure *byte) {
 }
 
 // awaitCapture runs one capture call of the library through schedule, which receives the context of the call, and returns its
-// answer. The library runs the call on a thread of its own, and the call waits for steps on the main thread, so a call on the main
-// thread returns an error instead of waiting for itself.
+// answer. The library runs the call on a thread of its own, and the call waits for steps on the main thread, which wait for the
+// worker of the framework when they run Go code, so a call on the worker returns an error instead of waiting for itself.
 func awaitCapture(operation string, schedule func(context uintptr)) (captureAnswer, error) {
-	if isMainThread() {
-		return captureAnswer{}, fmt.Errorf("%s: the call waits for steps on the main thread, so it runs off the main thread", operation)
+	if onWorker() {
+		return captureAnswer{}, fmt.Errorf("%s: the call waits for steps on the main thread, which wait for the worker, so it runs off the worker", operation)
 	}
 	// The callback does not wait for the caller, so the channel holds the one answer.
 	answer := make(chan captureAnswer, 1)
@@ -145,13 +149,12 @@ func answerResult(operation string, answer captureAnswer) error {
 }
 
 // CaptureStill takes one picture of the window with the X window number windowNumber and its transient windows and writes it to
-// path as PNG. A still is taken off the main thread, because it waits for steps on the main thread. The native still takes no token:
-// for a window that it redirects for the first time it waits for the paint of the window, which the unmap of the window ends and no
-// end of token ends.
-func (implementation) CaptureStill(windowNumber int, path string, _ uint64) error {
+// path as PNG. A still is taken off the worker of the framework, because it waits for steps on the main thread, which wait for the
+// worker. CaptureEndWait of token ends its wait for the frame of a window that it redirected for the first time.
+func (implementation) CaptureStill(windowNumber int, path string, token uint64) error {
 	const operation = "still capture failed"
-	if isMainThread() {
-		return errors.New("still capture failed: a still is taken off the main thread, because it waits for steps on the main thread")
+	if onWorker() {
+		return errors.New("still capture failed: a still is taken off the worker, because it waits for steps on the main thread, which wait for the worker")
 	}
 	if err := withoutNul(operation+": the path", path); err != nil {
 		return err
@@ -161,7 +164,7 @@ func (implementation) CaptureStill(windowNumber int, path string, _ uint64) erro
 		return errors.New("still capture failed: no memory for the copy of the path")
 	}
 	defer free(unsafe.Pointer(target))
-	answer, err := awaitCapture(operation, func(context uintptr) { scheduleCaptureStill(int64(windowNumber), target, context) })
+	answer, err := awaitCapture(operation, func(context uintptr) { scheduleCaptureStill(int64(windowNumber), target, token, context) })
 	if err != nil {
 		return err
 	}
@@ -262,6 +265,12 @@ func (implementation) CaptureEndWait(token uint64, reason string) {
 	text := append([]byte(reason), 0)
 	endCaptureWait(token, &text[0])
 }
+
+// CaptureBeginWait makes token take an end before its call starts (beginCaptureWait).
+func (implementation) CaptureBeginWait(token uint64) { beginCaptureWait(token) }
+
+// CaptureFinishWait ends token after its operation returned (finishCaptureWait).
+func (implementation) CaptureFinishWait(token uint64) { finishCaptureWait(token) }
 
 // CaptureMissed is the number of planned stills of the recording stopped last without a written frame.
 func (implementation) CaptureMissed() int { return int(captureMissed()) }

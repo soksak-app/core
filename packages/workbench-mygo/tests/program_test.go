@@ -3,7 +3,9 @@
 package workbench_test
 
 import (
+	"bytes"
 	"encoding/json"
+	"os"
 	"slices"
 	"testing"
 
@@ -83,7 +85,7 @@ func TestTheProgramStateOfATabFollowsTheWatchOfItsSurface(t *testing.T) {
 		func(tab, text string) {},
 		func(tab, text string) { shown = append(shown, [2]string{tab, text}) },
 		func(err error) { t.Error(err) },
-		func(id string, spaces map[string]workbench.ActivitySpaceState) {})
+		func(id string, spaces map[string]workbench.ActivitySpaceState) {}, func(tab, status string) { t.Errorf("a value of %s on %s arrived after its follow ended", status, tab) })
 	follow.Sync()
 	if got := follow.Programs(); len(got) != 0 {
 		t.Fatalf("a program state before a value is %v", got)
@@ -122,4 +124,56 @@ func programWindow(tab, plugin string) []workbench.ActivityProject {
 		panic(err)
 	}
 	return []workbench.ActivityProject{{ID: "p1", Spaces: []workbench.ActivitySpace{{ID: "s1", Layout: layout}}}}
+}
+
+// The shared cases of the program state values (docs/spec/cases/program-values.json, docs/spec/program-state.md#value): the check of a
+// value that a status of a surface or the event program.state of a background session reports gives the program state of the case, or
+// the text of its refusal that follows the source of the error.
+// contract: program-state.value-check
+func TestEachSharedProgramValueCaseGivesItsProgramStateOrItsRefusal(t *testing.T) {
+	text, err := os.ReadFile("../../../docs/spec/cases/program-values.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Description string `json:"description"`
+		Cases       []struct {
+			Name    string          `json:"name"`
+			Value   json.RawMessage `json:"value"`
+			Program json.RawMessage `json:"program"`
+			Problem *string         `json:"problem"`
+		} `json:"cases"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&file); err != nil {
+		t.Fatal(err)
+	}
+	for _, kase := range file.Cases {
+		t.Run(kase.Name, func(t *testing.T) {
+			var value any
+			if err := json.Unmarshal(kase.Value, &value); err != nil {
+				t.Fatal(err)
+			}
+			program, problem := workbench.ProgramValue(value)
+			got, err := json.Marshal(program)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var want bytes.Buffer
+			if err := json.Compact(&want, kase.Program); err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != want.String() {
+				t.Errorf("the program of %s is %s, want %s", kase.Value, got, want.String())
+			}
+			wantProblem := ""
+			if kase.Problem != nil {
+				wantProblem = *kase.Problem
+			}
+			if problem != wantProblem {
+				t.Errorf("the problem of %s is %q, want %q", kase.Value, problem, wantProblem)
+			}
+		})
+	}
 }

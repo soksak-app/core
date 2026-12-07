@@ -41,9 +41,19 @@ void sp_capture_release_new_window(void);
 // by sp_capture_end_wait of token.
 bool sp_capture_start(const char *directory, double gap, double seconds, int frames, uint64_t token, char **error);
 const char *sp_capture_error(void);
-// Ends the wait of the call of token with reason, from any thread: the call fails with its error `... before <reason>`. An
-// end that comes before the call of token waits ends that call when it waits; an end for a call that returned changes nothing.
+// Ends the wait of the call of token with reason, from any thread: the call fails with its error `... before <reason>`. A token
+// lives from the first of sp_capture_begin_wait and the start of its call until its call returns or sp_capture_finish_wait, and
+// only a live token takes an end: an end that comes before the call of token waits ends that call when it waits, and an end for
+// a token that does not live is dropped with an info record `capture wait` in the application log. The first end of a token
+// stays its end.
 void sp_capture_end_wait(uint64_t token, const char *reason);
+// sp_capture_begin_wait makes token live before its call starts, so an end that comes first reaches the call; the host calls it
+// before it registers the end of the wait. sp_capture_finish_wait ends token when the operation of the host returns, also when
+// its call never started.
+void sp_capture_begin_wait(uint64_t token);
+void sp_capture_finish_wait(uint64_t token);
+// The number of live tokens, for the checks of the capture waits.
+size_t sp_capture_test_live_tokens(void);
 // Stops the recording and returns the number of written frames. With after above 0 (ms on the clock of sp_capture_clock), the
 // recording continues until a still requested at or after after has completed; a plan that ends before such a request is an
 // error of the stop. With after 0 it requests no later still. It then waits for every still already requested, writes
@@ -61,8 +71,11 @@ double sp_capture_longest_gap(void);
 // The current time (ms), on the same clock as the request and completion times of the stills.
 double sp_capture_clock(void);
 // Takes one still of a window and its child windows, the same image as a still of a recording, without giving the window focus,
-// and writes it to path as PNG. It fails as sp_capture_open does, and when the window server gives no image.
-bool sp_capture_still(long windowNumber, const char *path, char **error);
+// and writes it to path as PNG. It fails as sp_capture_open does, and when the window server gives no image. On Linux a still of a
+// window that it redirects for the first time waits for the frame that draws the window again; sp_capture_end_wait of token ends
+// that wait, and the still fails with `still capture did not answer before <reason>`. The macOS still takes the image of the
+// window server in one call and has no wait that token ends.
+bool sp_capture_still(long windowNumber, const char *path, uint64_t token, char **error);
 
 // The values of one display-link callback, as the callback reads them: the timestamp (a prior refresh), the target timestamp (a
 // forecast) and the duration of CADisplayLink in seconds; CACurrentMediaTime() of the sample and the raw Mach ticks read before

@@ -12,6 +12,9 @@ import (
 	sys "golang.org/x/sys/windows"
 )
 
+// dockNewWindow is the title of the new window item in the tests, the title that the host takes from its menu table for Korean.
+const dockNewWindow = "새 창"
+
 // contract: platform.windows.preferred-language.main-tag
 func TestThePreferredLanguageIsTheMainTagOfTheFirstLanguage(t *testing.T) {
 	for _, c := range []struct {

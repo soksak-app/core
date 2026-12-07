@@ -1,93 +1,45 @@
 //! The components of the project home draw the launcher at the measures of their look and record the buttons of a row, the line of
 //! no match and the path row with their roles and presses ([project home](../../../docs/spec/projects.md#project-home)).
 
+#[path = "support/fonts.rs"]
+mod fonts;
 #[path = "support/frame.rs"]
 mod frame;
+// The test uses a part of the shared window support.
+#[allow(dead_code)]
+#[path = "support/window.rs"]
+mod window;
 
 use std::{cell::Cell, rc::Rc};
 
-use frame::{draw, find, rect};
-use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
+use frame::{draw, draw_in, find, rect};
+use gpui_kit::{
+    Bounds, IntoElement, ParentElement, Styled, TestAppContext, base::test_support, div, point, px,
+    size,
+};
 use soksak_workbench_gpuikit::{
     binder::Press,
+    components::{FontStack, Look, Palette},
+    components_controls::{Button, Variant},
     components_home::{
-        HomeLook, HomeProject, HomeRowPress, HomeRowState, home_frame, home_list, home_no_results,
-        home_path, home_row, is_git_address, mark_color, mark_hue,
+        HomeKeys, HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame,
+        home_git_row, home_keys, home_list, home_no_results, home_path, home_row, is_git_address,
+        mark_color, mark_hue,
     },
+    declarations::declarations,
 };
 
-/// look is a fixture of the home look with the measures of the chrome metrics of the declarations at the base text size.
-fn look() -> HomeLook {
-    let grey = hsla(0., 0., 0.5, 1.);
-    HomeLook {
-        width: 660.,
-        pad_top: 48.,
-        pad_x: 24.,
-        pad_bottom: 28.,
-        gap: 12.,
-        brand_gap: 10.,
-        brand_below: 6.,
-        text: 12.5,
-        line_height: 1.45,
-        search_h: 46.,
-        search_icon_x: 14.,
-        search_icon_y: 14.,
-        search_icon: 16.,
-        search_key_top: 14.,
-        search_key_end: 12.,
-        kbd_text: 11.,
-        acts_gap: 6.,
-        acts_h: 32.,
-        list_r: 10.,
-        group_pad_top: 8.,
-        group_pad_x: 12.,
-        group_pad_bottom: 4.,
-        group_weight: 650.,
-        text_xs: 11.,
-        text_help: 11.5,
-        row_min_h: 48.,
-        row_pad_y: 7.,
-        row_pad_end: 8.,
-        row_pad_start: 12.,
-        row_gap: 12.,
-        name_text: 13.,
-        name_gap: 6.,
-        ra_gap: 2.,
-        act_w: 24.,
-        act_h: 24.,
-        act_icon: 16.,
-        confirm_mix: 0.08,
-        control_text: 12.5,
-        radius: 4.,
-        border_width: 1.,
-        mark: 28.,
-        mark_r: 6.,
-        mark_saturation: 0.42,
-        mark_lightness: 0.42,
-        mark_fg: grey,
-        mark_text: 12.,
-        empty_pad_y: 18.,
-        empty_pad_x: 14.,
-        empty_gap: 10.,
-        foot_gap: 14.,
-        foot_pad_y: 2.,
-        foot_pad_x: 4.,
-        kbd_r: 4.,
-        kbd_pad_x: 4.,
-        kbd_gap: 4.,
-        mono: "Menlo".into(),
-        bg1: grey,
-        card: grey,
-        rule: grey,
-        edge: grey,
-        fg: grey,
-        fg2: grey,
-        fg3: grey,
-        muted: grey,
-        acc_soft: grey,
-        bg4: grey,
-        no: grey,
+/// base_look is the look of the window in the theme midnight in the dark scheme at the base text size.
+fn base_look() -> Look {
+    Look {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: declarations().number("text-base"),
     }
+}
+
+/// look is the home look of [`base_look`].
+fn look() -> HomeLook {
+    HomeLook::declared(&base_look())
 }
 
 /// counted returns a press handler that adds step to count at each run.
@@ -104,8 +56,14 @@ fn the_launcher_column_stands_at_the_home_width_inside_its_padding() {
             1000.,
             700.,
             &look,
-            [soksak_workbench_gpuikit::components_sidebar::Named::new(
-                binder,
+            HomeKeys {
+                previous: Rc::new(|_, _| {}),
+                next: Rc::new(|_, _| {}),
+                open: Rc::new(|_, _| {}),
+                confirm: None,
+            },
+            [soksak_workbench_gpuikit::components_binder::Bound::new(
+                binder.clone(),
                 "core.home.no-results",
                 div().w_full().h(px(10.)),
             )],
@@ -140,6 +98,8 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
             pinned: false,
             spaces: 2,
             day: "어제".into(),
+            missing: false,
+            broken: false,
         })
         .collect();
     let (binder, mut cx) = draw(move |binder| {
@@ -168,9 +128,22 @@ fn a_row_records_its_name_pin_and_remove_buttons_with_their_presses() {
         assert_eq!(find(&binder, name, 0).role, Some("button"), "{name}");
         assert_eq!(find(&binder, name, 1).role, Some("button"), "{name}");
     }
+    let facts = |name: &str, index: usize| {
+        let element = find(&binder, name, index);
+        (element.facts.text, element.facts.disabled)
+    };
+    assert_eq!(
+        facts("core.home.open", 1),
+        (Some("beta".into()), Some(false))
+    );
+    assert_eq!(
+        facts("core.home.pin", 1),
+        (Some(String::new()), Some(false))
+    );
     // A row button is the action size and stands at the end of its row, inside the end padding of the row and the list line.
     let remove = rect(&find(&binder, "core.home.remove-ask", 0));
-    assert_eq!(remove.size, size(px(24.), px(24.)));
+    let row_look = crate::look();
+    assert_eq!(remove.size, size(px(row_look.act_w), px(row_look.act_h)));
     assert_eq!(remove.origin.x + remove.size.width, px(600. - 1. - 8.));
     let pin = rect(&find(&binder, "core.home.pin", 0));
     assert_eq!(pin.origin.x + pin.size.width + px(2.), remove.origin.x);
@@ -197,21 +170,27 @@ fn the_lines_that_stand_in_for_rows_record_their_names() {
             .w(px(600.))
             .child(home_no_results(binder, "zeta", &look))
             .child(home_path(
-                binder,
                 "~/work",
                 &look,
-                open.clone(),
-                div().w(px(40.)).h(px(24.)),
+                Button::new(binder, "core.home.path", "열기", base_look())
+                    .variant(Variant::Primary)
+                    .on_press(open.clone()),
             ))
             .into_any_element()
     });
     let none = find(&binder, "core.home.no-results", 0);
     assert_eq!(rect(&none).size.width, px(600.));
-    let path = find(&binder, "core.home.path", 0);
     assert_eq!(
-        rect(&path).origin.y,
-        rect(&none).origin.y + rect(&none).size.height
+        none.facts.text.as_deref(),
+        Some("“zeta”와 맞는 프로젝트가 없다.")
     );
+    let path = find(&binder, "core.home.path", 0);
+    assert_eq!(path.role, Some("button"), "the open button of the path row");
+    assert!(
+        rect(&path).origin.y > rect(&none).origin.y + rect(&none).size.height,
+        "the path row follows the line of no match"
+    );
+    assert!(rect(&path).right() <= px(600.));
     cx.press(&path);
     assert_eq!(presses.get(), 1);
 }
@@ -240,4 +219,190 @@ fn a_git_address_is_known_by_its_scheme_or_its_ending() {
     for query in ["~/work", "/work", "alpha"] {
         assert!(!is_git_address(query), "{query}");
     }
+}
+
+/// The path of a row, a git address and the keys of the key hint line take the mono font of the home, the stack of the declared font
+/// mono-system, in the family and the fallbacks that the stack takes over the families of the text system; the name of a row and the
+/// label of a key stay in the font of the window (`.ln-path`, `.ln-foot kbd` of the design).
+#[test]
+fn the_path_the_address_and_the_keys_take_the_mono_font() {
+    let look = look();
+    let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
+    let press = HomeRowPress {
+        open: counted(&Rc::new(Cell::new(0)), 1),
+        pin: counted(&Rc::new(Cell::new(0)), 1),
+        remove: counted(&Rc::new(Cell::new(0)), 1),
+    };
+    let project = HomeProject {
+        id: "alpha".into(),
+        title: "alpha".into(),
+        root: "/work/alpha".into(),
+        pinned: false,
+        spaces: 2,
+        day: "day".into(),
+        missing: false,
+        broken: false,
+    };
+    draw_in(app, move |binder| {
+        div()
+            .w(px(600.))
+            .child(home_list(
+                &look,
+                [home_row(
+                    binder,
+                    &project,
+                    HomeRowState {
+                        selected: false,
+                        separated: false,
+                    },
+                    &look,
+                    &press,
+                    None::<gpui_kit::Div>,
+                    (div(), div()),
+                )],
+            ))
+            .child(home_git_row("git@host:alpha.git", &look, div()))
+            .child(home_keys(&look, &[("Enter", "open")]))
+            .into_any_element()
+    });
+    let mono = fonts.chosen(&FontStack::declared(
+        declarations().font_stack("mono-system"),
+    ));
+    for text in ["/work/alpha", "git@host:alpha.git", "Enter"] {
+        assert_eq!(fonts.line(text), mono, "{text}");
+    }
+    for text in ["alpha", "open"] {
+        assert_ne!(fonts.line(text), mono, "{text}");
+    }
+}
+
+/// A row whose folder the host cannot read marks it with the line Folder cannot be opened under the path, a row whose stored layout fails
+/// with the line Layout cannot be opened, and a row of a readable folder and layout shows no such line (`.home-row__missing`,
+/// [persistence](../../../docs/spec/projects.md#persistence)).
+#[test]
+fn a_row_whose_folder_is_missing_marks_it_under_the_path() {
+    for (missing, broken) in [(false, false), (true, false), (false, true)] {
+        let look = look();
+        let (app, fonts) = fonts::app(&[]);
+        let press = HomeRowPress {
+            open: counted(&Rc::new(Cell::new(0)), 1),
+            pin: counted(&Rc::new(Cell::new(0)), 1),
+            remove: counted(&Rc::new(Cell::new(0)), 1),
+        };
+        let project = HomeProject {
+            id: "alpha".into(),
+            title: "alpha".into(),
+            root: "/work/alpha".into(),
+            pinned: false,
+            spaces: 2,
+            day: "day".into(),
+            missing,
+            broken,
+        };
+        draw_in(app, move |binder| {
+            home_list(
+                &look,
+                [home_row(
+                    binder,
+                    &project,
+                    HomeRowState {
+                        selected: false,
+                        separated: false,
+                    },
+                    &look,
+                    &press,
+                    None::<gpui_kit::Div>,
+                    (div(), div()),
+                )],
+            )
+            .into_any_element()
+        });
+        assert_eq!(
+            fonts.laid("폴더를 열 수 없음"),
+            missing,
+            "missing {missing}"
+        );
+        assert_eq!(
+            fonts.laid("레이아웃을 열 수 없음"),
+            broken,
+            "broken {broken}"
+        );
+        assert!(fonts.laid("/work/alpha"), "the path stays");
+    }
+}
+
+/// The search field of the home is the field of the design `.ln-search`: home-search-h high over the width of the column, and the key
+/// caption of core.home.search.focus in set-text-kbd that ends home-search-key-end before the end of the field at home-search-key-top
+/// ([project home](../../../docs/spec/projects.md#project-home)). An element request sets its text, and its one input stands between
+/// home-search-pad-start and home-search-pad-end.
+#[gpui_kit::test]
+fn the_home_search_is_a_field_of_the_home_measures_with_its_key_caption(app: &mut TestAppContext) {
+    let (binder, input_states, cx) = window::draw(app, (1, 660.), |binder, inputs| {
+        vec![
+            HomeSearch::new(binder, &inputs[0], base_look())
+                .key("Ctrl+O")
+                .into_any_element(),
+        ]
+    });
+    let fields = window::named(&binder, "core.home.search");
+    assert_eq!(fields.len(), 1);
+    assert_eq!(fields[0].role, Some("textbox"));
+    assert_eq!(fields[0].facts.disabled, Some(false));
+    let field = fields[0].bounds.expect("the field in the layout");
+    let length = |name: &str| f32::from(declarations().length(name));
+    assert_eq!(field.size, size(px(660.), px(length("home-search-h"))));
+    let value = fields[0].value.clone().expect("the field takes a value");
+    cx.update(|window, cx| value("~/code", window, cx));
+    cx.run_until_parked();
+    let (inputs, texts) = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        let inputs: Vec<_> = test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.path().last() == Some(&"input-state".into()))
+            .map(|snapshot| snapshot.bounds())
+            .collect();
+        (inputs, test_support::texts(window))
+    });
+    assert_eq!(text_of(cx, &input_states[0]), "~/code");
+    // The one input of the field stands inside its edge between the paddings of the home.
+    assert_eq!(inputs.len(), 1, "the field holds one input: {inputs:?}");
+    let edge = f32::from(Palette::declared("midnight", "dark").unwrap().bw);
+    assert_eq!(
+        inputs[0].origin.x,
+        field.origin.x + px(edge + length("home-search-pad-start"))
+    );
+    assert_eq!(
+        inputs[0].origin.x + inputs[0].size.width,
+        field.origin.x + field.size.width - px(edge + length("home-search-pad-end"))
+    );
+    let text = |text: &str| {
+        texts
+            .iter()
+            .find(|snapshot| snapshot.text() == text)
+            .unwrap_or_else(|| panic!("no text {text:?} in {texts:?}"))
+            .bounds()
+    };
+    let line = declarations().number("line-height");
+    let key = text("Ctrl+O");
+    let home = look();
+    assert_eq!(
+        key.origin.x + key.size.width,
+        field.origin.x + field.size.width - px(length("home-search-key-end"))
+    );
+    assert_eq!(
+        key.origin.y,
+        field.origin.y + px(length("home-search-key-top"))
+    );
+    // The layout rounds an edge to the pixel grid of the window.
+    assert!((f32::from(key.size.height) - home.kbd_text * line).abs() <= 0.5);
+}
+
+/// text_of returns the text of the input state state.
+fn text_of(
+    cx: &mut gpui_kit::VisualTestContext,
+    state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+) -> String {
+    cx.update(|_, cx| state.read(cx).value().to_string())
 }

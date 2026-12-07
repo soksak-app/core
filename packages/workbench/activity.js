@@ -30,10 +30,20 @@ export function tabActivity(plugin, tab, statuses) {
     if (value === undefined || value === null) return null;
     if (ACTIVITIES.includes(value)) return value;
     // default: the first invalid value among the statuses is the error that the tab reports.
-    error ??= `${plugin} exposes ${name} on tab ${tab}: activity value ${JSON.stringify(value)} is not one of ${ACTIVITIES.join(", ")}`;
+    error ??= `${plugin} exposes ${name} on tab ${tab}: activity value ${jsonText(value)} is not one of ${ACTIVITIES.join(", ")}`;
     return null;
   });
   return { activity: highestActivity(activities), error };
+}
+
+/**
+ * The activity of the tab tab that holds a background session from the value of the event activity that its sidecar sent
+ * (docs/spec/activity.md#activity-of-a-tab): an activity gives it, and null gives none. Returns {activity, error}: error is the text of
+ * any other value, which gives no activity, or null.
+ */
+export function backgroundActivity(sidecar, tab, value) {
+  if (value === null || ACTIVITIES.includes(value)) return { activity: value, error: null };
+  return { activity: null, error: `${sidecar} reports activity on tab ${tab}: activity value ${jsonText(value)} is not one of ${ACTIVITIES.join(", ")}` };
 }
 
 /** The card nodes of the stored tree under node, in tree order (docs/spec/groups.md#storage). */
@@ -80,7 +90,36 @@ export function windowActivity(projects, tabs) {
 }
 
 const PROJECT_ID = /^[a-z0-9-]+$/;
-const codePointOrder = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * codePointOrder compares the texts a and b by their code points. The operator < compares UTF-16 code units, whose order differs from
+ * code point order for characters above U+FFFF.
+ */
+function codePointOrder(a, b) {
+  let index = 0;
+  while (index < a.length && index < b.length) {
+    const left = a.codePointAt(index);
+    const right = b.codePointAt(index);
+    if (left !== right) return left - right;
+    index += left > 0xffff ? 2 : 1;
+  }
+  return a.length - b.length;
+}
+
+/**
+ * jsonText returns the JSON text of value with the members of each object in code point order of their names at every level
+ * (docs/spec/program-state.md#value). JSON.stringify writes the members in their insertion order with integer-like names first. The
+ * maintained writers of sorted JSON, json-stable-stringify and fast-json-stable-stringify, are CommonJS modules, which the page does not
+ * load because it loads ES modules only.
+ */
+function jsonText(value) {
+  if (Array.isArray(value)) return `[${value.map(jsonText).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const names = Object.keys(value).sort(codePointOrder);
+    return `{${names.map((name) => `${JSON.stringify(name)}:${jsonText(value[name])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
 
 /**
  * The record of the activities of the projects of the application (docs/spec/activity.md#activity-of-a-project), by project and not by
@@ -149,11 +188,18 @@ export function createProjectActivities() {
  *   changed()                   called after the value of core.activity changed
  *   failed(tab, text)           shows the error text of the activity values of the tab, or withdraws it with null
  *   publish(id, spaces)         publishes the activities of the spaces of the project id, {} when none has an activity
+ *   late(tab, status)           records a value of the status of the tab that a watch delivered after its follow ended, which
+ *                               changes no state and shows no error (docs/spec/activity.md#activity-of-a-tab)
  *
- * sync() starts and ends the watches after a layout, a project or the plugins changed; state() is {spaces, tabs} of windowActivity.
+ *   background()                the activity of each tab that holds a background session, by tab id, which a tab takes while no
+ *                               status of its surface gives one (docs/spec/activity.md#activity-of-a-tab)
+ *
+ * sync() starts and ends the watches after a layout, a project or the plugins changed; refresh() derives the activities again after an
+ * activity of a background session changed; state() is {spaces, tabs} of windowActivity.
  * A project that leaves the window is not published again: the host removes its entry with its release.
  */
-export function createActivity({ observe, statuses, programStatus = () => null, projects, changed, failed, programFailed, publish }) {
+export function createActivity({ observe, statuses, programStatus = () => null, background = () => new Map(), projects, changed, failed, programFailed,
+  publish, late }) {
   // The followed tabs by id: the plugin, each followed status by name with its value and the functions that end its watch, and the
   // program status with its watch (null when the plugin declares none).
   const followed = new Map();
@@ -191,6 +237,8 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
         programFailed(tab, programError);
       }
     }
+    // A tab of a background session has no mounted surface, so no status gives it an activity; its sidecar reports it.
+    for (const [tab, value] of background()) if (!Object.hasOwn(tabs, tab) && value !== null) tabs[tab] = value;
     for (const tab of [...errors.keys()]) {
       if (followed.has(tab)) continue;
       errors.delete(tab);
@@ -257,7 +305,8 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
           const watch = { value: null, end: null };
           follow.watches.set(name, watch);
           watch.end = observe(name, tab, (value) => {
-            if (followed.get(tab) !== follow) return;
+            // A value that crossed the end of its follow is late: the tab left, or its plugin changed what it declares.
+            if (followed.get(tab) !== follow) return late(tab, name);
             // A surface that has not registered the status gives null, which gives no activity.
             watch.value = value;
             derive();
@@ -268,7 +317,7 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
           const watch = { value: null, end: null };
           follow.programWatch = watch;
           watch.end = observe(program, tab, (value) => {
-            if (followed.get(tab) !== follow) return;
+            if (followed.get(tab) !== follow) return late(tab, program);
             watch.value = value;
             derive();
           });
@@ -280,7 +329,7 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
     derive();
   }
 
-  return { sync, state: () => state, programs: () => programs };
+  return { sync, refresh: derive, state: () => state, programs: () => programs };
 }
 
 /** The program states of a tab, from the first to the last (docs/spec/program-state.md#value). */
@@ -293,18 +342,28 @@ export const PROGRAM_STATES = Object.freeze(["idle", "working", "blocked"]);
  * (docs/spec/program-state.md#value). Returns {program, error}: error is the text of any other value, which gives no program state, or null.
  */
 export function tabProgram(plugin, status, tab, value) {
+  const { program, problem } = programValue(value);
+  return { program, error: problem === null ? null : `${plugin} exposes ${status} on tab ${tab}: ${problem}` };
+}
+
+/**
+ * Checks a program state value (docs/spec/program-state.md#value): {program, problem}, where program is {state, pid, app} or null, and
+ * problem is null for a valid value and otherwise the text after the source of the error. A background session reports the same value
+ * (docs/spec/program-state.md#background-sessions).
+ */
+export function programValue(value) {
   // default: a surface that has not registered the status reports null, which gives no program state.
-  if (value === null) return { program: null, error: null };
+  if (value === null) return { program: null, problem: null };
   const keys = typeof value === "object" && !Array.isArray(value) ? Object.keys(value).sort() : [];
   const pidValid = value?.pid === null || (Number.isInteger(value?.pid) && value.pid > 0);
   const appValid = value?.app === null || (typeof value?.app === "string" && [...value.app].length >= 1 && [...value.app].length <= 64);
   if (keys.length === 3 && keys[0] === "app" && keys[1] === "pid" && keys[2] === "state" && PROGRAM_STATES.includes(value.state) && pidValid &&
     appValid) {
-    return { program: { state: value.state, pid: value.pid, app: value.app }, error: null };
+    return { program: { state: value.state, pid: value.pid, app: value.app }, problem: null };
   }
   return {
     program: null,
-    error: `${plugin} exposes ${status} on tab ${tab}: program value ${JSON.stringify(value)} is not null or an object with only the members state, pid and app, where state is one of ${PROGRAM_STATES.join(", ")}, pid is a positive integer or null and app is a text of 1 to 64 characters or null`,
+    problem: `program value ${jsonText(value)} is not null or an object with only the members state, pid and app, where state is one of ${PROGRAM_STATES.join(", ")}, pid is a positive integer or null and app is a text of 1 to 64 characters or null`,
   };
 }
 

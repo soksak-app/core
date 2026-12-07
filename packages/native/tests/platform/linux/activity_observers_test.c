@@ -2,8 +2,8 @@
 // server focuses the windows of the check, and the check gives GTK the state event and the signals of the screen and the keymap
 // that GDK makes from the events of the X server, which the X server of a check without a window manager does not send. The check
 // installs the observers before GTK opens the display, as the Go host does in Prepare before Wails runs its application. A
-// top-level window that a client of its own creates holds a container of the application, as GPUI holds the containers that wry
-// makes (support/foreign_window.h).
+// top-level window that a client of its own creates holds the composition window of the application, as the window of GPUI holds
+// it (support/gpui_window.h).
 #include "activity_observers.h"
 #include "host_api_events.h"
 #include "host_api_system.h"
@@ -11,7 +11,7 @@
 #include "observe.h"
 #include "window_facts.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/main_window.h"
 #include "support/records.h"
 
@@ -193,14 +193,9 @@ int main(int argc, char **argv) {
         "the deactivation names no frontmost process, because the X server names none", deactivated->fields);
     check(!main_sp_application_active(), "the application is not active once the X server focuses no window of it", NULL);
 
-    // The top-level window of a framework, which a client of its own creates and maps, as GPUI does, holds a container of the
-    // application, and another client is another application.
-    Display *framework = openClient("the client of the framework");
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 600, 0, 300, 200, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
-    mainWindow contained = mainWindowCreate(0, 0, 300, 200, "<body></body>");
-    foreignContainer(contained.window, top, 0, 0, 300, 200);
+    // The window of GPUI, which a client of its own creates and maps, holds the composition window of the application, and another
+    // client is another application.
+    gpuiWindow gpui = gpuiWindowOpen(600, 0, 300, 200);
     Display *application = openClient("the client of another application");
     Window foreign = XCreateSimpleWindow(application, DefaultRootWindow(application), 0, 400, 200, 150, 0, 0, 0);
     XMapWindow(application, foreign);
@@ -208,25 +203,25 @@ int main(int argc, char **argv) {
     settle();
 
     testRecordsClear();
-    focusByClient(framework, top);
+    focusByClient(gpui.client, gpui.top);
     char *order = recordOrder();
     check(countOf("native.app.activated") == 1 && countOf("native.app.deactivated") == 0,
-        "the input focus that moves to the foreign top-level window records the activation", order);
+        "the input focus that moves to the GPUI window records the activation", order);
     g_free(order);
-    check(main_sp_application_active(), "the application is active while the X server focuses its foreign top-level window", NULL);
+    check(main_sp_application_active(), "the application is active while the X server focuses the GPUI window of its composition window", NULL);
 
     testRecordsClear();
     focusByClient(application, foreign);
     order = recordOrder();
     check(countOf("native.app.deactivated") == 1 && countOf("native.app.activated") == 0,
-        "the input focus that moves from the foreign top-level window to another application records the deactivation", order);
+        "the input focus that moves from the GPUI window to another application records the deactivation", order);
     g_free(order);
 
     testRecordsClear();
-    focusByClient(framework, top);
+    focusByClient(gpui.client, gpui.top);
     order = recordOrder();
     check(countOf("native.app.activated") == 1 && countOf("native.app.deactivated") == 0,
-        "the input focus that moves from another application to the foreign top-level window records the activation", order);
+        "the input focus that moves from another application to the GPUI window records the activation", order);
     g_free(order);
 
     testRecordsClear();
@@ -234,7 +229,7 @@ int main(int argc, char **argv) {
     settle();
     order = recordOrder();
     check(countOf("native.app.activated") == 0 && countOf("native.app.deactivated") == 0,
-        "the input focus that moves from the foreign top-level window to a window of the application leaves it active", order);
+        "the input focus that moves from the GPUI window to a window of the application leaves it active", order);
     g_free(order);
 
     testRecordsClear();
@@ -242,11 +237,9 @@ int main(int argc, char **argv) {
     order = recordOrder();
     check(countOf("native.app.deactivated") == 1, "the input focus that moves to another application records the deactivation", order);
     g_free(order);
-    foreignContainerEnd(contained.window);
+    gpuiWindowClose(&gpui);
     XDestroyWindow(application, foreign);
     XCloseDisplay(application);
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
 
     testRecordsClear();
     GdkEvent *state = gdk_event_new(GDK_WINDOW_STATE);

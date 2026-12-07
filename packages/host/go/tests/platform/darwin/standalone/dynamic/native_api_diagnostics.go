@@ -12,6 +12,16 @@ import (
 func DiagnosticFunctions(library uintptr) (abi.DiagnosticFunctions, error) {
 	var functions abi.DiagnosticFunctions
 	{
+		address, err := purego.Dlsym(library, "beginCaptureWait")
+		if err != nil {
+			return abi.DiagnosticFunctions{}, fmt.Errorf("native API beginCaptureWait: %w", err)
+		}
+		if address == 0 {
+			return abi.DiagnosticFunctions{}, fmt.Errorf("native API beginCaptureWait: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.BeginCaptureWait, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "countPageObjects")
 		if err != nil {
 			return abi.DiagnosticFunctions{}, fmt.Errorf("native API countPageObjects: %w", err)
@@ -80,6 +90,16 @@ func DiagnosticFunctions(library uintptr) (abi.DiagnosticFunctions, error) {
 			return abi.DiagnosticFunctions{}, fmt.Errorf("native API endInputSourceSelection: symbol has a null address")
 		}
 		purego.RegisterFunc(&functions.EndInputSourceSelection, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "finishCaptureWait")
+		if err != nil {
+			return abi.DiagnosticFunctions{}, fmt.Errorf("native API finishCaptureWait: %w", err)
+		}
+		if address == 0 {
+			return abi.DiagnosticFunctions{}, fmt.Errorf("native API finishCaptureWait: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.FinishCaptureWait, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "inputReference")

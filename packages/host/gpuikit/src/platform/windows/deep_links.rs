@@ -1,0 +1,251 @@
+//! The deep links of the Windows implementation. Windows opens an address of a URL scheme by starting the program that the key
+//! `HKEY_CURRENT_USER\Software\Classes\<scheme>` of the user names, with the address as an argument (Registering an Application
+//! to a URI Scheme), so the host registers its program there and reads the address of its start from the application arguments
+//! (docs/spec/hosts.md#application-arguments). Each such start is a new process; a process that finds a running process of the
+//! same application identifier delivers its address to that process and ends, as the session bus delivers the links of a
+//! second start to the process that owns the identifier on Linux.
+//!
+//! The running process owns a message-only window whose class name holds the application identifier, and a second process
+//! sends it the address in a `WM_COPYDATA` message. Windows gives no notice for an address that a running program should
+//! receive, so the window is the channel between the two processes.
+
+use std::cell::OnceCell;
+
+use soksak_host::platform::Checked;
+
+use ::windows::Win32::Foundation::{
+    ERROR_CLASS_ALREADY_EXISTS, GetLastError, HWND, LPARAM, LRESULT, WPARAM,
+};
+use ::windows::Win32::System::DataExchange::COPYDATASTRUCT;
+use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use ::windows::Win32::System::Registry::{
+    HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_OPTION_NON_VOLATILE, REG_SZ, RegCloseKey,
+    RegCreateKeyExW, RegSetValueExW,
+};
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, FindWindowExW, HWND_MESSAGE, RegisterClassW, SMTO_ABORTIFHUNG,
+    SendMessageTimeoutW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_COPYDATA, WNDCLASSW,
+};
+use ::windows::core::{HSTRING, PCWSTR};
+
+/// The tag of a `WM_COPYDATA` message that carries a deep link, `SOKL` in ASCII.
+const LINK_TAG: usize = 0x534f_4b4c;
+
+/// The time that a second process waits for the running process to take its address.
+const SEND_WAIT_MS: u32 = 5000;
+
+/// How the registration of the deep links ended.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Registration {
+    /// This process owns the window of the application identifier and receives the deep links.
+    Primary,
+    /// Another process owns the window of the application identifier, so the deep links go to that process.
+    Remote,
+}
+
+thread_local! {
+    /// The receiver of the deep links of the window of this process, which runs on the main thread.
+    static OPENED: OnceCell<Box<dyn Fn(String)>> = const { OnceCell::new() };
+}
+
+/// The class name of the window that receives the deep links of the application identifier id.
+fn class_name(id: &str) -> HSTRING {
+    HSTRING::from(format!("soksak-deep-links-{id}"))
+}
+
+/// Writes one string value of a key of the current user.
+fn set_string(key: HKEY, name: Option<&str>, value: &str) -> Result<(), String> {
+    let wide: Vec<u16> = value.encode_utf16().chain(Some(0)).collect();
+    let bytes: Vec<u8> = wide.iter().flat_map(|unit| unit.to_le_bytes()).collect();
+    let name = name.map(HSTRING::from);
+    let name = name
+        .as_ref()
+        .map_or(PCWSTR::null(), |name| PCWSTR(name.as_ptr()));
+    // SAFETY: the key is open for writing, and the name and the bytes live during the call.
+    unsafe { RegSetValueExW(key, name, None, REG_SZ, Some(&bytes)) }
+        .checked()
+        .map_err(|error| format!("registry value: {error}"))
+}
+
+/// Creates or opens the key path of the current user, writes its values and closes it.
+fn write_key(path: &str, values: &[(Option<&str>, &str)]) -> Result<(), String> {
+    let mut key = HKEY::default();
+    // SAFETY: the path lives during the call and key is valid for one write.
+    unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(path),
+            None,
+            None,
+            REG_OPTION_NON_VOLATILE,
+            KEY_SET_VALUE,
+            None,
+            &mut key,
+            None,
+        )
+    }
+    .checked()
+    .map_err(|error| format!("registry key {path}: {error}"))?;
+    let written = values
+        .iter()
+        .try_for_each(|(name, value)| set_string(key, *name, value));
+    // SAFETY: the key was opened above and is closed once.
+    let closed = unsafe { RegCloseKey(key) }
+        .checked()
+        .map_err(|error| format!("registry key {path}: close: {error}"));
+    written.and(closed)
+}
+
+/// Registers the running program as the program of the URL scheme scheme for the current user.
+pub fn register_scheme(scheme: &str) -> Result<(), String> {
+    let program =
+        std::env::current_exe().map_err(|error| format!("the program path is unknown: {error}"))?;
+    let root = format!("Software\\Classes\\{scheme}");
+    write_key(
+        &root,
+        &[(None, &format!("URL:{scheme}")), (Some("URL Protocol"), "")],
+    )?;
+    write_key(
+        &format!("{root}\\shell\\open\\command"),
+        &[(None, &format!("\"{}\" \"%1\"", program.display()))],
+    )
+}
+
+/// The procedure of the deep link window: a `WM_COPYDATA` message with the link tag carries one address in UTF-16.
+unsafe extern "system" fn procedure(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    if message == WM_COPYDATA {
+        // SAFETY: the system passes a COPYDATASTRUCT with WM_COPYDATA, valid for the time of the message.
+        let data = unsafe { &*(lparam.0 as *const COPYDATASTRUCT) };
+        if data.dwData == LINK_TAG {
+            // SAFETY: the sender wrote cbData bytes of UTF-16 at lpData.
+            let units = unsafe {
+                std::slice::from_raw_parts(data.lpData as *const u16, data.cbData as usize / 2)
+            };
+            match String::from_utf16(units) {
+                Ok(address) => OPENED.with(|opened| {
+                    if let Some(opened) = opened.get() {
+                        opened(address);
+                    }
+                }),
+                Err(error) => soksak_host::application_log::log_error(
+                    "deep link",
+                    format!("an address of another process is no UTF-16 text: {error}"),
+                ),
+            }
+            return LRESULT(1);
+        }
+    }
+    // SAFETY: the procedure passes the other messages of its window on.
+    unsafe { DefWindowProcW(window, message, wparam, lparam) }
+}
+
+/// The deep link window of another process of the application identifier id, or None.
+pub fn running_window(id: &str) -> Option<HWND> {
+    let class = class_name(id);
+    // SAFETY: the class name lives during the call; a message-only window is found under HWND_MESSAGE.
+    // default: FindWindowExW answers an error when no window of the class exists, and that absence is the answer None.
+    unsafe { FindWindowExW(Some(HWND_MESSAGE), None, &class, PCWSTR::null()) }.ok()
+}
+
+/// Sends address to the deep link window of the running process.
+pub fn send(window: HWND, address: &str) -> Result<(), String> {
+    let units: Vec<u16> = address.encode_utf16().collect();
+    let data = COPYDATASTRUCT {
+        dwData: LINK_TAG,
+        cbData: u32::try_from(units.len() * 2)
+            .map_err(|_| format!("the address of {} characters is too long", units.len()))?,
+        lpData: units.as_ptr() as *mut _,
+    };
+    let mut answer = 0usize;
+    // SAFETY: data and the units live during the call, which waits for the receiver.
+    let sent = unsafe {
+        SendMessageTimeoutW(
+            window,
+            WM_COPYDATA,
+            WPARAM(0),
+            LPARAM(&data as *const COPYDATASTRUCT as isize),
+            SMTO_ABORTIFHUNG,
+            SEND_WAIT_MS,
+            Some(&mut answer),
+        )
+    };
+    if sent.0 == 0 || answer != 1 {
+        // SAFETY: GetLastError reads the error of the call above on this thread.
+        let error = unsafe { GetLastError() };
+        return Err(format!(
+            "the running process did not take the deep link within {SEND_WAIT_MS} ms: {error:?}"
+        ));
+    }
+    Ok(())
+}
+
+/// Registers the deep links of the application identifier id: the scheme of the current user names this program, and the
+/// process receives each address that a later process sends through opened, unless another process already receives them,
+/// whose deep link window the answer then names. A registration runs on the main thread, whose message loop dispatches the
+/// window messages.
+pub fn register(
+    id: &str,
+    scheme: &str,
+    opened: impl Fn(String) + 'static,
+) -> Result<(Registration, Option<HWND>), String> {
+    register_scheme(scheme)?;
+    listen(id, opened)
+}
+
+/// Receives through opened each address that a later process of the application identifier id sends, unless another
+/// process already receives them, whose deep link window the answer then names.
+pub fn listen(
+    id: &str,
+    opened: impl Fn(String) + 'static,
+) -> Result<(Registration, Option<HWND>), String> {
+    if let Some(window) = running_window(id) {
+        return Ok((Registration::Remote, Some(window)));
+    }
+    let class = class_name(id);
+    // SAFETY: GetModuleHandleW of no name reads the module of the program.
+    let instance = unsafe { GetModuleHandleW(PCWSTR::null()) }
+        .map_err(|error| format!("the program module is unknown: {error}"))?;
+    let description = WNDCLASSW {
+        lpfnWndProc: Some(procedure),
+        hInstance: instance.into(),
+        lpszClassName: PCWSTR(class.as_ptr()),
+        ..Default::default()
+    };
+    // SAFETY: the description and its class name live during the call.
+    if unsafe { RegisterClassW(&description) } == 0 {
+        // SAFETY: GetLastError reads the error of the call above on this thread.
+        let error = unsafe { GetLastError() };
+        if error != ERROR_CLASS_ALREADY_EXISTS {
+            return Err(format!(
+                "the deep link window class is not registered: {error:?}"
+            ));
+        }
+    }
+    OPENED
+        .with(|held| held.set(Box::new(opened)))
+        .map_err(|_| "the deep links are registered twice".to_string())?;
+    // SAFETY: the class is registered above, and a message-only window has no parent other than HWND_MESSAGE.
+    unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE::default(),
+            &class,
+            &class,
+            WINDOW_STYLE::default(),
+            0,
+            0,
+            0,
+            0,
+            Some(HWND_MESSAGE),
+            None,
+            Some(instance.into()),
+            None,
+        )
+    }
+    .map_err(|error| format!("the deep link window is not created: {error}"))?;
+    Ok((Registration::Primary, None))
+}

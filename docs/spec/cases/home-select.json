@@ -1,0 +1,24 @@
+{
+  "description": "The selected row of the project home and the row that core.home.open without a project opens (docs/spec/projects.md#project-home). The home holds projects, each with its id, name, path, pin and last-opened time, in the order of home-search.json. Each case shows the home with the empty query, runs core.home.select {step} for each step of before in order, core.home.search {query}, then core.home.select {step} for each step of steps in order, and then core.home.open without a project. selected is the project id of the selected row after the steps, which is the project that core.home.open opens: the first row is selected when the home is shown, a step of 1 selects the row below and a step of -1 the row above, a step past an end of the list selects the row at the other end, a search whose query differs from the query that the home holds selects the first row that the new query shows, also while the row selected before still matches, and a search of the query that the home holds keeps the selected row.",
+  "projects": [
+    { "id": "prj-alpha", "title": "alpha", "root": "/work/alpha", "pinned": false, "lastOpened": 2000 },
+    { "id": "prj-bravo", "title": "Bravo", "root": "/work/bravo", "pinned": true, "lastOpened": 1000 },
+    { "id": "prj-charlie", "title": "charlie", "root": "/code/charlie", "pinned": false, "lastOpened": 3000 },
+    { "id": "prj-delta", "title": "delta", "root": "/work/delta", "pinned": true, "lastOpened": 4000 }
+  ],
+  "cases": [
+    { "name": "the first row is selected when the home is shown", "before": [], "query": "", "steps": [], "selected": "prj-delta" },
+    { "name": "a step of 1 selects the row below", "before": [], "query": "", "steps": [1], "selected": "prj-bravo" },
+    { "name": "two steps of 1 cross from the pinned group into the recent group", "before": [], "query": "", "steps": [1, 1], "selected": "prj-charlie" },
+    { "name": "a step of -1 from the first row selects the last row", "before": [], "query": "", "steps": [-1], "selected": "prj-alpha" },
+    { "name": "a step of 1 from the last row selects the first row", "before": [], "query": "", "steps": [-1, 1], "selected": "prj-delta" },
+    { "name": "a step of -1 selects the row above", "before": [], "query": "", "steps": [1, 1, -1], "selected": "prj-bravo" },
+    { "name": "the steps move through the rows that the query shows", "before": [], "query": "work", "steps": [1, 1], "selected": "prj-alpha" },
+    { "name": "a step past the end of the shown rows selects the first shown row", "before": [], "query": "work", "steps": [1, 1, 1], "selected": "prj-delta" },
+    { "name": "a changed query selects its first row while the selected row still matches", "before": [1], "query": "work", "steps": [], "selected": "prj-delta" },
+    { "name": "a changed query selects its first row when the selected row no longer matches", "before": [1, 1], "query": "work", "steps": [], "selected": "prj-delta" },
+    { "name": "a query that differs only in spaces is a changed query", "before": [1], "query": "   ", "steps": [], "selected": "prj-delta" },
+    { "name": "a search of the query that the home holds keeps the selected row", "before": [1], "query": "", "steps": [], "selected": "prj-bravo" },
+    { "name": "the steps after a changed query start at its first row", "before": [1, 1], "query": "work", "steps": [1], "selected": "prj-bravo" }
+  ]
+}

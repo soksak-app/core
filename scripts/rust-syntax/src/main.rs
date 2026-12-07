@@ -1,4 +1,5 @@
-//! Prints the syntax facts of Rust sources as a JSON array, for the component check (scripts/check-components.mjs). The standard
+//! Prints the syntax facts of Rust sources as a JSON array, for the component check (scripts/check-components.mjs) and the binding
+//! audit of the Linux layer of the Rust language host library (scripts/check-host-files.mjs). The standard
 //! input is a JSON array of objects {file, text}; the output holds one object for each of them, in their order: the file, and
 //! either the error of syn that refused the text or these facts, each with its 1-based line:
 //!   uses: each path of each use item, as its segments, with its alias, whether it ends in a glob and whether the item is public
@@ -7,6 +8,8 @@
 //!   paths: each path of the code outside the use items, as its segments, with the item that holds it and whether a public type
 //!     alias, constant or static holds it.
 //!   methods: each method call, with its method and the item that holds it.
+//!   foreignFunctions: each function of an extern block, with the symbol that it binds: the value of its link_name attribute, or
+//!     its name.
 //! The item that holds a fact is the function, the type of the impl block or the other item at the top of the file or of a module,
 //! and <file> for a fact outside them. syn reads no tokens of a macro call, so the paths (a::b) and the method calls (.name( ) of the
 //! tokens of a macro call are read from its tokens. The items that only test builds compile, under #[cfg(test)] or
@@ -103,6 +106,7 @@ struct Facts {
     extern_crates: Vec<Value>,
     paths: Vec<Value>,
     methods: Vec<Value>,
+    foreign_functions: Vec<Value>,
     holder: String,
     depth: usize,
     in_export: bool,
@@ -249,6 +253,33 @@ impl<'ast> Visit<'ast> for Facts {
         }));
     }
 
+    fn visit_item_foreign_mod(&mut self, block: &'ast syn::ItemForeignMod) {
+        for item in &block.items {
+            let syn::ForeignItem::Fn(function) = item else {
+                continue;
+            };
+            if only_in_tests(&function.attrs) {
+                continue;
+            }
+            let link_name = function.attrs.iter().find_map(|attr| match &attr.meta {
+                Meta::NameValue(pair) if pair.path.is_ident("link_name") => match &pair.value {
+                    syn::Expr::Lit(syn::ExprLit {
+                        lit: syn::Lit::Str(text),
+                        ..
+                    }) => Some(text.value()),
+                    _ => None,
+                },
+                _ => None,
+            });
+            self.foreign_functions.push(json!({
+                "line": line(function.sig.ident.span()),
+                "name": function.sig.ident.to_string(),
+                "symbol": link_name.unwrap_or_else(|| function.sig.ident.to_string()),
+            }));
+        }
+        visit::visit_item_foreign_mod(self, block);
+    }
+
     fn visit_path(&mut self, path: &'ast syn::Path) {
         let segments: Vec<String> = path
             .segments
@@ -291,6 +322,7 @@ fn facts(file: &str, text: &str) -> Value {
         "externCrates": facts.extern_crates,
         "paths": facts.paths,
         "methods": facts.methods,
+        "foreignFunctions": facts.foreign_functions,
     })
 }
 

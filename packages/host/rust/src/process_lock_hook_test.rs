@@ -8,6 +8,7 @@ pub(super) static DECLARATIONS: Mutex<()> = Mutex::new(());
 
 // The declared function receives the configuration directory of each lock that the acquisition finds left by an earlier owner,
 // and None removes it, so the acquisition calls no function (docs/spec/endpoint.md#discovery).
+// contract: endpoint.lock.declared-hook-receives-the-directory
 #[test]
 fn the_declared_hook_receives_the_directory_until_it_is_removed() {
     let _declarations = DECLARATIONS.lock().unwrap_or_else(PoisonError::into_inner);

@@ -44,7 +44,7 @@
     {"notice":{"event":"exposure-request","data":{"id":1002,"method":"status.get","params":{"name":"probeplain.section.view.ready"}}}},
     {"call":{"command":"runtime.native.call","params":{"name":"exposureReply","payload":{"id":1002,"result":{"ready":false,"content":"Plain section"}}}}},
     {"reply":{"result":null}},
-    {"request":{"id":1003,"command":"probeplain.view.history","params":null}},
+    {"request":{"id":1003,"command":"probeplain.view.history","params":null,"caller":{"kind":"outside"}}},
     {"call":{"command":"runtime.log","params":{"action":"batch","events":"$events"}}},
     {"reply":{"result":null}}
   ]

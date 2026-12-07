@@ -6,7 +6,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 
 delete process.env.SOKSAK_APP;
@@ -28,7 +29,7 @@ async function silentSession(t) {
   const app = { name: "wailsv3", binary: process.execPath, configDir };
   const server = await startCasePlayer("window-check-request-unanswered");
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   const session = new Session(app, client);
   session.check = "probe check";
   // The close of the client drops a frame that it has not flushed, so the close waits until the player has received the request.

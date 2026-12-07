@@ -170,6 +170,8 @@ func performanceSamplerStart() {
 			performanceSampled()
 			// A new interval starts the wait again with it.
 			for waiting := true; waiting; {
+				// timer clock performance sample: the sampler measures the process over each interval, so elapsed time is its input, and each
+				// interval ends with its sample.
 				timer := time.NewTimer(performanceSamplerEvery())
 				select {
 				case <-stop:

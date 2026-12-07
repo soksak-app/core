@@ -10,6 +10,7 @@ import { selectPageWire } from "@soksak/runtime";
 import { pageMarkup } from "./support/page-markup.mjs";
 
 const INVALID_PARAMS = -32602;
+const FAILED = -32000;
 
 /** Starts the core commands over a memory store with one plugin of each declared string form. */
 async function start(t) {
@@ -146,12 +147,41 @@ test("core.settings.change gives each setting a value of its declared type", asy
     assert.deepEqual(memory.projects[0].settings, {});
   });
 
+  // A global key in the project scope is invalid params of the command, and nothing is stored (docs/spec/projects.md#settings).
+  await t.test("a global key in the project scope is refused with -32602 by core.settings.change and core.settings.set", async () => {
+    for (const run of [
+      () => registry.run("core.settings.change", { key: "projectOpening", value: "tabs", scope: "project" }),
+      () => registry.run("core.settings.set", { patch: { projectOpening: "tabs" }, scope: "project" }),
+    ]) {
+      await assert.rejects(run(), (error) => {
+        assert.equal(error.message, "projectOpening is global");
+        assert.equal(error.code, INVALID_PARAMS);
+        return true;
+      });
+      assert.deepEqual(memory.projects[0].settings, {});
+    }
+  });
+
   await t.test("a refused write answers its caller, and the next write reaches the store", async () => {
     memory.refusals = 1;
     await assert.rejects(change("gap", 7), /the disk is full/);
     await change("gap", 9);
     assert.equal(memory.common.gap, 9);
     await settings.flushSettings();
+  });
+
+  // A change that passes its checks is a valid request, so a write that the host refuses fails as the handler, -32000, with the
+  // error of the host (docs/spec/projects.md#settings).
+  await t.test("a write that the host refuses fails as the command, not as invalid params", async () => {
+    for (const [name, params] of [
+      ["core.settings.change", { key: "gap", value: 5, scope: "common" }],
+      ["core.settings.set", { patch: { gap: 6 }, scope: "common" }],
+    ]) {
+      memory.refusals = 1;
+      const reply = await registry.handle({ method: "command.run", params: { name, params, caller: { kind: "outside" } } });
+      assert.deepEqual(reply.error, { code: FAILED, message: "the disk is full" }, name);
+      await settings.flushSettings();
+    }
   });
 
   await t.test("every setting declares the type of its default", () => {

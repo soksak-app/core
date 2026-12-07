@@ -7,14 +7,15 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, Bounds, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
+    AnyElement, Bounds, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString,
     StatefulInteractiveElement, Styled, base::Button, div, px, relative,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, declared, mix, transparent},
+    components::{Icon, Look, mix, transparent},
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// toast_box draws the box of a toast of width, the `.c-toast` of the design: a row with the padding `toast-pad-top`,
@@ -27,7 +28,7 @@ pub fn toast_box(
     width: Pixels,
     parts: Vec<AnyElement>,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     div()
         .w(width)
         .flex_shrink_0()
@@ -55,13 +56,14 @@ pub fn toast_body(content: impl IntoElement) -> impl IntoElement {
         .min_w_0()
         .flex()
         .flex_col()
-        .gap(declared().length("toast-gap"))
+        .gap(declarations().length("toast-gap"))
         .child(content)
 }
 
-/// toast_title draws the title of a toast, wrapped, in the error color no: the one text of a toast in that color.
-pub fn toast_title(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(look.palette.no).child(text.into())
+/// toast_title draws the title of a toast, wrapped, in tone, the color of the kind of its notice: no for an error and warn for a
+/// warning, the one text of a toast in that color.
+pub fn toast_title(tone: Rgba, text: impl Into<SharedString>) -> impl IntoElement {
+    div().text_color(tone).child(text.into())
 }
 
 /// toast_text draws the text of a toast, wrapped, in fg, as the `.c-toast` of the design draws its text.
@@ -74,7 +76,7 @@ pub fn toast_action_row(content: impl IntoElement) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
-        .gap(declared().length("toast-gap"))
+        .gap(declarations().length("toast-gap"))
         .child(content)
 }
 
@@ -89,7 +91,7 @@ pub fn toast_close(
     label: impl Into<SharedString>,
     press: Press,
 ) -> impl IntoElement {
-    let declared = declared();
+    let declared = declarations();
     let click = press.clone();
     let hover = mix(look.palette.fg, declared.share("inset-mix"), transparent());
     let id: SharedString = id.into();
@@ -113,6 +115,8 @@ pub fn toast_close(
             )),
     )
     .role("button")
+    .text("")
+    .disabled(false)
     .on_press(press)
 }
 
@@ -135,56 +139,98 @@ pub enum Align {
     Center,
 }
 
-/// toast_stack draws the stack of the toasts that fits its popup: a column with the gap `toast-gap`, aligned to align.
-pub fn toast_stack(align: Align, toasts: impl IntoElement) -> impl IntoElement {
+/// toast_stack draws the stack of the toasts that fits its popup: a column of parts with the gap `toast-gap` at the bottom of the
+/// popup, aligned to align, as the toasts of the design rise from the bottom of the window.
+pub fn toast_stack(
+    align: Align,
+    parts: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
     let stack = div()
         .size_full()
         .flex()
         .flex_col()
-        .gap(declared().length("toast-gap"));
+        .justify_end()
+        .gap(declarations().length("toast-gap"));
     match align {
         Align::End => stack.items_end(),
         Align::Center => stack.items_center(),
     }
-    .child(toasts)
+    .children(parts)
 }
 
 /// toast_scroll draws the scroll area of a stack that is taller than its popup, with the toasts aligned to the right edge.
 pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
     div()
-        .id("core.toasts.scroll")
+        .id("toasts-scroll")
         .size_full()
         .overflow_y_scroll()
         .flex()
         .flex_col()
         .items_end()
-        .gap(declared().length("toast-gap"))
+        .gap(declarations().length("toast-gap"))
         .child(toasts)
 }
 
-/// toast_more draws the count of the toasts that the stack does not show at its position in the window, in the muted color on one
-/// line: a button named `core.toasts.more` with the role `button`, which runs press when a person or the binder presses it.
+/// toast_more draws the count of the toasts that the stack does not show, `.toast__more` of the page: a button named
+/// `core.toasts.more` with the role `button` on the card fill, rounded at `toast-line-h`, with the side padding `toast-more-pad-x` and
+/// its text at the caption size in tone, muted for the card form and the error color for the line form, which runs press when a person
+/// or the binder presses it.
 pub fn toast_more(
     binder: &Rc<Binder>,
     look: &Look,
-    left: Pixels,
-    top: Pixels,
     text: impl Into<SharedString>,
+    tone: Rgba,
     press: Press,
 ) -> impl IntoElement {
+    let declared = declarations();
     let click = press.clone();
-    div().absolute().left(left).top(top).child(
-        Bound::new(
-            binder.clone(),
-            "core.toasts.more",
-            Button::new("core.toasts.more")
-                .text_color(look.palette.muted)
-                .whitespace_nowrap()
-                .cursor_pointer()
-                .on_click(move |_, window, cx| click(window, cx))
-                .child(text.into()),
-        )
-        .role("button")
-        .on_press(press),
+    let text: SharedString = text.into();
+    Bound::new(
+        binder.clone(),
+        "core.toasts.more",
+        Button::new("core.toasts.more")
+            .flex_none()
+            .px(declared.length("toast-more-pad-x"))
+            .bg(look.palette.card)
+            .rounded(declared.length("toast-line-h"))
+            .text_size(look.text("text-caption-at-base"))
+            .text_color(tone)
+            .whitespace_nowrap()
+            .cursor_pointer()
+            .on_click(move |_, window, cx| click(window, cx))
+            .child(text.clone()),
     )
+    .role("button")
+    .text(text)
+    .disabled(false)
+    .on_press(press)
+}
+
+/// toast_line draws the box of a toast of the line form, `.toast` of the page under `data-style="line"`: as wide as its parts up to
+/// `toast-width`, `toast-line-h` high and rounded at that height, with the side padding of a toast and its parts centred on one line.
+pub fn toast_line(look: &Look, parts: Vec<AnyElement>) -> impl IntoElement {
+    let declared = declarations();
+    div()
+        .flex_none()
+        .max_w(declared.length("toast-width"))
+        .h(declared.length("toast-line-h"))
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(declared.length("toast-gap"))
+        .pr(declared.length("toast-pad-right"))
+        .pl(declared.length("toast-pad-x"))
+        .bg(look.palette.card)
+        .rounded(declared.length("toast-line-h"))
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .children(parts)
+}
+
+/// toast_deck_behind draws a toast of the deck form behind its front toast, which rises by `toast-deck-lift` under the toast below it.
+pub fn toast_deck_behind(toast: impl IntoElement) -> impl IntoElement {
+    div()
+        .flex_none()
+        .mb(declarations().length("toast-deck-lift"))
+        .child(toast)
 }

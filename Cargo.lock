@@ -3650,8 +3650,7 @@ dependencies = [
 [[package]]
 name = "gpui-pre-linux"
 version = "0.3.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e91cb845a791ee8ce6b8b150eb2214eda5ccbf23b84367cc366422e2269754cb"
+source = "git+https://github.com/min-0-max/gpui-pre?tag=gpui-pre-v0.3.15-soksak.2#9ee180d23097e5c482b5868824c352f65dd5d90b"
 dependencies = [
  "accesskit 0.25.2",
  "accesskit_unix 0.24.1",
@@ -4412,6 +4411,9 @@ dependencies = [
  "icu_properties",
  "icu_provider",
  "smallvec",
+ "utf16_iter",
+ "utf8_iter",
+ "write16",
  "zerovec",
 ]
 
@@ -5450,8 +5452,7 @@ dependencies = [
 [[package]]
 name = "muda"
 version = "0.22.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe2b1ef95ccb2983c8459d869337c0d5a9e2a2c52b32a994f185111cb59f9b52"
+source = "git+https://github.com/min-0-max/muda?tag=muda-v0.22.1-soksak.1#8d235cca0894a6618d34795deca425a8321e65ee"
 dependencies = [
  "crossbeam-channel",
  "dpi",
@@ -5993,11 +5994,8 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "583300ad934cba24ff5292aee751ecc070f7ca6b39a574cc21b7b5e588e06a0b"
 dependencies = [
- "dispatch2",
  "libc",
- "objc2 0.6.4",
  "objc2-core-foundation",
- "objc2-security",
 ]
 
 [[package]]
@@ -6064,7 +6062,6 @@ dependencies = [
  "libc",
  "objc2 0.6.4",
  "objc2-core-foundation",
- "objc2-core-services",
 ]
 
 [[package]]
@@ -6136,8 +6133,6 @@ version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "709fe137109bd1e8b5a99390f77a7d8b2961dafc1a1c5db8f2e60329ad6d895a"
 dependencies = [
- "bitflags 2.13.1",
- "objc2 0.6.4",
  "objc2-core-foundation",
 ]
 
@@ -7739,6 +7734,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
+name = "ryu-js"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
+
+[[package]]
 name = "same-file"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8362,18 +8363,20 @@ dependencies = [
 
 [[package]]
 name = "sok-gpuikit"
-version = "0.0.67"
+version = "0.0.76"
 dependencies = [
+ "gpui-kit",
  "pkg-config",
+ "serde_json",
  "soksak-host",
  "soksak-host-gpuikit",
+ "soksak-workbench-gpuikit",
 ]
 
 [[package]]
 name = "sok-tauriv2"
-version = "0.0.67"
+version = "0.0.76"
 dependencies = [
- "objc2 0.6.4",
  "pkg-config",
  "serde_json",
  "soksak-host",
@@ -8398,7 +8401,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host"
-version = "0.0.67"
+version = "0.0.76"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -8412,8 +8415,6 @@ dependencies = [
  "http",
  "libc",
  "lz4_flex",
- "notify",
- "objc2 0.6.4",
  "percent-encoding",
  "pkg-config",
  "png",
@@ -8424,6 +8425,7 @@ dependencies = [
  "signal-hook",
  "soksak-host-test-support",
  "soksak-sok",
+ "soksak-watch",
  "tar",
  "tempfile",
  "tokio",
@@ -8435,22 +8437,19 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-gpuikit"
-version = "0.0.67"
+version = "0.0.76"
 dependencies = [
  "block2 0.6.2",
  "dirs 6.0.0",
  "dunce",
  "futures",
- "gdkx11",
  "gpui-kit",
  "gpui-pre-windows",
- "gtk",
  "http",
  "muda",
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
- "objc2-web-kit",
  "pkg-config",
  "raw-window-handle",
  "serde",
@@ -8460,7 +8459,6 @@ dependencies = [
  "tempfile",
  "tokio",
  "url",
- "webkit2gtk",
  "webview2-com",
  "windows 0.62.2",
  "wry",
@@ -8469,7 +8467,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-tauriv2"
-version = "0.0.67"
+version = "0.0.76"
 dependencies = [
  "gtk",
  "libc",
@@ -8490,16 +8488,14 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-test-support"
-version = "0.0.67"
+version = "0.0.76"
 dependencies = [
- "block2 0.6.2",
  "caps",
  "core-foundation 0.10.1",
  "dunce",
  "flate2",
  "hex",
  "libc",
- "objc2 0.6.4",
  "serde_json",
  "soksak-host",
  "tar",
@@ -8509,7 +8505,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-rust-syntax"
-version = "0.0.67"
+version = "0.0.76"
 dependencies = [
  "proc-macro2",
  "serde_json",
@@ -8518,7 +8514,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-sok"
-version = "0.0.67"
+version = "0.0.76"
 dependencies = [
  "dunce",
  "flate2",
@@ -8549,12 +8545,42 @@ dependencies = [
 ]
 
 [[package]]
-name = "soksak-workbench-gpuikit"
-version = "0.0.67"
+name = "soksak-watch"
+version = "0.0.76"
 dependencies = [
- "gpui-kit",
- "libtest-mimic",
+ "dunce",
+ "libc",
+ "notify",
+ "serde",
  "serde_json",
+ "sha2 0.10.9",
+ "soksak-watch",
+ "tempfile",
+]
+
+[[package]]
+name = "soksak-workbench-gpuikit"
+version = "0.0.76"
+dependencies = [
+ "base64 0.22.1",
+ "futures",
+ "getrandom 0.4.3",
+ "gpui-kit",
+ "hex",
+ "icu_normalizer",
+ "jiff 1.1.0",
+ "libtest-mimic",
+ "pkg-config",
+ "regex",
+ "ryu-js",
+ "serde",
+ "serde_json",
+ "soksak-host",
+ "soksak-host-test-support",
+ "soksak-sok",
+ "svgtypes",
+ "sys-locale",
+ "uuid",
 ]
 
 [[package]]
@@ -9954,6 +9980,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09cc8ee72d2a9becf2f2febe0205bbed8fc6615b7cb429ad062dc7b7ddd036a9"
 
 [[package]]
+name = "utf16_iter"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c7de35d9d8757dbc1f5125dc8b51438c68b4430546a735c3a9b91aaaaf9a18a"
+dependencies = [
+ "utf_types",
+]
+
+[[package]]
 name = "utf8-zero"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9970,6 +10005,12 @@ name = "utf8parse"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
+
+[[package]]
+name = "utf_types"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
@@ -11266,6 +11307,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
+name = "write16"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936"
+
+[[package]]
 name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11274,7 +11321,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "wry"
 version = "0.58.2"
-source = "git+https://github.com/min-0-max/wry?tag=wry-v0.58.2-soksak.3#135c613fb00e49ce343ba59820ab75bbc54d1504"
+source = "git+https://github.com/min-0-max/wry?tag=wry-v0.58.2-soksak.1#edab5ed4c67049805a2c5d2f15775a5375c933d7"
 dependencies = [
  "base64 0.23.1",
  "block2 0.6.2",

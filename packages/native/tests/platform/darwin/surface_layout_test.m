@@ -5,6 +5,8 @@
 #import <IOSurface/IOSurface.h>
 #import <QuartzCore/QuartzCore.h>
 #import "surface_layout.h"
+#import "event_ring.h"
+#import "support/records.h"
 #import "capture.h"
 #import "image_region.h"
 #import "input_inject.h"
@@ -463,6 +465,26 @@ static void checkDrawnPresentation(WKWebViewConfiguration *configuration) {
         " in that update (%ld), not in a later one (%ld)", markedAt, endedAt]);
     check(surfaceLayoutCommit(window, 601), @"the first drawing fixture commits");
 
+    // A wait asked after its drawing presented ends from that presentation and records no new request, so the trace keeps the
+    // request that the presentation answered (F1953).
+    endedAt = 0;
+    updates.marked = 0;
+    surfaceLayoutTraceStart();
+    surfaceLayoutBegin(window, 603, ^(int allowed) { check(allowed, @"the traced drawing fixture starts"); });
+    [view evaluateJavaScript:draw(603, @"rgb(20, 10, 30)") completionHandler:nil];
+    eventWait(@"the page names the traced drawing", ^BOOL { return updates.marked > 0; });
+    surfaceLayoutAfterDrawn(window, 603, ^(const char *error) { failed = error != NULL; endedAt = updates.last; });
+    eventWait(@"the traced drawing presents", ^BOOL { return endedAt > 0; });
+    __block BOOL answeredAgain = NO;
+    surfaceLayoutAfterDrawn(window, 603, ^(const char *error) { answeredAgain = error == NULL; });
+    check(answeredAgain, @"a wait asked after its drawing presented ends at once");
+    check(surfaceLayoutCommit(window, 603), @"the traced drawing fixture commits");
+    double drawnTrace[2 * SURFACE_LAYOUT_TRACE_STAGES];
+    size_t drawnTraced = surfaceLayoutTraceStop(drawnTrace, 2 * SURFACE_LAYOUT_TRACE_STAGES);
+    check(drawnTraced == 1 && drawnTrace[0] == 603 && !isnan(drawnTrace[2]) && drawnTrace[4] <= drawnTrace[2],
+        [NSString stringWithFormat:@"a second wait of a presented drawing keeps the request before its presentation (%zu records: "
+            "ticket %.0f, requested %.3f, presented %.3f)", drawnTraced, drawnTrace[0], drawnTrace[4], drawnTrace[2]]);
+
     // The wait is asked before the page draws, while rendering updates without the drawing commit.
     endedAt = 0;
     updates.marked = 0;
@@ -911,7 +933,7 @@ static void checkCommitFrame(WKWebViewConfiguration *configuration, NSString *va
         NSString *stillPath = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:
             [NSString stringWithFormat:@"after-move-%d.png", move]];
         char *stillError = NULL;
-        if (!sp_capture_still(window.windowNumber, stillPath.fileSystemRepresentation, &stillError))
+        if (!sp_capture_still(window.windowNumber, stillPath.fileSystemRepresentation, 0, &stillError))
             fprintf(stdout, "%s: the capture after move %d failed (%s)\n", variant.UTF8String, move,
                 stillError == NULL ? "no error" : stillError);
         free(stillError);
@@ -1059,7 +1081,7 @@ static void checkFirstShowPublication(WKWebViewConfiguration *configuration) {
             @"root presentation while the app-DOM barrier is pending keeps the existing keyboard owner");
         NSString *pendingStillPath = [[NSString stringWithUTF8String:directory] stringByAppendingPathComponent:@"pending.png"];
         char *stillError = NULL;
-        if (!sp_capture_still(window.windowNumber, pendingStillPath.fileSystemRepresentation, &stillError))
+        if (!sp_capture_still(window.windowNumber, pendingStillPath.fileSystemRepresentation, 0, &stillError))
             fprintf(stdout, "the capture of the pending first-show window failed (%s)\n",
                 stillError == NULL ? "no error" : stillError);
         free(stillError);
@@ -1257,9 +1279,68 @@ int main(void) { @autoreleasepool {
         [NSString stringWithFormat:@"the trace records when the transaction that carried the commit of ticket 103 was sent to "
             "the render server, after the presentation and by the flush (presented %.3f, committed %.3f, flushed %.3f, "
             "flush ended %.3f)", trace[2], trace[3], trace[7], traceEnded]);
+    // A transaction whose presentation is checked again after the first check was answered records the presentation of its last
+    // request: until that request is answered, its presented stays unrecorded, so presented never precedes requested (F1953).
+    surfaceLayoutTraceStart();
+    surfaceLayoutBegin(window, 112, ^(int allowed) {});
+    uint64_t firstRequest = surfaceLayoutTraceRequested();
+    surfaceLayoutTracePresented(firstRequest);
+    uint64_t secondRequest = surfaceLayoutTraceRequested();
+    check(surfaceLayoutCommit(window, 112), @"the transaction checked twice commits");
+    size_t repeatTraced = surfaceLayoutTraceStop(trace, 4);
+    check(firstRequest != secondRequest && repeatTraced == 1 && trace[0] == 112 && !isnan(trace[4]) &&
+        (isnan(trace[2]) || trace[4] <= trace[2]),
+        [NSString stringWithFormat:@"a second request without its presentation leaves presented unrecorded rather than before "
+            "it (%zu records: ticket %.0f, requested %.3f, presented %.3f)", repeatTraced, trace[0], trace[4], trace[2]]);
+    // Two requests answered in their order record the answer of the second, after the second request.
+    surfaceLayoutTraceStart();
+    surfaceLayoutBegin(window, 113, ^(int allowed) {});
+    uint64_t earlier = surfaceLayoutTraceRequested();
+    uint64_t later = surfaceLayoutTraceRequested();
+    surfaceLayoutTracePresented(earlier);
+    double betweenAnswers = CACurrentMediaTime() * 1000;
+    surfaceLayoutTracePresented(later);
+    check(surfaceLayoutCommit(window, 113), @"the transaction with two answered requests commits");
+    size_t pairedTraced = surfaceLayoutTraceStop(trace, 4);
+    check(pairedTraced == 1 && trace[0] == 113 && trace[4] <= trace[2] && betweenAnswers <= trace[2],
+        [NSString stringWithFormat:@"two answered requests record the answer of the later request (%zu records: ticket %.0f, "
+            "requested %.3f, presented %.3f, first answer before %.3f)", pairedTraced, trace[0], trace[4], trace[2],
+            betweenAnswers]);
     surfaceLayoutBegin(window, 104, ^(int allowed) {});
     check(surfaceLayoutCommit(window, 104) && surfaceLayoutTraceStop(trace, 4) == 0,
         @"a stopped trace records nothing");
+
+    // While the class frame stores its trace events, the end of a transaction stores its parts as native.layout.commit on the
+    // clock of sp_mono_ns: the call, the commit of the hold, the flush, and the CPU and runnable time over the call (F1954).
+    const int8_t frameTrace[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_TRACE};
+    const int8_t errorsOnly[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
+    check(sp_event_set_policy(frameTrace), @"the fixture stores the frame trace events");
+    __block BOOL partsCommitted = NO;
+    __block uint64_t partsBefore = 0, partsAfter = 0;
+    NSArray<NSDictionary *> *partEvents = capturedEvents(^{
+        surfaceLayoutBegin(window, 114, ^(int allowed) {});
+        partsBefore = sp_mono_ns();
+        partsCommitted = surfaceLayoutCommit(window, 114);
+        partsAfter = sp_mono_ns();
+    });
+    check(sp_event_set_policy(errorsOnly), @"the fixture restores the default error-only event policy");
+    NSDictionary *parts = nil;
+    for (NSDictionary *event in partEvents) {
+        if ([event[@"name"] isEqual:@"native.layout.commit"] && [event[@"fields"][@"ticket"] isEqual:@114]) parts = event[@"fields"];
+    }
+    uint64_t (^ns)(NSString *) = ^uint64_t(NSString *key) {
+        id value = parts[key];
+        return [value isKindOfClass:NSString.class] ? strtoull([value UTF8String], NULL, 10) : 0;
+    };
+    uint64_t partsEntered = ns(@"entered_ns"), partsCommit = ns(@"commit_ns"), partsCommittedAt = ns(@"committed_ns"),
+        partsFlush = ns(@"flush_ns"), partsFlushed = ns(@"flushed_ns"), partsReturned = ns(@"returned_ns");
+    check(partsCommitted && parts && [parts[@"path"] isEqual:@"present"] && partsBefore <= partsEntered &&
+        partsEntered <= partsCommit && partsCommit <= partsCommittedAt && partsCommittedAt <= partsFlush &&
+        partsFlush <= partsFlushed && partsFlushed <= partsReturned && partsReturned <= partsAfter &&
+        [parts[@"cpu_ns"] isKindOfClass:NSString.class] && ns(@"cpu_ns") <= partsReturned - partsEntered &&
+        ns(@"commit_cpu_ns") <= partsCommittedAt - partsCommit && [parts[@"runnable_ns"] isKindOfClass:NSString.class],
+        [NSString stringWithFormat:@"the end of a transaction stores its parts in their order on the clock of sp_mono_ns (%@)",
+            parts]);
     // A layer change outside every explicit transaction opens the implicit transaction of the thread, as a drawable that presents
     // with the transaction does, and the system commits that transaction at a later update of the display. The hold that opens
     // after it nests in it, so the commit of the layout sends the implicit transaction at once.

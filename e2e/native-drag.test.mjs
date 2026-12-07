@@ -6,12 +6,15 @@
 // pipeline: it begins at the first animation frame after the presentation of the layout in flight at the input and is sent within four
 // display periods, and each view stands on its slot within 2 pt then and at the next presentation (docs/spec/native-surfaces.md).
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 
 import { APPS, drag, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents } from "@soksak/window-check/event-log.mjs";
 import { displayPeriod, lastInputLatency } from "@soksak/window-check/layout-timing.mjs";
 import { fresh, rightSidebar } from "./fixture.mjs";
+import { writeDragLayouts } from "./benchmark/cases/floor-page.mjs";
 
 const PLAN = Object.freeze({ axis: "x", line: 2, dx: -120, dy: 0, ms: 400, times: 2, native: true });
 
@@ -49,6 +52,10 @@ for (const app of Object.values(APPS)) {
       const result = await drag(s, PLAN);
       const latency = lastInputLatency(result.layouts, { lastInput: result.ticks.at(-1), period });
       if (latency.failures.length > 0) {
+        // A late layout keeps the layout trace and the input ticks of the drag, so a late input is told from a late start.
+        const logs = join(app.configDir, "logs");
+        mkdirSync(logs, { recursive: true });
+        t.diagnostic(`the layout trace and the input ticks of the drag: ${writeDragLayouts(mkdtempSync(join(logs, "native-drag-")), result)}`);
         await s.flushLog();
         const from = result.layouts.find((layout) => layout.ticket === latency.inFlight)?.begun ?? result.ticks.at(-1);
         const to = latency.sent ?? from + 8 * period;

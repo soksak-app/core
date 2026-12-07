@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { spawnSync } from "node:child_process";
 import * as harness from "../app.mjs";
 
 // The missing executable is a path that does not exist, so the check cannot start the application.
@@ -20,7 +21,7 @@ async function withSet(value, run) {
 }
 
 test("requiredApps covers every application when SOKSAK_APP is unset", () => {
-  assert.deepEqual(harness.requiredApps({}), ["wailsv3", "tauriv2", "mygo"]);
+  assert.deepEqual(harness.requiredApps({}), ["wailsv3", "tauriv2", "mygo", "gpuikit"]);
 });
 
 test("requiredApps covers only the application that SOKSAK_APP names", () => {
@@ -29,6 +30,16 @@ test("requiredApps covers only the application that SOKSAK_APP names", () => {
 
 test("requiredApps accepts mygo as SOKSAK_APP", () => {
   assert.deepEqual(harness.requiredApps({ SOKSAK_APP: "mygo" }), ["mygo"]);
+});
+
+test("requiredApps accepts gpuikit as SOKSAK_APP", () => {
+  assert.deepEqual(harness.requiredApps({ SOKSAK_APP: "gpuikit" }), ["gpuikit"]);
+});
+
+test("requiredApps takes a comma-separated list of applications in SOKSAK_APP", () => {
+  assert.deepEqual(harness.requiredApps({ SOKSAK_APP: "wailsv3,tauriv2,mygo" }), ["wailsv3", "tauriv2", "mygo"]);
+  assert.throws(() => harness.requiredApps({ SOKSAK_APP: "mygo,mygo" }), /SOKSAK_APP names mygo twice/);
+  assert.throws(() => harness.requiredApps({ SOKSAK_APP: "mygo,electron" }), /unknown SOKSAK_APP: electron/);
 });
 
 test("requiredApps rejects a SOKSAK_APP that names no application", () => {
@@ -74,6 +85,7 @@ test("requiresAll is true only when the required set holds every application", (
   assert.equal(harness.requiresAll({ SOKSAK_APP: "wailsv3" }), false);
   assert.equal(harness.requiresAll({ SOKSAK_APP: "tauriv2" }), false);
   assert.equal(harness.requiresAll({ SOKSAK_APP: "mygo" }), false);
+  assert.equal(harness.requiresAll({ SOKSAK_APP: "gpuikit" }), false);
 });
 
 test("requiresAll holds only for a set that covers the mygo application", () => {
@@ -81,24 +93,32 @@ test("requiresAll holds only for a set that covers the mygo application", () => 
   assert.equal(harness.requiresAll({}), true);
 });
 
-test("APP_NAMES names the three applications that SOKSAK_APP may name", () => {
-  assert.deepEqual(harness.APP_NAMES, ["wailsv3", "tauriv2", "mygo"]);
+test("requiresAll holds only for a set that covers the gpuikit application", () => {
+  assert.ok(harness.requiredApps({}).includes("gpuikit"), "the session without SOKSAK_APP does not cover gpuikit");
+  assert.equal(harness.requiresAll({}), true);
+});
+
+test("APP_NAMES names the four applications that SOKSAK_APP may name", () => {
+  assert.deepEqual(harness.APP_NAMES, ["wailsv3", "tauriv2", "mygo", "gpuikit"]);
 });
 
 let fresh = 0;
-/** Imports app.mjs again under SOKSAK_APP set to the value, so that APPS and MAIN_PAGE_APPS are computed for it. */
+/** Imports app.mjs again under SOKSAK_APP set to the value, so that APPS and mainPageApps are computed for it. */
 const appsUnder = (value) => withSet(value, () => import(`../app.mjs?main-page=${++fresh}`));
 
-test("MAIN_PAGE_APPS holds the session applications that have a main page", async () => {
-  const names = async (value) => (await appsUnder(value)).MAIN_PAGE_APPS.map((app) => app.name);
-  assert.deepEqual(await names(undefined), ["wailsv3", "tauriv2"]);
+test("mainPageApps holds the session applications that have a main page", async () => {
+  const names = async (value) => (await (await appsUnder(value)).mainPageApps()).map((app) => app.name);
+  const { mainPageApplications } = await import("../platform/platform.mjs");
+  const withPage = await mainPageApplications();
+  assert.deepEqual(await names(undefined), harness.APP_NAMES.filter((name) => withPage.includes(name)));
   assert.deepEqual(await names("tauriv2"), ["tauriv2"]);
   assert.deepEqual(await names("mygo"), []);
+  assert.deepEqual(await names("gpuikit"), withPage.includes("gpuikit") ? ["gpuikit"] : []);
 });
 
-test("MAIN_PAGE_APPS holds the same application objects as APPS", async () => {
+test("mainPageApps holds the same application objects as APPS", async () => {
   const module = await appsUnder(undefined);
-  for (const app of module.MAIN_PAGE_APPS) assert.equal(app, module.APPS[app.name]);
+  for (const app of await module.mainPageApps()) assert.equal(app, module.APPS[app.name]);
 });
 
 test("the processes of the run are the applications of the root that hold an endpoint, checked or not", async () => {
@@ -117,4 +137,22 @@ test("the processes of the run are the applications of the root that hold an end
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// A platform that has no main page operation fails only the caller that asks for the main page applications, so every other window-check
+// module that imports app.mjs keeps working there.
+test("app.mjs imports on a platform without the main page operation, and only mainPageApps fails there", () => {
+  const app = JSON.stringify(new URL("../app.mjs", import.meta.url).href);
+  // The file watcher loads its native binding for the platform of the computer, which this run does not change, before the platform
+  // becomes win32 for the selector of the platform operations.
+  const watcher = JSON.stringify(new URL("../folder-wait.mjs", import.meta.url).href);
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", `
+    await import(${watcher});
+    Object.defineProperty(process, "platform", { value: "win32" });
+    const harness = await import(${app});
+    process.stdout.write(JSON.stringify(Object.keys(harness.APPS)));
+    try { await harness.mainPageApps(); process.stdout.write(" resolved"); } catch (error) { process.stdout.write(" " + error.message); }
+  `], { encoding: "utf8", env: { ...process.env, SOKSAK_APP: "" } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, `${JSON.stringify(harness.APP_NAMES)} mainPageApplications is not implemented on win32`);
 });

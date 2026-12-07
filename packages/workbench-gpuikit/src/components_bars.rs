@@ -10,8 +10,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, declared},
+    components::FrameLook,
     components_binder::Bound,
+    declarations::declarations,
 };
 
 /// StatusBar is the status bar of a window: a row of the width width and the height height in bg2 whose top line has the width
@@ -44,6 +45,13 @@ impl StatusBar {
             children: Vec::new(),
         }
     }
+
+    /// part adds part, an item of the bar, as its next child: a page composes the bar through it, because a page names no trait that
+    /// adds a child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
 }
 
 impl ParentElement for StatusBar {
@@ -54,7 +62,7 @@ impl ParentElement for StatusBar {
 
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let p = self.look.palette;
         let bar = div()
             .flex()
@@ -74,7 +82,7 @@ impl RenderOnce for StatusBar {
 
 /// status_line returns the line of a status bar text: the line box of statusbar-text at the line height.
 fn status_line(look: &FrameLook) -> Pixels {
-    look.line(declared().length("statusbar-text"))
+    look.line(declarations().length("statusbar-text"))
 }
 
 /// StatusText is one text item of a status bar in one line of the size statusbar-text and the color color. A named item is the
@@ -109,12 +117,14 @@ impl RenderOnce for StatusText {
         let text = div()
             .flex_none()
             .whitespace_nowrap()
-            .text_size(declared().length("statusbar-text"))
+            .text_size(declarations().length("statusbar-text"))
             .line_height(status_line(&self.look))
             .text_color(self.color)
-            .child(self.text);
+            .child(self.text.clone());
         match self.named {
-            Some((binder, name)) => Bound::new(binder, name, text).into_any_element(),
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
             None => text.into_any_element(),
         }
     }
@@ -165,15 +175,18 @@ impl RenderOnce for StatusButton {
             ))
             .flex_none()
             .whitespace_nowrap()
-            .text_size(declared().length("statusbar-text"))
+            .text_size(declarations().length("statusbar-text"))
             .line_height(status_line(&self.look))
             .text_color(self.color)
             .hover(move |style| style.text_color(fg).underline())
             .when_some(self.press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
-            .child(self.label);
-        let bound = Bound::new(self.binder, self.name, button).role("button");
+            .child(self.label.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
             None => bound,

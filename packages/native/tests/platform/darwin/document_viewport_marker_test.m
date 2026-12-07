@@ -42,7 +42,7 @@ static BOOL nextPresentation(WKWebView *view) {
 // not judged.
 static BOOL still(NSWindow *window, NSString *path) {
     char *error = NULL;
-    BOOL captured = sp_capture_still(window.windowNumber, path.fileSystemRepresentation, &error);
+    BOOL captured = sp_capture_still(window.windowNumber, path.fileSystemRepresentation, 0, &error);
     check(captured && [NSFileManager.defaultManager fileExistsAtPath:path],
         [NSString stringWithFormat:@"the nonactivating window capture is written (%s)", error ?: "no error"]);
     free(error);

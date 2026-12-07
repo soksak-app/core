@@ -1,8 +1,8 @@
 package workbench
 
 import (
+	"errors"
 	"fmt"
-	"math"
 	"slices"
 	"strconv"
 
@@ -91,20 +91,6 @@ func (s *Shell) groupFocus(id string) *int {
 	return nil
 }
 
-// frameColor is the color of the frame line of the group card id: the focus color mixed into edge by group-focus-fade to the power of
-// the levels up to the focused card while id holds it and focusInd is border, and edge otherwise (docs/spec/groups.md#focus).
-func (s *Shell) frameColor(id string) ui.Color {
-	d := s.groupFocus(id)
-	if d == nil || s.settings.Value("focusInd") == "corner" {
-		return s.palette.Edge
-	}
-	return mixed(s.palette.Focus, s.palette.Edge, float32(math.Pow(float64(s.metrics.groupFocusFade), float64(*d))))
-}
-
-// headTolerance is how far a line may reach into a header across the line, in points: a divider at the side of a group card touches the
-// end of its header by less than this.
-const headTolerance = 1
-
 // headRects are the drawn headers of the shown group cards, in the coordinates of the plane.
 func (s *Shell) headRects() []layout.Rect {
 	out := []layout.Rect{}
@@ -119,61 +105,10 @@ func (s *Shell) headRects() []layout.Rect {
 	return out
 }
 
-// clearOfHeads is the parts of the stretch [from, to] along a line of axis, which spans [a0, a1] across it, that cross no header: a
-// header that the line reaches into by more than headTolerance across it takes its own stretch out of the line
-// (docs/spec/groups.md#drawing).
-func clearOfHeads(axis layout.Axis, a0, a1, from, to float64, heads []layout.Rect) [][2]float64 {
-	parts := [][2]float64{{from, to}}
-	for _, head := range heads {
-		h0, h1, s0, s1 := head.X, head.X+head.W, head.Y, head.Y+head.H
-		if axis == "y" {
-			h0, h1, s0, s1 = head.Y, head.Y+head.H, head.X, head.X+head.W
-		}
-		if min(a1, h1)-max(a0, h0) <= headTolerance {
-			continue
-		}
-		next := [][2]float64{}
-		for _, part := range parts {
-			if part[1] <= s0 || part[0] >= s1 {
-				next = append(next, part)
-				continue
-			}
-			if part[0] < s0 {
-				next = append(next, [2]float64{part[0], s0})
-			}
-			if part[1] > s1 {
-				next = append(next, [2]float64{s1, part[1]})
-			}
-		}
-		parts = next
-	}
-	return parts
-}
-
-// planeDividers are the dividers of the grid cut where they would cross a group header: a divider of a line inside a group starts
-// below the stacked headers. A divider cut in parts keeps its key on the first part, and the next parts add their index.
-func (s *Shell) planeDividers() []layout.Divider {
-	heads := s.headRects()
-	out := []layout.Divider{}
-	for _, divider := range s.plane.Dividers() {
-		a0, a1, from, to := divider.X, divider.X+divider.W, divider.Y, divider.Y+divider.H
-		if divider.Axis == "y" {
-			a0, a1, from, to = divider.Y, divider.Y+divider.H, divider.X, divider.X+divider.W
-		}
-		for k, part := range clearOfHeads(divider.Axis, a0, a1, from, to, heads) {
-			piece := divider
-			if k > 0 {
-				piece.Key = divider.Key + ":" + strconv.Itoa(k)
-			}
-			if divider.Axis == "y" {
-				piece.X, piece.W = part[0], part[1]-part[0]
-			} else {
-				piece.Y, piece.H = part[0], part[1]-part[0]
-			}
-			out = append(out, piece)
-		}
-	}
-	return out
+// planeDividers are the dividers of the grid as drawn with the grip length of the chrome metrics, cut where they would cross a shown
+// group header (docs/spec/groups.md#drawing).
+func (s *Shell) planeDividers() []layout.DrawnDivider {
+	return layout.DrawnDividers(s.plane.Dividers(), s.headRects(), float64(s.metrics.gripLength))
 }
 
 // planeRule is a stretch of a rule of the grid to draw, and whether it may reach into the stage padding at the edge of the plane: only a
@@ -210,7 +145,7 @@ func (s *Shell) planeRules() []planeRule {
 			a0, a1, from, to = rule.Y, rule.Y+rule.H, rule.X, rule.X+rule.W
 		}
 		k := 0
-		for _, part := range clearOfHeads(rule.Axis, a0, a1, from, to, heads) {
+		for _, part := range layout.ClearOfHeads(rule.Axis, a0, a1, from, to, heads) {
 			for _, cut := range clearOfFrames(rule.Axis, a0, a1, part, frames, inner) {
 				piece := planeRule{Rule: rule, Bleed: cut.outside}
 				if k > 0 {
@@ -263,7 +198,7 @@ func clearOfFrames(axis layout.Axis, a0, a1 float64, part [2]float64, frames, in
 	parts := [][2]float64{part}
 	for _, frame := range frames {
 		c0, c1, s0, s1 := span(frame)
-		if min(a1, c1)-max(a0, c0) <= headTolerance {
+		if min(a1, c1)-max(a0, c0) <= layout.HeadTolerance {
 			continue
 		}
 		next := [][2]float64{}
@@ -312,7 +247,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	m := s.metrics
 	tools := s.groupHeadTools(id)
 	size, family := s.tabText()
-	nameWidth := spanWidth(c, ui.Span{Text: name, Size: size, Font: family}) + 2*m.tabPadX
+	nameWidth := textWidth(c, name, size, family) + 2*m.tabPadX
 	// The icon of the activity of the group card stands before its name, so the name takes its width and the gap of the header with it
 	// (docs/spec/activity.md#drawing).
 	// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a group header reads only those of the group cards.
@@ -364,7 +299,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			label := s.binder.Press(c, "core.group.name", "core.card.focus", id, focusParam{})
 			// The name stands at the start of the place of the tab strip, where the first tab of a content card stands; a button centres its
 			// content otherwise (docs/spec/groups.md#headers).
-			label.KeepFocus().Grow(1).Shrink(1).Row().Justify(ui.Start).AlignItems(ui.Center).Padding(0, m.tabPadX, 0, nameStart).Label(name).Tooltip(name)
+			groupNameLabel(label, m.tabPadX, nameStart, name)
 			s.renameOnDoubleClick(label, target)
 			// The name grows over the room that the buttons leave, so a press on the header outside its buttons drags the group card. The
 			// buttons take their own presses, so only the name starts the drag, and its release ends it.
@@ -384,9 +319,34 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	})
 }
 
+// GroupCloseMenuOf is what core.group.menu opens (docs/spec/cases/group-close-menu.json): the items of the close menu, or the refusal
+// of the command while a card is fullscreen, which opens no menu.
+type GroupCloseMenuOf struct {
+	Items   []GroupCloseItem `json:"items,omitempty"`
+	Refused string           `json:"refused,omitempty"`
+}
+
+// GroupCloseItem is an item of the close menu of a group: its key in core.picker, its name and whether it draws an icon.
+type GroupCloseItem struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+	Icon bool   `json:"icon"`
+}
+
+// GroupCloseMenu returns what core.group.menu opens for the group card id while the card fullscreen is fullscreen, "" while none is,
+// with the names of the card tools names: the items Close group and Ungroup, neither with an icon, or the refusal of the layout tools while
+// a card is fullscreen, because every item changes the layout (docs/spec/groups.md#headers), as groupCloseMenu of
+// packages/workbench/group-cards.js does.
+func GroupCloseMenu(names map[string]string, id, fullscreen string) GroupCloseMenuOf {
+	if fullscreen != "" {
+		return GroupCloseMenuOf{Refused: layoutHeld(id, fullscreen)}
+	}
+	return GroupCloseMenuOf{Items: []GroupCloseItem{{Key: "close", Name: names["group-close"]}, {Key: "dissolve", Name: names["group-dissolve"]}}}
+}
+
 // openGroupMenu opens the close menu of the group card id under its close button, and closes it when it is open: the close
-// item runs core.card.close on the group with its cards, and the dissolve item, shown while the dissolve would succeed, runs
-// core.group.dissolve (docs/spec/groups.md#headers).
+// item runs core.card.close on the group with its cards, and the dissolve item runs core.group.dissolve; a fullscreen card refuses
+// the menu (docs/spec/groups.md#headers).
 func (s *Shell) openGroupMenu(id, anchor string) error {
 	if err := s.groupCard(id); err != nil {
 		return err
@@ -394,16 +354,21 @@ func (s *Shell) openGroupMenu(id, anchor string) error {
 	if !s.isGroup(id) {
 		return fmt.Errorf("card %s is not a group", id)
 	}
+	names := s.options.Declared.CardTools
+	menu := GroupCloseMenu(names, id, s.fullscreen)
+	if menu.Refused != "" {
+		return errors.New(menu.Refused)
+	}
 	if _, drawn := s.picker.drawn[anchor]; !drawn {
 		return fmt.Errorf("group %s has no close button", id)
 	}
 	if s.toggled(anchor) {
 		return nil
 	}
-	names := s.options.Declared.CardTools
-	items := []pickerItem{{Key: "close", Name: names["group-close"], Icon: s.headIconElements("card-close")}}
-	if s.fullscreen == "" && s.planes.IsGroup(id) {
-		items = append(items, pickerItem{Key: "dissolve", Name: names["group-dissolve"], Icon: s.headIconElements("card-split-x")})
+	items := make([]pickerItem, 0, len(menu.Items))
+	for _, item := range menu.Items {
+		// No item of the close menu draws an icon (docs/spec/groups.md#headers).
+		items = append(items, pickerItem{Key: item.Key, Name: item.Name})
 	}
 	layer, err := s.openPicker(names["group-menu"], items, func(key string) error {
 		if key == "dissolve" {

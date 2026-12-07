@@ -47,6 +47,8 @@ const CASE_REPLIES = {
   "program-run": { compositionDeclare: { replies: NULL_REPLY }, programRun: { replies: [{ result: null },
     { result: { code: 0, stdout: "ok", stderr: "", truncated: { stdout: false, stderr: false } } }], held: 1 },
     programCancel: { replies: NULL_REPLY }, viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "files-watch": { compositionDeclare: { replies: NULL_REPLY }, filesWatch: { replies: [{ result: { watch: 1 } }, { result: { watch: 2 } }] },
+    filesUnwatch: { replies: [NULL_REPLY, { error: "file watch: no watch 1" }] }, viewReply: { replies: Array.from({ length: 7 }, () => NULL_REPLY) } },
   "registered-command": { compositionDeclare: { replies: NULL_REPLY }, "exposureRegister:command": { replies: NULL_REPLY },
     viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
   "registered": { compositionDeclare: { replies: NULL_REPLY }, "exposureRegister:status": { replies: NULL_REPLY },
@@ -179,7 +181,7 @@ const declarations = probeExposes;
  * plugin declare the tab state; project places the start values of the view with that project, as the placement of the window does,
  * and opens the project store of the window over the case.
  */
-async function mountView(name, { id = "probe-surface", plugin = "probe", unload = false, project, regions = [], store: opensStore = false, workspace } = {}) {
+async function mountView(name, { id = "probe-surface", plugin = "probe", unload = false, overlay, project, regions = [], store: opensStore = false, workspace } = {}) {
   // The gate counts the refused events of every test of this file until a flush reports them. The drain reports the counts of the
   // earlier tests before this case is selected, so the case counts only its own events.
   await flushEvents();
@@ -191,7 +193,7 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
   }
   // A recording of a test that writes the project data answers the workspace patch from the workspace that the host holds (the case workspace).
   if (workspace !== undefined) wire.seedWorkspace(structuredClone(workspace));
-  const store = unload || project !== undefined || opensStore ? await openTabStateStore() : null;
+  const store = unload || overlay?.state || project !== undefined || opensStore ? await openTabStateStore() : null;
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   // The reports of a view page go to the window as error events (surface-modules.js report); the window of this document records them.
@@ -210,10 +212,13 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
   // Mounts one more view of the case, which is answered by the same module instance.
   const mount = async (surfaceId, surfacePlugin, startProject) => {
     reports.recordOrigin(surfaceId, null, "test fixture");
+    // A tab overlay starts with the origin of its tab (docs/spec/plugins.md#tab-overlays).
+    if (overlay !== undefined) reports.recordOrigin(overlay.tab, null, "test fixture");
     origins[surfaceId] = 1;
     seedSourceOrigins({ floor: 1, views: { ...origins } });
     modules.authorizeSurface(surfaceId);
     const surface = { surfaceId, pluginId: surfacePlugin, declarations, sidecars: ["fixture-sidecar"], unload,
+      ...(overlay === undefined ? {} : { overlay, params: { tab: overlay.tab }, section: null, dialog: null }),
       contributions: (point) => contributionsOf(surfacePlugin, point),
       composition: { kind: "view", page: "ui/page.html", regions, overlays: [] } };
     owners.set(surfaceId, surfacePlugin);
@@ -373,7 +378,7 @@ test("runtime.command.run runs a command of the view's plugin on a surface that 
     // runtime.command.run {name: "probe.run", params: {x: 1}, surface: "tab-a"}
     assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.command.run", params: { name: "probe.run", params: { x: 1 }, surface: "tab-a" } } })).result, { owned: true });
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.surface, forward.method, forward.params]),
-      [["tab-a", "command.run", { name: "probe.run", params: { x: 1 }, surface: "tab-a" }]]);
+      [["tab-a", "command.run", { name: "probe.run", params: { x: 1 }, surface: "tab-a", caller: { kind: "surface", surface: "probe-surface" } }]]);
   } finally {
     end();
     await h.close();
@@ -520,7 +525,7 @@ test("a core command runs through runCore and a command of the plugin through ru
     assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "probe.run", params: { b: 2 } } })).result, { owned: true });
     assert.deepEqual(ran.core.slice(before), [{ name: "core.tab.select", params: { tab: "tab-a" }, cids: undefined }]);
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.surface, forward.method, forward.params]),
-      [["probe-surface", "command.run", { name: "probe.run", params: { b: 2 }, surface: "probe-surface" }]],
+      [["probe-surface", "command.run", { name: "probe.run", params: { b: 2 }, surface: "probe-surface", caller: { kind: "surface", surface: "probe-surface" } }]],
       "a command of the plugin carries the surface of the calling view");
   } finally {
     end();
@@ -554,6 +559,46 @@ test("tab.state.write is refused when the surface declares no tab state", { time
   assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "tab.state.write", params: {} } })).error.message, /tab state is not declared/);
   assert.deepEqual(h.after(from), [], "a refused write reached the host");
   await h.close();
+});
+
+// The overlay state of a tab overlay that declares state (docs/spec/plugins.md#overlay-state): the entry of the overlay surface id in the tab
+// state store, beside the tab state of its tab, which stays refused to the overlay.
+const OVERLAY = "overlay/tab-a/probe.gui";
+const overlayOf = (state) => ({ tab: "tab-a", overlay: "probe.gui", pluginName: "Probe", state });
+const overlayCall = (id, command, params) => ({ event: "view-call", payload: { surface: OVERLAY, plugin: "probe", generation: 1, id, command, params } });
+
+// contract: tab-overlay.keeps-its-state
+test("overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them", { timeout: 5000 }, async () => {
+  const h = await mountView("overlay-state", { id: OVERLAY, overlay: overlayOf({ format: 3, maxBytes: 32 }) });
+  assert.equal((await h.call(overlayCall(1, "overlay.state.read", null))).result, null, "an overlay without an entry reads null");
+  assert.equal((await h.call(overlayCall(2, "overlay.state.write", { draft: "hi", queue: ["a"] }))).result, null);
+  assert.deepEqual(h.store.entry(OVERLAY), { state: { format: 3, value: { draft: "hi", queue: ["a"] } } });
+  assert.equal(h.store.entry("tab-a"), null, "the overlay state is not the tab state of its tab");
+  assert.deepEqual((await h.call(overlayCall(3, "overlay.state.read", null))).result, { draft: "hi", queue: ["a"] });
+  assert.equal((await h.call(overlayCall(4, "overlay.state.write", { draft: "x".repeat(40) }))).error.message,
+    `tab overlay ${OVERLAY} state of 52 bytes exceeds 32`);
+  assert.deepEqual(h.store.entry(OVERLAY).state.value, { draft: "hi", queue: ["a"] }, "a refused write keeps the stored state");
+  h.store.write(OVERLAY, { format: 2, value: { draft: "old" } });
+  assert.equal((await h.call(overlayCall(5, "overlay.state.read", null))).error.message, `tab overlay ${OVERLAY} state format 2 is not 3`);
+  assert.equal((await h.call(overlayCall(6, "tab.state.read", null))).error.message, "view call tab.state.read is not served to a tab overlay");
+  await h.store.flush();
+  await h.close();
+});
+
+// contract: tab-overlay.keeps-its-state
+test("overlay.state calls are refused for a tab overlay without state and for a tab", { timeout: 5000 }, async () => {
+  const h = await mountView("overlay-state-undeclared", { id: OVERLAY, overlay: overlayOf(null) });
+  const from = wire.calls.length;
+  assert.equal((await h.call(overlayCall(1, "overlay.state.read", null))).error.message, "view call overlay.state.read: the overlay state is not declared");
+  assert.equal((await h.call(overlayCall(2, "overlay.state.write", {}))).error.message, "view call overlay.state.write: the overlay state is not declared");
+  assert.deepEqual(h.after(from), [], "a refused write reached the host");
+  await h.close();
+  const tab = await mountView("overlay-state-tab", { id: "tab-view", plugin: "fixture-unload", unload: UNLOAD });
+  const call = (id, command, params) => tab.call({ event: "view-call", payload: { surface: "tab-view", plugin: "fixture-unload", generation: 1, id, command, params } });
+  assert.equal((await call(1, "overlay.state.read", null)).error.message, "view call overlay.state.read is served to a tab overlay only");
+  assert.equal((await call(2, "overlay.state.write", {})).error.message, "view call overlay.state.write is served to a tab overlay only");
+  assert.equal(tab.store.entry("tab-view"), null, "a refused write stores nothing");
+  await tab.close();
 });
 
 test("runtime.native.call runs the host call of the surface with its name and payload", { timeout: 5000 }, async () => {
@@ -885,6 +930,9 @@ test("runtime.shortcuts.read returns the rows of the workbench and view owners, 
     { key: "Enter", owner: "workbench", command: "core.home.open" },
     { key: "Escape", owner: "workbench", command: "core.picker.close" },
     { key: "Tab", owner: "workbench", command: "core.picker.close" },
+    { key: "shift+Tab", owner: "workbench", command: "core.picker.close" },
+    { key: "ArrowUp", owner: "workbench", command: "core.picker.focus" },
+    { key: "ArrowDown", owner: "workbench", command: "core.picker.focus" },
     { key: " ", owner: "workbench", command: "core.settings.change" },
     { key: "Escape", owner: "workbench", command: "core.toasts.list" },
     { key: "Escape", owner: "workbench", command: "core.notices.toggle" },
@@ -1069,6 +1117,31 @@ test("a program run reaches programRun with its arguments, a cancel ends it with
   const reply = await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "runtime.program.run", params: { name: "probe-tool" } } });
   assert.deepEqual([reply.id, reply.result.code, reply.result.stdout], [6, 0, "ok"]);
   wire.release();
+  await h.close();
+});
+
+// contract: files.watch.view-call-passes-to-the-host, files.watch.view-call-refuses-its-form
+test("a file watch passes to filesWatch with the generation of the call, an unwatch to filesUnwatch, and a call of another form runs nothing", { timeout: 5000 }, async () => {
+  const h = await mountView("files-watch");
+  const from = wire.calls.length;
+  const call = (id, command, params) => h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id, command, params } });
+  assert.deepEqual((await call(5, "runtime.files.watch", { paths: ["/notes"], recursive: true })).result, { watch: 1 });
+  // A watch without recursive watches the paths alone.
+  assert.deepEqual((await call(6, "runtime.files.watch", { paths: ["/notes/a.md"] })).result, { watch: 2 });
+  assert.deepEqual(wire.calls.slice(from).filter(({ name }) => name === "filesWatch").map(({ payload }) => payload), [
+    { generation: 1, paths: ["/notes"], recursive: true, surface: "probe-surface" },
+    { generation: 1, paths: ["/notes/a.md"], recursive: false, surface: "probe-surface" },
+  ]);
+  const watches = wire.calls.length;
+  assert.equal((await call(7, "runtime.files.watch", { paths: [] })).error.message, "view call runtime.files.watch requires paths as a non-empty array of texts");
+  assert.equal((await call(8, "runtime.files.watch", { paths: ["/notes"], recursive: "yes" })).error.message, "view call runtime.files.watch requires recursive as a boolean");
+  assert.deepEqual(wire.calls.slice(watches).map(({ name }) => name), ["viewReply", "viewReply"]);
+  assert.equal((await call(9, "runtime.files.unwatch", { watch: 1 })).result, null);
+  // The refusal of the host is the error of the call.
+  assert.equal((await call(10, "runtime.files.unwatch", { watch: 1 })).error.message, "file watch: no watch 1");
+  const unwatches = wire.calls.length;
+  assert.equal((await call(11, "runtime.files.unwatch", { watch: 0 })).error.message, "view call runtime.files.unwatch requires watch as a positive integer");
+  assert.deepEqual(wire.calls.slice(unwatches).map(({ name }) => name), ["viewReply"]);
   await h.close();
 });
 

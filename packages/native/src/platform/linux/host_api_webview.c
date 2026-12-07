@@ -1,8 +1,11 @@
 #include "host_api_webview.h"
 #include "application_log.h"
+#include "composition_window.h"
 #include "main_thread_linux.h"
 #include "web_process_extension.h"
 #include "webview_geometry.h"
+#include "webview_input.h"
+#include "webview_process_end.h"
 #include "window_facts.h"
 #include "window_keyboard.h"
 
@@ -178,10 +181,14 @@ void main_webviewSetSurfaceAlpha(void *view, double alpha) {
 
 static void setWindowOverlaysOnMain(void *context) {
     surfaceCall *call = context;
+    if (!GTK_IS_WINDOW(call->surface)) {
+        sp_log_error("surface", "the window overlays name no window");
+        return;
+    }
     sp_surface_set_window_overlays(call->surface, call->values, call->count);
 }
-void main_sp_surface_set_window_overlays(void *main, const double *rects, size_t count) {
-    surfaceCall call = {.surface = main, .values = rects, .count = count};
+void main_sp_surface_set_window_overlays(uintptr_t window, const double *rects, size_t count) {
+    surfaceCall call = {.surface = (void *)window, .values = rects, .count = count};
     hostRunOnMain(setWindowOverlaysOnMain, &call);
 }
 
@@ -280,4 +287,127 @@ static void alignOnMain(void *context) {
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) {
     alignCall call = {parentWindow, x, y, w, h, out};
     hostRunOnMain(alignOnMain, &call);
+}
+
+// The web views of a framework that a host places, stacks, rounds and gives the keyboard itself (webview_geometry.h,
+// webview_input.h, window_keyboard.h). A view handle is the WebKitWebView of the framework.
+typedef struct {
+    void *view;
+    double x, y, width, height;
+    bool render;
+    char **error;
+    bool done;
+} frameworkViewCall;
+
+static void placeOnMain(void *context) {
+    frameworkViewCall *call = context;
+    call->done = sp_webview_place(call->view, call->x, call->y, call->width, call->height, call->error);
+}
+static void raiseOnMain(void *context) {
+    frameworkViewCall *call = context;
+    call->done = sp_webview_raise(call->view, call->error);
+}
+static void roundCornersOnMain(void *context) {
+    frameworkViewCall *call = context;
+    call->done = sp_webview_round_corners(call->view, call->width, call->error);
+}
+static void renderOccludedOnMain(void *context) {
+    frameworkViewCall *call = context;
+    call->done = sp_webview_render_occluded(call->view, call->render, call->error);
+}
+static void ignorePageFocusOnMain(void *context) {
+    frameworkViewCall *call = context;
+    call->done = sp_webview_ignore_page_focus(call->view, call->error);
+}
+static void focusWebviewOnMain(void *context) {
+    frameworkViewCall *call = context;
+    call->done = sp_window_focus_webview(call->view, call->error);
+}
+
+bool main_sp_webview_place(void *view, double x, double y, double width, double height, char **error) {
+    frameworkViewCall call = {.view = view, .x = x, .y = y, .width = width, .height = height, .error = error};
+    hostRunOnMain(placeOnMain, &call);
+    return call.done;
+}
+bool main_sp_webview_raise(void *view, char **error) {
+    frameworkViewCall call = {.view = view, .error = error};
+    hostRunOnMain(raiseOnMain, &call);
+    return call.done;
+}
+bool main_sp_webview_round_corners(void *view, double radius, char **error) {
+    frameworkViewCall call = {.view = view, .width = radius, .error = error};
+    hostRunOnMain(roundCornersOnMain, &call);
+    return call.done;
+}
+bool main_sp_webview_render_occluded(void *view, bool render, char **error) {
+    frameworkViewCall call = {.view = view, .render = render, .error = error};
+    hostRunOnMain(renderOccludedOnMain, &call);
+    return call.done;
+}
+bool main_sp_webview_ignore_page_focus(void *view, char **error) {
+    frameworkViewCall call = {.view = view, .error = error};
+    hostRunOnMain(ignorePageFocusOnMain, &call);
+    return call.done;
+}
+bool main_sp_window_focus_webview(void *view, char **error) {
+    frameworkViewCall call = {.view = view, .error = error};
+    hostRunOnMain(focusWebviewOnMain, &call);
+    return call.done;
+}
+
+typedef struct {
+    void *window;
+    void *closing;
+    bool returned;
+} keyboardAfterModalCall;
+
+static void keyboardAfterModalOnMain(void *context) {
+    keyboardAfterModalCall *call = context;
+    call->returned = sp_window_keyboard_after_modal(call->window, call->closing);
+}
+
+bool main_sp_window_keyboard_after_modal(void *window, void *closing) {
+    keyboardAfterModalCall call = {window, closing, false};
+    hostRunOnMain(keyboardAfterModalOnMain, &call);
+    return call.returned;
+}
+
+typedef struct {
+    void *view;
+    char *refusal;
+} inputRegisterCall;
+
+static void inputRegisterOnMain(void *context) {
+    inputRegisterCall *call = context;
+    call->refusal = webviewInputRegister(call->view);
+}
+static void inputUnregisterOnMain(void *view) { webviewInputUnregister(view); }
+
+char *main_webviewInputRegister(void *view) {
+    inputRegisterCall call = {view, NULL};
+    hostRunOnMain(inputRegisterOnMain, &call);
+    return call.refusal;
+}
+void main_webviewInputUnregister(void *view) { hostRunOnMain(inputUnregisterOnMain, view); }
+
+// The observation of the end of the web process of a web view (webview_process_end.h).
+typedef struct {
+    uintptr_t view;
+    sp_webview_process_ended ended;
+    sp_webview_context_release release;
+    void *context;
+    bool observed;
+} processEndCall;
+
+static void observeProcessEndOnMain(void *context) {
+    processEndCall *call = context;
+    WebKitWebView *view = WEBKIT_IS_WEB_VIEW((void *)call->view) ? WEBKIT_WEB_VIEW((void *)call->view) : NULL;
+    call->observed = sp_webview_observe_process_end(view, call->ended, call->release, call->context);
+}
+
+bool main_sp_webview_observe_process_end(uintptr_t view, sp_webview_process_ended ended, sp_webview_context_release release,
+    void *context) {
+    processEndCall call = {view, ended, release, context, false};
+    hostRunOnMain(observeProcessEndOnMain, &call);
+    return call.observed;
 }

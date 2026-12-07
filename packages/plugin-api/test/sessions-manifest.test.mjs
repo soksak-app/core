@@ -22,7 +22,7 @@ test("sessions must be true", () => {
 
 test("sessions requires a surface, because the surface is the owner of a session", () => {
   const { surface, dependencies, ...withoutSurface } = base;
-  assert.throws(() => validateManifest({ ...withoutSurface, sessions: true }), /sessions requires a surface/);
+  assert.throws(() => validateManifest({ ...withoutSurface, sessions: true }), /sessions requires a surface or a service$/);
 });
 
 test("sessions requires exactly one declared sidecar in dependencies", () => {

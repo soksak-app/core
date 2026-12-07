@@ -22,9 +22,7 @@ use crate::application_log::log_error;
 use crate::documents::Documents;
 use crate::endpoint::Failure;
 use crate::exposure::{self, Exposure, Host, on_main};
-use crate::object_counts::{
-    DocumentObjects, HostObjects, ObjectCounter, ObjectCounts, PageObjects,
-};
+use crate::object_counts::{DocumentObjects, HostObjects, ObjectCounter, ObjectCounts};
 use crate::platform;
 use crate::platform::{DocumentViewportMarker, Handle};
 use crate::recording::{
@@ -103,22 +101,47 @@ impl PlatformCapture {
         await_capture(
             &self.window,
             &self.connection,
-            move |token, reason| platform.capture_end_wait(token, reason),
+            NativeWaitEnd {
+                begin: |token| platform.capture_begin_wait(token),
+                end: move |token, reason| platform.capture_end_wait(token, reason),
+                finish: |token| platform.capture_finish_wait(token),
+            },
             call,
         )
     }
+
+    /// Waits, as the other capture waits do, for the still of the window with the window number.
+    fn still(&self, window_number: isize, path: &str) -> Result<(), String> {
+        self.await_capture(|token| self.platform.capture_still(window_number, path, token))
+    }
+}
+
+/// The functions of the library that take the end of the wait of a capture token: `begin` makes the token take an end before
+/// its operation starts, `end` ends its wait with a reason, and `finish` ends the token once its operation returned.
+struct NativeWaitEnd<B, E, F> {
+    begin: B,
+    end: E,
+    finish: F,
 }
 
 /// Runs the capture operation call with a new token. No limit ends its wait: the first of the close of connection, the
-/// close of window and the end of its page ends it through `end_wait`, given the token and the reason of that end, and the
-/// operation then fails with that reason. `end_wait` runs once at most, and not after the operation returned.
+/// close of window and the end of its page ends it through `ends.end`, given the token and the reason of that end, and the
+/// operation then fails with that reason. `ends.end` runs once at most, and not after the operation returned. The token
+/// begins before an end can come and finishes after the operation returned, so the library keeps no token of a returned
+/// operation.
 fn await_capture<T>(
     window: &str,
     connection: &crate::endpoint::ConnectionEnd,
-    end_wait: impl Fn(u64, &'static str) + Send + Sync + 'static,
+    ends: NativeWaitEnd<
+        impl FnOnce(u64),
+        impl Fn(u64, &'static str) + Send + Sync + 'static,
+        impl FnOnce(u64),
+    >,
     call: impl FnOnce(u64) -> T,
 ) -> T {
     let token = CAPTURE_TOKENS.fetch_add(1, Ordering::Relaxed) + 1;
+    (ends.begin)(token);
+    let end_wait = ends.end;
     let id = NATIVE_WAIT_IDS.fetch_add(1, Ordering::Relaxed);
     let pending = Arc::new(AtomicBool::new(true));
     let end = {
@@ -146,6 +169,7 @@ fn await_capture<T>(
     {
         waits.remove(&id);
     }
+    (ends.finish)(token);
     value
 }
 
@@ -179,6 +203,22 @@ pub(crate) fn clock() -> Result<Value, Failure> {
     Ok(json!({"mono_ns": mono_ns.to_string()}))
 }
 
+/// Names what method acts on that a window of a framework without a main page does not have: the main page, or the modal web
+/// views. A method that the workbench of such a window answers, or a window with a main page, names nothing.
+fn without_main_page(window: &Window, method: &str) -> Option<&'static str> {
+    if window.app_handle().framework().main_page() {
+        return None;
+    }
+    match method {
+        "diagnostics.page.request"
+        | "diagnostics.page.calls"
+        | "diagnostics.host.events"
+        | "diagnostics.page.collect" => Some("main page"),
+        "diagnostics.modal.hold" | "diagnostics.modal.held" => Some("modal web views"),
+        _ => None,
+    }
+}
+
 /// Runs a diagnostic method.
 pub(crate) fn call(
     host: &Host,
@@ -193,6 +233,15 @@ pub(crate) fn call(
         .map(crate::endpoint::ReplyScope::connection_end)
         // default: a hold that an internal request opens has no connection to end it; it ends with its own end or its window.
         .unwrap_or_else(crate::endpoint::ConnectionEnd::open);
+    if let Some(subject) = without_main_page(window, method) {
+        return Err(Failure::new(
+            crate::endpoint::HANDLER_FAILED,
+            format!(
+                "the {} host has no {subject}",
+                crate::framework::application_name()
+            ),
+        ));
+    }
     match method {
         "diagnostics.fixture" => fixture(host, window, params),
         "diagnostics.drag" => drag(host, window, params, &connection),
@@ -603,50 +652,49 @@ impl ObjectCounter for Host {
     }
 }
 
-fn objects(window: &Window) -> Result<ObjectCounts, Failure> {
+pub(crate) fn objects(window: &Window) -> Result<ObjectCounts, Failure> {
     let target = window.clone();
+    let main_page = window.app_handle().framework().main_page();
     let (tx, rx) = std::sync::mpsc::channel();
     let pages = on_main(window, move || {
-        let view = crate::windows::root_view(&target)
-            .ok_or_else(|| "the main page is gone".to_string())?;
         let attached = crate::windows::window_data(&target)?.documents.attached();
-        let pages = 1 + attached.len();
-        crate::exposure::with_view(&view, move |native| {
-            let platform = platform::current()?;
+        let platform = platform::current()?;
+        let count = |handle: platform::Handle, key: Option<(String, String)>| {
             let sender = tx.clone();
             platform.count_page_objects(
-                native.inner() as platform::Handle,
-                false,
+                handle,
+                key.is_some(),
                 Box::new(move |counts| {
-                    if sender.send((None, counts)).is_err() {
+                    if sender.send((key, counts)).is_err() {
                         crate::application_log::log_info(
                             "diagnostics",
                             "object counts arrived after their request ended",
                         );
                     }
                 }),
-            )?;
-            for (key, handle) in attached {
-                let sender = tx.clone();
-                platform.count_page_objects(
-                    handle,
-                    true,
-                    Box::new(move |counts| {
-                        if sender.send((Some(key), counts)).is_err() {
-                            crate::application_log::log_info(
-                                "diagnostics",
-                                "object counts arrived after their request ended",
-                            );
-                        }
-                    }),
-                )?;
-            }
-            Ok(())
-        })?;
+            )
+        };
+        // A window without a main page has no page objects to count.
+        let main = if main_page {
+            let view = crate::windows::root_view(&target)
+                .ok_or_else(|| "the main page is gone".to_string())?;
+            Some(crate::exposure::with_view(&view, |native| {
+                Ok(native.inner() as platform::Handle)
+            })?)
+        } else {
+            None
+        };
+        if let Some(main) = main {
+            count(main, None)?;
+        }
+        let pages = usize::from(main.is_some()) + attached.len();
+        for (key, handle) in attached {
+            count(handle, Some(key))?;
+        }
         Ok(pages)
     })
     .map_err(internal)?;
-    let mut page = PageObjects::default();
+    let mut page = None;
     let mut documents = Vec::new();
     let mut failures = Vec::new();
     for _ in 0..pages {
@@ -655,7 +703,7 @@ fn objects(window: &Window) -> Result<ObjectCounts, Failure> {
             .recv()
             .map_err(|_| internal("the object counts ended before they answered"))?;
         match (key, counts) {
-            (None, Ok(counts)) => page = counts,
+            (None, Ok(counts)) => page = Some(counts),
             (Some(key), Ok(counts)) => documents.push((key, counts)),
             (_, Err(error)) => failures.push(error),
         }
@@ -946,14 +994,13 @@ fn process_exit_answer(pid: i32, exited: bool, end: Option<&str>) -> Result<Valu
 
 /// Takes one still image of the window without giving it focus, writes it to `<config-dir>/captures/still-*/window.png`
 /// and returns the path. It is observation material that a person checks visually during development, and the requester
-/// deletes the directory after checking. Its wait ends as the waits of the other capture operations do: the close of
-/// connection, the close of window and the end of its page end it, and it fails with `still capture did not answer before
-/// <end>`.
+/// deletes the directory after checking. The end of connection, the close of the window and the end of its page end its wait.
 fn capture_still(
     window: &Window,
     connection: &crate::endpoint::ConnectionEnd,
 ) -> Result<Value, Failure> {
-    let platform = platform::current().map_err(internal)?;
+    let capture = recorder(window, connection)?;
+    let platform = capture.platform;
     // A still shows the window as the workbench presented the state of the call, so it waits for that presentation; a workbench in
     // native UI draws a change in its next frame, and the window server holds the frame before it until then.
     let (presented_tx, presented_rx) = std::sync::mpsc::channel();
@@ -998,9 +1045,8 @@ fn capture_still(
     platform.private_directory(&directory).map_err(internal)?;
     let path = directory.join("window.png");
     // The child windows of an open modal or settings tab stand over the window, so the image holds them too.
-    let capture = recorder(window, connection)?;
     capture
-        .await_capture(|token| platform.capture_still(numbers[0], &path.to_string_lossy(), token))
+        .still(numbers[0], &path.to_string_lossy())
         .map_err(internal)?;
     Ok(json!({"path": path.to_string_lossy()}))
 }
@@ -1009,7 +1055,7 @@ fn capture_still(
 pub(crate) fn capture_windows(app: &crate::framework::AppHandle) -> Result<Vec<String>, String> {
     let mut paths = Vec::new();
     for (label, window) in app.windows() {
-        // The debug view has no endpoint connection, so the close of the window and the end of its page end the wait.
+        // The debug view is no endpoint request, so no connection ends the wait of the still.
         let value = capture_still(&window, &crate::endpoint::ConnectionEnd::open())
             .map_err(|failure| format!("window {label}: {}", failure.message))?;
         let path = value["path"].as_str().ok_or_else(|| {
@@ -2715,3 +2761,7 @@ mod capture_stop_test;
 #[cfg(test)]
 #[path = "diagnostics_new_window_test.rs"]
 mod new_window_test;
+
+#[cfg(test)]
+#[path = "diagnostics_no_main_page_test.rs"]
+mod no_main_page_test;

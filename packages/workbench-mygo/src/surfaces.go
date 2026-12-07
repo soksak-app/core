@@ -24,6 +24,10 @@ const surfaceOrder = "surfaces"
 // surfaceNames are the core names that a view holds in its document (packages/plugin-api/surface-document.js).
 var surfaceNames = map[string]bool{"core.surface.document": true, "core.surface.input": true, "core.surface.hit": true, "core.surface.clock": true}
 
+// frameElements are the elements of the frame that the view bridge draws in the view of a modal (docs/spec/plugins.md#presentations):
+// only their elements belong to the document, because core.modal.place and core.modal.close are commands of the workbench too.
+var frameElements = map[string]bool{"core.modal.place": true, "core.modal.places": true, "core.modal.close": true}
+
 // surfaceDeclaration is the composition of a view that the page of the view reads.
 type surfaceDeclaration struct {
 	Kind     string            `json:"kind"`
@@ -75,6 +79,15 @@ type installedUnit struct {
 	Activity []string
 	// Dialogs holds the declaration of each dialog that the plugin declares (docs/spec/plugins.md#dialogs).
 	Dialogs map[string]dialogDeclaration
+	// Service is the service that the plugin declares, and nil for a plugin without one (docs/spec/plugins.md#services).
+	Service *serviceDeclaration
+	// Modal tells that surface.presentations holds modal (docs/spec/plugins.md#presentations).
+	Modal bool
+}
+
+// serviceDeclaration is the declaration service of plugin.json: the page of the view without presentation.
+type serviceDeclaration struct {
+	Page string `json:"page"`
 }
 
 // dialogDeclaration is the declaration of a dialog: its page and the regions of its composition, nil without regions.
@@ -104,7 +117,9 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 					Unload      *surfaceUnload  `json:"unload"`
 					Drop        string          `json:"drop"`
 					Program     string          `json:"program"`
-					Opens       struct {
+					// Presentations are the presentations of the surface (docs/spec/plugins.md#presentations).
+					Presentations []string `json:"presentations"`
+					Opens         struct {
 						Extensions []string `json:"extensions"`
 					} `json:"opens"`
 				} `json:"surface"`
@@ -117,6 +132,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 				Settings     json.RawMessage              `json:"settings"`
 				Data         map[string]dataDeclaration   `json:"data"`
 				Dialogs      map[string]dialogDeclaration `json:"dialogs"`
+				Service      *serviceDeclaration          `json:"service"`
 			} `json:"manifest"`
 		} `json:"plugins"`
 	}
@@ -141,6 +157,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Sessions = plugin.Manifest.Sessions
 		unit.Programs = plugin.Manifest.Programs
 		unit.Accounts = plugin.Manifest.Accounts
+		unit.Service = plugin.Manifest.Service
 		for name, dialog := range plugin.Manifest.Dialogs {
 			if unit.Dialogs == nil {
 				unit.Dialogs = map[string]dialogDeclaration{}
@@ -203,6 +220,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Unload = plugin.Manifest.Surface.Unload
 		unit.Drop = plugin.Manifest.Surface.Drop
 		unit.Program = plugin.Manifest.Surface.Program
+		unit.Modal = slices.Contains(plugin.Manifest.Surface.Presentations, "modal")
 	}
 	return units, nil
 }
@@ -221,6 +239,10 @@ type heldSurface struct {
 	section *sectionStart
 	// dialog is the start value of a dialog surface, and nil for the surface of a tab or a section (docs/spec/plugins.md#dialogs).
 	dialog *dialogStart
+	// service tells that the surface is the service of its plugin, which no frame seats (docs/spec/plugins.md#services).
+	service bool
+	// overlay names the tab that a tab overlay covers and the overlay, and is nil for any other surface (docs/spec/plugins.md#tab-overlays).
+	overlay *overlayStart
 	// unload is the declaration of unload of a section surface.
 	unload *surfaceUnload
 	// declared tells that the host took its composition, and hosted that a placement that held it finished, so the host holds its
@@ -413,6 +435,11 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 		s.surfaceStateText(c, "열 수 없음")
 		return
 	}
+	// The shown overlay of the tab takes the seat of the tab (docs/spec/plugins.md#tab-overlays).
+	if name := s.shownOverlay(tab); name != "" {
+		s.standOverlay(c, tab, name, unit, box)
+		return
+	}
 	s.standSurface(c, &heldSurface{tab: tab, composition: unit.Composition, box: box}, box)
 }
 
@@ -486,7 +513,7 @@ func (s *Shell) standSurface(c *ui.Context, surface *heldSurface, box layout.Rec
 			width, height := float32(box.W), float32(box.H)
 			if s.dialogOpen() {
 				// A hole paints only outside a blurred element, so the view stands over the blurred workbench in the same place.
-				ui.Spacer(c).Size(width, height)
+				surfaceRoom(c, width, height)
 				s.surfaces.behindDialog = append(s.surfaces.behindDialog, viewBehindDialog{view, key, box, width, height})
 				return
 			}
@@ -528,8 +555,10 @@ func (s *Shell) pressSurface(surface string) {
 			sectionCard = *held.section.Card
 		}
 	}
+	// A tab overlay stands in the card of the tab that it covers.
+	tab := s.tabOfSurface(surface)
 	for _, card := range s.contentCards() {
-		if card.ID != sectionCard && !s.cardHoldsTab(card.ID, surface) {
+		if card.ID != sectionCard && !s.cardHoldsTab(card.ID, tab) {
 			continue
 		}
 		s.pressPlace(CardScope(card.ID))
@@ -688,7 +717,7 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 
 // surfaceDimmed tells whether the setting dims the surface: a card has one surface shown, and the card without focus dims it.
 func (s *Shell) surfaceDimmed(id string) bool {
-	return s.settings.Value("dim") == true && s.cardOfTab(id) != s.focused
+	return s.settings.Value("dim") == true && s.cardOfTab(s.tabOfSurface(id)) != s.focused
 }
 
 // tabMember returns the member name of the tab, or fallback for a tab without it, as a tab without parameters starts with null.

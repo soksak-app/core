@@ -195,6 +195,12 @@ pub(super) fn forget_still_end(token: u64) {
     recorder.ends.remove(&token);
 }
 
+/// Forgets the end of token once its operation returned, also when the operation never reached this file, so no end of a returned
+/// operation stays.
+pub fn forget_finished_end(token: u64) {
+    recorder().ends.remove(&token);
+}
+
 /// The error of a wait that the end of its token ended, `<missing> before <end>`, which it records.
 fn ended_wait(missing: &str, end: &str) -> String {
     let message = format!("{missing} before {end}");

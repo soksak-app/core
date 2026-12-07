@@ -1,0 +1,16 @@
+{
+  "description": "The removal confirm state of a row of the project home (docs/spec/projects.md#project-home). The home holds projects, each with its id, name, path, pin and last-opened time, which it shows in the order of rows. Each case shows the home and runs core.home.confirm with the parameters of each step in order. confirming is the project id of the row that then shows its confirm state, with the buttons 취소 and 빼기 in place of its row, or null when no row shows it: ask puts the row of its project into the confirm state, no restores the row, and an answer without a project names the selected row, which is the first row when the home is shown. The answers ask and no remove no project, so the home keeps the rows of rows.",
+  "projects": [
+    { "id": "prj-alpha", "title": "alpha", "root": "/work/alpha", "pinned": false, "lastOpened": 2000 },
+    { "id": "prj-bravo", "title": "Bravo", "root": "/work/bravo", "pinned": true, "lastOpened": 1000 },
+    { "id": "prj-charlie", "title": "charlie", "root": "/code/charlie", "pinned": false, "lastOpened": 3000 }
+  ],
+  "rows": ["prj-bravo", "prj-charlie", "prj-alpha"],
+  "cases": [
+    { "name": "ask puts the row of its project into the confirm state", "steps": [{ "project": "prj-charlie", "answer": "ask" }], "confirming": "prj-charlie" },
+    { "name": "no restores the row", "steps": [{ "project": "prj-charlie", "answer": "ask" }, { "project": "prj-charlie", "answer": "no" }], "confirming": null },
+    { "name": "ask on another row moves the confirm state to that row", "steps": [{ "project": "prj-charlie", "answer": "ask" }, { "project": "prj-alpha", "answer": "ask" }], "confirming": "prj-alpha" },
+    { "name": "an ask without a project names the selected row", "steps": [{ "answer": "ask" }], "confirming": "prj-bravo" },
+    { "name": "a no without a project restores the selected row", "steps": [{ "answer": "ask" }, { "answer": "no" }], "confirming": null }
+  ]
+}

@@ -19,9 +19,9 @@ func focusOfThread() uintptr {
 
 // keyboardTestWebview registers a web view of window whose input queue sends its calls to a fake protocol, and returns the protocol.
 // It is no main web view, so the workbench of the window is the window itself.
-func keyboardTestWebview(t *testing.T, window uintptr) *fakeProtocol {
+func keyboardTestWebview(t *testing.T, window uintptr) *mockProtocol {
 	t.Helper()
-	queue, protocol := newFakeQueue()
+	queue, protocol := newMockQueue()
 	webviewsMu.Lock()
 	webviews[window] = &nativeWebview{window: window, queue: *queue}
 	webviewsMu.Unlock()
@@ -43,7 +43,7 @@ func injectKey(t *testing.T, window uintptr) {
 }
 
 // completeAll completes the calls of protocol in their order, each of which starts the next one.
-func completeAll(protocol *fakeProtocol) {
+func completeAll(protocol *mockProtocol) {
 	for index := 0; index < len(protocol.completes); index++ {
 		protocol.completes[index](nil)
 	}

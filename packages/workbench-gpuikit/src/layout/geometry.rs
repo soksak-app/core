@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
 
+use super::grid::{option, value_text};
 use super::outline::Rect;
 use super::state::Axis;
 
@@ -241,7 +242,7 @@ pub fn held_sizes(plane: &Plane, axis: Axis) -> Vec<Option<f64>> {
             continue;
         };
         let slot = card.lo(axis);
-        held[slot] = Some(held[slot].unwrap_or(0.0_f64).max(size));
+        held[slot] = Some(held[slot].map_or(size, |kept: f64| kept.max(size)));
     }
     held
 }
@@ -488,36 +489,35 @@ pub fn dividers(plane: &Plane, grab_size: f64) -> Vec<Value> {
     out
 }
 
-/// A px measure of the options of a zone: a finite number from zero, and 0 otherwise.
-fn measure(value: Option<&Value>) -> f64 {
-    match value.and_then(Value::as_f64) {
-        Some(px) if px.is_finite() && px >= 0.0 => px,
-        _ => 0.0,
-    }
-}
-
-/// Where a drop at the point lands: the card under it and its centre or the nearest side of its body.
-pub fn zone_at(plane: &Plane, x: f64, y: f64, options: &Value) -> Option<Value> {
-    if !x.is_finite() || !y.is_finite() {
-        return None;
-    }
-    let frame = frame_of(plane);
-    let header = measure(options.get("headerPx"));
-    let footer = measure(options.get("footerPx"));
-    let edge = match options.get("edge").filter(|edge| !edge.is_null()) {
-        None => 0.25,
-        Some(edge) => match edge.as_f64() {
+/// Where a drop at the point lands: the card under it and its centre or the nearest side of its body. The options
+/// are judged before the point: a chrome height that is no finite number from zero and an `edge` outside `0..0.5`
+/// are refused.
+pub fn zone_at(plane: &Plane, x: f64, y: f64, options: &Value) -> Result<Option<Value>, String> {
+    let header = option(options, "headerPx", 0.0)?;
+    let footer = option(options, "footerPx", 0.0)?;
+    let edge = match options.get("edge") {
+        None | Some(Value::Null) => 0.25,
+        Some(value) => match value.as_f64() {
             Some(edge) if (0.0..=0.5).contains(&edge) => edge,
-            _ => 0.25,
+            _ => {
+                return Err(format!(
+                    "soksak: edge is {}; use a finite number from 0 to 0.5",
+                    value_text(value)
+                ));
+            }
         },
     };
+    if !x.is_finite() || !y.is_finite() {
+        return Ok(None);
+    }
+    let frame = frame_of(plane);
     let centre_only = options.get("centreOnly").and_then(Value::as_str);
     for card in plane.cards {
         let r = rect_in(&frame, card);
         if x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h {
             continue;
         }
-        let hit = |zone: &str| Some(json!({"id": card.id, "zone": zone}));
+        let hit = |zone: &str| Ok(Some(json!({"id": card.id, "zone": zone})));
         if centre_only == Some(card.id.as_str()) {
             return hit("centre");
         }
@@ -546,5 +546,5 @@ pub fn zone_at(plane: &Plane, x: f64, y: f64, options: &Value) -> Option<Value> 
         };
         return hit(zone);
     }
-    None
+    Ok(None)
 }

@@ -1,6 +1,7 @@
 // Declares application binaries for window checks from the Cargo build output.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { APP_NAMES } from "@soksak/window-check/app.mjs";
 import { cargoCommand } from "@soksak/window-check/cargo.mjs";
 import { debugBinaries } from "./platform/platform.js";
 
@@ -23,7 +24,7 @@ export const E2E_SETUP_LIMIT_MS = 300_000;
 export async function globalSetup() {
   const { withSetupLimit } = await import("@soksak/window-check/session.mjs");
   await withSetupLimit("e2e setup", E2E_SETUP_LIMIT_MS, async () => {
-    const variables = ["WAILSV3", "TAURIV2", "MYGO"].map(name => `SOKSAK_BINARY_${name}`);
+    const variables = APP_NAMES.map(name => `SOKSAK_BINARY_${name.toUpperCase()}`);
     if (variables.every(variable => process.env[variable])) return;
     const declared = await debugBinaries(targetDirectory());
     for (const [variable, path] of Object.entries(declared)) process.env[variable] ??= path;

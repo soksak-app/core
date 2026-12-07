@@ -22,10 +22,6 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// hookGuard starts the command of the hook. The command runs sok only where the host sets SOKSAK_CONFIG_DIR, which every process of
-// a surface carries (docs/spec/sidecars.md#processes-of-a-surface); elsewhere it exits 0 before sok starts.
-const hookGuard = `[ -n "$SOKSAK_CONFIG_DIR" ] || exit 0; exec `
-
 // hookMark ends the command of every hook entry that soksak registered. An install removes every entry whose command ends with it,
 // under every event, so a stale entry never survives.
 const hookMark = " role identity --soksak-hook"
@@ -36,10 +32,13 @@ const hookEvent = "SessionStart"
 // identityText is the stable identity of a tab (docs/spec/agent-roles.md#stable-identity) with the path of its role file.
 const identityText = "[soksak role] Your role is defined in the file %s. Read the whole file before your first answer. Read the file again when a message starts with [soksak role] and says that the role changed. Do not save your role in any persistent memory. The role file is the only record of your role."
 
-// hookCommand is the command of the hook for <sok>: the guard, then sok with the mark.
-func hookCommand(sok string) string {
-	return hookGuard + StepOf(sok) + hookMark
-}
+// hookCommand is the command of the hook (docs/spec/agent-roles.md#session-restart-hook). It names no sok: it runs sok only where
+// the host sets SOKSAK_CONFIG_DIR, which every process of a surface carries (docs/spec/sidecars.md#processes-of-a-surface), and
+// elsewhere exits 0 before sok starts. There it runs the sok that the host of that configuration directory links at
+// <configuration directory>/sok, which is the sok of the application that owns the tab, and the sok of PATH when the host links
+// none. A path frozen at the install would fail every session once that application is moved or removed.
+const hookCommand = `[ -n "$SOKSAK_CONFIG_DIR" ] || exit 0; [ -x "$SOKSAK_CONFIG_DIR/sok" ] || exec sok` + hookMark +
+	`; exec "$SOKSAK_CONFIG_DIR/sok"` + hookMark
 
 // pathKey escapes a key for a path of sjson, which reads the characters . * ? | # @ and the backslash as syntax.
 func pathKey(key string) string {
@@ -237,9 +236,10 @@ func soksakHookEntries(doc []byte) []struct{ event, command string } {
 	return entries
 }
 
-// hookPart reads the state of the hook file for <sok>: ok when the file holds exactly the current soksak entry under SessionStart.
+// hookPart reads the state of the hook file, whose install step names <sok>: ok when the file holds exactly the current soksak entry
+// under SessionStart.
 func hookPart(file, sok string) (SetupPart, error) {
-	command := hookCommand(sok)
+	command := hookCommand
 	part := SetupPart{Part: "hook", File: file, Step: StepOf(sok) + " setup install hook"}
 	data, err := os.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -373,7 +373,7 @@ func (s Setup) InstallHooks() (map[string]bool, error) {
 	changed := map[string]bool{}
 	var failures []string
 	for _, file := range files {
-		ok, err := installHookFile(file, hookCommand(s.Sok))
+		ok, err := installHookFile(file, hookCommand)
 		changed[file] = ok
 		if err != nil {
 			failures = append(failures, err.Error())
@@ -444,10 +444,10 @@ func runRoleIdentity(stdout io.Writer, options Options, values map[string]string
 	if err != nil || refused != nil {
 		return err
 	}
-	if strings.ContainsAny(surface, `/\`) || surface == ".." || hasControlCharacter(surface) {
+	if surface == "" || surface == "." || surface == ".." || hasControlCharacter(surface) {
 		return fmt.Errorf("surface %q holds a path part or a control character", surface)
 	}
-	file := filepath.Join(configDir, "agents", surface, "role.md")
+	file := filepath.Join(configDir, "agents", RoleFolderName(surface), "role.md")
 	if _, err := os.Stat(file); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	} else if err != nil {
@@ -482,4 +482,25 @@ func hasControlCharacter(text string) bool {
 		}
 	}
 	return false
+}
+
+// RoleFolderName is the name of the role folder of surface under agents/ of the configuration directory: the RFC 3986
+// percent-encoding of the surface identifier that keeps the unreserved characters (letters, digits, "-", ".", "_" and "~"), so a
+// section or service surface identifier, which holds "/", names one folder and a tab identifier names itself
+// (docs/spec/agent-roles.md#role-file). The standard library has no RFC 3986 encoder: url.PathEscape keeps ":" and url.QueryEscape
+// writes a space as "+".
+func RoleFolderName(surface string) string {
+	const hex = "0123456789ABCDEF"
+	var out strings.Builder
+	for i := 0; i < len(surface); i++ {
+		c := surface[i]
+		if 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '.' || c == '_' || c == '~' {
+			out.WriteByte(c)
+			continue
+		}
+		out.WriteByte('%')
+		out.WriteByte(hex[c>>4])
+		out.WriteByte(hex[c&15])
+	}
+	return out.String()
 }

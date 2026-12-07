@@ -38,6 +38,19 @@ func (implementation) StallSchedule() (int32, uint64, error) {
 	return priority, cpu, nil
 }
 
+func (implementation) StallMainStack() (string, error) {
+	buffer := make([]byte, 16384)
+	length := native.SpStallMainStack(&buffer[0], int32(len(buffer)))
+	if length > int32(len(buffer)) {
+		buffer = make([]byte, length)
+		length = native.SpStallMainStack(&buffer[0], int32(len(buffer)))
+	}
+	if length < 0 || length > int32(len(buffer)) {
+		return "", fmt.Errorf("the main thread cannot be read")
+	}
+	return string(buffer[:length]), nil
+}
+
 func (implementation) StallAwaitAwake() {
 	native.SpStallAwaitAwake()
 }

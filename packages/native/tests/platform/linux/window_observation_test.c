@@ -1,14 +1,16 @@
 // The observations of a window: the first responder at each focus change of GTK, no sheet, the cursor that WebKitGTK sets while
-// the window is the virtual key window, and the occlusion at each change of the stacking of the X server
-// (docs/spec/hosts.md#linux-state).
+// the window is the virtual key window, the occlusion at each change of the stacking of the X server and the scale factor at each
+// change of the scale of the window (docs/spec/hosts.md#linux-state). The changes and the release of an occlusion observation run on
+// the worker, which the check installs as a function that records whether a task runs in it.
 #include "host_api_window.h"
 #include "host_callbacks.h"
 #include "input_inject.h"
 #include "input_virtual.h"
+#include "main_thread_linux.h"
 #include "window_facts.h"
 #include "window_observation_linux.h"
 #include "support/event_wait.h"
-#include "support/foreign_window.h"
+#include "support/gpui_window.h"
 #include "support/input_page.h"
 #include "support/main_window.h"
 #include "support/records.h"
@@ -18,7 +20,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 #include <xcb/xcb.h>
 
@@ -89,21 +90,46 @@ static void otherClient(int commands, int answers) {
     _exit(0);
 }
 
-// The changes and the releases of the occlusion observations of the check.
+// Sends command to the other client and reads its answer; a failure ends the check with what the client did not do.
+static void otherCommand(GSubprocess *other, char command, const char *failure) {
+    GError *error = NULL;
+    char answer;
+    gsize answered = 0;
+    if (!g_output_stream_write_all(g_subprocess_get_stdin_pipe(other), &command, 1, NULL, NULL, &error) ||
+        !g_input_stream_read_all(g_subprocess_get_stdout_pipe(other), &answer, 1, &answered, NULL, &error) || answered != 1) {
+        fprintf(stderr, "FAIL: the client of the other process %s: %s\n", failure, error ? error->message : "the pipe ended");
+        exit(1);
+    }
+}
+
+// The installed worker runs each task on the calling thread and records that a task of the worker runs.
+static bool inWorkerTask;
+static void worker(sp_main_thread_task task, void *context) {
+    inWorkerTask = true;
+    task(context);
+    inWorkerTask = false;
+}
+static void mainThread(sp_main_thread_task task, void *context) { task(context); }
+
+// The changes and the releases of the occlusion observations of the check, and the calls that ran outside a task of the worker.
 typedef struct {
     int changes;
     bool onScreen;
     int releases;
+    int outsideWorker;
 } occlusionRecord;
 
 static void occlusionChanged(void *context, bool onScreen) {
     occlusionRecord *record = context;
     record->changes++;
     record->onScreen = onScreen;
+    if (!inWorkerTask) record->outsideWorker++;
     eventWake();
 }
 static void occlusionReleased(void *context) {
-    ((occlusionRecord *)context)->releases++;
+    occlusionRecord *record = context;
+    record->releases++;
+    if (!inWorkerTask) record->outsideWorker++;
     eventWake();
 }
 
@@ -200,56 +226,49 @@ static void cursorCases(void) {
     check(nativeWindowObserveCursor(0, 8) == NULL, "no window is refused", NULL);
 }
 
-// The gpuikit host holds its web view in a container that wry makes in the top-level window of GPUI, which a client of its own
-// creates (support/foreign_window.h). GDK makes the GdkWindow of that web view a child of the root window, because its parent is a
-// foreign window, so the top-level GdkWindow of the web view is its own GdkWindow and not the window of the container.
-static void foreignCursorCases(void) {
-    Display *framework = XOpenDisplay(NULL);
-    if (!framework) {
-        fprintf(stderr, "FAIL: the client of the framework opens no connection to the X server\n");
-        exit(1);
-    }
-    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
-    XMapWindow(framework, top);
-    XSync(framework, False);
-    inputPage *page = inputPageCreate(40, 30);
-    foreignContainer(page->window, top, 40, 30, 400, 300);
+// The gpuikit host holds its web views in the composition window of a GPUI window (support/gpui_window.h). The GdkWindow of the
+// composition window is a top-level GdkWindow of GDK in the X window of GPUI, so the top-level GdkWindow of a web view in it is the
+// GdkWindow of the composition window.
+static void compositionCursorCases(void) {
+    // Without a window manager the input focus PointerRoot gives the GPUI window under the pointer the focus, which makes the
+    // composition window active; the focus None leaves it to the virtual key window that the case makes.
+    Display *xdisplay = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+    XSetInputFocus(xdisplay, None, RevertToNone, CurrentTime);
+    XSync(xdisplay, False);
+    gpuiWindow gpui = gpuiWindowOpen(10, 20, 640, 480);
+    inputPage *page = inputPageCreate(0, 0);
+    gpuiWindowTakeView(&gpui, page->window, page->view, 40, 30, 400, 300);
+    page->window = gpui.window;
     inputPageWaitLoaded(page);
     GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(page->view));
-    check(gdk_window_get_toplevel(surface) == surface,
-        "the GdkWindow of the web view of a foreign container is a top-level GdkWindow of its own", NULL);
+    check(gdk_window_get_toplevel(surface) == gtk_widget_get_window(GTK_WIDGET(page->window)),
+        "the top-level GdkWindow of a web view of a composition window is the GdkWindow of the composition window", NULL);
     void *observation = nativeWindowObserveCursor((uintptr_t)page->window, 9);
-    check(observation != NULL, "the cursor of a window in a foreign top-level window is observed", NULL);
-    // The virtual key window gives its focus change to the widget that the GdkWindow of the window names, and wry names none for
-    // its container, so the check names the GtkWindow first; the cursor observation reads no such name. foreignContainerEnd names
-    // it too, but it also destroys the window, so the check names it here.
-    gdk_window_set_user_data(gtk_widget_get_window(GTK_WIDGET(page->window)), page->window);
-    if (!sp_input_virtual_enter(page->window)) {
-        fprintf(stderr, "FAIL: the window in a foreign top-level window does not become the virtual key window\n");
+    check(observation != NULL, "the cursor of a composition window is observed", NULL);
+    if (!sp_input_virtual_enter(page->window) || !sp_input_virtual_is(page->window)) {
+        fprintf(stderr, "FAIL: the composition window does not become the virtual key window\n");
         exit(1);
     }
     GdkCursor *crosshair = gdk_cursor_new_from_name(gdk_window_get_display(surface), "crosshair");
     gdk_window_set_cursor(surface, crosshair);
-    check(cursorChanges[9] == 1, "a cursor of the web view of a foreign container calls the change of its window", NULL);
-    // The text field of the page lies at (50, 215) of the page, which lies at (40, 30) of the top-level window.
+    check(cursorChanges[9] == 1, "a cursor of a web view of a composition window calls the change of its window", NULL);
+    // The text field of the page lies at (50, 215) of the page, which lies at (40, 30) of the GPUI window.
     int before = cursorChanges[9];
     check(sp_input_pointer(page->window, 90, 245, 0, 0, 0, 0) == SP_INPUT_DELIVERED,
-        "the pointer moves over the text field of the page of a foreign container", NULL);
+        "the pointer moves over the text field of the page of a composition window", NULL);
     if (cursorChanges[9] > 0) {
         countWait wait = {&cursorChanges[9], before + 1};
-        eventWait("the change of the cursor of the page of a foreign container", countReached, &wait);
+        eventWait("the change of the cursor of the page of a composition window", countReached, &wait);
         GdkCursor *text = gdk_cursor_new_from_name(gdk_window_get_display(surface), "text");
         check(gdk_window_get_cursor(surface) == text,
-            "the cursor of the page of a foreign container under the pointer is the cursor that the change reports", NULL);
+            "the cursor of the page of a composition window under the pointer is the cursor that the change reports", NULL);
         g_object_unref(text);
     }
     main_sp_input_virtual_end_cursor_observation(observation);
     sp_input_virtual_end("the check ends the virtual key window");
     g_object_unref(crosshair);
-    foreignContainerEnd(page->window);
+    gpuiWindowClose(&gpui);
     inputPageForget(page);
-    XDestroyWindow(framework, top);
-    XCloseDisplay(framework);
 }
 
 static void occlusionCases(void) {
@@ -261,28 +280,21 @@ static void occlusionCases(void) {
         "the occlusion of a window is observed", NULL);
     check(record.changes == 0, "the start of the observation calls no change", NULL);
 
-    char *arguments[] = {"/proc/self/exe", "--other-client", NULL};
-    GPid other = 0;
-    int command = -1, answers = -1;
+    // GSubprocess opens the ends of the pipes of the check close-on-exec, so a WebKit process that starts while the client runs
+    // holds no end of the command pipe, and the client reads the end of its commands when the check closes its end.
     GError *spawnError = NULL;
-    if (!g_spawn_async_with_pipes(NULL, arguments, NULL, G_SPAWN_DO_NOT_REAP_CHILD, NULL, NULL, &other, &command, &answers, NULL,
-            &spawnError)) {
+    GSubprocess *other = g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE, &spawnError,
+        "/proc/self/exe", "--other-client", NULL);
+    if (other == NULL) {
         fprintf(stderr, "FAIL: the client of the other process does not start: %s\n", spawnError->message);
         exit(1);
     }
-    char answer;
-    if (write(command, "m", 1) != 1 || read(answers, &answer, 1) != 1) {
-        fprintf(stderr, "FAIL: the client of the other process maps no window\n");
-        exit(1);
-    }
+    otherCommand(other, 'm', "maps no window");
     changeWait covered = {&record, 1};
     eventWait("the change of a window that another process covers", changed, &covered);
     check(record.changes == 1 && !record.onScreen, "a window of another process that covers the window calls the change off screen",
         NULL);
-    if (write(command, "u", 1) != 1 || read(answers, &answer, 1) != 1) {
-        fprintf(stderr, "FAIL: the client of the other process unmaps no window\n");
-        exit(1);
-    }
+    otherCommand(other, 'u', "unmaps no window");
     changeWait uncovered = {&record, 2};
     eventWait("the change of a window that no window covers again", changed, &uncovered);
     check(record.changes == 2 && record.onScreen, "the unmap of the cover calls the change on screen", NULL);
@@ -302,23 +314,73 @@ static void occlusionCases(void) {
     gtk_widget_destroy(GTK_WIDGET(shown.window));
     check(replaced.releases == 1 && record.releases == 1, "the destruction of the window ends the observation and releases its context",
         NULL);
+    char outside[96];
+    snprintf(outside, sizeof outside, "%d of %d calls outside a task of the worker", record.outsideWorker + replaced.outsideWorker,
+        record.changes + record.releases + replaced.changes + replaced.releases);
+    check(record.outsideWorker == 0 && replaced.outsideWorker == 0,
+        "each change and each release of the occlusion runs in a task of the worker", outside);
     occlusionRecord refused = {0};
     check(!main_sp_window_observe_occlusion(0, occlusionChanged, occlusionReleased, &refused) && refused.releases == 0,
         "no window is refused, and the context stays with the caller", NULL);
 
-    close(command);
-    int status = 0;
-    if (waitpid(other, &status, 0) != other || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        fprintf(stderr, "FAIL: the client of the other process ended with status %d\n", status);
-        failures++;
-    }
-    close(answers);
+    GError *endError = NULL;
+    check(g_output_stream_close(g_subprocess_get_stdin_pipe(other), NULL, &endError) &&
+              g_subprocess_wait_check(other, NULL, &endError),
+        "the client of the other process ends at the end of its commands", endError ? endError->message : NULL);
+    g_clear_error(&endError);
+    g_object_unref(other);
+}
+
+// The changes and the release of a scale observation of the check.
+typedef struct {
+    int changes;
+    int scale;
+    int releases;
+} scaleRecord;
+
+static void scaleChanged(void *context, int scale) {
+    scaleRecord *record = context;
+    record->changes++;
+    record->scale = scale;
+    eventWake();
+}
+static void scaleReleased(void *context) {
+    ((scaleRecord *)context)->releases++;
+    eventWake();
+}
+static bool scaleChangeCame(void *context) { return ((scaleRecord *)context)->changes > 0; }
+
+// GDK of X11 takes the scale of its windows from GDK_SCALE or the XSETTINGS of the display, and gdk_x11_display_set_window_scale
+// sets it for the display at most once, so the case changes the scale of every window of the check and runs last.
+static void scaleCases(void) {
+    mainWindow shown = mainWindowCreate(0, 0, 200, 150, "<body></body>");
+    gtk_widget_show(GTK_WIDGET(shown.window));
+    mainWindowWaitLoaded(shown);
+    int before = gtk_widget_get_scale_factor(GTK_WIDGET(shown.window));
+    scaleRecord record = {0};
+    check(main_sp_window_observe_scale((uintptr_t)shown.window, scaleChanged, scaleReleased, &record),
+        "the scale factor of a window is observed", NULL);
+    check(record.changes == 0, "the start of the observation calls no change", NULL);
+    gdk_x11_display_set_window_scale(gtk_widget_get_display(GTK_WIDGET(shown.window)), before + 1);
+    eventWait("the change of the scale factor of the window", scaleChangeCame, &record);
+    char detail[96];
+    snprintf(detail, sizeof detail, "%d change(s) to %d, from %d", record.changes, record.scale, before);
+    check(record.changes == 1 && record.scale == before + 1 &&
+              record.scale == gtk_widget_get_scale_factor(GTK_WIDGET(shown.window)),
+        "a change of the scale of the window calls the change once with the new scale factor", detail);
+    check(record.releases == 0, "the observation keeps its context while the window lives", NULL);
+    gtk_widget_destroy(GTK_WIDGET(shown.window));
+    check(record.releases == 1, "the destruction of the window ends the observation and releases its context once", NULL);
+    scaleRecord refused = {0};
+    check(!main_sp_window_observe_scale(0, scaleChanged, scaleReleased, &refused) && refused.releases == 0,
+        "no window is refused, and the context stays with the caller", NULL);
 }
 
 int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--other-client") == 0) otherClient(STDIN_FILENO, STDOUT_FILENO);
     check(testRecordsStoreEverything(), "the policy that stores every level of every class is accepted", NULL);
     inputPageStart(&argc, &argv);
+    hostInstallMainThread(worker, mainThread);
 #define FIELD(mode, result, name, parameters, arguments) .name = unused_##name,
     sp_host_callbacks table = {SP_HOST_CALLBACKS(FIELD)};
 #undef FIELD
@@ -333,8 +395,9 @@ int main(int argc, char **argv) {
     responderCases();
     sheetCases();
     cursorCases();
-    foreignCursorCases();
+    compositionCursorCases();
     occlusionCases();
+    scaleCases();
     mainWindowEnd();
     return failures ? 1 : 0;
 }

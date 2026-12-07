@@ -1,0 +1,18 @@
+{
+"description":"The effective look of the look settings (docs/spec/settings.md#values): each case gives the stored common settings of a window, the members of settings.json, and the look that a workbench applies with them: radius is the radius of a card (--r), halfGap half the gap between two cards, or at a gap of 0 half the border width of the applied theme (--half-gap), font the font id of the text of the window (--font), and size the base text size (--size). A setting that the common settings do not store takes its default, the shape of the default theme.",
+"cases":[
+ {"name":"without stored settings the look is the shape of the default theme","settings":{},"look":{"radius":10,"halfGap":6,"font":"mono-system","size":13}},
+ {"name":"the gap sets the half gap","settings":{"gap":20},"look":{"radius":10,"halfGap":10,"font":"mono-system","size":13}},
+ {"name":"an odd gap gives a half gap of half a point","settings":{"gap":7},"look":{"radius":10,"halfGap":3.5,"font":"mono-system","size":13}},
+ {"name":"a gap of 0 makes the half gap half the border width","settings":{"gap":0},"look":{"radius":10,"halfGap":0.5,"font":"mono-system","size":13}},
+ {"name":"the radius sets the radius of a card","settings":{"radius":20},"look":{"radius":20,"halfGap":6,"font":"mono-system","size":13}},
+ {"name":"a radius of 0 draws square cards","settings":{"radius":0},"look":{"radius":0,"halfGap":6,"font":"mono-system","size":13}},
+ {"name":"the font sets the font of the window","settings":{"font":"sans-system"},"look":{"radius":10,"halfGap":6,"font":"sans-system","size":13}},
+ {"name":"a mono font of its own is the font of the window","settings":{"font":"mono-d2coding"},"look":{"radius":10,"halfGap":6,"font":"mono-d2coding","size":13}},
+ {"name":"the size sets the base text size","settings":{"size":20},"look":{"radius":10,"halfGap":6,"font":"mono-system","size":20}},
+ {"name":"the least size is the base text size","settings":{"size":10},"look":{"radius":10,"halfGap":6,"font":"mono-system","size":10}},
+ {"name":"a stored theme without stored shape values keeps the shape of the default theme","settings":{"theme":"solar"},"look":{"radius":10,"halfGap":6,"font":"mono-system","size":13}},
+ {"name":"a gap of 0 takes half the border width of the applied theme","settings":{"theme":"solar","gap":0},"look":{"radius":10,"halfGap":1,"font":"mono-system","size":13}},
+ {"name":"the four settings set their measures in another theme and mode","settings":{"theme":"nord","mode":"light","gap":9,"radius":3,"font":"mono-jet","size":16},"look":{"radius":3,"halfGap":4.5,"font":"mono-jet","size":16}}
+]
+}

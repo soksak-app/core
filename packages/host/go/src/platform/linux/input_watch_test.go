@@ -12,6 +12,7 @@ import (
 
 // A watch gives the library the window and a handle of its input, the callbacks reach that input, and the end of the watch
 // reaches the library once; a window that the library refuses returns an error.
+// contract: platform.linux.surface-input-watch-takes-the-press-and-the-drag
 func TestASurfaceInputWatchReceivesThePressAndTheDragOfItsHandle(t *testing.T) {
 	savedWatch, savedEnd := surfaceWatchMouse, surfaceUnwatchMouse
 	t.Cleanup(func() { surfaceWatchMouse, surfaceUnwatchMouse = savedWatch, savedEnd })

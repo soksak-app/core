@@ -23,7 +23,7 @@ test("native surface synchronization includes the active app-DOM menu bounds", a
   overlay.show(menu, { x: 12.5, y: 24.25, w: 160.5, h: 90.75 }, () => {});
   // The menu is hidden in finally, so a failed assertion leaves no open menu for the tests that follow in this file.
   try {
-    await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false });
+    await surfaces.place({ surfaces: [], grabs: [], shapes: [], settled: true, drawn: false });
     const sync = wire.calls.find(({ name }) => name === "syncSurfaces");
     assert.deepEqual(sync.payload.overlays, [{ x: 12.5, y: 24.25, w: 160.5, h: 90.75, cut: false }]);
   } finally {
@@ -90,7 +90,7 @@ test("native surface synchronization cuts each error toast out of the container 
   document.getElementById("plane").getBoundingClientRect = () => ({ left: 0, top: 0, width: 1024, height: 768 });
   // JSDOM has no layout, so the toast is given its rectangle in the page.
   document.querySelector(".toast").getBoundingClientRect = () => ({ left: 300, top: 520, width: 420, height: 44 });
-  await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false });
+  await surfaces.place({ surfaces: [], grabs: [], shapes: [], settled: true, drawn: false });
   await orderedCallsAnswered();
   await wire.finish();
   dom.window.close();

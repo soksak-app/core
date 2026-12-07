@@ -21,6 +21,7 @@ func fullscreenShell(t *testing.T) *tabShell {
 }
 
 // A group card goes fullscreen with the cards inside it, a focus inside it keeps it, and the second press restores the arrangement.
+// contract: group.fullscreen.presents-the-group-card
 func TestAGroupCardGoesFullscreenWithTheCardsInsideIt(t *testing.T) {
 	f := fullscreenShell(t)
 	before := f.gridCards()

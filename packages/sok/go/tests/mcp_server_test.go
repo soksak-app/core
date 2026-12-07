@@ -24,6 +24,7 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // mcpCase is the mcp member of a case.
@@ -78,7 +79,13 @@ type mcpSession struct {
 // or surface of the person who runs the test.
 func startMCP(t *testing.T, args []string, variables map[string]string) *mcpSession {
 	t.Helper()
-	cmd := exec.Command(builtSok(t), append([]string{"mcp"}, args...)...)
+	return startMCPCommand(t, exec.Command(builtSok(t)), args, variables)
+}
+
+// startMCPCommand starts cmd, which starts the built sok, as startMCP does.
+func startMCPCommand(t *testing.T, cmd *exec.Cmd, args []string, variables map[string]string) *mcpSession {
+	t.Helper()
+	cmd.Args = append(append(cmd.Args, "mcp"), args...)
 	var extra []string
 	for name, value := range variables {
 		extra = append(extra, name+"="+value)
@@ -539,13 +546,13 @@ func TestTheMCPServerReplaysTheEndpointCases(t *testing.T) {
 
 // contract: cli.mcp.lists-the-fixed-tools
 func TestTheMCPServerListsTheFixedTools(t *testing.T) {
-	// The only endpoint request of the case is agent.surface of its call of agent_context; tools/list sends none.
+	// The call of agent_context of a process outside every surface sends no endpoint request, and tools/list sends none.
 	run := runMCPCase(t, "mcp-protocol-2025-11-25")
-	if methods := run.player.methods(); fmt.Sprint(methods) != "[agent.surface]" {
+	if methods := run.player.methods(); len(methods) != 0 {
 		t.Fatalf("the case sent the endpoint requests %v", methods)
 	}
 	reply := run.session.response(run.session.request("tools/list", nil))
-	if methods := run.player.methods(); fmt.Sprint(methods) != "[agent.surface]" {
+	if methods := run.player.methods(); len(methods) != 0 {
 		t.Fatalf("tools/list sent endpoint requests: %v", methods)
 	}
 	tools := reply["result"].(map[string]any)["tools"]
@@ -660,19 +667,26 @@ func TestTheMCPServerBringsTheSkillCurrentAtStart(t *testing.T) {
 	// and the server still serves.
 	h = newAgentHome(t)
 	var files []any
+	var folders []string
 	for _, folder := range []string{".claude", ".agents"} {
 		locked := filepath.Join(h.home, folder, "skills", "soksak")
 		mkdirs(t, locked)
-		if err := os.Chmod(locked, 0o555); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { os.Chmod(locked, 0o755) })
+		folders = append(folders, locked)
 		files = append(files, filepath.Join(locked, "SKILL.md"))
 	}
+	writer, err := support.LockFolders(builtSok(t), folders...)
+	if err != nil {
+		t.Fatal(err)
+	}
 	config := t.TempDir()
-	session = startMCP(t, []string{"--config-dir", config}, nil)
+	session = startMCPCommand(t, writer, []string{"--config-dir", config}, nil)
 	session.initialize()
 	session.end()
+	for _, folder := range folders {
+		if err := support.UnlockFolder(folder); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, file := range files {
 		session.stderrLine("sok: skill: " + file.(string) + ": permission denied")
 	}

@@ -1,13 +1,14 @@
 // Reads the active application for diagnostic messages and finds the windows that cover a window. Frontmost state is not a criterion of a check result.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { systemCommand } from "./platform/platform.mjs";
 
 // Runs a script with the JavaScript of osascript and returns the JSON result.
 function jxa(body) {
   const script = `ObjC.import("AppKit");
 function run(argv) { const input = JSON.parse(argv[0]); ${body} }`;
   return (input = {}) => {
-    const output = execFileSync("osascript", ["-l", "JavaScript", "-e", script, JSON.stringify(input)], { encoding: "utf8" });
+    const output = execFileSync(...systemCommand("automationScript", [script, input]), { encoding: "utf8" });
     return output.trim() === "" ? null : JSON.parse(output);
   };
 }

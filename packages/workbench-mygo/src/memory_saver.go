@@ -220,6 +220,8 @@ func (s *MemorySaver) arm() {
 		}
 	}
 	if earliest != nil {
+		// timer clock tab hidden time: a tab that stays hidden for the delay of the memory saver is unloaded, so elapsed time is the
+		// input, and the unload records workbench.tab.unloaded.
 		s.cancel = s.ports.After(max(0, *earliest-s.ports.Now()), s.fire)
 	}
 }

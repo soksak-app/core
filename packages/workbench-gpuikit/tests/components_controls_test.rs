@@ -2,22 +2,27 @@
 //! role, the bounds of the measures of the design sheet and the handler that its press runs ([controls](../../../docs/spec/settings.md#controls),
 //! `docs/spec/cases/form-components-sheet.json`).
 
+#[path = "support/fonts.rs"]
+mod fonts;
+
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
     AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render,
-    SharedString, Styled, TestAppContext, VisualTestContext, Window, base::input::InputState, div,
-    px,
+    SharedString, Styled, TestAppContext, VisualTestContext, Window,
+    base::{input::InputState, test_support},
+    div, px,
 };
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
-    components::{Look, declared},
+    components::{Look, Palette, mono_font, read_font_families},
     components_binder::Root,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, MenuItem, Number, Search,
-        Segmented, Select, SelectOption, Slider, Text, Toggle, Tone, Variant, button_look,
+        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
+        Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton, button_look,
     },
+    declarations::declarations,
 };
 
 /// The measure name of the component component of the design sheet.
@@ -46,7 +51,7 @@ fn sheet(component: &str, name: &str) -> f32 {
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -80,7 +85,10 @@ fn draw(
     app: &mut TestAppContext,
     draw: impl Fn(&Rc<Binder>) -> Vec<AnyElement> + 'static,
 ) -> (Rc<Binder>, &mut VisualTestContext) {
-    app.update(gpui_kit::init);
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
     let binder = Rc::new(Binder::default());
     let (_, cx) = app.add_window_view({
         let binder = binder.clone();
@@ -99,6 +107,11 @@ fn named(binder: &Binder, name: &str) -> Vec<Element> {
         .into_iter()
         .filter(|element| element.name == name)
         .collect()
+}
+
+/// facts returns the text and the disabled state that the component of element states.
+fn facts(element: &Element) -> (Option<String>, Option<bool>) {
+    (element.facts.text.clone(), element.facts.disabled)
 }
 
 fn size_of(element: &Element) -> (Pixels, Pixels) {
@@ -172,6 +185,70 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
         buttons[3].press.is_none(),
         "a disabled button takes no press"
     );
+    assert_eq!(facts(&buttons[0]), (Some("확인".into()), Some(false)));
+    assert_eq!(
+        facts(&buttons[2]),
+        (Some(String::new()), Some(false)),
+        "an icon button draws no text"
+    );
+    assert_eq!(facts(&buttons[3]), (Some("꺼짐".into()), Some(true)));
+}
+
+/// The workbench button has the measures of `.ui-button` of the page: its label at the control text size in a line of `line-height`,
+/// inside the padding `field-pad-y` and `space-3` and the border of the theme, so a key of buttons of one name runs its press, and a
+/// disabled one takes none.
+#[gpui_kit::test]
+fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppContext) {
+    let (seen, make) = log();
+    let presses = [make("add"), make("held")];
+    let (binder, cx) = draw(app, move |binder| {
+        vec![
+            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
+                .key("a")
+                .on_press(presses[0].clone())
+                .into_any_element(),
+            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
+                .key("b")
+                .disabled(true)
+                .title(Some("held"))
+                .on_press(presses[1].clone())
+                .into_any_element(),
+        ]
+    });
+    let buttons = named(&binder, "core.card.empty-add");
+    assert_eq!(buttons.len(), 2);
+    assert!(buttons.iter().all(|button| button.role == Some("button")));
+    let d = declarations();
+    let text = look().text("text-control-at-base");
+    let line = (f32::from(text) * d.number("line-height") + 1e-3).floor();
+    let frame = f32::from(look().palette.bw);
+    let height = 2. * (f32::from(d.length("field-pad-y")) + frame) + line;
+    let label = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+            .into_iter()
+            .find(|snapshot| snapshot.text() == "탭 추가")
+            .expect("the label of the button is drawn")
+            .bounds()
+    });
+    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("space-3")) + frame);
+    for button in &buttons {
+        let (w, h) = size_of(button);
+        assert!(
+            (f32::from(h) - height).abs() < 0.01 && (f32::from(w) - width).abs() < 1.,
+            "the workbench button is {w:?} by {h:?}, want {width} by {height}"
+        );
+    }
+    press(cx, &buttons[0]);
+    assert_eq!(*seen.borrow(), ["add"]);
+    assert!(
+        buttons[1].press.is_none(),
+        "a disabled button takes no press"
+    );
+    assert_eq!(facts(&buttons[0]), (Some("탭 추가".into()), Some(false)));
+    assert_eq!(facts(&buttons[1]), (Some("탭 추가".into()), Some(true)));
 }
 
 #[test]
@@ -195,7 +272,7 @@ fn the_look_of_a_button_has_the_measures_of_the_sheet() {
             sheet("Button", "font-size.sm")
         )
     );
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-r"), sheet("Button", "radius"));
     assert_eq!(
         d.number("set-disabled-opacity"),
@@ -253,7 +330,9 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
         toggles[2].press.is_none(),
         "a disabled switch takes no press"
     );
-    let d = declared();
+    assert_eq!(facts(&toggles[0]), (Some(String::new()), Some(false)));
+    assert_eq!(facts(&toggles[2]), (Some(String::new()), Some(true)));
+    let d = declarations();
     assert_eq!(d.number("set-knob"), sheet("Toggle", "knob-size"));
     assert_eq!(d.number("set-knob-inset"), sheet("Toggle", "knob-inset"));
     assert_eq!(
@@ -324,7 +403,7 @@ fn a_segmented_is_a_radio_group_whose_segments_run_their_value(app: &mut TestApp
     );
     press(cx, &segments[1]);
     assert_eq!(*seen.borrow(), ["light"]);
-    let d = declared();
+    let d = declarations();
     assert_eq!(
         d.number("set-seg-b-pad"),
         sheet("Segmented", "option-padding-x")
@@ -382,7 +461,7 @@ fn a_badge_and_a_chip_have_the_heights_of_the_sheet(app: &mut TestAppContext) {
     );
     press(cx, &removes[0]);
     assert_eq!(*seen.borrow(), ["remove"]);
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-badge-pad"), sheet("Badge", "padding-x"));
     assert_eq!(d.number("set-text-xs"), sheet("Badge", "font-size"));
     assert_eq!(d.number("set-chip-badge-h"), sheet("Chip", "badge-height"));
@@ -395,34 +474,113 @@ fn a_badge_and_a_chip_have_the_heights_of_the_sheet(app: &mut TestAppContext) {
     assert_eq!(d.number("set-chip-gap"), sheet("Chip", "gap"));
 }
 
+/// A badge with a tip shows the tip as its tooltip at the pointer after the delay, as the page workbench gives a badge its `title`,
+/// such as the badge Development build (docs/spec/settings.md#installed).
 #[gpui_kit::test]
-fn a_menu_item_reports_the_role_menuitem_and_runs_its_press(app: &mut TestAppContext) {
-    let (seen, make) = log();
-    let nav = make("nav");
-    let (binder, cx) = draw(app, move |binder| {
+fn a_badge_shows_its_tip_as_its_tooltip(app: &mut TestAppContext) {
+    let (_, cx) = draw(app, |_| {
         vec![
-            div()
-                .w(px(204.))
-                .child(
-                    MenuItem::new(binder, "core.settings-tab.nav", "모양", look())
-                        .icon("settings-look")
-                        .on(true)
-                        .end(Badge::new("1", Tone::Neutral, look()))
-                        .on_press(nav.clone()),
-                )
+            Badge::new("개발 빌드", Tone::Warn, look())
+                .tip("설치 1.2.0 > 배포 1.1.0")
                 .into_any_element(),
-            Caption::new("설정이 닫혀 있다", look()).into_any_element(),
         ]
     });
-    let items = named(&binder, "core.settings-tab.nav");
-    assert_eq!(items.len(), 1);
-    assert_eq!(items[0].role, Some("menuitem"));
-    assert_eq!(
-        size_of(&items[0]),
-        (px(204.), declared().length("set-menu-item-h"))
+    let frame = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            test_support::begin_frame(window);
+            window.refresh();
+            window.draw(cx).clear(cx);
+            test_support::texts(window)
+        })
+    };
+    let badge = frame(cx)
+        .into_iter()
+        .find(|snapshot| snapshot.text() == "개발 빌드")
+        .expect("the badge draws its text");
+    // The pointer stands on whole points, which the device pixels of the tooltip place keep.
+    let center = badge.bounds().center();
+    let at = gpui_kit::point(
+        px(f32::from(center.x).round()),
+        px(f32::from(center.y).round()),
     );
-    press(cx, &items[0]);
-    assert_eq!(*seen.borrow(), ["nav"]);
+    cx.simulate_mouse_move(at, None, gpui_kit::Modifiers::none());
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(500));
+    let tips = frame(cx)
+        .into_iter()
+        .filter(|snapshot| snapshot.text() == "설치 1.2.0 > 배포 1.1.0" && snapshot.visible())
+        .count();
+    assert_eq!(tips, 1, "the badge shows its tip once under the pointer");
+}
+
+/// A Caption, each choice of a Segmented and the text of a Chip record the text that they draw, so a test finds each of them by its
+/// text, as it finds the text of the other components.
+#[gpui_kit::test]
+fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
+    let (binder, cx) = draw(app, |binder| {
+        let choices = vec![
+            Choice {
+                value: "dark".into(),
+                text: "dark".into(),
+                icon: None,
+            },
+            Choice {
+                value: "light".into(),
+                text: "light".into(),
+                icon: None,
+            },
+        ];
+        vec![
+            Caption::new("a caption", look()).into_any_element(),
+            Caption::new("a help caption", look())
+                .help()
+                .into_any_element(),
+            Segmented::new(
+                binder,
+                "core.settings-tab.segmented",
+                "core.settings-tab.choice",
+                choices,
+                "dark",
+                look(),
+            )
+            .into_any_element(),
+            Chip::new(binder, "core.settings-tab.value-chip", "agent", look()).into_any_element(),
+        ]
+    });
+    let texts = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+    });
+    // A segmented control without a change handler does not act.
+    let choices = named(&binder, "core.settings-tab.choice");
+    assert_eq!(
+        choices.iter().map(facts).collect::<Vec<_>>(),
+        [
+            (Some("dark".into()), Some(true)),
+            (Some("light".into()), Some(true))
+        ]
+    );
+    assert_eq!(
+        named(&binder, "core.settings-tab.value-chip")[0]
+            .facts
+            .text
+            .as_deref(),
+        Some("agent")
+    );
+    for text in ["a caption", "a help caption", "dark", "light", "agent"] {
+        assert!(
+            texts
+                .iter()
+                .any(|snapshot| snapshot.text() == text && snapshot.visible()),
+            "no visible text {text:?} among {:?}",
+            texts
+                .iter()
+                .map(|snapshot| snapshot.text())
+                .collect::<Vec<_>>()
+        );
+    }
 }
 
 /// FieldPage draws the field controls that its draw function gives over the input states that the page owns.
@@ -452,7 +610,10 @@ fn draw_fields(
     count: usize,
     draw: impl Fn(&Rc<Binder>, &[Entity<InputState>]) -> Vec<AnyElement> + 'static,
 ) -> (Rc<Binder>, Vec<Entity<InputState>>, &mut VisualTestContext) {
-    app.update(gpui_kit::init);
+    app.update(|cx| {
+        gpui_kit::init(cx);
+        read_font_families(cx);
+    });
     let binder = Rc::new(Binder::default());
     let (page, cx) = app.add_window_view({
         let binder = binder.clone();
@@ -553,7 +714,7 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     redraw(cx);
     cx.simulate_keystrokes("escape");
     assert_eq!(*queried.borrow(), ["a", "ab", ""]);
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Text", "padding-x"));
     assert_eq!(d.number("set-text-sm"), sheet("Text", "font-size.mono"));
     assert_eq!(d.number("set-search-icon-x"), sheet("Search", "icon-left"));
@@ -564,6 +725,38 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     assert_eq!(
         d.number("set-search-pad-end"),
         sheet("Search", "padding-right")
+    );
+}
+
+/// A Text with a change handler sends each typed change, as the identifier field of the row New account keeps its text in the settings
+/// tab ([accounts](../../../docs/spec/plugins.md#accounts)); a disabled one sends none.
+#[gpui_kit::test]
+fn a_text_with_a_change_handler_sends_each_typed_change(app: &mut TestAppContext) {
+    let (changed, change) = texts();
+    let (_, inputs, cx) = draw_fields(app, 2, move |binder, inputs| {
+        vec![
+            Text::new(binder, "core.settings-tab.account-id", &inputs[0], look())
+                .key("agent")
+                .on_change(change.clone())
+                .into_any_element(),
+            Text::new(binder, "core.settings-tab.account-id", &inputs[1], look())
+                .key("off")
+                .disabled(true)
+                .on_change(change.clone())
+                .into_any_element(),
+        ]
+    });
+    cx.update(|window, cx| inputs[0].update(cx, |input, cx| input.focus(window, cx)));
+    cx.simulate_input("wo");
+    redraw(cx);
+    assert_eq!(*changed.borrow(), ["w", "wo"]);
+    cx.update(|window, cx| inputs[1].update(cx, |input, cx| input.focus(window, cx)));
+    cx.simulate_input("x");
+    redraw(cx);
+    assert_eq!(
+        *changed.borrow(),
+        ["w", "wo"],
+        "a disabled field sends no change"
     );
 }
 
@@ -627,6 +820,19 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         steps[2].press.is_none() && steps[3].press.is_none(),
         "the steps of a disabled stepper take no press"
     );
+    assert_eq!(
+        steps.iter().map(facts).collect::<Vec<_>>(),
+        [
+            (Some("−".into()), Some(false)),
+            (Some("+".into()), Some(false)),
+            (Some("−".into()), Some(true)),
+            (Some("+".into()), Some(true))
+        ]
+    );
+    assert_eq!(
+        (boxes[0].facts.disabled, boxes[1].facts.disabled),
+        (Some(false), Some(true))
+    );
     assert!(boxes[1].value.is_none());
     enter(cx, &boxes[0], "40");
     assert_eq!(
@@ -634,7 +840,7 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         ["4", "6", "40"],
         "the store judges the range of an entry"
     );
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-num"), sheet("Number", "num-width"));
     assert_eq!(d.number("set-step-text"), sheet("Number", "step-font-size"));
     assert_eq!(
@@ -733,7 +939,15 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
     enter(cx, &values[0], "300");
     assert_eq!(*changed.borrow(), ["200", "300"]);
     assert!(ranges[1].value.is_none() && values[1].value.is_none());
-    let d = declared();
+    assert_eq!(
+        (ranges[0].facts.disabled, values[0].facts.disabled),
+        (Some(false), Some(false))
+    );
+    assert_eq!(
+        (ranges[1].facts.disabled, values[1].facts.disabled),
+        (Some(true), Some(true))
+    );
+    let d = declarations();
     assert_eq!(d.number("set-range-r"), sheet("Slider", "track-radius"));
     assert_eq!(
         d.number("set-range-min-w"),
@@ -756,6 +970,75 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
     assert_eq!(
         d.number("set-disabled-opacity"),
         sheet("Slider", "disabled-opacity")
+    );
+}
+
+/// The thumb of a slider stands in a ring of set-range-thumb-ring in bg1, the surface of the tab, as the `.set-range` thumb of the page
+/// ([controls](../../../docs/spec/settings.md#controls)).
+#[gpui_kit::test]
+fn the_thumb_of_a_slider_stands_in_a_ring_of_bg1(app: &mut TestAppContext) {
+    let (_, _, cx) = draw_fields(app, 1, move |binder, inputs| {
+        vec![
+            Slider::new(
+                binder,
+                "core.settings-tab.set",
+                "core.settings-tab.number-value",
+                &inputs[0],
+                (120, 80, 400, 1),
+                "pt",
+                look(),
+            )
+            .into_any_element(),
+        ]
+    });
+    let d = declarations();
+    let (thumb, ring) = (
+        d.number("set-range-thumb"),
+        d.number("set-range-thumb-ring"),
+    );
+    // GPUI paints a round quad with a line as several quads of the same bounds and line (Window::insert_quad), so the ring is each
+    // line color that a quad of the thumb paints.
+    let mut rings: Vec<gpui_kit::Hsla> = Vec::new();
+    cx.update(|window, _| {
+        let scale = window.scale_factor();
+        for quad in window.painted_quads() {
+            if quad.bounds.size.width.0 == thumb * scale
+                && quad.border_widths.top.0 == ring * scale
+                && !rings.contains(&quad.border_color)
+            {
+                rings.push(quad.border_color);
+            }
+        }
+    });
+    let bg1: gpui_kit::Hsla = look().palette.bg1.into();
+    assert_eq!(rings, [bg1], "the ring of the thumb");
+}
+
+/// A Badge takes the color of its tone as `.set-badge[data-tone]` of the page does: ok from ok, acc from rail, warn from warn, err
+/// from no and neutral from fg2 ([controls](../../../docs/spec/settings.md#controls)).
+#[test]
+fn a_badge_takes_the_color_of_its_tone() {
+    let look = look();
+    let p = look.palette;
+    let tones = [
+        (Tone::Ok, p.ok, "ok"),
+        (Tone::Acc, p.rail, "rail"),
+        (Tone::Warn, p.warn, "warn"),
+        (Tone::Err, p.no, "no"),
+        (Tone::Neutral, p.fg2, "fg2"),
+    ];
+    let found: Vec<String> = tones
+        .into_iter()
+        .filter(|(tone, color, _)| tone.color(&look) != *color)
+        .map(|(tone, _, token)| {
+            format!("{tone:?}: {:?}, want the token {token}", tone.color(&look))
+        })
+        .collect();
+    assert!(
+        found.is_empty(),
+        "{} differences:\n{}",
+        found.len(),
+        found.join("\n")
     );
 }
 
@@ -788,6 +1071,7 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     let boxes = named(&binder, "core.settings-tab.choice");
     assert_eq!(boxes.len(), 1, "a closed select shows no option");
     assert_eq!(boxes[0].role, Some("combobox"));
+    assert_eq!(facts(&boxes[0]), (Some("ALWAYS".into()), Some(false)));
     assert_eq!(size_of(&boxes[0]).1, px(sheet("Select", "height")));
     press(cx, &boxes[0]);
     redraw(cx);
@@ -796,11 +1080,12 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(open.len(), 4);
     let options = &open[1..];
     assert!(options.iter().all(|option| option.role == Some("option")));
+    assert_eq!(facts(&options[0]), (Some("AUTO".into()), Some(false)));
     let trigger = open[0].bounds.unwrap();
     let first = options[0].bounds.unwrap();
-    assert_eq!(first.size.height, declared().length("field-h"));
+    assert_eq!(first.size.height, declarations().length("field-h"));
     assert!(
-        first.origin.y >= trigger.bottom() + declared().length("set-pop-gap"),
+        first.origin.y >= trigger.bottom() + declarations().length("set-pop-gap"),
         "the list opens under the box"
     );
     press(cx, &options[2]);
@@ -813,8 +1098,85 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     );
     enter(cx, &boxes[0], "auto");
     assert_eq!(*chosen.borrow(), ["never", "auto"]);
-    let d = declared();
+    let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Select", "padding-left"));
     assert_eq!(d.number("space-2"), sheet("Select", "padding-right"));
     assert_eq!(d.number("space-2"), sheet("Select", "gap"));
+}
+
+/// The controls draw the values of code in the UI mono font of the declaration (ui-mono-font), where the settings of the page
+/// workbench set it: the text of a mono Text field (`.set-input--mono`), the value of a Number (`.set-num`) and the value box of a
+/// Slider (`.set-num-box`), the key hint of a Search (`.set-kbd`) and the hint of a Select option (`.set-opt__hint`), each in the
+/// family and the fallbacks that the stack takes over the families of the text system. The text of a plain field and of an option
+/// stays in the font of the window.
+#[test]
+fn the_values_of_code_take_the_ui_mono_font() {
+    let (mut app, fonts) = fonts::app(&["D2Coding", "JetBrains Mono", "Menlo"]);
+    let (binder, _, cx) = draw_fields(&mut app, 5, |binder, inputs| {
+        let option = |value: &str, hint: Option<&str>| SelectOption {
+            value: value.to_string().into(),
+            text: value.to_uppercase().into(),
+            hint: hint.map(|hint| hint.to_string().into()),
+        };
+        vec![
+            Text::new(binder, "core.settings-tab.text", &inputs[0], look())
+                .key("path")
+                .mono()
+                .into_any_element(),
+            Text::new(binder, "core.settings-tab.text", &inputs[1], look())
+                .key("name")
+                .into_any_element(),
+            Search::new(binder, "core.settings-tab.find", &inputs[2], look())
+                .hint("F3")
+                .into_any_element(),
+            Number::new(
+                binder,
+                "core.settings-tab.stepper",
+                "core.settings-tab.step",
+                &inputs[3],
+                (5, 0, 6),
+                look(),
+            )
+            .key("gap")
+            .into_any_element(),
+            Slider::new(
+                binder,
+                "core.settings-tab.set",
+                "core.settings-tab.number-value",
+                &inputs[4],
+                (120, 80, 400, 1),
+                "pt",
+                look(),
+            )
+            .key("width")
+            .into_any_element(),
+            Select::new(
+                binder,
+                "core.settings-tab.choice",
+                vec![option("auto", Some("default")), option("never", None)],
+                "never",
+                look(),
+            )
+            .key("update")
+            .into_any_element(),
+        ]
+    });
+    let fields = named(&binder, "core.settings-tab.text");
+    enter(cx, &fields[0], "~/code");
+    enter(cx, &fields[1], "plain");
+    press(cx, &named(&binder, "core.settings-tab.choice")[0]);
+    redraw(cx);
+    let mono = fonts.chosen(&mono_font());
+    let mut findings = Vec::new();
+    for text in ["~/code", "F3", "5", "120", "default"] {
+        if fonts.line(text) != mono {
+            findings.push(format!("{text:?}: {:?}", fonts.line(text)));
+        }
+    }
+    for text in ["plain", "AUTO"] {
+        if fonts.line(text) == mono {
+            findings.push(format!("{text:?}: the mono font"));
+        }
+    }
+    assert!(findings.is_empty(), "{}", findings.join("\n"));
 }

@@ -1,0 +1,11 @@
+{
+  "name": "@sok-check/kitrow",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Window check fixture: rows of the view component kit in boxes of three widths, which report where their labels and values lie.",
+  "license": "MIT",
+  "repository": "https://github.com/soksak-app/core",
+  "engines": { "soksak": "*" },
+  "files": ["plugin.json", "ui"]
+}

@@ -1,13 +1,18 @@
 /* The settings tab (settings-ui.js). Lengths are chrome metrics or theme tokens; a rule holds no literal length or color of its own
-   (docs/spec/settings.md#performance). The page links this file after app.css. */
+   (docs/spec/settings.md#performance). The page links this file after app.css.
+   Every rule takes a color of the settings design (docs/design/settings-projects-plugins.html) through one mapping. A design color
+   that a key of the theme takes is that key: bg3 bg, bg2 card, line rule, line2 edge, fg3 muted, acc rail, err no
+   (docs/spec/settings.md#theme). The design colors bg0, bg1, bg4, fg2 and acc-soft, which no key takes, are the theme tokens of their
+   own names. */
 
-/* The container of the tab (index.html #settingsTab) holds the menu and the content beside it (docs/spec/settings.md#menu). */
+/* The container of the tab (index.html #settingsTab) holds the menu and the content beside it (docs/spec/settings.md#menu). Its surface is
+   the bg1 of the window of the design (.win), on which the content stands. */
 .settings-tab {
   display: grid;
   grid-template-columns: var(--set-menu-w) minmax(0, 1fr);
   height: var(--fill);
   min-height: 0;
-  background: var(--bg);
+  background: var(--bg1);
   color: var(--fg);
   font-size: var(--set-text);
   /* The design draws the settings in its sans font (body{font:13px/1.5 var(--sans)}) and keeps var(--ui-mono-font) for code values. */
@@ -28,6 +33,7 @@
   padding-bottom: var(--set-menu-pad-y);
   padding-left: var(--set-menu-pad-x);
   border-right: var(--bw) solid var(--rule);
+  background: var(--card);
 }
 
 .set-menu__group {
@@ -68,18 +74,18 @@
   border: none;
   border-radius: var(--set-r);
   background: none;
-  color: var(--muted);
+  color: var(--fg2);
   text-align: left;
   font-size: var(--set-text);
 }
 
 .set-button--nav:hover {
-  background: color-mix(in srgb, var(--fg) var(--inset-mix), transparent);
+  background: var(--bg4);
   color: var(--fg);
 }
 
 .set-button--nav[data-on="true"] {
-  background: var(--chip-on);
+  background: var(--acc-soft);
   color: var(--fg);
   font-weight: 600;
 }
@@ -106,6 +112,13 @@
   border-bottom: var(--bw) solid var(--rule);
 }
 
+.set-link {
+  color: var(--rail);
+  text-decoration: underline;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
 .set-back {
   display: flex;
   align-items: center;
@@ -130,8 +143,9 @@
   text-decoration: underline;
 }
 
+/* .vs-link:focus-visible{outline:2px solid var(--acc)} of the design. */
 .set-back:focus-visible {
-  outline: var(--bw) solid var(--focus);
+  outline: var(--bw) solid var(--rail);
 }
 
 .set-head__title {
@@ -152,11 +166,12 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--text-caption);
+  overflow-wrap: anywhere;
 }
 /* The help caption of a set card: the .c-desc of the design. It keeps the weight of its line, so the usage line stays at weight 600 of .set-n. */
 .set-caption--help {
   font-size: var(--set-text-help);
-  color: var(--fg3);
+  color: var(--muted);
 }
 /* The empty and confirm captions of a set card: the help caption at weight 400 (docs/design/settings-projects-plugins.html line 267). */
 .set-caption--regular {
@@ -177,6 +192,7 @@
   margin-bottom: var(--set-grp-gap);
 }
 
+/* A title stays on one line and ends in an ellipsis when it is wider than its section (docs/spec/settings.md#text-layout). */
 .set-group__name {
   margin-top: 0;
   margin-right: 0;
@@ -185,6 +201,9 @@
   font-size: var(--set-text-sm);
   font-weight: 650;
   color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .set-group__desc {
@@ -195,12 +214,89 @@
   margin-left: var(--set-grp-indent);
   font-size: var(--set-text-help);
   color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* The fold of a Section: the whole head row is one button of the field height in the title heading, with the chevron, the title and the end
+   slot of a count or a summary. The chevron turns down while the box is open, and a folded section hides its box only and shows its
+   summary in the end slot (docs/spec/settings.md#controls). */
+.set-group__name--fold {
+  margin-left: 0;
+}
+
+.set-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: var(--fill);
+  height: var(--field-h);
+  padding-top: 0;
+  padding-right: var(--space-2);
+  padding-bottom: 0;
+  padding-left: var(--set-grp-indent);
+  border: 0;
+  border-radius: var(--set-r);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The design draws no fold; the head takes the hover fill of the borderless buttons of the design (.c-nav-i:hover, .c-row.click:hover). */
+.set-fold:hover {
+  background: var(--bg4);
+}
+
+.set-fold > svg {
+  flex: none;
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+  transition: transform var(--set-toggle-transition);
+}
+
+.set-fold[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+
+.set-fold__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-fold__end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 400;
+}
+
+.set-fold__summary {
+  color: var(--muted);
+  font-size: var(--set-text-help);
+  white-space: nowrap;
+}
+
+.set-group:not([data-folded="true"]) .set-fold__summary,
+.set-group[data-folded="true"] > .set-box {
+  display: none;
 }
 
 .set-box {
   border-width: var(--bw);
   border-style: solid;
-  border-color: var(--edge);
+  border-color: var(--rule);
   border-radius: var(--set-box-r);
   background: var(--card);
 }
@@ -213,11 +309,69 @@
   column-gap: var(--set-row-gap);
   border-top-width: var(--bw);
   border-top-style: solid;
-  border-top-color: var(--edge);
+  border-top-color: var(--rule);
 }
 
 .set-box > .set-row:first-child {
   border-top-style: none;
+}
+
+/* The row of an item that depends on a switch is the sub row of the design (.c-row.sub): it starts set-row-sub-pad inside the box, and
+   a branch line runs from the line above the row down to its middle and turns toward the row (docs/spec/settings.md#dependency-and-validation-rules). */
+.set-box > .set-row--indent {
+  position: relative;
+  padding-left: var(--set-row-sub-pad);
+}
+
+.set-box > .set-row--indent::before {
+  content: "";
+  position: absolute;
+  left: var(--set-row-sub-branch-x);
+  top: calc(0px - var(--bw));
+  height: calc(50% + var(--bw));
+  width: var(--set-row-sub-branch-w);
+  border-left: var(--bw) solid var(--edge);
+  border-bottom: var(--bw) solid var(--edge);
+  border-bottom-left-radius: var(--set-row-sub-branch-r);
+  pointer-events: none;
+}
+
+/* A Choice is a row of a box: its text and description, which take the rest of the row and wrap, and the small Button at the end, which
+   keeps one line (docs/spec/settings.md#controls). */
+.set-choice {
+  display: flex;
+  align-items: center;
+  column-gap: var(--set-row-gap);
+  min-height: var(--set-row-h);
+}
+
+.set-box > .set-choice {
+  padding-top: var(--set-row-pad-y);
+  padding-right: var(--set-row-pad-x);
+  padding-bottom: var(--set-row-pad-y);
+  padding-left: var(--set-row-pad-x);
+  border-top-width: var(--bw);
+  border-top-style: solid;
+  border-top-color: var(--rule);
+}
+
+.set-box > .set-choice:first-child {
+  border-top-style: none;
+}
+
+.set-choice__body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.set-choice__text {
+  font-size: var(--set-text);
+  font-weight: 550;
+  color: var(--fg);
+  overflow-wrap: anywhere;
 }
 
 .set-list {
@@ -250,10 +404,6 @@
   flex: 1 1 var(--fill);
 }
 
-.set-row--indent {
-  padding-left: var(--space-3);
-}
-
 .set-row__label {
   display: flex;
   flex-direction: column;
@@ -278,6 +428,14 @@
   gap: var(--space-2);
   min-width: 0;
   max-width: var(--set-control-w);
+}
+
+/* A box and a surface are query containers of their width, so a row lays out by the width of the box that holds it and not by the
+   width of the window (docs/spec/settings.md#rows). A container query reads no custom property, so the rules of the narrow widths are
+   ROW_WIDTH_RULES of chrome-metrics.js, which takes its widths from the chrome metrics. */
+.set-surface,
+.set-box {
+  container-type: inline-size;
 }
 
 .set-chips,
@@ -383,7 +541,7 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3);
-  border: var(--bw) solid var(--focus);
+  border: var(--bw) solid var(--rail);
   border-radius: var(--r-sm);
   background: var(--card);
 }
@@ -412,19 +570,6 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-}
-
-.set-chip--neutral {
-  color: var(--muted);
-}
-
-.set-button[aria-pressed="true"],
-.set-button[aria-checked="true"] {
-  background: var(--chip-on);
-}
-
-.ui-button:focus-visible {
-  outline: var(--bw) solid var(--focus);
 }
 
 .set-step {
@@ -464,7 +609,7 @@
   gap: var(--set-browse-card-gap);
   margin-top: var(--set-browse-card-mt);
   padding: var(--set-browse-card-pad-y) var(--set-browse-card-pad-x);
-  border: var(--bw) dashed var(--line2);
+  border: var(--bw) dashed var(--edge);
   border-radius: var(--set-browse-card-r);
 }
 
@@ -557,19 +702,19 @@
   margin-top: var(--set-plugin-meta-gap);
   margin-bottom: 0;
   overflow: hidden;
-  color: var(--fg3);
+  color: var(--muted);
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The dependencies of the row requires (.pl-v): each name with its badge. */
+/* The dependencies of the row requires (.pl-v): each name with its badge, in fg2. */
 .set-needs {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--space-2);
-  color: var(--muted);
+  color: var(--fg2);
   font-size: var(--set-text-sm);
 }
 
@@ -595,7 +740,7 @@
   padding: calc(var(--half-gap) + var(--half-gap));
   height: var(--set-preview-height);
   background: var(--bg0);
-  border: var(--bw) solid var(--line);
+  border: var(--bw) solid var(--rule);
   border-radius: var(--set-preview-radius);
 }
 
@@ -605,7 +750,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: var(--bw) solid var(--line2);
+  border: var(--bw) solid var(--edge);
   border-radius: var(--r);
   background: var(--bg1);
 }
@@ -621,7 +766,7 @@
   gap: var(--card-head-gap);
   height: var(--head-h);
   padding: 0 var(--card-head-pad);
-  border-bottom: var(--bw) solid var(--line);
+  border-bottom: var(--bw) solid var(--rule);
   font-family: var(--set-preview-font);
   font-size: calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
   color: var(--fg2);
@@ -669,6 +814,7 @@
   padding-bottom: 0;
   padding-left: var(--space-4);
   border-top: var(--bw) solid var(--rule);
+  background: var(--bg1);
   color: var(--muted);
   font-size: var(--set-text-help);
 }
@@ -699,13 +845,14 @@
   padding-left: var(--set-toast-pad-l);
   border: var(--bw) solid var(--edge);
   border-radius: var(--set-r);
-  background: var(--card);
+  background: var(--bg4);
   color: var(--fg);
 }
 
 .set-toast__text {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .set-dot {
@@ -742,6 +889,24 @@
   overflow-wrap: anywhere;
 }
 
+/* A value is the read-only value of a row: one line in the text color at the size of the rows, which ends in an ellipsis where its place
+   ends; a mono value is code, in the UI mono font at set-text-sm as a mono Text (docs/spec/settings.md#controls). */
+.set-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-value--mono {
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-sm);
+}
+
 /* A path is the path of the design (.ln-path, .integ-p): the UI mono font at set-text-xs in the muted color. The rule stands after
    .set-caption, so the folder caption takes its size. */
 .set-path {
@@ -750,9 +915,60 @@
   font-size: var(--set-text-xs);
 }
 
+/* A Path of one line elides its front, so the end of the path, its file, stays in view; its run keeps the order of the path
+   (docs/spec/settings.md#text-layout). */
+.set-path--elide {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+/* The surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings
+   tab, which the tab takes from .settings-tab and from the body of the page (docs/spec/plugins.md#view-component-kit). */
+.set-surface,
+.set-surface * {
+  box-sizing: border-box;
+}
+
+.set-surface {
+  color: var(--fg);
+  font-family: var(--ui-font);
+  font-size: var(--set-text);
+  line-height: var(--line-height);
+  word-break: keep-all;
+}
+
+/* A standalone icon: the context icon carries no style of its own, so it takes the stroke of the core icons. */
+.set-icon {
+  flex: none;
+  width: var(--set-menu-icon);
+  height: var(--set-menu-icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The controls of the component set take the font of their place, as every control of the page does (app.css), also in a document that
+   does not load app.css; each rule below sets its own family and size after it. */
+.set-btn,
+.set-toggle,
+.set-segmented__b,
+.set-chip__x,
+.set-input,
+.set-select {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 /* The component set (settings-components.js). Each rule is the rule of the settings design (settings-36, its form component section) on the
-   tokens of workbench.json: .c-btn, .c-toggle, .c-seg, .c-badge and .c-chip (docs/spec/settings.md#controls). The design colors map to
-   the theme: bg2 card, bg3 bg, bg4 inset, line rule, line2 edge, fg2 and fg3 muted, acc rail, acc-soft chip-on, err no. */
+   tokens of workbench.json: .c-btn, .c-toggle, .c-seg, .c-badge and .c-chip (docs/spec/settings.md#controls), with the colors of the
+   mapping at the head of this file. */
 .set-btn {
   display: inline-flex;
   flex: none;
@@ -778,6 +994,21 @@
 
 .set-btn:hover:not(:disabled) {
   background: var(--bg4);
+}
+
+/* The focus ring of the buttons of the component set and of the menu, the name and the chip buttons of the tab: the ring of the design
+   (:focus-visible{outline:2px solid var(--acc)}), stated for a document that does not load app.css. */
+.set-button--nav:focus-visible,
+.set-button--name:focus-visible,
+.set-button--chip:focus-visible,
+.set-btn:focus-visible,
+.set-toggle:focus-visible,
+.set-segmented__b:focus-visible,
+.set-chip__x:focus-visible,
+.set-select:focus-visible,
+.set-fold:focus-visible {
+  outline: var(--focus-outline) solid var(--rail);
+  outline-offset: calc(0px - var(--focus-outline));
 }
 
 .set-btn[data-variant="primary"] {
@@ -899,7 +1130,7 @@
   border: 0;
   border-radius: var(--set-r-in);
   background: transparent;
-  color: var(--muted);
+  color: var(--fg2);
   font-family: var(--ui-font);
   font-size: var(--set-text-sm);
   white-space: nowrap;
@@ -916,7 +1147,7 @@
 }
 
 .set-segmented__b[data-on="true"] {
-  background: var(--chip-on);
+  background: var(--acc-soft);
   box-shadow: inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);
   color: var(--fg);
   font-weight: 600;
@@ -942,7 +1173,8 @@
   white-space: nowrap;
 }
 
-/* Badge tones (docs/spec/settings.md#controls): ok uses ok, acc uses rail, warn uses focus, err uses no, neutral uses muted. */
+/* Badge tones (docs/spec/settings.md#controls), the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc uses rail,
+   warn uses warn, err uses no, neutral uses fg2. */
 .set-badge[data-tone="ok"] {
   --tone: var(--ok);
 }
@@ -952,7 +1184,7 @@
 }
 
 .set-badge[data-tone="warn"] {
-  --tone: var(--focus);
+  --tone: var(--warn);
 }
 
 .set-badge[data-tone="err"] {
@@ -960,11 +1192,12 @@
 }
 
 .set-badge[data-tone="neutral"] {
-  --tone: var(--muted);
+  --tone: var(--fg2);
 }
 
 .set-chip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--set-chip-gap);
   box-sizing: border-box;
@@ -1056,7 +1289,7 @@
 .set-stepper:focus-within {
   outline: none;
   border-color: var(--rail);
-  box-shadow: 0 0 0 var(--set-focus-ring) var(--chip-on);
+  box-shadow: 0 0 0 var(--set-focus-ring) var(--acc-soft);
 }
 
 .set-input--invalid,
@@ -1071,6 +1304,21 @@
 .set-input--mono {
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-sm);
+}
+
+/* A Text of several lines: the rows of the field, which wrap their content and grow downward by the handle. The field is at least as high
+   as its content (fitLines of components-form.js), so it never scrolls: a field that scrolls draws a second resize handle in the corner
+   of its scroll bar. */
+.set-input--multi {
+  display: block;
+  height: auto;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+  line-height: var(--line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  resize: vertical;
 }
 
 .set-input:disabled,
@@ -1188,7 +1436,7 @@
 }
 
 .set-opt--hi {
-  background: var(--chip-on);
+  background: var(--acc-soft);
 }
 
 .set-opt__check {
@@ -1238,7 +1486,7 @@
 .set-range::-webkit-slider-thumb {
   width: var(--set-range-thumb);
   height: var(--set-range-thumb);
-  border: var(--set-range-thumb-ring) solid var(--bg);
+  border: var(--set-range-thumb-ring) solid var(--bg1);
   border-radius: var(--circle);
   background: var(--rail);
   box-shadow: 0 0 0 var(--bw) var(--rail);
@@ -1299,7 +1547,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--fg2);
   font-family: var(--ui-font);
   font-size: var(--set-step-text);
   cursor: pointer;
@@ -1423,9 +1671,9 @@
   width: var(--fill);
   margin: 0;
   padding: 0;
-  border: var(--bw) solid var(--rule);
+  border: var(--bw) solid var(--edge);
   border-radius: var(--set-r);
-  background: var(--card);
+  background: var(--bg);
 }
 
 .set-order__list {
@@ -1448,7 +1696,7 @@
   row-gap: var(--set-keys-gap-y);
   column-gap: var(--set-keys-gap-x);
   margin-top: var(--space-2);
-  color: var(--fg3);
+  color: var(--muted);
   font-size: var(--set-text-help);
 }
 
@@ -1514,7 +1762,7 @@
   box-sizing: border-box;
   min-height: var(--set-side-row-min-h);
   padding: var(--set-side-pad-y) var(--set-side-pad-end) var(--set-side-pad-y) var(--set-side-pad-start);
-  border-top: var(--bw) solid var(--line);
+  border-top: var(--bw) solid var(--rule);
 }
 
 .set-side-row:first-child {
@@ -1522,7 +1770,7 @@
 }
 
 .set-side__n {
-  color: var(--fg3);
+  color: var(--muted);
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-xs);
   font-weight: 600;
@@ -1579,7 +1827,7 @@
 
 .set-theme[aria-checked="true"] {
   border-color: var(--rail);
-  background: var(--chip-on);
+  background: var(--acc-soft);
 }
 
 .set-theme__pv {
@@ -1718,7 +1966,7 @@
   gap: var(--set-cat-gap);
   padding: 0 var(--set-cat-pad-x);
   border-radius: var(--set-cat-r);
-  border: var(--bw) solid var(--line2);
+  border: var(--bw) solid var(--edge);
   background: var(--bg);
   color: var(--fg2);
   font-family: var(--ui-font);
@@ -1731,7 +1979,9 @@
   cursor: default;
 }
 
+/* .bl-cat:hover:not(:disabled) of the design: the text and the edge move toward fg, as the edge of a field under the pointer does. */
 .set-cat:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge));
   color: var(--fg);
 }
 
@@ -1746,7 +1996,7 @@
   font-family: var(--ui-mono-font);
   font-size: var(--set-cat-count-size);
   font-variant-numeric: tabular-nums;
-  color: var(--fg3);
+  color: var(--muted);
 }
 
 .set-cat[data-on="true"] .set-cat__n {

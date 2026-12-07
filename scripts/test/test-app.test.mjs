@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { startCasePlayer } from "@soksak/client/testing";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { e2ePlan, finishRoot, newConfigRoot, remainingProcesses, runPlan, quitApplication } from "../test-app.mjs";
 import { applicationArtifact, applicationExecutables } from "../platform/platform.js";
 import { fixturePluginIds } from "../fixture-registry.mjs";
@@ -170,12 +171,13 @@ test("test-app resolves the executables of each platform from its declared appli
     assert.equal(checks.env[`SOKSAK_BINARY_${app.toUpperCase()}`], application, app);
     assert.ok(plan.find((item) => item.name === "remaining processes").paths.includes(artifact), app);
   }
-  // On Linux the artifact is the executable that the build writes, and sok lies beside it.
+  // On Linux the artifact is the application folder <build>/<app>/soksak that the build writes, which holds the executable sok-<app>
+  // and sok (docs/spec/installation.md#application-forms).
   const linux = await e2ePlan({ root, configRoot, script: "test-app", platform: "linux", fixtures: ["probe"] });
-  assert.deepEqual(linux.find((item) => item.name === "start tauriv2").argv.slice(0, 3), ["/work/target/debug/sok-tauriv2", "--config-dir",
-    "/work/target/e2e/run/soksak-check-tauriv2"]);
-  assert.deepEqual(linux.find((item) => item.name === "registry mygo").argv.slice(0, 1), ["/work/target/debug/sok"]);
-  assert.ok(linux.find((item) => item.name === "remaining processes").paths.includes("/work/target/debug/sok-wailsv3"));
+  assert.deepEqual(linux.find((item) => item.name === "start tauriv2").argv.slice(0, 3), ["/work/target/debug/tauriv2/soksak/sok-tauriv2",
+    "--config-dir", "/work/target/e2e/run/soksak-check-tauriv2"]);
+  assert.deepEqual(linux.find((item) => item.name === "registry mygo").argv.slice(0, 1), ["/work/target/debug/mygo/soksak/sok"]);
+  assert.ok(linux.find((item) => item.name === "remaining processes").paths.includes("/work/target/debug/wailsv3/soksak"));
   // A platform without a declared application artifact fails before any step can start an application, with the named operation.
   await assert.rejects(() => e2ePlan({ root, configRoot, script: "test-app", platform: "win32" }),
     { name: "PlatformOperationNotImplemented", message: "applicationArtifact is not implemented on win32" });
@@ -192,9 +194,20 @@ test("--application runs one application, and the window checks cover that appli
   assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_TAURIV2"]);
   // The one application ends by the quit key, as the last application of a run does.
   assert.equal(plan.find((item) => item.name === "quit tauriv2").by, "key");
-  assert.deepEqual(plan.find((item) => item.name === "remaining processes").paths, ["/work/target/e2e/run", "/work/target/debug/sok-tauriv2"]);
+  assert.deepEqual(plan.find((item) => item.name === "remaining processes").paths, ["/work/target/e2e/run", "/work/target/debug/tauriv2/soksak"]);
   await assert.rejects(() => e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "linux", app: "browser" }),
-    /^Error: --application browser is not one of wailsv3, tauriv2, mygo$/);
+    /^Error: --application browser is not one of wailsv3, tauriv2, mygo, gpuikit$/);
+});
+
+test("--application gpuikit runs the gpuikit application alone, which a run without --application does not start", { timeout: 5000 }, async () => {
+  const plan = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "darwin",
+    fixtures: ["probe"], app: "gpuikit" });
+  const checks = plan.find((item) => item.name === "window checks");
+  assert.equal(checks.env.SOKSAK_APP, "gpuikit");
+  assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_GPUIKIT"]);
+  assert.equal(plan.find((item) => item.name === "start gpuikit").argv[0], "/work/target/debug/sok-gpuikit.app/Contents/MacOS/sok-gpuikit");
+  const all = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "darwin", fixtures: ["probe"] });
+  assert.equal(all.some((item) => item.name === "start gpuikit"), false);
 });
 
 test("--without-plugins starts the applications with the registry certificates and without a registry or a plugin", { timeout: 5000 }, async () => {
@@ -239,8 +252,11 @@ test("the display session reaches the commands and the applications of the run, 
 
 test("the test-app plan carries platform operations as neutral steps, with no quit key, menu key or program of a platform", { timeout: 5000 }, async () => {
   const plan = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", native: "test-app", platform: "darwin" });
-  assert.deepEqual(plan.filter((item) => item.kind === "quit").map(({ name, phase, kind, by, app, configDir, platform }) =>
-    ({ name, phase, kind, by, app, configDir, platform })), plan.filter((item) => item.kind === "quit"));
+  // A quit step names the sok of the bundle of its application, through which it sends the quit and waits for the end of a process.
+  assert.deepEqual(plan.filter((item) => item.kind === "quit").map(({ name, phase, kind, by, app, configDir, sok, platform }) =>
+    ({ name, phase, kind, by, app, configDir, sok, platform })), plan.filter((item) => item.kind === "quit"));
+  assert.deepEqual(plan.filter((item) => item.kind === "quit").map((item) => item.sok),
+    ["wailsv3", "tauriv2", "mygo"].map((app) => `/work/target/debug/sok-${app}.app/Contents/MacOS/sok`));
   assert.deepEqual(plan.find((item) => item.kind === "native"), { name: "native end-to-end tests", phase: "check", kind: "native",
     target: "test-app", platform: "darwin", env: { SOKSAK_CONFIG_ROOT: "/work/target/e2e/run" } });
   assert.deepEqual(Object.keys(plan.find((item) => item.kind === "remaining")).sort(), ["kind", "name", "paths", "phase", "platform"]);
@@ -256,7 +272,7 @@ test("a quit step quits through the platform operation of its platform and fails
   // The failed quit ends the application that still runs, so each platform quits an application of its own.
   for (const platform of ["win32"]) {
     const app = await quittingApplication(t);
-    const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform, by: "key", app: "app", configDir: player.configDir }],
+    const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform, by: "key", app: "app", configDir: player.configDir, sok: builtSok() }],
       { write: () => {}, children: new Map([["app", app]]) });
     assert.deepEqual(failures, [`quit app: quitApplication is not implemented on ${platform}; the application still ran and was ended with SIGKILL`]);
   }
@@ -419,7 +435,7 @@ test("a quit step by the menu selects the Quit item that host.menu lists and pas
   t.after(() => player.close());
   // The application ends after the reply to host.menu.select, as the Quit item ends it.
   player.events.on("request", (message) => { if (message.method === "command.run") app.kill("SIGTERM"); });
-  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir }],
+  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir, sok: builtSok() }],
     { write: () => {}, children: new Map([["app", app]]) });
   assert.deepEqual(failures, []);
   assert.deepEqual(player.requests.map((request) => request.method), ["status.get", "command.run"]);
@@ -433,7 +449,7 @@ test("a quit step by the key sends Command+Q down and up to the window and passe
   t.after(() => player.close());
   // The application ends after the reply to the key up, as the quit of Command+Q ends it.
   player.events.on("request", (message) => { if (message.method === "input.key" && message.params.phase === "up") app.kill("SIGTERM"); });
-  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "key", app: "app", configDir: player.configDir }],
+  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "key", app: "app", configDir: player.configDir, sok: builtSok() }],
     { write: () => {}, children: new Map([["app", app]]) });
   assert.deepEqual(failures, []);
   const keys = player.requests.filter((request) => request.method === "input.key").map((request) => request.params);
@@ -445,7 +461,7 @@ test("a quit step fails when the application ends with another status than 0 aft
   const player = await startCasePlayer("scripts-quit-menu", { pid: app.pid });
   t.after(() => player.close());
   player.events.on("request", (message) => { if (message.method === "command.run") app.kill("SIGTERM"); });
-  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir }],
+  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir, sok: builtSok() }],
     { write: () => {}, children: new Map([["app", app]]) });
   assert.deepEqual(failures, ["quit app: the application ended with signal SIGTERM"]);
 });
@@ -454,7 +470,7 @@ test("a quit step fails when the application menu has no item with the key equiv
   const app = await quittingApplication(t);
   const player = await startCasePlayer("scripts-quit-menu-no-key");
   t.after(() => player.close());
-  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir }],
+  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir, sok: builtSok() }],
     { write: () => {}, children: new Map([["app", app]]) });
   assert.deepEqual(failures, ["quit app: the application menu has no item with the key equivalent cmd+q; the application still ran and was ended with SIGKILL"]);
 });
@@ -476,7 +492,7 @@ test("a quit step ends when the process that holds the configuration lock exits,
   copyFileSync(fileURLToPath(new URL("./fixtures/test-app/empty", import.meta.url)), lock);
   const waits = [];
   const lockRelease = async (path, seconds, { platform }) => { waits.push([path, seconds, platform]); await holderExit; return true; };
-  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir }],
+  const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir: player.configDir, sok: builtSok() }],
     { write: () => {}, children: new Map([["app", started]]), lockRelease });
   assert.deepEqual(failures, []);
   assert.deepEqual(waits, [[lock, 60, "darwin"]]);

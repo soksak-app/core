@@ -10,8 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-
-	"github.com/egoist/mygo/ui"
 )
 
 // The copies of the declarations of packages/workbench, which make check-exposure holds equal to their source
@@ -56,6 +54,9 @@ type Declarations struct {
 	chrome  map[string]string
 	plain   map[string]string
 	themes  []CatalogTheme
+	// ThemeTokens are the names of the theme tokens that core sends to every page and view, themeTokens of workbench.json
+	// (docs/spec/settings.md#theme-tokens).
+	ThemeTokens []string
 }
 
 // CardMinimumWidth is the smallest width of a content card, derived from the declared chrome metrics and the widest declared theme border
@@ -232,53 +233,6 @@ func (d *Declarations) HeightMetric(name string) (float64, bool) {
 	return number / 100, err == nil
 }
 
-// Palette is the colors and the shape of a theme in one mode.
-type Palette struct {
-	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail ui.Color
-	// Bg0 and Bg1 are the surfaces bg0 and bg1 of the theme, the preview container and the preview card (docs/design/settings-projects-plugins.html, .c-pv and .card).
-	Bg0, Bg1 ui.Color
-	// Bg4 is the surface token bg4 of the theme: the fill of a chip and of a chip group, of a hovered button and of a hovered theme swatch
-	// (.c-chip, .c-btn:hover); Line2 is the border token line2 of a chip group (docs/spec/settings.md#theme).
-	Bg4, Line2 ui.Color
-	// Bg2 is the surface of the status bar, the token bg2 of the theme (docs/design/settings-projects-plugins.html, .sbar).
-	Bg2 ui.Color
-	// Line is the top border of the status bar, the token line of the theme (docs/design/settings-projects-plugins.html, .sbar).
-	Line ui.Color
-	// Fg3 is the text color of the help text of a set card, the token fg3 of the theme (docs/spec/settings.md#theme).
-	Fg3 ui.Color
-	// Fg2 is the text color of the key chips of the project home, the token fg2 of the theme (docs/design/settings-projects-plugins.html, .ln-foot kbd).
-	Fg2 ui.Color
-	// Ok and Warn are the status tokens of the success and warning notices, read from the mode of the theme (docs/spec/settings.md#theme).
-	Ok, Warn ui.Color
-	// AccFg is the text color on the accent Rail, AccentForeground of Rail (docs/spec/settings.md#controls).
-	AccFg ui.Color
-	// AccSoft is the background of the order badge of a window sidebar head, the token acc-soft of the theme (docs/spec/settings.md#theme).
-	AccSoft ui.Color
-	// Gap is the gap setting: the full distance between two adjacent cards, 0 for the seam (docs/spec/settings.md#values).
-	Radius, Gap, BorderWidth float32
-}
-
-// GroupLook is the colors of a group card (docs/spec/groups.md#drawing): Head is its header, Line the line under its header and Body the
-// area inside its frame around its members.
-type GroupLook struct {
-	Head, Line, Body ui.Color
-}
-
-// GroupLook is the colors of a group card whose members stand on level with the chrome value group-fill-fade (fade), groupLook of
-// packages/workbench/group-look.js (docs/spec/cases/group-look.json): the header is card, as the head of a content card; the line under
-// it is edge with a gap and rule at the seam, as under the head of a content card; the body is bg mixed into card by fade to the power
-// of level, each channel rounded, so each nesting level stands one step nearer to card.
-func (p Palette) GroupLook(level int, fade float64) GroupLook {
-	share := math.Pow(fade, float64(level))
-	blend := func(a, b uint8) uint8 { return uint8(math.Round(float64(a)*share + float64(b)*(1-share))) }
-	body := ui.Color{R: blend(p.Bg.R, p.Card.R), G: blend(p.Bg.G, p.Card.G), B: blend(p.Bg.B, p.Card.B), A: 255}
-	line := p.Edge
-	if p.Seam() {
-		line = p.Rule
-	}
-	return GroupLook{Head: p.Card, Line: line, Body: body}
-}
-
 // Seam is whether the cards share one line: the gap is 0 (seam of packages/workbench/settings.js).
 func (p Palette) Seam() bool { return p.Gap == 0 }
 
@@ -336,40 +290,6 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 	return d.PaletteOf(theme, "dark", radius, gap)
 }
 
-// PaletteOf is the one palette builder of mygo: the palette of theme in the color scheme dark or light, with the radius and the gap
-// of the settings, and the line width of the theme shape (docs/spec/settings.md#theme). A token that the theme of the scheme does not
-// declare fails the palette, and the error names the token, the theme and the scheme.
-func (d *Declarations) PaletteOf(theme CatalogTheme, scheme string, radius, gap float64) (Palette, error) {
-	colors := theme.Dark
-	switch scheme {
-	case "dark":
-	case "light":
-		colors = theme.Light
-	default:
-		return Palette{}, fmt.Errorf("the color scheme %q is neither dark nor light", scheme)
-	}
-	var failed error
-	color := func(key string) ui.Color {
-		text, ok := colors[key]
-		if !ok {
-			failed = fmt.Errorf("theme %s has no color %s in %s mode", theme.Name, key, scheme)
-			return ui.Color{}
-		}
-		return ui.Hex(text)
-	}
-	border, err := shapeNumber(theme, "bw")
-	if err != nil {
-		return Palette{}, err
-	}
-	palette := Palette{Bg0: color("bg0"), Bg1: color("bg1"), Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Bg2: color("bg2"), Line: color("line"), Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
-		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
-		Warn: color("warn"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
-	if failed != nil {
-		return Palette{}, failed
-	}
-	return palette, nil
-}
-
 // shapeNumber is the number of a shape value of a theme, which holds a length in points with the unit px.
 func shapeNumber(theme CatalogTheme, name string) (float64, error) {
 	number, err := strconv.ParseFloat(strings.TrimSuffix(theme.Shape[name], "px"), 32)
@@ -377,24 +297,6 @@ func shapeNumber(theme CatalogTheme, name string) (float64, error) {
 		return 0, fmt.Errorf("theme %s: shape %s: %w", theme.Name, name, err)
 	}
 	return number, nil
-}
-
-// AccentForeground is the text color on the accent (docs/spec/settings.md#controls): the chrome value acc-fg-on-light when the WCAG
-// relative luminance of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark, accentForeground of
-// packages/workbench/accent-foreground.js (docs/spec/cases/accent-foreground.json). The module has no color library, and the luminance
-// is the formula of the WCAG definition, with the linear part of a channel up to 0.03928, as the settings design computes it.
-func (d *Declarations) AccentForeground(accent ui.Color) ui.Color {
-	linear := func(channel uint8) float64 {
-		value := float64(channel) / 255
-		if value <= 0.03928 {
-			return value / 12.92
-		}
-		return math.Pow((value+0.055)/1.055, 2.4)
-	}
-	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > d.ChromeNumber("acc-fg-threshold", "") {
-		return ui.Hex(d.ChromeValue("acc-fg-on-light"))
-	}
-	return ui.Hex(d.ChromeValue("acc-fg-on-dark"))
 }
 
 // Declared returns the declarations of the embedded copies.
@@ -414,17 +316,21 @@ func ReadDeclarations() (*Declarations, error) {
 		return nil, fmt.Errorf("shortcuts.json: %w", err)
 	}
 	var values struct {
-		Icons      map[string]string `json:"icons"`
-		CardTools  map[string]string `json:"cardTools"`
-		Activities map[string]string `json:"activities"`
-		Chrome     map[string]string `json:"chrome"`
-		Plain      map[string]string `json:"plainControls"`
-		Themes     []CatalogTheme    `json:"themes"`
+		Icons       map[string]string `json:"icons"`
+		CardTools   map[string]string `json:"cardTools"`
+		Activities  map[string]string `json:"activities"`
+		Chrome      map[string]string `json:"chrome"`
+		Plain       map[string]string `json:"plainControls"`
+		Themes      []CatalogTheme    `json:"themes"`
+		ThemeTokens []string          `json:"themeTokens"`
 	}
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
-	for _, key := range []string{"add", "split-x", "split-y", "fullscreen", "restore", "close", "close-refused", "layout-held"} {
+	if len(values.ThemeTokens) == 0 {
+		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
+	}
+	for _, key := range []string{"add", "empty", "split-x", "split-y", "fullscreen", "restore", "close", "close-refused", "layout-held"} {
 		if values.CardTools[key] == "" {
 			return nil, fmt.Errorf("workbench.json: cardTools declares no %s", key)
 		}
@@ -457,19 +363,23 @@ func ReadDeclarations() (*Declarations, error) {
 	surface := map[string][]map[string]any{}
 	for key, entries := range exposes {
 		for _, entry := range entries {
-			if surfaceNames[entry["name"].(string)] {
+			// The elements of the frame of a modal are entries of the document of the view of the modal too.
+			if name := entry["name"].(string); surfaceNames[name] || (key == "element" && frameElements[name]) {
 				surface[key] = append(surface[key], entry)
 			}
 		}
 	}
 	return &Declarations{
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
-		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes,
+		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens,
 	}, nil
 }
 
-// HeldByView tells whether a declared name is registered by the document of each view and not by the workbench.
-func (d *Declarations) HeldByView(name string) bool { return surfaceNames[name] }
+// HeldByView tells whether a declared name of kind ("status", "command" or "element") is registered by the document of a view and not by
+// the workbench: the core entries of a surface document, and the elements of the frame of a modal.
+func (d *Declarations) HeldByView(kind, name string) bool {
+	return registeredBySurface(kind, name) && ownerOf(name) == "core"
+}
 
 // readExposures reads the declarations under the keys of the declaration file.
 func readExposures() (map[string][]map[string]any, error) {

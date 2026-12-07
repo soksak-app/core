@@ -36,8 +36,9 @@ func TestACreatedPolicyFileIsWatchedBeforeItsRead(t *testing.T) {
 	}
 	select {
 	case watched := <-reads:
-		if !slices.Contains(watched, options.PolicyPath) {
-			t.Fatalf("the read of the created policy file started while the watch held %v, without the file", watched)
+		// The file watch library watches a file through its folder, which is the one system watch it holds.
+		if want := []string{filepath.Dir(options.PolicyPath)}; !slices.Equal(watched, want) {
+			t.Fatalf("the read of the created policy file started while the watch held %v, want %v", watched, want)
 		}
 	}
 }

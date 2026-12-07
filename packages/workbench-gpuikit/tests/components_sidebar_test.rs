@@ -2,92 +2,35 @@
 //! name with its role ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set),
 //! [sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
 
+#[path = "support/fonts.rs"]
+mod fonts;
 #[path = "support/frame.rs"]
 mod frame;
 
 use std::{cell::Cell, rc::Rc};
 
-use frame::{draw, find, rect};
+use frame::{draw, draw_in, find, rect};
 use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::Press,
+    components::{FontStack, FrameLook, Palette},
     components_sidebar::{
         SetInsets, SidebarLook, SidebarNotice, head_badge, head_fold, head_fold_absent,
         head_number, head_spacer, head_title, hidden_section_header, hidden_set, hidden_status,
         section_cap_h, section_column, section_header, section_tab, section_title, set_header,
-        set_tab_strip, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
-        sidebar_notice_line, sidebar_status_row, status_text,
+        set_tab_label, set_tab_missing, set_tab_strip, sidebar_edge_absent, sidebar_edge_button,
+        sidebar_named_set, sidebar_notice_line, sidebar_status_row, status_text,
     },
+    declarations::declarations,
 };
 
-/// look is a fixture of the sidebar look with the measures of the chrome metrics of the declarations at the base text size.
+/// look is the look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
 fn look() -> SidebarLook {
-    let grey = hsla(0., 0., 0.5, 1.);
-    SidebarLook {
-        head_h: 28.,
-        sidebar_head_gap: 6.,
-        card_head_pad: 10.,
-        order_min: 16.,
-        order_pad: 3.,
-        order_radius: 4.,
-        order_text: 10.5,
-        order_weight: 600.,
-        order_font: "Menlo".into(),
-        order_bg: grey,
-        head_text: 11.,
-        head_desc: 11.5,
-        head_weight: 600.,
-        head_font: "Menlo".into(),
-        head_name_color: grey,
-        head_desc_color: grey,
-        section_cap_text: 10.5,
-        section_cap_top: 6.,
-        section_cap_bottom: 2.,
-        section_cap_line: 1.5,
-        section_cap_weight: 600.,
-        section_cap_font: "Menlo".into(),
-        section_cap_color: grey,
-        section_head_gap: 6.,
-        section_head_pad: 10.,
-        tab_text: 10.5,
-        tab_font: "Menlo".into(),
-        tab_pad_y: 1.,
-        tab_pad_x: 6.,
-        tab_radius: 4.,
-        tab_bg: grey,
-        tab_gap: 4.,
-        tabs_mb: 6.,
-        tab_miss_opacity: 0.5,
-        tab_ring_w: 1.,
-        tab_ring_mix: 0.5,
-        chip_on_mix: 0.2,
-        section_head_hover_mix: 0.06,
-        section_head_line: 1.45,
-        section_head_weight: 600.,
-        section_tab_text: grey,
-        foot_h: 22.,
-        status_gap: 6.,
-        status_pad: 10.,
-        border_width: 1.,
-        status_text: 11.,
-        fold_button: 18.,
-        fold_icon: 12.,
-        fold_radius: 4.,
-        fold_hover_mix: 0.1,
-        edge_gap: 6.,
-        edge_radius: 4.,
-        edge_icon: 14.,
-        edge_text: 11.,
-        card: grey,
-        text: grey,
-        text_muted: grey,
-        edge: grey,
-        line2: grey,
-        focus: grey,
-        acc_soft: grey,
-        fg3: grey,
-        warn: grey,
-    }
+    SidebarLook::declared(&FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: declarations().number("text-base"),
+        frame: 1.,
+    })
 }
 
 /// counted returns a press handler that counts its runs in count.
@@ -133,6 +76,11 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
     );
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
+    assert_eq!(
+        (fold.facts.text.as_deref(), fold.facts.disabled),
+        (Some(""), Some(false)),
+        "the fold control draws an icon and no text"
+    );
     // The fold control stands at the end of the head, inside its side padding, and is centered in the head height.
     assert_eq!(
         rect(&fold),
@@ -201,6 +149,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
     cx.assert_size(rect(&header).size.height, section_cap_h(&crate::look()));
     let name = find(&binder, "core.sidebar.section.name", 0);
     assert_eq!(rect(&name).origin.x, px(4. + 10.));
+    assert_eq!(name.facts.text.as_deref(), Some("파일"));
 }
 
 #[test]
@@ -279,6 +228,10 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let first = rect(&find(&binder, "core.sidebar.section.tab", 0));
     let second = find(&binder, "core.sidebar.section.tab", 1);
     assert_eq!(second.role, Some("tab"));
+    assert_eq!(
+        (second.facts.text.as_deref(), second.facts.disabled),
+        (Some("검색"), Some(false))
+    );
     // The chips stand the tab gap apart on one line.
     assert_eq!(
         rect(&second).origin.x,
@@ -327,9 +280,14 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
         rect(&find(&binder, "core.card.sidebar.status", 1)).origin.y,
         px(22.)
     );
-    for name in ["core.notices.action", "core.notices.close"] {
+    for (name, text) in [("core.notices.action", "설치"), ("core.notices.close", "×")] {
         let element = find(&binder, name, 0);
         assert_eq!(element.role, Some("button"), "{name}");
+        assert_eq!(
+            (element.facts.text.as_deref(), element.facts.disabled),
+            (Some(text), Some(false)),
+            "{name}"
+        );
         cx.press(&element);
     }
     assert_eq!(presses.get(), 2);
@@ -358,6 +316,44 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
     let edge = find(&binder, "core.sidebar.edge", 0);
     assert_eq!(edge.role, Some("button"));
     assert_eq!(rect(&edge), place);
+    assert_eq!(
+        (edge.facts.text.as_deref(), edge.facts.disabled),
+        (Some("왼쪽"), Some(false))
+    );
     cx.press(&edge);
     assert_eq!(presses.get(), 1);
+}
+
+/// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
+/// fallbacks over the families of the text system: the number of a head (order-badge-font), its name and its layout badge
+/// (sidebar-head-font), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
+#[test]
+fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
+    let look = look();
+    let color = hsla(0., 0., 1., 1.);
+    let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
+    draw_in(app, move |binder| {
+        div()
+            .w(px(300.))
+            .child(head_number(1, &look, color))
+            .child(head_title("Left", &look))
+            .child(head_badge("2x1", &look))
+            .child(section_title(binder, "Files", &look))
+            .child(set_tab_label("Tree", color, 400., &look))
+            .child(set_tab_missing("gone", &look, color))
+            .into_any_element()
+    });
+    let declared = declarations();
+    let stack = |id: &str| fonts.chosen(&FontStack::declared(declared.font_stack(id)));
+    let token = |name: &str| stack(declared.token(name));
+    for (text, font) in [
+        ("1", token("order-badge-font")),
+        ("Left", token("sidebar-head-font")),
+        ("2x1", token("sidebar-head-font")),
+        ("Files", token("sidebar-section-font")),
+        ("Tree", stack("mono-system")),
+        ("gone", stack("mono-system")),
+    ] {
+        assert_eq!(fonts.line(text), font, "{text}");
+    }
 }

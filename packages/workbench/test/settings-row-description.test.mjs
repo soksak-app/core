@@ -1,4 +1,4 @@
-// The description of a setting row is the .c-desc of the design, the help caption at set-text-help in the foreground 3 color, as the
+// The description of a setting row is the .c-desc of the design, the help caption at set-text-help in the muted color of the design fg3, as the
 // native tab draws it, and not the caption of the text-caption size (docs/spec/settings.md#rows).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,5 +17,5 @@ test("the description of a row is the help caption of the design", () => {
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
   const help = css.match(/\n\.set-caption--help \{([^}]*)\}/)?.[1] ?? "";
   assert.match(help, /font-size: var\(--set-text-help\);/);
-  assert.match(help, /color: var\(--fg3\);/);
+  assert.match(help, /color: var\(--muted\);/);
 });

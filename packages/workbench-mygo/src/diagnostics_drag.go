@@ -47,7 +47,7 @@ func (s *Shell) dragDivider(plan dragPlan) (layout.Divider, layout.Point, error)
 	for _, divider := range s.planeDividers() {
 		if divider.Axis == plan.Axis && divider.Line == plan.Line {
 			origin := s.planeOrigin()
-			return divider, layout.Point{X: origin.X + divider.X + divider.W/2, Y: origin.Y + divider.Y + divider.H/2}, nil
+			return divider.Divider, layout.Point{X: origin.X + divider.X + divider.W/2, Y: origin.Y + divider.Y + divider.H/2}, nil
 		}
 	}
 	return layout.Divider{}, layout.Point{}, fmt.Errorf("no %s boundary at line %d", plan.Axis, plan.Line)

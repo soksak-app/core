@@ -1,7 +1,8 @@
 // The display run of the Linux test targets: it ends the command and then its display session after the command ended and after a
 // signal of the run, and the Makefiles start no display through xvfb-run. The session is injected, so the owners run on any system;
 // the Linux test targets run the display run against Xvfb and dbus-daemon. The run removes the session folder that it created and
-// keeps the logs of a failed session in a folder of the evidence folder.
+// keeps the logs of a failed session in a folder of the evidence folder. A test that removes the session folder of a run by a file
+// of the session that the run wrote removes only a session folder `soksak-display-*` in the folder of the temporary folders of the runs.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
@@ -9,7 +10,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { endSessionFolder, runInDisplay } from '../../../platform/linux/display-run.mjs';
+import { endSessionFolder, runInDisplay, sessionFolderOf } from '../../../platform/linux/display-run.mjs';
+import { processFolderRoot } from '../../../platform/linux/linux.mjs';
 
 const ROOT = join(import.meta.dirname, '../../../..');
 
@@ -69,12 +71,17 @@ test('a command that cannot start is reported and its session ends', { timeout: 
   assert.match(written[0], /^cannot start \/nonexistent\/command: spawn \/nonexistent\/command ENOENT$/);
 });
 
+// The make file of Linux of each Makefile (make/platform/linux/linux.mk beside it) holds the Linux test targets.
 test('the Makefiles start the displays of the Linux test targets through the display run and none through xvfb-run', () => {
-  for (const file of ['Makefile', 'packages/native/Makefile']) {
-    const lines = readFileSync(join(ROOT, file), 'utf8').split('\n');
-    const starts = lines.flatMap((line, index) => (/xvfb-run/.test(line) && !line.trimStart().startsWith('#') ? [`${file}:${index + 1}: ${line.trim()}`] : []));
-    assert.deepEqual(starts, [], `${file} starts xvfb-run, which leaves its Xvfb server after a signal ends it`);
-    assert.ok(lines.some((line) => line.includes('scripts/platform/linux/display-run.mjs')), `${file} does not start the display run`);
+  for (const folder of ['', 'packages/native/']) {
+    const linux = `${folder}make/platform/linux/linux.mk`;
+    for (const file of [`${folder}Makefile`, linux]) {
+      const lines = readFileSync(join(ROOT, file), 'utf8').split('\n');
+      const starts = lines.flatMap((line, index) => (/xvfb-run/.test(line) && !line.trimStart().startsWith('#') ? [`${file}:${index + 1}: ${line.trim()}`] : []));
+      assert.deepEqual(starts, [], `${file} starts xvfb-run, which leaves its Xvfb server after a signal ends it`);
+    }
+    const lines = readFileSync(join(ROOT, linux), 'utf8').split('\n');
+    assert.ok(lines.some((line) => line.includes('scripts/platform/linux/display-run.mjs')), `${linux} does not start the display run`);
   }
 });
 
@@ -103,4 +110,34 @@ test('a run that passed removes its session folder and keeps no logs', (t) => {
   assert.equal(endSessionFolder(folder, { failed: false, evidence }), null);
   assert.equal(existsSync(folder), false, 'the session folder of the passed run remains');
   assert.equal(existsSync(evidence), false, 'the passed run created the evidence folder');
+});
+
+test('the session folder of a file is a folder soksak-display-* in the folder of the temporary folders of the runs', () => {
+  const folder = join(processFolderRoot(), 'soksak-display-a1b2c3');
+  assert.equal(sessionFolderOf(join(folder, 'Xauthority')), folder);
+});
+
+// A display run that fails before its command starts writes no line, and the folder of an empty path is the current folder, so a
+// removal of that folder removed every file of the folder in which the test runner ran, such as packages/native.
+test('a path that names no file of a session folder is refused, and the removal of its folder removes no file', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'soksak-display-run-test-'));
+  const working = join(root, 'working');
+  mkdirSync(working);
+  writeFileSync(join(working, 'kept'), 'kept\n');
+  const previous = process.cwd();
+  process.chdir(working);
+  t.after(() => {
+    process.chdir(previous);
+    rmSync(root, { recursive: true, force: true });
+  });
+  const temporary = processFolderRoot();
+  const refused = ['', 'Xauthority', 'soksak-display-a1b2c3/Xauthority', join(temporary, 'Xauthority'), join(working, 'Xauthority'),
+    join(temporary, 'other', 'Xauthority'), join(temporary, 'soksak-display-a1b2c3', 'keyring', 'data'),
+    `${temporary}/soksak-display-a1b2c3/../soksak-display-d4e5f6/Xauthority`];
+  for (const file of refused) {
+    assert.throws(() => rmSync(sessionFolderOf(file), { recursive: true, force: true }), {
+      message: `${JSON.stringify(file)} names no file of a session folder soksak-display-* in ${temporary}`,
+    }, JSON.stringify(file));
+  }
+  assert.deepEqual(readdirSync(working), ['kept'], `the removal of a refused folder removed files of ${working}`);
 });

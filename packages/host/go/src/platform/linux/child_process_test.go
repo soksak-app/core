@@ -55,6 +55,7 @@ func TestAProcessGroupIDOutOfRangeIsRefused(t *testing.T) {
 
 // The processes of a group that run are its members that are neither zombies nor dead, read from the process table: a leader
 // that runs is one, and the same leader as a zombie is none.
+// contract: platform.linux.running-group-processes-leave-out-zombies
 func TestTheRunningProcessesOfAGroupLeaveOutItsZombies(t *testing.T) {
 	leader, _ := startGroup(t, "echo started; exec sleep 30")
 	pid := leader.Process.Pid
@@ -124,6 +125,7 @@ func endsWithin(t *testing.T, pid, milliseconds int) bool {
 
 // A child that the host starts in a new process group leads that group, and the processes that it starts belong to it
 // (docs/spec/sidecars.md#declaration-and-startup).
+// contract: platform.linux.process-group-holds-the-child-and-its-processes
 func TestANewProcessGroupHoldsTheChildAndTheProcessesThatItStarts(t *testing.T) {
 	leader, line := startGroup(t, "sleep 30 & echo $!; wait")
 	child, err := strconv.Atoi(line)
@@ -146,6 +148,7 @@ func TestANewProcessGroupHoldsTheChildAndTheProcessesThatItStarts(t *testing.T) 
 
 // The terminate signal to a process group ends the leader by SIGTERM and the processes that it started, the stop of a sidecar
 // (docs/spec/sidecars.md#declaration-and-startup).
+// contract: platform.linux.process-group-terminate-ends-the-leader-and-its-children
 func TestTerminatingAProcessGroupEndsTheLeaderAndItsChildren(t *testing.T) {
 	leader, line := startGroup(t, "sleep 30 & echo $!; wait")
 	child, err := strconv.Atoi(line)
@@ -164,6 +167,7 @@ func TestTerminatingAProcessGroupEndsTheLeaderAndItsChildren(t *testing.T) {
 }
 
 // The force-kill signal to a process group ends the leader by SIGKILL and the processes that it started.
+// contract: platform.linux.process-group-end-kills-the-leader-and-its-children
 func TestEndingAProcessGroupKillsTheLeaderAndItsChildren(t *testing.T) {
 	leader, line := startGroup(t, "sleep 30 & echo $!; wait")
 	child, err := strconv.Atoi(line)
@@ -183,6 +187,7 @@ func TestEndingAProcessGroupKillsTheLeaderAndItsChildren(t *testing.T) {
 }
 
 // A group whose processes have all ended has ended, whether its leader is a zombie or was reaped: both signals answer success.
+// contract: sidecars.end.a-group-of-ended-processes-has-ended
 func TestAGroupWithoutARunningProcessHasEnded(t *testing.T) {
 	leader, _ := startGroup(t, "echo started")
 	pid := leader.Process.Pid
@@ -208,6 +213,7 @@ func TestAGroupWithoutARunningProcessHasEnded(t *testing.T) {
 
 // The wait for the exit of a child does not reap it, so its owner still reads its status; a child that another wait reaped has
 // exited too.
+// contract: platform.linux.exit-wait-leaves-the-child-to-its-owner
 func TestWaitingForTheExitOfAChildLeavesItToItsOwner(t *testing.T) {
 	child := exec.Command("/bin/sh", "-c", "exit 7")
 	if err := child.Start(); err != nil {

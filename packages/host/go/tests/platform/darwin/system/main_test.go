@@ -1,7 +1,8 @@
 //go:build darwin
 
-// Package system_test holds the tests of the Go language host library that hold only on macOS: they use process locks, named
-// pipes, sessions, signals, the folders of the system and the main-thread functions of the darwin layer.
+// Package system_test holds the tests of the Go language host library that hold only on macOS: they read the folders and volumes
+// of the system, the answer of Darwin to a signal of a process group, and the main-thread functions, the main run loop, the native
+// event ring and the stall watch of the darwin layer.
 package system_test
 
 import (
@@ -21,21 +22,6 @@ func init() { runtime.LockOSThread() }
 // without a framework adapter and a call of a function that is not installed ends the process (main_thread.h).
 func TestMain(m *testing.M) {
 	testplatform.InstallMainThread()
-	if directory := os.Getenv(terminationStart); directory != "" {
-		quitAfterTheStart(directory)
-		return
-	}
-	if directory := os.Getenv(agentVariablesStart); directory != "" {
-		environmentAfterTheStart(directory)
-		return
-	}
-	if scenario := os.Getenv(memoryPressureChild); scenario != "" {
-		if err := runMemoryPressureChild(scenario); err != nil {
-			fmt.Println(err)
-			os.Exit(2)
-		}
-		os.Exit(0)
-	}
 	if scenario := os.Getenv(stallScenarioChild); scenario != "" {
 		if err := runStallScenario(scenario); err != nil {
 			fmt.Println(err)

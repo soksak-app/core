@@ -1,0 +1,55 @@
+[package]
+name = "soksak-watch"
+version = "0.0.76"
+edition = "2024"
+description = "File watch library of core in Rust (docs/spec/file-watch.md)"
+# The cases run as one test target: the runner counts the descriptors of the process, which another test of the same process would
+# change.
+autotests = false
+
+[lib]
+path = "src/watch.rs"
+
+[[test]]
+name = "cases"
+path = "tests/cases_test.rs"
+
+# The write at the change of a created file (F1933), a process of its own so the cases count only their descriptors.
+[[test]]
+name = "created_file"
+path = "tests/created_file_test.rs"
+
+# A read and a listing of watched paths are no change.
+[[test]]
+name = "access"
+path = "tests/access_test.rs"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
+# The INotifyWatcher of notify 9.0.0 is the Linux backend that the cases chose (docs/spec/file-watch.md#backends).
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+notify = { version = "9.0.0", default-features = false }
+
+# The runner of the contract cases (cases/runner.rs), which the tests of this crate and the candidate runs
+# (packages/watch/candidates) judge a backend with. It counts and limits the descriptors of the process through libc on macOS and
+# Linux, which the library depends on there.
+[features]
+cases = ["dep:dunce", "dep:serde", "dep:serde_json", "dep:sha2", "dep:tempfile"]
+
+# The runner and the tests resolve the real path of a folder without the verbatim prefix that std::fs::canonicalize gives on
+# Windows (docs/spec/hosts.md#real-paths).
+[dependencies]
+dunce = { version = "1.0.5", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+sha2 = { version = "0.10", optional = true }
+tempfile = { version = "3", optional = true }
+
+[dev-dependencies]
+dunce = "1.0.5"
+soksak-watch = { path = ".", features = ["cases"] }
+
+[lints]
+workspace = true

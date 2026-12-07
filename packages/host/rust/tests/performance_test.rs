@@ -348,7 +348,7 @@ fn the_sampler_reads_the_processes_of_every_window() {
             "window-a",
             std::sync::Arc::new(move || {
                 Ok(performance::WindowProcesses {
-                    page: page_pid,
+                    page: Some(page_pid),
                     documents: vec![
                         performance::DocumentProcess {
                             surface: "surface-a".into(),
@@ -484,7 +484,7 @@ fn the_sampler_divides_the_footprint_of_each_process() {
             "window-a",
             std::sync::Arc::new(move || {
                 Ok(performance::WindowProcesses {
-                    page: page_pid,
+                    page: Some(page_pid),
                     documents: vec![performance::DocumentProcess {
                         surface: "surface-b".into(),
                         document: "page".into(),

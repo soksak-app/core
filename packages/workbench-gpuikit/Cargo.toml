@@ -1,28 +1,195 @@
 [package]
 name = "soksak-workbench-gpuikit"
-version = "0.0.67"
+version = "0.0.76"
 edition = "2024"
 description = "The workbench of the gpuikit host, drawn with GPUI elements"
 
 [lib]
 path = "src/workbench.rs"
 
+[build-dependencies]
+# The build script gives the tests the folder of the packages/native shared object that soksak-host loads (build.rs).
+pkg-config = "0.3"
+
 [dependencies]
 # The default features of gpui-kit also build gpui-component and gpui-kit-assets, which no source uses, and web-threads, which only a
 # WebAssembly target reads (docs/spec/hosts.md#gpuikit-component-set).
 gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11"] }
 # The layout model keeps the member order of the stored card data, as a stored layout holds it.
-serde_json = { version = "1", features = ["preserve_order"] }
+# A sidecarSend argument carries its body as the JSON text that the host relays unchanged (src/host_calls.rs).
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+# The value text of a refused program value or activity writes each number as JavaScript writes the double that it denotes
+# (docs/spec/program-state.md#form-of-the-value-text); serde_json writes 2.0 as 2.0, -0 as -0.0 and a whole number of 64 bits exactly, and
+# ryu-js writes the ECMAScript form.
+ryu-js = "1"
+# The host calls decode the argument of a call into the request type of its handler.
+serde = { version = "1", features = ["derive"] }
+# The host calls of the workbench run the handlers of the Rust language host library (src/host_calls.rs), and the workbench checks the
+# params of a command with its check of command parameters (src/declarations.rs).
+soksak-host = { workspace = true }
+# The font stacks of workbench.json are CSS font-family lists, which svgtypes parses; GPUI reads one family name.
+svgtypes = "0.16"
+# The ids of a new project, its first space and its tabs are drawn from the random source of the system (src/projects.rs).
+getrandom = "0.4"
+# The params of a new tab are checked against the surface.params schema of its plugin with the schema matcher of the sok command
+# (src/plugins.rs), which the host library checks command parameters with. The plugin state reads the installed state and the
+# registry index of the answer of pluginsState with the types of the installer, and selects the latest version of a plugin for the
+# running core with its version selection (src/plugin_state.rs).
+soksak-sok = { path = "../sok/rust" }
+# A path that core.layout.open opens is compared in Unicode NFC, the normal form of the path of a tab (src/plugins.rs).
+icu_normalizer = "2"
+# The asset path of the icon of a plugin carries its SVG elements in hexadecimal (src/components.rs).
+hex = "0.4"
+
+# The release page of an application update is read from the URL of its release file with a pattern (src/app_update.rs).
+regex = "1"
+# The debug view shows the modification time of a file in the time zone of the system (jiff) in the form of the language of the
+# locale of the system (sys-locale), the two crates with which gpui-base reads the same facts (src/debug.rs). An account status program
+# prints its instants as ISO 8601 texts, which jiff reads to tell a time of the calendar (src/accounts.rs).
+jiff = "1"
+sys-locale = "0.3"
+# debugRead answers a PNG file as a base64 data address, which the debug view decodes (src/debug.rs).
+base64 = "0.22"
+
+# A shell draws the identity of its start, which the replies to its views carry, as a UUID (src/shell.rs).
+uuid = { version = "1", features = ["v4"] }
+
+# presentSurfaces waits for the presentation mark of the host, a future, on the thread of its host call (src/host_calls.rs).
+futures = { version = "0.3", default-features = false, features = ["executor"] }
 
 [dev-dependencies]
 # test-support gives the test platform of GPUI, whose windows draw frames without a display.
 gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11", "test-support"] }
 # Each case of a shared case file runs as one named test, which the built-in harness cannot generate from data.
 libtest-mimic = "0.8"
+# The host-call tests run the handlers for a window of the fixture framework of the host library, whose records host-test
+# registers without the native steps of a window.
+soksak-host-test-support = { workspace = true }
+soksak-host = { workspace = true, features = ["host-test"] }
 
 [[test]]
 name = "layout_cases_test"
 path = "tests/layout_cases_test.rs"
+harness = false
+
+[[test]]
+name = "home_search_cases_test"
+path = "tests/home_search_cases_test.rs"
+harness = false
+
+[[test]]
+name = "home_confirm_cases_test"
+path = "tests/home_confirm_cases_test.rs"
+harness = false
+
+[[test]]
+name = "home_pin_cases_test"
+path = "tests/home_pin_cases_test.rs"
+harness = false
+
+[[test]]
+name = "home_select_cases_test"
+path = "tests/home_select_cases_test.rs"
+harness = false
+
+[[test]]
+name = "project_add_cases_test"
+path = "tests/project_add_cases_test.rs"
+harness = false
+
+[[test]]
+name = "project_clone_cases_test"
+path = "tests/project_clone_cases_test.rs"
+harness = false
+
+[[test]]
+name = "project_clone_progress_cases_test"
+path = "tests/project_clone_progress_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_sidebars_cases_test"
+path = "tests/settings_sidebars_cases_test.rs"
+harness = false
+
+[[test]]
+name = "group_look_test"
+path = "tests/group_look_test.rs"
+harness = false
+
+[[test]]
+name = "empty_card_cases_test"
+path = "tests/empty_card_cases_test.rs"
+harness = false
+
+[[test]]
+name = "group_close_menu_cases_test"
+path = "tests/group_close_menu_cases_test.rs"
+harness = false
+
+[[test]]
+name = "look_settings_cases_test"
+path = "tests/look_settings_cases_test.rs"
+harness = false
+
+[[test]]
+name = "stage_inset_cases_test"
+path = "tests/stage_inset_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_theme_cases_test"
+path = "tests/settings_theme_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_theme_swatches_cases_test"
+path = "tests/settings_theme_swatches_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_theme_swatch_tokens_cases_test"
+path = "tests/settings_theme_swatch_tokens_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_row_values_cases_test"
+path = "tests/settings_row_values_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_tab_scope_cases_test"
+path = "tests/settings_tab_scope_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_look_preview_cases_test"
+path = "tests/settings_look_preview_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_plugin_values_cases_test"
+path = "tests/settings_plugin_values_cases_test.rs"
+harness = false
+
+[[test]]
+name = "layout_writes_cases_test"
+path = "tests/layout_writes_cases_test.rs"
+harness = false
+
+[[test]]
+name = "program_values_cases_test"
+path = "tests/program_values_cases_test.rs"
+harness = false
+
+[[test]]
+name = "activity_cases_test"
+path = "tests/activity_cases_test.rs"
+harness = false
+
+[[test]]
+name = "session_program_cases_test"
+path = "tests/session_program_cases_test.rs"
 harness = false
 
 [lints]

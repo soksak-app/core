@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 
 import { finishSession, Session } from "../app.mjs";
@@ -16,7 +17,7 @@ import { finishSession, Session } from "../app.mjs";
 async function play(t, name) {
   const server = await startCasePlayer(name);
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { server, client };
 }
@@ -68,12 +69,12 @@ test("expectError and expectEvent append their declaration to marks.jsonl while 
   const session = new Session({ name: "fixture", configDir: "/config/a" }, client);
   await withRun("run-1", folder, async () => {
     await session.markTest("start", "check a");
-    session.expectError(/cannot open: .*/i);
+    session.expectError(/cannot open: .*/i, "the check opens a missing file");
     session.expectEvent("host.window.event");
     session.on("second").expectEvent("host.update.start");
   });
   assert.deepEqual(marks(folder).slice(1).map(({ ts_us, ...rest }) => rest), [
-    { run: "run-1", app: "fixture", config: "/config/a", name: "check a", kind: "expect_error", pattern: "cannot open: .*", flags: "i" },
+    { run: "run-1", app: "fixture", config: "/config/a", name: "check a", kind: "expect_error", pattern: "cannot open: .*", flags: "i", reason: "the check opens a missing file" },
     { run: "run-1", app: "fixture", config: "/config/a", name: "check a", kind: "expect_event", event: "host.window.event" },
     { run: "run-1", app: "fixture", config: "/config/a", name: "check a", kind: "expect_event", event: "host.update.start" },
   ]);
@@ -81,8 +82,9 @@ test("expectError and expectEvent append their declaration to marks.jsonl while 
   // Without a run identifier the declaration is kept in the session only; the runner of this file may set one in the environment.
   await withRun(undefined, undefined, async () => {
     const other = new Session({ name: "fixture", configDir: "/config/a" }, client);
-    other.expectError(/x/);
+    other.expectError(/x/, "the check causes the line x");
     assert.equal(other.expectedErrors.length, 1);
+    assert.throws(() => other.expectError(/y/), /needs a reason/);
     assert.throws(() => other.expectEvent(""), /event name/);
   });
 });
@@ -128,6 +130,8 @@ for (const [passed, result] of [[true, "pass"], [false, "fail"]]) {
     session.eventStart = {};
     session.recordingsBefore = [];
     const probe = { name: "check a", passed, diagnostic() {} };
+    // The session marked the start of the check; a session without a start mark marks no end (session-inactive.test.mjs).
+    session.testName = probe.name;
     await withRun("run-1", folder, async () => {
       await finishSession(probe, session, () => order.push("close"));
     });

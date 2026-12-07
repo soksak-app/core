@@ -34,6 +34,10 @@ pub type AwaitAwake = Box<dyn Fn() -> Result<(), String> + Send>;
 pub type Schedule = Box<dyn Fn() -> Result<(i32, u64), String> + Send>;
 /// Writes the stacks of the threads of the process into a file.
 pub type Sample = Arc<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
+/// Writes the state of the process at the beat that finds a stall into a file: the state of the main thread at that moment.
+/// The sample of the system starts after the stall was found and can miss it, so the moment is the record of what the main
+/// thread was doing while it was late.
+pub type Moment = Arc<dyn Fn(&Path) -> Result<(), String> + Send + Sync>;
 /// Stores an event.
 pub type Emit = Arc<dyn Fn(Level, &str, serde_json::Value) + Send + Sync>;
 /// Called by the stop when it begins to wait for a sample that runs, before it waits. A check releases the sample that it
@@ -49,6 +53,7 @@ pub struct StallWatchOptions {
     pub await_awake: AwaitAwake,
     pub schedule: Schedule,
     pub sample: Sample,
+    pub moment: Option<Moment>,
     pub folder: PathBuf,
     pub emit_host: Emit,
     pub stop_waits: Option<StopWaits>,
@@ -252,6 +257,8 @@ pub fn start_stall_watch(mut options: StallWatchOptions) -> impl FnOnce() {
         let mut state = StallState::default();
         while !stopped.load(Ordering::Acquire) {
             let before = Instant::now();
+            // timer clock stall beat: a blocked main thread gives no event, so the watch reads the answer of each heartbeat
+            // against elapsed time and records host.stall.
             std::thread::sleep(STALL_BEAT);
             // The lateness of this beat: the time that the watch slept beyond STALL_BEAT. When the whole process is not scheduled,
             // the watch wakes late as well as the main thread; when the main thread is blocked, the watch wakes on time.
@@ -297,7 +304,13 @@ pub fn start_stall_watch(mut options: StallWatchOptions) -> impl FnOnce() {
             if let Some(error) = &outcome.schedule_error {
                 crate::application_log::log_error("stall watch", error);
             }
-            if let Some(record) = outcome.record {
+            if let Some(mut record) = outcome.record {
+                if outcome.starts
+                    && let Some(moment) = &options.moment
+                {
+                    let path = moment_path(&options.folder);
+                    attach_moment(&mut record.fields, &path, moment(&path));
+                }
                 // events: host.stall, host.stall.resumed
                 emit_host(record.level, record.event, record.fields);
             }
@@ -378,6 +391,25 @@ pub fn start_stall_watch(mut options: StallWatchOptions) -> impl FnOnce() {
             }
         }
     }
+}
+
+/// Names the moment of a stall in the fields of `host.stall`: `moment` is its file and `moment_error` the failure of its write or
+/// of the read of the main thread.
+fn attach_moment(fields: &mut serde_json::Value, path: &Path, written: Result<(), String>) {
+    fields["moment"] = json!(path.to_string_lossy());
+    if let Err(error) = written {
+        fields["moment_error"] = json!(error);
+    }
+}
+
+/// The file of the state of the process at the beat that found a stall: `stall-moment-<pid>-<ms>.txt` in the logs folder.
+fn moment_path(folder: &Path) -> PathBuf {
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis())
+        // default: a clock before the epoch names the file with 0, and the file is still written.
+        .unwrap_or(0);
+    folder.join(format!("stall-moment-{}-{ms}.txt", std::process::id()))
 }
 
 /// The file of a dump: `stall-host-<pid>-<ms>.txt` in the logs folder.

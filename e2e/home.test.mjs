@@ -279,8 +279,11 @@ for (const app of Object.values(APPS)) {
     assert.equal((await s.get("host.windows")).length, 2);
 
     // An already open project selects its existing window and leaves the unselected window as it is.
-    assert.deepEqual(await s.get("host.dock"), ["새 창"]);
-    await s.run("host.dock.select", { title: "새 창" });
+    // The host gives the Dock menu the title of the new window item of its menu table in the menu language of the start, which a fresh
+    // configuration keeps (docs/spec/hosts.md#launcher-actions).
+    const newWindow = { ko: "새 창", en: "New Window" }[(await s.get("host.menu")).language];
+    assert.deepEqual(await s.get("host.dock"), [newWindow]);
+    await s.run("host.dock.select", { title: newWindow });
     const three = await s.windows(3, "third project home did not open");
     const third = s.on(added(three, [s.window, child.window]));
     await listed(third, 2, "third project home did not render");
@@ -300,6 +303,8 @@ for (const app of Object.values(APPS)) {
 for (const app of Object.values(APPS)) {
   test(`${app.name}: the project home names a missing project folder and removes the project`, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /^error 폴더가 없습니다\./, reason: "the check removes the folder of a listed project, which the project home names" },
+      { kind: "error", match: /^error project directory does not exist: /, reason: "the check opens the project whose folder it removed" }]);
     await fresh(s);
     const first = await s.get("core.project");
     const temporary = realpathSync(mkdtempSync(join(tmpdir(), "soksak-missing-")));
@@ -329,8 +334,8 @@ for (const app of Object.values(APPS)) {
     const tabs = (await other.get("core.grid")).cards.flatMap((card) => card.tabs ?? []).map((tab) => tab.tab);
     rmSync(folder, { recursive: true });
     // This check shows the missing folder in the project home and makes the project unopenable. Both errors are shown on the screen and recorded.
-    s.expectError(new RegExp(`^error workbench home project ${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `));
-    s.expectError(/^error workbench home: project directory does not exist: /);
+    s.expectError(new RegExp(`^error workbench home project ${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `), "the check removes the folder of a listed project");
+    s.expectError(/^error workbench home: project directory does not exist: /, "the check opens the project whose folder it removed");
 
     await s.run("core.projects.browse");
     const home = await s.until("core.home", (state) => state.folderErrors?.[missing.id] !== undefined,

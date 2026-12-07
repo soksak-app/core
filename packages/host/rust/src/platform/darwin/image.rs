@@ -79,7 +79,8 @@ pub fn create(
     receive: Box<dyn Fn(String)>,
     released: ImageReleased,
 ) -> Result<Handle, String> {
-    let name = CString::new(name).map_err(|e| e.to_string())?;
+    let name =
+        CString::new(name).map_err(|_| "image region name contains a NUL byte".to_string())?;
     let receiver = Box::into_raw(Box::new(Receiver(receive)));
     let image = unsafe {
         sp_region_create(
@@ -193,7 +194,7 @@ pub fn caret(image: Handle, x: f64, y: f64, w: f64, h: f64) {
 
 /// Stores the string that is shown as the accessibility value.
 pub fn text(image: Handle, utf8: &str) -> Result<(), String> {
-    let utf8 = CString::new(utf8).map_err(|e| e.to_string())?;
+    let utf8 = CString::new(utf8).map_err(|_| "image text contains a NUL byte".to_string())?;
     unsafe { sp_region_text(image as *mut c_void, utf8.as_ptr()) }
     Ok(())
 }

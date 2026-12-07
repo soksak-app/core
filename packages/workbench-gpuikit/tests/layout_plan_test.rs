@@ -1,0 +1,805 @@
+//! `core.layout.plan` answers whether an arrangement of the active space can be built in its plane and what it would be, and
+//! `core.layout.apply` builds it in one command, as [planning an arrangement](../../../docs/spec/cli.md#planning-an-arrangement)
+//! states them. The page and the workbench of the mygo host run the same cases
+//! ([workbench cases](../../../docs/spec/host-contract.md#workbench-cases)).
+
+use std::{rc::Rc, sync::Arc};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    host_calls::Calls,
+    shell::{Model, Project, Shell},
+};
+
+/// TERM is the plugin whose tab params are `{name}`, and PLAIN the plugin that declares no tab params.
+const TERM: &str = "term";
+const PLAIN: &str = "plain";
+
+/// manifests are the plugins of the window.
+fn manifests() -> Vec<Value> {
+    vec![
+        json!({"id": TERM, "name": "Term", "mark": "T", "icon": r#"<path d="M2 2h12"/>"#, "surface": {
+            "composition": {"kind": "view", "page": "index.html"},
+            "params": {"type": "object", "properties": {"name": {"type": "string"}}},
+        }}),
+        json!({"id": PLAIN, "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+    ]
+}
+
+/// tab returns a stored tab id of plugin with params, which null omits.
+fn tab(id: &str, plugin: &str, params: Value) -> Value {
+    let mut tab = json!({"id": id, "plugin": plugin, "title": format!("tab {id}")});
+    if !params.is_null() {
+        tab["params"] = params;
+    }
+    tab
+}
+
+/// card returns the stored card node id with tabs, the first active.
+fn card(id: &str, tabs: Vec<Value>) -> Value {
+    let active = tabs[0]["id"].clone();
+    json!({"card": id, "data": {"activeId": active, "tabs": tabs}})
+}
+
+/// row returns a stored cut along x of the nodes with equal shares.
+fn row(nodes: Vec<Value>) -> Value {
+    let share = 1.0 / nodes.len() as f64;
+    json!({"cut": "x", "kids": nodes.into_iter().map(|node| json!({"share": share, "node": node})).collect::<Vec<_>>()})
+}
+
+/// model returns the model of the window main that shows the project p: its active space s1 holds root, led and focused by
+/// leader, and its space s2 the card far with the tab tab-ffffff.
+fn model(root: Value, leader: &str) -> Model {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": PLAIN, "title": "Plain"}]},
+    }}});
+    let mut model =
+        Model::declared("main", &environment, &manifests()).expect("the declared model");
+    let far = card("far", vec![tab("tab-ffffff", PLAIN, Value::Null)]);
+    model.projects = vec![Project {
+        id: "p".into(),
+        title: "project p".into(),
+        root: "/projects/p".into(),
+        pinned: false,
+        settings: Map::new(),
+        record: json!({
+            "activeSpaceId": "s1",
+            "spaces": [
+                {"id": "s1", "title": "space 1", "layout": {"state": {"root": root}, "leader": leader, "lastCard": 1, "focusedId": leader}},
+                {"id": "s2", "title": "space 2", "layout": {"state": {"root": far}, "leader": "far", "lastCard": 1, "focusedId": null}},
+            ],
+        }),
+    }];
+    model.open = vec!["p".into()];
+    model.shown = Some("p".into());
+    model
+}
+
+/// single returns the model whose space holds the one card main with the tab tab-aaaaa1 of plain.
+fn single() -> Model {
+    model(
+        card("main", vec![tab("tab-aaaaa1", PLAIN, Value::Null)]),
+        "main",
+    )
+}
+
+/// pair returns the model whose space holds the card a with the tab tab-aaaaa1 beside the card b with the tab tab-aaaaa2.
+fn pair() -> Model {
+    model(
+        row(vec![
+            card("a", vec![tab("tab-aaaaa1", PLAIN, Value::Null)]),
+            card("b", vec![tab("tab-aaaaa2", PLAIN, Value::Null)]),
+        ]),
+        "a",
+    )
+}
+
+/// open opens a window of 1200 by 800 whose shell shows model and calls a host that answers every call with null, and draws a frame.
+fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(|name, _| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        _ => Ok(Value::Null),
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    (shell, cx)
+}
+
+/// redraw runs the pending work of the window and draws the next frame.
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+    cx.run_until_parked();
+}
+
+/// run runs command with params as a request of the endpoint does, draws the next frame and returns the answer.
+fn run(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let answered =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
+    redraw(cx);
+    answered
+}
+
+/// plan runs `core.layout.plan` with params and returns its answer.
+fn plan(shell: &Entity<Shell>, cx: &mut VisualTestContext, params: Value) -> Value {
+    run(shell, cx, "core.layout.plan", params.clone())
+        .unwrap_or_else(|error| panic!("core.layout.plan {params}: {error}"))
+}
+
+/// twice applies `core.layout.apply` with params twice, asserts that both applications answer the same and leave the same layout,
+/// and returns the answer.
+fn twice(shell: &Entity<Shell>, cx: &mut VisualTestContext, params: Value) -> Value {
+    let first = run(shell, cx, "core.layout.apply", params.clone());
+    let after = layout(shell, cx);
+    let second = run(shell, cx, "core.layout.apply", params.clone());
+    assert_eq!(
+        first, second,
+        "the two applications of core.layout.apply {params}"
+    );
+    assert_eq!(
+        after,
+        layout(shell, cx),
+        "the second application of {params} changed the layout"
+    );
+    first.unwrap_or_else(|error| panic!("core.layout.apply {params}: {error}"))
+}
+
+/// layout returns the stored layout of the active space s1 of the shown project.
+fn layout(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Value {
+    cx.update(|_, cx| shell.read(cx).model().projects[0].record["spaces"][0]["layout"].clone())
+}
+
+/// planned lists the cards of a plan as [card, tab ids] in reading order.
+fn planned(cards: &Value) -> Vec<(Value, Vec<Value>)> {
+    cards
+        .as_array()
+        .expect("the cards of a plan")
+        .iter()
+        .map(|card| {
+            let tabs = card["tabs"].as_array().expect("the tabs of a card");
+            (
+                card["card"].clone(),
+                tabs.iter().map(|tab| tab["tab"].clone()).collect(),
+            )
+        })
+        .collect()
+}
+
+/// rows returns the number of the cards of each row of planned cards, by their top edge.
+fn rows(cards: &Value) -> Vec<usize> {
+    let mut rows: Vec<(i64, usize)> = Vec::new();
+    for card in cards.as_array().expect("the cards of a plan") {
+        let top = card["frame"]["y"]
+            .as_f64()
+            .expect("the top of a frame")
+            .round() as i64;
+        match rows.iter_mut().find(|(at, _)| *at == top) {
+            Some((_, count)) => *count += 1,
+            None => rows.push((top, 1)),
+        }
+    }
+    rows.into_iter().map(|(_, count)| count).collect()
+}
+
+/// terminals returns count cards of the tree, each with one new tab of term.
+fn terminals(count: usize) -> Vec<Value> {
+    (0..count)
+        .map(|_| json!({"tabs": [{"plugin": TERM}]}))
+        .collect()
+}
+
+/// number returns the member key of value as a number.
+fn number(value: &Value, key: &str) -> f64 {
+    value[key]
+        .as_f64()
+        .unwrap_or_else(|| panic!("{value} has no number {key}"))
+}
+
+/// groups returns the group cards of the stored layout as [id, name, number of members] in the order of the tree.
+fn groups(layout: &Value) -> Vec<(String, String, usize)> {
+    fn members(node: &Value) -> usize {
+        match node["kids"].as_array() {
+            Some(kids) => kids.iter().map(|kid| members(&kid["node"])).sum(),
+            None => 1,
+        }
+    }
+    fn visit(node: &Value, found: &mut Vec<(String, String, usize)>) {
+        if let Some(id) = node["box"].as_str() {
+            let name = node["data"]["name"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            found.push((id.to_string(), name, members(&node["inner"])));
+            visit(&node["inner"], found);
+        }
+        for kid in node["kids"].as_array().into_iter().flatten() {
+            visit(&kid["node"], found);
+        }
+    }
+    let mut found = Vec::new();
+    visit(&layout["state"]["root"], &mut found);
+    found
+}
+
+// contract: layout.plan.count-grid
+#[test]
+fn a_plan_of_a_count_answers_the_most_even_grid_of_feasible_cards_and_changes_nothing() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, single());
+    let before = layout(&shell, cx);
+    let answer = plan(&shell, cx, json!({"count": 10, "plugin": TERM}));
+    assert_eq!(layout(&shell, cx), before);
+    assert_eq!(
+        [
+            &answer["feasible"],
+            &answer["reason"],
+            &answer["needed"],
+            &answer["proposal"]
+        ],
+        [&json!(true), &Value::Null, &Value::Null, &Value::Null],
+        "{answer}"
+    );
+    // The rows of the grid hold 10 cards, the larger rows first and no two rows differing by more than one card.
+    let counts = rows(&answer["cards"]);
+    assert_eq!(counts.iter().sum::<usize>(), 10);
+    assert!(
+        counts
+            .windows(2)
+            .all(|pair| pair[0] >= pair[1] && pair[0] - pair[1] <= 1),
+        "{counts:?}"
+    );
+    let (minimum, frames) = (
+        &answer["minimum"],
+        answer["cards"].as_array().expect("the cards"),
+    );
+    assert!(frames.iter().all(|card| {
+        number(&card["frame"], "width") >= number(minimum, "width")
+            && number(&card["frame"], "height") >= number(minimum, "height")
+    }));
+    let mut expected = vec![(json!("main"), vec![Value::Null, json!("tab-aaaaa1")])];
+    expected.extend((1..10).map(|_| (Value::Null, vec![Value::Null])));
+    assert_eq!(planned(&answer["cards"]), expected);
+    assert_eq!(
+        [&answer["kept"], &answer["closed"]],
+        [&json!(["tab-aaaaa1"]), &json!([])]
+    );
+    // The tree is the tree of an apply: the kept tab is an entry {tab} of the first card.
+    let first = match counts.len() {
+        1 => answer["tree"]["children"][0].clone(),
+        _ => answer["tree"]["children"][0]["children"][0].clone(),
+    };
+    assert_eq!(
+        first,
+        json!({"tabs": [{"plugin": TERM, "params": null}, {"tab": "tab-aaaaa1"}], "active": 0})
+    );
+}
+
+// contract: layout.apply.builds-once
+#[test]
+fn an_apply_applied_twice_builds_the_plan_once_and_keeps_the_tab_of_the_plane() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, single());
+    let answer = plan(&shell, cx, json!({"count": 10, "plugin": TERM}));
+    let applied = twice(&shell, cx, json!({"tree": answer["tree"]}));
+    let frames = |cards: &Value| -> Vec<Value> {
+        cards
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .map(|card| card["frame"].clone())
+            .collect()
+    };
+    assert_eq!(frames(&applied["cards"]), frames(&answer["cards"]));
+    assert_eq!(applied["cards"][0]["card"], "main");
+    assert!(
+        planned(&applied["cards"])
+            .iter()
+            .all(|(card, tabs)| !card.is_null() && tabs.iter().all(|tab| !tab.is_null()))
+    );
+    assert_eq!(layout(&shell, cx)["focusedId"], "main");
+    // The cards of a row are drawn at one width, and the rows at one height.
+    let cards = applied["cards"].as_array().expect("the cards");
+    let height = number(&cards[0]["frame"], "height");
+    for card in cards {
+        assert!(
+            (number(&card["frame"], "height") - height).abs() < 1e-6,
+            "{card}"
+        );
+        let peers = cards
+            .iter()
+            .filter(|other| other["frame"]["y"] == card["frame"]["y"]);
+        assert!(peers.into_iter().all(|other| {
+            (number(&other["frame"], "width") - number(&card["frame"], "width")).abs() < 1e-6
+        }));
+    }
+    let main = &applied["cards"][0];
+    assert_eq!(main["tabs"][1]["tab"], "tab-aaaaa1");
+    assert_eq!(main["active"], 0);
+    // A repeated plan of the count takes the tabs that the apply made and keeps every card.
+    let again = plan(&shell, cx, json!({"count": 10, "plugin": TERM}));
+    assert_eq!(planned(&again["cards"]), planned(&applied["cards"]));
+    assert_eq!(
+        [&again["kept"], &again["closed"]],
+        [&json!(["tab-aaaaa1"]), &json!([])]
+    );
+}
+
+// contract: layout.plan.below-the-minimum
+#[test]
+fn a_plan_below_the_minimum_states_the_card_the_plane_it_needs_and_the_nearest_grid() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, single());
+    let before = layout(&shell, cx);
+    let tree = json!({"direction": "row", "children": terminals(30)});
+    let answer = plan(&shell, cx, json!({"tree": tree}));
+    assert_eq!(answer["feasible"], false);
+    let (frame, minimum, needed, plane) = (
+        &answer["cards"][0]["frame"],
+        &answer["minimum"],
+        &answer["needed"],
+        &answer["plane"],
+    );
+    let round = |value: &Value, key: &str| number(value, key).round();
+    assert_eq!(
+        answer["reason"],
+        format!(
+            "card 1 of the tree would be {} × {} points, below the minimum {} × {} points; the tree needs a plane of {} × {} points and the plane is {} × {} points",
+            round(frame, "width"),
+            round(frame, "height"),
+            round(minimum, "width"),
+            round(minimum, "height"),
+            number(needed, "width"),
+            number(needed, "height"),
+            round(plane, "width"),
+            round(plane, "height"),
+        )
+    );
+    assert!(number(needed, "width") > number(plane, "width"));
+    let proposal = &answer["proposal"];
+    let counts = rows(&proposal["cards"]);
+    assert_eq!(counts.iter().sum::<usize>(), 30);
+    assert!(
+        counts
+            .windows(2)
+            .all(|pair| pair[0] >= pair[1] && pair[0] - pair[1] <= 1),
+        "{counts:?}"
+    );
+    assert_eq!(planned(&proposal["cards"]), planned(&answer["cards"]));
+    assert_eq!(
+        run(&shell, cx, "core.layout.apply", json!({"tree": tree})),
+        Err(answer["reason"].as_str().unwrap_or_default().to_string())
+    );
+    assert_eq!(layout(&shell, cx), before);
+    // A row of more cards than the corridors of the plane leave room for has cards without extent, and states the plane.
+    let crowded = plan(
+        &shell,
+        cx,
+        json!({"tree": {"direction": "row", "children": terminals(400)}}),
+    );
+    assert_eq!(
+        [
+            &crowded["feasible"],
+            &crowded["reason"],
+            &crowded["needed"],
+            &crowded["cards"]
+        ],
+        [
+            &json!(false),
+            &json!(format!(
+                "the cards of the tree have no extent in the plane of {} × {} points",
+                round(plane, "width"),
+                round(plane, "height")
+            )),
+            &Value::Null,
+            &json!([]),
+        ]
+    );
+    // The proposal is the most even grid of the largest count that fits, whose last card takes the entries of the rest.
+    let proposed = crowded["proposal"]["cards"]
+        .as_array()
+        .expect("the cards of the proposal");
+    let entries: usize = proposed
+        .iter()
+        .map(|card| card["tabs"].as_array().map_or(0, Vec::len))
+        .sum();
+    assert_eq!(entries, 401, "400 new tabs and the kept tab");
+    assert!(proposed.iter().all(|card| {
+        number(&card["frame"], "width") >= number(minimum, "width")
+            && number(&card["frame"], "height") >= number(minimum, "height")
+    }));
+    assert_eq!(layout(&shell, cx), before);
+}
+
+// contract: layout.apply.moves-existing-tabs
+#[test]
+fn an_apply_moves_each_existing_tab_into_its_card_and_closes_only_what_close_names() {
+    let mut app = TestAppContext::single();
+    let a = card(
+        "a",
+        vec![
+            tab("tab-aaaaa1", PLAIN, Value::Null),
+            tab("tab-aaaaa2", TERM, json!({"name": "s"})),
+        ],
+    );
+    let mut a = a;
+    // The text size of a card is part of its data, which a kept card keeps.
+    a["data"]["textSize"] = json!(1.25);
+    let (shell, cx) = open(
+        &mut app,
+        model(
+            row(vec![
+                a,
+                card("b", vec![tab("tab-aaaaa3", PLAIN, Value::Null)]),
+            ]),
+            "a",
+        ),
+    );
+    let tree = json!({"direction": "column", "children": [
+        {"tabs": [{"tab": "tab-aaaaa3"}]},
+        {"tabs": [{"plugin": TERM, "params": {"name": "s"}}, {"tab": "tab-aaaaa1"}], "active": 1},
+    ]});
+    let applied = twice(&shell, cx, json!({"tree": tree}));
+    assert_eq!(
+        planned(&applied["cards"]),
+        [
+            (json!("b"), vec![json!("tab-aaaaa3")]),
+            (json!("a"), vec![json!("tab-aaaaa2"), json!("tab-aaaaa1")]),
+        ]
+    );
+    let stored = layout(&shell, cx);
+    let root = &stored["state"]["root"];
+    assert_eq!(root["cut"], "y");
+    assert_eq!(root["kids"][1]["node"]["card"], "a");
+    assert_eq!(root["kids"][1]["node"]["data"]["textSize"], 1.25);
+    assert_eq!(root["kids"][1]["node"]["data"]["activeId"], "tab-aaaaa1");
+    let closed = run(
+        &shell,
+        cx,
+        "core.layout.apply",
+        json!({"tree": {"tabs": [{"tab": "tab-aaaaa2"}]}, "close": true}),
+    )
+    .expect("the apply that closes");
+    assert_eq!(
+        [
+            planned(&closed["cards"]).len(),
+            closed["kept"].as_array().map_or(9, Vec::len)
+        ],
+        [1, 0]
+    );
+    assert_eq!(
+        planned(&closed["cards"])[0],
+        (json!("a"), vec![json!("tab-aaaaa2")])
+    );
+    assert_eq!(closed["closed"], json!(["tab-aaaaa3", "tab-aaaaa1"]));
+    assert_eq!(layout(&shell, cx)["state"]["root"]["card"], "a");
+}
+
+/// An apply with `close: true` that would close a tab with changes that are not saved fails and changes nothing; without `close` it
+/// keeps that tab and applies ([acting on a layout](../../../docs/spec/cli.md#planning-an-arrangement)).
+// contract: layout.apply.moves-existing-tabs
+#[test]
+fn an_apply_that_would_close_a_modified_tab_fails_and_changes_nothing() {
+    let mut app = TestAppContext::single();
+    let mut model = model(
+        row(vec![
+            card("a", vec![tab("tab-aaaaa1", PLAIN, Value::Null)]),
+            card("b", vec![tab("tab-aaaaa3", PLAIN, Value::Null)]),
+        ]),
+        "a",
+    );
+    model.set_modified("tab-aaaaa3", true);
+    let (shell, cx) = open(&mut app, model);
+    let before = layout(&shell, cx);
+    let tree = json!({"tabs": [{"tab": "tab-aaaaa1"}]});
+    assert_eq!(
+        run(
+            &shell,
+            cx,
+            "core.layout.apply",
+            json!({"tree": tree, "close": true})
+        ),
+        Err("tab tab-aaaaa3 has changes that are not saved".to_string())
+    );
+    assert_eq!(layout(&shell, cx), before);
+    let kept = run(&shell, cx, "core.layout.apply", json!({"tree": tree}))
+        .expect("the apply that keeps the modified tab");
+    assert_eq!(kept["kept"], json!(["tab-aaaaa3"]));
+}
+
+// contract: layout.plan.refusals
+#[test]
+fn a_plan_that_cannot_resolve_its_tree_states_the_reason_and_changes_nothing() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, pair());
+    let before = layout(&shell, cx);
+    for (tree, reason) in [
+        (
+            json!({"tabs": [{"tab": "tab-zzzzzz"}]}),
+            "tab tab-zzzzzz is not a tab of the active space",
+        ),
+        (
+            json!({"tabs": [{"tab": "tab-ffffff"}]}),
+            "tab tab-ffffff is not a tab of the active space",
+        ),
+        (
+            json!({"direction": "row", "children": [{"tabs": [{"tab": "tab-aaaaa1"}]}, {"tabs": [{"tab": "tab-aaaaa1"}]}]}),
+            "tab tab-aaaaa1 stands twice in the tree",
+        ),
+        (
+            json!({"tabs": [{"plugin": "nothing"}]}),
+            "unknown plugin nothing",
+        ),
+        (
+            json!({"tabs": [{"plugin": PLAIN, "params": {"name": "x"}}]}),
+            "plugin plain declares no tab params",
+        ),
+        (
+            json!({"direction": "row", "children": [{"tabs": [{"tab": "tab-aaaaa1"}]}]}),
+            "tree.children must hold at least two nodes",
+        ),
+    ] {
+        let answer = plan(&shell, cx, json!({"tree": tree}));
+        assert_eq!(
+            [&answer["feasible"], &answer["reason"]],
+            [&json!(false), &json!(reason)]
+        );
+        assert_eq!(
+            run(&shell, cx, "core.layout.apply", json!({"tree": tree})),
+            Err(reason.to_string())
+        );
+        assert_eq!(layout(&shell, cx), before, "{reason}");
+    }
+    for (params, error) in [
+        (
+            json!({"tree": {"tabs": [{"tab": "tab-aaaaa1"}]}, "count": 2}),
+            "core.layout.plan takes tree or count with plugin, not both",
+        ),
+        (
+            json!({"count": 2}),
+            "core.layout.plan needs tree, or count with plugin",
+        ),
+        (
+            json!({"count": 0, "plugin": TERM}),
+            "count must be a whole number of at least 1",
+        ),
+    ] {
+        assert_eq!(
+            run(&shell, cx, "core.layout.plan", params),
+            Err(error.to_string())
+        );
+    }
+    assert_eq!(
+        run(&shell, cx, "core.card.fullscreen", json!({"card": "a"})),
+        Ok(Value::Null)
+    );
+    let shown = plan(&shell, cx, json!({"count": 2, "plugin": TERM}));
+    assert_eq!(
+        [&shown["feasible"], &shown["reason"]],
+        [
+            &json!(false),
+            &json!(
+                "the layout does not change while card a is fullscreen; restore the arrangement first"
+            )
+        ]
+    );
+    assert_eq!(
+        run(&shell, cx, "core.card.fullscreen", json!({"card": "a"})),
+        Ok(Value::Null)
+    );
+    assert_eq!(layout(&shell, cx), before);
+    run(
+        &shell,
+        cx,
+        "core.group.create",
+        json!({"card": "b", "side": "right", "plugin": TERM}),
+    )
+    .expect("the group of b");
+    let grouped = plan(&shell, cx, json!({"count": 2, "plugin": TERM}));
+    assert_eq!(grouped["feasible"], true, "{}", grouped["reason"]);
+    // A flat plan keeps no group card of the space, so its apply ends the group card.
+    twice(&shell, cx, json!({"tree": grouped["tree"]}));
+    assert_eq!(groups(&layout(&shell, cx)), []);
+}
+
+// contract: layout.apply.groups
+#[test]
+fn a_group_of_five_cards_plans_and_applies_one_group_card_and_a_repeated_apply_changes_nothing() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, single());
+    let tree =
+        json!({"group": {"name": "Row"}, "tree": {"direction": "row", "children": terminals(5)}});
+    let answer = plan(&shell, cx, json!({"tree": tree}));
+    assert_eq!(
+        [&answer["feasible"], &answer["reason"]],
+        [&json!(true), &Value::Null]
+    );
+    assert_eq!(answer["tree"]["group"]["name"], "Row");
+    // A new group card has no identifier in the plan.
+    assert!(
+        answer["cards"]
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .all(|card| card["group"].is_null())
+    );
+    let applied = twice(&shell, cx, json!({"tree": answer["tree"]}));
+    let found = groups(&layout(&shell, cx));
+    assert_eq!(
+        found
+            .iter()
+            .map(|(_, name, members)| (name.as_str(), *members))
+            .collect::<Vec<_>>(),
+        [("Row", 5)]
+    );
+    let id = found[0].0.clone();
+    assert!(
+        applied["cards"]
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .all(|card| card["group"] == id.as_str())
+    );
+    // The focus goes to the first content card in workbench order.
+    assert_eq!(layout(&shell, cx)["focusedId"], applied["cards"][0]["card"]);
+    // A plan of the applied tree keeps the group card and its name, and a request name is not applied to a kept group card.
+    let renamed = json!({"group": {"name": "Other"}, "tree": applied["tree"]["tree"]});
+    let again = plan(&shell, cx, json!({"tree": renamed}));
+    assert_eq!(again["tree"]["group"]["name"], "Row");
+    assert!(
+        again["cards"]
+            .as_array()
+            .expect("the cards")
+            .iter()
+            .all(|card| card["group"] == id.as_str())
+    );
+    twice(&shell, cx, json!({"tree": renamed}));
+    assert_eq!(groups(&layout(&shell, cx)), [(id, "Row".to_string(), 5)]);
+}
+
+// contract: layout.apply.groups
+#[test]
+fn two_group_cards_built_by_one_apply_keep_their_identifiers_and_names_when_a_card_moves() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, single());
+    let group = |name: &str| json!({"group": {"name": name}, "tree": {"direction": "row", "children": terminals(2)}});
+    let answer = plan(
+        &shell,
+        cx,
+        json!({"tree": {"direction": "row", "children": [group("G1"), group("G2")]}}),
+    );
+    assert_eq!(
+        [&answer["feasible"], &answer["reason"]],
+        [&json!(true), &Value::Null]
+    );
+    let first = twice(&shell, cx, json!({"tree": answer["tree"]}));
+    let ids: Vec<(String, String)> = groups(&layout(&shell, cx))
+        .into_iter()
+        .map(|(id, name, _)| (name, id))
+        .collect();
+    let id = |name: &str| {
+        ids.iter()
+            .find(|(own, _)| own == name)
+            .map(|(_, id)| id.clone())
+            .expect("the group card")
+    };
+    let cards: Vec<&Value> = first["cards"]
+        .as_array()
+        .expect("the cards")
+        .iter()
+        .collect();
+    assert_eq!(
+        cards
+            .iter()
+            .map(|card| card["group"].clone())
+            .collect::<Vec<_>>(),
+        [
+            json!(id("G1")),
+            json!(id("G1")),
+            json!(id("G2")),
+            json!(id("G2"))
+        ]
+    );
+    let tab_of = |card: &Value| card["tabs"][0]["tab"].clone();
+    let moved = json!({"direction": "row", "children": [
+        {"group": {"name": "other"}, "tree": {"direction": "row", "children": [
+            {"tabs": [{"tab": tab_of(cards[0])}]}, {"tabs": [{"plugin": TERM, "params": {"name": "new"}}]},
+        ]}},
+        {"group": {"name": "other2"}, "tree": {"direction": "row", "children": [
+            {"tabs": [{"tab": tab_of(cards[2])}]}, {"tabs": [{"tab": tab_of(cards[3])}]}, {"tabs": [{"tab": tab_of(cards[1])}]},
+        ]}},
+    ]});
+    let moved_plan = plan(&shell, cx, json!({"tree": moved}));
+    assert_eq!(
+        [&moved_plan["feasible"], &moved_plan["reason"]],
+        [&json!(true), &Value::Null]
+    );
+    let second = twice(&shell, cx, json!({"tree": moved_plan["tree"]}));
+    let after: Vec<&Value> = second["cards"]
+        .as_array()
+        .expect("the cards")
+        .iter()
+        .collect();
+    assert_eq!(
+        after
+            .iter()
+            .map(|card| card["group"].clone())
+            .collect::<Vec<_>>(),
+        [
+            json!(id("G1")),
+            json!(id("G1")),
+            json!(id("G2")),
+            json!(id("G2")),
+            json!(id("G2"))
+        ]
+    );
+    for (at, before) in [(0, 0), (2, 2), (3, 3), (4, 1)] {
+        assert_eq!(
+            after[at]["card"], cards[before]["card"],
+            "card {before} is not kept"
+        );
+        assert_eq!(tab_of(after[at]), tab_of(cards[before]));
+    }
+    assert!(
+        !cards.iter().any(|card| card["card"] == after[1]["card"]),
+        "the new card of G1 keeps an existing card"
+    );
+    let mut kept: Vec<(String, String, usize)> = groups(&layout(&shell, cx));
+    kept.sort_by(|left, right| left.1.cmp(&right.1));
+    assert_eq!(
+        kept,
+        [
+            (id("G1"), "G1".to_string(), 2),
+            (id("G2"), "G2".to_string(), 3)
+        ]
+    );
+}
+
+// contract: layout.plan.group-refusals
+#[test]
+fn a_group_of_one_card_or_a_name_outside_1_to_40_characters_is_refused_and_changes_nothing() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, pair());
+    let before = layout(&shell, cx);
+    let two = json!({"direction": "row", "children": terminals(2)});
+    let long = "x".repeat(41);
+    for (tree, reason) in [
+        (
+            json!({"group": {}, "tree": {"tabs": [{"plugin": TERM}]}}),
+            "a group of the tree holds at least two cards".to_string(),
+        ),
+        (
+            json!({"group": {"name": "   "}, "tree": two}),
+            "group name must be 1 to 40 characters: ".to_string(),
+        ),
+        (
+            json!({"group": {"name": long}, "tree": two}),
+            format!("group name must be 1 to 40 characters: {long}"),
+        ),
+    ] {
+        let answer = plan(&shell, cx, json!({"tree": tree}));
+        assert_eq!(
+            [&answer["feasible"], &answer["reason"]],
+            [&json!(false), &json!(reason)]
+        );
+        assert_eq!(
+            run(&shell, cx, "core.layout.apply", json!({"tree": tree})),
+            Err(reason.clone())
+        );
+        assert_eq!(layout(&shell, cx), before, "{reason}");
+    }
+}

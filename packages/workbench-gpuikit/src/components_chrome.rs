@@ -5,16 +5,18 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    Rgba, SharedString, StatefulInteractiveElement, Styled, Window, WindowControlArea, div,
+    AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
+    Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Toggled, Window, WindowControlArea, base::Button, div,
     prelude::FluentBuilder, px,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FrameLook, Icon, Logo, declared, hovered, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Logo, StackFont, hovered, mix, transparent},
     components_binder::Bound,
     components_tabs::TabKind,
+    declarations::declarations,
 };
 
 /// act_color returns the color of the icon or the text of a switch of the title bar: fg2 at rest and fg while the pointer stands on
@@ -30,7 +32,7 @@ pub fn act_color(look: &FrameLook, hover: bool) -> Rgba {
 /// chrome_height returns the height of the first row: round(max(chrome-h, chrome-row-h × frame factor))
 /// ([rendering](../../../docs/spec/text-size.md#rendering)).
 pub fn chrome_height(look: &FrameLook) -> Pixels {
-    let d = declared();
+    let d = declarations();
     px(f32::from(d.length("chrome-h"))
         .max(f32::from(look.length("chrome-row-h")))
         .round())
@@ -47,14 +49,19 @@ fn pressed(
     }
 }
 
-/// bound records element as the element name with the role button and the press press.
+/// bound records element as the element name with the role button, the text text that it draws and the press press; an element
+/// without a press does not act.
 fn bound(
     binder: Rc<Binder>,
     name: SharedString,
-    element: impl IntoElement,
+    element: impl IntoElement + Styled,
+    text: impl Into<String>,
     press: Option<Press>,
 ) -> Bound {
-    let bound = Bound::new(binder, name, element).role("button");
+    let bound = Bound::new(binder, name, element)
+        .role("button")
+        .text(text)
+        .disabled(press.is_none());
     match press {
         Some(press) => bound.on_press(press),
         None => bound,
@@ -63,6 +70,8 @@ fn bound(
 
 /// Act is an icon switch of the title bar: the declared icon on the box 24 with the stroke act-stroke in a button of act-w by act-h,
 /// which fg mixed at inset-mix fills while the pointer stands on it. A badge, such as the count of the bell, stands over its corner.
+/// Its title is its label, and a switch reports its on state as toggled, as the `.act` of the page workbench carries its title and
+/// its `data-on`; the on state keeps the color of [`act_color`].
 #[derive(IntoElement)]
 pub struct Act {
     binder: Rc<Binder>,
@@ -70,7 +79,9 @@ pub struct Act {
     icon: SharedString,
     look: FrameLook,
     press: Option<Press>,
-    badge: Option<AnyElement>,
+    badge: Option<(AnyElement, SharedString)>,
+    title: SharedString,
+    on: Option<bool>,
 }
 
 impl Act {
@@ -88,6 +99,8 @@ impl Act {
             look,
             press: None,
             badge: None,
+            title: SharedString::default(),
+            on: None,
         }
     }
 
@@ -96,8 +109,21 @@ impl Act {
         self
     }
 
-    fn badge(mut self, badge: impl IntoElement) -> Self {
-        self.badge = Some(badge.into_any_element());
+    /// title sets the label of the act, the title of the `.act` of the page workbench.
+    pub fn title(mut self, title: impl Into<SharedString>) -> Self {
+        self.title = title.into();
+        self
+    }
+
+    /// on makes the act a switch in the state on.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = Some(on);
+        self
+    }
+
+    /// badge stands badge, which shows the text text, over the corner of the act.
+    fn badge(mut self, badge: impl IntoElement, text: SharedString) -> Self {
+        self.badge = Some((badge.into_any_element(), text));
         self
     }
 }
@@ -110,12 +136,14 @@ impl RenderOnce for Act {
             window,
             cx,
         );
-        let act = div()
-            .id(ElementId::Name(self.name.clone()))
+        let act = Button::new(ElementId::Name(self.name.clone()))
+            .when(!self.title.is_empty(), |act| {
+                act.accessibility_label(self.title.clone())
+            })
+            .when_some(self.on, |act, on| {
+                act.aria_toggled(if on { Toggled::True } else { Toggled::False })
+            })
             .relative()
-            .flex()
-            .items_center()
-            .justify_center()
             .flex_none()
             .w(look.length("act-w"))
             .h(look.length("act-h"))
@@ -123,7 +151,7 @@ impl RenderOnce for Act {
             .when(hover, |act| {
                 act.bg(mix(
                     look.palette.fg,
-                    declared().share("inset-mix"),
+                    declarations().share("inset-mix"),
                     transparent(),
                 ))
             })
@@ -132,9 +160,12 @@ impl RenderOnce for Act {
             .child(
                 Icon::new(self.icon, look.length("act-icon"), act_color(&look, hover))
                     .drawn("24", "act-stroke"),
-            )
-            .children(self.badge);
-        bound(self.binder, self.name, act, self.press)
+            );
+        let (act, text) = match self.badge {
+            Some((badge, text)) => (act.child(badge), text),
+            None => (act, SharedString::default()),
+        };
+        bound(self.binder, self.name, act, text, self.press)
     }
 }
 
@@ -192,19 +223,20 @@ impl RenderOnce for TextAct {
             .when(hover, |act| {
                 act.bg(mix(
                     look.palette.fg,
-                    declared().share("inset-mix"),
+                    declarations().share("inset-mix"),
                     transparent(),
                 ))
             })
             .on_hover(on_hover)
             .on_click(pressed(self.press.clone()))
-            .child(self.title);
-        bound(self.binder, self.name, act, self.press)
+            .child(self.title.clone());
+        bound(self.binder, self.name, act, self.title, self.press)
     }
 }
 
 /// Bell is the bell of the title bar: an act with the icon bell and, while notices are unread, their count in the error color while
-/// an unread warning or error exists, else in the focus color ([bell](../../../docs/spec/notifications.md#bell)).
+/// an unread warning or error exists, else in the focus color ([bell](../../../docs/spec/notifications.md#bell)). Its label names the
+/// notice center and the count of the unread notices, and it is on while the notice center is open.
 #[derive(IntoElement)]
 pub struct Bell {
     binder: Rc<Binder>,
@@ -213,6 +245,7 @@ pub struct Bell {
     problems: bool,
     look: FrameLook,
     press: Option<Press>,
+    open: bool,
 }
 
 impl Bell {
@@ -231,7 +264,14 @@ impl Bell {
             problems,
             look,
             press: None,
+            open: false,
         }
+    }
+
+    /// open sets whether the notice center is open, the on state of the bell.
+    pub fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
     }
 
     pub fn on_press(mut self, press: Press) -> Self {
@@ -244,7 +284,13 @@ impl RenderOnce for Bell {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let look = self.look;
         let p = look.palette;
-        let act = Act::new(&self.binder, self.name, "bell", look);
+        let title = match self.unread {
+            0 => "알림 센터".to_string(),
+            unread => format!("알림 센터, 읽지 않음 {unread}개"),
+        };
+        let act = Act::new(&self.binder, self.name, "bell", look)
+            .title(title)
+            .on(self.open);
         let act = match self.press {
             Some(press) => act.on_press(press),
             None => act,
@@ -253,6 +299,7 @@ impl RenderOnce for Bell {
             return act;
         }
         let high = look.length("notice-glyph");
+        let count = SharedString::from(self.unread.to_string());
         act.badge(
             div()
                 .absolute()
@@ -267,7 +314,8 @@ impl RenderOnce for Bell {
                 .rounded(high / 2.)
                 .bg(if self.problems { p.no } else { p.focus })
                 .text_color(p.card)
-                .child(self.unread.to_string()),
+                .child(count.clone()),
+            count,
         )
     }
 }
@@ -343,7 +391,7 @@ impl RenderOnce for SettingsChip {
                     .whitespace_nowrap()
                     .text_size(look.text("text-control-at-base"))
                     .text_color(ink)
-                    .child(self.label),
+                    .child(self.label.clone()),
             );
         let (hover, on_hover) = hovered(
             ElementId::Name(format!("{close_name}/hover").into()),
@@ -381,8 +429,14 @@ impl RenderOnce for SettingsChip {
                     .border_color(p.line2)
                     .rounded(look.radius_small())
             })
-            .child(bound(self.binder.clone(), open_name, chip, self.open))
-            .child(bound(self.binder, close_name, closing, self.close))
+            .child(bound(
+                self.binder.clone(),
+                open_name,
+                chip,
+                self.label,
+                self.open,
+            ))
+            .child(bound(self.binder, close_name, closing, "", self.close))
     }
 }
 
@@ -438,11 +492,15 @@ impl RenderOnce for BarAdd {
             .text_size(look.length("bar-tab-add-text"))
             .text_color(p.muted)
             .hover(move |style| {
-                style.bg(mix(p.fg, declared().share("chip-hover-mix"), transparent()))
+                style.bg(mix(
+                    p.fg,
+                    declarations().share("chip-hover-mix"),
+                    transparent(),
+                ))
             })
             .on_click(pressed(self.press.clone()))
             .child("+");
-        bound(self.binder, self.name, add, self.press)
+        bound(self.binder, self.name, add, "+", self.press)
     }
 }
 
@@ -489,7 +547,7 @@ impl RenderOnce for Brand {
             .mr(look.length("brand-gap"))
             .on_click(pressed(self.press.clone()))
             .child(Logo::new(self.mode, look.text("brand-logo-at-base")));
-        bound(self.binder, self.name, brand, self.press)
+        bound(self.binder, self.name, brand, "", self.press)
     }
 }
 
@@ -577,7 +635,7 @@ impl ChromeBar {
 
 impl RenderOnce for ChromeBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declared();
+        let d = declarations();
         let look = self.look;
         let p = look.palette;
         let bar = div()
@@ -618,22 +676,77 @@ impl RenderOnce for ChromeBar {
     }
 }
 
+/// Down is the handler that the pointer going down runs with the place in the window where it went down.
+type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+
+/// Release is the handler that the release of the left button runs.
+type Release = Rc<dyn Fn(&mut Window, &mut App)>;
+
 /// WindowRoot is the root of a window: the column of the size size that holds the bar, the cards and the status bar, in the bg and
-/// fg colors of the theme, which clips what leaves it.
+/// fg colors of the theme, which clips what leaves it, runs the handler of on_down when the pointer goes down in it and the handler
+/// of on_left_release when the left button rises in it.
 #[derive(IntoElement)]
 pub struct WindowRoot {
     size: (Pixels, Pixels),
     look: FrameLook,
+    font: FontStack,
     children: Vec<AnyElement>,
+    down: Option<Down>,
+    release: Option<Release>,
+    keys: Option<(FocusHandle, Key)>,
 }
 
+/// Key is the handler of a key that reaches the root of a window: it gets the keystroke and whether a text input has the keyboard,
+/// and returns whether it took the key.
+type Key = Rc<dyn Fn(&Keystroke, bool, &mut Window, &mut App) -> bool>;
+
 impl WindowRoot {
-    pub fn new(size: (Pixels, Pixels), look: FrameLook) -> Self {
+    /// new returns the root of a window of size in the look look, whose text takes the font stack font of the font setting unless
+    /// a component sets its own, as the page sets `--font` on its body.
+    pub fn new(size: (Pixels, Pixels), look: FrameLook, font: FontStack) -> Self {
         Self {
             size,
             look,
+            font,
             children: Vec::new(),
+            down: None,
+            release: None,
+            keys: None,
         }
+    }
+
+    /// on_key runs key with each key that the focused element and its key bindings leave, and with each key while no element has the
+    /// keyboard, which focus then holds: the root takes the keyboard of a window in which no element holds it.
+    pub fn on_key(
+        mut self,
+        focus: &FocusHandle,
+        key: impl Fn(&Keystroke, bool, &mut Window, &mut App) -> bool + 'static,
+    ) -> Self {
+        self.keys = Some((focus.clone(), Rc::new(key)));
+        self
+    }
+
+    /// on_down runs down with the place in the window where the pointer goes down, before the element under the pointer handles it.
+    pub fn on_down(
+        mut self,
+        down: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.down = Some(Rc::new(down));
+        self
+    }
+
+    /// on_left_release runs release when the left button rises in the window, before the elements under the pointer handle the
+    /// release; a handler that needs what they changed defers its work.
+    pub fn on_left_release(mut self, release: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.release = Some(Rc::new(release));
+        self
+    }
+
+    /// part adds part as the next row of the root: a page composes the root through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
     }
 }
 
@@ -644,8 +757,14 @@ impl ParentElement for WindowRoot {
 }
 
 impl RenderOnce for WindowRoot {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = self.look.palette;
+        // GPUI sends a key to the elements on the path of the focus, so the root holds the keyboard while no element holds it.
+        if let Some((focus, _)) = &self.keys
+            && window.focused(cx).is_none()
+        {
+            window.focus(focus, cx);
+        }
         div()
             .flex()
             .flex_col()
@@ -654,6 +773,32 @@ impl RenderOnce for WindowRoot {
             .overflow_hidden()
             .bg(p.bg)
             .text_color(p.fg)
+            .stack_font(&self.font)
+            .when_some(self.down, |root, down| {
+                root.capture_any_mouse_down(move |event, window, cx| {
+                    down(event.position, window, cx)
+                })
+            })
+            .when_some(self.release, |root, release| {
+                root.capture_any_mouse_up(move |event, window, cx| {
+                    if event.button == MouseButton::Left {
+                        release(window, cx)
+                    }
+                })
+            })
+            .when_some(self.keys, |root, (focus, key)| {
+                root.track_focus(&focus)
+                    .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                        // The key context `Input` of gpui-base marks each element that takes text, the number field among them.
+                        let typing = window
+                            .context_stack()
+                            .iter()
+                            .any(|context| context.contains("Input"));
+                        if key(&event.keystroke, typing, window, cx) {
+                            cx.stop_propagation();
+                        }
+                    })
+            })
             .children(self.children)
     }
 }

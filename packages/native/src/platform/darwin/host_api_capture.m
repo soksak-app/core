@@ -91,22 +91,24 @@ void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) {
         @autoreleasepool { answerRecording(context, sp_capture_stop(after, token)); }
     });
 }
-void scheduleCaptureStill(long windowNumber, const char *path, uintptr_t context) {
+void scheduleCaptureStill(long windowNumber, const char *path, uint64_t token, uintptr_t context) {
     char *target = path != NULL ? strdup(path) : NULL;
     dispatch_async(captureCalls(), ^{
         @autoreleasepool {
             char *error = NULL;
-            bool written = sp_capture_still(windowNumber, target, &error);
+            bool written = sp_capture_still(windowNumber, target, token, &error);
             free(target);
             answerCapture(context, written, error);
         }
     });
 }
 void endCaptureWait(uint64_t token, const char *reason) { sp_capture_end_wait(token, reason); }
+void beginCaptureWait(uint64_t token) { sp_capture_begin_wait(token); }
+void finishCaptureWait(uint64_t token) { sp_capture_finish_wait(token); }
 void main_surfaceLayoutTraceStart(void) { hostRunOnMain(^{ surfaceLayoutTraceStart(); }); }
 size_t main_surfaceLayoutTraceStop(double *out, size_t capacity) {
     return ON_MAIN(size_t, surfaceLayoutTraceStop(out, capacity));
 }
 uint64_t main_surfaceLayoutTraceRequested(void) { return ON_MAIN(uint64_t, surfaceLayoutTraceRequested()); }
-void main_surfaceLayoutTracePresented(uint64_t ticket) { hostRunOnMain(^{ surfaceLayoutTracePresented(ticket); }); }
+void main_surfaceLayoutTracePresented(uint64_t request) { hostRunOnMain(^{ surfaceLayoutTracePresented(request); }); }
 char *main_surfaceLayoutSettleState(void) { return ON_MAIN(char *, surfaceLayoutSettleState()); }

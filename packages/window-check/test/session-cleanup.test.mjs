@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 import { Session } from "../app.mjs";
 
@@ -49,7 +50,7 @@ test("cleanup steps run in their order after a failed step and every failure is 
 async function play(t, name) {
   const server = await startCasePlayer(name);
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { server, client };
 }
@@ -129,8 +130,8 @@ const FAILED = event(3, "error", "host.test.failed", { text: "closed" });
 test("an error event of the event log fails the check unless it is declared", { timeout: 30000 }, (t) => {
   const undeclared = runLoggedError(t, [], [FAILED, RESIZE]);
   assert.equal(undeclared.status, 1, undeclared.stdout + undeclared.stderr);
-  assert.match(undeclared.stdout, /# application error: error host host\.test\.failed: \{"text":"closed"\}/);
-  assert.match(undeclared.stdout, /probe: the application logged 2 errors that the check did not declare/);
+  assert.match(undeclared.stdout, /# application record: error host host\.test\.failed: \{"text":"closed"\}/);
+  assert.match(undeclared.stdout, /probe: the application wrote 2 records of level error or warn that the check did not declare/);
   assert.doesNotMatch(undeclared.stdout, /an error of the previous check/);
   const declared = runLoggedError(t, ["host\\.test\\.failed", "ResizeObserver loop"], [FAILED, RESIZE]);
   assert.equal(declared.status, 0, declared.stdout + declared.stderr);
@@ -139,11 +140,11 @@ test("an error event of the event log fails the check unless it is declared", { 
 test("a record event of level error fails the check as the line of the text form unless it is declared", { timeout: 30000 }, (t) => {
   const result = runLoggedError(t, [], [RESIZE]);
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /# application error: error workbench workbench: ResizeObserver loop completed/);
-  assert.match(result.stdout, /probe: the application logged 1 error that the check did not declare/);
+  assert.match(result.stdout, /# application record: error workbench workbench: ResizeObserver loop completed/);
+  assert.match(result.stdout, /probe: the application wrote 1 record of level error or warn that the check did not declare/);
   const declared = runLoggedError(t, ["ResizeObserver loop"], [RESIZE]);
   assert.equal(declared.status, 0, declared.stdout + declared.stderr);
-  assert.match(declared.stdout, /# application error: error workbench workbench: ResizeObserver loop completed/);
+  assert.match(declared.stdout, /# application record: error workbench workbench: ResizeObserver loop completed/);
 });
 
 // A recording that the check started must be removed when the check ends. A recording folder that remains fails the

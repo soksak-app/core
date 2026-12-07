@@ -7,7 +7,7 @@ import { arrange } from "./support/group-page.mjs";
 import { CHROME } from "../chrome-metrics.js";
 import * as plane from "../plane.js";
 
-const measured = { width: 300, toolsWidth: 70, keptWidths: [20, 20], tabWidths: [80, 60] };
+const measured = { width: 300, toolsWidth: 70, keptWidths: [20, 20], tabWidths: [80, 60], overlaysWidth: 0 };
 
 test("the fold edges follow the declared chrome metrics in a table", () => {
   const base = { button: "card-button", gap: "card-head-gap", pad: "card-head-pad", tabGap: "card-tabs-gap", dot: "card-head-dot" };
@@ -37,6 +37,16 @@ test("the fold edges follow the declared chrome metrics in a table", () => {
     }
   }
   assert.deepEqual(mismatches, []);
+});
+
+test("the fold takes the width of the overlay toggles of the shown tab beside the lead, so it can fold them into the menu", () => {
+  // docs/spec/plugins.md#tab-overlays: the fold counts the toggles with the lead and folds them into ⋯ before the tab drops.
+  const bare = plane.chromeEdges(CHROME, measured);
+  const toggled = plane.chromeEdges(CHROME, { ...measured, overlaysWidth: 64 });
+  assert.equal(toggled.lead, bare.lead);
+  assert.equal(toggled.overlaysWidth, 64);
+  assert.equal(bare.overlaysWidth, 0);
+  assert.throws(() => plane.chromeEdges(CHROME, { ...measured, overlaysWidth: undefined }), /measured overlaysWidth is not a width/);
 });
 
 test("a declared metric that is not a length is refused by name", () => {

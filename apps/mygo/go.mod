@@ -20,6 +20,7 @@ require (
 	github.com/segmentio/asm v1.1.3 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
 	github.com/soksak-app/core/packages/sok/go v0.0.0 // indirect
+	github.com/soksak-app/core/packages/watch/go v0.0.0 // indirect
 	github.com/tidwall/gjson v1.20.5 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.3.0 // indirect
@@ -44,7 +45,7 @@ require (
 // gives each element of its element tree its text content; on Windows it lets
 // the application decide the show of a window and holds the native view of a
 // window, which the host needs to show and to place its views.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.33
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.35
 
 replace github.com/soksak-app/core/packages/host/go => ../../packages/host/go
 
@@ -53,3 +54,5 @@ replace github.com/soksak-app/core/packages/host/mygo => ../../packages/host/myg
 replace github.com/soksak-app/core/packages/workbench-mygo => ../../packages/workbench-mygo
 
 replace github.com/soksak-app/core/packages/sok/go => ../../packages/sok/go
+
+replace github.com/soksak-app/core/packages/watch/go => ../../packages/watch/go

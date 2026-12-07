@@ -532,6 +532,17 @@ func NewInstalledSidecars(configDir string) (*Sidecars, error) {
 	}
 	// The start records the folder that the environment of every sidecar puts first on PATH (docs/spec/sidecars.md#processes-of-a-surface).
 	EmitHost(LevelInfo, "host.sidecar.path", map[string]any{"folder": sidecars.sokFolder, "sok": filepath.Join(sidecars.sokFolder, "sok")})
+	// The hook of a session in a tab runs <configDir>/sok, so it runs the sok of this application wherever its bundle lies
+	// (docs/spec/sidecars.md#processes-of-a-surface). A link that cannot be written is recorded, and the application starts.
+	if configDir != "" {
+		system, err := platform.Current()
+		if err == nil {
+			err = system.ReplaceSymlink(filepath.Join(configDir, "sok"), filepath.Join(sidecars.sokFolder, "sok"))
+		}
+		if err != nil {
+			LogError("sok link", err)
+		}
+	}
 	return sidecars, nil
 }
 

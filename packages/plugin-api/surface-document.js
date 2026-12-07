@@ -2,8 +2,14 @@
 import { auditDocument, documentRoots, onDocumentBinding } from "./binder.js";
 
 const NAMES = new Set(["core.surface.document", "core.surface.input", "core.surface.hit", "core.surface.clock"]);
-/** Core names owned by a surface document, excluding main-document commands such as core.surface.menu. */
-export const surfaceDocumentEntry = (name) => NAMES.has(name);
+// The elements of the frame that the view bridge draws in the view of a modal (docs/spec/plugins.md#presentations). Only the elements are
+// the document's: core.modal.place and core.modal.close are commands of the main page too.
+const FRAME_ELEMENTS = new Set(["core.modal.place", "core.modal.places", "core.modal.close"]);
+/**
+ * Whether a core name of kind is owned by a surface document, excluding main-document commands such as core.surface.menu. Without kind
+ * it tells whether a request for the name goes to the document: an element request names an element of the frame.
+ */
+export const surfaceDocumentEntry = (name, kind) => NAMES.has(name) || (FRAME_ELEMENTS.has(name) && (kind === undefined || kind === "element"));
 
 const INPUT_TYPES = ["pointerdown", "pointerup", "pointermove", "click", "wheel", "keydown"];
 const MODIFIERS = [["shiftKey", "shift"], ["altKey", "alt"], ["ctrlKey", "control"], ["metaKey", "command"]];

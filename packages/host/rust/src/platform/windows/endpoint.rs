@@ -22,6 +22,7 @@ use windows::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
 use windows::core::PCWSTR;
 
 use super::super::{Connection, Listener, PersistentStream, ProcessEntry};
+use super::Checked;
 
 /// The windows value of a handle of the standard library.
 fn raw(handle: &OwnedHandle) -> HANDLE {
@@ -186,8 +187,7 @@ fn process_table() -> Result<Vec<u64>, String> {
             continue;
         }
         status
-            // silent: ok turns the status of NtQuerySystemInformation into the Result reported on the next line
-            .ok()
+            .checked()
             .map_err(|error| format!("cannot read the process table: {error}"))?;
         return Ok(buffer);
     }

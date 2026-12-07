@@ -164,11 +164,21 @@ impl ViewLifecycle {
         };
         if let Some((spec, url)) = spec {
             emit_host(
-                Level::Warn,
+                view_end_level(caller),
                 "host.view.killed",
                 view_killed_event(surface, &spec.plugin, caller, url.as_deref()),
             );
         }
+    }
+}
+
+/// The level of `host.view.killed` for the caller that ended the view: warn for a failure of the view, the end of its process or the
+/// overflow of its queue, and info for an end without a failure, a close of the surface or the window, a reload of the documents or of
+/// the view, or a committed document, after which the host creates the view again when its surface is shown.
+pub fn view_end_level(caller: &str) -> Level {
+    match caller {
+        "process-ended" | "queue-overflow" => Level::Warn,
+        _ => Level::Info,
     }
 }
 
@@ -200,8 +210,11 @@ pub fn view_reloaded_event(surface: &str, plugin: &str, url: Option<&str>) -> se
 /// surface, whose id starts with dialog/, is created again when its dialog is opened again, and any other view when its tab or its
 /// section is shown again (docs/spec/plugins.md#dialogs).
 pub fn view_stop_reason(surface: &str) -> String {
+    // A service has no tab to reopen; core.service.reload restarts it (docs/spec/plugins.md#services).
     let again = if crate::modals::is_dialog_surface(surface) {
         "its dialog is opened again"
+    } else if surface.starts_with("service/") {
+        "core.service.reload runs"
     } else {
         "its tab is reopened"
     };

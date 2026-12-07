@@ -30,6 +30,9 @@ type backgroundHost struct {
 	sendFailure   error
 	// listenGate, when set, holds each registration of a listener after the host recorded it, until it opens.
 	listenGate *gate
+	// answer is the reply body of each sidecarSend that waits for its answer, and asks the correlation identifiers of those sends.
+	answer json.RawMessage
+	asks   [][]string
 }
 
 func (b *backgroundHost) table() map[string]workbench.HostCall {
@@ -64,6 +67,8 @@ func (b *backgroundHost) table() map[string]workbench.HostCall {
 			var request struct {
 				Surface string
 				Body    json.RawMessage
+				Cids    []string
+				Answer  bool
 			}
 			if err := json.Unmarshal(argument, &request); err != nil {
 				return nil, err
@@ -74,6 +79,10 @@ func (b *backgroundHost) table() map[string]workbench.HostCall {
 				return nil, b.sendFailure
 			}
 			b.sends = append(b.sends, sentMessage{request.Surface, string(request.Body)})
+			if request.Answer {
+				b.asks = append(b.asks, request.Cids)
+				return b.answer, nil
+			}
 			return nil, nil
 		},
 	}
@@ -118,6 +127,8 @@ type backgroundHarness struct {
 	missing  bool
 	// start declares the fields directory and params of the declaration.
 	start bool
+	// programs records each program state that the sessions gave and each end of one, as "set <tab> <sidecar> <value>" and "end <tab>".
+	programs []string
 }
 
 func newBackground() *backgroundHarness {
@@ -154,6 +165,14 @@ func newBackground() *backgroundHarness {
 		Settings: func(string) map[string]any { return h.settings },
 		Report:   func(text string) { h.reports = append(h.reports, text) },
 		Emit:     h.events.emit,
+		Program: func(tab, sidecar string, value json.RawMessage) {
+			h.programs = append(h.programs, "set "+tab+" "+sidecar+" "+string(value))
+		},
+		ProgramEnd: func(tab string) { h.programs = append(h.programs, "end "+tab) },
+		Activity: func(tab, sidecar string, value json.RawMessage) {
+			h.programs = append(h.programs, "activity "+tab+" "+sidecar+" "+string(value))
+		},
+		Correlation: func() string { return "bg-1" },
 	})
 	return h
 }

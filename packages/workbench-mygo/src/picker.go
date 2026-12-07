@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -38,13 +39,6 @@ type pickerItem struct {
 	Group string
 }
 
-// pickerGroup is a heading of a grouped layer: its name, its tree depth, and its map of the plane.
-type pickerGroup struct {
-	ID, Name string
-	Depth    int
-	Map      *ui.SVG
-}
-
 // picker is the open layer. An anchored layer stands below the element of anchor, on its start with start and on its end
 // otherwise, and a layer without an anchor stands at x and y of the window.
 type picker struct {
@@ -59,6 +53,13 @@ type picker struct {
 	dismiss func()
 	// drawn holds the anchors of the current frame.
 	drawn map[string]ui.Element
+	// focusedItem is the index of the item that held the keyboard focus in the last frame, and focusItem the index of the item that
+	// core.picker.focus gives the focus in the next frame; each is nil for none.
+	focusedItem, focusItem *int
+	// keyedItem is the index of the item that core.picker.focus gave the focus, or nil. Element.Focus of mygo leaves the focus-visible
+	// state as the last input left it, so an item that a key focused through the command draws the look of a focused item by this
+	// index while it holds the focus.
+	keyedItem *int
 }
 
 // pickerMetrics are the chrome metrics of the layer.
@@ -116,6 +117,29 @@ func (s *Shell) closePicker() {
 	if dismiss != nil {
 		dismiss()
 	}
+}
+
+// focusPickerItem moves the keyboard focus of the open layer to the next item with step 1 and to the previous item with step -1,
+// wrapping at the ends of the list, as the WAI-ARIA menu pattern defines Down Arrow and Up Arrow
+// (docs/spec/exposure.md#keyboard-shortcuts). With no focused item, step 1 focuses the first item and step -1 the last.
+func (s *Shell) focusPickerItem(step int) error {
+	if step != -1 && step != 1 {
+		return fmt.Errorf("the focus step is %d, not -1 or 1", step)
+	}
+	if !s.picker.open {
+		return errors.New("no menu is open")
+	}
+	count := len(s.picker.items)
+	next := 0
+	switch {
+	case s.picker.focusedItem != nil:
+		next = (*s.picker.focusedItem + step + count) % count
+	case step < 0:
+		next = count - 1
+	}
+	s.picker.focusItem = &next
+	s.options.Invalidate()
+	return nil
 }
 
 // pickItem chooses one item of the open layer.
@@ -198,6 +222,37 @@ func (s *Shell) openCardMenu(card, menu string) error {
 	return s.openAddMenu(anchor, tool.tool, card)
 }
 
+// openEmptyCardMenu opens the add menu of the empty card card under the button of its body, and closes it when it is open there
+// (docs/spec/example-model.md#empty-card). The menu is the one of the add tool of the head, which a narrow head folds into its ⋯ menu.
+func (s *Shell) openEmptyCardMenu(card string) error {
+	if s.isGroup(card) {
+		return fmt.Errorf("no card %s", card)
+	}
+	if err := s.paneCard(card); err != nil {
+		return err
+	}
+	data, err := s.cardData(card)
+	if err != nil {
+		return err
+	}
+	if len(data.TabList()) > 0 {
+		return fmt.Errorf("card %s is not empty", card)
+	}
+	if err := s.layoutChangeable(card); err != nil {
+		return err
+	}
+	anchor := "core.card.empty-add/" + card
+	if _, drawn := s.picker.drawn[anchor]; !drawn {
+		return fmt.Errorf("card %s has no empty state", card)
+	}
+	if s.toggled(anchor) {
+		return nil
+	}
+	s.focusCard(s.planes.Focusable(card))
+	s.settle()
+	return s.openAddMenu(anchor, "add", card)
+}
+
 // openCardTools opens the tool menu of a card, which holds the tools that its narrow head folds, and closes it when it is open.
 func (s *Shell) openCardTools(card string) error {
 	if err := s.paneCard(card); err != nil {
@@ -221,6 +276,23 @@ func (s *Shell) openCardTools(card string) error {
 	// The header keeps the leader mark and the fullscreen toggle in the stage menu, so the menu does not hold them then; in the stage all
 	// it holds them (docs/spec/groups.md#headers, docs/spec/example-model.md#card-tabs).
 	kept := shownKept(s.heads[card], keptTools(tools))
+	// A head that folded its overlay toggles lists them first, in their order, under their tooltips (docs/spec/plugins.md#tab-overlays).
+	var toggles []tabOverlayStatus
+	var tab layout.Tab
+	if s.heads[card].Overlays == "menu" {
+		data, err := s.cardData(card)
+		if err != nil {
+			return err
+		}
+		if active := data.ActiveTab(); active != nil {
+			tab, toggles = *active, s.tabOverlays(*active)
+		}
+	}
+	overlayItems := make([]pickerItem, 0, len(toggles))
+	for i, overlay := range toggles {
+		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: overlayToggleTitle(overlay), Active: overlay.Shown})
+	}
+	items = append(overlayItems, items...)
 	for _, tool := range tools {
 		if tool.Enabled && !keeps(kept, tool.Do) {
 			items = append(items, pickerItem{Key: tool.Do, Name: tool.Title, Icon: s.headIconElements(tool.Icon), Active: tool.Pressed})
@@ -229,6 +301,16 @@ func (s *Shell) openCardTools(card string) error {
 	s.focusCard(s.planes.Focusable(card))
 	s.settle()
 	layer, err := s.openPicker("카드 도구", items, func(key string) error {
+		// The item of a folded toggle runs the command of the toggle with its parameters.
+		if index, ok := strings.CutPrefix(key, "overlay-"); ok {
+			i, err := strconv.Atoi(index)
+			if err != nil {
+				return err
+			}
+			shown := !toggles[i].Shown
+			s.binder.run("core.tab.overlay", tabOverlayParam{Tab: tab.ID, Overlay: toggles[i].Overlay, Shown: &shown})
+			return nil
+		}
 		if key == "close" && s.isGroup(card) {
 			return s.openGroupMenu(card, anchor)
 		}
@@ -339,22 +421,6 @@ func (s *Shell) openSpaceApps(id string) error {
 	}
 	layer.groups, layer.anchor, layer.start = groups, anchor, true
 	return nil
-}
-
-// planeMap is the icon of a group heading: the cards of the plane, with the card own filled.
-func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMetrics) *ui.SVG {
-	var elements strings.Builder
-	sx, sy := pickerMapWidth/s.plane.Width(), pickerMapHeight/s.plane.Height()
-	for _, card := range cards {
-		rect, _ := s.plane.Rect(card.ID) // silent: the card comes from the slices of this plane.
-		fill := "none"
-		if card.ID == own {
-			fill = "currentColor"
-		}
-		fmt.Fprintf(&elements, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx=".6" fill="%s"/>`, rect.X*sx, rect.Y*sy, rect.W*sx, rect.H*sy, fill)
-	}
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, metrics.groupStroke)
-	return s.declaredIcon(fmt.Sprintf("0 0 %d %d", pickerMapWidth, pickerMapHeight), paint, elements.String())
 }
 
 // showFullscreen moves the full screen to a card and shows its tab.
@@ -494,6 +560,8 @@ type pickerStatusItem struct {
 	Name   string  `json:"name"`
 	Active bool    `json:"active"`
 	Group  *string `json:"group"`
+	// Icon tells whether the icon slot of the item draws an icon.
+	Icon bool `json:"icon"`
 }
 
 // pickerColumn is the x of the icon and of the name of a row, relative to the left edge of the layer.
@@ -519,13 +587,14 @@ type pickerGroupStatus struct {
 type pickerStatus struct {
 	Open    bool                `json:"open"`
 	Title   string              `json:"title"`
+	Focused *int                `json:"focused"`
 	Items   []pickerStatusItem  `json:"items"`
 	Groups  []pickerGroupStatus `json:"groups"`
 	Columns pickerColumns       `json:"columns"`
 }
 
 func (s *Shell) pickerStatus() pickerStatus {
-	status := pickerStatus{Open: s.picker.open, Title: s.picker.title, Items: []pickerStatusItem{}, Groups: []pickerGroupStatus{},
+	status := pickerStatus{Open: s.picker.open, Title: s.picker.title, Focused: s.picker.focusedItem, Items: []pickerStatusItem{}, Groups: []pickerGroupStatus{},
 		Columns: pickerColumns{Groups: []pickerColumn{}, Items: []pickerColumn{}}}
 	metrics := s.readPickerMetrics()
 	icon := s.palette.BorderWidth + metrics.outerPad + metrics.pad
@@ -539,7 +608,7 @@ func (s *Shell) pickerStatus() pickerStatus {
 		status.Columns.Groups = append(status.Columns.Groups, column(group.Depth))
 	}
 	for _, item := range s.picker.items {
-		shown := pickerStatusItem{Key: item.Key, Name: item.Name, Active: item.Active}
+		shown := pickerStatusItem{Key: item.Key, Name: item.Name, Active: item.Active, Icon: item.Icon != ""}
 		if item.Group != "" {
 			group := item.Group
 			shown.Group = &group
@@ -561,19 +630,16 @@ func (s *Shell) dialogBlur() float32 {
 	return float32(s.options.Declared.ChromeNumber("scrim-blur", "px"))
 }
 
-func (s *Shell) dialogScrim() ui.Color {
-	return ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "px")))
-}
-
 // dialogOpen tells whether a dialog stands over the workbench, which blurs its drawing: the debug view or a dialog surface. A
 // menu has no background, and the settings tab is a tab of the window, not a dialog (docs/spec/settings.md).
 func (s *Shell) dialogOpen() bool {
 	return s.debugView.open || s.dialog != nil
 }
 
-// surfaceBehindDialog tells whether an open dialog stands over the document of a surface.
-func (s *Shell) surfaceBehindDialog(string) bool {
-	return s.dialogOpen()
+// surfaceBehindDialog tells whether an open dialog stands over the document of a surface: every surface but the open dialog surface, a
+// shown modal included, whose own elements stay operable (docs/spec/exposure.md).
+func (s *Shell) surfaceBehindDialog(surface string) bool {
+	return s.debugView.open || (s.dialog != nil && s.dialog.id() != surface)
 }
 
 // tellBackground tells the host when a dialog opened or closed, so the host blurs the documents of the window.
@@ -653,6 +719,12 @@ func (s *Shell) registerPicker() {
 		}
 		return s.openCardMenu(value.Card, value.Menu)
 	})
+	act(s, "core.card.empty-add", func(value cardParam) error {
+		if err := s.requirePlane(); err != nil {
+			return err
+		}
+		return s.openEmptyCardMenu(value.Card)
+	})
 	act(s, "core.card.tools", func(value cardParam) error {
 		if err := s.requirePlane(); err != nil {
 			return err
@@ -689,6 +761,11 @@ func (s *Shell) registerPicker() {
 		return s.pickItem(value.Index)
 	})
 	act(s, "core.picker.close", func(struct{}) error { s.closePicker(); return nil })
+	act(s, "core.picker.focus", func(value struct {
+		Step int `json:"step"`
+	}) error {
+		return s.focusPickerItem(value.Step)
+	})
 	act(s, "core.modal.dismiss", func(struct{}) error { s.closePicker(); return nil })
 	s.registry.Status("core.picker", func() any { return s.pickerStatus() })
 	s.registry.Status("core.modal", s.modalStatus)
@@ -700,23 +777,6 @@ func (s *Shell) registerPicker() {
 		}
 		return screenStatus{Screen: screen, Modal: s.modalName()}
 	})
-}
-
-// pickerIcon returns the icon of the SVG elements of an item, or nil for an item without one. An icon that does not parse shows
-// its error, since the manifest reader of the plugin holds the form of these elements.
-func (s *Shell) pickerIcon(elements string) *ui.SVG {
-	if elements == "" {
-		return nil
-	}
-	if icon, ok := s.icons[elements]; ok {
-		return icon
-	}
-	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
-	if err != nil {
-		s.fail(fmt.Errorf("icon %s: %w", elements, err))
-	}
-	s.icons[elements] = icon
-	return icon
 }
 
 // pickerGroupOf returns the heading of a grouped layer.
@@ -740,8 +800,8 @@ func (s *Shell) pickerCell(metrics pickerMetrics) float32 {
 	return metrics.icon
 }
 
-// drawPicker draws the open layer over a window of width and height. A press outside it and Escape close it through
-// core.picker.close.
+// drawPicker draws the open layer over a window of width and height. A press outside it and each key of a row of core.picker.close,
+// Escape, Tab and Shift+Tab, close it through core.picker.close.
 func (s *Shell) drawPicker(c *ui.Context, width, height float32) {
 	layer := &s.picker
 	if !layer.open {

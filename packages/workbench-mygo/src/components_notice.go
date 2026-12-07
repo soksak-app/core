@@ -1,7 +1,7 @@
 package workbench
 
 import (
-	"fmt"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -75,10 +75,9 @@ func noticeTitleText(c *ui.Context, s *Shell, text string) {
 	ui.Text(c, text).Wrap().TextColor(s.palette.Fg).Label(text)
 }
 
-// noticeCloseIcon draws the close glyph of the center and of a card notice.
 // noticeReadIcon draws the read-all icon of the head: the declared notice-read icon on the 24 viewBox.
 func noticeReadIcon(c *ui.Context, s *Shell) {
-	ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["notice-read"])).
+	ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["notice-read"])).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 }
 
@@ -86,7 +85,7 @@ func noticeReadIcon(c *ui.Context, s *Shell) {
 func noticeEmpty(c *ui.Context, s *Shell, text string) {
 	pad := s.metrics.noticeEmptyPad
 	ui.Column(c).FillWidth().AlignItems(ui.Center).Padding(pad[0], pad[1], pad[2], pad[3]).Gap(s.metrics.toastGap).TextColor(s.palette.Muted).Children(func() {
-		ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["bell"])).
+		ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["bell"])).
 			Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(s.palette.Muted)
 		noticeMutedLine(c, s, text)
 	})
@@ -97,8 +96,9 @@ func noticeSideColumn(c *ui.Context, s *Shell, children func()) {
 	ui.Column(c).Shrink(0).Gap(s.metrics.toastGap).AlignItems(ui.End).Children(children)
 }
 
+// noticeCloseIcon draws the close glyph of the center and of a card notice.
 func noticeCloseIcon(c *ui.Context, s *Shell, color ui.Color) {
-	ui.Icon(c, s.declaredIcon("0 0 24 24", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0), s.options.Declared.Icons["close"])).
+	ui.Icon(c, s.declaredIcon("0 0 24 24", s.noticeIconPaint(), s.options.Declared.Icons["close"])).
 		Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).TextColor(color)
 }
 
@@ -189,4 +189,45 @@ func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children
 	}
 	pad := m.noticeItemPad
 	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).Children(children)
+}
+
+// noticeGlyph is the declared icon of a kind. A kind without a declared icon is reported as an error and draws no icon.
+func (s *Shell) noticeGlyph(kind string) *ui.SVG {
+	paint := s.noticeIconPaint()
+	name, err := noticeGlyphName(kind, s.options.Declared.Icons)
+	if err != nil {
+		s.fail(err)
+		return s.declaredIcon("0 0 24 24", paint, "")
+	}
+	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons[name])
+}
+
+// noticeIcon draws the icon of a notice kind at size. A progress ring turns with the frames of its window, which the Loop of the element
+// keeps coming while the ring is drawn, so a ring that is not drawn does not turn; the period is the time of one turn, not a frame time.
+func (s *Shell) noticeIcon(c *ui.Context, kind string, size float32, color ui.Color) ui.Element {
+	icon := noticeGlyphIcon(c, s, kind, size, color)
+	if noticeTurns(kind, effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion)) {
+		icon.Rotate(icon.Loop("notice-ring", time.Second, ui.Linear) * 360)
+	}
+	return icon
+}
+
+// noticeKindColor is the color of a kind's icon: the error token for an error, the accent for info and progress.
+func (s *Shell) noticeKindColor(kind string) ui.Color {
+	switch kind {
+	case "error":
+		return s.palette.No
+	case "success":
+		return s.palette.Ok
+	case "warning":
+		return s.palette.Warn
+	case "info", "progress":
+		return s.palette.Focus
+	}
+	return s.palette.Muted
+}
+
+// noticeCloseButton dresses the close control of a card notice: a square of size with the pointer cursor, its name Close, and its icon.
+func noticeCloseButton(close ui.Element, size float32, icon func()) {
+	close.Size(size, size).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(icon)
 }

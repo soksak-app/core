@@ -1354,11 +1354,13 @@ static void closeRequests(SPCaptureRecording *recording, NSString *failure) {
 }
 
 // The ends of the capture waits. The host ends the wait of a call by the token of that call (sp_capture_end_wait), from any
-// thread, because each call waits on the thread that made it. The reason of each ended token is kept until its call returns;
-// the host gives every call a new, larger token, so the return of a call forgets the ends of its token and of every earlier
-// token, and an end that comes after its call returned changes no later call. Calls of several tokens can wait at once, so
-// each token keeps the semaphore that its call awaits.
+// thread, because each call waits on the thread that made it. A token lives from the first of sp_capture_begin_wait and the start
+// of its call until its call returns or sp_capture_finish_wait, and only a live token takes an end, so no end stays for a call
+// that returned. Only the call of a token reads its end: calls of several tokens can wait at once, so the return of a call forgets
+// its own token and keeps the other tokens, also earlier ones whose calls have not read their ends. Each token keeps the
+// semaphore that its call awaits.
 static pthread_mutex_t captureEndLock = PTHREAD_MUTEX_INITIALIZER;
+static NSMutableSet<NSNumber *> *captureLive;
 static NSMutableDictionary<NSNumber *, NSString *> *captureEnds;
 static NSMutableDictionary<NSNumber *, NSValue *> *captureAwaited;
 
@@ -1387,21 +1389,47 @@ static NSString *awaitCaptureSignal(dispatch_semaphore_t signal, uint64_t token,
     return message;
 }
 
-// Forgets the ends of token and of every earlier token when the call of token returns.
+// Makes token live when its call starts, keeping an end that it has already.
+static void liveCaptureToken(uint64_t token) {
+    pthread_mutex_lock(&captureEndLock);
+    if (!captureLive) captureLive = [[NSMutableSet alloc] init];
+    [captureLive addObject:@(token)];
+    pthread_mutex_unlock(&captureEndLock);
+}
+
+// Forgets token and its end when the call of token returns.
 static void forgetCaptureEnd(uint64_t token) {
     pthread_mutex_lock(&captureEndLock);
-    for (NSNumber *ended in captureEnds.allKeys) {
-        if (ended.unsignedLongLongValue <= token) [captureEnds removeObjectForKey:ended];
-    }
+    [captureLive removeObject:@(token)];
+    [captureEnds removeObjectForKey:@(token)];
     pthread_mutex_unlock(&captureEndLock);
+}
+
+void sp_capture_begin_wait(uint64_t token) { liveCaptureToken(token); }
+
+void sp_capture_finish_wait(uint64_t token) { forgetCaptureEnd(token); }
+
+size_t sp_capture_test_live_tokens(void) {
+    pthread_mutex_lock(&captureEndLock);
+    size_t count = captureLive.count;
+    pthread_mutex_unlock(&captureEndLock);
+    return count;
 }
 
 void sp_capture_end_wait(uint64_t token, const char *reason) {
     @autoreleasepool {
         NSString *end = reason ? [NSString stringWithUTF8String:reason] : nil;
         pthread_mutex_lock(&captureEndLock);
+        if (![captureLive containsObject:@(token)]) {
+            pthread_mutex_unlock(&captureEndLock);
+            // The call of token returned, or the token never lived, so the end reaches no wait.
+            NSString *dropped = [NSString stringWithFormat:@"the end of token %llu came after its call returned: %@",
+                (unsigned long long)token, end ?: @"its wait ended"];
+            sp_log_info("capture wait", dropped.UTF8String);
+            return;
+        }
         if (!captureEnds) captureEnds = [[NSMutableDictionary alloc] init];
-        captureEnds[@(token)] = end ?: @"its wait ended";
+        if (!captureEnds[@(token)]) captureEnds[@(token)] = end ?: @"its wait ended";
         dispatch_semaphore_t awaited = (dispatch_semaphore_t)captureAwaited[@(token)].pointerValue;
         if (awaited) dispatch_semaphore_signal(awaited);
         pthread_mutex_unlock(&captureEndLock);
@@ -1467,6 +1495,7 @@ bool sp_capture_hold_new_window(char **errorOut) {
 }
 
 long sp_capture_wait_new_window(uint64_t token) {
+    liveCaptureToken(token);
     pthread_mutex_lock(&heldWindowLock);
     dispatch_semaphore_t shown = heldWindowShown;
     if (shown) dispatch_retain(shown);
@@ -1701,7 +1730,11 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
         return false;
     }
     *errorOut = NULL;
-    if (recordingActive()) return captureOperationFailure(errorOut, @"capture is already running");
+    liveCaptureToken(token);
+    if (recordingActive()) {
+        forgetCaptureEnd(token);
+        return captureOperationFailure(errorOut, @"capture is already running");
+    }
     clearCaptureError();
     NSUInteger planned = 0;
     NSString *refused = planStills(gap, seconds, frames, &planned);
@@ -1836,6 +1869,7 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
 }
 
 int sp_capture_stop(double after, uint64_t token) {
+    liveCaptureToken(token);
     SPCaptureRecording *recording = nil;
     @synchronized ([SPCaptureRecording class]) { recording = [[captureRecording retain] autorelease]; }
     if (recording == nil) {
@@ -1894,7 +1928,9 @@ double sp_capture_longest_gap(void) {
     @synchronized ([SPCaptureRecording class]) { return captureLongestGap; }
 }
 
-bool sp_capture_still(long windowNumber, const char *path, char **errorOut) {
+bool sp_capture_still(long windowNumber, const char *path, uint64_t token, char **errorOut) {
+    // The still takes the image of the window server in one call, so no wait of it ends by token (capture.h).
+    (void)token;
     if (errorOut == NULL) {
         sp_log_error("still capture", "an error output is required");
         return false;

@@ -459,6 +459,9 @@ func (s *Surfaces) reloadSurfaceDocuments() ([]imageDetachTarget, error) {
 			fields["plugin"], fields["url"] = spec.plugin, spec.committedURL
 		}
 		EmitHost(LevelInfo, "host.view.reloaded", fields)
+		// The reload ends the view, so the runs of its programs end with the reason process-ended, as at the end of the view process; the
+		// view that the reloaded page creates runs its programs again (docs/spec/native-surfaces.md#program-runs).
+		s.programs.end(id, ProgramProcessEnded)
 		s.closeSurfaceDocuments(id, "documents-reloaded")
 		detachments = append(detachments, s.reloadSurfaceImages(id, closeImage)...)
 		ids = append(ids, id)
@@ -512,7 +515,7 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 			return
 		}
 		mainThreadStep(func() {
-			// A window that closed still reports a resize or a show, as one that leaves full screen while a quit closes it does. Its
+			// A window that closed still reports a resize, as one that leaves full screen while a quit closes it does. Its
 			// main web view has left the window, and a placement would fail and end the process before the quit finishes.
 			if s.closed {
 				return
@@ -541,10 +544,11 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 		})
 	}
 	win.OnWindowEvent(WindowResize, place)
-	win.OnWindowEvent(WindowShow, place)
-	// WindowShow arrives when the occlusion state of the window changes to visible. It does not arrive for a window that was opened while completely covered by the window of another application,
-	// so when a native window exists, it is prepared right after it is created. The first window created before the application runs is prepared
-	// when the application starts.
+	// The preparation places the main web view before the first show of the window, and each resize places it again. WindowShow
+	// reports only that the occlusion state of the window changed to visible, which changes neither the window nor its main web
+	// view, and it does not arrive for a window that was opened while completely covered by the window of another application, so
+	// when a native window exists, it is prepared right after it is created. The first window created before the application runs
+	// is prepared when the application starts.
 	// The window is put on the screen transparent and made opaque when the first screen is displayed. Call Show outside the UI thread.
 	var revealed sync.Once
 	s.elements.drawn = !framework.MainPage()
@@ -600,8 +604,8 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 	if win.NativeWindow() != 0 {
 		s.prepareNative()
 	}
-	// Tells the connections that watch host.window about changes of the window position, size, key state and occlusion state. A framework sends the occlusion
-	// state change of macOS as WindowShow (visible) and WindowHide (completely covered). read runs in the main-thread step of the
+	// Tells the connections that watch host.window about changes of the window position, size, key state and occlusion state. A framework adapter reports the
+	// occlusion state change as WindowShow (visible) and WindowHide (completely covered). read runs in the main-thread step of the
 	// change, where the window state can be read, before the step reads the on-screen state.
 	changed := func(read func()) {
 		// An occluded or minimized window draws no image region (docs/spec/native-surfaces.md#image-regions).
@@ -698,6 +702,18 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 		return false
 	})
 	return s
+}
+
+// windowOpen tells whether a window of the name is open: its records stand until it closes (docs/spec/plugins.md#services).
+func (h *Host) windowOpen(name string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, s := range h.windows {
+		if s.name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // removeWindowRecords removes the records of the window id of s that closes and reports whether the application quits: it quits when
@@ -933,6 +949,8 @@ func (s *Surfaces) close() {
 	s.host.endProjectActivities(s)
 	// The runs of the programs of the window end with the reason window-closed (docs/spec/native-surfaces.md#program-runs).
 	s.programs.endAll(ProgramWindowClosed)
+	// The file watches of the window end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endAll()
 	mainThreadStep(func() {
 		s.closed = true
 		// The close cancels the layouts of the window in its own step, while the framework still holds the window: a work queued for a

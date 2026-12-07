@@ -6,10 +6,13 @@
 // opens perf events (cpu-perf-counters, the one package for perf_event_open, had its last release in 2021). sysfs names the
 // performance CPUs.
 import { closeSync, existsSync, readFileSync, readSync, readdirSync, readlinkSync, statSync } from "node:fs";
-import koffi from "koffi";
+import { createRequire } from "node:module";
 
 // The clock ticks of the CPU times of /proc/<pid>/stat. USER_HZ is 100 on every architecture that Linux supports for user space.
 const USER_HZ = 100;
+
+/** The fields of a usage sample (platform.mjs usageFields): the resident size and the CPU time; procfs gives no footprint. */
+export const USAGE_FIELDS = Object.freeze({ residentKb: true, cpuSeconds: true });
 
 /** The contents of a file of /proc/<pid>, or null when the process ended or the file is not readable by this user. */
 function read(path, reader = readFileSync) {
@@ -143,8 +146,18 @@ export function workingDirectory(pid) {
   return read(`/proc/${pid}/cwd`, (path) => readlinkSync(path));
 }
 
-const libc = koffi.load("libc.so.6");
-const syscall = libc.func("long syscall(long number, ...)");
+/**
+ * koffi and the syscall function of libc, loaded at the first opening of an event: the module reads procfs without them, and its
+ * import on another system, such as the platform selector that a test imports as Linux, loads no library of Linux.
+ */
+let native = null;
+function libc() {
+  if (native === null) {
+    const koffi = createRequire(import.meta.url)("koffi");
+    native = { koffi, syscall: koffi.load("libc.so.6").func("long syscall(long number, ...)") };
+  }
+  return native;
+}
 // asm/unistd.h: the number of perf_event_open on each architecture of Node that Linux runs.
 const PERF_EVENT_OPEN = new Map([["x64", 298], ["arm64", 241]]);
 // linux/perf_event.h: struct perf_event_attr of PERF_ATTR_SIZE_VER0, the offsets of the written fields and the bits of its flags.
@@ -201,6 +214,7 @@ function openTaskClock(tid, cpu) {
   attr.writeUInt32LE(ATTR_SIZE, ATTR.size);
   attr.writeBigUInt64LE(PERF_COUNT_SW_TASK_CLOCK, ATTR.config);
   attr.writeBigUInt64LE(INHERIT | INHERIT_THREAD | EXCLUDE_KERNEL | EXCLUDE_HV, ATTR.flags);
+  const { koffi, syscall } = libc();
   const fd = syscall(number, "uint8_t *", attr, "int", tid, "int", cpu, "int", -1, "unsigned long", PERF_FLAG_FD_CLOEXEC);
   return fd >= 0 ? { fd: Number(fd) } : { errno: koffi.errno() };
 }

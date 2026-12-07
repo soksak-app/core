@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc;
+use std::time::Duration;
 
 use ::windows::Win32::Foundation::{LPARAM, WPARAM};
 use ::windows::Win32::System::Shutdown::ShutdownBlockReasonQuery;
@@ -9,7 +10,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::{PCWSTR, PWSTR, w};
 
-use super::{QuitRequestState, answer_quit_requests, on_quit_request};
+use super::*;
 
 /// A state whose holds and exits are recorded in calls.
 fn recorded() -> (QuitRequestState, Rc<RefCell<Vec<String>>>) {
@@ -112,5 +113,63 @@ fn the_quit_request_window_receives_the_query_of_the_session_end() {
     assert_eq!(
         on_quit_request(Box::new(|_, _| {})),
         Err("the quit request handler is already registered".to_string())
+    );
+}
+
+/// The quit of the process takes the next termination event of the system, and the handler calls it on a thread named
+/// termination with the signal of the event and no sender.
+fn quit_of_test() -> (Quit, mpsc::Receiver<(i32, i32, Option<String>)>) {
+    let (sender, received) = mpsc::channel();
+    let quit: Quit = Box::new(move |signal, sender_pid| {
+        let thread = std::thread::current().name().map(str::to_string);
+        sender
+            .send((signal, sender_pid, thread))
+            .expect("the test waits for the quit");
+    });
+    (quit, received)
+}
+
+// The system calls the handler of on_termination with each console control event on a thread of its own; the test calls it with
+// the events that the system sends. The first termination event runs the quit with SIGINT for a Ctrl+C or a Ctrl+Break and with
+// SIGTERM for a close, a logoff or a shutdown, and an event after it passes on to the default handler. The handler and its quit
+// belong to the process, so the cases run in one test, in order.
+// contract: platform.windows.termination.first-console-event-requests-the-quit
+#[test]
+fn the_first_console_event_requests_the_quit_and_the_next_pass_on() {
+    for (event, signal) in [
+        (CTRL_C_EVENT, SIGINT),
+        (CTRL_BREAK_EVENT, SIGINT),
+        (CTRL_CLOSE_EVENT, SIGTERM),
+        (CTRL_LOGOFF_EVENT, SIGTERM),
+        (CTRL_SHUTDOWN_EVENT, SIGTERM),
+    ] {
+        let (quit, received) = quit_of_test();
+        on_termination(quit).unwrap();
+        // SAFETY: the handler takes the number of a console control event, as the system calls it.
+        assert!(
+            unsafe { handler(event) }.as_bool(),
+            "the first event {event} is handled"
+        );
+        assert_eq!(
+            received.recv_timeout(Duration::from_secs(10)),
+            Ok((signal, 0, Some("termination".to_string()))),
+            "the quit of the event {event}"
+        );
+        // SAFETY: as above.
+        assert!(
+            !unsafe { handler(event) }.as_bool(),
+            "the event {event} after the first passes on to the default handler"
+        );
+    }
+    // An event that is no termination event passes on and leaves the quit for the next termination event.
+    let (quit, received) = quit_of_test();
+    on_termination(quit).unwrap();
+    // SAFETY: as above; 3 is the number of no console control event.
+    assert!(!unsafe { handler(3) }.as_bool());
+    // SAFETY: as above.
+    assert!(unsafe { handler(CTRL_C_EVENT) }.as_bool());
+    assert_eq!(
+        received.recv_timeout(Duration::from_secs(10)),
+        Ok((SIGINT, 0, Some("termination".to_string())))
     );
 }

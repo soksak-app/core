@@ -87,7 +87,7 @@ test("the preparation carries the title bar height and the presented chrome is t
       surface: { module: "surface-module", composition: { kind: "dom" } },
       applied: { x: 1, y: 2, w: 3, h: 4 },
     }],
-    grabs: [], settled: true, drawn, requested() {}, titlebar, viewport,
+    grabs: [], shapes: [], settled: true, drawn, requested() {}, titlebar, viewport,
   });
   try {
     assert.equal("titlebar" in chrome, false, "the page has no title bar request apart from the preparation");
@@ -157,7 +157,7 @@ test("the answer of a placement is converted with the plane origin of its reques
       surface: { module: "surface-module", composition: { kind: "dom" } },
       applied: { x: 1, y: 2, w: 3, h: 4 },
     }],
-    grabs: [], settled: true, drawn: false, titlebar: 54, viewport: { width: 800, height: 600 },
+    grabs: [], shapes: [], settled: true, drawn: false, titlebar: 54, viewport: { width: 800, height: 600 },
   };
   try {
     const prepared = await surfaces.place(record);
@@ -178,7 +178,7 @@ test("a release during an open preparation presents that preparation as settled 
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?release");
   const calls = wire.calls;
-  const record = (drawn, settled) => ({ grabs: [], surfaces: [], settled, drawn, requested() {}, titlebar: 40 });
+  const record = (drawn, settled) => ({ grabs: [], shapes: [], surfaces: [], settled, drawn, requested() {}, titlebar: 40 });
   try {
     await surfaces.place(record(false, false));
     // The page names a preparation in the drawing notice once its layout is drawn, not at the preparation, so the host presents the
@@ -211,7 +211,7 @@ test("the next preparation is sent after the drawing notice of the layout before
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?next-preparation");
-  const record = (drawn, titlebar) => ({ grabs: [], surfaces: [], settled: false, drawn, requested() {}, titlebar });
+  const record = (drawn, titlebar) => ({ grabs: [], shapes: [], surfaces: [], settled: false, drawn, requested() {}, titlebar });
   try {
     await surfaces.place(record(false, 40));
     wire.holdNext("presentSurfaces");
@@ -246,7 +246,7 @@ test("a cancelled preparation sends its ticket once and the next equal request i
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?cancel");
   const calls = wire.calls;
-  const record = (drawn) => ({ surfaces: [], grabs: [], settled: true, drawn, requested() {}, titlebar: 40 });
+  const record = (drawn) => ({ surfaces: [], grabs: [], shapes: [], settled: true, drawn, requested() {}, titlebar: 40 });
   try {
     await surfaces.cancelPrepared({ handover: false });
     assert.deepEqual(calls, [], "no preparation is open");
@@ -284,7 +284,7 @@ test("a handed-over preparation sends no cancel and only a failed or cancelled n
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?handover");
   const calls = wire.calls;
-  const record = (drawn, titlebar = 40) => ({ surfaces: [], grabs: [], settled: true, drawn, requested() {}, titlebar });
+  const record = (drawn, titlebar = 40) => ({ surfaces: [], grabs: [], shapes: [], settled: true, drawn, requested() {}, titlebar });
   const names = () => calls.map((c) => c.name);
   try {
     await surfaces.place(record(false));
@@ -344,7 +344,7 @@ test("a view surface carries its start values in the preparation and a surface w
         surface: { module: "surface-module", pluginId: "other", composition: { kind: "dom" } },
         applied: { x: 0, y: 4, w: 3, h: 4 } },
     ],
-    grabs: [], settled: true, drawn: false, titlebar: 40,
+    grabs: [], shapes: [], settled: true, drawn: false, titlebar: 40,
   };
   await surfaces.place(record);
   const request = wire.calls.find(({ name }) => name === "syncSurfaces").payload;
@@ -370,7 +370,7 @@ test("native view placement waits for the answer of a composition declaration in
   modules.authorizeSurface("view-ready-barrier");
   await drained();
   assert.deepEqual(names(wire), ["setTheme", "compositionDeclare"], "the view did not send its declaration");
-  const placement = surfaces.place({ surfaces: [view("view-ready-barrier")], grabs: [], settled: true, drawn: false, titlebar: 40 });
+  const placement = surfaces.place({ surfaces: [view("view-ready-barrier")], grabs: [], shapes: [], settled: true, drawn: false, titlebar: 40 });
   await drained();
   assert.equal(names(wire).includes("syncSurfaces"), false,
     "native view placement began before the host answered the declaration in flight");
@@ -394,7 +394,7 @@ test("native view placement defers a view whose surface was disposed before its 
   modules.authorizeSurface("view-disposed");
   await drained();
   assert.deepEqual(names(wire), ["setTheme", "compositionDeclare"], "the view did not send its declaration");
-  const placement = surfaces.place({ surfaces: [view("view-disposed")], grabs: [], settled: true, drawn: true, requested() {}, titlebar: 40 });
+  const placement = surfaces.place({ surfaces: [view("view-disposed")], grabs: [], shapes: [], settled: true, drawn: true, requested() {}, titlebar: 40 });
   await drained();
   const disposing = modules.disposeSurface("view-disposed");
   wire.release();
@@ -416,7 +416,7 @@ test("an initial placement defers an unmounted view until its drawn commit", asy
   wire.declareReply("syncSurfaces", [prepared(1, []), prepared(2, [mountOrder])]);
   wire.declareReply("presentSurfaces", [presented([mountOrder])]);
   const { surfaces, modules, mount } = await openViews(t);
-  const record = (drawn) => ({ surfaces: [view("view-mount-order", { x: 1, y: 2, w: 30, h: 40 })], grabs: [], settled: true, drawn, requested() {}, titlebar: 40 });
+  const record = (drawn) => ({ surfaces: [view("view-mount-order", { x: 1, y: 2, w: 30, h: 40 })], grabs: [], shapes: [], settled: true, drawn, requested() {}, titlebar: 40 });
   const first = await surfaces.place(record(false));
   assert.deepEqual(first, { placements: [], deferred: ["view-mount-order"] },
     "the unmounted view must be explicitly deferred without a fabricated placement");
@@ -475,7 +475,7 @@ test("a view preparation notifies its prepared listeners, presents each ticket o
     modules.authorizeSurface(id);
     await modules.waitSurfaceCompositionDeclared(id);
   }
-  const record = { surfaces: [view("shown"), { ...view("hidden"), visible: false }], grabs: [], settled: false, drawn: false, titlebar: 40 };
+  const record = { surfaces: [view("shown"), { ...view("hidden"), visible: false }], grabs: [], shapes: [], settled: false, drawn: false, titlebar: 40 };
   const calls = wire.calls;
   const placing = () => calls.filter(({ name }) => name === "syncSurfaces" || name === "presentSurfaces");
   const prepared = [];

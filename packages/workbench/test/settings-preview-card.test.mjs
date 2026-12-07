@@ -1,5 +1,5 @@
 // The preview cards of the look page take the design's card rules: the head is 28 px high with a 7 px dot in the rail
-// accent, its 11.5 px mono text scales with the text size and is fg2, the head rule and the card border are the line tokens,
+// accent, its 11.5 px mono text scales with the text size and is fg2, the head rule and the card border are the rule and edge tokens of the design line and line2,
 // the card is bg1 and the body is fg2 (docs/design/settings-projects-plugins.html, .card, .card-h, .card-b; docs/spec/settings.md#look).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,13 +23,13 @@ test("the preview head is the mono text of the card head, 11.5 px at the base si
   assert.match(head, /padding:\s*0 var\(--card-head-pad\)/, "the head padding is the shared card head padding");
   assert.match(head, /gap:\s*var\(--card-head-gap\)/, "the head gap is the shared card head gap");
   assert.match(head, /color:\s*var\(--fg2\)/, "the head text is the fg2 token");
-  assert.match(head, /border-bottom:\s*var\(--bw\) solid var\(--line\)/, "the head rule is the line token");
+  assert.match(head, /border-bottom:\s*var\(--bw\) solid var\(--rule\)/, "the head rule is the rule token");
 });
 
-test("the preview card is bg1 with the line2 border, and the body is fg2", () => {
+test("the preview card is bg1 with the edge border of the design line2, and the body is fg2", () => {
   const card = declarationsOf(".set-preview__card");
   assert.match(card, /background:\s*var\(--bg1\)/, "the card background is bg1");
-  assert.match(card, /border:\s*var\(--bw\) solid var\(--line2\)/, "the card border is the line2 token");
+  assert.match(card, /border:\s*var\(--bw\) solid var\(--edge\)/, "the card border is the edge token");
   assert.match(declarationsOf(".set-preview__body"), /color:\s*var\(--fg2\)/, "the body text is the fg2 token");
 });
 
@@ -46,5 +46,5 @@ test("the preview container is 128 px high with a 10 px radius, and 22 px below,
   assert.doesNotMatch(box, /margin/, "the container takes no margin: the gap below it is the margin of its group");
   assert.match(declarationsOf(".set-group"), /margin-bottom:\s*var\(--set-grp-gap\)/, "the group of the container ends with the group gap, as the mygo group draws it");
   assert.match(box, /background:\s*var\(--bg0\)/, "the container background is bg0");
-  assert.match(box, /border:\s*var\(--bw\) solid var\(--line\)/, "the container border is the line token");
+  assert.match(box, /border:\s*var\(--bw\) solid var\(--rule\)/, "the container border is the rule token");
 });

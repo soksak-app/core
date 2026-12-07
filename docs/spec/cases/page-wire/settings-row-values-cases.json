@@ -1,0 +1,195 @@
+{
+  "name": "settings-row-values-cases",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "start": "start-f518b01f",
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-2"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-2"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "theme-2": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0f1511",
+          "--card": "#18231c",
+          "--fg": "#ecefed",
+          "--muted": "#88968e",
+          "--edge": "#344b3e",
+          "--rule": "#24332a",
+          "--rail": "#d8a640",
+          "--acc-fg": "#111111",
+          "--focus": "#d9a441",
+          "--no": "#ff6b6b",
+          "--fail": "#e06db4",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#213028",
+          "--line2": "#344b3e",
+          "--bg0": "#0b0f0c",
+          "--bg1": "#131b16",
+          "--bg2": "#18231c",
+          "--line": "#24332a",
+          "--fg2": "#afbbb4",
+          "--fg3": "#88968e",
+          "--acc-soft": "#d8a6402b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-2": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "theme-3": {
+      "type": "object",
+      "example": {
+        "scheme": "light",
+        "tokens": {
+          "--bg": "#ffffff",
+          "--card": "#f9f7f6",
+          "--fg": "#231d1a",
+          "--muted": "#746863",
+          "--edge": "#d1c6c1",
+          "--rule": "#e8e1de",
+          "--rail": "#a94c16",
+          "--acc-fg": "#ffffff",
+          "--focus": "#a56a17",
+          "--no": "#c62828",
+          "--fail": "#b23a8a",
+          "--ok": "#17784c",
+          "--warn": "#9e5000",
+          "--bg4": "#f1ece9",
+          "--line2": "#d1c6c1",
+          "--bg0": "#e6dedb",
+          "--bg1": "#fefefe",
+          "--bg2": "#f9f7f6",
+          "--line": "#e8e1de",
+          "--fg2": "#5a4e49",
+          "--fg3": "#746863",
+          "--acc-soft": "#a94c162b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "2px",
+          "--font": "D2Coding,ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "D2Coding,ui-monospace,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "language-3": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "534f4af1-11b3-431f-a633-bb7bbc2dc52f",
+      "source": "page"
+    }
+  }
+}

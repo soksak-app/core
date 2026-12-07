@@ -1,0 +1,139 @@
+// The palette of the components of the mygo workbench: the colors and the shape of a theme in one mode, the colors of a group card,
+// the text color on the accent, and the color mixes that the components draw with (docs/spec/settings.md#theme).
+package workbench
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// Palette is the colors and the shape of a theme in one mode.
+type Palette struct {
+	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail ui.Color
+	// Bg0 and Bg1 are the surfaces bg0 and bg1 of the theme, the preview container and the preview card (docs/design/settings-projects-plugins.html, .c-pv and .card).
+	Bg0, Bg1 ui.Color
+	// Bg4 is the surface token bg4 of the theme: the fill of a chip and of a chip group, of a hovered button and of a hovered theme swatch
+	// (.c-chip, .c-btn:hover); Line2 is the border token line2 of a chip group (docs/spec/settings.md#theme).
+	Bg4, Line2 ui.Color
+	// Bg2 is the surface of the status bar, the token bg2 of the theme (docs/design/settings-projects-plugins.html, .sbar).
+	Bg2 ui.Color
+	// Line is the top border of the status bar, the token line of the theme (docs/design/settings-projects-plugins.html, .sbar).
+	Line ui.Color
+	// Fg3 is the text color of the help text of a set card, the token fg3 of the theme (docs/spec/settings.md#theme).
+	Fg3 ui.Color
+	// Fg2 is the text color of the key chips of the project home, the token fg2 of the theme (docs/design/settings-projects-plugins.html, .ln-foot kbd).
+	Fg2 ui.Color
+	// Ok and Warn are the status tokens of the success and warning notices, read from the mode of the theme (docs/spec/settings.md#theme).
+	Ok, Warn ui.Color
+	// AccFg is the text color on the accent Rail, AccentForeground of Rail (docs/spec/settings.md#controls).
+	AccFg ui.Color
+	// AccSoft is the background of the order badge of a window sidebar head, the token acc-soft of the theme (docs/spec/settings.md#theme).
+	AccSoft ui.Color
+	// Gap is the gap setting: the full distance between two adjacent cards, 0 for the seam (docs/spec/settings.md#values).
+	Radius, Gap, BorderWidth float32
+}
+
+// GroupLook is the colors of a group card (docs/spec/groups.md#drawing): Head is its header, Line the line under its header and Body the
+// area inside its frame around its members.
+type GroupLook struct {
+	Head, Line, Body ui.Color
+}
+
+// GroupLook is the colors of a group card whose members stand on level with the chrome value group-fill-fade (fade), groupLook of
+// packages/workbench/group-look.js (docs/spec/cases/group-look.json): the header is card, as the head of a content card; the line under
+// it is edge with a gap and rule at the seam, as under the head of a content card; the body is bg mixed into card by fade to the power
+// of level, each channel rounded, so each nesting level stands one step nearer to card.
+func (p Palette) GroupLook(level int, fade float64) GroupLook {
+	share := math.Pow(fade, float64(level))
+	blend := func(a, b uint8) uint8 { return uint8(math.Round(float64(a)*share + float64(b)*(1-share))) }
+	body := ui.Color{R: blend(p.Bg.R, p.Card.R), G: blend(p.Bg.G, p.Card.G), B: blend(p.Bg.B, p.Card.B), A: 255}
+	line := p.Edge
+	if p.Seam() {
+		line = p.Rule
+	}
+	return GroupLook{Head: p.Card, Line: line, Body: body}
+}
+
+// PaletteOf is the one palette builder of mygo: the palette of theme in the color scheme dark or light, with the radius and the gap
+// of the settings, and the line width of the theme shape (docs/spec/settings.md#theme). A token that the theme of the scheme does not
+// declare fails the palette, and the error names the token, the theme and the scheme.
+func (d *Declarations) PaletteOf(theme CatalogTheme, scheme string, radius, gap float64) (Palette, error) {
+	colors := theme.Dark
+	switch scheme {
+	case "dark":
+	case "light":
+		colors = theme.Light
+	default:
+		return Palette{}, fmt.Errorf("the color scheme %q is neither dark nor light", scheme)
+	}
+	var failed error
+	color := func(key string) ui.Color {
+		text, ok := colors[key]
+		if !ok {
+			failed = fmt.Errorf("theme %s has no color %s in %s mode", theme.Name, key, scheme)
+			return ui.Color{}
+		}
+		return ui.Hex(text)
+	}
+	border, err := shapeNumber(theme, "bw")
+	if err != nil {
+		return Palette{}, err
+	}
+	palette := Palette{Bg0: color("bg0"), Bg1: color("bg1"), Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Bg2: color("bg2"), Line: color("line"), Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
+		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
+		Warn: color("warn"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
+	if failed != nil {
+		return Palette{}, failed
+	}
+	return palette, nil
+}
+
+// AccentForeground is the text color on the accent (docs/spec/settings.md#controls): the chrome value acc-fg-on-light when the WCAG
+// relative luminance of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark, accentForeground of
+// packages/workbench/accent-foreground.js (docs/spec/cases/accent-foreground.json). The module has no color library, and the luminance
+// is the formula of the WCAG definition, with the linear part of a channel up to 0.03928, as the settings design computes it.
+func (d *Declarations) AccentForeground(accent ui.Color) ui.Color {
+	linear := func(channel uint8) float64 {
+		value := float64(channel) / 255
+		if value <= 0.03928 {
+			return value / 12.92
+		}
+		return math.Pow((value+0.055)/1.055, 2.4)
+	}
+	if 0.2126*linear(accent.R)+0.7152*linear(accent.G)+0.0722*linear(accent.B) > d.ChromeNumber("acc-fg-threshold", "") {
+		return ui.Hex(d.ChromeValue("acc-fg-on-light"))
+	}
+	return ui.Hex(d.ChromeValue("acc-fg-on-dark"))
+}
+
+// faded is color at share of its opacity, as color-mix with transparent.
+func faded(color ui.Color, share float32) ui.Color {
+	color.A = uint8(math.Round(float64(color.A) * float64(share)))
+	return color
+}
+
+// mixed is a color with share of color and the rest of base, as color-mix in srgb.
+func mixed(color, base ui.Color, share float32) ui.Color {
+	blend := func(a, b uint8) uint8 {
+		return uint8(math.Round(float64(a)*float64(share) + float64(b)*float64(1-share)))
+	}
+	return ui.Color{R: blend(color.R, base.R), G: blend(color.G, base.G), B: blend(color.B, base.B), A: blend(color.A, base.A)}
+}
+
+// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
+func over(base, top ui.Color) ui.Color {
+	if base.A == 0 {
+		return top
+	}
+	opaque := top
+	opaque.A = base.A
+	return mixed(opaque, base, float32(top.A)/255)
+}
+
+// AccentForegroundText is AccentForeground of the accent whose hex text is accent, as the hex text #rrggbb that a page style takes.
+func (d *Declarations) AccentForegroundText(accent string) string {
+	color := d.AccentForeground(ui.Hex(accent))
+	return fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)
+}

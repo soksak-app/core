@@ -7,8 +7,6 @@ import (
 	"math"
 	"slices"
 
-	"github.com/egoist/mygo/ui"
-
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
@@ -91,6 +89,8 @@ type gridTabStatus struct {
 	Error    *string `json:"error"`
 	// Program is the program state of the tab, null when it has none (docs/spec/program-state.md#status).
 	Program *ProgramState `json:"program"`
+	// Overlays are the tab overlays of the tab, [] when it has none (docs/spec/plugins.md#tab-overlays).
+	Overlays []tabOverlayStatus `json:"overlays"`
 }
 
 // cardTool is a tool of a card head of core.grid.
@@ -220,7 +220,7 @@ func (s *Shell) cardActs(id string) map[string]any {
 	if !ok {
 		return nil
 	}
-	acts := map[string]any{"fit": fit.Fit, "tools": fit.Tools}
+	acts := map[string]any{"fit": fit.Fit, "tools": fit.Tools, "overlays": fit.Overlays}
 	tools := s.headTools(id)
 	if s.isGroup(id) {
 		tools = s.groupHeadTools(id)
@@ -317,7 +317,8 @@ func (s *Shell) gridState() (any, error) {
 
 // gridTab returns the entry of a tab of the card data with what its view reported.
 func (s *Shell) gridTab(data *layout.CardData, tab layout.Tab) gridTabStatus {
-	entry := gridTabStatus{TabDescription: s.describeTab(data, tab), Program: s.activity.Programs()[tab.ID]}
+	entry := gridTabStatus{TabDescription: s.describeTab(data, tab), Program: s.tabProgram(tab.ID),
+		Overlays: s.tabOverlays(tab)}
 	if report := s.surfaces.reports[tab.ID]; report != nil {
 		entry.Label, entry.Footer, entry.Error = optionalText(report.Title), optionalText(report.Footer), optionalText(report.Error)
 		entry.Modified = report.Modified
@@ -411,27 +412,6 @@ func (s *Shell) focusMark() *layout.Rect {
 	return &layout.Rect{X: rect.X + edge - out, Y: rect.Y + edge + head - out, W: rect.W - 2*edge + 2*out, H: rect.H - 2*edge - head - foot + 2*out}
 }
 
-// outlinePath returns the path of an outline, with each point of the plane placed in the stage by at.
-func outlinePath(outline layout.Outline, at func(x, y float64) (float32, float32)) ui.Path {
-	var path ui.Path
-	for _, step := range OutlineDrawSteps(outline) {
-		x, y := at(step.X, step.Y)
-		switch step.Op {
-		case DrawMove:
-			path.MoveTo(x, y)
-		case DrawLine:
-			path.LineTo(x, y)
-		case DrawCube:
-			c1x, c1y := at(step.C1X, step.C1Y)
-			c2x, c2y := at(step.C2X, step.C2Y)
-			path.CubeTo(c1x, c1y, c2x, c2y, x, y)
-		case DrawClose:
-			path.Close()
-		}
-	}
-	return path
-}
-
 // railState returns the value of core.rail, or nil without a plane.
 func (s *Shell) railState() any {
 	if s.plane == nil {
@@ -477,7 +457,22 @@ func (s *Shell) surfacesState() ([]any, error) {
 		if held.dialog != nil {
 			entry.Composition = optionalText("view")
 			entry.Kind = "dialog"
+			// A modal is a dialog surface of the host that shows the surface of its plugin (docs/spec/plugins.md#presentations).
+			if held.dialog.Name == modalName {
+				entry.Kind = "modal"
+			}
 			entry.Dialog = held.dialog
+		}
+		if held.overlay != nil {
+			// A tab overlay covers its tab and is not a tab (docs/spec/plugins.md#tab-overlays).
+			entry.Composition = optionalText("view")
+			entry.Kind = "overlay"
+		}
+		if held.service {
+			// A service is never seated, so it is listed hidden and without dimming (docs/spec/plugins.md#services).
+			entry.Composition = optionalText("view")
+			entry.Kind = "service"
+			entry.Dim = false
 		}
 		status = append(status, entry)
 	}

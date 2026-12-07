@@ -22,7 +22,7 @@ func GridPlane(area Rect, scale float64) (Rect, error) {
 	top := math.Ceil(area.Y*scale-onGridLine) / scale
 	right := math.Floor((area.X+area.W)*scale+onGridLine) / scale
 	bottom := math.Floor((area.Y+area.H)*scale+onGridLine) / scale
-	// An area of no room keeps its negative size, which the grid does not take (Grid.Resize), as the page does not resize the plane
-	// of a hidden stage.
-	return Rect{X: left, Y: top, W: right - left, H: bottom - top}, nil
+	// An area narrower than one device pixel has no grid line inside it, and its plane has no room, as the padding of the page leaves
+	// the content box of the stage no negative size.
+	return Rect{X: left, Y: top, W: max(0, right-left), H: max(0, bottom-top)}, nil
 }

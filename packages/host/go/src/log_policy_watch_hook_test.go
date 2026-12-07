@@ -9,6 +9,7 @@ import (
 
 // The function that SetLogPolicyWatchHook declares is the one that the watch of the policy file loads and calls with the paths it
 // holds, and nil removes it, so the watch calls no function (docs/spec/logging.md#classes-and-policy).
+// contract: log.policy.declared-watch-hook-receives-the-watched-paths
 func TestTheDeclaredLogPolicyWatchHookIsTheFunctionThatTheWatchCalls(t *testing.T) {
 	t.Cleanup(func() { SetLogPolicyWatchHook(nil) })
 	var watched []string

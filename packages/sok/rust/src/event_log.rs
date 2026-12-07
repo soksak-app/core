@@ -491,7 +491,9 @@ fn check_writer(
 /// unsent batch; `host.test.start`/`host.test.end`, whose flushed positions delimit a diagnostic window check under every
 /// selected policy; `workbench.fixture.step`, the steps of the fixture of a window check; and `host.clone.start`,
 /// `host.clone.line` and `host.clone.end`, the records of a clone of the import form, which a diagnostic build keeps so that the
-/// event log holds every clone.
+/// event log holds every clone; and `native.app.activated` and `native.app.deactivated`, the only record of which application
+/// took the front from the application and when, which a window check that needs the application in the background names in its
+/// failure.
 pub fn passes_every_gate(event: &str) -> bool {
     matches!(
         event,
@@ -508,6 +510,8 @@ pub fn passes_every_gate(event: &str) -> bool {
             | "host.view.killed"
             | "host.test.start"
             | "host.test.end"
+            | "native.app.activated"
+            | "native.app.deactivated"
             | "workbench.log.clock"
             | "page.log.clock"
             | "workbench.fixture.step"
@@ -1721,6 +1725,8 @@ fn write_loop(
         }
         let received = match (queued.take(), due) {
             (Some(message), _) => Ok(message),
+            // timer after an event: the interval gathers the events that follow a write into one batch, so a burst of events
+            // costs one write.
             (None, Some(at)) => receiver.recv_timeout(at.saturating_duration_since(Instant::now())),
             (None, None) => receiver.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
@@ -1786,7 +1792,7 @@ mod flush_test;
 
 #[cfg(test)]
 #[path = "event_log_lock_test.rs"]
-mod lock_test;
+pub(crate) mod lock_test;
 
 #[cfg(test)]
 #[path = "event_log_placed_test.rs"]

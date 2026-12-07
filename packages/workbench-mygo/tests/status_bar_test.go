@@ -58,6 +58,25 @@ func TestTheStatusBarNamesItsProjectCardsAndThemeElements(t *testing.T) {
 	}
 }
 
+// The status bar of the work screen is the element core.statusbar and the status line of the project home the element
+// core.home.status, and each holds its named items (docs/spec/external-sidebars.md#status-bar).
+func TestTheStatusBarsAreTheirDeclaredElements(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.settle()
+	for _, screen := range []struct{ bar, item string }{{"core.statusbar", "core.statusbar.project"}, {"core.home.status", "core.home.status.projects"}} {
+		if screen.bar == "core.home.status" {
+			f.run("core.projects.browse", nil)
+		}
+		bar, ok := exposedNode(f.tester.ElementTree(), screen.bar, "")
+		if !ok {
+			t.Fatalf("the element tree has no element %s", screen.bar)
+		}
+		if _, ok := findExposed(bar.Children, screen.item, ""); !ok {
+			t.Errorf("the element %s does not hold the element %s", screen.bar, screen.item)
+		}
+	}
+}
+
 // The work screen status bar starts with the entry Home, element core.statusbar.home, which runs core.home.show and shows the project home
 // in the window (docs/spec/external-sidebars.md#status-bar).
 func TestTheStatusBarHasTheHomeEntryOnTheWorkScreen(t *testing.T) {

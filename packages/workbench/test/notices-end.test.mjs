@@ -14,7 +14,7 @@ test("a notice timer that is still running when the view ends does not redraw th
   store.show({ kind: "info", title: "saved", text: "saved", origin: "home" });
   const changesBeforeEnd = changes;
   store.end();
-  // The info toast closes at its declared time, so this wait covers the expiry with real time and no fake timers.
+  // The info toast closes at its declared time, so this wait covers the expiry with real time and no mock timers.
   await new Promise((resolve) => globalThis.setTimeout(resolve, 6000));
   assert.equal(changes, changesBeforeEnd, "a timer that ran after the view ended changed the store");
 });

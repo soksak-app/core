@@ -57,6 +57,14 @@ impl Arena {
         }
     }
 
+    /// The place of `node` among the kids of the cut `holder`, which the parent index of the tree names as its holder.
+    pub fn kid_index(&self, holder: NodeId, node: NodeId) -> usize {
+        match self.kids(holder).iter().position(|kid| kid.node == node) {
+            Some(at) => at,
+            None => panic!("node {node} is no kid of its holder {holder}"),
+        }
+    }
+
     pub fn kids_mut(&mut self, node: NodeId) -> &mut Vec<Kid> {
         match &mut self.items[node] {
             Item::Cut { kids, .. } => kids,

@@ -131,3 +131,35 @@ const char *sp_host_test_spawn_handled_crash(const char *path, const char *argum
     int *pid, uintptr_t *handle);
 // Waits for the child, ends the service, and writes the raw wait status and the number of answered crash exceptions.
 const char *sp_host_test_wait_handled_crash(uintptr_t handle, int *status, int *handled);
+
+// The autorelease pool of a host test that binds no Objective-C: the push creates an NSAutoreleasePool, which becomes the innermost
+// pool of the calling thread, and the pop drains it. A test pops each pool once, on the thread that pushed it, in the reverse order
+// of the pushes.
+void *sp_host_test_autorelease_pool_push(void);
+void sp_host_test_autorelease_pool_pop(void *pool);
+
+// Handles the next event of the application as its event loop does, through -[NSApplication sendEvent:], after a wait for one of
+// at most 10 ms in which the run loop of the main thread runs its sources and the main queue. A turn of CFRunLoop alone dispatches
+// no event of the application, so a test whose answer comes from the dispatch of an event, as a wait of window_objects.m does, waits
+// through this call. The call has its own autorelease pool, as each iteration of the event loop has one. Returns NULL, or the error
+// for a thread that is not the main thread.
+const char *sp_host_test_handle_event(void);
+
+// Sends copy to a new NSObject, which does not answer copyWithZone:, so NSObject throws NSInvalidArgumentException out of this
+// function, as a native assertion of the main thread throws an exception into a thread of the host. A Rust caller declares it
+// `extern "C-unwind"`.
+void sp_host_test_throw_unanswered_copy(void);
+
+// Reads of the views of a window for the shape tests; each runs on the main thread, refuses another thread and a missing window,
+// view or result address, and returns NULL or an error message. A frame is {x, y, width, height} in the coordinates of AppKit,
+// with the origin at the lower left of the content view.
+// The frame that the page frame (x, y, width, height), with its origin at the top left of the content view, takes in the content
+// view of the window: flipped to the lower left origin and fitted inward to the pixels of the backing store
+// (backingAlignedRect:options: with NSAlignAllEdgesInward).
+const char *sp_host_test_window_aligned_frame(void *window, double x, double y, double width, double height, double *frame);
+// The frame of the view.
+const char *sp_host_test_view_frame(void *view, double *frame);
+// The number of the subviews of the content view of the window and the last of them, the top view, NULL without one.
+const char *sp_host_test_window_content_views(void *window, uint64_t *count, void **top);
+// The corner radius and the border width of the layer of the view; a view without a layer is refused.
+const char *sp_host_test_view_layer_border(void *view, double *radius, double *width);

@@ -64,8 +64,8 @@ func InstallDiagnosticCallbacks(callbacks abi.DiagnosticCallbacks) error {
 	native.input_reference_reply = (*[0]byte)(C.goHost_input_reference_reply)
 	native.process_exit_answered = (*[0]byte)(C.goHost_process_exit_answered)
 	native.capture_answered = (*[0]byte)(C.goHost_capture_answered)
-	if failure := C.sp_host_diagnostic_callbacks_install(&native); failure != nil {
-		return fmt.Errorf("native callback registration: %s", C.GoString(failure))
+	if err := abi.InstallationError("native callback registration", (*byte)(unsafe.Pointer(C.sp_host_diagnostic_callbacks_install(&native)))); err != nil {
+		return err
 	}
 	diagnosticHandlers = callbacks
 	diagnosticHandlersInstalled = true

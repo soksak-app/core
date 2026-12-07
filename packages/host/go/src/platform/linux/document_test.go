@@ -53,6 +53,7 @@ func live(handle uintptr) (held bool) {
 }
 
 // A callback that closes its region runs to its end, and the close deletes the handles of the receivers of the region.
+// contract: platform.linux.close-during-a-callback-keeps-the-callback-running
 func TestACloseDuringACallbackKeepsTheCallbackRunning(t *testing.T) {
 	savedCreate, savedEvent, savedClose := documentCreate, documentSetEvent, mainSpDocumentClose
 	t.Cleanup(func() { documentCreate, documentSetEvent, mainSpDocumentClose = savedCreate, savedEvent, savedClose })
@@ -95,6 +96,7 @@ func TestACloseDuringACallbackKeepsTheCallbackRunning(t *testing.T) {
 }
 
 // The one reply of a query reaches its receiver, and the callback deletes the handle of the call.
+// contract: platform.linux.document-reply-is-delivered-to-its-receiver-once
 func TestAReplyReachesItsReceiverOnce(t *testing.T) {
 	savedQuery := documentQuery
 	t.Cleanup(func() { documentQuery = savedQuery })
@@ -112,6 +114,7 @@ func TestAReplyReachesItsReceiverOnce(t *testing.T) {
 }
 
 // A selector that a C text cannot carry is refused in the reply, and the native layer receives no call.
+// contract: platform.linux.box-query-refuses-a-nul
 func TestABoxQueryRefusesANulInTheSelector(t *testing.T) {
 	savedBoxes := documentBoxes
 	t.Cleanup(func() { documentBoxes = savedBoxes })
@@ -125,6 +128,7 @@ func TestABoxQueryRefusesANulInTheSelector(t *testing.T) {
 
 // The one reply of a capture reaches its receiver, the native layer receives the options and the path, and the callback deletes
 // the handle of the call.
+// contract: platform.linux.document-reply-is-delivered-to-its-receiver-once
 func TestACaptureReplyReachesItsReceiverOnce(t *testing.T) {
 	savedCapture := documentCapture
 	t.Cleanup(func() { documentCapture = savedCapture })
@@ -153,6 +157,7 @@ func TestACaptureReplyReachesItsReceiverOnce(t *testing.T) {
 }
 
 // A capture path that a C text cannot carry is refused with its error, and the native layer receives no call.
+// contract: platform.linux.document-capture-refuses-a-nul
 func TestACaptureRefusesANulInThePath(t *testing.T) {
 	savedCapture := documentCapture
 	t.Cleanup(func() { documentCapture = savedCapture })

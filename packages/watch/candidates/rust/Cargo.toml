@@ -1,0 +1,30 @@
+# The candidate runs of the Rust file watch (docs/spec/file-watch.md#backends): each candidate is judged by the runner of the cases
+# of the Rust file watch crate. A workspace of its own, so that the two versions of notify stay out of the workspace of core; its
+# Cargo.lock pins them.
+[package]
+name = "soksak-watch-candidates"
+version = "0.0.76"
+edition = "2024"
+publish = false
+autotests = false
+
+[workspace]
+
+[[test]]
+name = "candidates"
+path = "tests/candidates_test.rs"
+
+# notify builds its FSEvents watcher only without macos_kqueue, so each macOS backend is a build of its own: the default build judges
+# FsEventWatcher, and the build with the feature kqueue judges KqueueWatcher.
+[features]
+kqueue = ["notify/macos_kqueue", "notify8/macos_kqueue"]
+
+[dev-dependencies]
+soksak-watch = { path = "../../rust", features = ["cases"] }
+notify = { version = "=9.0.0", default-features = false }
+notify8 = { package = "notify", version = "=8.2.1", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+notify = { version = "=9.0.0", default-features = false, features = ["macos_fsevent"] }
+notify8 = { package = "notify", version = "=8.2.1", default-features = false, features = ["macos_fsevent"] }
+libc = "0.2"

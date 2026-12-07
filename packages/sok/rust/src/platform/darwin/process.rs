@@ -122,7 +122,7 @@ impl Platform for Darwin {
             Ok(()) => Ok(true),
             Err(std::fs::TryLockError::WouldBlock) => Ok(false),
             Err(std::fs::TryLockError::Error(error)) => {
-                Err(crate::files::file_error(path.display(), &error))
+                Err(crate::ownership::lock_failure(path, &error))
             }
         }
     }

@@ -8,6 +8,9 @@
 // psapi.h, winnt.h and winternl.h of the Windows SDK for 64-bit processes.
 import koffi from "koffi";
 
+/** The fields of a usage sample (platform.mjs usageFields): the working set and the CPU time; the footprint of macOS has no peer here. */
+export const USAGE_FIELDS = Object.freeze({ residentKb: true, cpuSeconds: true });
+
 const kernel32 = koffi.load("kernel32.dll");
 const ntdll = koffi.load("ntdll.dll");
 const shell32 = koffi.load("shell32.dll");

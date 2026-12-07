@@ -3,7 +3,7 @@
 // as it would have, so the caller sees the same exit.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
@@ -28,4 +28,18 @@ export function temporaryFolder(prefix, parent = tmpdir()) {
     process.once(signal, handler);
   }
   return { path, remove };
+}
+
+/**
+ * Returns `path` when it and the folder `folder` are absolute paths and `path` names an entry inside `folder`, and throws with both
+ * paths otherwise. A process removes a path that another process printed or an application replied with only through this check: a
+ * process that ended before it wrote a path prints none, the folder of an empty path is the current folder, and a recursive removal
+ * of it removes every file of the folder in which the process runs.
+ */
+export function pathInside(path, folder) {
+  const inside = typeof path === 'string' && isAbsolute(path) && isAbsolute(folder) ? relative(folder, path) : '';
+  if (inside === '' || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
+    throw new Error(`${JSON.stringify(path)} is no absolute path inside ${folder}`);
+  }
+  return path;
 }

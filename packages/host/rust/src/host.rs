@@ -76,6 +76,7 @@ pub mod documents;
 pub mod endpoint;
 pub mod endpoint_record;
 pub mod event_log;
+pub mod file_watches;
 pub mod framework;
 pub use framework::{Framework, Frontend};
 pub mod account_run;
@@ -130,12 +131,14 @@ pub mod source_origins;
 pub mod stall_dump;
 pub mod stall_watch;
 pub mod start;
+pub mod surface_elements;
 pub mod surfaces;
 #[cfg(feature = "diagnostics")]
 pub mod test_mark;
 pub mod view_lifecycle;
 pub mod window_background;
 pub mod window_events;
+pub mod window_frames;
 pub use surfaces::surface_owner_id;
 #[cfg(test)]
 #[path = "appearance_test.rs"]
@@ -193,9 +196,15 @@ pub fn launch_deep_link() -> Option<&'static str> {
 /// arguments of the application: its configuration directory is config_dir. The arguments are set once per process.
 #[cfg(feature = "host-test")]
 pub fn set_arguments_for_tests(config_dir: &std::path::Path) {
+    // The diagnostic arguments exist only with the feature diagnostics, so each is named under that feature; a struct update
+    // would have no field to fill without it.
     let arguments = command_line::Arguments {
         config_dir: Some(config_dir.to_string_lossy().into_owned()),
-        ..command_line::Arguments::default()
+        deep_link: None,
+        #[cfg(feature = "diagnostics")]
+        registry_ca: None,
+        #[cfg(feature = "diagnostics")]
+        system_notifications: None,
     };
     if ARGUMENTS.set(arguments).is_err() {
         panic!("the application arguments of the test process are set once");
@@ -474,11 +483,16 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         |changed| platform::current()?.watch_appearance(changed),
         move |name, payload| windows::notify_windows(&appearance_app, name, payload),
     )?;
+    // Before the page sends the setting language, the menu is built in the system language. The language state
+    // is shared by set_menu_language and the host.menu report (docs/spec/host-contract.md).
+    let language = menu::initial_language()?;
     let dock = app.clone();
-    // On Linux the installation of the Dock menu also receives the deep links of the desktop, which wait in the deep link queue until
-    // the first window is ready (docs/spec/hosts.md#linux-deep-links).
+    // The new window item of the Dock menu has the title of the menu table in that language. On Linux the installation of the Dock
+    // menu also receives the deep links of the desktop, which wait in the deep link queue until the first window is ready
+    // (docs/spec/hosts.md#linux-deep-links).
     let links = app.clone();
     app.install_dock(
+        &menu::dock_new_window_title(&language)?,
         move || {
             if let Err(error) = windows::window_new_on_main(dock.clone()) {
                 log_error("window new", error);
@@ -486,9 +500,6 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         },
         move |address| deep_link::open(&links, address),
     )?;
-    // Before the page sends the setting language, the menu is built in the system language. The language state
-    // is shared by set_menu_language and the host.menu report (docs/spec/host-contract.md).
-    let language = menu::initial_language()?;
     let menu = menu::build(&language)?;
     app.manage(menu::MenuLanguage(std::sync::Mutex::new(language)));
     app.set_menu(menu)?;
@@ -538,6 +549,15 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         await_awake: Box::new(|| platform::current()?.stall_await_awake()),
         schedule: Box::new(|| platform::current()?.stall_schedule()),
         sample: Arc::new(|path| platform::current()?.sample_threads(path)),
+        moment: Some(Arc::new(|path| {
+            let main = platform::current()?.stall_main_stack();
+            let text = match &main {
+                Ok(state) => state.clone(),
+                Err(error) => serde_json::json!({ "error": error }).to_string(),
+            };
+            std::fs::write(path, text + "\n").map_err(|error| error.to_string())?;
+            main.map(|_| ())
+        })),
         folder: directory.join("logs"),
         emit_host: Arc::new(event_record::emit_host),
         stop_waits: None,
@@ -612,6 +632,9 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
     });
     let changed = app.clone();
     sidecars.on_closing_changed(move || crate::exposure::sidecars_changed(&changed));
+    // A retain keeps the sessions of the services of the open windows (docs/spec/plugins.md#services).
+    let windows = app.clone();
+    sidecars.on_window_open(move |name| windows.get_window(name).is_some());
     app.manage(sidecars);
     // The dialogs of a window are held from its registration, whose close ends them.
     exposure::hold_dialogs(app);

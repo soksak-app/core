@@ -34,16 +34,31 @@ mod child_process;
 mod child_process_test;
 #[path = "clipboard.rs"]
 mod clipboard;
+#[cfg(test)]
+#[path = "clipboard_test.rs"]
+mod clipboard_test;
 #[path = "diagnostic_reports.rs"]
 mod diagnostic_reports;
+#[cfg(test)]
+#[path = "diagnostic_reports_test.rs"]
+mod diagnostic_reports_test;
 #[path = "dock.rs"]
 mod dock;
+#[cfg(test)]
+#[path = "dock_test.rs"]
+mod dock_test;
 #[path = "document.rs"]
 mod document;
 #[path = "endpoint.rs"]
 mod endpoint;
+#[cfg(test)]
+#[path = "endpoint_test.rs"]
+mod endpoint_test;
 #[path = "identity.rs"]
 mod identity;
+#[cfg(test)]
+#[path = "identity_test.rs"]
+mod identity_test;
 #[path = "image.rs"]
 mod image;
 #[path = "input.rs"]
@@ -51,6 +66,9 @@ mod input;
 #[cfg(feature = "diagnostics")]
 #[path = "input_person.rs"]
 mod input_person;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_person_test.rs"]
+mod input_person_test;
 #[cfg(feature = "diagnostics")]
 #[path = "input_reference.rs"]
 mod input_reference;
@@ -60,6 +78,9 @@ mod input_reference_test;
 #[cfg(feature = "diagnostics")]
 #[path = "input_source.rs"]
 mod input_source;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_source_test.rs"]
+mod input_source_test;
 #[cfg(test)]
 #[path = "input_test.rs"]
 mod input_test;
@@ -67,10 +88,16 @@ mod input_test;
 mod layout;
 #[path = "link.rs"]
 mod link;
+#[cfg(test)]
+#[path = "link_test.rs"]
+mod link_test;
 
 #[path = "application_appearance.rs"]
 mod application_appearance;
 mod bundle_location;
+#[cfg(test)]
+#[path = "bundle_location_test.rs"]
+mod bundle_location_test;
 #[path = "callback_handlers.rs"]
 mod callback_handlers;
 #[cfg(test)]
@@ -78,10 +105,14 @@ mod callback_handlers;
 mod callback_handlers_test;
 #[path = "connection_activity.rs"]
 mod connection_activity;
+#[cfg(test)]
+#[path = "connection_activity_test.rs"]
+mod connection_activity_test;
 #[path = "events.rs"]
 mod events;
-#[path = "file_watch.rs"]
-mod file_watch;
+#[cfg(test)]
+#[path = "events_test.rs"]
+mod events_test;
 #[path = "login_shell.rs"]
 mod login_shell;
 #[cfg(test)]
@@ -91,9 +122,15 @@ mod login_shell_test;
 mod memory_pressure;
 #[path = "mouse_buttons.rs"]
 mod mouse_buttons;
+#[cfg(test)]
+#[path = "mouse_buttons_test.rs"]
+mod mouse_buttons_test;
 #[path = "native.rs"]
 mod native;
 mod notifications;
+#[cfg(test)]
+#[path = "notifications_test.rs"]
+mod notifications_test;
 #[cfg(feature = "diagnostics")]
 #[path = "page_objects.rs"]
 mod page_objects;
@@ -106,11 +143,20 @@ mod private_files_test;
 #[path = "process_exit.rs"]
 mod process_exit;
 mod process_footprint;
+#[cfg(test)]
+#[path = "process_footprint_test.rs"]
+mod process_footprint_test;
 mod processor_time;
+#[cfg(test)]
+#[path = "processor_time_test.rs"]
+mod processor_time_test;
 #[path = "shapes.rs"]
 mod shapes;
 #[path = "stall_sample.rs"]
 mod stall_sample;
+#[cfg(test)]
+#[path = "stall_sample_test.rs"]
+mod stall_sample_test;
 #[path = "standard_error.rs"]
 mod standard_error;
 pub use standard_error::end_on_exception;
@@ -132,20 +178,38 @@ impl TransferImage {
 }
 #[path = "secret.rs"]
 mod secret;
-#[cfg(all(test, feature = "diagnostics"))]
+#[cfg(test)]
 #[path = "secret_test.rs"]
 mod secret_test;
 #[path = "system.rs"]
 mod system;
+#[cfg(test)]
+#[path = "system_test.rs"]
+mod system_test;
 #[path = "termination.rs"]
 mod termination;
+#[cfg(test)]
+#[path = "termination_test.rs"]
+mod termination_test;
 #[path = "webview.rs"]
 mod webview;
 #[path = "window.rs"]
 mod window;
+#[cfg(test)]
+#[path = "window_test.rs"]
+mod window_test;
+
+/// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
+/// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
+/// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
+/// dropped unfinished releases its native facts.
+pub struct WindowFactsRead {
+    read: usize,
+    order: i64,
+}
 
 /// Releases the native facts of a window facts read that was dropped unfinished.
-impl Drop for super::WindowFactsRead {
+impl Drop for WindowFactsRead {
     fn drop(&mut self) {
         window::release_facts(self);
     }
@@ -262,10 +326,10 @@ impl Platform for Darwin {
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         window::hit(window, x, y)
     }
-    fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
+    fn window_facts_begin(&self, window: Handle) -> Result<WindowFactsRead, String> {
         window::facts_begin(window)
     }
-    fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
+    fn window_facts_finish(&self, read: WindowFactsRead) -> Result<Value, String> {
         window::facts_finish(read)
     }
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
@@ -343,6 +407,14 @@ impl Platform for Darwin {
         webview::mark_dialog_surface(surface);
         Ok(())
     }
+    fn retain_view(&self, view: Handle) -> Result<(), String> {
+        webview::retain_view(view);
+        Ok(())
+    }
+    fn release_view(&self, view: Handle) -> Result<(), String> {
+        webview::release_view(view);
+        Ok(())
+    }
     fn close_surface(&self, surface: Handle) -> Result<(), String> {
         webview::close_surface(surface);
         Ok(())
@@ -362,8 +434,12 @@ impl Platform for Darwin {
         webview::set_surface_alpha_handle(surface, alpha);
         Ok(())
     }
-    fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
-        webview::set_window_overlays(main, overlays);
+    fn set_window_overlays(
+        &self,
+        window: Handle,
+        overlays: &[WindowOverlay],
+    ) -> Result<(), String> {
+        webview::set_window_overlays(window, overlays);
         Ok(())
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
@@ -389,6 +465,10 @@ impl Platform for Darwin {
 
     fn stall_schedule(&self) -> Result<(i32, u64), String> {
         stall_sample::stall_schedule()
+    }
+
+    fn stall_main_stack(&self) -> Result<String, String> {
+        stall_sample::stall_main_stack()
     }
 
     fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
@@ -708,7 +788,10 @@ impl Platform for Darwin {
         Ok(())
     }
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
-        Ok(layout::main_presentation(view))
+        layout::main_presentation(view)
+    }
+    fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
+        layout::function_presentation(present)
     }
     fn after_settled(
         &self,
@@ -716,8 +799,7 @@ impl Platform for Darwin {
         present: Handle,
         done: Box<dyn Fn(Result<f64, String>)>,
     ) -> Result<(), String> {
-        layout::after_settled(window, present, done);
-        Ok(())
+        layout::after_settled(window, present, done)
     }
     fn after_refresh(
         &self,
@@ -846,6 +928,14 @@ impl Platform for Darwin {
         capture::end_wait(token, reason);
     }
     #[cfg(feature = "diagnostics")]
+    fn capture_begin_wait(&self, token: u64) {
+        capture::begin_wait(token);
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_finish_wait(&self, token: u64) {
+        capture::finish_wait(token);
+    }
+    #[cfg(feature = "diagnostics")]
     fn capture_hold_new_window(&self) -> Result<(), String> {
         capture::hold_new_window()
     }
@@ -874,9 +964,8 @@ impl Platform for Darwin {
         Ok(capture::clock())
     }
     #[cfg(feature = "diagnostics")]
-    // The native still reads the image that the window server holds and waits for no frame, so it reads no end of token.
-    fn capture_still(&self, window_number: isize, path: &str, _token: u64) -> Result<(), String> {
-        capture::still(window_number, path)
+    fn capture_still(&self, window_number: isize, path: &str, token: u64) -> Result<(), String> {
+        capture::still(window_number, path, token)
     }
     #[cfg(feature = "diagnostics")]
     fn delivered_notifications(&self, done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {
@@ -1011,13 +1100,6 @@ impl Platform for Darwin {
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
         events::set_policy(levels)
     }
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String> {
-        file_watch::watch_file(path, changed)
-    }
     fn monotonic_ns(&self) -> Result<u64, String> {
         events::monotonic_ns()
     }
@@ -1040,10 +1122,11 @@ impl Platform for Darwin {
     fn install_dock_menu(
         &self,
         _identifier: &str,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         _open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
-        dock::install(new_window)
+        dock::install(new_window_title, new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {
         dock::items()
@@ -1116,6 +1199,9 @@ impl Platform for Darwin {
 
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)
+    }
+    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String> {
+        private_files::replace_symlink(path, target)
     }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)

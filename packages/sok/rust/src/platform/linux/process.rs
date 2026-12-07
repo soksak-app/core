@@ -5,8 +5,14 @@ use super::Linux;
 use super::application;
 
 impl Platform for Linux {
-    /// Checks with signal 0 whether the process exists. A process of another user (EPERM) is running too.
+    /// Checks with signal 0 whether the process exists. A process of another user (EPERM) is running too. A pid that is not
+    /// positive names no single process: kill(2) sends to a process group or to every process for 0 and the negative numbers.
     fn process_running(&self, pid: i32) -> Result<(), String> {
+        if pid <= 0 {
+            return Err(format!(
+                "process {pid} is not running: no process has this pid"
+            ));
+        }
         // SAFETY: kill sends signal 0 only to check that the process exists and does not touch memory.
         if unsafe { libc::kill(pid, 0) } == 0 {
             return Ok(());
@@ -15,7 +21,10 @@ impl Platform for Linux {
         if error.raw_os_error() == Some(libc::EPERM) {
             return Ok(());
         }
-        Err(format!("process {pid} is not running: {error}"))
+        Err(format!(
+            "process {pid} is not running: {}",
+            crate::files::os_reason(&error)
+        ))
     }
 
     fn endpoint_transport(&self) -> (&'static str, &'static str) {
@@ -117,7 +126,7 @@ impl Platform for Linux {
             Ok(()) => Ok(true),
             Err(std::fs::TryLockError::WouldBlock) => Ok(false),
             Err(std::fs::TryLockError::Error(error)) => {
-                Err(crate::files::file_error(path.display(), &error))
+                Err(crate::ownership::lock_failure(path, &error))
             }
         }
     }

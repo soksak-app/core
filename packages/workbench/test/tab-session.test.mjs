@@ -250,14 +250,14 @@ test("a succeeding write withdraws the error of the failed session write of its 
 // refuses a session file of a dialog id (docs/spec/projects.md#persistence).
 test("the regions of a dialog surface keep no tab session", async () => {
   const core = tabSessionCore();
-  core.navigated("dialog/card/edit", "page", at(0, "https://a.test/"), 0);
+  core.navigated("dialog/main/card/edit", "page", at(0, "https://a.test/"), 0);
   assert.equal(core.deadline(), null, "a navigation of a dialog region starts no read");
 
   const wire = selectPageWire("tab-session-import-the-regions-of-a-dialog-surface");
   const { regions, sessions } = start();
-  regions.attached("dialog/card/edit", "page");
-  assert.equal(await sessions.read("dialog/card/edit"), undefined);
-  sessions.navigated("dialog/card/edit", "page", at(0, "https://a.test/"));
+  regions.attached("dialog/main/card/edit", "page");
+  assert.equal(await sessions.read("dialog/main/card/edit"), undefined);
+  sessions.navigated("dialog/main/card/edit", "page", at(0, "https://a.test/"));
   await sessions.flush();
   assert.deepEqual(wire.calls.filter(({ name }) => name === "workspace"), [], "no session of the dialog is read or written");
 });

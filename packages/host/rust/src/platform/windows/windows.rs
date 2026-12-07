@@ -21,10 +21,44 @@ use super::{
     WindowOverlay,
 };
 
+/// The facts of a window that window_facts_begin read on the UI thread, without the order of the window, which window_facts_finish
+/// reads after the step (window.rs). read is the address of the boxed facts, 0 once they are taken, and order the handle of the
+/// window. A read that is dropped unfinished releases its facts.
+pub struct WindowFactsRead {
+    pub(crate) read: usize,
+    pub(crate) order: i64,
+}
+
 /// The time that a press or a release waits for the web view to receive it, and the time that an activation waits for the
 /// foreground. They are time limits of the Windows host, which no Windows machine verifies (F584-6).
 const RECEIVE_WAIT: Duration = Duration::from_secs(2);
 const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
+
+/// The status of a system call as a result whose error keeps the status, so the caller names the call in its error. The `ok` of
+/// the status type converts the same way; the name states that the status is checked, not dropped.
+pub trait Checked {
+    fn checked(self) -> ::windows::core::Result<()>;
+}
+
+impl Checked for ::windows::Win32::Foundation::WIN32_ERROR {
+    fn checked(self) -> ::windows::core::Result<()> {
+        if self.is_ok() {
+            Ok(())
+        } else {
+            Err(self.to_hresult().into())
+        }
+    }
+}
+
+impl Checked for ::windows::Win32::Foundation::NTSTATUS {
+    fn checked(self) -> ::windows::core::Result<()> {
+        if self.is_ok() {
+            Ok(())
+        } else {
+            Err(self.to_hresult().into())
+        }
+    }
+}
 
 #[path = "activity_observers.rs"]
 mod activity_observers;
@@ -63,8 +97,8 @@ mod events;
 mod file_drop;
 #[path = "file_mode.rs"]
 mod file_mode;
-#[path = "file_watch.rs"]
-mod file_watch;
+#[path = "foreground_wait_windows.rs"]
+mod foreground_wait_windows;
 #[path = "identity.rs"]
 mod identity;
 #[path = "input.rs"]
@@ -348,6 +382,12 @@ impl Platform for Windows {
     fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
         unsupported::mark_dialog_surface(surface)
     }
+    fn retain_view(&self, view: Handle) -> Result<(), String> {
+        unsupported::retain_view(view)
+    }
+    fn release_view(&self, view: Handle) -> Result<(), String> {
+        unsupported::release_view(view)
+    }
     fn close_surface(&self, surface: Handle) -> Result<(), String> {
         unsupported::close_surface(surface)
     }
@@ -387,8 +427,12 @@ impl Platform for Windows {
     fn set_surface_alpha_handle(&self, surface: Handle, alpha: f64) -> Result<(), String> {
         unsupported::set_surface_alpha_handle(surface, alpha)
     }
-    fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
-        unsupported::set_window_overlays(main, overlays)
+    fn set_window_overlays(
+        &self,
+        window: Handle,
+        overlays: &[WindowOverlay],
+    ) -> Result<(), String> {
+        unsupported::set_window_overlays(window, overlays)
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         file_drop::file_drop(main, receive)
@@ -410,6 +454,10 @@ impl Platform for Windows {
 
     fn stall_schedule(&self) -> Result<(i32, u64), String> {
         stall_sample::stall_schedule()
+    }
+
+    fn stall_main_stack(&self) -> Result<String, String> {
+        unsupported::stall_main_stack()
     }
     fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
         connection_activity::hold_connection_activity(held)
@@ -673,6 +721,14 @@ impl Platform for Windows {
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         layout::main_presentation(view)
     }
+    /// Each window of a Windows host holds a main web view, whose presentation main_presentation makes, so no framework draws a
+    /// window without one.
+    fn function_presentation(&self, _present: crate::platform::Present) -> Result<Handle, String> {
+        Err(
+            "a window of a Windows host holds a main web view, so it has no function presentation"
+                .into(),
+        )
+    }
     fn after_settled(
         &self,
         window: Handle,
@@ -808,6 +864,14 @@ impl Platform for Windows {
     #[cfg(feature = "diagnostics")]
     fn capture_end_wait(&self, token: u64, reason: &str) {
         capture_recording::end_wait(token, reason);
+    }
+    #[cfg(feature = "diagnostics")]
+    // Nothing to prepare: `end_wait` keeps every end of a token until the call of the token returns, so an end that comes before its
+    // call waits ends the call when it waits.
+    fn capture_begin_wait(&self, _token: u64) {}
+    #[cfg(feature = "diagnostics")]
+    fn capture_finish_wait(&self, token: u64) {
+        capture_recording::forget_finished_end(token);
     }
     #[cfg(feature = "diagnostics")]
     fn capture_missed(&self) -> Result<i32, String> {
@@ -958,13 +1022,6 @@ impl Platform for Windows {
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
         events::set_policy(levels)
     }
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String> {
-        file_watch::watch_file(path, changed)
-    }
     fn monotonic_ns(&self) -> Result<u64, String> {
         events::monotonic_ns()
     }
@@ -986,15 +1043,16 @@ impl Platform for Windows {
     fn install_fatal_handlers(&self) -> Result<(), String> {
         standard_error::install_fatal_handlers()
     }
-    /// The jump list takes the application identifier that set_application_identifier set; on Windows receive_deep_links
-    /// receives the deep links, and open_link is not read.
+    // The jump list belongs to the application identifier of the process (application_identifier), and Windows delivers a deep
+    // link as an argument of a new process (docs/spec/hosts.md#application-arguments), so identifier and open_link are not read.
     fn install_dock_menu(
         &self,
         _identifier: &str,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         _open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
-        dock::install_menu(new_window)
+        dock::install_menu(new_window_title, new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {
         Ok(dock::items())
@@ -1063,6 +1121,9 @@ impl Platform for Windows {
 
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)
+    }
+    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String> {
+        unsupported::replace_symlink(path, target)
     }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)

@@ -108,7 +108,7 @@ func (f *tabApp) ask(method string, params any) map[string]any {
 
 func (f *tabApp) command(name string, params any) {
 	f.t.Helper()
-	f.ask("command.run", map[string]any{"name": name, "params": params})
+	f.ask("command.run", map[string]any{"caller": map[string]string{"kind": "outside"}, "name": name, "params": params})
 }
 
 // stateOf reads the memory state of tab from core.tab.memory.

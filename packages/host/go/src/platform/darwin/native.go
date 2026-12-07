@@ -60,3 +60,9 @@ func ensureNative() error {
 	})
 	return nativeError
 }
+
+// goHost_menu_selected receives an item of the menu bar of the Linux library (the callback menu_selected); the macOS library has no
+// menu bar of its own and never delivers it, so an arrival is a defect of the binding.
+func goHost_menu_selected(id *byte) {
+	panic("native callback menu_selected arrived, but the macOS library delivers no menu item")
+}

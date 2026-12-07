@@ -84,7 +84,11 @@ const commandsOf = (view) => view.calls.filter(({ command }) => command === "run
 const reports = (view) => view.calls.filter(({ command }) => command.startsWith("tab.")).map(({ command, params }) => [command, params]);
 const sectionLeft = sectionStart("spc-1/left/layoutprobe.alpha", { id: "layoutprobe.alpha", sidebar: "left", card: null });
 
-test("the layout probe manifests satisfy the installation contract and only the first declares a window override", { timeout: 1000 }, () => {
+// The limit of a test of this file ends a stopped test and does not judge its speed: a test of a view that takes 0.4 s alone
+// takes more than 1 s at the load of the preflight, which run many test processes beside the builds of the hosts.
+const TEST_LIMIT_MS = 5000;
+
+test("the layout probe manifests satisfy the installation contract and only the first declares a window override", { timeout: TEST_LIMIT_MS }, () => {
   for (const plugin of ["layoutprobe", "layoutprobe2"]) {
     const manifest = read(plugin, "plugin.json");
     assert.doesNotThrow(() => validateManifest(manifest), plugin);

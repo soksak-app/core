@@ -158,6 +158,14 @@ func forgetStillEnd(token uint64) {
 	recorder.mu.Unlock()
 }
 
+// forgetFinishedEnd forgets the end of token once its operation returned, also when the operation never reached this file, so no
+// end of a returned operation stays.
+func forgetFinishedEnd(token uint64) {
+	recorder.mu.Lock()
+	delete(recorder.ends, token)
+	recorder.mu.Unlock()
+}
+
 // endOf is the end of the wait of token, empty while none came.
 func endOf(token uint64) string {
 	recorder.mu.Lock()

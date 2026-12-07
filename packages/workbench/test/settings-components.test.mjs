@@ -384,10 +384,11 @@ test("the choice and the set layout are the Segmented, and no module draws a sec
     assert.ok(buttons.length >= 2 && buttons.every((b) => b.className === "set-segmented__b" && b.dataset.expose === expose),
       `the segments of ${expose} are ${buttons.map((b) => `${b.className}/${b.dataset.expose}`).join(", ")}`);
   }
-  for (const file of ["settings-controls.js", "components-pages.js", "settings-components.js", "settings-pages.js", "settings-sets.js"]) {
+  // The shape of the Segmented is drawn once, in components-form.js, the source of the shapes of the form components.
+  for (const file of ["settings-controls.js", "components-pages.js", "settings-components.js", "settings-pages.js", "settings-sets.js", "components-form.js"]) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(source, /"set-seg[" ]/, `${file} draws a second segment box`);
-    assert.equal(source.match(/element\("span", "set-segmented"\)/g)?.length ?? 0, file === "settings-components.js" ? 1 : 0, `${file} draws the Segmented box by hand`);
+    assert.equal(source.match(/\((?:doc, )?"span", "set-segmented"\)/g)?.length ?? 0, file === "components-form.js" ? 1 : 0, `${file} draws the Segmented box by hand`);
   }
 });
 

@@ -2,16 +2,16 @@
 //! protocol, which uses no real input and needs no system focus, so a window behind others takes them; the keys of the foreground
 //! window go through the input of the system (system_keys.rs).
 
-use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use ::windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
+use ::windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
 use serde_json::json;
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC;
 
+use super::foreground_wait_windows::foreground_of_ui_thread;
 use super::system_keys::{KeyRoute, foreground_key_route, send_keys, system_keys};
-use super::ui_thread::{after_on_ui_thread, error};
-use super::webview::{View, view_of};
+use super::ui_thread::error;
+use super::webview::view_of;
 use crate::event_log::Level;
 use crate::event_record::emit_native;
 use crate::platform::devtools_input::{
@@ -21,8 +21,6 @@ use crate::platform::{Delivery, Handle, Key, Pointer, TextInput};
 
 /// How long a key may stay uncompleted before the next input reports it.
 const KEY_WAIT: Duration = Duration::from_secs(10);
-/// How often an activation reads the foreground window.
-const ACTIVATE_STEP: Duration = Duration::from_millis(20);
 
 /// Delivers a pointer input. Call it on the UI thread.
 pub fn pointer(
@@ -158,35 +156,22 @@ pub fn activate(
 ) -> Result<(), String> {
     let view = view_of(window)?;
     foreground_asked(unsafe { SetForegroundWindow(view.window) }.as_bool());
-    check_activation(view, Instant::now() + timeout, timeout, done);
+    let window = view.window;
+    crate::platform::foreground_wait::wait_foreground(
+        window,
+        foreground_of_ui_thread(),
+        timeout,
+        Box::new(move |result| {
+            done(result.and_then(|()| {
+                unsafe {
+                    view.controller
+                        .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)
+                }
+                .map_err(|e| error("web view focus", e))
+            }))
+        }),
+    );
     Ok(())
-}
-
-fn check_activation(
-    view: Rc<View>,
-    deadline: Instant,
-    timeout: Duration,
-    done: Box<dyn FnOnce(Result<(), String>) + Send>,
-) {
-    if unsafe { GetForegroundWindow() } == view.window {
-        done(
-            unsafe {
-                view.controller
-                    .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC)
-            }
-            .map_err(|e| error("web view focus", e)),
-        );
-    } else if Instant::now() > deadline {
-        done(Err(format!(
-            "the system did not give the window the foreground within {timeout:?}"
-        )));
-    } else {
-        // The timer keeps no cancel: this check ends by itself.
-        drop(after_on_ui_thread(
-            ACTIVATE_STEP,
-            Box::new(move || check_activation(view, deadline, timeout, done)),
-        ));
-    }
 }
 
 #[cfg(test)]

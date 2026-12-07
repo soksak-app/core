@@ -303,6 +303,9 @@ type LockOwner struct {
 	Boot string `json:"boot"`
 }
 
+// processLockHook is the function that SetProcessLockHook of a diagnostic build declares; a release build has no setter.
+var processLockHook atomic.Pointer[func(directory string)]
+
 // lockAttempts is how many times the acquisition opens the lock file again after the file that it opened was replaced.
 const lockAttempts = 8
 
@@ -1066,7 +1069,8 @@ func (c *endpointConn) closeReason() string {
 }
 
 // write writes the frames of the queue. A write that fails because the peer closed the connection closes it as a peer
-// close; any other failure is an error. The frames that remain when the connection closes are recorded as not sent.
+// close, and a write that fails because the connection was closed during it is the end of the connection; any other failure is
+// an error. The frames that remain when the connection closes are recorded as not sent.
 func (c *endpointConn) write() {
 	for {
 		select {
@@ -1091,6 +1095,14 @@ func (c *endpointConn) write() {
 			}
 			prefixed := binary.BigEndian.AppendUint32(make([]byte, 0, 4+len(frame.body)), uint32(len(frame.body)))
 			if _, err := c.conn.Write(append(prefixed, frame.body...)); err != nil {
+				// The reader closes the connection when the peer ends it, and a close can come between the check above and the
+				// write, which then fails with net.ErrClosed: the frame is not sent because the connection ended, which is no
+				// failure of the write.
+				if errors.Is(err, net.ErrClosed) {
+					c.close("closed during a write")
+					c.unsent(frame)
+					continue
+				}
 				if errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) {
 					c.close("peer closed")
 				} else {
@@ -1363,6 +1375,8 @@ const WindowRequestBound = 10 * time.Second
 // pageRequest sends a request to the page of window. A timer writes the error record of the place endpoint window request when the
 // request has no result at WindowRequestBound, because a request that is not answered gives no event; the request keeps waiting.
 func (e *Endpoint) pageRequest(ctx context.Context, window, method string, params json.RawMessage) (json.RawMessage, error) {
+	// timer bound page request answer: a request that the page does not answer gives no event, so the error record is written at the
+	// bound while the request keeps waiting.
 	late := time.AfterFunc(WindowRequestBound, func() {
 		LogError("endpoint window request", fmt.Sprintf("%s on %s is in progress after %v", method, window, WindowRequestBound))
 	})
@@ -1810,10 +1824,19 @@ func watchTopic(e *Endpoint, params json.RawMessage, on bool) (topic, bool, erro
 	return t, on, nil
 }
 
-func commandRun(e *Endpoint, _ *endpointConn, params json.RawMessage, reply *ReplyScope) (any, error) {
+func commandRun(e *Endpoint, conn *endpointConn, params json.RawMessage, reply *ReplyScope) (any, error) {
 	window, name, err := e.named(params)
 	if err != nil {
 		return nil, err
+	}
+	// The application sets the caller of a command from the channel of the request, so a request that names one is refused
+	// (docs/spec/exposure.md#the-caller-of-a-command).
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(params, &members); err != nil {
+		return nil, rpcError(codeInvalidParams, "%v", err)
+	}
+	if _, named := members["caller"]; named {
+		return nil, rpcError(codeInvalidParams, "command.run takes no caller: the application sets it")
 	}
 	if isHostName(name) {
 		if _, ok := hostCommands[name]; !ok {
@@ -1836,7 +1859,48 @@ func commandRun(e *Endpoint, _ *endpointConn, params json.RawMessage, reply *Rep
 		}
 		return e.backend.HostCommand(window, name, fields.Params, reply)
 	}
-	return e.pageRequest(reply.Context(), window, "command.run", withoutWindow(params))
+	// A request of the host without a connection, a link that the application is asked to open, comes from outside every surface.
+	caller := outsideCaller
+	if conn != nil {
+		if caller, err = e.connectionCaller(reply.Context(), conn); err != nil {
+			return nil, err
+		}
+	}
+	delete(members, "window")
+	members["caller"] = caller
+	return e.pageRequest(reply.Context(), window, "command.run", mustJSON(members))
+}
+
+// outsideCaller and coreCaller are the callers of a command request that no surface made: a request from outside every surface, and a
+// step of the host itself (docs/spec/exposure.md#the-caller-of-a-command).
+var (
+	outsideCaller = json.RawMessage(`{"kind":"outside"}`)
+	coreCaller    = json.RawMessage(`{"kind":"core"}`)
+)
+
+// connectionCaller returns the caller of a command request of the connection (docs/spec/exposure.md#the-caller-of-a-command):
+// {kind: "surface", surface} with the surface of the process that made the connection, which the host reads from the socket as
+// agent.surface does, or {kind: "outside"} for a process outside every surface. It is read for each request, as agent.surface is, so a
+// surface that closed after the connection was made is no longer the caller. A failure that is no refusal of the surface is the error
+// of the request.
+func (e *Endpoint) connectionCaller(ctx context.Context, conn *endpointConn) (json.RawMessage, error) {
+	current, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	pid, err := current.PeerProcess(conn.conn)
+	if err != nil {
+		return nil, err
+	}
+	surface, err := e.backend.ProcessSurface(ctx, pid)
+	var refusal *ProcessIdentityError
+	switch {
+	case errors.As(err, &refusal):
+		return outsideCaller, nil
+	case err != nil:
+		return nil, err
+	}
+	return mustJSON(map[string]string{"kind": "surface", "surface": surface}), nil
 }
 
 func elementRequest(method string) endpointMethod {

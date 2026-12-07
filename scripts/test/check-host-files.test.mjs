@@ -1,5 +1,5 @@
 // Tests of the structure audit of the hosts (scripts/check-host-files.mjs): the pairs of the language parity table, the files of
-// each pair against the allowed differences, the test file of each module of a pair, the framework names of the language host libraries, the command arguments of the
+// each pair against the allowed differences, the test file and the build condition of each module of a pair, the framework names of the language host libraries, the command arguments of the
 // Tauri commands and the markers of unimplemented operations.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,7 +8,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  FRAMEWORK_TABLE, LANGUAGE_TABLE, auditHostPairs, findUnimplementedMarkers, findUndecodedCommandArguments, languagePairs, untestedModules,
+  FRAMEWORK_TABLE, LANGUAGE_TABLE, auditHostPairs, findUnimplementedMarkers, findUndecodedCommandArguments, languagePairs,
+  PENDING_FINDINGS, untestedModules, withoutPendingFindings,
 } from "../check-host-files.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -76,7 +77,7 @@ test("the host structure pairs are the rows of the language parity table of the 
 test("the language parity table of the verification specification names every pair that the host structure audit compares", { timeout: 1000 }, () => {
   const pairs = languagePairs(readFileSync(join(root, "docs/spec/verification.md"), "utf8"));
   assert.deepEqual(pairs.map(({ left, right }) => `${left} ${right}`), [
-    "packages/host/go packages/host/rust", "packages/sok/go packages/sok/rust",
+    "packages/host/go packages/host/rust", "packages/sok/go packages/sok/rust", "packages/watch/go packages/watch/rust",
     "packages/host/wailsv3 packages/host/tauriv2", "packages/host/wailsv3 packages/host/mygo", "packages/host/wailsv3 packages/host/gpuikit",
     "apps/wailsv3 apps/tauriv2", "apps/wailsv3 apps/mygo", "apps/wailsv3 apps/gpuikit",
   ]);
@@ -186,6 +187,156 @@ test("host structure audit lists each module of a pair without a test file of it
     /packages\/host\/go\/src\/menu\.go: EACCES: permission denied/);
 });
 
+test("host structure audit lists each module of a Go and Rust pair whose files build under different conditions", { timeout: 1000 }, async () => {
+  const { moduleBuildConditionErrors } = await import("../check-host-files.mjs");
+  const files = {
+    "packages/host/rust/src/host.rs": [
+      "#[cfg(feature = \"diagnostics\")]",
+      "pub mod hook;",
+      "#[cfg(feature = \"diagnostics\")]",
+      "// A comment between the attribute and the declaration.",
+      "pub mod recording;",
+      "pub mod endpoint;",
+      "#[cfg(not(feature = \"diagnostics\"))]",
+      "mod fault_release;",
+      "pub mod marker;",
+      "#[cfg(feature = \"diagnostics\")]",
+      "#[path = \"stall_fault.rs\"]",
+      "mod fault;",
+      "#[cfg(test)]",
+      "mod endpoint_test;",
+      "pub mod platform;",
+      "",
+    ].join("\n"),
+    "packages/host/rust/src/hook.rs": "pub fn hook() {}\n",
+    "packages/host/rust/src/recording.rs": "pub fn record() {}\n",
+    "packages/host/rust/src/endpoint.rs": "pub fn listen() {}\n",
+    "packages/host/rust/src/fault_release.rs": "pub fn fault() {}\n",
+    "packages/host/rust/src/marker.rs": "#![cfg(feature = \"diagnostics\")]\npub fn mark() {}\n",
+    "packages/host/rust/src/stall_fault.rs": "pub fn fault() {}\n",
+    "packages/host/rust/src/endpoint_test.rs": "",
+    "packages/host/rust/src/platform.rs": "#[cfg(feature = \"diagnostics\")]\npub mod probe;\n",
+    "packages/host/rust/src/platform/probe.rs": "pub fn probe() {}\n",
+    "packages/host/go/src/hook.go": "package host\n\nfunc Hook() {}\n",
+    "packages/host/go/src/recording.go": "//go:build diagnostics\n\npackage host\n\nfunc Record() {}\n",
+    "packages/host/go/src/endpoint.go": "//go:build diagnostics\n\npackage host\n\nfunc Listen() {}\n",
+    "packages/host/go/src/fault_release.go": "//go:build !diagnostics\n\npackage host\n\nfunc fault() {}\n",
+    "packages/host/go/src/marker.go": "package host\n\nfunc Mark() {}\n",
+    "packages/host/go/src/stall_fault.go": "package host\n\nfunc fault() {}\n",
+    "packages/host/go/src/platform/probe.go": "//go:build linux && diagnostics\n\npackage platform\n\nfunc Probe() {}\n",
+    "packages/host/wailsv3/src/hook.go": "package adapter\n\nfunc Hook() {}\n",
+    "packages/host/tauriv2/src/lib.rs": "#[cfg(feature = \"diagnostics\")]\npub mod hook;\n",
+    "packages/host/tauriv2/src/hook.rs": "pub fn hook() {}\n",
+  };
+  assert.deepEqual(moduleBuildConditionErrors(Object.keys(files), languagePairs(PARITY), (path) => files[path]), [
+    "packages/host/go/src/hook.go: built in every build, while its counterpart packages/host/rust/src/hook.rs is built in diagnostic builds only (packages/host/rust/src/host.rs:2)",
+    "packages/host/go/src/endpoint.go: built in diagnostic builds only, while its counterpart packages/host/rust/src/endpoint.rs is built in every build (packages/host/rust/src/host.rs:6)",
+    "packages/host/go/src/marker.go: built in every build, while its counterpart packages/host/rust/src/marker.rs is built in diagnostic builds only (packages/host/rust/src/host.rs:9)",
+  ]);
+});
+
+test("host structure audit lists the two test files of one module of a pair that run under different build conditions", { timeout: 1000 }, async () => {
+  const { testBuildConditionErrors } = await import("../check-host-files.mjs");
+  const files = {
+    // A Rust test file runs under the cfg attributes of its declaration, of the file that declares it and of its own file, and under
+    // the required features of its Cargo test target.
+    "packages/host/rust/Cargo.toml": [
+      "[package]",
+      "name = \"soksak-host\"",
+      "",
+      "[[test]]",
+      "name = \"fatal_test\"",
+      "required-features = [\"diagnostics\"]",
+      "",
+      "[[test]]",
+      "name = \"crash_test\"",
+      "path = \"tests/platform/darwin/crash_test.rs\"",
+      "required-features = [\"host-test\", \"diagnostics\"]",
+      "",
+    ].join("\n"),
+    "packages/host/rust/src/hook.rs": "pub fn hook() {}\n\n#[cfg(test)]\n#[path = \"hook_test.rs\"]\nmod tests;\n",
+    "packages/host/rust/src/hook_test.rs": "",
+    "packages/host/go/src/hook.go": "package host\n\nfunc Hook() {}\n",
+    "packages/host/go/src/hook_test.go": "//go:build diagnostics\n\npackage host\n",
+    "packages/host/rust/tests/endpoint_test.rs": "#![cfg(target_os = \"linux\")]\n#![cfg(feature = \"diagnostics\")]\n",
+    "packages/host/go/tests/endpoint_test.go": "//go:build diagnostics\n\npackage host_test\n",
+    "packages/host/rust/tests/menu_test.rs": "#![cfg(not(feature = \"diagnostics\"))]\n",
+    "packages/host/go/tests/menu_test.go": "package host_test\n",
+    "packages/host/rust/tests/platform/linux/linux_test.rs": "#![cfg(feature = \"diagnostics\")]\n\n#[path = \"capture_test.rs\"]\nmod capture_test;\n",
+    "packages/host/rust/tests/platform/linux/capture_test.rs": "",
+    "packages/host/go/tests/platform/linux/capture_test.go": "//go:build linux\n\npackage linux_test\n",
+    "packages/host/rust/tests/fatal_test.rs": "",
+    "packages/host/go/tests/fatal_test.go": "//go:build diagnostics\n\npackage host_test\n",
+    "packages/host/rust/tests/platform/darwin/crash_test.rs": "",
+    "packages/host/go/tests/platform/darwin/crash_test.go": "//go:build darwin\n\npackage darwin_test\n",
+    // The test files of one module are paired by their module when they sit in different folders.
+    "packages/host/rust/src/theme.rs": "pub fn theme() {}\n",
+    "packages/host/rust/tests/theme_test.rs": "",
+    "packages/host/go/src/theme.go": "package host\n\nfunc Theme() {}\n",
+    "packages/host/go/src/theme_test.go": "//go:build diagnostics\n\npackage host\n",
+    // A test file on one side only is the concern of the file comparison.
+    "packages/host/go/src/view_test.go": "//go:build diagnostics\n\npackage host\n",
+    // The pairs of the framework table compare their test files as well.
+    "packages/host/wailsv3/src/host.go": "package adapter\n\nfunc Run() {}\n",
+    "packages/host/wailsv3/tests/host_test.go": "//go:build !diagnostics\n\npackage adapter_test\n",
+    "packages/host/tauriv2/src/host.rs": "pub fn run() {}\n",
+    "packages/host/tauriv2/tests/host_test.rs": "",
+    "packages/host/mygo/src/host.go": "package adapter\n\nfunc Run() {}\n",
+    "packages/host/mygo/tests/host_test.go": "//go:build !diagnostics\n\npackage adapter_test\n",
+  };
+  assert.deepEqual(testBuildConditionErrors(Object.keys(files), languagePairs(PARITY), (path) => files[path]), [
+    "packages/host/go/src/hook_test.go: runs in diagnostic builds only, while the test file packages/host/rust/src/hook_test.rs of the same module runs in every build",
+    "packages/host/go/tests/menu_test.go: runs in every build, while the test file packages/host/rust/tests/menu_test.rs of the same module runs in builds without diagnostics only",
+    "packages/host/go/tests/platform/linux/capture_test.go: runs in every build, while the test file packages/host/rust/tests/platform/linux/capture_test.rs of the same module runs in diagnostic builds only",
+    "packages/host/go/tests/platform/darwin/crash_test.go: runs in every build, while the test file packages/host/rust/tests/platform/darwin/crash_test.rs of the same module runs in diagnostic builds only",
+    "packages/host/go/src/theme_test.go: runs in diagnostic builds only, while the test file packages/host/rust/tests/theme_test.rs of the same module runs in every build",
+    "packages/host/wailsv3/tests/host_test.go: runs in builds without diagnostics only, while the test file packages/host/tauriv2/tests/host_test.rs of the same module runs in every build",
+  ]);
+});
+
+test("host structure audit lists each contract case that one side of a pair runs and the other does not", { timeout: 1000 }, async () => {
+  const { contractCaseErrors } = await import("../check-host-files.mjs");
+  const { parseContractCases } = await import("../test-hosts.mjs");
+  const cases = parseContractCases([
+    "# Host contract",
+    "",
+    "## Contract cases",
+    "",
+    "| Case | Behavior | Scope |",
+    "| --- | --- | --- |",
+    "| `menu.shared` | Both languages run it. | all |",
+    "| `menu.go-only` | The Go hosts run it. | wailsv3, mygo only: only the Go library has it |",
+    "| `menu.mygo-only` | The mygo host runs it. | mygo only: only the mygo adapter has it |",
+    "| `menu.linux` | Both languages run it on Linux. | all on linux: it controls the Linux module |",
+    "| `menu.adapter` | Every host runs it. | all |",
+    "",
+  ].join("\n"));
+  const files = {
+    "packages/host/go/tests/menu_test.go": "package host_test\n\n// contract: menu.shared, menu.go-only\nfunc TestMenu(t *testing.T) {}\n",
+    "packages/host/rust/tests/menu_test.rs": "// contract: menu.linux\n#[test]\nfn menu() {}\n",
+    "packages/host/rust/tests/platform/linux/menu_test.rs": "    // contract: menu.shared\n#[test]\nfn menu() {}\n",
+    "packages/host/go/tests/platform/linux/menu_test.go": "package linux_test\n",
+    // A case that the other side names only outside a declaration line does not count.
+    "packages/host/go/src/menu.go": "package host\n\n// The menu runs menu.linux.\nfunc Menu() {}\n",
+    "packages/host/wailsv3/tests/menu_test.go": "package adapter_test\n\n// contract: menu.shared\nfunc TestMenu(t *testing.T) {}\n",
+    "packages/host/mygo/tests/menu_test.go": "package adapter_test\n\n// contract: menu.mygo-only, menu.unknown\nfunc TestMenu(t *testing.T) {}\n",
+    // A framework adapter and an application run the cases of their host: those of the adapter and the application of the host, of
+    // the language host library and the sok of its language, and of the host-call tests of its workbench. So the Tauri, mygo and
+    // gpuikit hosts run menu.shared through their libraries, the Tauri host runs menu.adapter through its application, the mygo
+    // host through its workbench, and the Wails application through its adapter. A test of a workbench outside its host-call tests
+    // counts for no host, so the gpuikit host does not run menu.adapter.
+    "packages/host/wailsv3/src/menu_test.go": "package adapter\n\n// contract: menu.adapter\nfunc TestAdapterMenu(t *testing.T) {}\n",
+    "packages/workbench-mygo/src/host_calls_menu_test.go": "package workbench\n\n// contract: menu.adapter\nfunc TestHostCallMenu(t *testing.T) {}\n",
+    "packages/workbench-gpuikit/tests/menu_test.rs": "// contract: menu.adapter\n#[test]\nfn menu() {}\n",
+    "apps/tauriv2/tests/menu_test.rs": "// contract: menu.adapter\n#[test]\nfn menu() {}\n",
+  };
+  assert.deepEqual(contractCaseErrors(Object.keys(files), languagePairs(PARITY), (path) => files[path], cases), [
+    "packages/host/rust/tests/menu_test.rs: runs the contract case menu.linux, which packages/host/go runs in no file",
+    "packages/host/mygo/tests/menu_test.go: runs the contract case menu.unknown, which packages/host/wailsv3 runs in no file",
+    "packages/host/wailsv3/src/menu_test.go: runs the contract case menu.adapter, which packages/host/gpuikit runs in no file",
+  ]);
+});
+
 test("host structure audit rejects a language host library that imports a package of a framework", { timeout: 1000 }, async () => {
   const { auditLibraryImports } = await import("../check-host-files.mjs");
   const files = {
@@ -232,7 +383,7 @@ test("host structure audit rejects a language host library whose code or contrac
   ]);
 });
 
-test("host structure audit reports the pair findings and the main-thread audit that the platform does not implement", { timeout: 5000 }, async () => {
+test("host structure audit reports the pair findings, the untested modules and the main-thread audit that the platform does not implement", { timeout: 5000 }, async () => {
   const { hostStructureErrors } = await import("../check-host-files.mjs");
   const tracked = [
     "packages/host/go/go.mod", "packages/host/go/src/host.go", "packages/host/go/src/extra.go",
@@ -246,8 +397,11 @@ test("host structure audit reports the pair findings and the main-thread audit t
     "packages/host/gpuikit/src/host.rs", "packages/host/gpuikit/src/frontend.rs", "apps/gpuikit/src/main.rs", "apps/gpuikit/runtime/index.js",
     "packages/native/src/platform/darwin/host_api_window.m",
   ];
-  const { errors, markerErrors } = await hostStructureErrors(tracked, () => "", { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "win32" });
+  const read = (path) => (path === "packages/host/go/src/extra.go" ? "package host\n\nfunc Extra() {}\n" : "");
+  const { errors, markerErrors } = await hostStructureErrors(tracked, read, { pairs: languagePairs(PARITY), hostsMarkdown: TWO_TABLES, platform: "win32" });
   assert.ok(errors.includes("packages/host/go/src/extra: no counterpart in packages/host/rust"), errors.join("\n"));
+  // A module without its test file fails the check (docs/spec/verification.md#language-parity, rule 2).
+  assert.ok(errors.includes("packages/host/go/src/extra.go: no test file extra_test.go in src/, tests/ or tests/extra/"), errors.join("\n"));
   assert.ok(errors.includes("the main-thread audit selects no file with the prefix packages/host/go/src/platform/darwin/"), errors.join("\n"));
   // The audit that the platform does not implement fails with the error of its operation after the findings of the other audits.
   assert.equal(errors.at(-1), "the main-thread audit: nativeSyntaxTree is not implemented on win32");
@@ -448,4 +602,18 @@ test("unimplemented-marker audit reads every product source file and reports a f
     "packages/workbench-mygo/src/layout/a.go:1: not yet implemented"]);
   assert.throws(() => findUnimplementedMarkers(["packages/native/src/platform/darwin/a.m"], () => { throw new Error("EACCES: permission denied"); }),
     /packages\/native\/src\/platform\/darwin\/a\.m: EACCES: permission denied/);
+});
+
+test("the host structure run leaves out a pending finding and fails on a pending finding that the audits no longer report", { timeout: 1000 }, () => {
+  const pending = [{ feature: "F1-1", reason: "a later step resolves it", findings: ["a.go: no test file a_test.go", "b.go: no test file b_test.go"] }];
+  assert.deepEqual(withoutPendingFindings(["a.go: no test file a_test.go", "c.go: no counterpart"], pending), [
+    "c.go: no counterpart",
+    'PENDING_FINDINGS lists for F1-1 the finding "b.go: no test file b_test.go", which the audits no longer report; remove it',
+  ]);
+  assert.deepEqual(withoutPendingFindings(["a.go: no test file a_test.go"], [{ feature: "", reason: "", findings: ["a.go: no test file a_test.go"] }]),
+    ["PENDING_FINDINGS has a group without a feature or a reason: a.go: no test file a_test.go"]);
+  for (const group of PENDING_FINDINGS) {
+    assert.match(group.feature, /^F\d+(-\d+)*$/, `the group of ${group.findings[0]} names a feature`);
+    assert.ok(group.reason.length > 0 && group.findings.length > 0, `the group of ${group.feature} states a reason and its findings`);
+  }
 });

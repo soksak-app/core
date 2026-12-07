@@ -28,6 +28,11 @@ export async function openDisplaySession() {
   return { env: {}, end: async () => {} };
 }
 
+/** The display session of a run on macOS creates nothing (openDisplaySession), so a run that ended without its end left nothing to remove. */
+export async function removeEndedDisplaySession() {
+  return [];
+}
+
 /** Runs the target `target` of the native library in packages/native to its end; another status than 0 rejects. */
 export async function runNativeTests(target, { cwd, env, signal } = {}) {
   const end = await runProgram({ file: 'make', args: ['-C', 'packages/native', target] }, { cwd, env, stdio: 'inherit', signal });

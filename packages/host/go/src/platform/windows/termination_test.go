@@ -4,8 +4,10 @@ package windows
 
 import (
 	"errors"
+	"os"
 	"reflect"
 	"runtime"
+	"syscall"
 	"testing"
 	"unsafe"
 
@@ -149,5 +151,33 @@ func TestTheAsyncSignalGuardAcceptsTheMainThread(t *testing.T) {
 	}
 	if err := asyncSignalGuard(9, 7); err == nil {
 		t.Fatal("the guard on thread 9 passed, and the main thread is 7")
+	}
+}
+
+// The Go runtime delivers a Ctrl+C and a Ctrl+Break as os.Interrupt and the close of the console, a logoff and a shutdown as
+// SIGTERM, so the handler takes those two signals. The first event runs the quit with its signal and no sender after the handler
+// hands the next events to the default handler, and an event after it stays for the default handler.
+// contract: platform.windows.termination.first-console-event-requests-the-quit
+func TestTheFirstConsoleEventRequestsTheQuitAndTheNextPassOn(t *testing.T) {
+	if want := []os.Signal{os.Interrupt, syscall.SIGTERM}; !reflect.DeepEqual(terminationSignals, want) {
+		t.Fatalf("termination signals = %v, want %v", terminationSignals, want)
+	}
+	for _, event := range []os.Signal{os.Interrupt, syscall.SIGTERM} {
+		received := make(chan os.Signal, 2)
+		received <- event
+		received <- event
+		var calls []string
+		quitOnFirst(received, func() { calls = append(calls, "pass") }, func(value os.Signal, sender int) {
+			calls = append(calls, "quit")
+			if value != event || sender != 0 {
+				t.Errorf("quit(%v, %d), want quit(%v, 0)", value, sender, event)
+			}
+		})
+		if want := []string{"pass", "quit"}; !reflect.DeepEqual(calls, want) {
+			t.Errorf("calls of %v = %v, want %v", event, calls, want)
+		}
+		if len(received) != 1 {
+			t.Errorf("events left for the default handler after %v = %d, want 1", event, len(received))
+		}
 	}
 }

@@ -2,7 +2,7 @@
 
 [English](activity.md)
 
-tab의 activity는 사람이 tab을 열지 않고도 그 surface가 무언가를 실행하는지, 사람을 기다리는지, 실패로 끝났는지 알게 한다. plugin은 surface의 activity를 status로 보고하고, 각 창은 모든 card, group card, space의 activity를 그 tab들의 activity에서 얻고, application은 모든 project의 activity를 그 space들의 activity에서 얻으며, core는 그것을 status로 보고하고 두 workbench에서 icon으로 그린다. core는 plugin을 이름으로 알지 않는다.
+tab의 activity는 사람이 tab을 열지 않고도 그 surface가 무언가를 실행하는지, 사람을 기다리는지, 실패로 끝났는지 알게 한다. plugin은 surface의 activity를 status로 보고하고, 각 창은 모든 card, group card, space의 activity를 그 tab들의 activity에서 얻고, application은 모든 project의 activity를 그 space들의 activity에서 얻으며, core는 그것을 status로 보고하고 각 workbench에서 icon으로 그린다. core는 plugin을 이름으로 알지 않는다.
 
 ## Activity의 종류
 
@@ -29,9 +29,11 @@ plugin의 status 항목은 surface의 activity를 보고하는 status를 멤버 
 
 tab의 activity는 그 plugin의 status 가운데 `activity`를 선언한 것들을 각각 그 tab의 surface에서 읽어 얻은 activity 중 가장 높은 것이다. 값이 activity인 status는 그 activity를 주고, 값이 `null`인 status는 아무것도 주지 않는다. surface가 등록하지 않은 status는 아무것도 주지 않으므로, surface가 시작하지 않았거나, unload되었거나([메모리 절약](plugins.ko.md#메모리-절약)) 끝난 tab은 activity가 없다. 어떤 status도 activity를 주지 않는 tab은 activity가 없다.
 
-activity도 `null`도 아닌 값은 plugin의 오류다. 그 값은 activity를 주지 않고, workbench는 문구 `<plugin> exposes <status> on tab <tab>: activity value <value> is not one of attention, running, failed, idle`을 오류 표시 경로로 창의 오류 banner에 출처 `activity <tab>`로 보인다. `<value>`는 그 값의 JSON 문구다. 문구는 tab의 status 가운데 선언 순서로 처음인 그런 status가 정하고, 오류는 tab의 status들이 다시 올바른 값을 보고하거나 tab이 창을 떠나면 거두어진다.
+activity도 `null`도 아닌 값은 plugin의 오류다. 그 값은 activity를 주지 않고, workbench는 문구 `<plugin> exposes <status> on tab <tab>: activity value <value> is not one of attention, running, failed, idle`을 오류 표시 경로로 창의 오류 banner에 출처 `activity <tab>`로 보인다. `<value>`는 각 객체의 member를 모든 수준에서 이름의 code point 순서로 두고 [값 글의 형식](program-state.ko.md#값-글의-형식)으로 쓴 그 값의 JSON 문구이며, 그 까닭은 [program state](program-state.ko.md#값)가 밝힌다. 문구는 tab의 status 가운데 선언 순서로 처음인 그런 status가 정하고, 오류는 tab의 status들이 다시 올바른 값을 보고하거나 tab이 창을 떠나면 거두어진다.
 
-workbench는 자기 창의 project들의 각 tab의 그런 status를 그 surface의 watch로 따른다([전달](exposure.ko.md#전달)). watch는 값의 변화마다 보낸다. workbench는 timer로 값을 읽지 않는다. layout, project, surface의 등록이 바뀔 때 watch를 시작하고 끝내며, watch가 값을 보낼 때마다 activity를 다시 얻는다. 창의 layout을 떠난 tab은 그 surface에 요청을 보내지 않고 follow를 끝낸다. 그 tab의 surface는 닫히고 닫힘이 surface의 watch를 끝내며, release는 host가 surface를 제거할 때 1003으로 끝내는 요청이 되기 때문이다. 남아 있는 tab의 plugin이 따르던 status를 더 이상 선언하지 않으면 그 status의 watch를 release한다.
+workbench는 자기 창의 project들의 각 tab의 그런 status를 그 surface의 watch로 따른다([전달](exposure.ko.md#전달)). watch는 값의 변화마다 보낸다. workbench는 timer로 값을 읽지 않는다. layout, project, surface의 등록이 바뀔 때 watch를 시작하고 끝내며, watch가 값을 보낼 때마다 activity를 다시 얻는다. 창의 layout을 떠난 tab은 그 surface에 요청을 보내지 않고 follow를 끝낸다. 그 tab의 surface는 닫히고 닫힘이 surface의 watch를 끝내며, release는 host가 surface를 제거할 때 1003으로 끝내는 요청이 되기 때문이다. 남아 있는 tab의 plugin이 따르던 status를 더 이상 선언하지 않으면 그 status의 watch를 release한다. watch는 workbench가 그 tab에서 그 status의 follow를 끝낸 뒤에 값을 보낼 수 있다. watch의 끝과 surface가 이미 보낸 값이 relay에서 엇갈리기 때문이다. workbench는 모든 watch를 스스로 시작하므로, tab에서 따르지 않는 status의 값은 이 경우 말고는 workbench에 오지 않는다. 그런 값은 late이다. workbench는 그 값을 버리고 activity와 program state를 바꾸지 않으며 error를 보이지 않고, tab과 status를 담은 event `workbench.status.late`를 application log에 쓴다([catalog](logging.ko.md#catalog)). 그래서 plugin이나 사용자의 결함을 가리키지 않는 error 없이도 버림을 관찰할 수 있다.
+
+plugin이 `background`를 선언하고 surface가 mount되지 않은 tab은 [background session](plugins.ko.md#background-sessions)에서 program을 실행하며, 어떤 surface도 그 status를 보고하지 않는다. 그때 workbench는 session의 sidecar가 보내는 event `activity`([background session messages](persistent-services.ko.md#background-session-messages)), 즉 같은 session의 mount된 surface에 대해 plugin이 선언한 activity status가 보고하는 수준에서 tab의 activity를 얻고 마지막 값을 지닌다. timer로 값을 읽지 않는다. activity도 `null`도 아닌 값은 activity를 주지 않고, workbench는 문구 `<sidecar> reports activity on tab <tab>: activity value <value> is not one of attention, running, failed, idle`을 `<value>`를 위와 같이 써서 오류 표시 경로로 출처 `background activity <tab>`로 보이며, 뒤의 올바른 값이나 background session의 끝이 그것을 거둔다. 이 출처는 surface의 status의 출처 `activity <tab>`와 다르다. session과 surface는 오류가 따로 시작하고 끝나는 두 송신자이므로, 한 송신자의 올바른 값은 그 송신자의 오류만 거둔다. tab은 첫 event 전에는 activity가 없고, 값은 tab의 surface가 mount되거나 tab이 창을 떠나 background session이 끝날 때 끝난다. 그 뒤에는 mount된 surface의 status가 출처다.
 
 ## Card, group card, space의 activity
 
@@ -41,7 +43,7 @@ workbench는 자기 창의 project들의 각 tab의 그런 status를 그 surface
 - group card는 자기 member, 곧 content card와 group card를 담으므로, 바깥 group card는 그 안 group card들의 activity를 담는다([group card](groups.ko.md#모델)).
 - space는 자기 layout의 card들을 담는다.
 
-창은 자기가 가진 project들의 tab에서 이 activity들을 얻는다. 그 project들은 창이 연 project들로, 그 tab들은 창의 surface로 남고([메모리 절약](plugins.ko.md#메모리-절약)), 보이는 space는 저장된 layout 대신 그린 layout을 쓴다. project의 surface는 그 project를 가진 창의 surface이므로 다른 창은 그것을 얻을 수 없다. `docs/spec/cases/activity.json`의 공유 case `windows`가 tab의 activity를 그 status들에서, 각 project의 space들의 activity를 저장 형식([저장](groups.ko.md#저장))의 layout에서 정하고, `packages/workbench/activity.js`와 `packages/workbench-mygo/src/activity.go`가 그 case를 실행한다. 창은 project의 activity를 얻지 않는다.
+창은 자기가 가진 project들의 tab에서 이 activity들을 얻는다. 그 project들은 창이 연 project들로, 그 tab들은 창의 surface로 남고([메모리 절약](plugins.ko.md#메모리-절약)), 보이는 space는 저장된 layout 대신 그린 layout을 쓴다. project의 surface는 그 project를 가진 창의 surface이므로 다른 창은 그것을 얻을 수 없다. `docs/spec/cases/activity.json`의 공유 case `windows`가 tab의 activity를 그 status들에서, 각 project의 space들의 activity를 저장 형식([저장](groups.ko.md#저장))의 layout에서 정하고, `packages/workbench/activity.js`, `packages/workbench-mygo/src/activity.go`, `packages/workbench-gpuikit/src/activity.rs`가 그 case를 실행한다. 창은 project의 activity를 얻지 않는다.
 
 ## Project의 activity
 

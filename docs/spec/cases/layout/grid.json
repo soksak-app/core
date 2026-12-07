@@ -26,7 +26,7 @@
   {"call":"get","args":["height"],"returns":480},
   {"call":"rects","returns":{"card":{"x":0,"y":0,"w":640,"h":480}}}
  ]},
- {"name":"options that are not numbers in range keep the defaults","options":{"gap":-1,"minWidth": -5, "minHeight": -5,"grabSize":-2,"snapDistance":-3,"snap":"sideways","width":-10,"height":100},"steps":[
+ {"name":"options that are null take the defaults","options":{"gap":null,"minWidth":null,"minHeight":null,"grabSize":null,"snapDistance":null,"snap":null,"width":null,"height":null},"steps":[
   {"call":"get","args":["gap"],"returns":24},
   {"call":"get","args":["minWidth"],"returns":96},{"call":"get","args":["minHeight"],"returns":96},
   {"call":"get","args":["grabSize"],"returns":11},
@@ -35,25 +35,39 @@
   {"call":"get","args":["width"],"returns":0},
   {"call":"get","args":["height"],"returns":0}
  ]},
+ {"name":"the option gap that is not a finite number from 0 is refused","options":{"gap":-1},"throws":"soksak: gap is -1; use a finite number from 0"},
+ {"name":"the option minWidth that is not a finite number from 0 is refused","options":{"minWidth":-5},"throws":"soksak: minWidth is -5; use a finite number from 0"},
+ {"name":"the option minHeight that is not a finite number from 0 is refused","options":{"minHeight":-5},"throws":"soksak: minHeight is -5; use a finite number from 0"},
+ {"name":"the option grabSize that is not a finite number from 0 is refused","options":{"grabSize":-2},"throws":"soksak: grabSize is -2; use a finite number from 0"},
+ {"name":"the option snapDistance that is not a finite number from 0 is refused","options":{"snapDistance":-3},"throws":"soksak: snapDistance is -3; use a finite number from 0"},
+ {"name":"the option width that is not a finite number from 0 is refused","options":{"width":-10},"throws":"soksak: width is -10; use a finite number from 0"},
+ {"name":"the option height that is not a finite number from 0 is refused","options":{"height":-1,"width":100},"throws":"soksak: height is -1; use a finite number from 0"},
+ {"name":"the option snap that is neither merge nor off is refused","options":{"snap":"sideways"},"throws":"soksak: snap is \"sideways\"; use \"merge\" or \"off\""},
  {"name":"the setters refuse a value out of range and keep the one set","options":{"width":400,"height":300},"steps":[
   {"call":"set","args":["gap",8]},
   {"call":"get","args":["gap"],"returns":8},
-  {"call":"set","args":["gap",-1]},
+  {"call":"set","args":["gap",-1],"throws":"soksak: gap is -1; use a finite number from 0"},
   {"call":"get","args":["gap"],"returns":8},
   {"call":"set","args":["minWidth",40]},{"call":"set","args":["minHeight",40]},
   {"call":"get","args":["minWidth"],"returns":40},{"call":"get","args":["minHeight"],"returns":40},
-  {"call":"set","args":["minWidth",-1]},{"call":"set","args":["minHeight",-1]},
+  {"call":"set","args":["minWidth",-1],"throws":"soksak: minWidth is -1; use a finite number from 0"},{"call":"set","args":["minHeight",-1],"throws":"soksak: minHeight is -1; use a finite number from 0"},
   {"call":"get","args":["minWidth"],"returns":40},{"call":"get","args":["minHeight"],"returns":40},
   {"call":"set","args":["grabSize",0]},
   {"call":"get","args":["grabSize"],"returns":0},
+  {"call":"set","args":["grabSize",-0.5],"throws":"soksak: grabSize is -0.5; use a finite number from 0"},
+  {"call":"get","args":["grabSize"],"returns":0},
   {"call":"set","args":["snapDistance",12]},
+  {"call":"get","args":["snapDistance"],"returns":12},
+  {"call":"set","args":["snapDistance",-2],"throws":"soksak: snapDistance is -2; use a finite number from 0"},
   {"call":"get","args":["snapDistance"],"returns":12},
   {"call":"set","args":["snap","off"]},
   {"call":"get","args":["snap"],"returns":"off"},
-  {"call":"set","args":["snap","on"]},
+  {"call":"set","args":["snap","on"],"throws":"soksak: snap is \"on\"; use \"merge\" or \"off\""},
   {"call":"get","args":["snap"],"returns":"off"},
-  {"call":"resize","args":[-1,10]},
+  {"call":"resize","args":[-1,10],"throws":"soksak: width is -1; use a finite number from 0"},
+  {"call":"resize","args":[10,-1],"throws":"soksak: height is -1; use a finite number from 0"},
   {"call":"get","args":["width"],"returns":400},
+  {"call":"get","args":["height"],"returns":300},
   {"call":"resize","args":[300,200]},
   {"call":"get","args":["width"],"returns":300},
   {"call":"get","args":["height"],"returns":200}
@@ -102,11 +116,16 @@
   {"call":"zoneAt","args":[250,20,{"headerPx":30}],"returns":{"id":"a","zone":"centre"}},
   {"call":"zoneAt","args":[250,280,{"footerPx":30}],"returns":{"id":"a","zone":"centre"}},
   {"call":"zoneAt","args":[250,150,{"edge":0.5}],"returns":{"id":"a","zone":"bottom"}},
-  {"call":"zoneAt","args":[20,150,{"edge":0.9}],"returns":{"id":"a","zone":"left"}},
+  {"call":"zoneAt","args":[250,150,{"edge":0}],"returns":{"id":"a","zone":"centre"}},
+  {"call":"zoneAt","args":[20,150,{"edge":0.9}],"throws":"soksak: edge is 0.9; use a finite number from 0 to 0.5"},
+  {"call":"zoneAt","args":[20,150,{"edge":-0.1}],"throws":"soksak: edge is -0.1; use a finite number from 0 to 0.5"},
+  {"call":"zoneAt","args":[5000,5000,{"edge":0.9}],"throws":"soksak: edge is 0.9; use a finite number from 0 to 0.5"},
   {"call":"zoneAt","args":[20,150,{"centreOnly":"a"}],"returns":{"id":"a","zone":"centre"}},
   {"call":"zoneAt","args":[700,450],"returns":{"id":"c","zone":"centre"}},
   {"call":"zoneAt","args":[5000,5000],"returns":null},
-  {"call":"zoneAt","args":[250,150,{"headerPx":-4,"footerPx":1000}],"returns":{"id":"a","zone":"centre"}}
+  {"call":"zoneAt","args":[250,150,{"headerPx":0,"footerPx":1000}],"returns":{"id":"a","zone":"centre"}},
+  {"call":"zoneAt","args":[250,150,{"headerPx":-4}],"throws":"soksak: headerPx is -4; use a finite number from 0"},
+  {"call":"zoneAt","args":[250,150,{"footerPx":-1}],"throws":"soksak: footerPx is -1; use a finite number from 0"}
  ]},
  {"name":"the card setters change one card and refuse an unknown one","options":{"width":1000,"height":600},"state":{"root":{"cut":"y","kids":[{"share":0.5,"node":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a","data":{"tabs":["t1"]}}},{"share":0.5,"node":{"card":"b"}}]}},{"share":0.5,"node":{"card":"c","fixed":true}}]}},"steps":[
   {"call":"setData","args":["b",{"note":"x","list":[1,2]}],"returns":true},
@@ -380,6 +399,16 @@
   {"call":"rects","returns":{"a":{"x":0,"y":0,"w":396,"h":600},"b":{"x":404,"y":0,"w":396,"h":600}}},
   {"call":"rules","returns":[{"key":"vx:1","axis":"x","line":1,"virtual":true,"x":399.5,"y":0,"w":1,"h":600},{"key":"sx:1:0","axis":"x","line":1,"virtual":false,"x":399.5,"y":0,"w":1,"h":600}]},
   {"call":"dividers","returns":[{"key":"x:1:0","axis":"x","line":1,"x":394.5,"y":0,"w":11,"h":600}]}
+ ]},
+ {"name":"an insert that leaves a card a part of a px below the minimum is refused","options":{"width":1296,"height":600,"gap":12,"minWidth":127,"minHeight":96},"state":{"root":{"cut":"x","kids":[{"share":0.44,"node":{"card":"main"}},{"share":0.12,"node":{"card":"thin"}},{"share":0.44,"node":{"card":"rest"}}]}},"steps":[
+  {"call":"insertAt","args":["x",0,{"id":"left","size":201.74}],"returns":null},
+  {"call":"insertAt","args":["x",0,{"id":"left","size":201.6}],"returns":"left"}
+ ]},
+ {"name":"an insert that leaves a card exactly at the minimum holds","options":{"width":1000,"height":800},"state":{"root":{"cut":"y","kids":[{"share":0.25,"node":{"card":"a"}},{"share":0.25,"node":{"card":"b"}},{"share":0.5,"node":{"card":"c"}}]}},"steps":[
+  {"call":"insertAt","args":["y",3,{"id":"bottom","size":190}],"returns":"bottom"},
+  {"call":"setFixed","args":["bottom",true],"returns":true},
+  {"call":"insertAt","args":["y",0,{"id":"top","size":130}],"returns":"top"},
+  {"call":"rects","returns":{"a":{"x":0,"y":154,"w":1000,"h":96},"b":{"x":0,"y":274,"w":1000,"h":96},"c":{"x":0,"y":394,"w":1000,"h":192},"bottom":{"x":0,"y":610,"w":1000,"h":190},"top":{"x":0,"y":0,"w":1000,"h":130}}}
  ]},
  {"name":"a move takes a card to a side of another and keeps its id and payload","options":{"width":1000,"height":800,"gap":10,"minWidth":60,"minHeight":60},"state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","data":{"tabs":["one"]}}},{"share":0.5,"node":{"card":"c","height":200}}]}},{"share":0.5,"node":{"card":"b"}}]}},"steps":[
   {"call":"canMove","args":["a","b","right"],"returns":true},

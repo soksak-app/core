@@ -706,6 +706,9 @@ var captureTokens atomic.Uint64
 // operation then fails with the reason of that end.
 func awaitCapture[T any](c platformCapture, call func(token uint64) T) T {
 	token := captureTokens.Add(1)
+	// The token takes an end before the end can come, and the library keeps no token once the operation returned.
+	c.CaptureBeginWait(token)
+	defer c.CaptureFinishWait(token)
 	w := &nativeWait{ended: func(reason string) { c.CaptureEndWait(token, reason) }}
 	if c.window != nil {
 		defer registerNativeWait(c.window, w)()
@@ -725,6 +728,11 @@ func (c platformCapture) Start(directory string, plan CapturePlan) error {
 	return awaitCapture(c, func(token uint64) error {
 		return c.CaptureStart(directory, plan.Gap, plan.Seconds, plan.Frames, token)
 	})
+}
+
+// Still waits, as the other capture waits do, for the still of the window with the window server number windowNumber.
+func (c platformCapture) Still(windowNumber int, path string) error {
+	return awaitCapture(c, func(token uint64) error { return c.CaptureStill(windowNumber, path, token) })
 }
 
 // captureAnswer is the answer of a capture operation that returns a value and an error.
@@ -1370,7 +1378,7 @@ func diagnosticCaptureStill(e *Endpoint, c *endpointConn, params json.RawMessage
 }
 
 // captureStill writes a still PNG of the window of s into a private folder under <config-dir>/logs/captures and
-// returns its path.
+// returns its path. The close of c, the close of the window and the end of its page end its wait.
 func captureStill(h *Host, s *Surfaces, c *endpointConn) (string, error) {
 	capture, err := recorder(s, c)
 	if err != nil {
@@ -1406,9 +1414,7 @@ func captureStill(h *Host, s *Surfaces, c *endpointConn) (string, error) {
 	}
 	path := filepath.Join(directory, "window.png")
 	// The child windows of an open modal or settings tab stand over the window, so the picture holds them too.
-	// The wait of the still ends as the waits of the other capture operations do (awaitCapture), and the still then fails with
-	// `still capture did not answer before <end>`.
-	if err := awaitCapture(capture, func(token uint64) error { return capture.CaptureStill(numbers[0], path, token) }); err != nil {
+	if err := capture.Still(numbers[0], path); err != nil {
 		return "", err
 	}
 	return path, nil

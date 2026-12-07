@@ -59,7 +59,8 @@ func activityCases(t *testing.T) (tabs []struct {
 			Tabs     map[string]string           `json:"tabs"`
 			Returns  json.RawMessage             `json:"returns"`
 		} `json:"windows"`
-		Records json.RawMessage `json:"records"`
+		Records     json.RawMessage `json:"records"`
+		Backgrounds json.RawMessage `json:"backgrounds"`
 	}
 	decoder := json.NewDecoder(bytes.NewReader(text))
 	decoder.DisallowUnknownFields()
@@ -157,7 +158,7 @@ func TestTheActivityOfATabFollowsTheWatchOfItsSurface(t *testing.T) {
 		func(plugin string) string { return "" },
 		func() ([]workbench.ActivityProject, error) { return projects, nil }, func() { changes++ },
 		func(tab, text string) { shown = append(shown, [2]string{tab, text}) }, func(tab, text string) {},
-		func(err error) { t.Error(err) }, publish)
+		func(err error) { t.Error(err) }, publish, func(tab, status string) { t.Errorf("a value of %s on %s arrived after its follow ended", status, tab) })
 	follow.Sync()
 	if len(f.forwards) != 1 || f.forwards[0]["method"] != "status.watch" || f.forwards[0]["surface"] != "tab-a" {
 		t.Fatalf("the sync forwarded %v", f.forwards)
@@ -414,5 +415,106 @@ func TestEveryThemeGivesEachActivityItsOwnColor(t *testing.T) {
 				seen[strings.ToLower(value)] = key
 			}
 		}
+	}
+}
+
+// The shared cases of the activity of a background session (docs/spec/cases/activity.json, backgrounds): the value of the event
+// activity of the sidecar gives the activity of the hidden tab, and any other value an error that names the sidecar.
+func TestBackgroundActivityCases(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "activity.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Backgrounds []struct {
+			Name    string `json:"name"`
+			Sidecar string `json:"sidecar"`
+			Tab     string `json:"tab"`
+			Value   any    `json:"value"`
+			Returns struct {
+				Activity *string `json:"activity"`
+				Error    *string `json:"error"`
+			} `json:"returns"`
+		} `json:"backgrounds"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	if len(file.Backgrounds) == 0 {
+		t.Fatal("the activity case table holds no background case")
+	}
+	for _, kase := range file.Backgrounds {
+		t.Run(kase.Name, func(t *testing.T) {
+			want, failure := "", ""
+			if kase.Returns.Activity != nil {
+				want = *kase.Returns.Activity
+			}
+			if kase.Returns.Error != nil {
+				failure = *kase.Returns.Error
+			}
+			got, err := workbench.BackgroundActivity(kase.Sidecar, kase.Tab, kase.Value)
+			text := ""
+			if err != nil {
+				text = err.Error()
+			}
+			if got != want || text != failure {
+				t.Fatalf("the activity is %q with the error %q, want %q with %q", got, text, want, failure)
+			}
+		})
+	}
+}
+
+// A tab that holds a background session has no mounted surface, so no status of its plugin gives its activity; the activity that its
+// sidecar reports is the activity of the tab, its card, its space and its project (docs/spec/activity.md#activity-of-a-tab).
+func TestTheActivityOfABackgroundSessionIsTheActivityOfItsHiddenTab(t *testing.T) {
+	projects := activityWindow("tab-a", "tab-b")
+	background := map[string]string{}
+	var published []string
+	changes := 0
+	follow := workbench.NewActivityFollow(func(name, surface string, fn func(value any)) (func(), func()) {
+		t.Fatal("a plugin without activity statuses is not watched")
+		return func() {}, func() {}
+	},
+		func(string) []string { return nil }, func(string) string { return "" },
+		func() ([]workbench.ActivityProject, error) { return projects, nil }, func() { changes++ },
+		func(tab, text string) { t.Errorf("a background activity shows no error of a status: %s %s", tab, text) }, func(tab, text string) {},
+		func(err error) { t.Error(err) }, func(id string, spaces map[string]workbench.ActivitySpaceState) {
+			text, err := json.Marshal(spaces)
+			if err != nil {
+				t.Fatal(err)
+			}
+			published = append(published, id+" "+string(text))
+		}, func(tab, status string) { t.Errorf("a value of %s on %s arrived after its follow ended", status, tab) })
+	follow.UseBackground(func() map[string]string { return background })
+	follow.Sync()
+	state := func() string {
+		t.Helper()
+		text, err := json.Marshal(follow.State())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	if got := state(); got != `{"spaces":{},"tabs":{}}` {
+		t.Fatalf("the activities before an event are %s", got)
+	}
+	background["tab-b"] = "attention"
+	follow.Refresh()
+	attention := `{"s1":{"activity":"attention","cards":{"card-1":"attention"},"groups":{}}}`
+	if got := state(); got != `{"spaces":{"p1":`+attention+`},"tabs":{"tab-b":"attention"}}` {
+		t.Fatalf("the activities after the event are %s", got)
+	}
+	if !slices.Equal(published, []string{"p1 " + attention}) || changes != 1 {
+		t.Fatalf("the publications are %q after %d changes", published, changes)
+	}
+	// A tab outside the layouts gives no activity, and the end of the session withdraws the activity of the tab.
+	background["tab-z"] = "running"
+	delete(background, "tab-b")
+	follow.Refresh()
+	if got := state(); got != `{"spaces":{},"tabs":{}}` {
+		t.Fatalf("the activities after the end are %s", got)
+	}
+	if !slices.Equal(published, []string{"p1 " + attention, "p1 {}"}) {
+		t.Fatalf("the publications after the end are %q", published)
 	}
 }

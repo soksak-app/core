@@ -68,8 +68,8 @@ func TestTheAddCommandCreatesTheFolderAtTheSavedPath(t *testing.T) {
 	f.settle()
 	f.run("core.home.add", nil)
 	f.settle()
-	if len(f.host.saves) != 1 || f.host.saves[0] != "새 프로젝트" {
-		t.Fatalf("folderSave suggested names %v, want one 새 프로젝트", f.host.saves)
+	if len(f.host.saves) != 1 || f.host.saves[0] != "my-project" {
+		t.Fatalf("folderSave suggested names %v, want one my-project", f.host.saves)
 	}
 	for _, project := range f.host.projects {
 		if project["root"] == "~/Work/alpha" {

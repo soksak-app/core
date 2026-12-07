@@ -16,7 +16,7 @@ const { followRing, idle, keyboardPlaced } = await import("../keyboard.js");
 const { registerDialog } = await import("../registry.js");
 const { closeDialog, openDialog } = await import("../dialogs.js");
 
-const dialog = "dialog/probe/edit";
+const dialog = "dialog/main/probe/edit";
 registerDialog({ plugin: "probe", name: "edit", page: "ui/edit.html",
   surface: (opener, params) => ({ surfaceId: dialog, pluginId: "probe", params, section: null, dialog: { name: "edit", opener } }) });
 const focusCalls = () => wire.calls.filter(({ name }) => name === "surfaceFocus").map(({ payload }) => payload.surface);

@@ -1,5 +1,6 @@
 #include "host_test_api.h"
 #import <AppKit/AppKit.h>
+#import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 #include <string.h>
@@ -734,4 +735,76 @@ const char *sp_host_test_region_present_lease(void *region, uint64_t generation,
     snprintf(presentRefusal, sizeof presentRefusal, "host test region refused the frame of generation %llu, raster %llu, sequence %d",
         (unsigned long long)generation, (unsigned long long)raster, sequence);
     return presentRefusal;
+}
+
+void *sp_host_test_autorelease_pool_push(void) { return [[NSAutoreleasePool alloc] init]; }
+
+void sp_host_test_autorelease_pool_pop(void *pool) { [(NSAutoreleasePool *)pool drain]; }
+
+const char *sp_host_test_handle_event(void) {
+    if (!pthread_main_np()) return "sp_host_test_handle_event requires the main thread";
+    @autoreleasepool {
+        NSApplication *application = NSApplication.sharedApplication;
+        NSEvent *event = [application nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]
+            inMode:NSDefaultRunLoopMode dequeue:YES];
+        if (event) [application sendEvent:event];
+    }
+    return NULL;
+}
+
+void sp_host_test_throw_unanswered_copy(void) {
+    NSObject *object = [[[NSObject alloc] init] autorelease];
+    // NSObject implements copy by sending copyWithZone:, which it does not answer, so the call throws.
+    [[object copy] release];
+}
+
+// The four values of a frame in the order of sp_host_test_view_frame.
+static void writeFrame(NSRect rect, double *frame) {
+    frame[0] = rect.origin.x;
+    frame[1] = rect.origin.y;
+    frame[2] = rect.size.width;
+    frame[3] = rect.size.height;
+}
+
+const char *sp_host_test_window_aligned_frame(void *window, double x, double y, double width, double height, double *frame) {
+    if (!pthread_main_np()) return "host test aligned frame requires the main thread";
+    if (!window) return "host test window is missing";
+    if (!frame) return "host test frame address is missing";
+    NSWindow *object = (NSWindow *)window;
+    NSView *content = object.contentView;
+    if (!content) return "host test window has no content view";
+    NSRect up = NSMakeRect(x, content.bounds.size.height - y - height, width, height);
+    writeFrame([object backingAlignedRect:up options:NSAlignAllEdgesInward], frame);
+    return NULL;
+}
+
+const char *sp_host_test_view_frame(void *view, double *frame) {
+    if (!pthread_main_np()) return "host test view frame requires the main thread";
+    if (!view) return "host test view is missing";
+    if (!frame) return "host test frame address is missing";
+    writeFrame(((NSView *)view).frame, frame);
+    return NULL;
+}
+
+const char *sp_host_test_window_content_views(void *window, uint64_t *count, void **top) {
+    if (!pthread_main_np()) return "host test content views require the main thread";
+    if (!window) return "host test window is missing";
+    if (!count || !top) return "host test content view result address is missing";
+    NSView *content = ((NSWindow *)window).contentView;
+    if (!content) return "host test window has no content view";
+    NSArray<NSView *> *views = content.subviews;
+    *count = views.count;
+    *top = views.lastObject;
+    return NULL;
+}
+
+const char *sp_host_test_view_layer_border(void *view, double *radius, double *width) {
+    if (!pthread_main_np()) return "host test layer border requires the main thread";
+    if (!view) return "host test view is missing";
+    if (!radius || !width) return "host test layer border result address is missing";
+    CALayer *layer = ((NSView *)view).layer;
+    if (!layer) return "host test view has no layer";
+    *radius = layer.cornerRadius;
+    *width = layer.borderWidth;
+    return NULL;
 }

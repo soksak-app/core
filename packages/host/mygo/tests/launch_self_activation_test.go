@@ -39,6 +39,7 @@ func runSelfActivationHelper() {
 			framework.Quit()
 		}()
 	})
+	adapter.SetMainThread(func() {})
 	if err := mygo.App.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "the application did not run:", err)
 		os.Exit(1)

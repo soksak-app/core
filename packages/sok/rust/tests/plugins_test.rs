@@ -9,6 +9,8 @@ use sha2::{Digest, Sha256};
 #[path = "support/platform/system.rs"]
 mod system;
 
+#[path = "support/access_denied.rs"]
+mod access_denied;
 #[path = "support/folder.rs"]
 mod folder;
 #[path = "support/package_release.rs"]
@@ -408,8 +410,8 @@ fn plugin_install_refuses_a_release_entry_outside_package() {
 }
 
 // contract: cli.plugin.install-requires-loaded-modules
-// The surface module, the view page and the dialog pages that plugin.json loads are files of the release, so a release
-// without one is refused before anything is installed (F355-2, F1129-1).
+// The surface module, the view page, the dialog pages, the service page and the tab overlay pages that plugin.json loads are files of the release,
+// so a release without one is refused before anything is installed (F355-2, F1129-1, F1831-1, F1844-1).
 #[test]
 fn plugin_install_refuses_a_release_without_the_view_page() {
     let registry = plugin_versions_for("0.0.2", &["0.2.0"]);
@@ -460,6 +462,54 @@ fn plugin_install_refuses_a_release_without_the_view_page() {
                 ("package/ui/page.html", "<!doctype html>"),
                 ("package/ui/edit.html", "<!doctype html>"),
             ],
+        ),
+    );
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    // The service page is a page of the plugin like a dialog page (docs/spec/plugins.md#services).
+    let service_manifest = r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "service": {"page": "ui/service.html"}}"#;
+    let (_, code, stderr) = install_release(
+        &plugin_versions_for("0.0.2", &["0.2.0"]),
+        probe_items(
+            service_manifest,
+            &[("package/ui/page.html", "<!doctype html>")],
+        ),
+    );
+    assert_eq!(
+        (code, stderr.as_str()),
+        (
+            1,
+            "sok: plugin probe 0.2.0 package: plugin.json: service page ui/service.html is not in the release\n"
+        )
+    );
+    let (_, code, stderr) = install_release(
+        &plugin_versions_for("0.0.2", &["0.2.0"]),
+        probe_items(
+            service_manifest,
+            &[("package/ui/service.html", "<!doctype html>")],
+        ),
+    );
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    // The page of a tab overlay is a page of the plugin like a dialog page (docs/spec/plugins.md#tab-overlays).
+    let overlay_manifest = r#"{"maker": "soksak", "id": "probe", "name": "Probe", "description": "Sample.", "tabOverlays": [{"id": "gui", "label": "GUI", "on": {"category": "terminal"}, "composition": {"kind": "view", "page": "ui/gui.html"}}]}"#;
+    let (_, code, stderr) = install_release(
+        &plugin_versions_for("0.0.2", &["0.2.0"]),
+        probe_items(
+            overlay_manifest,
+            &[("package/ui/page.html", "<!doctype html>")],
+        ),
+    );
+    assert_eq!(
+        (code, stderr.as_str()),
+        (
+            1,
+            "sok: plugin probe 0.2.0 package: plugin.json: tab overlay page ui/gui.html is not in the release\n"
+        )
+    );
+    let (_, code, stderr) = install_release(
+        &plugin_versions_for("0.0.2", &["0.2.0"]),
+        probe_items(
+            overlay_manifest,
+            &[("package/ui/gui.html", "<!doctype html>")],
         ),
     );
     assert_eq!((code, stderr.as_str()), (0, ""));
@@ -917,13 +967,28 @@ fn file_errors_name_the_path_and_the_reason() {
         &installed,
     )
     .unwrap();
-    crate::system::set_mode(&installed, 0o0).unwrap();
-    let error =
-        soksak_sok::plugins::read_plugins_state(config.path(), soksak_sok::version::CORE_VERSION)
-            .err()
-            .expect("an unreadable installed state is an error");
-    crate::system::set_mode(&installed, 0o644).unwrap();
-    assert_eq!(error, format!("{}: permission denied", installed.display()));
+    // The reader is a process of the built sok, because the mode cannot stop a read of this process when it overrides the
+    // permissions.
+    let mut reader = access_denied::lock_file(&installed, Path::new(env!("CARGO_BIN_EXE_sok")));
+    let output = reader
+        .args(["plugin", "list", "--config-dir", config.text()])
+        .env_clear()
+        .stdin(std::process::Stdio::null())
+        .output()
+        .expect("sok runs");
+    access_denied::unlock_file(&installed);
+    assert_eq!(
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        ),
+        (
+            Some(1),
+            "".into(),
+            format!("sok: {}: permission denied\n", installed.display()).into()
+        )
+    );
 }
 
 // contract: install.installed.rejects-another-format

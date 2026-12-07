@@ -8,7 +8,6 @@ use std::collections::HashMap;
 use std::ffi::{CString, c_char, c_int, c_void};
 
 use crate::framework::PlatformWebview;
-use block2::RcBlock;
 
 use super::super::{
     ButtonHeld, Delivery, FrontmostApplication, Handle, Key, Pointer, PointerHeld, TextInput,
@@ -323,7 +322,7 @@ pub fn observe_cursor(window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, 
             changed: &block2::Block<dyn Fn()>,
         ) -> *mut c_void;
     }
-    let changed = RcBlock::new(changed);
+    let changed = block2::RcBlock::new(changed);
     let observation = unsafe { sp_input_virtual_observe_cursor(window as *mut c_void, &changed) };
     if observation.is_null() {
         Err("the cursor of the window cannot be observed".into())

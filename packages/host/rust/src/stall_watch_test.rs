@@ -273,3 +273,31 @@ fn the_loop_step_decides_the_sample_and_the_wait_of_each_beat() {
         assert_eq!(stall_loop_step(&outcome, sampling, stopped), want, "{name}");
     }
 }
+
+// contract: host.stall.carries-the-moment
+// A stall names the file of its moment, which holds the state of the main thread at the beat that found it, and the failure of
+// that read when it failed; the file lies in the logs folder.
+#[test]
+fn a_stall_names_the_file_of_its_moment_and_its_failure() {
+    let folder = Path::new("/logs");
+    let path = moment_path(folder);
+    assert_eq!(path.parent(), Some(folder));
+    let name = path.file_name().unwrap().to_string_lossy().to_string();
+    assert!(
+        name.starts_with(&format!("stall-moment-{}-", std::process::id())),
+        "{name}"
+    );
+    let mut fields = json!({"late_ms": 1049, "watch_late_ms": 7});
+    attach_moment(&mut fields, &path, Ok(()));
+    assert_eq!(fields["moment"], json!(path.to_string_lossy()));
+    assert!(fields.get("moment_error").is_none());
+    attach_moment(
+        &mut fields,
+        &path,
+        Err("the main thread cannot be read".to_string()),
+    );
+    assert_eq!(
+        fields["moment_error"],
+        json!("the main thread cannot be read")
+    );
+}

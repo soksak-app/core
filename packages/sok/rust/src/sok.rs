@@ -32,6 +32,7 @@ mod logged;
 mod manifest;
 mod mcp_server;
 mod message;
+mod open;
 mod output;
 mod ownership;
 #[path = "platform/platform.rs"]
@@ -47,13 +48,14 @@ pub mod replay;
 pub mod replay_inputs;
 pub mod routine;
 pub mod service_hold;
+mod session;
 pub mod setup;
 pub mod skill;
 mod user_path;
 pub mod version;
 pub use agent_window::CONFIG_DIR_VARIABLE;
 pub use logged::{Command, logged, run_logged, start_tool_event_log};
-pub use manifest::matches_schema;
+pub use manifest::{matches_schema, validate_manifest};
 pub use output::current_platform;
 pub use registry::check_declared_executable;
 pub use routine::PANIC_STATUS;
@@ -72,7 +74,8 @@ commands:
   describe [window] [--surface S] [--full] [--after KEY] [--limit N]
                             prints the description of the window in pages; --after takes the next key of a page
                             web pages: When a plugin of the window opens web addresses, such as browser, every web page that you open, test, play or check, a local server too, goes into a tab of that plugin first: open it with core.layout.open {card, plugin, params?}, go to the address with its navigate command, such as browser.navigate {url}, and read and act through its declared commands, statuses and elements. Use an outside browser, a headless browser or a browser automation library only when no such plugin is installed or the person asks for one, and state which case applies.
-  status NAME [window] [--surface S] [--watch]
+  status NAME [window] [--surface S] [--watch [--until JSON]]
+                            --until ends the watch with status 0 after it printed a value equal to JSON
   element rect|click|input|dispatch NAME [window] [--surface S] [--index N] [--value V] [--event JSON]
   input pointer [window] [--pointer NAME] --x X --y Y --phase move|down|drag|up|scroll [--button left|right] [--delta-x N] [--delta-y N] [--clicks N] [--activate]
   input gesture [window] [--pointer NAME] [--button left|right] [--clicks N] --points X,Y[;X,Y]...
@@ -86,8 +89,14 @@ commands:
                             prints one page of the events of the event files that pass the filter
   debug replay SESSION [--until SEQUENCE]
                             replays the session with the replay executable of its sidecar and compares every stored screen hash
-  capture [window]          (diagnostic builds) writes a still image of the window without focusing it
+  capture [window] [--covered]
+                            (diagnostic builds) writes a still image of the window without focusing it; --covered first makes its image regions draw while it is covered and waits until each visible region presented a frame
+  session                   relays JSON-RPC requests, one JSON object per line of standard input, to one endpoint connection, and writes
+                            every answer and notification of the connection as one line of standard output
+  diagnostics METHOD [--params JSON]
+                            (diagnostic builds) sends the diagnostic method METHOD and prints its result
   context                   prints the configuration directory, the surface of this process and its window
+  open URL                  opens the http or https address URL in a web plugin of the window of this process, as a modal or a tab that BROWSER_TARGET chooses
   skill print|install       writes the agent skill to standard output or into the skill folder of each agent folder
   mcp install               registers sok mcp with the claude command in its user scope
   setup check               prints each setup part with its state and its install step
@@ -120,11 +129,16 @@ common options:
 enum Error {
     Usage(String),
     Failed(String),
+    /// A request that the application refused for the request itself, with the reason of the refusal (Failure::refusal_reason).
+    Refused(String, &'static str),
 }
 
 impl From<Failure> for Error {
     fn from(failure: Failure) -> Self {
-        Error::Failed(failure.to_string())
+        match failure.refusal_reason() {
+            Some(reason) => Error::Refused(failure.to_string(), reason),
+            None => Error::Failed(failure.to_string()),
+        }
     }
 }
 
@@ -138,7 +152,7 @@ macro_rules! usage {
     ($($arg:tt)*) => { Error::Usage(format!($($arg)*)) };
 }
 
-const BOOLEANS: &[&str] = &["watch", "activate", "help", "full"];
+const BOOLEANS: &[&str] = &["watch", "activate", "help", "full", "covered"];
 const OPTIONS: &[&str] = &[
     "wait",
     "bundle",
@@ -328,8 +342,12 @@ fn compact(fields: Vec<(&str, Option<Value>)>) -> Map<String, Value> {
 /// `method` with its params, on one connection.
 pub(crate) enum Mode {
     Once,
-    Watch,
+    /// A watch, and the value of --until after whose print it ends.
+    Watch(Option<Value>),
     Gesture(Vec<Map<String, Value>>),
+    /// `capture --covered` of the window (diagnostics.rs), which runs its own requests on the connection.
+    #[cfg(feature = "diagnostics")]
+    Covered(String),
 }
 
 pub(crate) struct Request {
@@ -367,7 +385,16 @@ fn plan(
         }),
         // Only the diagnostic build has the capture request (diagnostics.rs). The sok of a regular build has no diagnostic methods.
         #[cfg(feature = "diagnostics")]
-        "capture" => Ok(diagnostics::capture(window()?)),
+        "capture" => Ok(if a.flag("covered") {
+            Request {
+                method: "diagnostics.capture.still",
+                params: None,
+                mode: Mode::Covered(window()?),
+                field: None,
+            }
+        } else {
+            diagnostics::capture(window()?)
+        }),
         #[cfg(not(feature = "diagnostics"))]
         "capture" => Err(Error::Usage(
             "capture needs a diagnostic build of sok".into(),
@@ -375,6 +402,7 @@ fn plan(
         "status" => {
             let name = a.positional(1, "NAME")?;
             let watch = a.flag("watch");
+            let until = until_of(a, watch)?;
             let window = window()?;
             Ok(Request {
                 method: if watch { "status.watch" } else { "status.get" },
@@ -383,7 +411,11 @@ fn plan(
                     ("name", text(name)),
                     ("surface", a.optional("surface")),
                 ])),
-                mode: if watch { Mode::Watch } else { Mode::Once },
+                mode: if watch {
+                    Mode::Watch(until)
+                } else {
+                    Mode::Once
+                },
                 field: None,
             })
         }
@@ -613,8 +645,12 @@ fn no_notify(_: &str, _: &RawValue) -> Result<(), String> {
 
 /// Chooses the window to request from --window, --project, the window of the surface that `agent.surface` answers for the process of
 /// this sok, or the only window (docs/spec/cli.md#windows).
-fn select_window(a: &Arguments, client: &mut Client) -> Result<String, Error> {
-    Ok(select_window_home(a, client)?.0)
+fn select_window(
+    a: &Arguments,
+    client: &mut Client,
+    surface_process: bool,
+) -> Result<String, Error> {
+    Ok(select_window_home(a, client, surface_process)?.0)
 }
 
 /// select_window with the home of the surface of this process, None for a process of no surface, and whether it asked
@@ -622,6 +658,7 @@ fn select_window(a: &Arguments, client: &mut Client) -> Result<String, Error> {
 fn select_window_home(
     a: &Arguments,
     client: &mut Client,
+    surface_process: bool,
 ) -> Result<(String, Option<agent_window::SurfaceHome>, bool), Error> {
     let by_name = a.values.get("window");
     let by_project = a.values.get("project");
@@ -636,7 +673,7 @@ fn select_window_home(
     let mut request =
         |method: &str, params: Option<Value>| client.request(method, params, &mut no_notify);
     if by_project.is_none()
-        && let Some(home) = agent_window::agent_home(&mut request)?
+        && let Some(home) = agent_window::agent_home(&mut request, surface_process)?
     {
         return Ok((home.window.clone(), Some(home), true));
     }
@@ -777,6 +814,11 @@ fn record_status_read(
     let mut level = crate::event_log::Level::Debug;
     if let Err(failure) = sent {
         level = crate::event_log::Level::Warn;
+        // A read that the application refused for the request itself is the answer to the requester, at info with its reason.
+        if let Some(reason) = failure.refusal_reason() {
+            level = crate::event_log::Level::Info;
+            fields["reason"] = serde_json::json!(reason);
+        }
         let (text, cut) =
             crate::event_bounds::cut_text(&failure.to_string(), crate::logged::CALL_TEXT_BYTES);
         fields["error"] = serde_json::json!(text);
@@ -790,6 +832,7 @@ fn record_status_read(
 fn watch(
     client: &mut Client,
     params: Map<String, Value>,
+    until: Option<Value>,
     stdout: &mut dyn Write,
 ) -> Result<(), Error> {
     let stopped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -815,11 +858,23 @@ fn watch(
     let window = params.get("window").cloned();
     let name = params.get("name").cloned();
     let out = std::cell::RefCell::new(stdout);
+    // reached is true once the watch printed the value of --until; the notifications that arrive after it are not printed.
+    let reached = std::cell::Cell::new(false);
+    // listening is true while the watch reads with listen, which only an error of notify ends; a request reads to its own answer.
+    let listening = std::cell::Cell::new(false);
     let print = |raw: &str| -> Result<(), String> {
+        if reached.get() {
+            return Ok(());
+        }
         let line = compact_line(raw)?;
         out.borrow_mut()
             .write_all(line.as_bytes())
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.to_string())?;
+        if let Some(until) = &until {
+            let value: Value = serde_json::from_str(raw).map_err(|error| error.to_string())?;
+            reached.set(json_equal(&value, until));
+        }
+        Ok(())
     };
     let mut notify = |method: &str, raw: &RawValue| -> Result<(), String> {
         if method != "status.changed" && method != "status.ended" {
@@ -847,7 +902,11 @@ fn watch(
             };
             return Err(format!("status {shown} ended: {reason}"));
         }
-        print(&notice["value"].to_string())
+        print(&notice["value"].to_string())?;
+        if reached.get() && listening.get() {
+            return Err(UNTIL_REACHED.into());
+        }
+        Ok(())
     };
     if let Err(failure) = client.request(
         "status.watch",
@@ -876,8 +935,54 @@ fn watch(
     if let Err(error) = print(&value) {
         return finish(Error::Failed(error));
     }
-    let reason = client.listen(&mut notify);
-    finish(Error::Failed(reason))
+    // A change that arrived before the answer of status.get was printed first, and it can be the value of --until too.
+    if !reached.get() {
+        listening.set(true);
+        let reason = client.listen(&mut notify);
+        if reason != UNTIL_REACHED {
+            return finish(Error::Failed(reason));
+        }
+    }
+    // The watch printed the value of --until: the status.unwatch tells the application that the watch ended, and the connection
+    // closes after its answer (docs/spec/cli.md).
+    if let Err(failure) = client.request("status.unwatch", Some(Value::Object(params)), &mut notify)
+    {
+        return finish(failure.into());
+    }
+    client.closer()?().map_err(Error::Failed)
+}
+
+/// The reason with which notify ends the reading of a watch that printed the value of --until.
+const UNTIL_REACHED: &str = "the watch printed the value of --until";
+
+/// Reads --until of a status command, which needs --watch and a JSON value.
+fn until_of(a: &Arguments, watch: bool) -> Result<Option<Value>, Error> {
+    let Some(text) = a.values.get("until") else {
+        return Ok(None);
+    };
+    if !watch {
+        return Err(Error::Usage("--until needs --watch".into()));
+    }
+    serde_json::from_str(text)
+        .map(Some)
+        .map_err(|error| Error::Usage(format!("--until must be a JSON value: {error}")))
+}
+
+/// Tells whether two JSON values are equal: objects by their members, whatever their order, and numbers by their value, as the
+/// Go sok compares them.
+fn json_equal(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| json_equal(x, y))
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len()
+                && x.iter()
+                    .all(|(key, x)| y.get(key).is_some_and(|y| json_equal(x, y)))
+        }
+        _ => a == b,
+    }
 }
 
 /// The application and the operating system that this command line belongs to.
@@ -920,6 +1025,11 @@ fn run_with_process_wait(
         Ok(()) => return 0,
         Err(Error::Usage(message)) => (writeln!(stderr, "sok: {message}\n{USAGE}"), 2),
         Err(Error::Failed(message)) => (writeln!(stderr, "sok: {message}"), 1),
+        Err(Error::Refused(message, reason)) => {
+            // The record of the command is at info with the reason (logged.rs).
+            crate::logged::set_run_refusal(Some(reason));
+            (writeln!(stderr, "sok: {message}"), 1)
+        }
     };
     match written {
         Ok(()) => status,
@@ -978,6 +1088,13 @@ fn execute(
     if args.first().map(String::as_str) == Some("process") {
         return process::run(&args[1..], stdout, wait_process_end);
     }
+    // `sok session` relays the lines of its standard input to one connection (docs/spec/cli.md#session).
+    if args.first().map(String::as_str) == Some("session") {
+        return session::run(&args[1..], stdout, options);
+    }
+    if args.first().map(String::as_str) == Some("diagnostics") {
+        return session::run_diagnostics(&args[1..], stdout, options);
+    }
     // The arguments after the word are parsed by the command, which takes its own options (docs/spec/agent-conversation.md).
     if args.first().map(String::as_str) == Some("conversation") {
         return conversation::run(&args[1..], stdout);
@@ -989,6 +1106,10 @@ fn execute(
     // The arguments after the word `message` are parsed by the message commands (docs/spec/cli.md#commands).
     if args.first().map(String::as_str) == Some("message") {
         return message::run(&args[1..], stdout, options);
+    }
+    // `sok open <url>` takes its window from the process and no window option (docs/spec/cli.md#opening-an-address).
+    if args.first().map(String::as_str) == Some("open") {
+        return open::run(&args[1..], stdout, options);
     }
     // A command word with a dot is a declared command (docs/spec/cli.md).
     if command::command_word(args).is_some_and(|word| word.contains('.')) {
@@ -1026,9 +1147,12 @@ fn execute(
         (Some("mcp"), _) => return mcp_server::run(&a, stderr, options),
         _ => {}
     }
-    if let Some(viewed) =
-        agent_window::run_agent_view(&a, stdout, &mut || connect_to(&a.values, options))
-    {
+    if let Some(viewed) = agent_window::run_agent_view(
+        &a,
+        stdout,
+        &mut || connect_to(&a.values, options),
+        agent_window::surface_process(options.config_dir_variable),
+    ) {
         return viewed;
     }
     let mut client: Option<Client> = None;
@@ -1041,12 +1165,24 @@ fn execute(
     let request = {
         let mut choose = || -> Result<String, Error> {
             connect(&mut client)?;
-            select_window(&a, client.as_mut().expect("connected above"))
+            select_window(
+                &a,
+                client.as_mut().expect("connected above"),
+                agent_window::surface_process(options.config_dir_variable),
+            )
         };
         plan(&a, &mut choose)?
     };
     connect(&mut client)?;
     let mut client = client.expect("connected above");
+    #[cfg(feature = "diagnostics")]
+    if let Mode::Covered(window) = &request.mode {
+        let config_dir = config_dir_of(&a.values, options)?;
+        let outcome = diagnostics::capture_covered(&mut client, window, config_dir, stdout, stderr);
+        let closed = client.close();
+        outcome?;
+        return closed.map_err(Error::Failed);
+    }
     let outcome = send(&mut client, request, stdout);
     // When the command succeeded, the code also reports the result of closing the connection. When it failed, that failure is the result.
     let closed = client.close();
@@ -1069,6 +1205,7 @@ fn context(a: &Arguments, stdout: &mut dyn Write, options: &Options) -> Result<(
     let outcome = agent_window::agent_context(
         &mut |method: &str, params: Option<Value>| client.request(method, params, &mut no_notify),
         &config_dir.display().to_string(),
+        agent_window::surface_process(options.config_dir_variable),
     );
     let closed = client.close();
     let context = outcome?;
@@ -1093,8 +1230,19 @@ mod test_system;
 fn send(client: &mut Client, request: Request, stdout: &mut dyn Write) -> Result<(), Error> {
     match request.mode {
         Mode::Once => {}
-        Mode::Watch => {
-            return watch(client, request.params.expect("status has params"), stdout);
+        Mode::Watch(until) => {
+            return watch(
+                client,
+                request.params.expect("status has params"),
+                until,
+                stdout,
+            );
+        }
+        #[cfg(feature = "diagnostics")]
+        Mode::Covered(_) => {
+            return Err(Error::Failed(
+                "capture --covered runs its own requests".into(),
+            ));
         }
         Mode::Gesture(steps) => {
             // The steps share the connection, so a step that fails leaves its press to the close of the connection, which

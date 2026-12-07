@@ -77,6 +77,7 @@ core는 한 계약의 구현을 서로 비교할 수 있도록 여러 계약을 
 | --- | --- | --- | --- | --- |
 | `packages/host/go` | `packages/host/rust` | Language table | Go, Rust | H |
 | `packages/sok/go` | `packages/sok/rust` | Language table | Go, Rust | C |
+| `packages/watch/go` | `packages/watch/rust` | Language table | Go, Rust | W |
 | `packages/host/wailsv3` | `packages/host/tauriv2` | Framework table | Wails, Tauri | H |
 | `packages/host/wailsv3` | `packages/host/mygo` | Framework table | Wails, mygo | H |
 | `packages/host/wailsv3` | `packages/host/gpuikit` | Framework table | Wails, gpuikit | H |
@@ -88,8 +89,8 @@ pair의 규칙:
 
 1. 같은 파일. `.go`와 `.rs` 파일은 확장자를 뺀 경로로, 다른 파일은 경로로 비교한다. 한쪽에만 있는 파일은 허용 차이의 행이 그것을 이름할 때만 통과한다.
 2. test된 module. module은 test 파일이 아니고 함수를 선언하는 `src/`의 source 파일이다. 첫 줄이 자기 언어의 generated code 표준 header(Go는 `// Code generated ... DO NOT EDIT.`, Rust는 rustfmt가 인식하는 `// @generated`)인 파일은 generator의 check가 검증하고 사람이 고치지 않으므로 module이 아니다. 각 module `src/<folder>/<module>`은 양쪽 모두 자기 package에서 그 옆의 `src/<folder>/`, `tests/<folder>/`, 또는 `tests/<folder>/<module>/`에 자기 언어의 `<module>_test` test 파일을 가지며, 다른 folder의 test 파일은 세지 않는다. check는 그것이 없는 module을 모두 나열하므로, test 없는 함수와 module 없는 test 모두 실패다.
-3. 같은 level. 한 module의 두 test 파일은 같은 build 조건으로 실행된다. Go 파일의 build tag(`//go:build`)는 Rust 파일의 feature(`cfg(feature = ...)`)와 같으므로, 한쪽에서 unit tier로 실행되는 test가 다른 쪽에서 진단이나 end-to-end tier에서만 실행되지 않는다.
-4. 한 case 집합. 한쪽이 실행하는 계약 case(`// contract: <id>`)는 계약이 한 언어에 배정한 case가 아니면 다른 쪽도 실행한다.
+3. 같은 level. 한 module의 두 test 파일은 같은 build 조건으로 실행된다. Go 파일의 build tag(`//go:build`)는 Rust 파일의 feature(`cfg(feature = ...)`)와 같으므로, 한쪽에서 unit tier로 실행되는 test가 다른 쪽에서 진단이나 end-to-end tier에서만 실행되지 않는다. 한 module의 두 파일도 같은 조건으로 build된다. 한쪽이 Go 파일의 `//go:build` 줄이나 Rust 선언 `mod <name>;` 또는 그 파일의 `cfg(feature = "diagnostics")`로 진단 build에서만, 또는 진단 없는 build에서만 build하는 module은 다른 쪽도 같은 조건으로 build한다. 그래서 test hook이 한 host의 release build에만 있는 일이 없다. `make check-host-files`는 두 파일이 다른 조건으로 build되는 Go와 Rust pair의 각 module을 나열하고, 다른 쪽의 같은 module test 파일이 다른 조건으로 실행되는 pair의 각 test 파일을 나열한다. Go test 파일은 자기 `//go:build` 줄로 실행되고, Rust test 파일은 자기 파일, 자기 선언 `mod <name>;`, 그 선언을 가진 파일의 `cfg(feature = "diagnostics")`와 자기 Cargo test target의 `required-features`로 실행된다.
+4. 한 case 집합. 한쪽이 실행하는 계약 case(`// contract: <id>`)는 계약이 한 언어에 배정한 case가 아니면 다른 쪽도 실행한다. `make check-host-files`는 pair의 한 package 파일이 선언하고 다른 package에 세는 어떤 파일도 선언하지 않는 각 case를 나열한다. 단, [contract cases](host-contract.ko.md#contract-cases)에서 그 case의 scope가 다른 package의 host를 하나도 이름하지 않으면 나열하지 않는다. contract cases가 정의하지 않은 case에는 그런 scope가 없다. language package는 자기 파일을 센다. framework adapter나 application은 그 host의 contract run이 세는 파일을 센다([검사](host-contract.ko.md#검사)): 그 host의 adapter와 application의 파일, test가 그것을 link하는 각 host에 세어지는 그 언어의 language host library와 `sok`의 파일, 그리고 main page 없는 window의 host call 입구인 workbench의 host-call test. 따라서 한 host의 adapter가 test하고 다른 host의 language host library가 framework port 없이 구현하고 test하는 case는 두 host가 모두 실행하며, 다른 host의 adapter는 자기 사용만 test한다.
 
 pair는 core 계약의 구현이고 허용 차이는 host 명세의 행이므로, check는 계약의 owner와 함께 core에 있다. kit은 모든 repository가 실행하는 check를 둔다([repositories](plugins.ko.md#repository)). workbench는 그 package가 생기는 대로 이 표에 들어온다([workbench implementations](hosts.ko.md#workbench-implementations)).
 
@@ -170,6 +171,20 @@ macOS는 root가 아닌 process에게 다른 사용자 process의 CPU time을 �
 ## Node programs
 
 Node 검사, script, test는 package manager의 program인 npm, npx, pnpm을 한 함수, `packages/window-check/platform/platform.mjs`의 `nodeProgramCommand(name, args)`로 시작한다. 이 함수는 execFile과 spawn이 shell 없이 시작하는 `{file, args}`를 준다. macOS와 Linux에서 각 program은 interpreter 줄이 있는 실행 script이므로 file은 이름이고, Node가 PATH에서 찾는다(`platform/darwin/node-programs.mjs`, `platform/linux/node-programs.mjs`). Windows에서 npm은 각 program을 그 package의 `node_modules` 폴더 옆에 command script `<name>.cmd`로 설치하고, Node는 shell 없이 command script를 시작하지 않으므로 이름으로 시작하면 `ENOENT`로 실패한다. 그래서 `platform/windows/node-programs.mjs`는 command interpreter가 찾는 대로 `PATH`의 폴더에서 `PATHEXT`의 확장자를 가진 첫 파일을 찾는다. 실행 파일은 그대로 시작하고, command script는 그 옆의 `node_modules/<package>/package.json`이 `bin`에 선언한 script를 실행 중인 Node로 시작한다. command script가 실행하는 것이 바로 그것이다. npm과 npx는 package npm에, pnpm은 package pnpm에 속한다. shell로 시작하는 방식은 고르지 않았다. shell은 인자를 다시 해석하고, Node는 `cmd.exe`용 인자 quoting을 주지 않는다.
+
+## Go test의 main thread
+
+`TestMain`이 `packages/host/go/tests/platform`의 `InstallMainThread`를 부르는 Go test package는 자기 test file 하나에서 `func init() { runtime.LockOSThread() }`로 main goroutine을 main thread에 고정한다. `InstallMainThread`는 부르는 thread에서 native library의 main-thread protocol을 시작하며, 그 thread는 process의 main thread여야 한다. Go runtime은 모든 init 함수를 main thread에서 실행하고, main goroutine은 고정된 동안에만 그 thread에 남는다. 고정이 없으면 main goroutine은 임의로 다른 thread로 옮겨 가고, 시작은 test가 실행되기 전에 `the main-thread protocol of the native library starts on the main thread, and the calling thread is another thread` 또는 `sp_main_thread_worker_loop: the calling thread is the main thread`의 abort로 실패한다. `make check-main-thread-lock`은 추적되는 Go test file에서 그런 package를 각각 찾아 directory와 `InstallMainThread`를 부르는 file로 실패하며, 정적 검사의 CI job이 이것을 실행한다.
+
+## User namespaces
+
+Linux에는 모든 system에 있는 read-only volume이 없으므로, case `cli.setup.refuses-a-read-only-volume`([host contract](host-contract.ko.md))의 Linux test인 `packages/sok/go/tests/platform/linux/setup_test.go`와 `packages/sok/rust/tests/platform/linux/setup_test.rs`는 volume을 직접 만든다. 각 test는 test binary를 자기 user namespace와 mount namespace의 child로 다시 실행하고, child는 그 안에서 자기 user를 namespace의 root로 mapping하고 tmpfs를 mount한 뒤 read-only로 remount한다. test는 권한 없이 실행되므로, `CAP_SYS_ADMIN`이 없는 process가 user namespace를 만들고 그 안에서 mount하도록 허용하는 kernel이 필요하다(user_namespaces(7)). kernel의 세 setting이 이를 거부한다.
+
+- `user.max_user_namespaces`(`/proc/sys/user/max_user_namespaces`)가 0이면 `CAP_SYS_ADMIN`이 있는 process에도 모든 user namespace를 거부한다.
+- `kernel.apparmor_restrict_unprivileged_userns`(`/proc/sys/kernel/apparmor_restrict_unprivileged_userns`)가 1이면(Ubuntu 23.10부터의 기본값), AppArmor는 `CAP_SYS_ADMIN`이 없는 unconfined process가 만든 user namespace를 profile `unprivileged_userns`로 confine한다. 이 profile은 namespace 안의 capability를 거부하므로 tmpfs mount가 `EPERM`으로 실패한다. test binary는 어떤 AppArmor profile도 지정하지 않는 경로에 build되므로 unconfined로 실행된다.
+- Debian kernel의 setting인 `kernel.unprivileged_userns_clone`(`/proc/sys/kernel/unprivileged_userns_clone`)이 0이면 `CAP_SYS_ADMIN`이 없는 process에 user namespace를 거부한다.
+
+AppArmor가 없거나 Debian의 setting이 없는 kernel처럼 setting이 없는 kernel은 그 setting으로 거부되지 않는다. Linux test target의 display run([Linux 시스템 패키지](../operations/examples.ko.md#linux-시스템-패키지))은 display를 시작하기 전에 `/proc/sys`에서 세 setting을 읽고, 뒤의 두 setting 중 하나가 제한할 때는 자기 process의 effective capability를 `/proc/self/status`에서 읽는다. display run이 시작하는 test는 이 capability를 유지한다. display run은 test의 mount 오류 대신, user namespace를 거부하는 setting마다 한 줄로 실패한다. 예: `display-run: the setting kernel.apparmor_restrict_unprivileged_userns is 1, so AppArmor confines a user namespace that a process without CAP_SYS_ADMIN creates with the profile unprivileged_userns, which denies the mount that the Linux tests of a read-only volume need: set it to 0 (docs/spec/verification.md#user-namespaces)`. file이 10진수를 담지 않은 setting이나 16진수 `CapEff` 줄이 없는 status는 그 file과 찾은 내용으로 실행을 실패시킨다. 검사는 어떤 setting도 바꾸지 않는다. host가 user namespace를 허용할지는 test를 실행하는 사람이 정한다. 건너뛴 case는 case의 증거가 아니므로, test는 거부하는 host에서 건너뛰지 않는다.
 
 ## 앱 인수 검증
 

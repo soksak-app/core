@@ -4,11 +4,12 @@
 // a tab that waits for the person and one that runs, and the group card that core.group.create makes around it and a new card beside
 // it holds in that new card a tab that failed and one that is idle. An image is an observation and no result of a check; the check fails when core.activity does not report the activities that
 // the tabs set.
-import { copyFileSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
+import { copyFileSync, mkdirSync, realpathSync, rmSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
+import { pathInside } from "../../scripts/temporary-folder.mjs";
 import { fresh } from "../fixture.mjs";
 import { fileURLToPath } from "node:url";
 
@@ -40,7 +41,9 @@ for (const app of Object.values(APPS))
       await s.until("core.settings", (value) => value.values.mode === mode, `the mode did not become ${mode}`);
       await s.presented();
       const { path } = await s.request("diagnostics.capture.still", {});
-      s.cleanup(() => rmSync(dirname(path), { recursive: true, force: true }));
+      // The still lies in a folder of the capture folder of the application, and a reply with an empty or relative path is refused.
+      const still = pathInside(realpathSync(dirname(path)), realpathSync(join(s.app.configDir, "logs", "captures")));
+      s.cleanup(() => rmSync(still, { recursive: true, force: true }));
       copyFileSync(path, join(OUTPUT, `${app.name}-${mode}.png`));
       unlinkSync(path);
       t.diagnostic(`still ${join(OUTPUT, `${app.name}-${mode}.png`)}`);

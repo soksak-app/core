@@ -5,16 +5,16 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, ParentElement, Pixels, Render, Style, Styled, TestAppContext, Window,
-    div, point, px, size,
+    AnyElement, App, Bounds, Context, Element, ElementId, FontWeight, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, Render, Style, Styled,
+    TestAppContext, Window, div, point, px, size,
 };
 use soksak_workbench_gpuikit::{
-    binder::{Binder, Press, Value},
+    binder::{Binder, Facts, Press, Value},
     components_binder::{Bound, Root},
 };
 
-/// Probe records an element of the name probe in its prepaint and keeps the names of the tree that the binder holds when its own
+/// Probe records an element of the name core.card in its prepaint and keeps the names of the tree that the binder holds when its own
 /// paint runs, after the root began its paint.
 struct Probe {
     binder: Rc<Binder>,
@@ -56,8 +56,16 @@ impl Element for Probe {
         _: &mut Window,
         _: &mut App,
     ) {
-        self.binder
-            .record("probe".into(), Some(bounds), None, None, None);
+        self.binder.record(
+            "core.card".into(),
+            Some(bounds),
+            None,
+            None,
+            None,
+            None,
+            false,
+            Facts::default(),
+        );
     }
 
     fn paint(
@@ -121,7 +129,7 @@ fn the_root_commits_the_tree_of_the_frame_when_its_paint_begins() {
     cx.update(|window, cx| window.draw(cx).clear(cx));
     assert_eq!(
         *seen.borrow(),
-        ["probe#0", "probe#1"],
+        ["core.card#0", "core.card#1"],
         "the paint of a probe saw another tree"
     );
     let tree = binder.tree();
@@ -154,7 +162,16 @@ fn the_root_commits_the_tree_of_the_frame_when_its_paint_begins() {
 fn a_frame_that_was_prepainted_and_not_painted_leaves_no_element_in_the_next_tree() {
     let binder = Rc::new(Binder::default());
     let seen = Rc::new(RefCell::new(Vec::new()));
-    binder.record("probe".into(), None, None, None, None);
+    binder.record(
+        "core.card".into(),
+        None,
+        None,
+        None,
+        None,
+        None,
+        false,
+        Facts::default(),
+    );
     let mut app = TestAppContext::single();
     let (_, cx) = app.add_window_view(|_, _| Page {
         binder: binder.clone(),
@@ -162,7 +179,7 @@ fn a_frame_that_was_prepainted_and_not_painted_leaves_no_element_in_the_next_tre
         probes: 1,
     });
     cx.update(|window, cx| window.draw(cx).clear(cx));
-    assert_eq!(*seen.borrow(), ["probe#0"]);
+    assert_eq!(*seen.borrow(), ["core.card#0"]);
 }
 
 /// Tree draws bound elements in a column at the offset 10, 20 of the window: two tabs, a tab that its head keeps out of the
@@ -183,24 +200,28 @@ impl Render for Tree {
                 .top(px(20.))
                 .flex_col()
                 .child(
-                    Bound::new(binder.clone(), "core.tab", div().w(px(30.)).h(px(40.)))
+                    Bound::new(binder.clone(), "core.card.tab", div().w(px(30.)).h(px(40.)))
                         .role("button")
                         .on_press(press.clone()),
                 )
                 .child(
-                    Bound::absent(binder.clone(), "core.tab")
+                    Bound::absent(binder.clone(), "core.card.tab")
                         .role("button")
                         .on_press(press.clone()),
                 )
                 .child(
-                    Bound::new(binder.clone(), "core.tab", div().w(px(50.)).h(px(10.)))
+                    Bound::new(binder.clone(), "core.card.tab", div().w(px(50.)).h(px(10.)))
                         .role("button")
                         .on_press(press),
                 )
                 .child(
-                    Bound::new(binder.clone(), "core.search", div().w(px(80.)).h(px(24.)))
-                        .role("textbox")
-                        .on_value(value),
+                    Bound::new(
+                        binder.clone(),
+                        "core.home.search",
+                        div().w(px(80.)).h(px(24.)),
+                    )
+                    .role("textbox")
+                    .on_value(value),
                 ),
         )
     }
@@ -238,16 +259,16 @@ fn the_binder_element_records_the_name_index_bounds_role_and_handlers_of_each_el
         tree,
         [
             (
-                "core.tab".into(),
+                "core.card.tab".into(),
                 0,
                 at(10., 20., 30., 40.),
                 Some("button"),
                 true,
                 false
             ),
-            ("core.tab".into(), 1, None, Some("button"), true, false),
+            ("core.card.tab".into(), 1, None, Some("button"), true, false),
             (
-                "core.tab".into(),
+                "core.card.tab".into(),
                 2,
                 at(10., 60., 50., 10.),
                 Some("button"),
@@ -255,7 +276,7 @@ fn the_binder_element_records_the_name_index_bounds_role_and_handlers_of_each_el
                 false
             ),
             (
-                "core.search".into(),
+                "core.home.search".into(),
                 0,
                 at(10., 70., 80., 24.),
                 Some("textbox"),
@@ -263,5 +284,135 @@ fn the_binder_element_records_the_name_index_bounds_role_and_handlers_of_each_el
                 true
             ),
         ]
+    );
+}
+
+/// Stated draws two bound tabs in a column whose font size is 15: the first states its text, that it is disabled and its params
+/// and draws its own font and corner radii, and the second draws neither.
+struct Stated {
+    binder: Rc<Binder>,
+}
+
+impl Render for Stated {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            div()
+                .text_size(px(15.))
+                .child(
+                    Bound::new(
+                        self.binder.clone(),
+                        "core.card.tab",
+                        div()
+                            .w(px(30.))
+                            .h(px(10.))
+                            .text_size(px(13.))
+                            .font_weight(FontWeight(600.))
+                            .rounded_t(px(6.)),
+                    )
+                    .role("tab")
+                    .text("열기")
+                    .disabled(true)
+                    .params(serde_json::json!({"card": "a"})),
+                )
+                .child(Bound::new(
+                    self.binder.clone(),
+                    "core.card.tab",
+                    div().w(px(30.)).h(px(10.)),
+                )),
+        )
+    }
+}
+
+/// The binder element records the facts that the component of its element states, and the font and the corner radii that GPUI
+/// draws the element with: its own font over the font that it inherits, and no radius where it draws none.
+#[test]
+fn the_binder_element_records_the_facts_of_its_element() {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Stated {
+        binder: binder.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree = binder.tree();
+    assert_eq!(
+        tree[0].facts,
+        Facts {
+            text: Some("열기".into()),
+            disabled: Some(true),
+            font: Some((13., 600)),
+            radius: Some([6., 6., 0., 0.]),
+            params: Some(serde_json::json!({"card": "a"})),
+        }
+    );
+    assert_eq!(
+        tree[1].facts,
+        Facts {
+            font: Some((15., 400)),
+            radius: Some([0., 0., 0., 0.]),
+            ..Facts::default()
+        }
+    );
+}
+
+/// Commanded draws a tab whose press runs a command that the binder knows and a tab whose press runs a handler without a command.
+struct Commanded {
+    binder: Rc<Binder>,
+    known: Press,
+    plain: Press,
+}
+
+impl Render for Commanded {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            div()
+                .child(
+                    Bound::new(
+                        self.binder.clone(),
+                        "core.card.tab",
+                        div().w(px(30.)).h(px(10.)),
+                    )
+                    .on_press(self.known.clone()),
+                )
+                .child(
+                    Bound::new(
+                        self.binder.clone(),
+                        "core.card.tab",
+                        div().w(px(30.)).h(px(10.)),
+                    )
+                    .on_press(self.plain.clone()),
+                ),
+        )
+    }
+}
+
+/// An element whose press runs a command that the binder knows for the press records that command and its params, as the page
+/// element carries `data-command` and `data-params`; an element whose press runs no known command records none.
+#[test]
+fn the_binder_element_records_the_command_and_the_params_of_its_press() {
+    let binder = Rc::new(Binder::default());
+    let known: Press = Rc::new(|_, _| {});
+    let plain: Press = Rc::new(|_, _| {});
+    binder.command_press(&known, "core.tab.select", serde_json::json!({"tab": "a"}));
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Commanded {
+        binder: binder.clone(),
+        known,
+        plain,
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree = binder.tree();
+    assert_eq!(
+        (
+            tree[0].command.as_ref().map(|command| command.to_string()),
+            tree[0].facts.params.clone()
+        ),
+        (
+            Some("core.tab.select".to_string()),
+            Some(serde_json::json!({"tab": "a"}))
+        )
+    );
+    assert_eq!(
+        (tree[1].command.clone(), tree[1].facts.params.clone()),
+        (None, None)
     );
 }

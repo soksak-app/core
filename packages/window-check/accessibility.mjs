@@ -4,13 +4,14 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { systemCommand } from "./platform/platform.mjs";
 
 // Runs a script as osascript JavaScript and returns the JSON result.
 function jxa(body) {
   const script = `ObjC.import("ApplicationServices");
 function run(argv) { const input = JSON.parse(argv[0]); ${body} }`;
   return (input = {}) => {
-    const output = execFileSync("osascript", ["-l", "JavaScript", "-e", script, JSON.stringify(input)], { encoding: "utf8" });
+    const output = execFileSync(...systemCommand("automationScript", [script, input]), { encoding: "utf8" });
     return output.trim() === "" ? null : JSON.parse(output);
   };
 }

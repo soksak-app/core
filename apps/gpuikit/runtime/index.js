@@ -22,6 +22,8 @@ const COMMAND = {
   surfaceFocus: "surface_focus",
   programRun: "program_run",
   programCancel: "program_cancel",
+  filesWatch: "files_watch",
+  filesUnwatch: "files_unwatch",
   accountRun: "account_run",
   accountRunCancel: "account_run_cancel",
   accountHomes: "account_homes",
@@ -37,8 +39,6 @@ const COMMAND = {
 
   overlayShow: "overlay_show",
   overlayPlace: "overlay_place",
-  setShape: "set_shape",
-  clearShape: "clear_shape",
   overlayUpdate: "overlay_update",
   overlayHide: "overlay_hide",
   windowControls: "window_controls",
@@ -123,6 +123,8 @@ const ARG = {
   surfaceFocus: (v) => ({ request: v }),
   programRun: (request) => ({ request }),
   programCancel: (request) => ({ request }),
+  filesWatch: (request) => ({ request }),
+  filesUnwatch: (request) => ({ request }),
   accountRun: (request) => ({ request }),
   accountRunCancel: (request) => ({ request }),
   accountHomes: (request) => ({ request }),
@@ -140,8 +142,6 @@ const ARG = {
   secretDelete: (request) => ({ plugin: request.plugin, key: request.key }),
   overlayShow: (v) => ({ request: v }),
   overlayPlace: (v) => ({ request: v }),
-  setShape: (v) => ({ request: v }),
-  clearShape: (v) => ({ id: v }),
   overlayUpdate: (v) => ({ request: v }),
   overlayHide: (v) => ({ id: v }),
   windowControls: () => ({}),
@@ -382,6 +382,9 @@ export const page = (() => {
     }),
     // Registration and requests of exposed entries. When a request event has a surface, only the events of this surface are handled.
     exposure: {
+      // A press on a bound element of a modal document, which core presents, runs its command for core
+      // (docs/spec/exposure.md#the-caller-of-a-command).
+      caller: Object.freeze({ kind: "core" }),
       register: (kind, name) => call("exposureRegister", { surface, kind, name }),
       onRequest: (fn) => listen("exposure-request", (payload) => {
         if (payload.surface === undefined || payload.surface === surface) fn(payload);

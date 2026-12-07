@@ -47,6 +47,8 @@ const RUST_COMMAND = /(?:^|[\s;&|(])(?:\S*\/)?cargo (build|test|check|clippy|ben
 function toolchains(line) {
   // A line that prints the name of a step runs no command.
   if (/^\s*echo /.test(line)) return { go: false, goLink: false, rust: false };
+  // The static check of the host contracts reads the test sources and lists the Go packages; it compiles and links nothing.
+  if (/scripts\/test-hosts\.mjs\b.*--static\b/.test(line)) return { go: false, goLink: false, rust: false };
   const go = GO_COMMAND.exec(line);
   const goRunner = /scripts\/(?:go-tests\.mjs|benchmarks\.mjs go )/.test(line) || (/scripts\/test-hosts\.mjs/.test(line) && !/--host (?:tauriv2|gpuikit)/.test(line));
   const rustRunner = /scripts\/(?:rust-tests\.mjs|benchmarks\.mjs cargo )/.test(line)
@@ -156,9 +158,12 @@ test("the native library compiles and declares in its pkg-config file the macOS 
   }
 });
 
-/** The clang lines and the pkg-config lines that `make -n -B build` prints in `folder`, which must succeed. */
+/**
+ * The clang lines and the pkg-config lines that `make -n -B build` prints in `folder` for macOS, which must succeed. `SYSTEM=Darwin`
+ * selects the macOS build of the package on every system that runs the check.
+ */
 function processIdentityBuild(folder, variables) {
-  const result = spawnSync("make", ["-n", "-B", "-C", folder, ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
+  const result = spawnSync("make", ["-n", "-B", "-C", folder, "SYSTEM=Darwin", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.replace(/\\\n/g, " ").split("\n");
@@ -172,12 +177,16 @@ function assertBuildsFor({ clang, pkgconfig }, version) {
   assert.ok(pkgconfig.length === 1 && pkgconfig[0].includes(`-mmacosx-version-min=${version}`), `the pkg-config file does not declare ${version}:\n${pkgconfig.join("\n")}`);
 }
 
-/** A copy of the process identity package in `<folder>/packages/process-identity` below a Makefile of the repository with `makefile`. */
+/**
+ * A copy of the process identity package in `<folder>/packages/process-identity` below a Makefile of the repository with `makefile`
+ * and the make file make/platform/platform.mk of the repository, which selects the make file of the system of the package.
+ */
 function processIdentityCopy(t, makefile) {
   const folder = mkdtempSync(join(tmpdir(), "soksak-process-identity-minimum-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const copy = join(folder, "packages/process-identity");
-  for (const part of ["Makefile", "include", "src"]) cpSync(join(root, "packages/process-identity", part), join(copy, part), { recursive: true });
+  for (const part of ["Makefile", "include", "make", "src"]) cpSync(join(root, "packages/process-identity", part), join(copy, part), { recursive: true });
+  cpSync(join(root, "make/platform/platform.mk"), join(folder, "make/platform/platform.mk"));
   writeFileSync(join(folder, "Makefile"), makefile);
   return copy;
 }
@@ -188,15 +197,16 @@ test("the process identity package compiles and declares the macOS minimum that 
   // Alone, below a Makefile of the repository that declares another version, the package reads that version.
   assertBuildsFor(processIdentityBuild(processIdentityCopy(t, "MACOS_MINIMUM = 98.6\n"), []), "98.6");
   const undeclared = processIdentityCopy(t, "# no minimum\n");
-  const result = spawnSync("make", ["-n", "-C", undeclared, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
+  const result = spawnSync("make", ["-n", "-C", undeclared, "SYSTEM=Darwin", "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.notEqual(result.status, 0, result.stdout);
   assert.match(result.stderr, /Makefile declares no MACOS_MINIMUM = <macOS version>/, result.stderr);
 });
 
 test("the native library passes its macOS minimum to the build of the process identity package", { timeout: 60000 }, () => {
-  // `make -n` runs the recipe line of $(MAKE), so the expansion holds the commands of the package build.
+  // `make -n` runs the recipe line of $(MAKE), so the expansion holds the commands of the package build. The sub-make receives
+  // SYSTEM=Darwin of the command line, so both Makefiles select their macOS build on every system that runs the check.
   const library = join(root, "packages/process-identity/lib/libsoksak-process-identity.a");
-  const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", `MACOS_MINIMUM=${PROBE}`, library], { cwd: root, encoding: "utf8", timeout: 30000 });
+  const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", "SYSTEM=Darwin", `MACOS_MINIMUM=${PROBE}`, library], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.replace(/\\\n/g, " ").split("\n");

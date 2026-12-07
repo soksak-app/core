@@ -4,7 +4,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { watchResizeLoop } from "../resize-loop.js";
 
-function fakeView() {
+function mockView() {
   const { window } = new JSDOM(`<div id="plane" class="plane stage" data-expose="core.plane"></div>`);
   const observers = [];
   const frames = [];
@@ -47,7 +47,7 @@ function delivered(window, target) {
 }
 
 test("the observations delivered in the frame after a loop error are reported", () => {
-  const { window, observers, frame } = fakeView();
+  const { window, observers, frame } = mockView();
   const reported = [];
   watch(window, reported, () => "page@wails://localhost/page.js:1:1");
   const delivered = [];
@@ -71,7 +71,7 @@ test("the observations delivered in the frame after a loop error are reported", 
 });
 
 test("another error does not start a record", () => {
-  const { window, frame } = fakeView();
+  const { window, frame } = mockView();
   const reported = [];
   watch(window, reported);
   window.dispatchEvent(new window.ErrorEvent("error", { message: "something else" }));
@@ -81,7 +81,7 @@ test("another error does not start a record", () => {
 });
 
 test("the callbacks that ran in the frame of a loop error are reported with the code that created each observer", () => {
-  const { window, observers, frame } = fakeView();
+  const { window, observers, frame } = mockView();
   const reported = [];
   watch(window, reported, () => "probe@wails://localhost/probe.js:7:3");
   new window.ResizeObserver(() => {});
@@ -98,7 +98,7 @@ test("the callbacks that ran in the frame of a loop error are reported with the 
 });
 
 test("the callbacks of an earlier frame are not reported with a loop error", () => {
-  const { window, observers, task } = fakeView();
+  const { window, observers, task } = mockView();
   const reported = [];
   watch(window, reported, () => "probe@wails://localhost/probe.js:7:3");
   new window.ResizeObserver(() => {});
@@ -113,7 +113,7 @@ test("the callbacks of an earlier frame are not reported with a loop error", () 
 });
 
 test("each DOM change is reported in the callback slot of the round it happened in, or after the round", async () => {
-  const { window, observers, frame } = fakeView();
+  const { window, observers, frame } = mockView();
   const reported = [];
   let made = 0;
   watch(window, reported, () => `probe@wails://localhost/probe.js:${++made}:1`);
@@ -152,7 +152,7 @@ test("each DOM change is reported in the callback slot of the round it happened 
 // A MutationObserver record does not hold the code that made the change. The test appends the stack of the code that wrote the dataset of body inside a callback slot of the observation round
 // after the line of that slot, so a measurement finds the code that started the screen switch (F43).
 test("a body dataset write inside a callback slot is reported with the stack of the code that wrote it", async () => {
-  const { window, observers, frame } = fakeView();
+  const { window, observers, frame } = mockView();
   const reported = [];
   watch(window, reported, () => "probe@wails://localhost/probe.js:1:1",
     () => "drawBars@wails://localhost/index.html:419:30 < @wails://localhost/projects.js:64:5");
@@ -178,7 +178,7 @@ test("a body dataset write inside a callback slot is reported with the stack of 
 });
 
 test("a callback round requests no animation frame and the next task ends its slots", () => {
-  const { window, observers, frames, task } = fakeView();
+  const { window, observers, frames, task } = mockView();
   const reported = [];
   watch(window, reported, () => "probe@wails://localhost/probe.js:7:3");
   new window.ResizeObserver(() => {});

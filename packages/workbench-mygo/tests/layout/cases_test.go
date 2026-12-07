@@ -240,13 +240,11 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		switch name {
 		case "gap", "minWidth", "minHeight", "grabSize", "snapDistance":
 			arg(t, s, 1, &px)
-			map[string]func(float64){"gap": g.SetGap, "minWidth": g.SetMinWidth, "minHeight": g.SetMinHeight, "grabSize": g.SetGrabSize, "snapDistance": g.SetSnapDistance}[name](px)
-			return nil, false, nil
+			return nil, false, map[string]func(float64) error{"gap": g.SetGap, "minWidth": g.SetMinWidth, "minHeight": g.SetMinHeight, "grabSize": g.SetGrabSize, "snapDistance": g.SetSnapDistance}[name](px)
 		case "snap":
 			var value string
 			arg(t, s, 1, &value)
-			g.SetSnap(value)
-			return nil, false, nil
+			return nil, false, g.SetSnap(value)
 		case "frames":
 			var value string
 			arg(t, s, 1, &value)
@@ -255,8 +253,7 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 	case "resize":
 		arg(t, s, 0, &x)
 		arg(t, s, 1, &y)
-		g.Resize(x, y)
-		return nil, false, nil
+		return nil, false, g.Resize(x, y)
 	case "toJSON":
 		return g.ToJSON(), true, nil
 	case "replace":
@@ -297,9 +294,9 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		arg(t, s, 0, &x)
 		arg(t, s, 1, &y)
 		arg(t, s, 2, &options)
-		hit := g.ZoneAt(x, y, options)
-		if hit == nil {
-			return nil, true, nil
+		hit, err := g.ZoneAt(x, y, options)
+		if err != nil || hit == nil {
+			return nil, true, err
 		}
 		return hit, true, nil
 	case "cardsCrossing":
@@ -497,6 +494,7 @@ func TestWindowSidebarCases(t *testing.T) {
 	var file struct {
 		Description string         `json:"description"`
 		Options     layout.Options `json:"options"`
+		Minimum     float64        `json:"minimum"`
 		Cases       []struct {
 			Name    string                          `json:"name"`
 			State   layout.State                    `json:"state"`
@@ -505,6 +503,7 @@ func TestWindowSidebarCases(t *testing.T) {
 			Shown   []string                        `json:"shown"`
 			Records map[string]layout.WindowSidebar `json:"records"`
 			Initial float64                         `json:"initial"`
+			Minimum *float64                        `json:"minimum"`
 			Returns *bool                           `json:"returns"`
 			Cards   []struct {
 				ID    string `json:"id"`
@@ -516,6 +515,7 @@ func TestWindowSidebarCases(t *testing.T) {
 			} `json:"cards"`
 			Keeps  map[string]layout.WindowSidebar `json:"keeps"`
 			Throws *string                         `json:"throws"`
+			Again  *bool                           `json:"again"`
 		} `json:"cases"`
 	}
 	caseFile(t, "window-sidebars.json", &file)
@@ -528,25 +528,38 @@ func TestWindowSidebarCases(t *testing.T) {
 			if err := grid.Replace(kase.State); err != nil {
 				t.Fatal(err)
 			}
-			changed, err := layout.ArrangeWindowSidebars(grid, kase.Order, kase.Sides, kase.Records, kase.Initial, 120, func(side string) bool {
-				for _, shown := range kase.Shown {
-					if shown == side {
-						return true
+			minimum := file.Minimum
+			if kase.Minimum != nil {
+				minimum = *kase.Minimum
+			}
+			arrange := func() (bool, error) {
+				return layout.ArrangeWindowSidebars(grid, kase.Order, kase.Sides, kase.Records, kase.Initial, minimum, func(side string) bool {
+					for _, shown := range kase.Shown {
+						if shown == side {
+							return true
+						}
 					}
-				}
-				return false
-			})
+					return false
+				})
+			}
+			changed, err := arrange()
 			if kase.Throws != nil {
 				if err == nil || err.Error() != *kase.Throws {
 					t.Fatalf("arrange: throws %v, not %q", err, *kase.Throws)
 				}
-				return
-			}
-			if err != nil {
+				// A refusal that leaves other sides standing gives the plane and the records after it.
+				if kase.Cards == nil {
+					return
+				}
+			} else if err != nil {
 				t.Fatalf("arrange: %v", err)
-			}
-			if kase.Returns == nil || changed != *kase.Returns {
+			} else if kase.Returns == nil || changed != *kase.Returns {
 				t.Fatalf("arrange: returns %v", changed)
+			}
+			if kase.Again != nil {
+				if changed, err := arrange(); err != nil || changed != *kase.Again {
+					t.Fatalf("the second arrangement: returns %v, %v", changed, err)
+				}
 			}
 			got := []spans{}
 			for _, card := range grid.Cards() {

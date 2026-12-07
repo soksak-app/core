@@ -9,6 +9,8 @@ use serde_json::Value;
 
 #[path = "support/folder.rs"]
 mod folder;
+#[path = "support/signal_end.rs"]
+mod signal_end;
 
 #[path = "support/platform/system.rs"]
 mod system;
@@ -85,13 +87,10 @@ fn config_dir_variable_names_the_directory() {
     let player = play_case_with_text("sok-several-windows", "project", project.text());
     let dir = player.dir();
     policy::store_every_level(Path::new(&dir));
-    // The first connection of the case: two windows and no selection end the command before its method.
-    let (code, _, stderr) = run_with(true, &["status", "core.screen"], Some(&dir));
-    assert_eq!(code, 2, "{stderr}");
-    assert!(
-        stderr.starts_with("sok: the application has 2 windows (main, project-a); select one with --window or --project\n"),
-        "{stderr}"
-    );
+    // The first connection of the case: the windows of the application of the directory that the variable names.
+    let (code, stdout, stderr) = run_with(true, &["windows"], Some(&dir));
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(stdout.contains("\"project-a\""), "{stdout}");
     let recorded = events(Path::new(&dir));
     assert_eq!(named(&recorded, "sok.command").len(), 1, "{recorded:?}");
     // --config-dir takes precedence over the variable: the second connection of the case goes to the named directory.
@@ -112,13 +111,50 @@ fn config_dir_variable_names_the_directory() {
     drop(player);
 }
 
+// contract: cli.agent.outside-a-surface-asks-no-surface
+#[test]
+fn a_process_outside_every_surface_asks_no_surface() {
+    // The run has no SOKSAK_CONFIG_DIR, as a shell that the person opened outside the application, so no command asks agent.surface,
+    // which would only refuse it: the case is a client that sends no request.
+    let player = play_case("no-request");
+    let dir = player.dir();
+    let (code, stdout, stderr) = run(&["context", "--config-dir", &dir], None);
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert_eq!(
+        stdout,
+        format!(
+            "{{\n  \"configDirectory\": \"{dir}\",\n  \"surface\": null,\n  \"window\": null\n}}\n"
+        )
+    );
+    let folder = Folder::new("outside-messages");
+    let messages = folder.path().join("messages").display().to_string();
+    let (code, stdout, stderr) = run(
+        &["message", "send", "--config-dir", &dir, &messages, "text"],
+        None,
+    );
+    assert_eq!(
+        (code, stdout.as_str(), stderr),
+        (
+            1,
+            "",
+            format!(
+                "sok: message send: process {} is not a process of a surface: its environment has no SOKSAK_CONFIG_DIR, which the application gives every process of a surface\n",
+                std::process::id()
+            )
+        )
+    );
+    drop(player);
+}
+
 // contract: cli.window.own-surface-selects-its-window
 #[test]
 fn own_surface_selects_its_window() {
     let player = play_case("sok-surface-window");
     let dir = player.dir();
+    // The test process runs as a process of a surface, whose environment names the configuration directory.
+    let surface = Some(dir.as_str());
     for window in ["project-a", "main"] {
-        let (code, stdout, stderr) = run(&["status", "core.screen", "--config-dir", &dir], None);
+        let (code, stdout, stderr) = run(&["status", "core.screen", "--config-dir", &dir], surface);
         assert_eq!((code, stderr.as_str()), (0, ""), "{window}: {stdout}");
     }
     let (code, _, stderr) = run(
@@ -130,10 +166,10 @@ fn own_surface_selects_its_window() {
             "--config-dir",
             &dir,
         ],
-        None,
+        surface,
     );
     assert_eq!((code, stderr.as_str()), (0, ""));
-    let (code, _, stderr) = run(&["status", "core.screen", "--config-dir", &dir], None);
+    let (code, _, stderr) = run(&["status", "core.screen", "--config-dir", &dir], surface);
     assert_eq!((code, stderr.as_str()), (0, ""));
     assert_eq!(
         player.methods(),
@@ -158,7 +194,8 @@ fn own_surface_selects_its_window() {
 fn surface_in_no_window_fails() {
     let player = play_case("sok-surface-in-no-window");
     let dir = player.dir();
-    let (code, stdout, stderr) = run(&["status", "core.screen", "--config-dir", &dir], None);
+    // The test process runs as a process of a surface, whose environment names the configuration directory.
+    let (code, stdout, stderr) = run(&["status", "core.screen", "--config-dir", &dir], Some(&dir));
     assert_eq!(
         (code, stdout.as_str(), stderr.as_str()),
         (
@@ -222,11 +259,11 @@ fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> (i32, Strin
             command.envs(system::sok_environment(Path::new(value)));
         }
     }
-    let output = command.output().expect("run sok");
+    let ended = signal_end::run(&mut command);
     (
-        output.status.code().expect("status"),
-        String::from_utf8(output.stdout).expect("stdout"),
-        String::from_utf8(output.stderr).expect("stderr"),
+        ended.code(&format!("sok {args:?}")),
+        String::from_utf8(ended.stdout).expect("stdout"),
+        String::from_utf8(ended.stderr).expect("stderr"),
     )
 }
 
@@ -242,7 +279,8 @@ fn hands_the_command_to_the_application_sok() {
     }
     policy::store_every_level(&config);
     let application_sok = macos.join("sok");
-    std::fs::hard_link(env!("CARGO_BIN_EXE_sok"), &application_sok).expect("link sok");
+    // A file of its own, not a hard link of the built sok (F1774-108, support/agents.rs sok_in).
+    std::fs::copy(env!("CARGO_BIN_EXE_sok"), &application_sok).expect("copy sok");
     let running = dunce::canonicalize(env!("CARGO_BIN_EXE_sok")).expect("running sok");
     let to = dunce::canonicalize(application_sok).expect("application sok");
     let config_text = config.display().to_string();
@@ -375,7 +413,8 @@ fn describe_prints_the_pages_of_window_describe() {
         ];
         args.extend(describe_flags(&step["arguments"]));
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        let (code, stdout, stderr) = run(&args, None);
+        // The test process runs as a process of a surface, whose environment names the configuration directory.
+        let (code, stdout, stderr) = run(&args, Some(&config));
         match step["error"].as_str() {
             Some("limit must be an integer from 1 to 500") => assert!(
                 code == 2
@@ -410,7 +449,7 @@ fn describe_prints_the_pages_of_window_describe() {
         if !after.is_empty() {
             args.extend(["--after", &after]);
         }
-        let (code, stdout, stderr) = run(&args, None);
+        let (code, stdout, stderr) = run(&args, Some(&config));
         let printed: Value = serde_json::from_str(&stdout).unwrap_or_else(|error| {
             panic!("page {page}: code {code} stdout {stdout:?} stderr {stderr:?}: {error}")
         });
@@ -655,6 +694,35 @@ fn each_status_read_is_recorded() {
         "{}",
         reads[0]
     );
+}
+
+// contract: cli.record.refusal-of-the-request-is-info
+#[test]
+fn a_read_refused_for_the_request_itself_is_recorded_at_info() {
+    let player = play_case("sok-status-not-registered");
+    let dir = player.dir();
+    policy::store_every_level(Path::new(&dir));
+    let (code, _, stderr) = run_with(
+        true,
+        &["status", "fixture.value", "--window", "main"],
+        Some(&dir),
+    );
+    assert_eq!(
+        (code, stderr.as_str()),
+        (1, "sok: status fixture.value is not registered (1002)\n")
+    );
+    let recorded = events(Path::new(&dir));
+    for name in ["sok.status.read", "sok.command"] {
+        let found = named(&recorded, name);
+        assert_eq!(found.len(), 1, "{name}: {recorded:?}");
+        assert!(
+            found[0]["level"] == "info"
+                && found[0]["fields"]["reason"] == "not-registered"
+                && found[0]["fields"]["ok"] == false,
+            "{name} is {}, want info with the reason not-registered",
+            found[0]
+        );
+    }
 }
 
 // contract: cli.status.read-recorded

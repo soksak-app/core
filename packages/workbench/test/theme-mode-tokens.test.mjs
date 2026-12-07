@@ -23,6 +23,7 @@ test("the style sheet holds the light values of the ok and warn tokens", () => {
 });
 
 test("the settings set the ok and warn tokens of the current mode on the root", () => {
-  const source = readFileSync(new URL("../settings.js", import.meta.url), "utf8");
+  // The theme token values are computed by tokensOf (theme-tokens.js), which settings.js sends.
+  const source = readFileSync(new URL("../theme-tokens.js", import.meta.url), "utf8");
   assert.match(source, /"--ok": c\.ok, "--warn": c\.warn/);
 });

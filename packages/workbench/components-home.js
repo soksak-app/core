@@ -119,6 +119,13 @@ export function homeNoResults(query) {
   return note;
 }
 
+/** The progress line of a clone: the last output line of git in mono while the clone runs (docs/spec/projects.md#project-folder). */
+export function homeCloneProgress(line) {
+  const progress = element("p", "home-clone-progress", line);
+  progress.dataset.expose = "core.home.clone-progress";
+  return progress;
+}
+
 /** One row of the list: a project in its group, with the selection and the open state as data attributes. */
 export function homeRow({ projectId, group, selected, open, pinned, confirming }) {
   const row = element("div", "home-row");
@@ -186,8 +193,8 @@ export function homeRowPath(root) {
 }
 
 /** The note of a row whose folder cannot be opened. */
-export function homeRowMissing() {
-  return element("p", "home-row__missing", "폴더를 열 수 없음");
+export function homeRowMissing(text = "폴더를 열 수 없음") {
+  return element("p", "home-row__missing", text);
 }
 
 /** The meta line of a row: the space count and the day of the last opening. */

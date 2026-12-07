@@ -5,6 +5,7 @@
 use objc2_app_kit::NSEventModifierFlags;
 use soksak_host_gpuikit::platform::key_equivalent;
 
+// contract: gpuikit.menu.key-equivalent-carries-each-modifier
 #[test]
 fn each_modifier_of_a_menu_key_is_its_flag_of_appkit() {
     assert_eq!(

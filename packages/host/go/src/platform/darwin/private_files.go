@@ -5,7 +5,10 @@ package darwin
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
@@ -62,6 +65,23 @@ func (implementation) IsNamedFile(file *os.File, path string) (bool, error) {
 	return os.SameFile(opened, named), nil
 }
 
+// FileMode reads the Unix mode of the file that info describes from its stat record.
+func (implementation) FileMode(info os.FileInfo) (uint32, error) {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return 0, fmt.Errorf("file mode of %s: the file information holds no stat record", info.Name())
+	}
+	return uint32(stat.Mode) & 0o7777, nil
+}
+
+// SetFileMode sets the Unix mode of the file or directory at path with chmod.
+func (implementation) SetFileMode(path string, mode uint32) error {
+	if err := unix.Chmod(path, mode); err != nil {
+		return fmt.Errorf("set file mode %o of %s: %w", mode, path, err)
+	}
+	return nil
+}
+
 // WritePrivateFile replaces the content of the file at path with data. When it does not exist, it creates it with mode 0600. It does not change the permissions of an existing
 // file.
 func (implementation) WritePrivateFile(path string, data []byte) error {
@@ -83,4 +103,20 @@ func (implementation) PrivateDirectory(path string) error {
 // mode of the file holds the bit, so the answer has no error.
 func (implementation) ExecutableFile(_ string, info os.FileInfo) (bool, error) {
 	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0, nil
+}
+
+// ReplaceSymlink makes path a symbolic link to target, replacing what path held. The link is made as .<name>-<pid>.tmp in the folder of
+// path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
+func (implementation) ReplaceSymlink(path, target string) error {
+	temporary := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s-%d.tmp", filepath.Base(path), os.Getpid()))
+	if err := os.Remove(temporary); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s: %w", temporary, err)
+	}
+	if err := os.Symlink(target, temporary); err != nil {
+		return fmt.Errorf("%s: %w", temporary, err)
+	}
+	if err := os.Rename(temporary, path); err != nil {
+		return errors.Join(fmt.Errorf("%s: %w", path, err), os.Remove(temporary))
+	}
+	return nil
 }

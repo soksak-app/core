@@ -22,7 +22,7 @@
 
 메뉴는 탭의 왼쪽에 있다. 메뉴의 위쪽에는 검색칸이 있다.
 
-메뉴는 설정 design의 메뉴를 따른다. 폭은 204 point이고 탭의 맨 위에서 padding 10 × 8로 시작한다. 검색칸은 component set의 Search([컨트롤](#컨트롤))이며, field 높이(28)이고 시작 쪽에 검색 icon이 있다. group label은 굵은 작은 muted 글자다. 항목은 30 point 높이이고, 시작 쪽에 page의 선언된 icon(plugin 항목은 chevron), 이름, 끝에 badge, count 또는 dot이 있다. 보이는 page의 항목은 선택 색 위에 굵게 표시된다. 메뉴의 어떤 두 element도 겹치지 않는다.
+메뉴는 설정 design의 메뉴를 따른다. 폭은 204 point이고 탭의 맨 위에서 padding 10 × 8로 시작한다. 검색칸은 component set의 Search([컨트롤](#컨트롤))이며, field 높이(28)이고 시작 쪽에 검색 icon이 있다. group label은 굵은 작은 muted 글자다. 항목은 30 point 높이이고, 시작 쪽에 page의 선언된 icon(plugin 항목은 chevron), 이름, 끝에 badge, count 또는 dot이 있다. 보이는 page의 항목은 선택 색 위에 굵게 표시된다. 메뉴는 design의 `.c-nav`가 쓰는 `bg2`인 `card` 표면 위에 서고 오른쪽에 `rule` 선이 있으며, 탭의 나머지는 design의 창(`.win`) 표면인 `bg1` 위에 선다. 메뉴의 어떤 두 element도 겹치지 않는다.
 
 | 요소 | 텍스트 | 명령 |
 | --- | --- | --- |
@@ -52,24 +52,27 @@
 
 묶음 `설정이 있는 플러그인`: 설치된 플러그인(`installed.json`이 나열하거나 창이 불러온 것)마다 항목 하나를 둔다. 항목에는 플러그인 이름과, 이름 앞의 꺾쇠 아이콘이 있다. 켜진 플러그인은 끝에 점(제목 `사용 중`, 웹이 그리는 방식대로 강조 색)을 보이고, 꺼진 플러그인은 배지 `꺼짐`(neutral)을 보인다. 각 항목은 요소 `core.settings-tab.plugin-item`이며 항목은 `plugin:<id>`다. 설치된 플러그인마다 설정이나 계정 선언과 관계없이 플러그인 페이지가 있다.
 
-페이지 항목은 `core.settings-tab.nav {page}`를 실행한다. `core.settings-tab.nav`는 선택 인자 `group`도 받는다. `group`은 그 페이지 묶음의 `id`([행](#행))이고, 페이지는 그 묶음의 맨 위를 보이는 영역으로 스크롤한다. 이 명령은 닫힌 탭에서도 설정 탭을 앞으로 가져온다(core.settings.open과 같다). 그래서 알림 센터의 ⚙가 이 명령을 실행할 수 있다. 알 수 없는 묶음은 -32602로 거부되고 페이지는 바뀌지 않는다. 플러그인 항목은 `core.settings-tab.plugin {plugin}`을 실행한다. 앞에 있는 페이지의 항목은 선택 상태가 된다. 배경은 강조색 연한 색이고 글자는 굵다. 검색 중에는 선택된 항목이 없다.
+페이지 항목은 `core.settings-tab.nav {page}`를 실행한다. `core.settings-tab.nav`는 선택 인자 `group`도 받는다. `group`은 그 페이지 묶음의 `id`([행](#행))이고, 페이지는 그 묶음의 맨 위를 보이는 영역으로 스크롤한다. 이 명령은 닫힌 탭에서도 설정 탭을 앞으로 가져온다(core.settings.open과 같다). 그래서 알림 센터의 ⚙가 이 명령을 실행할 수 있다. 알 수 없는 묶음은 -32602로 거부되고 페이지는 바뀌지 않는다. 플러그인 항목은 `core.settings-tab.plugin {plugin}`을 실행한다. 플러그인 페이지는 설치된 플러그인에만 있으므로, `core.settings-tab.plugin`은 설치되지 않은 플러그인을 거부하고, `core.settings-tab.back`은 플러그인 페이지가 보이지 않는 동안 거부한다. 페이지는 바뀌지 않는다. 앞에 있는 페이지의 항목은 선택 상태가 된다. 배경은 강조색 연한 색이고 글자는 굵다. 검색 중에는 선택된 항목이 없다.
 
 ## 페이지 머리
 
 페이지 머리는 제목, 한 줄 설명, 범위 컨트롤을 보여 준다.
 
-- 범위 컨트롤은 접근 라벨 `설정 범위`를 가진 Segmented([컨트롤](#컨트롤)) `전역 | <project name> · <n>`이다. 그 상자는 항목 `scope`의 요소 `core.settings-tab.segmented`이고, 각 세그먼트는 요소 `core.settings-tab.scope`다. `<n>`은 페이지에서 선택한 프로젝트가 덮어쓴 설정의 개수다. 세그먼트는 `core.settings-tab.scope {scope}`를 실행하며 값은 `common` 또는 `project`다. 세그먼트는 프로젝트가 선택되어 있고 페이지에 프로젝트가 덮어쓸 수 있는 설정이 있을 때만 보인다. 프로젝트 홈에서는 선택된 프로젝트가 없으므로 세그먼트가 없다.
+- 범위 컨트롤은 접근 라벨 `설정 범위`를 가진 Segmented([컨트롤](#컨트롤)) `전역 | <project name> · <n>`이다. 그 상자는 항목 `scope`의 요소 `core.settings-tab.segmented`이고, 각 세그먼트는 요소 `core.settings-tab.scope`다. `<n>`은 페이지에서 선택한 프로젝트가 덮어쓴 설정의 개수다. 세그먼트는 `core.settings-tab.scope {scope}`를 실행하며 값은 `common` 또는 `project`다. 세그먼트는 프로젝트가 선택되어 있고 페이지에 프로젝트가 덮어쓸 수 있는 설정이 있을 때만 보인다. 프로젝트 홈에서는 선택된 프로젝트가 없으므로 세그먼트가 없다. 선택된 프로젝트가 없을 때 `core.settings-tab.scope {scope: "project"}`는 -32602(invalid params)와 모든 workbench에서 같은 오류 `no project is selected`로 거절되고, tab은 전역 범위를 유지한다. `common`이나 `project`가 아닌 `scope`는 선언된 enum이 거절한다.
 - 설정이 있지만 프로젝트가 덮어쓸 수 있는 설정이 없는 페이지는 세그먼트 대신 배지 `전역 전용`(neutral)을 보인다.
 - 설정이 없는 페이지는 둘 다 보이지 않는다. 설치됨, 찾아보기, 설치 전의 플러그인 페이지가 그렇다.
 - core 페이지의 제목은 선언된 `title`이고, 설명은 선언된 `description`에서 `<N>`을 카탈로그 개수로 바꾼 것이다. 개수는 페이지가 나열하는 카탈로그 플러그인 수다(docs/spec/settings.md#pages). 플러그인 페이지는 플러그인의 이름과 설명을 그린다.
 - 플러그인 페이지의 제목은 플러그인 이름이고 설명은 플러그인 설명이며, 모든 페이지의 제목과 설명으로 그린다. 디자인은 플러그인 페이지를 모든 페이지의 머리로 그린다(`title=c.name; desc=c.desc`).
 - 플러그인 페이지는 제목 위에 뒤로 가기 링크를 보인다. 링크는 설치됨 또는 메뉴에서 열었으면 `설치된 플러그인`, 찾아보기에서 열었으면 `찾아보기`다. 링크는 디자인의 `.vs-link.bl-back`이다: `set-menu-icon` 크기의 아이콘 `settings-left`와 `set-text-sm` 크기의 글자를 둘 다 accent 색으로 `set-back-gap` 간격을 두고 그리며, 위아래로 `set-back-pad-y`, 아래로 `set-back-space`를 두고, 테두리나 채움은 없다. pointer가 위에 있는 동안 글자에 밑줄을 긋는다. 링크는 `core.settings-tab.back`을 실행하며, 이 명령은 `back` 상태가 가리키는 페이지로 돌아간다.
 - 프로젝트 범위에서는 범위 컨트롤 바로 아래의 caption이 프로젝트의 폴더를 보여 준다(요소 `core.settings-tab.folder`). 머리의 옆 칸은 범위 컨트롤, 또는 그 자리의 badge와 caption을 사이와 아래에 여백 없이 쌓는다. 폴더는 이 범위가 저장하는 프로젝트를 알리는 유일한 표시다. 두 프로젝트의 끝 이름이 같을 수 있으므로, caption은 경로 전체를 pane 폭 안에 보인다. 줄은 공백에서, 하이픈 뒤에서, 경로 구분자(`/` 또는 `\`) 뒤에서 바뀌고, 줄보다 긴 이름은 줄 끝에서 바뀐다. caption은 말줄임으로 줄이지 않고, pane 밖으로 넘치지 않으며, 잘리지 않는다. caption은 탭의 경로이며, design의 경로처럼 UI mono 글꼴, `set-text-xs`, muted 색으로 그린다.
+- `docs/spec/cases/settings-tab-scope.json`의 각 case는 각 범위의 세그먼트를 실행한 뒤 모양 페이지 범위 컨트롤의 세그먼트, 폴더 caption, 각 행이 보이는 값, disabled인 행, 행의 범위 표시와 press를 받는 각 표시의 명령과 params, 그리고 보이는 범위에 쓰는 견본, switch, 세그먼트 press의 명령과 params를 준다([컨트롤의 범위](#컨트롤의-범위)). 그 파일은 선택된 프로젝트가 없을 때 프로젝트 범위의 거절도 준다. page, mygo workbench, gpuikit workbench가 그 case와 거절을 실행한다.
 - 값을 바꾸면 내용을 다시 그리고 스크롤 위치를 유지한다. 다른 페이지, 범위, 플러그인 페이지, 편집하는 세트를 보이면 맨 위에서 시작한다. `scroll` 상태가 위치를 보고한다.
 
 ## 행
 
 설정 하나가 행 하나다. 행은 굵은 라벨, 라벨 아래의 설명, 오른쪽 컨트롤 칸의 컨트롤을 보여 준다. 컨트롤 칸의 폭은 260pt다. 라벨이 없는 행도 빈 라벨 칸을 유지하므로 컨트롤은 컨트롤 칸에 남는다. 넓은 컨트롤(테마 견본, 계정 목록, 설치 상태)은 행 전체를 쓴다. 단위는 컨트롤의 일부다.
+
+행은 자신을 담은 상자의 폭으로 배치된다. group의 상자와 view 페이지의 surface는 자신의 폭을 묻는 query container다. `set-row-narrow-w`(480pt) 이상인 상자에서 행은 위와 같고, settings 탭은 상자를 그만큼 넓게 그린다. 더 좁은 상자에서는 라벨이 행의 `set-row-label-max`(45퍼센트)까지 자신의 폭을 지키고 폭 0으로 잘리지 않으며, 컨트롤은 라벨 12pt 뒤에서 시작해 행의 나머지를 쓰고, 그 안에서 경로와 긴 글은 생략된다. 행의 높이는 부분의 높이에 위아래 4pt를 더한 만큼이다. `set-row-stack-w`(320pt) 미만에서는 라벨이 컨트롤 위에 서고, 컨트롤은 행 전체를 쓴다. container query는 custom property를 읽지 못하므로 `chrome-metrics.js`가 세 chrome metric의 값으로 이 규칙을 쓰고, 페이지는 `settings.css` 뒤에 그것을 설치한다.
 
 모든 컨트롤은 키보드로 쓸 수 있고, 포커스가 보이고, 비활성 상태가 있다. 한국어 글은 띄어쓰기에서 줄을 바꾼다.
 
@@ -88,13 +91,15 @@
 - 프로젝트 범위에서 전역 전용 설정은 비활성이며 배지 `전역 전용`을 보인다.
 - 전역 범위에서 선택된 프로젝트가 덮어쓴 설정의 행은 전역 값을 보여 주고, 행 끝에 칩 `<project>: <value>`(warn 배지)를 보인다. 칩은 `core.settings-tab.scope {scope: "project"}`를 실행해 프로젝트 범위를 연다. 칩의 요소 이름은 `core.settings-tab.applied`이고 키는 `applied:<setting>`이다.
 - 전역 범위의 모든 컨트롤은 전역 값에 쓴다. 전역 범위는 프로젝트 값을 더하지도 지우지도 않는다.
-- 연결 컨트롤은 `links`를 따르며 `links` 범위의 세트를 선택지로 쓴다. 세트 목록, 그 버튼, 세트 편집은 `sets`를 따른다. 테마 견본은 `theme`을 따른다. 순서 행은 자기 키를 따른다. `links`의 칩은 연결 컨트롤 뒤에, `sets`의 칩은 세트 목록 뒤에, `theme`의 칩은 견본 격자에, 순서의 칩은 첫 행에 놓인다.
+- 연결 컨트롤은 `links`를 따르며 `links` 범위의 세트를 선택지로 쓴다. 세트 목록, 그 버튼, 세트 편집은 `sets`를 따른다. 테마 견본은 `theme`을 따른다. 순서 행은 자기 키를 따른다. `links`의 칩은 연결 컨트롤 뒤에, `sets`의 칩은 세트 목록 뒤에 놓이며 project 값의 세트 수로 `<project>: 세트 <n>개`라고 적고, `theme`의 칩은 견본 격자에, 순서의 칩은 첫 행에 놓인다.
 - 창 chrome의 스위치는 위의 창 chrome 규칙을 따른다. 변 스위치와 창 사이드바의 접기 컨트롤은 자기 변을 따르고([창 도구](external-sidebars.ko.md#창-도구)), 창의 모드는 `mode`를 따른다.
+
+보이는 범위가 저장하지 않은 설정은 그 기본값을 보인다. `gap`, `radius`, `font`, `size`의 기본값은 settings가 어떤 테마를 저장하든 기본 테마의 shape 값이며, 적용된 모양이 그 값을 쓰는 것과 같다([값](#값)). 테마는 골라질 때 네 값을 정한다. `docs/spec/cases/settings-row-values.json`의 각 case는 저장된 settings에 대해 모양 페이지의 각 행이 보이는 값을 주며, page, mygo workbench, gpuikit workbench가 그 case를 실행한다.
 
 ## 저장과 되돌리기
 
 - 바꾸는 즉시 저장한다. 페이지에는 저장 버튼이 없다.
-- 탭의 바닥에는 ok 톤의 check-circle 아이콘 `badge-ok`와 그 뒤의 글 `바꾼 값은 바로 저장된다`가 보인다.
+- design의 `.c-foot`처럼 `bg1` 표면 위에 있는 탭의 바닥에는 ok 톤의 check-circle 아이콘 `badge-ok`와 그 뒤의 글 `바꾼 값은 바로 저장된다`가 보인다.
 - 설정을 바꾸면 토스트 `<label>: <old> → <new>`와 버튼 `되돌리기`가 5초 동안(5000 ms) 보인다. 버튼 `되돌리기`(`core.settings-tab.undo`)는 바꾼 명령을 이전 값으로 실행하고 토스트를 지운다. 새 토스트는 보이는 토스트를 바꾼다. 토스트에는 닫기 컨트롤이 없고, 시간이 끝나면 사라진다. 토스트는 요소 `core.settings-tab.toast`이며, 탭의 하단(페이지 본문 아래의 행)에 문구와 버튼 `되돌리기`를 담아 그린다.
 - 사이드바 변 스위치의 토스트는 `왼쪽 사이드바 보이기: 켬 → 끔`이다. 사이드바 순서의 토스트는 `배치 순서: 왼쪽 → 오른쪽 → 위 → 아래`다. 플러그인 순서의 토스트는 `창 사이드바 배치 순서: <sides>` 또는 `카드 사이드바 배치 순서: <sides>`이며, `<sides>`는 변 이름을 ` → `로 잇는다.
 - 슬라이더는 끄는 동안 토스트를 만들지 않는다. 끌기가 끝나면 토스트를 한 번 만든다.
@@ -131,12 +136,12 @@
 
 ### 모양
 
-묶음 `미리보기`(설명 없음)는 페이지의 LookPreview를 가진다: 적용된 테마로 그린 샘플 카드 두 개.
+묶음 `미리보기`(설명 없음)는 페이지의 LookPreview를 가진다: 적용된 테마로 그린 샘플 카드 두 개. 이 묶음은 제목을 그리지 않는다. 그 label `미리보기`는 미리보기 상자의 accessible name이며, 페이지의 어떤 글도 그것을 보이지 않는다. 결정: 디자인은 미리보기를 `docs/design/settings-projects-plugins.html`의 `miniPreview`로 그린다. 이것은 `aria-label` `미리보기`를 가진 상자 `.c-pv`이고 heading이 없으며, 디자인의 다른 모든 묶음은 자기 이름을 heading `.c-grp-t`로 그린다(`groupC`). 미리보기는 적용된 모양을 보이므로 이해하는 데 제목이 필요 없고, accessible name은 보조 기술에 그 이름을 남긴다. 페이지는 상자에 attribute `aria-label`을 주고, mygo는 자기 column에 label을, gpuikit은 자기 element에 accessibility label을 준다.
 
 
 페이지 모양의 제목은 `모양`, 설명은 `테마와 모드, 카드의 간격·모서리·글꼴.`이다.
 
-페이지 맨 위에는 미리보기가 있다. 적용된 테마, 통로, 모서리, 폰트, 글자 크기로 그린 샘플 카드 두 장이며, 머리는 `터미널`과 `브라우저`다. 샘플 글은 고정이다. 통로가 0이면 카드가 한 줄을 공유한다. 색은 디자인의 카드 규칙을 따른다. 바깥 틀은 `bg0`에 `line` 테두리, 각 카드는 `bg1`에 `line2` 테두리이며, 머리 구분선은 `line`, 머리 점은 레일 강조색, 머리와 본문 글자는 `fg2`다. 머리 글자는 글꼴 설정의 고정폭 글꼴(설정이 산세리프이면 `mono-system`)이고, 기준 글자 크기 11.5 px에서 글자 크기 설정에 맞춰 조정된다. 머리는 카드 머리의 값을 쓴다: 높이 `head-h`, 여백 `card-head-pad`, 간격 `card-head-gap`, 점 `card-head-dot`, 글자 크기 `card-tab-at-base`. 선언은 각 값을 한 번만 가진다. 바깥 틀은 높이 128 px, 모서리 10 px(`set-preview-radius`, `set-preview-height`)이며, 아래에 묶음 간격 22 px를 둔다.
+페이지 맨 위에는 미리보기가 있다. 적용된 테마, 통로, 모서리, 폰트, 글자 크기로 그린 샘플 카드 두 장이며, 머리는 `터미널`과 `브라우저`다. 샘플 글은 고정이다. 통로가 0이면 카드가 한 줄을 공유한다. 색은 디자인의 카드 규칙을 따른다. 바깥 틀은 `bg0`에 `line` 테두리, 각 카드는 `bg1`에 `line2` 테두리이며, 머리 구분선은 `line`, 머리 점은 레일 강조색, 머리와 본문 글자는 `fg2`다. 머리 글자는 글꼴 설정의 고정폭 글꼴(설정이 산세리프이면 `mono-system`)이고, 기준 글자 크기 11.5 px에서 글자 크기 설정에 맞춰 조정된다. 머리는 카드 머리의 값을 쓴다: 높이 `head-h`, 여백 `card-head-pad`, 간격 `card-head-gap`, 점 `card-head-dot`, 글자 크기 `card-tab-at-base`. 선언은 각 값을 한 번만 가진다. 바깥 틀은 높이 128 px, 모서리 10 px(`set-preview-radius`, `set-preview-height`)이며, 아래에 묶음 간격 22 px를 둔다. 미리보기는 그 자체가 상자이므로 그 묶음은 제목도 행의 상자도 그리지 않는다. 본문 글자는 글꼴 설정의 글꼴이다. `docs/spec/cases/settings-look-preview.json`의 각 case는 각 샘플 카드의 이름과 줄을 주며, 각 줄은 글과 tone을 가진 span의 목록이다. page, mygo workbench, gpuikit workbench가 그 case를 실행한다.
 
 ### 테마
 
@@ -149,23 +154,25 @@
 
 모드 컨트롤의 선택지는 `workbench.json`의 `settings.choices.mode` 값이다: `dark`, `light`, `system`. palette 모드(`workbench.json`의 `modes`)는 `dark`와 `light`뿐이다. 각 테마 palette는 두 모드마다 한 scheme을 가지기 때문이다.
 
+견본은 component set의 Theme이며, 디자인 파일 `docs/design/settings-projects-plugins.html` 237–246행의 `.c-themes`와 `.c-theme`처럼 그린다: radio group `테마`의 견본은 행에 들어가는 만큼 최소 `theme-swatch-min-w` 너비의 열에 `theme-grid-gap` 간격으로 서고, 견본이 열을 다 채우지 않을 때도 행의 너비를 나눠 가진다. 각 견본은 key `theme:<name>`인 element `core.settings-tab.theme`이며, catalog 순서를 따르고, 테마 이름을 이름으로 가진 radio다. 견본은 보이는 모드의 scheme으로 그 테마의 미리보기를 `theme-box-h` 높이로 가진다: `line` 테두리의 `bg1` 상자, 시작 쪽의 강조색 `rail` 막대, `line2` 테두리의 `bg2` 카드 둘이며, 첫 카드에 `rail` 점이 있다. 미리보기 아래에 테마 이름이 선다. 보이는 범위의 테마 견본이 선택된 견본이다: 테두리는 `rail`, 채움은 `acc-soft`이고, 이름은 굵기 600의 `fg`다. 견본을 누르면 그 테마와 보이는 범위로 `core.settings.theme {name, scope}`를 실행한다. 누름은 모드를 넘기지 않으므로 command는 `system`을 포함해 범위의 저장된 모드를 유지한다. `docs/spec/cases/settings-theme-swatches.json`의 각 case는 누름 뒤에 선택되는 견본을 주고, `docs/spec/cases/settings-theme-swatch-tokens.json`의 각 case는 견본의 각 부분의 token을 미리보기는 견본의 테마에서, 선택된 견본은 창의 테마에서 준다. page, mygo workbench, gpuikit workbench가 case를 실행한다.
+
 모드 `시스템 따름`(`system`)은 실제 모드를 status `core.appearance`가 보이는 외형으로 정한다([워크벤치 status](exposure.md#workbench-statuses)). 설정에는 `system`이 저장되고, 페이지와 창은 그 값의 `dark` 또는 `light`를 쓴다. host는 시작할 때와 시스템 외형이 바뀔 때마다 값을 발행하고, 워크벤치는 발행된 값을 따르며 어떤 reader도 주기적으로 읽지 않는다. 이 모드에서 창은 자기 외형을 지정하지 않으므로 시스템이 그린다.
 
 상태 토큰 `ok`과 `warn`은 디자인 파일 `docs/design/settings-projects-plugins.html`의 592행부터 594행까지의 값을 모드별로 가진다: 어두움은 `ok` `#4cc38a`, `warn` `#f0a33a`이고, 밝음은 `ok` `#17784c`, `warn` `#9e5000`이다. 모든 테마는 두 모드의 두 토큰을 이 값으로 `workbench.json`에 선언한다. 설정은 이를 다른 색과 함께 루트에 설정하며, 성공과 경고 알림 아이콘이 이를 그린다.
 
 칩의 표면 토큰 `bg4`, 보조(secondary)·고스트(ghost) 버튼과 테마 swatch의 hover 채움, 그리고 칩 그룹의 테두리 토큰 `line2`는 테마마다 디자인 파일 `docs/design/settings-projects-plugins.html`의 공식을 따른다. 테마의 색조 `h`와 채도 `s`는 그 파일의 `THEMES` 표에서 가져온다: 어두움의 `bg4`는 `hsl(h s 16%)`, `line2`는 `hsl(h s 25%)`이고, 밝음의 `bg4`는 `hsl(h s*0.7 93%)`, `line2`는 `hsl(h s*0.5 79%)`이다. 모든 테마는 두 모드의 두 토큰을 `workbench.json`에 선언하며, 값은 그 공식에서 계산한다. 작업 공간 상태 막대의 표면 토큰 `bg2`도 같은 공식을 따른다. 어두움의 `bg2`는 `hsl(h s 11.5%)`, 밝음의 `bg2`는 `hsl(h s*0.6 97%)`이며, 모든 테마가 두 모드의 값을 `workbench.json`에 선언한다.
 토큰 `bg1`, `fg2`, `fg3`, `acc-soft`는 모든 테마의 두 모드에 `workbench.json`으로 선언하며, 디자인 파일 `docs/design/settings-projects-plugins.html`의 공식을 따른다. 어두움의 `bg1`은 `hsl(h s 9%)`, `fg2`는 `hsl(h 8% 71%)`, `fg3`는 `hsl(h 6% 56%)`이고, 밝음의 `bg1`은 `hsl(h s*0.5 99.5%)`, `fg2`는 `hsl(h 10% 32%)`, `fg3`는 `hsl(h 8% 42%)`이다. `acc-soft`는 어두움에서는 테마의 강조색 `a`, 밝음에서는 `al`을 알파 0.17로 적용한 8자리 16진수 값이다. 설정 테마 변수 `--bg1`, `--fg2`, `--fg3`, `--acc-soft`가 이 값을 담는다. 모든 테마의 강조색 `rail`은 어두움에서 디자인의 `a`, 밝음에서 `al`이고, 오류색 `no`는 어두움에서 디자인의 고정 값 `#ff6b6b`, 밝음에서 `#c62828`이다.
-토큰 `bg1`, `fg2`, `fg3`, `acc-soft`는 모든 테마의 두 모드에 `workbench.json`으로 선언하며, 디자인 파일 `docs/design/settings-projects-plugins.html`의 공식을 따른다. 어두움의 `bg1`은 `hsl(h s 9%)`, `fg2`는 `hsl(h 8% 71%)`, `fg3`는 `hsl(h 6% 56%)`이고, 밝음의 `bg1`은 `hsl(h s*0.5 99.5%)`, `fg2`는 `hsl(h 10% 32%)`, `fg3`는 `hsl(h 8% 42%)`이다. `acc-soft`는 어두움에서는 테마의 강조색 `a`, 밝음에서는 `al`을 알파 0.17로 적용한 8자리 16진수 값이다. 설정 테마 변수 `--bg1`, `--fg2`, `--fg3`, `--acc-soft`가 이 값을 담는다. 모든 테마의 강조색 `rail`은 어두움에서 디자인의 `a`, 밝음에서 `al`이고, 오류색 `no`는 어두움에서 디자인의 고정 값 `#ff6b6b`, 밝음에서 `#c62828`이다. 모든 테마의 표면과 글자 키는 `docs/design/settings-projects-plugins.html`에서 그 키가 맡는 디자인 토큰 값을 같은 공식으로 가진다. `bg`는 `bg3`(어두움 `hsl(h s 7%)`, 밝음 `#ffffff`), `card`는 `bg2`(어두움 `hsl(h s 11.5%)`, 밝음 `hsl(h s*0.6 97%)`), `edge`는 `line2`, `rule`은 `line`(어두움 `hsl(h s 17%)`, 밝음 `hsl(h s*0.6 89%)`), `muted`는 `fg3`, `fg`는 `fg`(어두움 `hsl(h 8% 93%)`, 밝음 `hsl(h 15% 12%)`), `rail`은 강조색, `no`는 오류색이다. 키 `bg0`(어두움 `hsl(h s*0.8 5%)`, 밝음 `hsl(h s*0.6 88%)`)와 `bg2`는 모든 테마의 두 모드에 선언한다. `focus`와 `fail`은 디자인에 토큰이 없어서 값을 그대로 둔다.
+모든 테마의 표면과 글자 키는 `docs/design/settings-projects-plugins.html`에서 그 키가 맡는 디자인 토큰 값을 같은 공식으로 가진다. `bg`는 `bg3`(어두움 `hsl(h s 7%)`, 밝음 `#ffffff`), `card`는 `bg2`(어두움 `hsl(h s 11.5%)`, 밝음 `hsl(h s*0.6 97%)`), `edge`는 `line2`, `rule`은 `line`(어두움 `hsl(h s 17%)`, 밝음 `hsl(h s*0.6 89%)`), `muted`는 `fg3`, `fg`는 `fg`(어두움 `hsl(h 8% 93%)`, 밝음 `hsl(h 15% 12%)`), `rail`은 강조색, `no`는 오류색이다. 키 `bg0`(어두움 `hsl(h s*0.8 5%)`, 밝음 `hsl(h s*0.6 88%)`)와 `bg2`는 모든 테마의 두 모드에 선언한다. `focus`와 `fail`은 디자인에 토큰이 없어서 값을 그대로 둔다. `packages/workbench/settings.css`는 디자인의 모든 색을 이 대응으로 받는다: 키가 맡는 디자인 색은 그 키이고, 어느 키도 맡지 않는 디자인 색 `bg0`, `bg1`, `bg4`, `fg2`, `acc-soft`는 같은 이름의 토큰이다. 따라서 디자인의 선택 채움(`.c-nav-i.on`, `.c-seg-b.on`, `.c-opt.hi`)과 focus된 field의 ring은 workbench chrome의 chip 채움인 `chip-on`이 아니라 `acc-soft`다.
 스타일시트 `packages/workbench/app.css`는 색 값을 선언하지 않는다. 설정이 테마에서 모든 색 변수를 루트 요소에 설정하며, 테마가 설정하지 않은 변수는 비어 있고 이전 색으로 보이지 않고 없는 것으로 보인다.
 
 묶음 `형태`, 설명 `테마가 준 값에서 시작한다.`
 
 | 라벨 | 컨트롤 | 범위 | 기본값 | 범위 구분 |
 | --- | --- | --- | --- | --- |
-| `통로`(설명 `카드 사이 간격. 0이면 카드가 선 하나를 공유한다.`) | 단위 `px`가 붙은 슬라이더 | 0–32 | 테마 값 | 전역과 프로젝트 |
-| `모서리`(설명 `카드 모서리의 둥글기.`) | 단위 `px`가 붙은 슬라이더 | 0–20 | 테마 값 | 전역과 프로젝트 |
-| `폰트` | 셀렉트 | `시스템 고정폭`(`mono-system`), `JetBrains Mono`(`mono-jet`), `D2Coding`(`mono-d2coding`), `시스템 기본`(`sans-system`) | 테마 값 | 전역과 프로젝트 |
-| `글자 크기` | 단위 `px`가 붙은 스테퍼 `− value +` | 10–20 | 테마 값 | 전역과 프로젝트 |
+| `통로`(설명 `카드 사이 간격. 0이면 카드가 선 하나를 공유한다.`) | 단위 `px`가 붙은 슬라이더 | 0–32 | 기본 테마의 shape 값 | 전역과 프로젝트 |
+| `모서리`(설명 `카드 모서리의 둥글기.`) | 단위 `px`가 붙은 슬라이더 | 0–20 | 기본 테마의 shape 값 | 전역과 프로젝트 |
+| `폰트` | 셀렉트 | `시스템 고정폭`(`mono-system`), `JetBrains Mono`(`mono-jet`), `D2Coding`(`mono-d2coding`), `시스템 기본`(`sans-system`) | 기본 테마의 shape 값 | 전역과 프로젝트 |
+| `글자 크기` | 단위 `px`가 붙은 스테퍼 `− value +` | 10–20 | 기본 테마의 shape 값 | 전역과 프로젝트 |
 | `글자 크기 단계` | 글자 크기 단계의 셀렉트 | 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3 | 1 | 전역 전용 |
 
 묶음 `표시`:
@@ -222,12 +229,12 @@
 `secret` 형식의 플러그인 설정은 값이 설정 파일, 설정 페이지, log 어디에도 나오지 않는다.
 
 - 선언: 플러그인의 `settings`에서 `kind`가 `secret`이고 `consumer`가 plugin id인 Text 항목이다. 선언은 `{ "type": "secret", "consumer": "<plugin id>" }`로 읽힌다. `consumer`는 값을 읽을 수 있는 플러그인 하나를 밝힌다. `secret` 항목은 `default`, `maxLength`, `scope` 필드를 받지 않으며, 값은 프로젝트 값이 되지 않는다. `consumer`가 없거나 plugin id가 아니면 manifest reader가 플러그인, 페이지, 키를 밝혀 거부한다.
-- 저장: 값은 macOS 키체인의 일반 암호 항목 하나이고, Linux에서는 attribute `service`와 `account`를 가진 session bus의 Secret Service의 item 하나다([Linux 상태](hosts.ko.md#linux-상태)). 서비스는 `app.soksak.plugin-secret`, 계정은 `<plugin id>/<key>`다. 설정 파일에는 이 값의 항목이 없다. 저장된 값이 없는 키를 읽으면 값이 없고 오류가 아니다.
+- 저장: 값은 macOS 키체인의 일반 암호 항목 하나이고, Linux에서는 attribute `service`와 `account`를 가진 session bus의 Secret Service의 item 하나다([Linux 상태](hosts.ko.md#linux-상태)). 서비스는 `app.soksak.plugin-secret`, 계정은 `<plugin id>/<key>`다. 설정 파일에는 이 값의 항목이 없다: `core.settings.change`로 이 키를 바꾸는 변경은 아무것도 저장하지 않고 `Invalid setting <plugin id>.<key>: secret value is never stored in the settings files`로 거부되고, environment declaration의 `settings`에 있는 이 키의 값은 load에서 같은 오류로 거부된다(`settings.plugin-values.declared-by-the-loaded-plugins`). 저장된 값이 없는 키를 읽으면 값이 없고 오류가 아니다.
 - 호스트 호출: 명령은 `secretSet`, `secretGet`, `secretDelete` 호스트 호출로 키체인을 부른다([호스트 계약](host-contract.ko.md#contract-cases), `settings.secret.host-calls`). 페이지와 명령은 표시를 위해 값을 읽지 않는다.
-- 설정 페이지: 행은 가려진 텍스트 칸(요소 `core.settings-tab.secret`)과 버튼 `설정`(`core.settings.secret.set {plugin, key, value}` 실행)과 `지우기`(`core.settings.secret.clear {plugin, key}` 실행)를 그린다. 칸은 저장 상태를 상태 `core.settings.secret`로 `set` 또는 `unset`만 보이며, 값 자체는 보이지 않는다. 칸에서 Enter를 누르면 버튼 `설정`과 같은 명령, 즉 입력한 글을 `value`로 한 `core.settings.secret.set {plugin, key, value}`를 실행한다. 칸은 다른 명령을 실행하지 않는다. 입력한 글은 set 명령이 돌아온 뒤 페이지에 남지 않는다.
+- 설정 페이지: 행은 가려진 텍스트 칸(요소 `core.settings-tab.secret`)과 버튼 `설정`(`core.settings.secret.set {plugin, key, value}` 실행)과 `지우기`(`core.settings.secret.clear {plugin, key}` 실행)를 그린다. 칸은 저장 상태를 상태 `core.settings.secret`로 `set` 또는 `unset`만 보이며, 값 자체는 보이지 않는다. 칸에서 Enter를 누르면 버튼 `설정`과 같은 명령, 즉 입력한 글을 `value`로 한 `core.settings.secret.set {plugin, key, value}`를 실행한다. 칸은 다른 명령을 실행하지 않는다. 입력한 글은 set 명령이 돌아온 뒤 페이지에 남지 않는다. 컨트롤은 한 줄에 `space-2` 간격으로 다음을 담는다. 가려진 칸은 늘 비어 있고, 항목 label을 label로 가지며 placeholder가 없고, 줄의 나머지를 차지한다. 저장 상태의 badge(요소 `core.settings-tab.secret-state`)는 `set`이면 `설정됨`(ok), `unset`이면 `설정 안 됨`(neutral)이며, 키에 상태가 있는 동안만 그린다. 버튼 `설정`(primary, sm, 요소 `core.settings-tab.secret-set`)과 버튼 `지우기`(기본 variant, sm, 요소 `core.settings-tab.secret-clear`)가 뒤따른다. 명령의 plugin은 설정 이름에서 첫 점 앞 부분이다. 꺼진 `dependsOn`은 칸과 두 버튼을 비활성으로 만든다.
 - 읽기: `core.settings.secret.read {plugin, key}`는 호출한 플러그인이 `consumer`로 밝힌 플러그인일 때만 값을 돌려준다. 다른 호출자는 `secret <plugin>.<key> is read by <consumer> only` 오류를 받는다. 값은 애플리케이션 log에 쓰이지 않는다.
 - 상태: `core.settings.secret`은 선언된 각 secret 키에 `set` 또는 `unset`을 보고한다. 설정 페이지가 열리면 workbench는 선언된 모든 secret 키를 호스트 호출 `secretGet`으로 읽으므로, 명령이 건드리지 않은 키도 저장 상태를 가진다. 이후 workbench 명령이 키를 설정, 지우기 또는 읽으면 그 키의 상태가 갱신된다. 읽기가 실패한 키는 상태가 없고, 그 실패는 오류 표시 경로로 보인다. 값은 상태에 들어가지 않는다. 선언되지 않은 키는 키체인을 부르기 전에 `secret <plugin>.<key> is not a declared secret setting`으로 거부되고, 텍스트가 아닌 값은 `secret <plugin>.<key>: the value is not a text`로 거부된다.
-- 오류: 키체인 실패는 오류 표시 경로로 `error: secret <plugin>.<key>: <text>`로 보이고, 저장 상태는 그대로 남는다. macOS와 Linux가 아닌 플랫폼은 플랫폼 코드가 `not implemented on <os>`를 돌려주고, 페이지는 설정과 지우기 버튼을 그 이유와 함께 비활성으로 보인다.
+- 오류: 키체인 실패는 오류 표시 경로로 `error: secret <plugin>.<key>: <text>`로 보이고, 저장 상태는 그대로 남는다. macOS와 Linux가 아닌 플랫폼은 플랫폼 코드가 `not implemented on <os>`를 돌려주고, 페이지는 설정과 지우기 버튼을 그 이유와 함께 비활성으로 보인다. 키체인 호출이 그 거부를 돌려주면 모든 secret 행은 칸과 두 버튼을 비활성으로 그리고, label 아래의 설명 줄에 선언된 설명 대신 그 거부를 보인다. 각 호출의 거부는 다른 키체인 실패처럼 오류 표시 경로로 간다.
 
 ### 사이드바 세트
 
@@ -474,7 +481,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
 | Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵), `warnIf`?와 `warn`? | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다). `warnIf`는 값 중 하나이고 `warn`은 1–200자이며, 둘은 함께 쓴다 | `core.settings.change {key, value, scope}` |
 | Select | `key`, `values` 또는 `category`, `warnIf`?와 `warn`? | 두 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `warnIf`와 `warn`은 Segmented의 규칙을 따른다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
-| Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`?, `validate`?(입력 중 보이는 메시지를 주는 입력값의 함수) | 한 줄. Enter와 blur에서 값을 저장한다. `validate`가 메시지를 주는 값은 저장하지 않는다. 필드는 입력한 text를 남기고, 메시지를 element `core.settings-tab.text-error`로 보이며, command를 실행하지 않는다. `address`는 빈 값이거나 host가 있고 최대 2048자인 `http` 또는 `https` 주소다. 그 밖의 주소는 같은 방식으로 거부한다 | `core.settings.change {key, value, scope}` |
+| Text | `key`, `kind`(`text` 또는 `address`), `maxLength`(`text`는 필수, `address`는 없음), `placeholder`?, `validate`?(입력 중 보이는 메시지를 주는 입력값의 함수) | 한 줄. Enter와 blur에서 값을 저장한다. `validate`가 메시지를 주는 값은 저장하지 않는다. 필드는 입력한 text를 남기고, 메시지를 element `core.settings-tab.text-error`로 보이며, command를 실행하지 않는다. `address`는 빈 값이거나 host가 있고 최대 2048자인 `http` 또는 `https` 주소다. 그 밖의 주소는 같은 방식으로 거부한다. 필드의 text가 받아들여지는 주소가 아닌 동안 필드는 그 아래에 줄 `http:// 또는 https:// 로 시작`을 보인다 | `core.settings.change {key, value, scope}` |
 | Number | `key`, `min`, `max`, `step`?, `unit`? | 28 point 상자 하나에 든 스테퍼 `− 값 단위 +`. `min`부터 `max`까지의 정수 | `core.settings.change {key, value, scope}` |
 | Slider | `key`, `min`, `max`, `step`, `unit` | 네 가지 모두 필수. `min`은 `max`보다 작다. 값은 단위를 안에 둔 편집 가능한 숫자 상자이며, 드래그는 놓을 때 명령을 한 번 실행한다. 상자에 입력하면 같은 명령을 실행한다 | `core.settings.change {key, value, scope}` |
 | Search | `command`, `placeholder`?, `shortcut`?(명령 이름이다. 필드에 초점을 두는 [shortcuts.json](../../packages/workbench/shortcuts.json) 항목의 `command`이며, 검색칸은 `core.settings-tab.find.focus`를 매개변수 `{item}`과 함께 이름으로 준다. 핵심 선언 검사와 sok 설치 리더는 어떤 항목도 선언하지 않은 이름을 거부한다. 힌트는 항목의 `key`를 platform의 key text로 보인다([키보드 단축키](exposure.ko.md#키보드-단축키)). 예를 들어 macOS에서 `⌘F`, Linux와 Windows에서 `Ctrl+F`다. `key`가 비어 있는 동안에는 힌트가 없다. 키가 서로 다른 같은 이름의 항목은 오류다) | 한 줄. 입력한 글을 `{query}`로 `command`를 실행한다. `command`가 필요하다. 시작에 검색 icon, 끝에 힌트가 있는 type text input이며, 디자인이 지우기 control을 그리지 않으므로 지우기 control이 없다. Escape는 글이 있는 칸을 비우고 빈 글과 함께 `command`를 실행한다. plugin 페이지의 Search는 `command`를 key로 갖는 element `core.settings-tab.item-search`이고, 메뉴 검색 필드 `core.settings-tab.find`는 core의 것이다 | 항목의 `command` |
@@ -499,6 +506,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | ChipClose | 없음 | 아이콘 settings-close를 그리는 칩의 닫기 컨트롤, 이름은 설정 탭 닫기 | `core.settings.close` |
 | ClosedHint | 없음 | 텍스트 설정이 닫혀 있다와 설정 열기 버튼(primary, `sm`, 기어 아이콘) | `core.settings.open` |
 | Caption | `text`, `className`? | 한 줄의 흐린 도움말 텍스트 | 없음 |
+| Value | `text`, `mono`? | 글 색 한 줄, 또는 mono 글꼴의 row 읽기 전용 값. 말줄임으로 끝난다 | 없음 |
+| Choice | `text`, `current`, `label`?(`선택`), `description`?, `command`, `params`?, `expose` | 상자의 행으로 놓이는 목록의 선택지 하나. 글은 row label의 굵기로 행의 나머지를 차지하며 낱말 사이와 긴 낱말 안에서 줄을 바꾸고 잘리지 않는다. 설명은 그 아래 도움말 caption이다. 행 끝의 작은 Button `label`은 현재 선택이면 primary, 아니면 secondary이고, 한 줄을 지키며 줄어들지 않는다. 상자 행의 여백과 구분선을 가지고 행처럼 상자의 폭으로 배치되며, `set-row-stack-w` 미만에서는 Button이 글 아래에 선다 | `params`와 `command` |
 | SearchHead | `query`, `countLine`, `scope` | “<query>” 찾기 제목, 개수 줄, 범위 세그먼트 또는 배지 | 없음 |
 | PluginList | `rows` | 검색 결과의 설치된 플러그인 행 | 행이 이름 붙인 명령 |
 | BrowseCard | `count`, `names`, `query` | 설치되지 않은 찾아보기 플러그인 개수, 이름, 찾아보기에서 보기 버튼(secondary, `sm`) | `core.settings-tab.browse {query}` |
@@ -525,7 +534,24 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 - 셀렉트 박스는 ↑와 ↓로 강조를 옮기고, Enter로 고르고, Escape로 닫고, Tab으로 나간다. 각 선택지는 끝에 힌트를 보인다. 컨트롤 아래에 공간이 없으면 목록은 위로 열린다.
 - 글자 입력칸은 Enter와 포커스 해제(blur) 때 값을 저장한다.
 - 값을 바꾸는 키 입력은 자기 컨트롤의 명령을 실행한다. 포커스나 강조만 옮기는 키는 명령을 실행하지 않는다.
-- 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `acc`, `neutral`, `err` 중 하나이며 테마 토큰으로 그린다. `ok`는 `ok`, `acc`는 `rail`, `warn`은 `focus`, `neutral`은 `muted`, `err`는 디자인의 `err` 값과 같은 `no` 토큰을 쓴다. 아래쪽 줄의 ok 아이콘과 메뉴에서 켜진 플러그인의 점도 `ok`를 쓴다. 강조 색 위의 글자(`acc-fg`)는 강조 색의 WCAG 상대 휘도(sRGB 채널에서 계산)가 0.4보다 크면 `#111111`, 아니면 `#ffffff`다.
+- 컨트롤의 모든 색은 적용된 테마의 토큰이다. 배지의 톤은 `ok`, `warn`, `acc`, `neutral`, `err` 중 하나이며 테마 토큰으로 그린다. 디자인의 `.t-ok`, `.t-acc`, `.t-warn`, `.t-neutral`, `.t-err`처럼 `ok`는 `ok`, `acc`는 `rail`, `warn`은 `warn`, `neutral`은 `fg2`, `err`는 디자인의 `err` 값과 같은 `no` 토큰을 쓴다. 아래쪽 줄의 ok 아이콘과 메뉴에서 켜진 플러그인의 점도 `ok`를 쓴다. 강조 색 위의 글자(`acc-fg`)는 강조 색의 WCAG 상대 휘도(sRGB 채널에서 계산)가 0.4보다 크면 `#111111`, 아니면 `#ffffff`다.
+
+### form component의 모양
+
+`packages/workbench/components-form.js`가 form component의 모양을 그린다. Surface, 접기를 가진 Section, Row, Choice, Caption, Value, Button, Toggle, Segmented, 목록을 가진 Select, 오류 줄을 가진 Text, Badge, Chip, Toast, KeyLine, Path, 홀로 쓰는 아이콘의 요소, class, 글, 접근 가능한 이름과 core 아이콘과 design 아이콘의 마크업이다. 이 module은 아무것도 import하지 않고 받은 문서에 그린다. `settings-components.js`와 `settings-controls.js`는 이것으로 component를 그리고 조작 가능한 각 요소에 command와 요소 이름을 붙이므로 객체 하나는 모양 하나를 가진다. plugin-api의 [view component kit](plugins.ko.md#view-component-kit)는 이 module의 추적되는 사본으로 같은 모양을 그리고, 이 stylesheet에서 kit의 class만 이름 짓는 규칙을 쓴다.
+
+- **접기.** `fold` `{folded, command, params, expose, end, summary}`를 가진 Section은 머리 줄 전체를 제목 heading 안의 field 높이 버튼 하나로 만든다: box가 열려 있는 동안 아래로 도는 core 아이콘 `chevron-right`, 말줄임표로 끝나는 제목, 개수 Badge 같은 `end`의 끝 자리. 디자인은 접기를 그리지 않으므로 머리는 디자인의 테두리 없는 버튼의 hover 채움(`.c-nav-i:hover`)인 pointer 아래의 `bg4` 배경, 버튼의 focus ring, `aria-expanded`, box를 이름 짓는 `aria-controls`를 가지며, 누르면 `command`를 `params`와 다른 상태 `folded`로 실행한다. 접힌 section은 box만 숨긴다. 제목, 설명, box 뒤의 부분은 남고 끝 자리는 `summary`를 보인다. 선언은 접기를 이름 짓지 않으며 page나 view가 준다.
+- **여러 줄 Text.** Text의 칸은 `multiline`과 2 이상의 `rows`를 받는다: 줄 높이로 그 수만큼의 줄을 가진 textarea이며, 내용은 줄을 바꾸고 손잡이로 아래로 늘어난다. 값은 blur에 저장한다. 칸은 입력할 때마다, 그리고 폭이 바뀔 때마다 적어도 내용만큼 높고 넘치는 부분을 숨기므로, 스크롤하지 않고 크기 손잡이 하나만 그린다. 스크롤하는 칸은 스크롤 막대의 모서리에 손잡이를 하나 더 그린다. 손잡이는 칸을 높이고, 내용보다 낮게 만들지 않는다. secret Text는 한 줄이다.
+- **Path와 Surface.** Path는 UI mono 글꼴, `set-text-xs`, 흐린 색의 한 줄 경로이며 앞을 줄이고 경로 전체를 title로 둔다. Surface는 `app.css`를 읽지 않는 문서를 위해 `.settings-tab`의 글 색, 글꼴, 크기와 page의 줄 높이, 낱말 끊기를 가진다. 같은 까닭으로 component set의 버튼은 page의 모든 버튼이 가진 focus ring과 물려받는 글꼴(`app.css`)을 스스로 밝힌다.
+
+### 글 배치
+
+component는 탭과 view에서 한 규칙으로 글을 놓는다.
+
+- label, 버튼, badge, chip, segment, option은 한 줄을 지키고 줄어들지 않는다(`white-space: nowrap`, `flex: none`).
+- Section의 제목, 접기의 제목, row label, Select의 값, Path는 자리보다 넓으면 말줄임표로 끝난다. Path는 앞을 줄이므로(box의 `direction: rtl`, 고립된 왼쪽에서 오른쪽 run 안의 경로) 경로의 끝, 곧 파일이 남는다.
+- caption, Section의 설명, Toast의 글, 여러 줄 Text는 긴 낱말 안에서도 줄을 바꾼다(`overflow-wrap: anywhere`).
+- UI mono 글꼴은 코드에만 쓴다: Path, KeyLine의 키 상자, option의 hint, `mono`로 표시한 Text.
 
 ### 프레임 컴포넌트
 
@@ -584,7 +610,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 - 섹션의 `rules`는 `{rule: "minBelowMax", min, max}`와 `{rule: "inRange", key, min, max, fix?}`의 목록이다. 각 이름은 같은 섹션의 Slider 항목이다. 플러그인 manifest 읽기는 다른 규칙 종류, 다른 필드, 섹션의 Slider 항목이 아닌 이름을 거부하고 섹션과 규칙을 밝힌다.
 - 실패한 세트 섹션, setup 상태의 part 오류 같은 행 오류는 같은 경로로 행이 있는 자리에 오류 줄을 보인다.
 - 상태를 나타내는 배지(`불러오지 못함`, `<id> 필요`)는 톤 warn 또는 neutral을 쓰며, err를 쓰지 않는다. setup part의 배지(`설치됨`, `다름`, `없음`, `오류`, `사용 안 함`)는 상태 표([에이전트](#에이전트))의 라벨과 톤을 쓰며, `없음`과 `오류`는 톤 err이다. 설치되지 않은 setup part는 행에서 오류 표시 경로의 inline 형태로 `<part name> 없음`을 그리며 toast는 없다. 기록은 한 번 쓰인다([에이전트](#에이전트), [오류 표시](exposure.ko.md#오류-표시)).
-- 다른 설정에 딸린 설정은 그 설정 아래에 들여 쓴다. 부모가 꺼지면 비활성이다. `memorySaverDelay`는 `memorySaver`에, `problemToastDismissSeconds`는 `autoDismissProblemToasts`에 딸린다.
+- 다른 설정에 딸린 설정은 디자인의 sub row(`docs/design/settings-projects-plugins.html`의 `.c-row.sub`)처럼 그 설정 아래에 들여 쓴다. 그 row는 섹션 box 안쪽 `set-row-sub-pad`(36)에서 시작하고, `line2` 색의 선 두께 branch line이 row 위의 선에서 row 가운데까지 row 안쪽 `set-row-sub-branch-x`(20)에서 내려와 `set-row-sub-branch-r`(5) 모서리로 row 쪽으로 꺾이며 폭은 `set-row-sub-branch-w`(9)다. 네 measure는 `workbench.json`이 선언한다. 부모가 꺼지면 비활성이다. `memorySaverDelay`는 `memorySaver`에, `problemToastDismissSeconds`는 `autoDismissProblemToasts`에 딸린다.
 - 세트 이름 칸이 비면 `이름이 필요하다.`를 보인다. 계정 식별자 칸은 잘못된 식별자에 `소문자, 숫자, _ - 만 쓸 수 있다.`를, 중복된 식별자에 `이미 있는 식별자다.`를 보인다.
 - 변 이름은 `왼쪽`, `오른쪽`, `위`, `아래`다. `상단`과 `하단`은 쓰지 않는다.
 
@@ -654,7 +680,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 - 이름. 이름이 비면 `(이름 없음)`.
 - 배치 배지 `탭` 또는 `목록`(neutral).
-- 링크나 카드가 세트를 쓰면 줄 `· 쓰는 곳: <list>`. 목록은 링크 순서로 변(`왼쪽`)과 플러그인 창(`<plugin name> 창 <side>`)을 적고, 이어서 보이는 범위가 덮는 project(공통 범위는 자기 세트가 없는 모든 project, project 범위는 고른 project)의 space별로 세트를 고른 카드를 `<space> 카드 <n>개`로 적으며, 공통 범위에서는 앞에 `<project> · `를 붙인다. 카드의 한 변이 세트를 저장하면 그 카드가 세트를 고른 것이다. 줄은 layout이 저장될 때마다 따라 바뀌고, 세트를 쓰는 곳이 없으면 없다.
+- 링크나 카드가 세트를 쓰면 줄 `· 쓰는 곳: <list>`. 목록은 링크 순서로 변(`왼쪽`)과 플러그인 창(`<plugin name> 창 <side>`)을 적고, 이어서 보이는 범위가 덮는 project(공통 범위는 자기 세트가 없는 모든 project, project 범위는 고른 project)의 space별로 세트를 고른 카드를 `<space> 카드 <n>개`로 적으며, 공통 범위에서는 앞에 `<project> · `를 붙인다. 항목은 디자인처럼 `, `로 잇는다. 카드의 한 변이 세트를 저장하면 그 카드가 세트를 고른 것이다. 줄은 layout이 저장될 때마다 따라 바뀌고, 세트를 쓰는 곳이 없으면 없다.
 - 섹션 칩. 칩은 섹션 이름을 보인다. 불러오지 않은 플러그인의 섹션 칩은 흐린 점선 테두리와 취소선을 긋은 이름을 보이고, 툴팁은 `<name>(<id>) 플러그인 필요`다([없는 플러그인](plugins.ko.md#없는-플러그인)). 섹션이 없는 세트는 `섹션 없음`을 보인다.
 - 버튼 `편집`(secondary, sm)은 `core.settings-tab.edit {set}`을 실행하고, 버튼 `삭제`(ghost, sm)가 있다.
 
@@ -721,7 +747,11 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 | `problemToastDismissSeconds` | 1부터 60까지의 정수(초), 전역 범위, 기본값 5([알림](notifications.ko.md#설정)) |
 | `sets`, `links` | [저장되는 세트와 연결](#저장되는-세트와-연결) |
 
-모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 전역 전용 키는 `scope`가 `"global"`인 설정 항목의 `key`다([선언](#선언)). `settings` member가 `global` 목록을 가진 선언은 `workbench.json: settings.global is not read; the global keys are the items with scope global in settingsPages`로 거부한다. 브라우저 런타임, mygo, 각 언어 host 라이브러리는 그 파일의 설정 페이지에서 그 키를 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 적용된 테마의 shape 값이다.
+모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 전역 전용 키는 `scope`가 `"global"`인 설정 항목의 `key`다([선언](#선언)). `settings` member가 `global` 목록을 가진 선언은 `workbench.json: settings.global is not read; the global keys are the items with scope global in settingsPages`로 거부한다. 브라우저 런타임, mygo, 각 언어 host 라이브러리는 그 파일의 설정 페이지에서 그 키를 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 기본 테마의 shape 값이며, `core.settings.theme`은 네 값을 그것이 적용하는 테마의 shape로 정한다. command `core.settings.theme {name, mode, scope}`는 자기 scope에 한 번의 쓰기로 테마, 모드(주어진 모드, 요청이 모드를 주지 않으면 그 scope에 저장된 모드), 그리고 그 테마의 네 shape 값을 쓴다. 카탈로그가 선언하지 않은 테마는 `unknown theme: <name>`으로, `mode`의 선택지가 아닌 모드는 `unknown mode: <mode>`로 거부하며, 거부된 요청은 아무것도 쓰지 않는다. command의 모드는 설정 `mode`의 선택지인 `dark`, `light`, `system`이며 다른 집합은 없다: command는 palette 모드뿐 아니라 `system`도 담는 저장된 설정 `mode`를 쓰고, 모드가 없는 요청은 이미 저장된 `system`을 유지한다. 그래서 `exposure.json`에서 `core.settings.theme`의 parameter `mode`는 parameter `name`처럼 문자열이며, command가 `workbench.json`이 선언한 선택지로 그것을 검사하므로 선택지의 선언은 하나다. `docs/spec/cases/settings-theme.json`의 각 case는 그 command가 저장하는 공통 설정을 주고, page, mygo workbench, gpuikit workbench가 그 case를 실행한다.
+
+`gap`, `radius`, `font`, `size`는 어떤 테마가 적용되든 각각 창의 effective look에서 자기 치수를 정한다: `radius`는 카드의 radius(`--r`), `gap`은 half gap(`--half-gap`)으로 gap의 절반이고 gap이 0이면 적용된 테마의 border 폭의 절반이며, `font`는 창의 글자의 글꼴(`--font`), `size`는 기준 글자 크기(`--size`)이고 글자 크기 factor `textSize`가 그것을 다시 키운다([글자 크기](text-size.ko.md#표시)). `docs/spec/cases/look-settings.json`의 각 case는 그 저장된 공통 설정의 effective look을 주고, 각 workbench는 자기가 적용하는 look으로 그 case를 실행한다: page는 root의 theme token으로, mygo workbench는 `setTheme`으로 보내는 theme으로, gpuikit workbench는 model의 look으로 실행한다.
+
+stage의 inset은 stage의 바깥 가장자리에서 각 변의 plane까지의 거리로 stage의 border를 포함한다: gap이고, gap이 0이면 적용된 테마의 border 폭이다. page는 이를 stage의 border와 padding `2 × --half-gap − --bw`로 이루고, mygo와 gpuikit workbench는 하나의 inset으로 이룬다. plane을 device pixel grid에 놓는 device pixel의 일부는 여기에 더해진다([device pixel grid](native-surfaces.ko.md)). `docs/spec/cases/stage-inset.json`의 각 case는 그 저장된 공통 설정의 inset을 주고, 각 workbench는 자기가 배치하는 stage로 그 case를 실행한다: page는 stylesheet의 stage 선언과 root의 theme token으로, mygo workbench는 자기가 그리는 plane으로, gpuikit workbench는 model의 look의 inset으로 실행한다.
 
 workbench는 폰트 파일을 번들하지 않는다. UI font, mono font와 설정의 각 font stack은 우선순위 순서의 family 이름이다. host는 목록에서 시스템에 설치된 첫 family로 텍스트를 그리고, 그중 아무것도 없으면 목록 끝의 generic family의 시스템 폰트로 그린다. 어떤 host도 폰트를 등록하지 않고, release는 폰트 파일과 폰트 라이선스를 포함하지 않는다. 번들 폰트는 모든 release에 그 파일(D2Coding만 5.6 MB)과 각 파일의 라이선스 조건을 더하며, 목록의 모든 텍스트는 시스템 폰트로 그려진다.
 
@@ -740,6 +770,12 @@ workbench는 폰트 파일을 번들하지 않는다. UI font, mono font와 설�
 - 목록이 두 번 적은 키 (오류가 키를 이름으로 밝힌다).
 
 프로젝트가 덮어쓰지 않은 키는 바뀌지 않고 지워진다. 명령은 지운 뒤 남는 유효 값을 검사하고, 그중 하나라도 유효하지 않으면 되돌리기를 거부한다.
+
+## theme token
+
+theme token은 core가 자기 페이지의 root에 설정하고 창의 다른 모든 문서, 즉 view, surface 페이지, modal 페이지에 보내는 custom property다. `setTheme`과 view의 시작 테마 `window.sokTheme`으로 보낸다([native surfaces](native-surfaces.ko.md#view-표면)). `workbench.json`의 `themeTokens`가 그 이름의 유일한 목록이다. 모드에 따른 테마의 색(`--bg`, `--card`, `--fg`, `--muted`, `--edge`, `--rule`, `--rail`, `--focus`, `--no`, `--fail`, `--ok`, `--warn`, `--bg4`, `--line2`, `--bg0`, `--bg1`, `--bg2`, `--line`, `--fg2`, `--fg3`, `--acc-soft`), accent 위의 글 `--acc-fg`, 모양 `--r`, `--half-gap`, `--bw`, 글꼴 `--font`, `--font-mono`, `--set-preview-font`와 chrome 글의 font stack, 글자 크기 `--size`다. `theme-tokens.js`의 `tokensOf`가 테마, 모드, 모양과 글 설정으로 각 값을 계산한다. 페이지 workbench는 그 값을 보내고, mygo workbench는 같은 이름을 같은 값으로 보내며, 값이 없는 이름은 이름과 함께 거부된다. `@soksak/plugin-api`의 testing host는 모든 theme token을 기본 설정의 값으로 가진 view를 시작한다(이 source에서 생성한 `view-theme.js`).
+
+view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 아니다. kit의 stylesheet가 자기 요소에 선언하므로([plugins](plugins.ko.md#view-component-kit)) view root에는 theme token만 있다.
 
 ## 이전 형식
 

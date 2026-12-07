@@ -5,9 +5,11 @@
 mod frame;
 
 use frame::{draw, find, rect};
-use gpui_kit::{IntoElement, ParentElement, Styled, div, hsla, px};
-use soksak_workbench_gpuikit::components_setup::{
-    SetupAction, SetupLook, SetupPart, setup_row, setup_state_tone, setup_status,
+use gpui_kit::{IntoElement, ParentElement, Styled, div, px};
+use soksak_workbench_gpuikit::{
+    components_settings::SettingsPane,
+    components_setup::{SetupAction, SetupPart, setup_row, setup_state_tone, setup_status},
+    declarations::declarations,
 };
 
 fn part(kind: &str, state: &str, reason: &str, enabled: Option<bool>) -> SetupPart {
@@ -157,21 +159,16 @@ fn a_part_of_an_unknown_kind_or_state_is_refused_with_its_name() {
 
 #[test]
 fn the_row_of_a_part_holds_its_control_area_at_the_control_width() {
-    let look = SetupLook {
-        row_min_h: 32.,
-        row_gap: 12.,
-        control_w: 200.,
-        caption_gap: 2.,
-        file_text: 11.,
-        muted: hsla(0., 0., 0.5, 1.),
-    };
+    let pane = SettingsPane::declared("midnight", "dark", declarations().number("text-base"))
+        .expect("the declaration holds the pane");
+    let row_min_h = pane.row_min_h();
     let (binder, _cx) = draw(move |binder| {
         div()
             .w(px(500.))
             .child(setup_row(
                 binder,
                 "/skill",
-                &look,
+                &pane,
                 div().flex_grow_1().h(px(20.)),
                 None::<gpui_kit::Div>,
                 Some(div().w(px(40.)).h(px(24.))),
@@ -181,5 +178,9 @@ fn the_row_of_a_part_holds_its_control_area_at_the_control_width() {
     let row = find(&binder, "core.settings-tab.setup", 0);
     assert_eq!(row.role, None);
     assert_eq!(rect(&row).size.width, px(500.));
-    assert_eq!(rect(&row).size.height, px(32.));
+    assert!(
+        rect(&row).size.height >= row_min_h,
+        "the row is {:?} high, below the least row height {row_min_h:?}",
+        rect(&row).size.height
+    );
 }

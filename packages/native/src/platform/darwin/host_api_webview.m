@@ -35,8 +35,8 @@ void main_sp_window_modal_hold(uintptr_t window) { hostRunOnMain(^{ sp_window_mo
 void main_sp_window_modal_hold_end(uintptr_t window) { hostRunOnMain(^{ sp_window_modal_hold_end((void *)window); }); }
 void main_webviewSetSurfaceHidden(void *view, bool hidden) { hostRunOnMain(^{ webviewSetSurfaceHidden(view, hidden); }); }
 void main_webviewSetSurfaceAlpha(void *view, double alpha) { hostRunOnMain(^{ webviewSetSurfaceAlpha(view, alpha); }); }
-void main_sp_surface_set_window_overlays(void *main, const double *rects, size_t count) {
-    hostRunOnMain(^{ sp_surface_set_window_overlays(main, rects, count); });
+void main_sp_surface_set_window_overlays(uintptr_t window, const double *rects, size_t count) {
+    hostRunOnMain(^{ sp_surface_set_window_overlays((void *)window, rects, count); });
 }
 void main_webviewSetSurfaceOverlays(void *view, const double *values, size_t count) {
     hostRunOnMain(^{ webviewSetSurfaceOverlays(view, values, count); });

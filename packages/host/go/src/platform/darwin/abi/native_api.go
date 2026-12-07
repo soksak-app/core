@@ -139,7 +139,7 @@ type NativeFunctions struct {
 	HostProcessFootprint                   func(int32, *uint64, *int32, *uint32, *uint32, *int32, *int64) int32
 	ImageCreate                            func(unsafe.Pointer, *byte, uintptr, uintptr) unsafe.Pointer
 	InjectPointer                          func(uintptr, *byte, float64, float64, int32, int32, float64, float64, int32, uintptr)
-	InstallDockMenu                        func(*byte) *byte
+	InstallDockMenu                        func(*byte, *byte) *byte
 	InstallMainThread                      func(uintptr, uintptr)
 	InstallQuitRequest                     func() bool
 	MainThreadInstalled                    func(*bool, *bool)
@@ -207,7 +207,7 @@ type NativeFunctions struct {
 	MainSpSurfaceFocusForRegion            func(unsafe.Pointer)
 	MainSpSurfaceMarkDialog                func(unsafe.Pointer)
 	MainSpSurfaceSetClip                   func(unsafe.Pointer, bool, float64, float64, float64, float64)
-	MainSpSurfaceSetWindowOverlays         func(unsafe.Pointer, *float64, uint64)
+	MainSpSurfaceSetWindowOverlays         func(uintptr, *float64, uint64)
 	MainSpViewImportMapSet                 func(*byte)
 	MainSpWebviewCollectGarbage            func(unsafe.Pointer) bool
 	MainSpWindowColorSpaceFacts            func(uintptr) *byte
@@ -297,6 +297,7 @@ type NativeFunctions struct {
 	SpObserveFlush                         func()
 	SpStallAwaitAwake                      func()
 	SpStallHeartbeat                       func(*uint64, *uint64)
+	SpStallMainStack                       func(*byte, int32) int32
 	SpStallSchedule                        func(*int32, *uint64) int32
 	SpTerminationSignalSender              func(int32) int32
 	SpTerminationSignalsRecord             func() int32
@@ -854,6 +855,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SpStallHeartbeat == nil {
 		return fmt.Errorf("native API function is missing: sp_stall_heartbeat")
+	}
+	if functions.SpStallMainStack == nil {
+		return fmt.Errorf("native API function is missing: sp_stall_main_stack")
 	}
 	if functions.SpStallSchedule == nil {
 		return fmt.Errorf("native API function is missing: sp_stall_schedule")

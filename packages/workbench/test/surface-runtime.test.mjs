@@ -118,7 +118,7 @@ test("surface exposure replies retain the logical surface scope", async () => {
   await runtime.exposure.command(`${plugin}.ping`, () => "ok");
 
   assert.equal(await dispatchSurfaceRequest({
-    surface, id: 17, method: "command.run", params: { name: `${plugin}.ping`, params: {} },
+    surface, id: 17, method: "command.run", params: { name: `${plugin}.ping`, params: {}, caller: { kind: "outside" } },
   }), true);
   await settled();
   assert.deepEqual(wire.calls, [{ name: "exposureReply", payload: { id: 17, result: "ok", surface } }]);
@@ -154,7 +154,7 @@ test("an installed reply gate decides when a surface exposure reply is sent", as
   try {
     const runtime = surfaceContextRuntime({ surfaceId: surface }, declarations);
     await runtime.exposure.command(`${plugin}.ping`, () => "ok");
-    await dispatchSurfaceRequest({ surface, id: 18, method: "command.run", params: { name: `${plugin}.ping`, params: {} } });
+    await dispatchSurfaceRequest({ surface, id: 18, method: "command.run", params: { name: `${plugin}.ping`, params: {}, caller: { kind: "outside" } } });
     // The gate receives the reply before it can be sent, so the check runs once the gate holds it.
     await holding;
     assert.deepEqual(wire.calls, [], "the gate did not hold the reply");
@@ -236,7 +236,7 @@ test("disposing surface exposure removes its request callback", async () => {
   const runtime = surfaceContextRuntime({ surfaceId: surface }, declarations);
   await runtime.exposure.command(`${plugin}.ping`, () => "old");
   await runtime.exposure.dispose();
-  assert.equal(await dispatchSurfaceRequest({ surface, id: 71, method: "command.run", params: { name: `${plugin}.ping`, params: {} } }), false,
+  assert.equal(await dispatchSurfaceRequest({ surface, id: 71, method: "command.run", params: { name: `${plugin}.ping`, params: {}, caller: { kind: "outside" } } }), false,
     "disposed surface retained its request callback");
   await wire.finish();
 });

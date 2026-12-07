@@ -2,9 +2,9 @@
 // release that it pins: answerViewCall of this package receives the options that createTestHost builds, from in-memory parts that the
 // fixtures define, and the host events of the view reach the view through the subscriptions of createViewSubscriptions.
 // The module is not a page module: the page imports no part of it (PAGE_IMPORTS of index.js).
-import { checkProjectData, declarationKey, declarationMap, EXPOSE_KINDS, modulePath, resolveContributions, sameJson } from "./index.js";
+import { checkProjectData, checkTabParams, declarationKey, declarationMap, EXPOSE_KINDS, modulePath, resolveContributions, sameJson } from "./index.js";
 import { coreExposure } from "./exposure-check.js";
-import { checkViewFocus, pluginNativeGate } from "./view-answer.js";
+import { checkViewFocus, isOverlaySurface, pluginNativeGate } from "./view-answer.js";
 import { createViewSubscriptions } from "./view-events.js";
 
 const subscribeTo = (listeners, listener) => {
@@ -33,6 +33,13 @@ const dependencyFixtures = (byPackage) => Object.fromEntries(Object.entries(byPa
   return [entry.plugin, entry];
 }));
 
+// The fixtures of the plugins that the category settings of the plugin name, by setting key: a category setting names a plugin of its
+// category, and the view calls name its plugin id (docs/spec/plugins.md#plugin-categories). A fixture without a plugin id is refused.
+const chosenFixtures = (byKey) => Object.entries(byKey).map(([key, entry]) => {
+  if (typeof entry?.plugin !== "string" || entry.plugin === "") throw new TypeError(`chosen fixture ${key} requires the plugin id that the setting names`);
+  return { key, ...entry };
+});
+
 const KINDS = Object.values(EXPOSE_KINDS);
 
 /**
@@ -44,6 +51,10 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *                       {package: {plugin, status: [{name}], commands: [{name}], data: {key: {schema, default}}, values: {key: value}}}, with
  *                       the plugin id that the view calls name, the statuses, the commands and the project data each declares, and the values
  *                       of its data for the start project; a command of a dependency answers through the fixture commands
+ *     chosen            the plugins that the category settings of the plugin name, by setting key:
+ *                       {key: {plugin, status: [{name}], commands: [{name}]}}, with the plugin id that the view calls name and the statuses
+ *                       and the commands it declares; the view reaches them as those of a dependency while the value of the key in the
+ *                       settings is that plugin id, and it reads no project data of them
  *     contributions     the installed plugins {id, package, version, folder, manifest}, from which the contributions of the view resolve
  *     surfaces          [{surface, plugin}]: the surfaces that the window holds
  *     sidecars          the sidecar names that the plugin declares
@@ -54,6 +65,9 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     clipboard         {read(type), writeText(text), readPNG(), persistPNG(binary)}
  *     programs          {name: fn(args)}: the reply of each run of a declared program, which runs with the argument texts; the reply is
  *                       {code, stdout, stderr, truncated} (docs/spec/native-surfaces.md#program-runs)
+ *     files             {watch(paths, recursive), unwatch(watch)}: the file watches of the host (docs/spec/native-surfaces.md#file-watches).
+ *                       Without it the host answers them itself: the same paths and recursion answer the same watch, a positive integer,
+ *                       each answer is counted, and an unwatch of a watch that it does not hold is refused with file watch: no watch <watch>
  *     dialogs           {name: fn(params)}: the result of each dialog that the view opens, which receives the params of the open call
  *                       (docs/spec/plugins.md#dialogs)
  *     dialog            the start value dialog {name, opener} of the view, which openView passes, or null: only a dialog view closes itself
@@ -64,21 +78,27 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     settings, textSize, logLevels   the values that the view reads at its start: the settings of the plugin, the text scale and the log levels
  *     statuses          the values of the statuses at the start, by name, and by "<surface> <name>" for a watch on a surface; a status
  *                       without a value delivers nothing until change.status gives it one
+ *     sessions          {<session>: <owner>}: the owned sessions that the window holds, each with its owner surface; a watch of a session
+ *                       that the window does not hold, or that another surface owns, is refused as the page refuses it
  *     run               true when a run continues at the start of the view (false when none)
  *     shortcuts         the rows of the shortcut table of the window
- *     state             {read(), write(value)}, present only when the plugin declares surface.unload
+ *     state             {read(), write(value)}, present only when the plugin declares surface.unload, or for a tab overlay only when
+ *                       the overlay declares state: the tab state of a tab and the overlay state of a tab overlay
+ *     tabParams         the surface.params declaration of the plugin, which the view call tab.params is checked against, or absent for a
+ *                       plugin without one
  *     menu              {declared, frame}: whether the plugin declares the surface menu, and the applied frame {x, y} at the start, or null
  *     faults            {route: message}: the route rejects with the message; `command.runtime.log` refuses each batch of the page log with its message, and `command.runtime.data.get` refuses each read of the project data
  *     onDataRead        fn(key, reads, write(value)): runs after each read of a project data key by the view, with the read count of the key;
  *                       write stores a value of the key as another view does, so a replace of the view that follows the read sees it
  *     viewEvent         fn(event, data): the reply of each push of the view, which the host answers; without it the reply is null
  *
- * A route is the name of a host call, of a command or of a fixture: native.<name>, sidecar.<name>, command.<name>, clipboard.<op>, program.<name>,
+ * A route is the name of a host call, of a command or of a fixture: native.<name>, sidecar.<name>, command.<name>, clipboard.<op>, program.<name>, files.<op>,
  * composition.<path>, state.read and state.write, and viewEvent for the pushes of the view. A route whose fixture is missing rejects
  * with the error `view host: <route> has no fixture` and the failure is recorded in observed.failures. A route with a declared
  * fault rejects with the fault message. Every route work is tracked, so settled waits for it.
  *
- * Returns {options, observed, push, sidecarMessage, settled, change, logBatch, contributedModules, close}. logBatch() resolves with null, or
+ * Returns {options, observed, push, sidecarMessage, filesChanged, settled, change, logBatch, contributedModules, close}. filesChanged(watch) returns
+ * the message that the host posts to the view for a change of the watch: {event: "files.changed", data: {watch}}. logBatch() resolves with null, or
  * rejects with the fault of command.runtime.log; the view host of testing.js calls it for each batch of the page log. contributedModules()
  * returns a Map from each module URL that the host answers (soksak://core/modules/<package>/<module>) to the URL of the file that
  * the installed plugin names for it, which the view host of testing.js maps for the imports of the page. Each installed plugin names its
@@ -87,10 +107,11 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *
  *     options   the options of answerViewCall (view-answer.js of this package)
  *     observed  page: the lists notify, progress and done of the page notices
-     observed  tab: the last title, footer, directory, modified, error and focus, and the lists notify, progress, done and keep
+     observed  tab: the last title, footer, directory, modified, error, focus and params, and the lists notify, progress, done and keep
  *               data: each stored value {key, value}; sidecar: each send {sidecar, id, body, cids}; commands: each run {name, params,
  *               cids, surface}; document: the host calls of the view in order, native calls as {name, payload} and pushes as
  *               {name: "viewEvent", payload: {event, data}}; errors: each report line; links: each opened URL; programs: each run {name, args};
+ *               files: each file watch call, {watch: paths, recursive} or {unwatch: watch};
  *               dialogs: each open {name, params}; closes: each result of a close;
  *               failures: the missing
  *               fixtures; events: each event record {level, event, fields}; contributions: each refused item {plugin, point, index, reason};
@@ -105,7 +126,8 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *               replaced, and the listeners that createViewSubscriptions registered for it are called, so the subscriptions push the
  *               events that follow. settings(values), textSize(value), logLevels(levels), status(name, value, surface), run(active),
  *               data(key, value), which writes the project data as another view does (checked, observed in data), leftOut(value) and
- *               frame(value), which sets the applied frame of the surface of the view
+ *               frame(value), which sets the applied frame of the surface of the view, screen(session), which reports a change of the
+ *               screen of an owned session to its watch, and sessionEnded(session), which ends the session and its watch
  */
 export function createTestHost(fixtures) {
   if (typeof fixtures?.plugin !== "string" || fixtures.plugin === "") throw new TypeError("createTestHost requires the plugin id of the view");
@@ -119,18 +141,20 @@ export function createTestHost(fixtures) {
   const coreDeclared = declarationMap({ status: core.status.map((name) => ({ name })), commands: core.commands.map((name) => ({ name })) });
   // default: a fixture without dependencies lists no plugin in dependencies, so the view follows no status of another plugin.
   const dependencies = dependencyFixtures(fixtures.dependencies ?? {});
+  // default: a fixture without chosen plugins has no category setting that names a plugin.
+  const chosen = chosenFixtures(fixtures.chosen ?? {});
   const dependencyDeclared = declarationMap({
-    // default: a dependency fixture without a status list declares no status.
-    status: Object.values(dependencies).flatMap((entry) => entry.status ?? []),
-    // default: a dependency fixture without a command list declares no command.
-    commands: Object.values(dependencies).flatMap((entry) => entry.commands ?? []),
+    // default: a dependency or chosen fixture without a status list declares no status.
+    status: [...Object.values(dependencies), ...chosen].flatMap((entry) => entry.status ?? []),
+    // default: a dependency or chosen fixture without a command list declares no command.
+    commands: [...Object.values(dependencies), ...chosen].flatMap((entry) => entry.commands ?? []),
   });
-  // default: a name is declared when the plugin, core or a dependency of the plugin declares it.
+  // default: a name is declared when the plugin, core, a dependency of the plugin or a plugin that a category setting names declares it.
   const declares = (kind, name) => pluginDeclared.has(declarationKey(kind, name)) || coreDeclared.has(declarationKey(kind, name)) || dependencyDeclared.has(declarationKey(kind, name));
   const observed = {
-    tab: { title: null, footer: null, directory: null, modified: null, error: null, focus: null, notify: [], progress: [], done: [], keep: [] },
+    tab: { title: null, footer: null, directory: null, modified: null, error: null, focus: null, params: null, notify: [], progress: [], done: [], keep: [] },
     page: { notify: [], progress: [], done: [] },
-    data: [], sidecar: [], commands: [], document: [], errors: [], links: [], programs: [], dialogs: [], closes: [], failures: [], events: [], contributions: [], timers: [],
+    data: [], sidecar: [], commands: [], document: [], errors: [], links: [], programs: [], files: [], dialogs: [], closes: [], failures: [], events: [], contributions: [], timers: [],
   };
   const works = new Set();
   const track = (promise) => {
@@ -165,6 +189,27 @@ export function createTestHost(fixtures) {
     return fixture(...args);
   };
   const compositionCall = (path) => (...args) => route(["composition", ...path].join("."), at("composition", ...path), args);
+
+  // The file watches that the host answers without a files fixture (docs/spec/native-surfaces.md#file-watches): the same paths and recursion
+  // answer the same watch, each answer is counted, and the last unwatch releases it.
+  const fileWatches = new Map();
+  let lastFileWatch = 0;
+  const hostFiles = {
+    watch: (paths, recursive) => {
+      const key = JSON.stringify([paths, recursive]);
+      if (!fileWatches.has(key)) fileWatches.set(key, { watch: ++lastFileWatch, answers: 0 });
+      const held = fileWatches.get(key);
+      held.answers += 1;
+      return { watch: held.watch };
+    },
+    unwatch: (watch) => {
+      const entry = [...fileWatches].find(([, held]) => held.watch === watch);
+      if (!entry) throw new Error(`file watch: no watch ${watch}`);
+      entry[1].answers -= 1;
+      if (entry[1].answers === 0) fileWatches.delete(entry[0]);
+      return null;
+    },
+  };
 
   // The native events of the plugin and the failure listeners of the sidecars, by name and by surface id.
   const nativeListeners = new Map();
@@ -270,6 +315,8 @@ export function createTestHost(fixtures) {
   // listeners that the subscriptions registered, as the window does when its state changes.
   // default: a fixture without settings has no setting value.
   let settingValues = fixtures.settings ?? {};
+  // Whether a category setting of the plugin names the owner now: the value of its key in the settings is the plugin id of its fixture.
+  const namedBySetting = (owner) => chosen.some((entry) => entry.plugin === owner && settingValues[entry.key] === owner);
   // default: the text size of a window without a change is 1, as the host starts it.
   let textSizeValue = fixtures.textSize ?? 1;
   // default: a fixture without log levels sets no level.
@@ -324,6 +371,9 @@ export function createTestHost(fixtures) {
     },
     onFailure: (id, listener) => subscribeTo(listenersOf(failureListeners, id), listener),
   };
+  // The watch of the screen of each owned session, and the sessions that ended.
+  const screenListeners = new Map();
+  const endedSessions = new Set();
   const subscriptions = createViewSubscriptions({
     native: (name, listener) => gate.on(name, listener),
     sidecar,
@@ -336,6 +386,16 @@ export function createTestHost(fixtures) {
       const key = statusKeyOf(name, watched);
       if (statusValues.has(key)) listener(statusValues.get(key));
       return addListener(listenersOf(statusListeners, key), listener);
+    },
+    // A watch of an owned session is held while the session is open; the end of the session ends it (docs/spec/plugins.md#owned-sessions).
+    session: (id, notify, ended) => {
+      // default: a fixture without sessions holds no owned session.
+      const owner = (fixtures.sessions ?? {})[id];
+      if (owner === undefined || endedSessions.has(id)) return Promise.reject(new Error(`session ${id} is not open`));
+      if (owner !== surface) return Promise.reject(new Error(`session ${id} is owned by ${owner}`));
+      const listener = { notify, ended };
+      screenListeners.set(id, listener);
+      return Promise.resolve(() => { if (screenListeners.get(id) === listener) screenListeners.delete(id); });
     },
     run,
     push: (event, data) => {
@@ -367,12 +427,18 @@ export function createTestHost(fixtures) {
     done: (id, kind, title) => { observed.tab.done.push({ id, kind, title }); },
     keep: (reason, on) => { observed.tab.keep.push({ reason, on }); },
     focus: (value) => { observed.tab.focus = checkViewFocus(value); },
+    // The parameters of the tab are checked against the surface.params that the fixture tabParams declares, as the workbench checks them.
+    replaceParams: (params) => { observed.tab.params = checkTabParams(plugin, fixtures.tabParams, params); },
   };
+  // The fixture state serves the tab state of a tab and the overlay state of a tab overlay (docs/spec/plugins.md#overlay-state).
+  const overlay = {};
   if (fixtures.state !== undefined) {
-    tab.state = {
+    const state = {
       read: () => routeSync("state.read", at("state", "read"), []),
       write: (value) => { routeSync("state.write", at("state", "write"), [value]); },
     };
+    if (isOverlaySurface(surface)) overlay.state = state;
+    else tab.state = state;
   }
 
   // A host event reaches the view through the subscription that holds it, as the host posts it to the page.
@@ -393,6 +459,7 @@ export function createTestHost(fixtures) {
     surface,
     pending: new Map(),
     tab,
+    overlay,
     page,
     contributions: connected,
     // default: a fixture without shortcuts declares no shortcut.
@@ -404,7 +471,7 @@ export function createTestHost(fixtures) {
     },
     runOwned: (name, params, owner, cids, chosen, caller) => {
       // A command of a dependency runs when that dependency declares it, as a view runs it (docs/spec/native-surfaces.md#view-surfaces).
-      const declaredBy = owner === plugin ? pluginDeclared : Object.hasOwn(dependencies, owner) ? dependencyDeclared : null;
+      const declaredBy = owner === plugin ? pluginDeclared : Object.hasOwn(dependencies, owner) || namedBySetting(owner) ? dependencyDeclared : null;
       if (!declaredBy?.has(declarationKey("command", name))) throw new Error(`command ${name} is not declared by ${owner}`);
       // default: a command run without a chosen surface runs for the caller surface, as the host relays it.
       observed.commands.push({ name, params, cids, surface: chosen ?? caller });
@@ -418,6 +485,8 @@ export function createTestHost(fixtures) {
       holdsSurface: (owner, name) => (fixtures.surfaces ?? []).some((entry) => entry.plugin === owner && entry.surface === name),
       // default: a fixture without dependencies lists no plugin of the view in dependencies.
       dependsOn: (viewPlugin, dependency) => viewPlugin === plugin && Object.hasOwn(dependencies, dependency),
+      // default: a fixture without chosen plugins has no category setting of the view that names a plugin.
+      chosen: (viewPlugin, owner) => viewPlugin === plugin && namedBySetting(owner),
       declared: declares,
       menu: { declared: () => fixtures.menu?.declared === true, frame: () => appliedFrame },
       data: { of: dataOf },
@@ -432,6 +501,18 @@ export function createTestHost(fixtures) {
         run: (name, args) => {
           observed.programs.push({ name, args });
           return route(`program.${name}`, at("programs", name), [args]);
+        },
+      },
+      files: {
+        watch: (paths, recursive) => {
+          observed.files.push({ watch: paths, recursive });
+          // default: a fixture without files answers through the file watches of this host.
+          return route("files.watch", at("files", "watch") ?? hostFiles.watch, [paths, recursive]);
+        },
+        unwatch: (watch) => {
+          observed.files.push({ unwatch: watch });
+          // default: a fixture without files answers through the file watches of this host.
+          return route("files.unwatch", at("files", "unwatch") ?? hostFiles.unwatch, [watch]);
         },
       },
       dialog: {
@@ -465,6 +546,8 @@ export function createTestHost(fixtures) {
           return subscriptions.statusWatch(name, watched);
         },
         statusUnwatch: (name, watched) => subscriptions.statusUnwatch(name, watched),
+        sessionWatch: (id) => subscriptions.sessionWatch(id),
+        sessionUnwatch: (id) => subscriptions.sessionUnwatch(id),
       },
       command: {
         // A command of the plugin is registered only when the plugin declares it, and once.
@@ -549,6 +632,15 @@ export function createTestHost(fixtures) {
     frame(value) {
       appliedFrame = value;
     },
+    screen(id) {
+      screenListeners.get(id)?.notify();
+    },
+    sessionEnded(id) {
+      endedSessions.add(id);
+      const listener = screenListeners.get(id);
+      screenListeners.delete(id);
+      listener?.ended();
+    },
   };
 
   // The message that the host posts to the view for a sidecar message of the session id: the view event sidecar.message with {id, cids, body},
@@ -565,5 +657,8 @@ export function createTestHost(fixtures) {
     ? Promise.reject(new Error(faults["command.runtime.log"]))
     : Promise.resolve(null));
 
-  return { options, observed, push, sidecarMessage, settled, change, logBatch, contributedModules, close: () => subscriptions.close() };
+  // The message that the host posts to the view for a change of a watch: the event names the watch and nothing else.
+  const filesChanged = (watch) => ({ event: "files.changed", data: { watch } });
+
+  return { options, observed, push, sidecarMessage, filesChanged, settled, change, logBatch, contributedModules, close: () => subscriptions.close() };
 }

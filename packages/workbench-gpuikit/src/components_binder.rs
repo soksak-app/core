@@ -1,21 +1,28 @@
 //! The elements of the binder ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)): the root element of a window, which
-//! starts the element tree of a frame and commits it, and the binder element, which records an element of a declared element name
+//! starts the element tree and the surface slots of a frame and commits them, and the binder element, which records an element of a declared element name
 //! in that tree. Each element of this file draws its children.
 
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, Bounds, Display, Element, ElementId, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, ParentElement, Pixels, SharedString, Style, Styled, Window, div,
+    AnyElement, App, Bounds, Display, Element, ElementId, FocusHandle, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, Refineable, SharedString,
+    Style, StyleRefinement, Styled, Window, div,
 };
 
-use crate::binder::{Binder, Press, Value};
+use crate::{
+    binder::{Binder, Facts, Press, Value},
+    declarations::declarations,
+    surfaces::SurfaceSlots,
+};
 
-/// Root is the root element of a window: it fills the window with its children, starts the element tree of the frame when its
-/// prepaint begins and commits that tree when its paint begins. GPUI prepaints the root, the deferred draws, the prompt and the
-/// tooltip before it paints the root (`Window::draw_roots`), so every element of the frame has recorded itself by then.
+/// Root is the root element of a window: it fills the window with its children, starts the element tree and the surface slots of
+/// the frame when its prepaint begins and commits them when its paint begins, where the frame decides its surface lines before GPUI
+/// presents it (K3). GPUI prepaints the root, the deferred draws, the prompt and the tooltip before it paints the root
+/// (`Window::draw_roots`), so every element of the frame has recorded itself by then.
 pub struct Root {
     binder: Rc<Binder>,
+    surfaces: Option<Rc<SurfaceSlots>>,
     children: Vec<AnyElement>,
 }
 
@@ -24,8 +31,23 @@ impl Root {
     pub fn new(binder: Rc<Binder>) -> Self {
         Self {
             binder,
+            surfaces: None,
             children: Vec::new(),
         }
+    }
+
+    /// surfaces makes surfaces the slots that the native view elements of the window record into, which the root begins and
+    /// commits with the element tree.
+    pub fn surfaces(mut self, surfaces: Rc<SurfaceSlots>) -> Self {
+        self.surfaces = Some(surfaces);
+        self
+    }
+
+    /// part adds part as the next child of the root: a page composes the root through it, because a page names no trait that adds
+    /// a child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
     }
 }
 
@@ -71,6 +93,9 @@ impl Element for Root {
         cx: &mut App,
     ) {
         self.binder.begin();
+        if let Some(surfaces) = &self.surfaces {
+            surfaces.begin();
+        }
         content.prepaint(window, cx);
     }
 
@@ -85,6 +110,9 @@ impl Element for Root {
         cx: &mut App,
     ) {
         self.binder.commit();
+        if let Some(surfaces) = &self.surfaces {
+            surfaces.commit();
+        }
         content.paint(window, cx);
     }
 }
@@ -93,26 +121,49 @@ impl Element for Root {
 /// tree of the frame the name, the bounds that GPUI gave the element in window points, the role that the component reports and the
 /// press and value handlers that the component gave the element. It takes the layout of the element that it wraps. An element
 /// that its component keeps out of the layout, such as a tab that its head hides, is recorded without bounds and draws nothing, so
-/// neither the pointer nor the keyboard stops at it.
+/// neither the pointer nor the keyboard stops at it, and it records its parts out of the layout after itself, such as the close
+/// control of a hidden tab. A component can report a value for the object that the element shows, which the binder keeps with the
+/// tree of the frame. It records the facts of the element ([Facts]): the text, whether it is disabled and the params that the component
+/// states, and the font and the corner radii that GPUI draws the element with, which it reads from the style of the element. A
+/// component gives the focus handle of an element that takes the keyboard focus, whose focus the binder records ([keyboard
+/// focus](../../../docs/spec/exposure.md#keyboard-focus)).
 pub struct Bound {
     binder: Rc<Binder>,
     name: SharedString,
     role: Option<&'static str>,
+    command: Option<SharedString>,
     press: Option<Press>,
     value: Option<Value>,
+    focus: Option<FocusHandle>,
     child: Option<AnyElement>,
+    parts: Vec<Bound>,
+    report: Option<(SharedString, serde_json::Value)>,
+    facts: Facts,
+    style: StyleRefinement,
 }
 
 impl Bound {
-    /// new returns the binder element of child, whose element name is name.
-    pub fn new(binder: Rc<Binder>, name: impl Into<SharedString>, child: impl IntoElement) -> Self {
+    /// new returns the binder element of child, whose element name is name. A name that the declaration does not hold stops the
+    /// build with the name, as the binder of the mygo workbench refuses it.
+    pub fn new(
+        binder: Rc<Binder>,
+        name: impl Into<SharedString>,
+        mut child: impl IntoElement + Styled,
+    ) -> Self {
+        let style = child.style().clone();
         Self {
             binder,
-            name: name.into(),
+            name: declared(name.into()),
             role: None,
+            command: None,
             press: None,
             value: None,
+            focus: None,
             child: Some(child.into_any_element()),
+            parts: Vec::new(),
+            report: None,
+            facts: Facts::default(),
+            style,
         }
     }
 
@@ -120,11 +171,17 @@ impl Bound {
     pub fn absent(binder: Rc<Binder>, name: impl Into<SharedString>) -> Self {
         Self {
             binder,
-            name: name.into(),
+            name: declared(name.into()),
             role: None,
+            command: None,
             press: None,
             value: None,
+            focus: None,
             child: None,
+            parts: Vec::new(),
+            report: None,
+            facts: Facts::default(),
+            style: StyleRefinement::default(),
         }
     }
 
@@ -134,8 +191,24 @@ impl Bound {
         self
     }
 
-    /// on_press sets the handler that the component runs on a press of the element.
+    /// command sets the declared command that the element runs, which the element tree holds. A command that the declaration does
+    /// not hold stops the build with the command.
+    pub fn command(mut self, command: impl Into<SharedString>) -> Self {
+        let command = command.into();
+        if !declarations().is_command(&command) {
+            panic!("command {command} is not declared");
+        }
+        self.command = Some(command);
+        self
+    }
+
+    /// on_press sets the handler that the component runs on a press of the element. A press that runs a command that the binder
+    /// keeps ([Binder::command_press]) makes that command and its params the command and the params of the element.
     pub fn on_press(mut self, press: Press) -> Self {
+        if let Some((command, params)) = self.binder.pressed_command(&press) {
+            self.command = Some(command);
+            self.facts.params = Some(params);
+        }
         self.press = Some(press);
         self
     }
@@ -144,6 +217,97 @@ impl Bound {
     pub fn on_value(mut self, value: Value) -> Self {
         self.value = Some(value);
         self
+    }
+
+    /// focus sets the focus handle of the element: the element holds the keyboard focus of the window while the handle is focused.
+    pub fn focus(mut self, focus: &FocusHandle) -> Self {
+        self.focus = Some(focus.clone());
+        self
+    }
+
+    /// part adds part, an element out of the layout, to this element out of the layout, which records it after itself. An element
+    /// in the layout holds its parts as children, so a part of an element in the layout, or a part in the layout, stops the build.
+    pub fn part(mut self, part: Bound) -> Self {
+        if self.child.is_some() || part.child.is_some() {
+            panic!(
+                "{}: the part {} is recorded only out of the layout",
+                self.name, part.name
+            );
+        }
+        self.parts.push(part);
+        self
+    }
+
+    /// text states the text that the element shows ([Facts]).
+    pub fn text(mut self, text: impl Into<String>) -> Self {
+        self.facts.text = Some(text.into());
+        self
+    }
+
+    /// disabled states whether the element is disabled and takes no action ([Facts]).
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.facts.disabled = Some(disabled);
+        self
+    }
+
+    /// params states the params with which the element runs its command ([Facts]).
+    pub fn params(mut self, params: serde_json::Value) -> Self {
+        self.facts.params = Some(params);
+        self
+    }
+
+    /// report gives the value that the component reports for the object key that the element shows, which the binder keeps with
+    /// the tree of the frame ([Binder::reported]).
+    pub fn report(mut self, key: impl Into<SharedString>, value: serde_json::Value) -> Self {
+        self.report = Some((key.into(), value));
+        self
+    }
+
+    /// drawn sets the font and the corner radii of the facts to those that GPUI draws the element with in window: the font of its
+    /// style over the font that it inherits, as the element itself computes it, and the corner radii of its style in points.
+    fn drawn(&mut self, window: &Window) {
+        let mut style = Style::default();
+        style.refine(&self.style);
+        let mut text = window.text_style();
+        text.refine(&style.text);
+        let rem = window.rem_size();
+        let corners = style.corner_radii.to_pixels(rem);
+        self.facts.font = Some((
+            f32::from(text.font_size.to_pixels(rem)),
+            text.font_weight.0.round() as u16,
+        ));
+        self.facts.radius = Some(
+            [
+                corners.top_left,
+                corners.top_right,
+                corners.bottom_right,
+                corners.bottom_left,
+            ]
+            .map(f32::from),
+        );
+    }
+
+    /// record adds the element with bounds and whether its focus handle is focused in window, and then its parts out of the layout,
+    /// to the tree of the frame, and its report to the reports of the frame.
+    fn record(&mut self, bounds: Option<Bounds<Pixels>>, window: &Window) {
+        self.binder.record(
+            self.name.clone(),
+            bounds,
+            self.role,
+            self.command.clone(),
+            self.press.clone(),
+            self.value.clone(),
+            self.focus
+                .as_ref()
+                .is_some_and(|focus| focus.is_focused(window)),
+            self.facts.clone(),
+        );
+        if let Some((key, value)) = self.report.take() {
+            self.binder.report(self.name.clone(), key, value);
+        }
+        for part in &mut self.parts {
+            part.record(None, window);
+        }
     }
 }
 
@@ -187,15 +351,19 @@ impl Element for Bound {
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.binder.record(
-            self.name.clone(),
-            child.as_ref().map(|_| bounds),
-            self.role,
-            self.press.clone(),
-            self.value.clone(),
-        );
+        if child.is_some() {
+            self.drawn(window);
+        }
+        self.record(child.as_ref().map(|_| bounds), window);
         if let Some(child) = child {
+            let dialog = self.role == Some("dialog");
+            if dialog {
+                self.binder.open_dialog();
+            }
             child.prepaint(window, cx);
+            if dialog {
+                self.binder.close_dialog();
+            }
         }
     }
 
@@ -213,4 +381,12 @@ impl Element for Bound {
             child.paint(window, cx);
         }
     }
+}
+
+/// declared returns name when the declaration holds it as an element name and stops the build with the name otherwise.
+fn declared(name: SharedString) -> SharedString {
+    if !declarations().is_element(&name) {
+        panic!("element name {name} is not declared");
+    }
+    name
 }

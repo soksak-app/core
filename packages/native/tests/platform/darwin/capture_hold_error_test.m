@@ -28,6 +28,7 @@ static NSString *failedWait(uint64_t token, const char *end, long *result) {
     bool held = sp_capture_hold_new_window(&error);
     free(error);
     check(held, [NSString stringWithFormat:@"the hold of the wait for %s is set", end]);
+    sp_capture_begin_wait(token);
     sp_capture_end_wait(token, end);
     __block long number = 0;
     __block NSString *reported = nil;

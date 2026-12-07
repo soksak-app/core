@@ -17,6 +17,8 @@ unsafe extern "C" {
     fn sp_capture_error() -> *const c_char;
     fn sp_capture_stop(after: f64, token: u64) -> c_int;
     fn sp_capture_end_wait(token: u64, reason: *const c_char);
+    fn sp_capture_begin_wait(token: u64);
+    fn sp_capture_finish_wait(token: u64);
     fn sp_capture_hold_new_window(error: *mut *mut c_char) -> bool;
     fn sp_capture_wait_new_window(token: u64) -> c_long;
     fn sp_capture_release_new_window();
@@ -27,6 +29,7 @@ unsafe extern "C" {
     fn sp_capture_still(
         window_number: c_long,
         path: *const c_char,
+        token: u64,
         error: *mut *mut c_char,
     ) -> bool;
     fn sp_notifications_delivered(
@@ -263,12 +266,23 @@ pub fn end_wait(token: u64, reason: &str) {
     };
 }
 
+/// Makes token take an end before its capture call starts.
+pub fn begin_wait(token: u64) {
+    unsafe { sp_capture_begin_wait(token) };
+}
+
+/// Ends token once its capture call returned, so the library keeps no token of a returned call.
+pub fn finish_wait(token: u64) {
+    unsafe { sp_capture_finish_wait(token) };
+}
+
 /// Takes one still image of the window with the window number and its child windows without giving it focus and writes
-/// it as PNG to path.
-pub fn still(window_number: isize, path: &str) -> Result<(), String> {
+/// it as PNG to path. The library takes the image of the window server in one call, so no wait of it ends by token.
+pub fn still(window_number: isize, path: &str, token: u64) -> Result<(), String> {
     let target = CString::new(path)
         .map_err(|_| "still capture failed: the path holds a NUL character".to_owned())?;
     let mut error = std::ptr::null_mut();
-    let written = unsafe { sp_capture_still(window_number as c_long, target.as_ptr(), &mut error) };
+    let written =
+        unsafe { sp_capture_still(window_number as c_long, target.as_ptr(), token, &mut error) };
     call_result("still capture failed", written, error)
 }

@@ -289,6 +289,7 @@ fn fast_close_answer_preserves_both_closing_transitions() {
                 persistent: None,
                 plugins: Vec::new(),
                 surfaces: ["tab-standard".into()].into(),
+                roots: HashMap::new(),
                 closed_surfaces: Default::default(),
                 grant_surfaces: Default::default(),
                 read_ended: None,
@@ -348,6 +349,7 @@ fn status_only_consumer_receives_stop_closing_removal() {
                 persistent: None,
                 plugins: Vec::new(),
                 surfaces: ["tab-standard".into()].into(),
+                roots: HashMap::new(),
                 closed_surfaces: Default::default(),
                 grant_surfaces: Default::default(),
                 read_ended: None,
@@ -395,6 +397,7 @@ fn detach_notification_contains_the_complete_final_status() {
                 persistent: None,
                 plugins: Vec::new(),
                 surfaces: ["tab-standard".into()].into(),
+                roots: HashMap::new(),
                 closed_surfaces: Default::default(),
                 grant_surfaces: Default::default(),
                 read_ended: None,
@@ -421,6 +424,7 @@ fn detach_notification_contains_the_complete_final_status() {
                 }),
                 plugins: Vec::new(),
                 surfaces: Default::default(),
+                roots: HashMap::new(),
                 closed_surfaces: Default::default(),
                 grant_surfaces: Default::default(),
                 read_ended: None,
@@ -488,6 +492,7 @@ fn outdated_fixture(
                 }),
                 plugins: Vec::new(),
                 surfaces: ["tab-fixture".into()].into(),
+                roots: HashMap::new(),
                 closed_surfaces: Default::default(),
                 grant_surfaces: Default::default(),
                 read_ended: None,
@@ -633,6 +638,7 @@ fn retain_notifies_outdated_session_counts() {
             &sidecars.core,
             &mut sidecars.core.state.lock().unwrap(),
             &[("tab-fixture", "probe")].into(),
+            &Default::default(),
         )
         .is_none(),
         "a status-only fixture has no UI invalidation consumer"
@@ -642,6 +648,7 @@ fn retain_notifies_outdated_session_counts() {
         super::retain_layout_owners(
             &sidecars.core,
             &mut sidecars.core.state.lock().unwrap(),
+            &Default::default(),
             &Default::default(),
         )
         .is_none(),
@@ -661,6 +668,7 @@ fn retain_notifies_outdated_session_counts() {
         super::retain_layout_owners(
             &sidecars.core,
             &mut sidecars.core.state.lock().unwrap(),
+            &Default::default(),
             &Default::default(),
         )
         .is_none(),
@@ -691,6 +699,7 @@ fn reused_retained_surface_notifies_outdated_session_count() {
         super::retain_layout_owners(
             &sidecars.core,
             &mut sidecars.core.state.lock().unwrap(),
+            &Default::default(),
             &Default::default(),
         )
         .is_none(),

@@ -22,7 +22,9 @@ func minimumPlane(t *testing.T, width float64) *Grid {
 	if err := g.Replace(state); err != nil {
 		t.Fatal(err)
 	}
-	g.Resize(width, 600)
+	if err := g.Resize(width, 600); err != nil {
+		t.Fatal(err)
+	}
 	return g
 }
 
@@ -41,12 +43,13 @@ func TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance(t *testing.T) {
 }
 
 // A plane of 1196 points holds the left sidebar at 100.9 points only, below the declared smallest sidebar width 120, so the sidebar is
-// refused instead of standing as a sliver. A plane of 1296 points holds it at a width from 120 up to 201.67 points.
+// refused instead of standing as a sliver. A plane of 1296 points holds it at a width from 120 up to 201.67 points, so the largest whole
+// px size below 190 is 189.
 func TestAFittingSidebarBelowTheMinimumIsRefused(t *testing.T) {
-	if size := fittingSize(minimumPlane(t, 1196), "x", 0, 120, 190); size != 0 {
-		t.Fatalf("the fitting size is %v, below the minimum 120, and would stand as a sliver", size)
+	if size, err := fittingSize(minimumPlane(t, 1196), "x", 0, 120, 190); err != nil || size != 0 {
+		t.Fatalf("the fitting size is %v (%v), below the minimum 120, and would stand as a sliver", size, err)
 	}
-	if size := fittingSize(minimumPlane(t, 1296), "x", 0, 120, 190); size < 120 || size > 201.7 {
-		t.Fatalf("the fitting size is %v, outside 120 to 201.67", size)
+	if size, err := fittingSize(minimumPlane(t, 1296), "x", 0, 120, 190); err != nil || size != 189 {
+		t.Fatalf("the fitting size is %v (%v), not 189", size, err)
 	}
 }

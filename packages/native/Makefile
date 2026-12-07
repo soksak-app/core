@@ -133,13 +133,9 @@ CFLAGS     := -arch $(ARCH) -fblocks -fmodules -Wall -Werror -O2 $(MINIMUM)
 
 .PHONY: build-host-callback-worker build-host-callback-abi build build-swap-bundle test test-app benchmark-site-cost test-capture-stop-intake test-app-activation test-app-virtual-ime test-app-input-reference-readiness test-app-activation-backspace test-app-activation-backspace-repeat build-ime-activation-target test-ime-cli test-app-activation-backspace-reference test-ime-source-restoration test-ime-wire-document benchmark benchmark-document benchmark-page-layers benchmark-occlusion benchmark-view-processes benchmark-region-cost benchmark-webview-resize-cadence build-test repeat repeat-suite clean pkgconfig-current
 
-# The build and test targets build and run the implementation of the system that runs make; the Linux rules are at the end.
-SYSTEM := $(shell uname -s)
+# The build and test targets build and run the implementation of the system that runs make; make/platform/<os>/<os>.mk
+# holds them, and the include at the end of this Makefile selects it.
 .DEFAULT_GOAL := build
-
-ifneq ($(SYSTEM),Linux)
-build: $(LIBRARY) $(PKGCONFIG) $(SWAP_BUNDLE)
-endif
 
 build-swap-bundle: $(SWAP_BUNDLE)
 
@@ -156,7 +152,7 @@ $(MYGO_LIBRARY): $(OBJECTS)
 	@clang $(CFLAGS) -dynamiclib -install_name @rpath/libsoksak-darwin.dylib $(OBJECTS) $(FRAMEWORKS) -framework Network -o $@
 
 $(BUILD)/%.o: src/platform/darwin/%.m $(wildcard include/*.h src/platform/darwin/*.h src/platform/darwin/private/*.h) Makefile | $(BUILD)
-	@clang $(CFLAGS) -c $< -o $@
+	@clang $(CFLAGS) -I$(CURDIR)/include -I$(CURDIR)/src/platform/darwin -c $< -o $@
 
 $(LIBRARY): $(OBJECTS)
 	@rm -f $@
@@ -170,7 +166,7 @@ $(PKGCONFIG): pkgconfig-current | $(BUILD)
 	  'dynamic_library=$(MYGO_LIBRARY)' \
 	  'Name: soksak-darwin' \
 	  'Description: Shared macOS window, webview, and surface layout code' \
-	  'Version: 0.0.67' \
+	  'Version: 0.0.76' \
 	  'Cflags: -I$(CURDIR)/include $(MINIMUM)' \
 	  'Libs: -L$(BUILD) -lsoksak-darwin $(FRAMEWORKS) $(MINIMUM)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
@@ -431,6 +427,7 @@ NATIVE_TESTS = observe_test \
   capture_sequence_test \
   dock_menu_test \
   appearance_test \
+  webview_configuration_test \
   notifications_test \
   notifications_test.app/Contents/MacOS/notifications_test,--bundled \
   notifications_authorization_test
@@ -465,11 +462,6 @@ NATIVE_TEST_EVIDENCE ?= $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../targe
 export NATIVE_TEST_EVIDENCE
 # The shared cases of the view page insertion, which the plugin-api test and the native tests run (docs/spec/plugin-processes.md, rule 4).
 VIEW_PAGE_CASES := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../packages/plugin-api/contract/view-page.json)
-
-ifneq ($(SYSTEM),Linux)
-test: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))
-	@node $(NATIVE_TEST_RUNNER) $(abspath $(BUILD)) $(NATIVE_TESTS)
-endif
 
 test-app: $(addprefix $(BUILD)/,$(call executables,$(NATIVE_E2E_TESTS)))
 	@node $(NATIVE_TEST_RUNNER) $(abspath $(BUILD)) $(NATIVE_E2E_TESTS)
@@ -564,12 +556,6 @@ $(BUILD)/ime_source_restore_system_test: tests/platform/darwin/ime_source_restor
 test-ime-wire-document: $(BUILD)/ime_wire_document_test
 	@$(BUILD)/ime_wire_document_test
 
-# Builds the one test executable TEST=<name>_test for a caller that runs it under a limit of its own (scripts/language-test-cases.json).
-ifneq ($(SYSTEM),Linux)
-build-test: $(BUILD)/$(TEST)
-	@case "$(TEST)" in *_test) ;; *) echo "build-test requires TEST=<name>_test" >&2; exit 2;; esac
-endif
-
 # PARALLEL starts that many copies of the test in each run, so a failure that appears only under load is repeated through
 # this target; a run fails when one of its copies fails.
 PARALLEL ?= 1
@@ -599,282 +585,13 @@ repeat_arguments = case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat requires TEST=
 	case "$(PARALLEL)" in ''|*[!0-9]*|0) echo "repeat requires a positive PARALLEL" >&2; exit 2;; esac
 repeat_suite_arguments = case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-suite requires a positive COUNT" >&2; exit 2;; esac
 
-# NATIVE_TEST_FOLDER holds the test executables of this system and NATIVE_SUITE lists its unit suite; repeat and repeat-suite run
-# them, and scripts/test/native-repeat.test.mjs reads both through make.
-ifneq ($(SYSTEM),Linux)
-NATIVE_TEST_FOLDER = $(BUILD)
-NATIVE_SUITE = $(NATIVE_TESTS)
-
-repeat: $(BUILD)/$(firstword $(subst $(comma), ,$(TEST)))
-	@$(repeat_arguments)
-	@$(call repeat_runs,$(BUILD))
-
-repeat-suite: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))
-	@$(repeat_suite_arguments)
-	@$(call repeat_suite_runs,$(BUILD),$(NATIVE_TESTS))
-endif
+# test runs the native unit tests of the system and repeat runs one of them COUNT times. The make file of each system gives their
+# prerequisites and recipes (make/platform/<os>/<os>.mk); these lines declare them in this file, which the workflows call.
+test:
+repeat:
 
 clean:
 	@rm -rf $(BUILD)
 
-# Test support owns its native state and depends only on system frameworks.
-# Dynamic output stays outside the static -l search directory. The Linux test support is built by the Linux rules below.
-ifneq ($(SYSTEM),Linux)
-HOST_TEST_BUILD := $(BUILD)/host-tests
-HOST_TEST_LIBRARY := $(HOST_TEST_BUILD)/libhost_test.a
-HOST_TEST_DYNAMIC := $(HOST_TEST_BUILD)/dynamic/libhost_test.dylib
-HOST_TEST_PKGCONFIG := $(BUILD)/soksak-host-test.pc
-HOST_TEST_FRAMEWORKS := -framework CoreFoundation -framework IOSurface -framework AppKit -framework WebKit
-
-.PHONY: build-host-test test-host-test
-build-host-test: $(HOST_TEST_LIBRARY) $(HOST_TEST_DYNAMIC) $(HOST_TEST_PKGCONFIG)
-
-$(HOST_TEST_BUILD)/host_test_api.o: tests/platform/darwin/support/host_test_api.m tests/platform/darwin/support/host_test_api.h src/platform/darwin/view_presentation_fault.h tests/platform/darwin/fixtures/main-page.html Makefile
-	@mkdir -p $(@D)
-	@clang $(CFLAGS) -DSP_HOST_TEST_FIXTURES='"$(CURDIR)/tests/platform/darwin/fixtures"' -c $< -o $@
-
-$(HOST_TEST_LIBRARY): $(HOST_TEST_BUILD)/host_test_api.o
-	@libtool -static -o $@ $<
-
-$(HOST_TEST_DYNAMIC): $(HOST_TEST_BUILD)/host_test_api.o
-	@mkdir -p $(@D)
-	@clang $(CFLAGS) -dynamiclib $< $(HOST_TEST_FRAMEWORKS) -Wl,-undefined,dynamic_lookup -Wl,-install_name,@rpath/libhost_test.dylib -o $@
-
-$(HOST_TEST_PKGCONFIG): pkgconfig-current Makefile | $(BUILD)
-	@printf '%s\n' \
-	  'static_library=$(HOST_TEST_LIBRARY)' \
-	  'dynamic_library=$(HOST_TEST_DYNAMIC)' \
-	  'callback_abi_library=$(HOST_CALLBACK_ABI_LIBRARY)' \
-	  'callback_worker_library=$(HOST_CALLBACK_WORKER_LIBRARY)' \
-	  'Name: soksak-host-test' \
-	  'Description: Native-only test sampler, recorder, dispatcher and transfer frame support' \
-	  'Version: 0.0.67' \
-	  'Cflags: -I$(CURDIR)/tests/platform/darwin/support $(MINIMUM)' \
-	  'Libs: -L$(HOST_TEST_BUILD) -lhost_test $(HOST_TEST_FRAMEWORKS) $(MINIMUM)' > $@.next
-	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
-
-# The reads of the production library of the host test API run in one process with the production library.
-$(BUILD)/host_test_regions_test: tests/platform/darwin/host_test_regions_test.m tests/platform/darwin/support/host_test_api.m tests/platform/darwin/support/host_test_api.h tests/platform/darwin/support/no_activation.m $(LIBRARY) $(PROCESS_IDENTITY_LIBRARY) $(wildcard include/*.h src/platform/darwin/*.h src/platform/darwin/private/*.h tests/platform/darwin/support/*.h tests/platform/darwin/support/*.m) Makefile
-	@clang $(CFLAGS) -DSP_HOST_TEST_FIXTURES='"$(CURDIR)/tests/platform/darwin/fixtures"' -I$(PROCESS_IDENTITY)/include -I$(CURDIR)/include -I$(CURDIR)/src/platform/darwin -I$(CURDIR)/tests/platform/darwin $< tests/platform/darwin/support/host_test_api.m tests/platform/darwin/support/no_activation.m -L$(BUILD) -lsoksak-darwin -L$(PROCESS_IDENTITY)/lib -lsoksak-process-identity $(FRAMEWORKS) -framework Network $(MINIMUM) -o $@
-
-$(BUILD)/host_test_api_test: tests/platform/darwin/host_test_api_test.m $(HOST_TEST_LIBRARY) tests/platform/darwin/support/host_test_api.h src/platform/darwin/view_presentation_fault.h tests/platform/darwin/support/run_until.h Makefile | $(BUILD)
-	@clang $(CFLAGS) -I$(CURDIR)/tests/platform/darwin $< $(HOST_TEST_LIBRARY) $(HOST_TEST_FRAMEWORKS) -Wl,-undefined,dynamic_lookup -o $@
-
-test-host-test: build-host-test $(BUILD)/host_test_api_test
-	@$(BUILD)/host_test_api_test
-endif
-
-# The Linux implementation (docs/spec/hosts.md#linux-state). It builds a shared object, because the mygo adapter loads it through
-# purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1,
-# Xlib, XInput2, XRandR, whose monitors number the colour profiles of the monitors, the XCB extensions, json-glib, and LZ4, zlib
-# and lcms2, which encode the frames of a recording and the colour profile of its stills and read the colour profile of a monitor,
-# libsecret, which reaches the Secret Service of the secret store, and libdw of elfutils, which unwinds and names the stacks of a
-# thread sample, and its failure ends make with its message.
-ifeq ($(SYSTEM),Linux)
-LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi xrandr x11-xcb xcb xcb-composite xcb-res json-glib-1.0 liblz4 zlib lcms2 libsecret-1 libdw
-LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
-ifneq ($(.SHELLSTATUS),0)
-$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XRandR, XCB, json-glib, LZ4, zlib, lcms2, libsecret and libdw)
-endif
-LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES))
-LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
-LINUX_BUILD     := $(BUILD)/linux
-LINUX_OBJECTS   := $(LINUX_SOURCES:src/platform/linux/%.c=$(LINUX_BUILD)/%.o)
-LINUX_LIBRARY   := $(BUILD)/libsoksak-linux.so
-LINUX_PKGCONFIG := $(BUILD)/soksak-linux.pc
-LINUX_CFLAGS    := -std=gnu11 -fPIC -Wall -Werror -O2 -I$(CURDIR)/include -I$(CURDIR)/src/platform/linux $(LINUX_FLAGS)
-# The file of the names of the host API declaration, one per line, that the export check reads.
-LINUX_HOST_API_NAMES := $(LINUX_BUILD)/host_api_names.txt
-
-build: $(LINUX_LIBRARY) $(LINUX_PKGCONFIG)
-
-$(LINUX_BUILD)/%.o: src/platform/linux/%.c $(wildcard include/*.h src/platform/linux/*.h) Makefile
-	@mkdir -p $(@D)
-	@$(CC) $(LINUX_CFLAGS) -c $< -o $@
-
-# The web process extension (src/platform/linux/web_process_extension.h): a shared object of its own in the folder web-process/
-# beside the library, because WebKitGTK loads every shared object of the extension folder of a web context into each of its web
-# processes. The library refuses its collection requests when the file is missing, so the library depends on it.
-LINUX_WEB_PROCESS_PACKAGES  := webkit2gtk-web-extension-4.1
-LINUX_WEB_PROCESS_EXTENSION := $(BUILD)/web-process/libsoksak-linux-web-process.so
-
-$(LINUX_WEB_PROCESS_EXTENSION): $(wildcard src/platform/linux/web_process/*.c) src/platform/linux/web_process_extension.h src/platform/linux/private/javascriptcore.h Makefile
-	@mkdir -p $(@D)
-	@$(CC) -std=gnu11 -fPIC -Wall -Werror -O2 -shared -Wl,-z,defs $(shell pkg-config --cflags $(LINUX_WEB_PROCESS_PACKAGES)) \
-	  $(wildcard src/platform/linux/web_process/*.c) $(shell pkg-config --libs $(LINUX_WEB_PROCESS_PACKAGES)) -o $@
-
-# -z defs refuses a reference that no linked library defines, so a function that the library calls and nothing defines fails
-# the link instead of the load.
-$(LINUX_LIBRARY): $(LINUX_OBJECTS) $(LINUX_WEB_PROCESS_EXTENSION)
-	@$(CC) -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux.so $(LINUX_OBJECTS) $(LINUX_LIBS) -lm -o $@
-
-$(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
-	@printf '%s\n' \
-	  'shared_library=$(LINUX_LIBRARY)' \
-	  'Name: soksak-linux' \
-	  'Description: Shared Linux window, webview, and surface layout code on GTK 3, WebKitGTK 4.1 and X11' \
-	  'Version: 0.0.67' \
-	  'Requires.private: $(LINUX_PACKAGES)' \
-	  'Cflags: -I$(CURDIR)/include' \
-	  'Libs: -L$(BUILD) -lsoksak-linux' > $@.next
-	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
-
-$(LINUX_HOST_API_NAMES): host_api.json Makefile
-	@mkdir -p $(@D)
-	@node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const n of [...m.core,...m.diagnostics])console.log(n)' host_api.json > $@
-
-# The Linux tests in the order they run, as NATIVE_TESTS lists the macOS tests.
-NATIVE_LINUX_TESTS = main_thread_test \
-  host_callbacks_test \
-  modal_aligned_test \
-  ui_queue_test \
-  signals_test \
-  x11_display_test \
-  window_set_main_webview_test \
-  window_configure_main_test \
-  window_prepare_test \
-  window_resize_instant_test \
-  window_show_test \
-  window_place_new_test \
-  window_reveal_test \
-  window_foreign_toplevel_test \
-  window_controls_test \
-  window_start_page_test \
-  surface_layout_observe_test \
-  surface_layout_test \
-  capture_test \
-  capture_recording_test \
-  window_show_hold_test \
-  window_facts_test \
-  window_screens_test \
-  window_hit_test \
-  window_stacking_test \
-  window_color_space_test \
-  window_fullscreen_test \
-  event_ring_test \
-  application_log_fatal_test \
-  observe_test \
-  memory_pressure_test \
-  appearance_test \
-  quit_request_test \
-  notifications_test \
-  process_exit_test \
-  host_api_process_footprint_test \
-  page_objects_test \
-  window_objects_test \
-  host_api_dock_test \
-  launcher_test \
-  host_api_bundle_location_test \
-  application_menu_test \
-  document_view_import_map_test \
-  core_root_buffer_test \
-  stall_watch_test \
-  stall_sample_test \
-  connection_activity_test \
-  diagnostic_reports_test \
-  host_api_symbols_test \
-  frame_clock_presentation_test \
-  input_inject_test \
-  input_pointers_test \
-  input_person_test \
-  input_activate_test \
-  mouse_buttons_test \
-  mouse_watch_test \
-  workbench_presses_test \
-  input_virtual_test \
-  window_keyboard_test \
-  activity_observers_test \
-  window_observation_test \
-  file_drop_test \
-  image_frame_test \
-  image_region_test \
-  input_text_test \
-  input_reference_test \
-  input_source_test \
-  clipboard_test \
-  clipboard_store_test \
-  secret_test \
-  display_session_secret_test \
-  link_test \
-  webview_geometry_test \
-  webview_paint_test \
-  native_webview_test \
-  framework_webview_test \
-  webview_page_focus_test \
-  webview_collect_garbage_test \
-  webview_process_end_test \
-  webview_dialogs_test \
-  surface_keyboard_test \
-  host_api_shapes_test \
-  document_region_test \
-  document_page_test \
-  document_binary_test \
-  document_capture_test \
-  document_viewport_marker_test \
-  document_draw_covered_test \
-  document_session_test \
-  view_channel_test \
-  host_test_api_test \
-  document_view_held_close_test
-
-$(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
-	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@
-
-# The support of the checks: the waits, the window of a framework and the window of a check of input. The native test interface of
-# the host tests is a library of its own (build-host-test below).
-LINUX_TEST_SUPPORT := $(filter-out tests/platform/linux/support/host_test_api.c,$(wildcard tests/platform/linux/support/*.c))
-
-# The native test interface of the host tests (tests/platform/linux/support/host_test_api.h): a shared object beside the shared
-# object of the library, which the window facade of the Go host library loads by its soname through the same run path and which
-# links libsoksak-linux.so, so it calls the functions of the library that the process loaded.
-LINUX_HOST_TEST_LIBRARY := $(BUILD)/libsoksak-linux-host-test.so
-
-.PHONY: build-host-test
-build-host-test: $(LINUX_HOST_TEST_LIBRARY)
-
-$(LINUX_HOST_TEST_LIBRARY): tests/platform/linux/support/host_test_api.c tests/platform/linux/support/host_test_api.h tests/platform/linux/fixtures/main-page.html $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h) Makefile
-	@$(CC) $(LINUX_CFLAGS) -DSP_HOST_TEST_FIXTURES='"$(CURDIR)/tests/platform/linux/fixtures"' -I$(CURDIR)/tests/platform/linux -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux-host-test.so $< -L$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
-
-$(LINUX_BUILD)/host_test_api_test: tests/platform/linux/host_test_api_test.c $(LINUX_TEST_SUPPORT) $(LINUX_HOST_TEST_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
-	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux-host-test -lsoksak-linux $(LINUX_LIBS) -o $@
-
-# A check of the input of a person makes that input in the X server through XTEST, as a person's mouse makes it there; the
-# library makes its own input in the process and links no XTEST.
-$(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test $(LINUX_BUILD)/mouse_watch_test $(LINUX_BUILD)/window_keyboard_test \
-  $(LINUX_BUILD)/webview_page_focus_test $(LINUX_BUILD)/workbench_presses_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
-
-$(LINUX_BUILD)/document_view_import_map_test: tests/platform/linux/document_view_import_map_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(VIEW_PAGE_CASES) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
-	@$(CC) $(LINUX_CFLAGS) -DVIEW_PAGE_CASES='"$(VIEW_PAGE_CASES)"' -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
-
-$(LINUX_BUILD)/%_test: tests/platform/linux/%_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
-	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) $(LINUX_TEST_LIBS) -o $@
-
-# Builds the one Linux test executable TEST=<name>_test, as build-test of macOS does.
-build-test: $(LINUX_BUILD)/$(TEST)
-	@case "$(TEST)" in *_test) ;; *) echo "build-test requires TEST=<name>_test" >&2; exit 2;; esac
-
-# The display run starts one Xvfb display and a session bus, runs the tests on them one at a time through the test runner, and
-# ends both when the runner ends, also after SIGINT, SIGTERM or SIGHUP of the run, and fails when a process of the session remains.
-DISPLAY_RUN := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/platform/linux/display-run.mjs)
-linux_display = node $(DISPLAY_RUN) sh -c '$(1)'
-# The Linux system owners of the display session start display runs of their own and end them with SIGKILL, so they run before the
-# display run of the tests and outside it.
-LINUX_SYSTEM_OWNERS := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/test/platform/linux/system)
-
-test: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
-	@node --test $(LINUX_SYSTEM_OWNERS)/*.test.mjs
-	@$(call linux_display,node $(NATIVE_TEST_RUNNER) $(abspath $(LINUX_BUILD)) $(NATIVE_LINUX_TESTS))
-
-NATIVE_TEST_FOLDER = $(LINUX_BUILD)
-NATIVE_SUITE = $(NATIVE_LINUX_TESTS)
-
-# repeat and repeat-suite run every run on one Xvfb display that the display run starts for the whole repeat, as test does; the copies of
-# one run of repeat share that display.
-repeat: $(LINUX_BUILD)/$(firstword $(subst $(comma), ,$(TEST)))
-	@$(repeat_arguments)
-	@$(call linux_display,$(call repeat_runs,$(LINUX_BUILD)))
-
-repeat-suite: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
-	@$(repeat_suite_arguments)
-	@$(call linux_display,$(call repeat_suite_runs,$(LINUX_BUILD),$(NATIVE_LINUX_TESTS)))
-endif
+# The variables and rules of the system that runs make, after every variable that they read.
+include $(dir $(lastword $(MAKEFILE_LIST)))../../make/platform/platform.mk

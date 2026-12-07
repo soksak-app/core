@@ -2,6 +2,7 @@
 
 // The library refuses a URL that does not parse before it asks the portal, and the module returns that reason; a URL with a NUL
 // byte is refused before the library.
+// contract: platform.linux.link-opening-answers-the-refusal-of-the-library
 pub fn a_url_that_does_not_parse_is_refused_with_the_reason_of_the_library() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     match platform.open_link("no scheme") {

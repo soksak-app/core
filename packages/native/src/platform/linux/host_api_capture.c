@@ -18,7 +18,8 @@
 // The callbacks run their Go functions on the worker, and the native calls of this file that use GTK run on the main thread
 // (main_thread_linux.h). A still, and the open, the start and the stop of a recording, wait for steps on the main thread or for
 // the stills of the recording, so each runs on a thread of its own and answers its context with one capture_answered callback on
-// the worker: the window close and the page end that end their waits (endCaptureWait) reach the main thread while they wait.
+// the worker, which a task of the main thread hands to it: the window close and the page end that end their waits
+// (endCaptureWait) reach the main thread while they wait.
 
 typedef struct {
     void *context;
@@ -94,9 +95,15 @@ static void answerOnWorker(void *context) {
     sp_host_diagnostic_callback_capture_answered(answer->context, answer->result, answer->failure);
 }
 
+// A capture thread answers through a task of the main thread, which hands the answer to the worker: only the main thread and the
+// worker hand a task to the worker (main_thread_linux.h).
+static void answerOnMain(void *context) { hostRunOnWorker(answerOnWorker, context); }
+static void answerCapture(captureAnswer *answer) { hostRunOnMain(answerOnMain, answer); }
+
 typedef struct {
     long windowNumber;
     char *path;
+    uint64_t token;
     uintptr_t context;
 } stillCall;
 
@@ -104,22 +111,22 @@ typedef struct {
 static gpointer takeStill(gpointer data) {
     stillCall *call = data;
     char *error = NULL;
-    bool written = sp_capture_still(call->windowNumber, call->path, &error);
+    bool written = sp_capture_still(call->windowNumber, call->path, call->token, &error);
     captureAnswer answer = { call->context, written, error };
-    hostRunOnWorker(answerOnWorker, &answer);
+    answerCapture(&answer);
     free(error);
     free(call->path);
     free(call);
     return NULL;
 }
-void scheduleCaptureStill(long windowNumber, const char *path, uintptr_t context) {
+void scheduleCaptureStill(long windowNumber, const char *path, uint64_t token, uintptr_t context) {
     stillCall *call = malloc(sizeof *call);
     char *target = path != NULL ? strdup(path) : NULL;
     if (call == NULL || (path != NULL && target == NULL)) {
         fprintf(stderr, "error: still capture: no memory for a still request\n");
         abort();
     }
-    *call = (stillCall){ windowNumber, target, context };
+    *call = (stillCall){ windowNumber, target, token, context };
     g_thread_unref(g_thread_new("soksak.capture.still", takeStill, call));
 }
 
@@ -153,7 +160,7 @@ static gpointer runRecordingCall(gpointer data) {
         error = recording[0] != 0 ? strdup(recording) : NULL;
     }
     captureAnswer answer = { call->context, result, error };
-    hostRunOnWorker(answerOnWorker, &answer);
+    answerCapture(&answer);
     free(error);
     free(call->directory);
     free(call);
@@ -185,6 +192,8 @@ void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) {
     scheduleRecordingCall((recordingCall){ .kind = RECORDING_STOP, .after = after, .token = token, .context = context });
 }
 void endCaptureWait(uint64_t token, const char *reason) { sp_capture_end_wait(token, reason); }
+void beginCaptureWait(uint64_t token) { sp_capture_begin_wait(token); }
+void finishCaptureWait(uint64_t token) { sp_capture_finish_wait(token); }
 
 // The layout trace and the settle state of the layout transactions (surface_layout.h), which belong to the main thread.
 static void traceStartOnMain(void *context) {
@@ -258,7 +267,7 @@ static gpointer waitNewWindow(gpointer data) {
         abort();
     }
     captureAnswer answer = { call->context, number, error };
-    hostRunOnWorker(answerOnWorker, &answer);
+    answerCapture(&answer);
     free(error);
     free(call);
     return NULL;

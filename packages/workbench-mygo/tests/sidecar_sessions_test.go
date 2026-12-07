@@ -213,6 +213,32 @@ func TestTheStartRemovesTheStoredEntriesOfSurfacesInNoLayout(t *testing.T) {
 	equal(t, f.keptPuts, []string{`{"entry":null,"kind":"tabStatePut","tab":"tab-gone"}`})
 }
 
+// The entry of a tab overlay overlay/<tab>/<overlay> lives as long as its tab (docs/spec/plugins.md#overlay-state): the start keeps the
+// entries of the overlays of a layout tab and removes the others, and the close of a tab removes the entries of its overlays, also of an
+// overlay that this window never opened.
+func TestTheStoredStatesOfTheOverlaysOfATabLiveAsLongAsItsTab(t *testing.T) {
+	state := map[string]any{"state": map[string]any{"format": 1, "value": map[string]any{"draft": "x"}}}
+	stored := &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "notes"), tab("tab-bbbbbb", "notes"))},
+		tabState: map[string]any{"format": 1, "tabs": map[string]any{
+			"overlay/tab-aaaaaa/guiprobe.gui": state, "overlay/tab-bbbbbb/guiprobe.gui": state,
+			"overlay/tab-bbbbbb/other.view": state, "overlay/tab-gone/guiprobe.gui": state}}}
+	f := newTabShell(t, stored)
+	f.timers.tick(1000)
+	f.settle()
+	equal(t, f.keptPuts, []string{`{"entry":null,"kind":"tabStatePut","tab":"overlay/tab-gone/guiprobe.gui"}`})
+	f.keptPuts = nil
+	f.open(t)
+	if _, err := f.shell.Registry().Run("core.tab.close", json.RawMessage(`{"tab":"tab-bbbbbb"}`)); err != nil {
+		t.Fatal(err)
+	}
+	f.pending.drain(t)
+	f.timers.tick(1000)
+	f.settle()
+	slices.Sort(f.keptPuts)
+	equal(t, f.keptPuts, []string{`{"entry":null,"kind":"tabStatePut","tab":"overlay/tab-bbbbbb/guiprobe.gui"}`,
+		`{"entry":null,"kind":"tabStatePut","tab":"overlay/tab-bbbbbb/other.view"}`})
+}
+
 func TestAStoredLayoutThatCannotBeReadKeepsTheStoredEntries(t *testing.T) {
 	broken := storedProject(tab("tab-aaaaaa", "notes"))
 	broken["spaces"].([]map[string]any)[0]["layout"] = map[string]any{"state": 5}

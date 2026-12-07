@@ -18,10 +18,45 @@ func (lockFilePlatform) OpenProcessLockFile(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 }
 
+// refusedLockPlatform gives the lock call of the platform a closed copy of the lock file, which the system refuses with "bad file
+// descriptor", while the command keeps and closes the file that it opened.
+type refusedLockPlatform struct {
+	platform.Platform
+}
+
+func (p refusedLockPlatform) TryLockFile(file *os.File) (bool, error) {
+	closed, err := os.Open(file.Name())
+	if err != nil {
+		return false, err
+	}
+	if err := closed.Close(); err != nil {
+		return false, err
+	}
+	return p.Platform.TryLockFile(closed)
+}
+
+// A lock call that the system refuses names the lock file and the reason text of the system error, which starts with a lowercase
+// letter and omits the error number, as the Rust command line words it.
+// contract: endpoint.lock.failed-lock-call-omits-the-error-number
+func TestAFailedLockCallNamesTheFileAndTheReason(t *testing.T) {
+	folder := t.TempDir()
+	previous, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	platform.Register(refusedLockPlatform{Platform: previous})
+	t.Cleanup(func() { platform.Register(previous) })
+	_, err = ownConfiguration(folder)
+	if want := filepath.Join(folder, "process.lock") + ": bad file descriptor"; err == nil || err.Error() != want {
+		t.Fatalf("the refused lock call answered %v; want %q", err, want)
+	}
+}
+
 // The lock file that another process holds is read to name its owner. A read that fails names the file and the reason text of the
 // system error, without the operation, as the Rust command line words it: the read of a path under a regular file and the read of
 // a directory each fail with the error that the system gives for that read. A file that is gone reports no contents and no
 // failure, and so does a path under a regular file on a system that answers that it does not exist.
+// contract: endpoint.lock.failed-read-of-a-held-lock-names-the-file
 func TestAFailedReadOfAHeldLockNamesTheFileAndTheReason(t *testing.T) {
 	folder := t.TempDir()
 	file := filepath.Join(folder, "file")
@@ -56,6 +91,7 @@ func TestAFailedReadOfAHeldLockNamesTheFileAndTheReason(t *testing.T) {
 // A lock file that cannot be opened names the file and the reason text of the system error, without the operation, as the
 // Rust command line words it: the open of a directory at the path of the lock for writing fails with the error that the system
 // gives for that open.
+// contract: endpoint.lock.failed-open-names-the-file
 func TestAFailedOpenOfTheLockNamesTheFileAndTheReason(t *testing.T) {
 	folder := t.TempDir()
 	path := filepath.Join(folder, "process.lock")

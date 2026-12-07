@@ -15,7 +15,7 @@ import { eventLine } from '../packages/window-check/event-log.mjs';
 import { catalogOf, eventFiles } from './check-events.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const KINDS = ['start', 'end', 'expect_error', 'expect_event'];
+const KINDS = ['start', 'end', 'expect_error', 'expect_event', 'expect_record'];
 // The notifications of the workspace (native.workspace.notified) that start a sleep of the system or of the displays. While either
 // sleeps, no window receives display frames, so a test whose range holds one measured no work of the application.
 const SLEEPS = { NSWorkspaceWillSleepNotification: 'the system', NSWorkspaceScreensDidSleepNotification: 'the displays' };
@@ -54,6 +54,12 @@ function readMarks(folder) {
       need('flags', 'string');
     }
     if (record.kind === 'expect_event') need('event', 'string');
+    if (record.kind === 'expect_record') {
+      need('event', 'string');
+      need('pattern', 'string');
+      need('flags', 'string');
+      need('reason', 'string');
+    }
     return { ...record, line };
   });
   return { file, marks };
@@ -94,7 +100,7 @@ function casesOf(file, marks) {
   for (const mark of marks) {
     const key = `${mark.app}\0${mark.name}`;
     if (mark.kind === 'start') {
-      const made = { name: mark.name, app: mark.app, config: mark.config, run: mark.run, start: mark, end: null, patterns: [], expected: [], errors: [], found: new Map(), sleeps: [] };
+      const made = { name: mark.name, app: mark.app, config: mark.config, run: mark.run, start: mark, end: null, patterns: [], records: [], expected: [], errors: [], found: new Map(), sleeps: [] };
       cases.push(made);
       open.set(key, made);
       continue;
@@ -105,6 +111,7 @@ function casesOf(file, marks) {
       made.end = mark;
       open.delete(key);
     } else if (mark.kind === 'expect_error') made.patterns.push(new RegExp(mark.pattern, mark.flags));
+    else if (mark.kind === 'expect_record') made.records.push({ event: mark.event, pattern: new RegExp(mark.pattern, mark.flags) });
     else if (!made.expected.includes(mark.event)) made.expected.push(mark.event);
   }
   return cases;
@@ -174,7 +181,8 @@ function judgeRun(catalog, folder) {
         if (!isError) continue;
         const text = eventLine(entry.event);
         const flags = inside.map((made) => {
-          const ok = made.patterns.some((pattern) => pattern.test(text));
+          const ok = made.patterns.some((pattern) => pattern.test(text))
+            || made.records.some((record) => record.event === entry.event.event && record.pattern.test(text));
           made.errors.push({ file, line: entry.line, text, declared: ok });
           return ok;
         });

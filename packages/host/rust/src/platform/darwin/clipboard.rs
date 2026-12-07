@@ -37,7 +37,7 @@ fn with_clipboard<T>(work: impl FnOnce(*mut c_void) -> Result<T, String>) -> Res
     result
 }
 
-fn parse_read(value: Value, kind: &str) -> Result<ClipboardValue, String> {
+pub(super) fn parse_read(value: Value, kind: &str) -> Result<ClipboardValue, String> {
     match value.get("status").and_then(Value::as_str) {
         Some("absent") => Ok(ClipboardValue::Absent),
         Some("error") => Err(value
@@ -100,7 +100,11 @@ pub fn read(kind: &str) -> Result<ClipboardValue, String> {
 }
 
 fn write_response(pointer: *mut c_char) -> Result<(), String> {
-    let value = response(pointer)?;
+    write_status(response(pointer)?)
+}
+
+/// The result of a write of text from the answer of the library.
+pub(super) fn write_status(value: Value) -> Result<(), String> {
     match value.get("status").and_then(Value::as_str) {
         Some("ok") => Ok(()),
         Some("error") => Err(value
@@ -114,7 +118,8 @@ fn write_response(pointer: *mut c_char) -> Result<(), String> {
 }
 
 pub fn write_text(text: &str) -> Result<(), String> {
-    let text = CString::new(text).map_err(|_| "clipboard text contains NUL".to_string())?;
+    let text =
+        CString::new(text).map_err(|_| "clipboard text holds a NUL character".to_string())?;
     with_clipboard(|clipboard| {
         write_response(unsafe { sp_clipboard_write_text(clipboard, text.as_ptr()) })
     })

@@ -248,6 +248,8 @@ for (const app of Object.values(APPS)) {
 
   test(`${app.name}: removing a project ends the sidecar sessions that its layout held`, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "warning", match: /^warning files(\(files\))?: 플러그인이 없어 섹션 \d+개를 못 보여 준다/,
+      reason: "the second project of the check starts with the default sidebar sets, which name the files plugin that the run does not install" }]);
     await fresh(s);
     const [raster] = await ensureRasters(s, 1);
     await sessionOf(s, raster.surface);
@@ -308,6 +310,8 @@ for (const app of Object.values(APPS)) {
   // (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#places).
   test(`${app.name}: a notice of a view shows on its card until it is closed`, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "info", match: /^info SHOWN-NOTICE$/, reason: "the check sends a notice from the shown view" },
+      { kind: "info", match: /^info HIDDEN-NOTICE$/, reason: "the check sends a notice from the hidden view" }]);
     const { shown, hidden, notice } = await twoNoticeViews(s);
     for (const [surface, title] of [[shown, "SHOWN-NOTICE"], [hidden, "HIDDEN-NOTICE"]]) {
       await s.run("layoutprobe.notify", { kind: "info", title }, surface);
@@ -323,6 +327,7 @@ for (const app of Object.values(APPS)) {
   // --system-notifications off, so the host asks the person for no permission and posts nothing (docs/spec/hosts.md#application-arguments).
   test(`${app.name}: a system notice of a view shows on its card and posts no notification while system notifications are off`, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "warning", match: /^warning SYSTEM-POLICY$/, reason: "the check sends a system notice from the view" }]);
     const { hidden, notice } = await twoNoticeViews(s);
     await s.run("layoutprobe.notify", { kind: "warning", title: "SYSTEM-POLICY", system: true }, hidden);
     const grid = await s.until("core.grid", (value) => notice(value, hidden)?.title === "SYSTEM-POLICY",

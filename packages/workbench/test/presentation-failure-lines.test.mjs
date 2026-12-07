@@ -58,7 +58,7 @@ test("one presentation timeout writes one workbench error line", async () => {
         surface: { composition },
         applied: { x: 0, y: 0, w: 10, h: 10 },
       }],
-      grabs: [], settled: true, drawn: false, titlebar: 40,
+      grabs: [], shapes: [], settled: true, drawn: false, titlebar: 40,
     };
     // The presentation that the render of the plane committed (onRender of index.html). It requests the presentation of the drawn layout from the host.
     let rendered = Promise.resolve();

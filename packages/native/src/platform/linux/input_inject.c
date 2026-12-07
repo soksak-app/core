@@ -21,6 +21,7 @@
 #include <webkit2/webkit2.h>
 
 #include "application_log.h"
+#include "composition_window.h"
 #include "image_region_linux.h"
 #include "input_inject_linux.h"
 #include "input_press_context.h"
@@ -29,8 +30,10 @@
 #include "webview_geometry.h"
 #include "webview_input.h"
 #include "webview_input_method.h"
+#include "window_facts.h"
 #include "window_facts_linux.h"
 #include "window_keyboard.h"
+#include "window_reveal.h"
 
 static bool onMainThread(void) { return gettid() == getpid(); }
 
@@ -123,15 +126,15 @@ unsigned long sp_input_person_buttons(void) { return sp_input_virtual_any() ? 0 
 
 // The top left of the content of window in the coordinates of its GdkWindow, which the toplevel coordinates of this file are. The
 // content of a window of GDK is the child of the window, which a framework fills with its widgets; a decoration that GTK draws in
-// the window lies outside it. The content of a GtkWindow around a foreign GdkWindow is its top-level window, as in the window facts
-// (window_facts.h), whose top left lies at the place of the GdkWindow in it (sp_window_top_place) subtracted from the origin.
-// Returns false and sets *failure (freed with free) when the window has no content or the place cannot be read.
+// the window lies outside it. The content of a composition window is its GPUI window (sp_window_foreign_top), as in the window
+// facts (window_facts.h), which holds the composition window at its top left, so its origin is the origin of the GdkWindow.
+// Returns false and sets *failure (freed with free) when the window has no content.
 bool sp_input_content_origin(GtkWindow *window, int *x, int *y, char **failure) {
-    int placeX = 0, placeY = 0;
-    if (!sp_window_top_place(window, &placeX, &placeY, failure)) return false;
-    if (gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(window))) == GDK_WINDOW_FOREIGN) {
-        *x = -placeX;
-        *y = -placeY;
+    uint32_t top = 0;
+    if (!sp_window_foreign_top(window, &top, failure)) return false;
+    if (top != 0) {
+        *x = 0;
+        *y = 0;
         return true;
     }
     GtkWidget *child = gtk_bin_get_child(GTK_BIN(window));
@@ -142,14 +145,12 @@ bool sp_input_content_origin(GtkWindow *window, int *x, int *y, char **failure) 
     return true;
 }
 
-// The deepest shown GdkWindow under window at the point x, y of window, with the point in its coordinates. The children of a
-// window are the windows that GTK created in it (sp_window_children), also in a GtkWindow around a foreign GdkWindow, whose windows
-// GDK makes children of the root window. GDK keeps the children of a window from the top one down, and routes an event of a person
-// in the same way: a child holds the point only in its input region, and a child that passes the pointer through
-// (gdk_window_set_pass_through) holds it only when a window inside it does, as the container and the surface hosts of a window
-// composition do (webview_geometry.h).
+// The deepest shown GdkWindow under window at the point x, y of window, with the point in its coordinates. GDK keeps the children
+// of a window from the top one down, and routes an event of a person in the same way: a child holds the point only in its input
+// region, and a child that passes the pointer through (gdk_window_set_pass_through) holds it only when a window inside it does, as
+// the container and the surface hosts of a window composition do (webview_geometry.h).
 GdkWindow *sp_input_window_at(GdkWindow *window, double x, double y, double *localX, double *localY) {
-    GList *children = sp_window_children(window);
+    GList *children = gdk_window_get_children(window);
     GdkWindow *found = NULL;
     for (GList *item = children; item && !found; item = item->next) {
         GdkWindow *child = item->data;
@@ -170,10 +171,9 @@ GdkWindow *sp_input_window_at(GdkWindow *window, double x, double y, double *loc
     return window;
 }
 
-// The point x, y of the toplevel GdkWindow top in the coordinates of its descendant window, which lies in the windows that GTK
-// created it in (sp_window_parent).
+// The point x, y of the toplevel GdkWindow top in the coordinates of its descendant window.
 static void pointIn(GdkWindow *window, GdkWindow *top, double x, double y, double *localX, double *localY) {
-    for (GdkWindow *step = window; step && step != top; step = sp_window_parent(step)) {
+    for (GdkWindow *step = window; step && step != top; step = gdk_window_get_parent(step)) {
         int stepX, stepY;
         gdk_window_get_position(step, &stepX, &stepY);
         x -= stepX;
@@ -202,7 +202,11 @@ static WebKitWebView *webViewOf(GtkWidget *widget) {
     return page && WEBKIT_IS_WEB_VIEW(page) ? WEBKIT_WEB_VIEW(page) : NULL;
 }
 
-static guint32 eventTime(void) { return (guint32)(g_get_monotonic_time() / 1000); }
+// The time of an event that the library makes for target: the current time of the X server, which GTK compares with the times
+// of the events of the X server, as for a double click, and which a clock of the process need not match. gdk_x11_get_server_time
+// reads it from the PropertyNotify of a property change on a window that selects property changes, which GDK selects on each of
+// its top-level windows, as GTK reads it for the activation of a window.
+static guint32 eventTime(GdkWindow *target) { return gdk_x11_get_server_time(gdk_window_get_toplevel(target)); }
 
 static GdkDevice *seatDevice(GdkWindow *window, bool keyboard) {
     GdkSeat *seat = gdk_display_get_default_seat(gdk_window_get_display(window));
@@ -235,7 +239,7 @@ static guint xButton(int button) { return button == 1 ? 3 : 1; }
 GdkEvent *sp_input_button_event(GdkEventType type, GdkWindow *target, double x, double y, int button, unsigned long buttons) {
     GdkEvent *event = gdk_event_new(type);
     event->button.window = g_object_ref(target);
-    event->button.time = eventTime();
+    event->button.time = eventTime(target);
     event->button.x = x;
     event->button.y = y;
     event->button.button = xButton(button);
@@ -253,7 +257,7 @@ static void deliverButton(GdkEventType type, GdkWindow *target, double x, double
 GdkEvent *sp_input_motion_event(GdkWindow *target, double x, double y, unsigned long buttons) {
     GdkEvent *event = gdk_event_new(GDK_MOTION_NOTIFY);
     event->motion.window = g_object_ref(target);
-    event->motion.time = eventTime();
+    event->motion.time = eventTime(target);
     event->motion.x = x;
     event->motion.y = y;
     event->motion.state = stateOfButtons(buttons);
@@ -270,7 +274,7 @@ static void deliverMotion(GdkWindow *target, double x, double y, unsigned long b
 static void deliverCrossing(GdkEventType type, GdkWindow *target, double x, double y) {
     GdkEvent *event = gdk_event_new(type);
     event->crossing.window = g_object_ref(target);
-    event->crossing.time = eventTime();
+    event->crossing.time = eventTime(target);
     event->crossing.x = x;
     event->crossing.y = y;
     event->crossing.mode = GDK_CROSSING_NORMAL;
@@ -297,7 +301,7 @@ GdkEvent *sp_input_scroll_event(GdkWindow *target, double x, double y, double de
     int height = area ? gtk_widget_get_allocated_height(area) : gdk_window_get_height(target);
     GdkEvent *event = gdk_event_new(GDK_SCROLL);
     event->scroll.window = g_object_ref(target);
-    event->scroll.time = eventTime();
+    event->scroll.time = eventTime(target);
     event->scroll.x = x;
     event->scroll.y = y;
     event->scroll.direction = GDK_SCROLL_SMOOTH;
@@ -414,7 +418,7 @@ bool sp_input_window_shown(GtkWindow *window) {
 }
 
 // The target of an input of pointer: for a drag and a release the GdkWindow of the press of the pointer and button, otherwise the
-// GdkWindow at the toplevel point. The point of the target is written to localX, localY.
+// GdkWindow at the toplevel point, or NULL for a point outside top, where GDK routes no input of a person to the window. The point of the target is written to localX, localY.
 static GdkWindow *pointerTarget(pointerState *pointer, GdkWindow *top, double x, double y, int phase, int button, double *localX,
     double *localY) {
     if (phase == 2 || phase == 3) {
@@ -423,6 +427,7 @@ static GdkWindow *pointerTarget(pointerState *pointer, GdkWindow *top, double x,
         pointIn(press->target, top, x, y, localX, localY);
         return press->target;
     }
+    if (x < 0 || y < 0 || x >= gdk_window_get_width(top) || y >= gdk_window_get_height(top)) return NULL;
     return sp_input_window_at(top, x, y, localX, localY);
 }
 
@@ -454,7 +459,11 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
         return SP_INPUT_DELIVERED;
     }
     if (phase == 4) {
-        GdkWindow *target = sp_input_window_at(top, windowX, windowY, &localX, &localY);
+        GdkWindow *target = pointerTarget(pointer, top, windowX, windowY, phase, button, &localX, &localY);
+        if (!target) {
+            setWhy(held, g_strdup("no widget at the point"));
+            return SP_INPUT_REJECTED;
+        }
         deliverScroll(target, localX, localY, deltaX, deltaY);
         return SP_INPUT_DELIVERED;
     }
@@ -473,7 +482,7 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
     }
     GdkWindow *target = pointerTarget(pointer, top, windowX, windowY, phase, button, &localX, &localY);
     if (!target) {
-        setWhy(held, g_strdup("no open press of the pointer and button in the window"));
+        setWhy(held, g_strdup(phase == 1 ? "no widget at the point" : "no open press of the pointer and button in the window"));
         return SP_INPUT_REJECTED;
     }
     GtkWidget *widget = widgetOf(target);
@@ -1105,6 +1114,8 @@ struct activation {
     int pending;    // the members whose script round trip has not answered
     int references; // the activation itself and each round trip that has not returned
     bool focusAsked; // the window waits for the focus of the X server
+    GdkWindow *top;  // the top-level window of a composition window, whose focus changes the activation reads
+    unsigned long askedSerial; // the serial of SetInputFocus with which the activation of a composition window asked for the focus
     bool finished;
     sp_activate_done done;
     void *context;
@@ -1123,6 +1134,8 @@ static void releaseActivation(activation *wait) {
     g_free(wait);
 }
 
+static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data);
+
 static void finishActivation(activation *wait, sp_activate_result result) {
     if (wait->finished) return;
     wait->finished = true;
@@ -1134,15 +1147,36 @@ static void finishActivation(activation *wait, sp_activate_result result) {
         webviewInputForgetEnd(member->end);
         member->end = NULL;
     }
+    if (wait->top) {
+        gdk_window_remove_filter(wait->top, topFocusChanged, wait);
+        g_object_unref(wait->top);
+        wait->top = NULL;
+    }
     g_cancellable_cancel(wait->cancellable);
     // The X server names no frontmost application.
     wait->done(wait->context, result, NULL);
     releaseActivation(wait);
 }
 
-static void activationApplied(activation *wait) {
-    finishActivation(wait, gtk_window_is_active(wait->window) ? SP_ACTIVATE_DONE : SP_ACTIVATE_LOST);
+// Whether the window of wait is the key window: any window while GTK makes it active, and a composition window while its GPUI
+// window also has the focus, which no keyboard grab of another window holds (sp_composition_window_key); the library keeps the
+// composition window active then (composition_window.h), and as the virtual key window it is active without that focus. GDK reads
+// the focus changes one at a time, so a focus change in that a window manager already undid shows as that focus while GDK has
+// not read the change out; the focus of the X server, which the library reads, also lies in the GPUI window then.
+static bool activationKey(activation *wait) {
+    if (!gtk_window_is_active(wait->window)) return false;
+    if (!wait->top) return true;
+    if (!sp_composition_window_key(wait->window)) return false;
+    bool focused = false;
+    char *failure = NULL;
+    if (!sp_window_top_focused(wait->window, &focused, &failure)) {
+        sp_log_error("input inject", failure);
+        free(failure);
+    }
+    return focused;
 }
+
+static void activationApplied(activation *wait) { finishActivation(wait, activationKey(wait) ? SP_ACTIVATE_DONE : SP_ACTIVATE_LOST); }
 
 // WebKitGTK sends the active state of a web view to its web process after the turn in which the toplevel became active, not in
 // that turn (a script that runs in the turn of the change reads document.hasFocus() false; it reads true later). The page of the
@@ -1207,16 +1241,58 @@ static void startRoundTrips(activation *wait) {
     }
 }
 
+// Follows the key state of the window of wait: the window that becomes the key window while the activation waits for the focus
+// starts the round trips, and a window that stops being the key window after it got the focus ends the activation as lost.
+static void followKey(activation *wait) {
+    bool key = activationKey(wait);
+    if (key && wait->focusAsked) {
+        wait->focusAsked = false;
+        startRoundTrips(wait);
+    } else if (!key && !wait->focusAsked) {
+        finishActivation(wait, SP_ACTIVATE_LOST);
+    }
+}
+
+// The active state of the window changed. A composition window is the key window only while it is active and the focus lies in
+// its GPUI window, and the library makes it active at the focus change of the GPUI window (composition_window.h), so the
+// activation reads both the active state and the focus changes and decides at whichever arrives last.
 static void activeChanged(GObject *object, GParamSpec *spec, activation *wait) {
     (void)object;
     (void)spec;
-    if (gtk_window_is_active(wait->window)) {
-        if (!wait->focusAsked) return;
-        wait->focusAsked = false;
-        startRoundTrips(wait);
-        return;
+    followKey(wait);
+}
+
+// A focus change of the GPUI window of a composition window, whose focus the activation asked for or whose loss ends it. GDK
+// selects GDK_FOCUS_CHANGE_MASK of a foreign window as XI_FocusIn and XI_FocusOut of XInput 2, and the library counts the focus of
+// the GPUI window from these changes as GDK counts the focus of a toplevel (sp_composition_window_key). While the activation waits
+// for the focus, a change out of the GPUI window that the X server made at or after the request and that takes the focus from the
+// window ends it as lost. The serial of the event decides: the X server gives each event the serial of the last request of the
+// connection that it handled, so a change with a serial earlier than that of SetInputFocus precedes the request, while the X time
+// has a resolution of a millisecond and gives a change just before the request the time of the request:
+// a window manager that refuses the change returns the focus, as KWin does at a FocusIn that its focus stealing prevention does
+// not allow, possibly before GDK reads the focus changes. The change itself decides, whatever the order in which GDK runs this
+// filter and that of the library: a change out takes the focus only with a detail that the library counts
+// (sp_composition_window_focus_counted), so one with the detail Inferior, which GPUI causes when it moves the focus to its target,
+// and one with the detail Pointer, which the X server sends before the focus moves from PointerRoot into the window, take none; one
+// with the mode Grab or PassiveGrab starts a keyboard grab, after whose end the focus returns. A change out with the mode
+// WhileGrabbed moves the requested focus out of the window during a grab, after which no change returns it, so it ends the
+// activation as lost. A change out that precedes the request belongs to a focus that left before the activation.
+static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
+    (void)event;
+    activation *wait = data;
+    const XEvent *x = xevent;
+    if (wait->finished || x->type != GenericEvent || !x->xcookie.data) return GDK_FILTER_CONTINUE;
+    int type = x->xcookie.evtype;
+    if (type != XI_FocusIn && type != XI_FocusOut) return GDK_FILTER_CONTINUE;
+    const XIFocusOutEvent *focus = x->xcookie.data;
+    bool leaves = type == XI_FocusOut && sp_composition_window_focus_counted(focus->detail) && focus->mode != XINotifyGrab &&
+                  focus->mode != XINotifyPassiveGrab;
+    if (leaves && wait->focusAsked && (long)(x->xcookie.serial - wait->askedSerial) >= 0) {
+        finishActivation(wait, SP_ACTIVATE_LOST);
+        return GDK_FILTER_CONTINUE;
     }
-    if (!wait->focusAsked) finishActivation(wait, SP_ACTIVATE_LOST);
+    followKey(wait);
+    return GDK_FILTER_CONTINUE;
 }
 
 static void collectWebViews(GtkWidget *widget, gpointer data) {
@@ -1227,6 +1303,46 @@ static void collectWebViews(GtkWidget *widget, gpointer data) {
         return;
     }
     if (GTK_IS_CONTAINER(widget)) gtk_container_forall(GTK_CONTAINER(widget), collectWebViews, found);
+}
+
+static void activateComposition(activation *wait) {
+    GtkWindow *window = wait->window;
+    uint32_t top = 0;
+    char *failure = NULL;
+    if (!sp_window_foreign_top(window, &top, &failure)) {
+        sp_log_error("input inject", failure);
+        free(failure);
+        finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+        return;
+    }
+    GdkWindow *surface = gdk_x11_window_foreign_new_for_display(gtk_widget_get_display(GTK_WIDGET(window)), top);
+    if (!surface) {
+        sp_log_error("input inject", "GDK made no window for the GPUI window of a composition window");
+        finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+        return;
+    }
+    // The event mask of a connection belongs to that connection, so the selection changes no mask of GPUI.
+    gdk_window_set_events(surface, gdk_window_get_events(surface) | GDK_FOCUS_CHANGE_MASK | GDK_STRUCTURE_MASK);
+    gdk_window_add_filter(surface, topFocusChanged, wait);
+    wait->top = surface;
+    // The library makes the composition window active in its own filter of the focus changes of the GPUI window, which GDK may run
+    // before or after this one, so the activation also follows the active state of the window.
+    wait->activeChanged = g_signal_connect(window, "notify::is-active", G_CALLBACK(activeChanged), wait);
+    if (activationKey(wait)) {
+        startRoundTrips(wait);
+        return;
+    }
+    wait->focusAsked = true;
+    // The application is really active, so a window of it holds the focus, and the activation moves the focus to the GPUI window
+    // with SetInputFocus and raises no window, with or without a window manager (sp_window_focus_foreign_top). The request carries
+    // the current time of the X server, as the activation of any other window does: the X server ignores a request that precedes
+    // its last focus change, which neither GDK nor GPUI reads.
+    guint32 askedTime = gdk_x11_get_server_time(gtk_widget_get_window(GTK_WIDGET(window)));
+    if (!sp_window_focus_foreign_top(window, askedTime, &wait->askedSerial, &failure)) {
+        sp_log_error("input inject", failure);
+        free(failure);
+        finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+    }
 }
 
 static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll, sp_activate_done done, void *context) {
@@ -1258,13 +1374,25 @@ static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll,
     }
     g_ptr_array_free(views, TRUE);
     wait->destroyed = g_signal_connect(window, "destroy", G_CALLBACK(activationWindowDestroyed), wait);
+    // In an application that is really active, a composition window is the key window while the input focus lies in its GPUI
+    // window, where GPUI moves it to the focus proxy or to the composition window, and GTK makes the composition window active only
+    // while the focus lies on it: the activation asks for the GPUI window and reads the focus changes of that window
+    // (composition_window.h). In an application that is not really active the activation moves no focus of the X server, and the
+    // composition window becomes the virtual key window, as any other window does below.
+    if (sp_composition_window_is(window) && sp_application_active()) {
+        activateComposition(wait);
+        return;
+    }
     wait->activeChanged = g_signal_connect(window, "notify::is-active", G_CALLBACK(activeChanged), wait);
     // In an application that is really active another toplevel holds the focus of the X server, and only the X server moves it:
     // GDK asks the X server, or the window manager when it supports _NET_ACTIVE_WINDOW, to focus the window, and the wait goes on
-    // when GTK makes the window active.
+    // when GTK makes the window active. The request carries the current time of the X server, which gdk_x11_get_server_time reads
+    // from the PropertyNotify of a property change on the window: the X server ignores a focus request whose time is earlier than
+    // its last focus change or later than its current time, and the clock of the X server is not a clock of this process.
     if (!gtk_window_is_active(window) && sp_input_virtual_real_active()) {
         wait->focusAsked = true;
-        gdk_window_focus(gtk_widget_get_window(GTK_WIDGET(window)), eventTime());
+        GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
+        gdk_window_focus(native, gdk_x11_get_server_time(native));
         return;
     }
     if (!sp_input_virtual_enter(window) || !gtk_window_is_active(window)) {
@@ -1553,7 +1681,7 @@ static sp_input_result keyEvent(void *handle, const char *key, const char *text,
     }
     GdkEvent *event = gdk_event_new(down ? GDK_KEY_PRESS : GDK_KEY_RELEASE);
     event->key.window = g_object_ref(top);
-    event->key.time = eventTime();
+    event->key.time = eventTime(top);
     event->key.state = state;
     event->key.keyval = keyval;
     event->key.hardware_keycode = (guint16)entry.keycode;

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -28,10 +29,12 @@ type storedLayout struct {
 }
 
 // newLayout returns the layout of a new space, from the grid of the environment declaration: its tree, each card node with the tabs that
-// it declares as its data.
+// it declares as its data, the card focus of the environment as its focused card, the size record of each fixed window sidebar, its
+// declared size or else the setting sidebarWidth, and no section choice (docs/spec/projects.md#project-folder).
 func (s *Shell) newLayout() (json.RawMessage, error) {
 	var leader *string
 	last := 1
+	windowSidebars := map[string]any{}
 	var node func(raw json.RawMessage) (map[string]any, error)
 	node = func(raw json.RawMessage) (map[string]any, error) {
 		var fields map[string]json.RawMessage
@@ -73,6 +76,19 @@ func (s *Shell) newLayout() (json.RawMessage, error) {
 			if n, ok := layout.CardNumber(id); ok {
 				last = max(last, n)
 			}
+			if layout.IsWindowSide(id) {
+				key := layout.SizeKey(id)
+				size := fields[key]
+				// default: a fixed sidebar whose size the environment declaration omits starts with the setting sidebarWidth on its
+				// axis (docs/spec/external-sidebars.md).
+				if size == nil {
+					var err error
+					if size, err = json.Marshal(s.settings.Value("sidebarWidth")); err != nil {
+						return nil, err
+					}
+				}
+				windowSidebars[id] = map[string]json.RawMessage{key: size}
+			}
 			delete(out, "tabs")
 			if fields["tabs"] != nil {
 				var tabs []struct {
@@ -106,7 +122,7 @@ func (s *Shell) newLayout() (json.RawMessage, error) {
 		return nil, err
 	}
 	return json.Marshal(map[string]any{"state": map[string]any{"root": root}, "leader": leader,
-		"lastCard": last, "named": 0})
+		"lastCard": last, "focusedId": s.focus, "windowSidebars": windowSidebars, "sidebars": map[string]any{}, "named": 0})
 }
 
 // issueTab returns a new tab id that also differs from the tabs of the card that is being made.
@@ -1108,7 +1124,7 @@ func (s *Shell) forgetCardReads(cards []layout.Card) {
 func (s *Shell) cardData(id string) (*layout.CardData, error) {
 	card, ok := s.findCard(id)
 	if !ok {
-		return nil, fmt.Errorf("Unknown card: %s", id)
+		return nil, fmt.Errorf("no card %s", id)
 	}
 	if s.isGroup(id) {
 		return nil, fmt.Errorf("card %s is a group and holds no tabs", id)
@@ -1129,7 +1145,7 @@ func (s *Shell) storeCard(id string, data *layout.CardData) error {
 		return err
 	}
 	if !s.planes.SetData(id, encoded) {
-		return fmt.Errorf("Unknown card: %s", id)
+		return fmt.Errorf("no card %s", id)
 	}
 	return nil
 }
@@ -1178,9 +1194,15 @@ func (s *Shell) paneCard(id string) error {
 // layoutChangeable refuses a change of the layout while a card covers the plane (docs/spec/example-model.md#card-fullscreen).
 func (s *Shell) layoutChangeable(id string) error {
 	if s.fullscreen != "" {
-		return fmt.Errorf("card %s: the layout does not change while card %s is fullscreen; restore the arrangement first", id, s.fullscreen)
+		return errors.New(layoutHeld(id, s.fullscreen))
 	}
 	return nil
+}
+
+// layoutHeld is the refusal of a change of the layout of the card id while the card shown is fullscreen
+// (docs/spec/example-model.md#card-fullscreen).
+func layoutHeld(id, shown string) string {
+	return fmt.Sprintf("card %s: the layout does not change while card %s is fullscreen; restore the arrangement first", id, shown)
 }
 
 // splitSide tells whether side is a side that a card splits toward.
@@ -1307,6 +1329,57 @@ func (s *Shell) addTab(id, plugin string, params json.RawMessage) (string, error
 	return tab.ID, nil
 }
 
+// replaceTabParams replaces the params of the tab id with params, checked as the open of a tab checks them, so core.grid, the stored
+// layout and the matching of core.layout.open and of the tab actions read them; null removes them, and equal params change nothing. The
+// tab keeps its identifier, its view and the session that it shows (docs/spec/plugins.md#pluginjson).
+func (s *Shell) replaceTabParams(id string, params json.RawMessage) error {
+	card := s.cardOfTab(id)
+	if card == "" {
+		return fmt.Errorf("tab %s is not in the layout of window %s", id, s.options.Name)
+	}
+	data, err := s.cardData(card)
+	if err != nil {
+		return err
+	}
+	index := slices.IndexFunc(data.Tabs, func(tab layout.Tab) bool { return tab.ID == id })
+	if index < 0 {
+		return fmt.Errorf("tab %s is not in the layout of window %s", id, s.options.Name)
+	}
+	tab := &data.Tabs[index]
+	known, err := s.knownPlugin(tab.Plugin)
+	if err != nil {
+		return err
+	}
+	checked, err := checkTabParams(known, params)
+	if err != nil {
+		return err
+	}
+	stored, err := jsonValue(tab.Rest["params"])
+	if err != nil {
+		return fmt.Errorf("the params of tab %s: %w", id, err)
+	}
+	wanted, err := jsonValue(checked)
+	if err != nil {
+		return err
+	}
+	if reflect.DeepEqual(stored, wanted) {
+		return nil
+	}
+	if checked == nil {
+		delete(tab.Rest, "params")
+	} else {
+		if tab.Rest == nil {
+			tab.Rest = map[string]json.RawMessage{}
+		}
+		tab.Rest["params"] = checked
+	}
+	if err := s.storeCard(card, data); err != nil {
+		return err
+	}
+	s.settle()
+	return nil
+}
+
 // checkTabParams returns params of a new tab of plugin, nil without params. They match surface.params of the plugin
 // (docs/spec/plugins.md#pluginjson).
 func checkTabParams(plugin *LoadedPlugin, params json.RawMessage) (json.RawMessage, error) {
@@ -1328,6 +1401,17 @@ func checkTabParams(plugin *LoadedPlugin, params json.RawMessage) (json.RawMessa
 	}
 	if !matched {
 		return nil, fmt.Errorf("params do not match %s surface.params", plugin.ID)
+	}
+	// The first member in code point order that the properties of the declaration do not name is refused, as the parameters of a command
+	// are refused (docs/spec/plugins.md#pluginjson).
+	// default: a declaration without properties names no parameter.
+	declared, _ := plugin.Params.(map[string]any)["properties"].(map[string]any)
+	if members, ok := value.(map[string]any); ok {
+		for _, key := range slices.Sorted(maps.Keys(members)) {
+			if _, named := declared[key]; !named {
+				return nil, fmt.Errorf("params do not match %s surface.params: unknown parameter %s", plugin.ID, key)
+			}
+		}
 	}
 	return params, nil
 }

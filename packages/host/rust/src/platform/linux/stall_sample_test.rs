@@ -10,6 +10,7 @@ static SAMPLE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 // The sample of a stall writes, for one second, the kernel state and the stack of every thread of the process except the thread
 // that samples, so a thread that waits is in the file with its name (docs/spec/hosts.md#linux-thread-sample).
+// contract: platform.linux.stall-sample-writes-every-thread
 #[test]
 fn the_sample_of_a_stall_writes_the_state_and_the_stack_of_every_thread() {
     let _sample = SAMPLE
@@ -47,6 +48,7 @@ fn the_sample_of_a_stall_writes_the_state_and_the_stack_of_every_thread() {
 }
 
 // A file that cannot be written fails the sample with an error that names the file.
+// contract: platform.linux.stall-sample-to-an-unwritable-file-names-it
 #[test]
 fn a_file_that_cannot_be_written_fails_the_sample_and_names_the_file() {
     let _sample = SAMPLE

@@ -108,7 +108,7 @@ test("the Section has the styles of the design's .c-grp, .c-grp-t, .c-grp-d and 
   assert.deepEqual([rule(".set-group__name", "font-size"), rule(".set-group__name", "font-weight"), rule(".set-group__name", "color")],
     ["var(--set-text-sm)", "650", "var(--fg)"]);
   assert.deepEqual([rule(".set-group__desc", "font-size"), rule(".set-group__desc", "color")], ["var(--set-text-help)", "var(--muted)"]);
-  assert.deepEqual([rule(".set-box", "border-color"), rule(".set-box", "background")], ["var(--edge)", "var(--card)"]);
+  assert.deepEqual([rule(".set-box", "border-color"), rule(".set-box", "background")], ["var(--rule)", "var(--card)"]);
 });
 
 test("the description of a section wraps within set-grp-d-w, 600 points", () => {

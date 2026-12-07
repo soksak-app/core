@@ -122,6 +122,15 @@ func (s *Shell) drawHomeGitRow(c *ui.Context, address string) {
 	})
 }
 
+// drawHomeCloneProgress draws the last output line of git while a clone of the home runs, in mono on one line with the padding of the
+// line that stands in for the rows, as the web .home-clone-progress does (docs/spec/projects.md#project-folder).
+func (s *Shell) drawHomeCloneProgress(c *ui.Context, line string) {
+	m := s.metrics
+	ui.Text(s.binder.Name(c, "core.home.clone-progress", ""), line).FillWidth().SingleLine().Ellipsis("…").Font(debugMonoFont).
+		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).LineHeight(m.lineHeight).FontSize(m.setText).
+		TextColor(s.homeHintColor())
+}
+
 // hexOf is the color as a hex string of its red, green and blue channels, the form a declared icon takes for its color.
 func hexOf(color ui.Color) string {
 	return fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)
@@ -182,6 +191,14 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 			// The path is its own element beside the open button, as the design's .ln-path is beside .ln-name: 11 points in fg3
 			// (.ln-path, set-text-xs). The element tree holds the text of a button as one text, so the path is outside it.
 			ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Fg3)
+			// A folder that the host cannot read and a stored layout that fails mark the row under its path; their reasons go through
+			// the error display (.home-row__missing, docs/spec/projects.md#persistence).
+			if _, failed := s.home.folderErrors[project.Root]; failed {
+				ui.Text(c, "폴더를 열 수 없음").SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Muted)
+			}
+			if _, failed := s.home.layoutErrors[project.Root]; failed {
+				ui.Text(c, "레이아웃을 열 수 없음").SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Muted)
+			}
 		})
 		// The meta is two right-aligned lines that do not wrap (.ln-meta, white-space:nowrap).
 		ui.Column(c).AlignItems(ui.End).Shrink(0).Children(func() {
@@ -216,7 +233,7 @@ func (s *Shell) drawMark(c *ui.Context, id, name string) {
 		break
 	}
 	ui.Box(c).Size(m.markSize, m.markSize).Radius(m.markRadius).Background(markColor(id, m.markSaturation, m.markLightness)).Center().Children(func() {
-		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(m.setTextSm).TextColor(m.markFg)
+		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(m.setTextSm).TextColor(ui.Hex(m.markFg))
 	})
 }
 

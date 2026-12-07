@@ -2,7 +2,6 @@ package workbench
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -303,15 +302,10 @@ func noticeGlyphName(kind string, icons map[string]string) (string, error) {
 	return name, nil
 }
 
-// noticeGlyph is the declared icon of a kind. A kind without a declared icon is reported as an error and draws no icon.
-func (s *Shell) noticeGlyph(kind string) *ui.SVG {
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, 2.0)
-	name, err := noticeGlyphName(kind, s.options.Declared.Icons)
-	if err != nil {
-		s.fail(err)
-		return s.declaredIcon("0 0 24 24", paint, "")
-	}
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons[name])
+// noticeIconPaint is the paint of the notice icons on their 24 point viewBox: strokes of the declared chrome metric icon-stroke, as the
+// page workbench draws the icons of the notices.
+func (s *Shell) noticeIconPaint() string {
+	return fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
 }
 
 // noticeTurns reports whether the icon of a notice kind turns: only the progress ring turns, and only while the desktop allows motion.
@@ -333,31 +327,6 @@ func (s *Shell) reduceMotionOverride() *bool {
 		return nil
 	}
 	return s.options.ReduceMotion()
-}
-
-// noticeIcon draws the icon of a notice kind at size. A progress ring turns with the frames of its window, which the Loop of the element
-// keeps coming while the ring is drawn, so a ring that is not drawn does not turn; the period is the time of one turn, not a frame time.
-func (s *Shell) noticeIcon(c *ui.Context, kind string, size float32, color ui.Color) ui.Element {
-	icon := noticeGlyphIcon(c, s, kind, size, color)
-	if noticeTurns(kind, effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion)) {
-		icon.Rotate(icon.Loop("notice-ring", time.Second, ui.Linear) * 360)
-	}
-	return icon
-}
-
-// noticeKindColor is the color of a kind's icon: the error token for an error, the accent for info and progress.
-func (s *Shell) noticeKindColor(kind string) ui.Color {
-	switch kind {
-	case "error":
-		return s.palette.No
-	case "success":
-		return s.palette.Ok
-	case "warning":
-		return s.palette.Warn
-	case "info", "progress":
-		return s.palette.Focus
-	}
-	return s.palette.Muted
 }
 
 // drawCardNotice draws the status line of card for its notice toast: the icon of its kind, the tab name when the notice comes from another
@@ -385,7 +354,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label, false)
 		}
 		close := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
-		close.Size(m.noticeGlyph, m.noticeGlyph).Shrink(0).Center().Label("닫기").Tooltip("닫기").Cursor(ui.CursorPointer).Children(func() {
+		noticeCloseButton(close, m.noticeGlyph, func() {
 			noticeCloseIcon(c, s, s.palette.Muted)
 		})
 	})

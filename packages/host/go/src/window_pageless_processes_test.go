@@ -17,6 +17,7 @@ func TestWindowReportsTheProcessesWithoutAPage(t *testing.T) {
 			want: `[{"pid":4101,"ending":true},{"pid":4102,"ending":false}]`},
 		{name: "none", pageless: `[]`, want: `[]`},
 		{name: "a platform that does not report them", want: `null`},
+		{name: "a platform that writes the member as null", pageless: `null`, want: `null`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			member := ""

@@ -1,6 +1,6 @@
 [package]
 name = "soksak-host-gpuikit"
-version = "0.0.67"
+version = "0.0.76"
 edition = "2024"
 description = "GPUI framework adapter of the soksak host"
 
@@ -24,17 +24,20 @@ pkg-config = "0.3"
 # The default features of gpui-kit also build gpui-component and gpui-kit-assets, which no source uses, and web-threads, which only a
 # WebAssembly target reads (docs/spec/hosts.md#gpuikit-component-set).
 gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11"] }
-wry = "0.58"
-http = "1"
 futures = "0.3"
 tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
 dirs = "6"
 soksak-host = { path = "../rust" }
 soksak-sok = { path = "../../sok/rust" }
 serde_json = { version = "1", features = ["raw_value"] }
-serde = { version = "1", features = ["derive"] }
 url = "2"
 
+# The adapter calls AppKit through objc2 where the GPUI interfaces miss a requirement of the port (src/platform/darwin/darwin.rs);
+# GPUI brings these crates on macOS (docs/spec/hosts.md#host-function-sources). The main page of macOS builds its web views with
+# wry, gives wry the parent view of a web view through the raw window handle of an NSView, answers its schemes with http and
+# decodes the calls of its page runtime with serde. The drag of the title bar records the presses of the application with the
+# event monitor of AppKit, whose handler is a block of block2. A child web view takes a content controller of its own through
+# a function of packages/native.
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
@@ -44,40 +47,31 @@ objc2-app-kit = { version = "0.3", features = [
     "NSWindow",
     "NSOpenPanel",
     "NSSavePanel",
+    "NSScreen",
     "NSView",
     "NSResponder",
     "NSEvent",
-    "NSPasteboard",
 ] }
 objc2-foundation = { version = "0.3", features = [
-    "NSAppleEventDescriptor",
-    "NSAppleEventManager",
-    "objc2-core-services",
     "NSString",
     "NSArray",
     "NSEnumerator",
-    "NSProcessInfo",
-] }
-objc2-web-kit = { version = "0.3", default-features = false, features = [
-    "WKWebView",
-    "WKWebViewConfiguration",
-    "objc2-app-kit",
+    "NSURL",
 ] }
 raw-window-handle = "0.6"
+wry = "0.58"
+http = "1"
+serde = { version = "1", features = ["derive"] }
 
-# GTK and WebKitGTK are the versions that wry 0.58 builds on, x11rb is the X protocol library of GPUI, and muda is the menu
-# library of tao and Tauri, on the same GTK.
+# The adapter reads the X window of a GPUI window through its raw window handle.
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.19"
-gdkx11 = "0.19"
-muda = "0.22"
-webkit2gtk = "3"
-x11rb = "0.13"
 raw-window-handle = "0.6"
 
 # gpui-pre-windows is the Windows backend of GPUI at the version that gpui-kit pins, so the adapter receives the error of its start
-# instead of the panic of gpui_kit::platform::application. windows is the major version that wry 0.58 and webview2-com name
-# their types with, and webview2-com is the WebView2 interface library of wry. muda is the menu library of tao and Tauri.
+# instead of the panic of gpui_kit::platform::application. The main page of Windows builds its web views with wry, answers its
+# schemes with http and decodes the calls of its page runtime with serde, as the main page of macOS does. windows is the major
+# version that wry 0.58 and webview2-com name their types with, and webview2-com is the WebView2 interface library of wry. muda is
+# the menu library of tao and Tauri.
 [target.'cfg(windows)'.dependencies]
 gpui-pre-windows = { version = "=0.3.15", default-features = false }
 muda = "0.22"
@@ -95,6 +89,9 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 raw-window-handle = "0.6"
+wry = "0.58"
+http = "1"
+serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 tempfile = "3"
@@ -113,7 +110,13 @@ windows = { version = "0.62", features = [
 ] }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
-objc2-app-kit = { version = "0.3", features = ["NSEvent"] }
+objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSApplication"] }
+objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
+
+# The Linux window tests read and change the X windows of the test through a client of their own with x11rb, the X protocol library
+# of GPUI, as another application reads them, and type and click through its XTEST extension, as a person does.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+x11rb = { version = "0.13", features = ["xtest"] }
 
 [lints]
 workspace = true
@@ -125,14 +128,23 @@ path = "tests/platform/darwin/darwin_window_test.rs"
 harness = false
 required-features = ["test-seam"]
 
-# The AppKit facts of the menu keys and the window notifications hold only on macOS, so these targets sit under platform/darwin.
+# The main-thread service runs a GPUI application on the main thread, which takes the shared application of AppKit, so its test
+# has a target of its own (harness = false).
+[[test]]
+name = "darwin_service_test"
+path = "tests/platform/darwin/darwin_service_test.rs"
+harness = false
+required-features = ["test-seam"]
+
+# The AppKit facts of the menu keys and the window events of GPUI on macOS hold only on macOS, so these targets sit under
+# platform/darwin.
 [[test]]
 name = "darwin_menu_test"
 path = "tests/platform/darwin/menu_test.rs"
 
 [[test]]
-name = "darwin_framework_test"
-path = "tests/platform/darwin/framework_test.rs"
+name = "darwin_test"
+path = "tests/platform/darwin/darwin_test.rs"
 
 # GTK and GPUI run on the main thread of the process, so this target runs its tests there (harness = false); it needs an X11
 # display, which make test-gpuikit-linux gives it through Xvfb.

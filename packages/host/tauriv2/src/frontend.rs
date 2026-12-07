@@ -221,6 +221,12 @@ impl port::Frontend for Frontend {
         })
     }
 
+    /// The input notice of the main page, which handled a pointer input when the receipt of the platform answered.
+    fn after_input(&self, done: PresentationDone) -> port::Result<()> {
+        done(Ok(()));
+        Ok(())
+    }
+
     /// The drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.
     fn after_drawn(&self, ticket: u64, done: PresentationDone) -> port::Result<()> {
         let window = self.native_window()?;
@@ -245,6 +251,11 @@ impl port::Frontend for Frontend {
     /// Runs script in the main page.
     fn call_workbench(&self, script: &str) -> port::Result<()> {
         self.eval(self.window.label(), script)
+    }
+
+    /// The main page draws the workbench, and WebKit draws its frames, so the host counts none.
+    fn frames(&self) -> Option<std::sync::Arc<soksak_host::window_frames::WindowFrames>> {
+        None
     }
 
     fn add_child(

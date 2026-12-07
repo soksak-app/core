@@ -3,7 +3,8 @@
 // shows, hides, dims and clips its content, lets the main web view take the pointer in the window overlays and shows the main web
 // view through each overlay that cuts, masks its native plane under the visible DOM overlays of its page, stays below a dialog host
 // made before it, is listed in the window facts and ends with its close; a window without a main web view holds its surface hosts in
-// its native view; the host keeps a view alive between its retain and its release.
+// its native view, whose window overlays pass the pointer below the hosts; the host keeps a view alive between its retain and its
+// release.
 #include "host_api_webview.h"
 #include "host_api_window.h"
 #include "webview_geometry.h"
@@ -140,16 +141,20 @@ int main(int argc, char **argv) {
 
     // A window overlay gives the pointer to the main web view; one that cuts also shows the main web view through the hosts.
     const double overlay[] = {30, 40, 20, 20, 0};
-    main_sp_surface_set_window_overlays(main, overlay, 1);
+    main_sp_surface_set_window_overlays((uintptr_t)window.window, overlay, 1);
     check(inWidget(widgetAt(window.window, 40, 50), main), "the main web view takes the pointer in a window overlay", NULL);
     check(widgetAt(window.window, 60, 50) == region, "the region takes the pointer outside the window overlay", NULL);
     const double cut[] = {30, 40, 20, 20, 1};
-    main_sp_surface_set_window_overlays(main, cut, 1);
+    main_sp_surface_set_window_overlays((uintptr_t)window.window, cut, 1);
     settle(window.window, 40, 50, page, "the cut of a window overlay shows the main web view");
     check(mainWindowPixel(window.window, 60, 50) == red, "the host draws outside the cut", NULL);
-    main_sp_surface_set_window_overlays(main, NULL, 0);
+    main_sp_surface_set_window_overlays((uintptr_t)window.window, NULL, 0);
     settle(window.window, 40, 50, red, "the end of the window overlays shows the host again");
     check(widgetAt(window.window, 40, 50) == region, "the region takes the pointer after the overlays end", NULL);
+    testRecordsClear();
+    main_sp_surface_set_window_overlays((uintptr_t)main, overlay, 1);
+    check(testRecordFind("native.record.error", "where", "surface") != NULL && widgetAt(window.window, 40, 50) == region,
+          "the window overlays of a handle that is no window are refused with an error record", NULL);
 
     // The clip of a host limits its drawing and its input.
     main_sp_surface_set_clip(surface, true, 0, 0, 50, 60);
@@ -216,6 +221,22 @@ int main(int argc, char **argv) {
     main_webviewSetFrame(placed, 10, 10, 50, 50);
     main_webviewSetSurfaceHidden(placed, false);
     settle(plain, 20, 20, red, "the host of the native view shows");
+    GtkWidget *placedRegion = widgetAt(plain, 20, 20);
+    check(inWidget(placedRegion, sp_surface_native_plane(placed)), "the region of the native view takes the pointer", NULL);
+
+    // The window overlays of a window without a main web view apply to its native view: the pointer passes the hosts in an
+    // overlay to the view below the composition, where the framework draws the workbench.
+    const double plainOverlay[] = {10, 10, 30, 30, 0};
+    testRecordsClear();
+    main_sp_surface_set_window_overlays((uintptr_t)plain, plainOverlay, 1);
+    check(testRecordFind("native.record.error", "where", "surface") == NULL,
+          "the window overlays of a window without a main web view are taken", NULL);
+    check(!inWidget(widgetAt(plain, 20, 20), placedRegion), "a host takes no pointer in a window overlay of the native view",
+          NULL);
+    check(widgetAt(plain, 50, 50) == placedRegion, "the region takes the pointer outside the window overlay", NULL);
+    main_sp_surface_set_window_overlays((uintptr_t)plain, NULL, 0);
+    check(widgetAt(plain, 20, 20) == placedRegion, "the region takes the pointer after the overlays of the native view end",
+          NULL);
 
     // A retained view outlives the release of its other references until the host releases it.
     GtkWidget *view = g_object_ref_sink(gtk_label_new("view"));

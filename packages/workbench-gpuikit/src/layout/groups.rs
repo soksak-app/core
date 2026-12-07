@@ -47,6 +47,63 @@ pub struct Span {
     pub r1: usize,
 }
 
+/// A drawn stretch of a divider of the grid ([drawing](../../../../docs/spec/groups.md#drawing)): its key, the axis
+/// and the line of its boundary, its grab area in plane points, and whether it draws its grip.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawnDivider {
+    pub key: String,
+    pub axis: Axis,
+    pub line: usize,
+    pub rect: Rect,
+    pub grip: bool,
+}
+
+impl DrawnDivider {
+    /// The divider in the form of the shared cases: `{key, axis, line, x, y, w, h, grip}`.
+    pub fn to_json(&self) -> Value {
+        json!({
+            "key": self.key, "axis": self.axis.name(), "line": self.line,
+            "x": self.rect.x, "y": self.rect.y, "w": self.rect.w, "h": self.rect.h, "grip": self.grip,
+        })
+    }
+}
+
+/// How far in points a line may extend into a header across the line without crossing it: a line beside a header
+/// that extends into its end by 1 point or less does not cross it ([drawing](../../../../docs/spec/groups.md#drawing)).
+pub const HEAD_TOLERANCE: f64 = 1.;
+
+/// The parts along the line of `axis` of `rect`, a stretch of a rule or the grab area of a divider, that cross no
+/// header of `heads`: a header that the stretch extends into by more than [HEAD_TOLERANCE] across the line takes its
+/// own stretch out of it ([drawing](../../../../docs/spec/groups.md#drawing)). A line of the axis `x` runs along y.
+pub fn clear_of_heads(axis: Axis, rect: Rect, heads: &[Rect]) -> Vec<(f64, f64)> {
+    // The span of a rectangle across the line and along it.
+    let spans = |r: &Rect| match axis {
+        Axis::X => ((r.x, r.x + r.w), (r.y, r.y + r.h)),
+        Axis::Y => ((r.y, r.y + r.h), (r.x, r.x + r.w)),
+    };
+    let ((a0, a1), (from, to)) = spans(&rect);
+    let mut parts = vec![(from, to)];
+    for head in heads {
+        let ((h0, h1), (s0, s1)) = spans(head);
+        if a1.min(h1) - a0.max(h0) <= HEAD_TOLERANCE {
+            continue;
+        }
+        parts = parts
+            .into_iter()
+            .flat_map(|(start, end)| {
+                if end <= s0 || start >= s1 {
+                    return vec![(start, end)];
+                }
+                [(start, s0), (s1, end)]
+                    .into_iter()
+                    .filter(|(start, end)| end > start)
+                    .collect()
+            })
+            .collect();
+    }
+    parts
+}
+
 /// The id of a card or a box node, and "" for a cut.
 fn node_id(node: &Node) -> &str {
     match node {
@@ -128,6 +185,7 @@ fn data_text<'a>(node: &'a Node, member: &str) -> &'a str {
     match node {
         Node::Box {
             data: Some(data), ..
+        // default: a box without the member stores no name or leader, which the empty text means.
         } => data.get(member).and_then(Value::as_str).unwrap_or(""),
         _ => "",
     }
@@ -135,15 +193,13 @@ fn data_text<'a>(node: &'a Node, member: &str) -> &'a str {
 
 /// The text of a JSON value in a refusal, without white space, and `undefined` for an absent value.
 fn compact(value: Option<&Value>) -> String {
-    value.map_or_else(
-        || "undefined".into(),
-        |value| serde_json::to_string(value).unwrap_or_default(),
-    )
+    value.map_or_else(|| "undefined".into(), Value::to_string)
 }
 
 /// `n` of a card id `card-<n>`.
 pub fn card_number(id: &str) -> Option<u64> {
     let text = id.strip_prefix("card-")?;
+    // silent: a suffix that is no u64 makes the id no numbered card id.
     let n: u64 = text.parse().ok()?;
     (n > 0 && n.to_string() == text).then_some(n)
 }
@@ -226,6 +282,7 @@ impl GroupTree {
     /// Reads the stored layout of a space, `{state, leader, lastCard}`, into a grid with `options`, and refuses a
     /// layout of another form with the text of [storage](../../../../docs/spec/groups.md#storage).
     pub fn read(layout: &Value, options: &Value, sizes: GroupOptions) -> Result<GroupTree, String> {
+        // default: a layout without state reads as the state null, which the state reader refuses.
         let grid = Grid::new(Some(layout.get("state").unwrap_or(&Value::Null)), options)?;
         if layout.get("groups").is_some() {
             return Err(EARLIER_GROUP_LIST.into());
@@ -365,6 +422,7 @@ impl GroupTree {
             Some(key) => {
                 if let Some(name) = self.name(key) {
                     self.grid
+                        // default: a level without a leader stores the empty leader.
                         .set_data(key, box_data(&name, id.unwrap_or_default()));
                 }
             }
@@ -470,6 +528,7 @@ impl GroupTree {
     /// down and made shorter by the headers of the group cards that hold it and start on its first row line.
     pub fn rect(&self, id: &str) -> Option<Rect> {
         let mut rect = self.grid.rect(id)?;
+        // silent: the grid records the heads of each card and box that it draws, so a card with a rectangle has heads.
         let heads = self.grid.heads_above(id).ok()?;
         rect.y += heads;
         rect.h -= heads;
@@ -488,6 +547,127 @@ impl GroupTree {
         })
     }
 
+    /// The headers of the group cards of the space in workbench order.
+    pub fn head_rects(&self) -> Vec<Rect> {
+        self.cards()
+            .iter()
+            .filter_map(|id| self.head_rect(id))
+            .collect()
+    }
+
+    /// The dividers of the grid as drawn with the grip length `grip`
+    /// ([drawing](../../../../docs/spec/groups.md#drawing)): each cut where it would cross a group header, so a divider
+    /// of a line inside a group starts below the stacked headers. A divider cut in parts keeps its key on the first
+    /// part, and each next part adds its index after a colon. Each part draws its grip at its center while it is at
+    /// least `grip` long, so no grip reaches into a header.
+    pub fn drawn_dividers(&self, grip: f64) -> Result<Vec<DrawnDivider>, String> {
+        let heads = self.head_rects();
+        let mut out = Vec::new();
+        for divider in self.grid.dividers() {
+            let number = |name: &str| {
+                divider[name]
+                    .as_f64()
+                    .ok_or_else(|| format!("the divider {divider} has no number {name}"))
+            };
+            let key = divider["key"]
+                .as_str()
+                .ok_or_else(|| format!("the divider {divider} has no key"))?;
+            let axis = divider["axis"]
+                .as_str()
+                .and_then(Axis::parse)
+                .ok_or_else(|| format!("the divider {divider} has no axis"))?;
+            let line = divider["line"]
+                .as_u64()
+                .ok_or_else(|| format!("the divider {divider} has no line"))?;
+            let whole = Rect {
+                x: number("x")?,
+                y: number("y")?,
+                w: number("w")?,
+                h: number("h")?,
+            };
+            for (k, (from, to)) in clear_of_heads(axis, whole, &heads).into_iter().enumerate() {
+                let rect = match axis {
+                    Axis::X => Rect {
+                        y: from,
+                        h: to - from,
+                        ..whole
+                    },
+                    Axis::Y => Rect {
+                        x: from,
+                        w: to - from,
+                        ..whole
+                    },
+                };
+                out.push(DrawnDivider {
+                    key: match k {
+                        0 => key.to_string(),
+                        k => format!("{key}:{k}"),
+                    },
+                    axis,
+                    line: line as usize,
+                    rect,
+                    grip: to - from >= grip,
+                });
+            }
+        }
+        Ok(out)
+    }
+
+    /// The rectangle of the group card `id` and of each card and group card inside it, in workbench order, while the
+    /// group card is shown across `area`, laid out as if it were the whole space
+    /// ([card commands on a group card](../../../../docs/spec/groups.md#card-commands-on-a-group-card)): its box is
+    /// the root of a plane of the size of `area` with the gap, the minimum, the frames and the heads of the grid, so
+    /// each kid takes its fraction of the extent less the fixed costs, and each card inside it stands below the
+    /// headers that the plane draws inside its top. `None` for an id that is no group card.
+    pub fn fullscreen(&self, id: &str, area: Rect) -> Option<Vec<(String, Rect)>> {
+        let root = self.root();
+        let whole = box_in(&root, id)?;
+        let options = json!({
+            "gap": self.grid.gap(),
+            "minWidth": self.grid.min_width(),
+            "minHeight": self.grid.min_height(),
+            "frames": self.grid.frames(),
+            "width": area.w,
+            "height": area.h,
+        });
+        let mut plane = match Grid::new(Some(&json!({"root": whole.to_json()})), &options) {
+            Ok(plane) => plane,
+            Err(error) => unreachable!("the box of the group card {id}: {error}"),
+        };
+        let inside: Vec<String> = self
+            .cards()
+            .into_iter()
+            .filter(|card| {
+                card != id && (box_in(whole, card).is_some() || plane.card(card).is_some())
+            })
+            .collect();
+        let heads: Map<String, Value> = inside
+            .iter()
+            .filter(|card| self.is_group(card))
+            .map(|card| (card.clone(), json!(self.head_step())))
+            .chain([(id.to_string(), json!(self.head_step()))])
+            .collect();
+        if let Err(error) = plane.set_heads(&heads) {
+            unreachable!("the heads of the group card {id}: {error}");
+        }
+        let mut out = vec![(id.to_string(), area)];
+        for card in inside {
+            let (Some(rect), Ok(heads)) = (plane.rect(&card), plane.heads_above(&card)) else {
+                unreachable!("the plane of the group card {id} holds {card}");
+            };
+            out.push((
+                card,
+                Rect {
+                    x: area.x + rect.x,
+                    y: area.y + rect.y + heads,
+                    w: rect.w,
+                    h: (rect.h - heads).max(0.0),
+                },
+            ));
+        }
+        Some(out)
+    }
+
     /// Gives the grid the frames of the drawing and the head of every group card: the header and the corridor below
     /// it, which the library lays inside the top of its box.
     fn reframe(&mut self) {
@@ -504,12 +684,12 @@ impl GroupTree {
         }
         visit(&self.root(), self.head_step(), &mut heads);
         let mode = if self.seam { "none" } else { "corridor" };
-        self.grid
-            .set_frames(&json!(mode))
-            .unwrap_or_else(|error| unreachable!("{error}"));
-        self.grid
-            .set_heads(&heads)
-            .unwrap_or_else(|error| unreachable!("the heads of the boxes of the grid: {error}"));
+        if let Err(error) = self.grid.set_frames(&json!(mode)) {
+            unreachable!("the frames {mode} of the grid: {error}");
+        }
+        if let Err(error) = self.grid.set_heads(&heads) {
+            unreachable!("the heads of the boxes of the grid: {error}");
+        }
     }
 
     // ---- operations -------------------------------------------------------------------------------------------
@@ -556,13 +736,17 @@ impl GroupTree {
         }
     }
 
-    /// The default name of a new group card: `그룹 <n>` with the smallest positive `n` that no group card has.
+    /// The default name of a new group card: the UI word for group, a space and the smallest positive `n` that no group card has.
     fn group_name(&self) -> String {
         let taken: Vec<String> = self.cards().iter().filter_map(|id| self.name(id)).collect();
-        (1..)
-            .map(|n| format!("그룹 {n}"))
-            .find(|name| !taken.contains(name))
-            .unwrap_or_default()
+        let mut n = 1;
+        loop {
+            let name = format!("그룹 {n}");
+            if !taken.contains(&name) {
+                return name;
+            }
+            n += 1;
+        }
     }
 
     /// Keeps the leader rule of the level `key` that the card `id` left: when it led the level, the first remaining
@@ -640,8 +824,7 @@ impl GroupTree {
             } else {
                 // A split toward top or bottom of a card drawn below headers cuts at a new line, so the two drawn
                 // halves under the headers take one height.
-                let below =
-                    toward.axis() == Axis::Y && tree.grid.heads_above(id).unwrap_or(0.0) > 0.0;
+                let below = toward.axis() == Axis::Y && tree.grid.heads_above(id)? > 0.0;
                 tree.grid
                     .split_toward(id, side, &json!({"id": born, "newLine": below}))
                     .map(|_| ())
@@ -661,6 +844,24 @@ impl GroupTree {
             tree.grid
                 .insert(&members, "right", &fresh(&born))
                 .map_err(|error| format!("card {id} cannot split toward right: {error}"))?;
+            Ok(born)
+        })
+    }
+
+    /// The new card of a tab drop on a node: puts a new content card beside `target` toward `side` into the level of
+    /// `target`, or with `centre` into the group card `target` at the right edge of its rectangle, as the ADD of a drop
+    /// puts the card of a tab, and returns its id ([moving and dropping](../../../../docs/spec/groups.md#moving-and-dropping)).
+    pub fn insert(&mut self, target: &[String], side: &str) -> Result<String, String> {
+        let op = format!("move to {side} of {}", target.join(", "));
+        self.attempt(|tree| {
+            let born = tree.issue();
+            let (at, toward) = match side {
+                "centre" => (tree.members(Some(&target[0])), "right"),
+                _ => (target.to_vec(), side),
+            };
+            tree.grid
+                .insert(&at, toward, &fresh(&born))
+                .map_err(|error| format!("card {born} cannot {op}: {error}"))?;
             Ok(born)
         })
     }
@@ -719,6 +920,7 @@ impl GroupTree {
         if !(1..=40).contains(&trimmed.chars().count()) {
             return Err(format!("group name must be 1 to 40 characters: {trimmed}"));
         }
+        // default: a group without a leader stores the empty leader.
         let leader = self.leader(Some(id)).unwrap_or_default();
         self.grid.set_data(id, box_data(trimmed, &leader));
         Ok(trimmed.to_string())
@@ -740,7 +942,7 @@ impl GroupTree {
 
     /// The refusal of a move of the card `id` to `side` of `target` before the layout is asked, in the order of the
     /// refusals of [commands](../../../../docs/spec/groups.md#commands).
-    fn check_move(&self, id: &str, target: &[String], side: &str) -> Result<(), String> {
+    pub fn check_move(&self, id: &str, target: &[String], side: &str) -> Result<(), String> {
         if is_place(id) {
             return Err(format!("card {id} is a window sidebar and does not move"));
         }
@@ -762,9 +964,7 @@ impl GroupTree {
             card != id
                 && !self
                     .groups(card)
-                    .unwrap_or_default()
-                    .iter()
-                    .any(|group| group == id)
+                    .is_some_and(|groups| groups.iter().any(|group| group == id))
         });
         if !itself && !outside {
             return Err(format!("card {id} cannot move into itself"));
@@ -886,9 +1086,7 @@ impl GroupTree {
                 *card != id
                     && !self
                         .groups(card)
-                        .unwrap_or_default()
-                        .iter()
-                        .any(|group| group == id)
+                        .is_some_and(|groups| groups.iter().any(|group| group == id))
             })
             .cloned()
             .collect();
@@ -957,4 +1155,46 @@ impl GroupTree {
         self.reframe();
         at
     }
+
+    /// `core.boundary.center`: moves the line `line` of `axis` to where the two innermost cards beside it are drawn at the
+    /// same size, as a double click on its divider does, and leaves it where a card would be drawn below its minimum.
+    /// Returns where the line stands.
+    pub fn center_boundary(&mut self, axis: Axis, line: f64) -> f64 {
+        let at = self.grid.center_boundary(axis, line);
+        self.reframe();
+        at
+    }
+
+    /// Arranges the fixed window sidebars of the grid with
+    /// [arrange_window_sidebars](super::window_sidebars::arrange_window_sidebars) and gives the heads of the group cards
+    /// their frames again, since the sidebars change the tree. Returns whether the plane changed; a refusal leaves the
+    /// sidebars that stand.
+    pub fn arrange_window_sidebars(
+        &mut self,
+        sides: WindowSides,
+        records: &mut Map<String, Value>,
+        initial: f64,
+        least: f64,
+    ) -> Result<bool, String> {
+        let arranged = super::window_sidebars::arrange_window_sidebars(
+            &mut self.grid,
+            sides.order,
+            sides.chosen,
+            sides.shown,
+            records,
+            initial,
+            least,
+        );
+        self.reframe();
+        arranged
+    }
+}
+
+/// The sides of the window sidebars of an arrangement: `order` the order in which they take the room of the plane,
+/// `chosen` the sides that have a choice, and `shown` the sides whose switch is on.
+#[derive(Clone, Copy)]
+pub struct WindowSides<'a> {
+    pub order: &'a [String],
+    pub chosen: &'a [String],
+    pub shown: &'a [String],
 }

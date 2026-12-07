@@ -1,20 +1,30 @@
-//! The components of the project home of the gpuikit workbench: the launcher column, its start line, the frame of its search field,
+//! The components of the project home of the gpuikit workbench: the launcher column, its start line, its search field,
 //! its action row, the project list with its group titles, rows and confirm rows, the lines that stand in for rows and the key hint
 //! line ([project home](../../../docs/spec/projects.md#project-home), the design `.ln` of
-//! `docs/design/settings-projects-plugins.html`). Each component takes its measures and colors from a [`HomeLook`], which the shell
-//! fills from the chrome metrics and the theme of the declarations, and records each element of a declared element name through
-//! [`Named`].
+//! `docs/design/settings-projects-plugins.html`). Each component takes its measures and colors from a [`HomeLook`], which reads the
+//! chrome metrics of the declarations and the theme of the window, and records each element of a declared element name through
+//! [`Bound`].
 
 use std::rc::Rc;
 
 use gpui_kit::{
-    ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, base::Button, div, px, rgb,
+    Action, App, ElementId, Entity, Focusable, FontWeight, Hsla, InteractiveElement, IntoElement,
+    KeyBinding, KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
+    StatefulInteractiveElement, Styled, Window,
+    base::{
+        Button, TestTextExt,
+        input::{Input, InputState},
+    },
+    div, px, rgb,
 };
 
 use crate::{
-    binder::{Binder, Press},
-    components_sidebar::{Named, faded},
+    binder::{Binder, Press, Text},
+    components::{FontStack, Icon, Look, StackFont},
+    components_binder::Bound,
+    components_controls::{editor_style, field_events, field_frame, set_text},
+    components_sidebar::faded,
+    declarations::declarations,
 };
 
 /// HomeLook holds the chrome metrics of the declarations that the components of the project home read (`home-*`, `mark*`, `space-*`,
@@ -32,9 +42,13 @@ pub struct HomeLook {
     pub brand_below: f32,
     pub text: f32,
     pub line_height: f32,
-    /// The search field: its height and the place of its icon and of its key caption (`home-search-*`), the icon size and the key
-    /// text size.
+    /// The search field: its height, radius, paddings and text size and the place of its icon and of its key caption
+    /// (`home-search-*`), the icon size and the key text size.
     pub search_h: f32,
+    pub search_r: f32,
+    pub search_pad_start: f32,
+    pub search_pad_end: f32,
+    pub search_text: f32,
     pub search_icon_x: f32,
     pub search_icon_y: f32,
     pub search_icon: f32,
@@ -52,6 +66,8 @@ pub struct HomeLook {
     pub group_weight: f32,
     pub text_xs: f32,
     pub text_help: f32,
+    /// caption is the text size of the line of a row whose folder the host cannot read.
+    pub caption: f32,
     /// A row: its minimum height, its padding (`home-row-pad-y`, `space-2` at the end, `space-3` at the start), its gap, the size and
     /// gap of its name, the gap of its buttons, the size of a button and of its icon, the share of the error color of a confirm row
     /// and the text size of a control.
@@ -89,7 +105,7 @@ pub struct HomeLook {
     pub kbd_pad_x: f32,
     pub kbd_gap: f32,
     /// The font of a path and of a key.
-    pub mono: SharedString,
+    pub mono: FontStack,
     /// The colors of the theme: the background of the home, the card, the rule, the edge, the text, the second and third text, the
     /// muted text, the soft accent, the fourth background and the error color.
     pub bg1: Hsla,
@@ -105,15 +121,173 @@ pub struct HomeLook {
     pub no: Hsla,
 }
 
+impl HomeLook {
+    /// declared reads the look from the declarations at the text size of look, with the colors of its theme: a text size grows with the
+    /// size setting, as the text of the design grows with the page.
+    pub fn declared(look: &Look) -> Self {
+        let declared = declarations();
+        let length = |name: &str| f32::from(declared.length(name));
+        let scale = look.size / declared.number("text-base");
+        let text = |name: &str| length(name) * scale;
+        let palette = &look.palette;
+        Self {
+            width: length("home-w"),
+            pad_top: length("home-pad-top"),
+            pad_x: length("home-pad-x"),
+            pad_bottom: length("home-pad-bottom"),
+            gap: length("space-3"),
+            brand_gap: length("home-brand-gap"),
+            brand_below: length("home-brand-below"),
+            text: text("set-text"),
+            line_height: declared.number("line-height"),
+            search_h: length("home-search-h"),
+            search_r: length("home-search-r"),
+            search_pad_start: length("home-search-pad-start"),
+            search_pad_end: length("home-search-pad-end"),
+            search_text: length("home-search-text"),
+            search_icon_x: length("home-search-icon-x"),
+            search_icon_y: length("home-search-icon-y"),
+            search_icon: length("space-4"),
+            search_key_top: length("home-search-key-top"),
+            search_key_end: length("home-search-key-end"),
+            kbd_text: text("set-text-kbd"),
+            acts_gap: length("home-acts-gap"),
+            acts_h: length("home-acts-h"),
+            list_r: length("home-list-r"),
+            group_pad_top: length("home-group-pad-top"),
+            group_pad_x: length("home-group-pad-x"),
+            group_pad_bottom: length("home-group-pad-bottom"),
+            group_weight: declared.number("home-group-weight"),
+            text_xs: text("set-text-xs"),
+            text_help: text("set-text-help"),
+            caption: f32::from(look.text("text-caption-at-base")),
+            row_min_h: length("home-row-min-h"),
+            row_pad_y: length("home-row-pad-y"),
+            row_pad_end: length("space-2"),
+            row_pad_start: length("space-3"),
+            row_gap: length("space-3"),
+            name_text: text("home-name-text"),
+            name_gap: length("home-name-gap"),
+            ra_gap: length("home-ra-gap"),
+            act_w: length("act-w"),
+            act_h: length("button-sm-h"),
+            act_icon: length("act-icon"),
+            confirm_mix: declared.share("home-confirm-mix"),
+            control_text: f32::from(look.text("text-control-at-base")),
+            radius: (f32::from(palette.r) * declared.number("r-xs-ratio")).round(),
+            border_width: f32::from(palette.bw),
+            mark: length("mark"),
+            mark_r: length("mark-r"),
+            mark_saturation: declared.share("mark-saturation"),
+            mark_lightness: declared.share("mark-lightness"),
+            mark_fg: gpui_kit::rgba(declared.rgba("mark-fg")).into(),
+            mark_text: text("set-text-sm"),
+            empty_pad_y: length("home-empty-pad-y"),
+            empty_pad_x: length("home-empty-pad-x"),
+            empty_gap: length("home-empty-gap"),
+            foot_gap: length("home-foot-gap"),
+            foot_pad_y: length("home-foot-pad-y"),
+            foot_pad_x: length("home-foot-pad-x"),
+            kbd_r: length("home-kbd-r"),
+            kbd_pad_x: length("home-kbd-pad-x"),
+            kbd_gap: length("home-kbd-gap"),
+            mono: FontStack::declared(declared.font_stack("mono-system")),
+            bg1: palette.bg1.into(),
+            card: palette.card.into(),
+            rule: palette.rule.into(),
+            edge: palette.edge.into(),
+            fg: palette.fg.into(),
+            fg2: palette.fg2.into(),
+            fg3: palette.fg3.into(),
+            muted: palette.muted.into(),
+            acc_soft: palette.acc_soft.into(),
+            bg4: palette.bg4.into(),
+            no: palette.no.into(),
+        }
+    }
+}
+
+/// HOME_KEY_CONTEXT is the key context of the launcher of the project home, in which the keys of the home are bound.
+pub const HOME_KEY_CONTEXT: &str = "Home";
+
+gpui_kit::actions!(
+    home,
+    [
+        /// SelectPrevious is the action of the key that selects the row above.
+        SelectPrevious,
+        /// SelectNext is the action of the key that selects the row below.
+        SelectNext,
+        /// OpenSelected is the action of the key that opens the selected row.
+        OpenSelected,
+        /// ConfirmSelected is the action of the key that asks to remove the selected row.
+        ConfirmSelected
+    ]
+);
+
+/// home_key_bindings returns the key bindings of the keys of the project home: keys holds the keystrokes of GPUI of the selection
+/// of the row above, of the row below, of the open of the selected row and of the question of its removal. Each key is bound in the
+/// key context of the launcher, and again in the input of its search field, the key context `Input` of gpui-base, which binds ↑, ↓,
+/// Enter and the key of the removal, a deletion to the start of the line or of the word, to actions of its own:
+/// GPUI takes the binding of the deepest context first and, of two bindings at one depth, the one added later, so the binding of the
+/// home in the field comes before the binding of the input, which the application added at its start. A keystroke that GPUI cannot
+/// read is an error that names it.
+pub fn home_key_bindings(keys: [&str; 4], cx: &App) -> Result<Vec<KeyBinding>, String> {
+    let [previous, next, open, confirm] = keys;
+    let mut bindings = Vec::new();
+    for context in [HOME_KEY_CONTEXT, "Home > Input"] {
+        let predicate = KeyBindingContextPredicate::parse(context)
+            .map_err(|error| format!("the key context {context}: {error}"))?;
+        let predicate: Rc<KeyBindingContextPredicate> = Rc::new(predicate);
+        let actions: [(&str, Box<dyn Action>); 4] = [
+            (previous, Box::new(SelectPrevious)),
+            (next, Box::new(SelectNext)),
+            (open, Box::new(OpenSelected)),
+            (confirm, Box::new(ConfirmSelected)),
+        ];
+        for (key, action) in actions {
+            let binding = KeyBinding::load(key, action, Some(predicate.clone()), false, None, cx)
+                .map_err(|error| format!("the keystroke {key}: {error}"))?;
+            bindings.push(binding);
+        }
+    }
+    Ok(bindings)
+}
+
+/// HomeKeys holds the presses that the keys of the project home run: the selection of the row above and of the row below, the
+/// open of the selected row and the question of its removal, None while the key of the removal does not hold, which leaves the key
+/// to the search field.
+pub struct HomeKeys {
+    pub previous: Press,
+    pub next: Press,
+    pub open: Press,
+    pub confirm: Option<Press>,
+}
+
 /// home_frame draws the launcher of the project home at width by height: the scroll area on the home background, and in it the
-/// column of the home width, centred inside its padding, whose children stand the gap apart.
+/// column of the home width, centred inside its padding, whose children stand the gap apart. The launcher is the key context
+/// [`HOME_KEY_CONTEXT`], whose actions run the presses of keys while the keyboard is inside the launcher.
 pub fn home_frame(
     width: f32,
     height: f32,
     look: &HomeLook,
+    keys: HomeKeys,
     body: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
+    let HomeKeys {
+        previous,
+        next,
+        open,
+        confirm,
+    } = keys;
     div()
+        .key_context(HOME_KEY_CONTEXT)
+        .on_action(move |_: &SelectPrevious, window, cx| previous(window, cx))
+        .on_action(move |_: &SelectNext, window, cx| next(window, cx))
+        .on_action(move |_: &OpenSelected, window, cx| open(window, cx))
+        .on_action(move |_: &ConfirmSelected, window, cx| match &confirm {
+            Some(confirm) => confirm(window, cx),
+            None => cx.propagate(),
+        })
         .flex()
         .flex_col()
         .w(px(width))
@@ -165,40 +339,108 @@ pub fn home_start(look: &HomeLook, logo: impl IntoElement) -> impl IntoElement {
         )
 }
 
-/// home_search draws the frame of the search field, the design `.ln-search`: the field of the search height, the slot of the search
-/// icon at its start and the key caption of `core.home.search.focus` at its end, with no caption while that key is empty. The field
-/// is the Search control, which records the element `core.home.search`.
-pub fn home_search(
-    look: &HomeLook,
-    field: impl IntoElement,
-    icon: impl IntoElement,
-    key: &str,
-) -> impl IntoElement {
-    let caption = (!key.is_empty()).then(|| {
-        div()
-            .absolute()
-            .right(px(look.search_key_end))
-            .top(px(look.search_key_top))
-            .whitespace_nowrap()
-            .text_size(px(look.kbd_text))
-            .line_height(px(look.kbd_text * look.line_height))
-            .text_color(look.muted)
-            .child(SharedString::from(key.to_string()))
-    });
-    div()
-        .relative()
-        .w_full()
-        .h(px(look.search_h))
-        .child(field)
-        .child(
+/// HomeSearch is the search field of the project home, the design `.ln-search`: the one-line field of the settings design
+/// (`.set-input`) at the measures of the home, home-search-h high with the radius home-search-r and its text at home-search-text
+/// between the paddings home-search-pad-start and home-search-pad-end, the search icon at home-search-icon-x and home-search-icon-y,
+/// and the key caption of `core.home.search.focus` at its end, with no caption while that key is empty. Its behavior is the input
+/// of `gpui_base`, and it records the element `core.home.search` with the role textbox, whose value sets its text. Each change of its
+/// text runs its query handler with the text, and Escape empties a field with a text, which runs the handler with the empty text.
+#[derive(IntoElement)]
+pub struct HomeSearch {
+    binder: Rc<Binder>,
+    state: Entity<InputState>,
+    look: Look,
+    key: SharedString,
+    query: Option<Text>,
+}
+
+impl HomeSearch {
+    /// new returns the search field over the input state state.
+    pub fn new(binder: &Rc<Binder>, state: &Entity<InputState>, look: Look) -> Self {
+        Self {
+            binder: binder.clone(),
+            state: state.clone(),
+            look,
+            key: SharedString::default(),
+            query: None,
+        }
+    }
+
+    /// key sets the key text of the shortcut that focuses the field; an empty text shows no caption.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// on_query sets the handler that each change of the text runs with the text.
+    pub fn on_query(mut self, query: Text) -> Self {
+        self.query = Some(query);
+        self
+    }
+}
+
+impl RenderOnce for HomeSearch {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let home = HomeLook::declared(&look);
+        // The design places the icon and the caption from the outer edge of the field, and an absolute child stands inside its
+        // border.
+        let border = look.palette.bw;
+        let events = field_events(
+            ElementId::Name("core.home.search".into()),
+            &self.state,
+            window,
+            cx,
+        );
+        *events.read(cx).change.borrow_mut() = self.query.clone();
+        self.state.update(cx, |state, _| {
+            state.set_editor_style(editor_style(&look));
+            state.set_clean_on_escape(true);
+        });
+        let focused = self.state.focus_handle(cx).is_focused(window);
+        let caption = (!self.key.is_empty()).then(|| {
             div()
                 .absolute()
-                .left(px(look.search_icon_x))
-                .top(px(look.search_icon_y))
-                .size(px(look.search_icon))
-                .child(icon),
-        )
-        .children(caption)
+                .right(px(home.search_key_end) - border)
+                .top(px(home.search_key_top) - border)
+                .whitespace_nowrap()
+                .text_size(px(home.kbd_text))
+                .line_height(px(home.kbd_text * home.line_height))
+                .text_color(home.muted)
+                .child(self.key.clone())
+                .test_text(self.key.clone())
+        });
+        let field = field_frame(&look, focused, false, false)
+            .relative()
+            .h(px(home.search_h))
+            .rounded(px(home.search_r))
+            .pl(px(home.search_pad_start))
+            .pr(px(home.search_pad_end))
+            .text_size(px(home.search_text))
+            .line_height(px(home.search_text * home.line_height))
+            .child(
+                div()
+                    .absolute()
+                    .left(px(home.search_icon_x) - border)
+                    .top(px(home.search_icon_y) - border)
+                    .child(Icon::new(
+                        "search",
+                        px(home.search_icon),
+                        look.palette.muted,
+                    )),
+            )
+            .child(Input::new(&self.state))
+            .children(caption);
+        Bound::new(self.binder, "core.home.search", field)
+            .role("textbox")
+            .focus(&self.state.focus_handle(cx))
+            .disabled(false)
+            .on_value(set_text(
+                &self.state,
+                &events.read(cx).sent.clone(),
+                self.query,
+            ))
+    }
 }
 
 /// home_actions draws the row of the action buttons of the home, `home-acts-gap` apart: the buttons `core.home.add`,
@@ -247,8 +489,9 @@ pub fn home_group(title: impl Into<SharedString>, look: &HomeLook) -> impl IntoE
 
 /// home_no_results draws the line of a query that matches no project (element `core.home.no-results`).
 pub fn home_no_results(binder: &Rc<Binder>, query: &str, look: &HomeLook) -> impl IntoElement {
-    Named::new(
-        binder,
+    let text = format!("“{query}”와 맞는 프로젝트가 없다.");
+    Bound::new(
+        binder.clone(),
         "core.home.no-results",
         div()
             .w_full()
@@ -257,10 +500,9 @@ pub fn home_no_results(binder: &Rc<Binder>, query: &str, look: &HomeLook) -> imp
             .text_size(px(look.text))
             .line_height(px(look.text * look.line_height))
             .text_color(look.fg2)
-            .child(SharedString::from(format!(
-                "“{query}”와 맞는 프로젝트가 없다.",
-            ))),
+            .child(SharedString::from(text.clone())),
     )
+    .text(text)
 }
 
 /// empty_row is the frame of a line that stands in for the rows: its padding and gap, the small radius and the edge line.
@@ -268,30 +510,20 @@ fn empty_row() -> gpui_kit::Div {
     div().flex().flex_row().w_full().items_center()
 }
 
-/// home_path draws the row that opens a typed path as a project (element `core.home.path`): the hint, the path in the mono font and
-/// the open button, a primary Button control. A press of the row runs open.
-pub fn home_path(
-    binder: &Rc<Binder>,
-    path: &str,
-    look: &HomeLook,
-    open: Press,
-    button: impl IntoElement,
-) -> impl IntoElement {
-    Named::new(
-        binder,
-        "core.home.path",
-        empty_row()
-            .gap(px(look.empty_gap))
-            .py(px(look.empty_pad_y))
-            .px(px(look.empty_pad_x))
-            .rounded(px(look.radius))
-            .border(px(look.border_width))
-            .border_color(look.edge)
-            .child(home_hint("이 경로를 프로젝트로 연다:", look))
-            .child(home_mono(path, look))
-            .child(button),
-    )
-    .on_press(open)
+/// home_path draws the row that opens a typed path as a project: the hint, the path in the mono font and the open button, the
+/// primary Button control that records the element `core.home.path`
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+pub fn home_path(path: &str, look: &HomeLook, button: impl IntoElement) -> impl IntoElement {
+    empty_row()
+        .gap(px(look.empty_gap))
+        .py(px(look.empty_pad_y))
+        .px(px(look.empty_pad_x))
+        .rounded(px(look.radius))
+        .border(px(look.border_width))
+        .border_color(look.edge)
+        .child(home_hint("이 경로를 프로젝트로 연다:", look))
+        .child(home_mono(path, look))
+        .child(button)
 }
 
 /// home_git_row draws a git address that matches no project in the mono font, with the clone button, the primary Button control that
@@ -306,6 +538,29 @@ pub fn home_git_row(address: &str, look: &HomeLook, button: impl IntoElement) ->
         .border_color(look.edge)
         .child(home_mono(address, look))
         .child(button)
+}
+
+/// home_clone_progress draws the last output line of git while a clone of the home runs, in the mono font on one line that the room
+/// cuts, with the padding of a line that stands in for the rows (element `core.home.clone-progress`,
+/// [project folder](../../../docs/spec/projects.md#project-folder)).
+pub fn home_clone_progress(binder: &Rc<Binder>, line: &str, look: &HomeLook) -> impl IntoElement {
+    let line = SharedString::from(line.to_string());
+    Bound::new(
+        binder.clone(),
+        "core.home.clone-progress",
+        div()
+            .w_full()
+            .py(px(look.empty_pad_y))
+            .px(px(look.empty_pad_x))
+            .truncate()
+            .stack_font(&look.mono)
+            .text_size(px(look.text))
+            .line_height(px(look.text * look.line_height))
+            .text_color(look.fg2)
+            .child(line.clone()),
+    )
+    .text(line.clone())
+    .test_text(line)
 }
 
 /// home_hint draws the hint text of a line that stands in for the rows, in the second text color (`.ln-empty`).
@@ -324,7 +579,7 @@ fn home_mono(text: &str, look: &HomeLook) -> impl IntoElement {
         .flex_grow_1()
         .min_w_0()
         .truncate()
-        .font_family(look.mono.clone())
+        .stack_font(&look.mono)
         .text_size(px(look.text))
         .line_height(px(look.text * look.line_height))
         .text_color(look.fg2)
@@ -349,6 +604,10 @@ pub struct HomeProject {
     /// spaces is the count of its spaces and day the text of the day it was last opened, empty when it was never opened.
     pub spaces: usize,
     pub day: SharedString,
+    /// missing tells whether the host cannot read its folder, which the row marks under the path.
+    pub missing: bool,
+    /// broken tells whether its stored layout fails the check of the home, which the row marks under the path.
+    pub broken: bool,
 }
 
 /// HomeRowState tells whether a row is the selected row and whether it follows another row, which draws the rule on its top edge.
@@ -407,8 +666,8 @@ pub fn home_row(
         line.hover(move |style| style.bg(bg4))
     };
     let open = press.open.clone();
-    let name = Named::new(
-        binder,
+    let name = Bound::new(
+        binder.clone(),
         "core.home.open",
         Button::new(ElementId::Name(format!("home-open-{}", project.id).into()))
             .accessibility_label(project.title.clone())
@@ -431,6 +690,8 @@ pub fn home_row(
             .children(badge),
     )
     .role("button")
+    .text(project.title.clone())
+    .disabled(false)
     .on_press(press.open.clone());
     let meta = div()
         .flex()
@@ -478,11 +739,21 @@ pub fn home_row(
                     div()
                         .min_w_0()
                         .truncate()
-                        .font_family(look.mono.clone())
+                        .stack_font(&look.mono)
                         .text_size(px(look.text_xs))
                         .line_height(px(look.text_xs * look.line_height))
                         .text_color(look.fg3)
                         .child(project.root.clone()),
+                )
+                .children(
+                    project
+                        .missing
+                        .then(|| home_missing("폴더를 열 수 없음", look)),
+                )
+                .children(
+                    project
+                        .broken
+                        .then(|| home_missing("레이아웃을 열 수 없음", look)),
                 ),
         )
         .child(meta)
@@ -495,6 +766,16 @@ pub fn home_row(
                 .child(pin)
                 .child(remove),
         )
+}
+
+/// home_missing draws the line text under the path of a row whose folder the host cannot read or whose stored layout fails
+/// (`.home-row__missing`).
+fn home_missing(text: &'static str, look: &HomeLook) -> impl IntoElement {
+    div()
+        .text_size(px(look.caption))
+        .line_height(px(look.caption * look.line_height))
+        .text_color(look.muted)
+        .child(text)
 }
 
 /// home_meta draws a line of the meta of a row, right-aligned on one line (`.ln-meta`).
@@ -534,8 +815,10 @@ fn home_row_button(
             .opacity(0.)
             .group_hover(group.clone(), |style| style.opacity(1.));
     }
-    Named::new(binder, name, button)
+    Bound::new(binder.clone(), name, button)
         .role("button")
+        .text("")
+        .disabled(false)
         .on_press(press.clone())
 }
 
@@ -583,6 +866,7 @@ pub fn mark(id: &str, name: &str, look: &HomeLook) -> impl IntoElement {
         .chars()
         .next()
         .map(|c| c.to_uppercase().collect())
+        // default: an empty name has no initial.
         .unwrap_or_default();
     div()
         .flex()
@@ -658,7 +942,7 @@ pub fn home_keys(look: &HomeLook, pairs: &[(&str, &str)]) -> impl IntoElement {
                                 .rounded(px(look.kbd_r))
                                 .border(px(look.border_width))
                                 .border_color(look.edge)
-                                .font_family(look.mono.clone())
+                                .stack_font(&look.mono)
                                 .text_size(px(look.kbd_text))
                                 .line_height(px(look.kbd_text * look.line_height))
                                 .text_color(look.fg2)

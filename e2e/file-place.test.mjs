@@ -15,8 +15,7 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: core.file.place refuses a name that is not a file name before the save panel`, { timeout: 60000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
-    // A refused command is an error that the check causes on purpose.
-    s.expectError(/file place: name .* is not a file name/);
+    // A refused command is the error of its reply; the application writes no record of it.
     for (const name of ["", "..", "docs/plan.hwp"]) {
       await assert.rejects(s.run("core.file.place", { name }), (error) => error.message.includes(`file place: name ${name} is not a file name`),
         `core.file.place did not refuse the name ${JSON.stringify(name)}`);
@@ -45,8 +44,7 @@ for (const app of Object.values(APPS)) {
     assert.deepEqual(await answer, { path: name });
     assert.equal(existsSync(join(root, name)), false, "core.file.place wrote the file of the place");
 
-    // A place outside the project root passes the checks of the panel and is refused by the command.
-    s.expectError(/file place: .* is outside the project /);
+    // A place outside the project root passes the checks of the panel and is refused by the command, whose reply is the error.
     answer = s.run("core.file.place", { name });
     request = await dialogs.asked(answer, "core.file.place");
     await s.request("input.dialog.answer", { id: request.id, paths: [join(outside, name)] });

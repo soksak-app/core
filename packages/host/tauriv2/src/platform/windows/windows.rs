@@ -300,3 +300,6 @@ fn watch_process_failures(
 #[cfg(test)]
 #[path = "../../../tests/platform/windows/scheme_test.rs"]
 mod scheme_test;
+#[cfg(test)]
+#[path = "../../../tests/platform/windows/windows_test.rs"]
+mod tests;

@@ -4,16 +4,21 @@
 // .go and .rs files are compared by the path without the extension, and other files are compared by the path as it is.
 // A file that exists on only one side passes only when a row of the allowed differences of docs/spec/hosts.md lists it: the rows
 // of the table of the pair whose ID starts with the letter of the pair. The pairs are the rows of the language parity table of
-// docs/spec/verification.md.
+// docs/spec/verification.md. The two files of a module of a Go and Rust pair build under the same condition: in every build, in
+// diagnostic builds only or in builds without diagnostics only.
 //
 //   node scripts/check-host-files.mjs
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { parse as parseToml } from "smol-toml";
 import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
+import { HOST_API, hostApiFunctions } from "./host-api-declaration.mjs";
+import { readRust } from "./check-components.mjs";
 import { tableCells } from "./markdown-table.mjs";
+import { hostsOfPackage, parseContractCases, WORKBENCH_HOST_CALL_TESTS } from "./test-hosts.mjs";
 import { urlPath } from "./url-path.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
@@ -22,8 +27,6 @@ const ROOT = urlPath(new URL("../", import.meta.url));
 // compares the packages of the frameworks. Each names the columns of the left and the right package of its pairs.
 export const LANGUAGE_TABLE = { title: "Language table", left: "Go", right: "Rust" };
 export const FRAMEWORK_TABLE = { title: "Framework table", left: "Wails", right: "Tauri" };
-// The framework table with the column of mygo as its right column, which the host-call audit of check-hosts-same.mjs reads.
-export const MYGO_TABLE = { ...FRAMEWORK_TABLE, right: "mygo" };
 
 /**
  * Returns the pairs of the language parity table of the verification specification (docs/spec/verification.md#language-parity):
@@ -204,6 +207,220 @@ export function untestedModules(tracked, pairs, read) {
       const folders = [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
       if (folders.some((place) => files.has(`${root}/${place}${test}`))) continue;
       errors.push(`${path}: no test file ${test} in ${folders.slice(0, -1).join(", ")} or ${folders.at(-1)}`);
+    }
+  }
+  return errors;
+}
+
+// The build condition of a module: the diagnostic builds, the builds without diagnostics, or every build. A Go file states it in
+// its //go:build line, and a Rust module in the cfg attributes of its declaration `mod <name>;` or in an inner cfg attribute of its
+// file.
+const BUILD_CONDITIONS = { diagnostics: "diagnostic builds only", release: "builds without diagnostics only", every: "every build" };
+
+function goBuildCondition(text) {
+  const line = text.split("\n").find((entry) => entry.startsWith("//go:build "));
+  if (line === undefined) return "every";
+  if (/!\s*diagnostics\b/.test(line)) return "release";
+  return /\bdiagnostics\b/.test(line) ? "diagnostics" : "every";
+}
+
+function rustCfgCondition(attributes) {
+  if (/cfg\(\s*not\(\s*feature\s*=\s*"diagnostics"\s*\)\s*\)/.test(attributes)) return "release";
+  return /cfg\([^\n]*feature\s*=\s*"diagnostics"/.test(attributes) ? "diagnostics" : "every";
+}
+
+/**
+ * Returns an error for each module of a Go and Rust pair whose two files build under different conditions
+ * (docs/spec/verification.md#language-parity, rule 3): a module that exists only in diagnostic builds on one side exists only in
+ * diagnostic builds on the other. A Rust module is a declaration `mod <name>;` of a source of src/ whose file is <name>.rs beside the
+ * declaring file or in the folder of its name; a declaration with a path attribute names another file and is not compared, and a
+ * test module is a test file. The Go counterpart is the .go file of the same path; a module without one is the concern of the file
+ * comparison. tracked are repository-relative paths and read(path) is their text.
+ */
+export function moduleBuildConditionErrors(tracked, pairs, read) {
+  const files = new Set(tracked);
+  const errors = [];
+  for (const pair of pairs.filter((entry) => entry.table.title === LANGUAGE_TABLE.title)) {
+    const source = `${pair.right}/src/`;
+    for (const declaring of tracked.filter((path) => path.startsWith(source) && path.endsWith(".rs"))) {
+      const lines = withoutComments(read(declaring), "rust").split("\n");
+      lines.forEach((line, index) => {
+        const declaration = /^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/.exec(line);
+        if (!declaration || declaration[1].endsWith("_test")) return;
+        let first = index;
+        while (first > 0 && /^\s*(?:#\[.*)?$/.test(lines[first - 1])) first -= 1;
+        const attributes = lines.slice(first, index).join("\n");
+        if (/#\[\s*path\b/.test(attributes) || /#\[\s*cfg\(\s*test\s*\)\s*\]/.test(attributes)) return;
+        const folder = declaring.slice(0, declaring.lastIndexOf("/") + 1);
+        const stem = declaring.slice(folder.length, -3);
+        const module = [`${folder}${declaration[1]}.rs`, `${folder}${stem}/${declaration[1]}.rs`].find((path) => files.has(path));
+        if (module === undefined) return;
+        const goPath = `${pair.left}/src/${module.slice(source.length, -3)}.go`;
+        if (!files.has(goPath)) return;
+        const inner = /^\s*#!\[cfg\([^\]]*\]/m.exec(withoutComments(read(module), "rust"));
+        let rust = rustCfgCondition(attributes);
+        if (rust === "every" && inner) rust = rustCfgCondition(inner[0]);
+        const go = goBuildCondition(read(goPath));
+        if (go !== rust) {
+          errors.push(`${goPath}: built in ${BUILD_CONDITIONS[go]}, while its counterpart ${module} is built in ${BUILD_CONDITIONS[rust]} (${declaring}:${index + 1})`);
+        }
+      });
+    }
+  }
+  return errors;
+}
+
+// The places of the test file of a module src/<folder>/<module>, as untestedModules finds it.
+const testPlaces = (folder, module) => [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
+
+/**
+ * Returns the build condition of each Rust test file of the package root: the condition of the cfg attributes of the declarations
+ * `mod <name>;` that include it, of the file that declares it, of its own inner cfg attributes, and of the required features of its
+ * Cargo test target. A declaration with a path attribute names its file relative to the folder of the declaring file; one without
+ * names <name>.rs beside the declaring file or in the folder of its stem. The first condition other than every build decides.
+ */
+function rustTestConditions(root, tracked, read) {
+  const sources = tracked.filter((path) => path.startsWith(`${root}/`) && path.endsWith(".rs"));
+  const files = new Set(sources);
+  const own = new Map();
+  const declared = new Map();
+  for (const declaring of sources) {
+    const text = withoutComments(read(declaring), "rust");
+    own.set(declaring, rustCfgCondition([...text.matchAll(/^\s*#!\[cfg\([^\n]*\]/gm)].map((match) => match[0]).join("\n")));
+    const lines = text.split("\n");
+    const folder = declaring.slice(0, declaring.lastIndexOf("/") + 1);
+    const stem = declaring.slice(folder.length, -3);
+    lines.forEach((line, index) => {
+      const declaration = /^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;/.exec(line);
+      if (!declaration) return;
+      let first = index;
+      while (first > 0 && /^\s*(?:#\[.*)?$/.test(lines[first - 1])) first -= 1;
+      const attributes = lines.slice(first, index).join("\n");
+      const named = /#\[\s*path\s*=\s*"([^"]+)"\s*\]/.exec(attributes);
+      const candidates = named
+        ? [posix.normalize(posix.join(folder, named[1]))]
+        : [`${folder}${declaration[1]}.rs`, `${folder}${stem}/${declaration[1]}.rs`];
+      const module = candidates.find((path) => files.has(path));
+      if (module !== undefined) declared.set(module, { declaring, condition: rustCfgCondition(attributes) });
+    });
+  }
+  const required = new Map();
+  if (tracked.includes(`${root}/Cargo.toml`)) {
+    const manifest = parseToml(read(`${root}/Cargo.toml`));
+    for (const target of manifest.test ?? []) {
+      const features = target["required-features"] ?? [];
+      required.set(`${root}/${target.path ?? `tests/${target.name}.rs`}`, features.includes("diagnostics") ? "diagnostics" : "every");
+    }
+  }
+  const conditions = new Map();
+  const condition = (path, seen = new Set()) => {
+    if (conditions.has(path)) return conditions.get(path);
+    if (seen.has(path)) return "every";
+    seen.add(path);
+    const declaration = declared.get(path);
+    const found = [own.get(path), required.get(path) ?? "every", declaration?.condition ?? "every",
+      declaration ? condition(declaration.declaring, seen) : "every"].find((entry) => entry !== "every") ?? "every";
+    conditions.set(path, found);
+    return found;
+  };
+  return condition;
+}
+
+/**
+ * Returns an error for each pair of test files of one module whose two files run under different build conditions
+ * (docs/spec/verification.md#language-parity, rule 3). The counterpart of a test file of the left package is the test file of the
+ * same module in the right package, in any place of testPlaces; a test file without one is the concern of the file comparison. A Go
+ * test file runs under its //go:build line and a Rust test file under the conditions that rustTestConditions reads. tracked are
+ * repository-relative paths and read(path) is their text.
+ */
+export function testBuildConditionErrors(tracked, pairs, read) {
+  const files = new Set(tracked);
+  const rust = new Map();
+  const conditionOf = (root, path) => {
+    if (path.endsWith(".go")) return goBuildCondition(read(path));
+    if (!rust.has(root)) rust.set(root, rustTestConditions(root, tracked, read));
+    return rust.get(root)(path);
+  };
+  const errors = [];
+  for (const pair of pairs) {
+    for (const left of tracked.filter((path) => path.startsWith(`${pair.left}/`) && /_test\.(go|rs)$/.test(path))) {
+      const match = /^(src|tests)\/(.*\/)?([^/]+)_test\.(go|rs)$/.exec(left.slice(pair.left.length + 1));
+      if (!match) continue;
+      const [, top, parent = "", module] = match;
+      const folders = [parent];
+      if (top === "tests" && parent.endsWith(`${module}/`)) folders.push(parent.slice(0, -module.length - 1));
+      const right = folders.flatMap((folder) => testPlaces(folder, module))
+        .flatMap((place) => ["go", "rs"].map((ext) => `${pair.right}/${place}${module}_test.${ext}`))
+        .find((path) => files.has(path));
+      if (right === undefined) continue;
+      const leftCondition = conditionOf(pair.left, left);
+      const rightCondition = conditionOf(pair.right, right);
+      if (leftCondition !== rightCondition) {
+        errors.push(`${left}: runs in ${BUILD_CONDITIONS[leftCondition]}, while the test file ${right} of the same module runs in ${BUILD_CONDITIONS[rightCondition]}`);
+      }
+    }
+  }
+  return errors;
+}
+
+// The language packages, whose tests count for each host of their language (docs/spec/host-contract.md#check).
+const LANGUAGE_PACKAGES = ["packages/host/go", "packages/sok/go", "packages/host/rust", "packages/sok/rust"];
+
+/**
+ * Returns whether a tracked file holds tests that the host run of the package root counts. A language package counts its own files.
+ * A framework adapter or an application counts the files of its host (docs/spec/host-contract.md#check): those of the adapter and
+ * the application of the host, those of the language host library and the sok of its language, whose tests count for each host that
+ * links them, and the host-call tests of its workbench, which are the entrance of the host calls of a host without a main page.
+ */
+function countsFor(root) {
+  const within = (path, folder) => path.startsWith(`${folder}/`);
+  const hosts = hostsOfPackage(root);
+  if (hosts.length !== 1) return (path) => within(path, root);
+  const [host] = hosts;
+  const folders = [`packages/host/${host}`, `apps/${host}`, ...LANGUAGE_PACKAGES.filter((folder) => hostsOfPackage(folder).includes(host))];
+  const workbench = WORKBENCH_HOST_CALL_TESTS[host]?.file;
+  return (path) => folders.some((folder) => within(path, folder)) || (workbench?.test(path) ?? false);
+}
+
+/**
+ * Returns an error for each contract case that a file of one package of a pair declares (`// contract: <id>[, <id>]`) and the host
+ * run of the other package does not run (docs/spec/verification.md#language-parity, rule 4): no file that counts for the other
+ * package (countsFor) declares it. A case whose scope in the contract cases of docs/spec/host-contract.md names no host of the other
+ * package, which the contract assigns to the hosts of one side, is no error. A case that the contract does not define has no such
+ * scope. tracked are repository-relative paths, read(path) is their text, and cases is the result of parseContractCases.
+ */
+export function contractCaseErrors(tracked, pairs, read, cases) {
+  const declarations = new Map();
+  const declarationsIn = (path) => {
+    if (!declarations.has(path)) {
+      const ids = [];
+      for (const line of read(path).split("\n")) {
+        const declaration = /^\s*\/\/\s*contract:\s*(.*)$/.exec(line);
+        if (declaration) ids.push(...declaration[1].split(",").map((item) => item.trim()).filter((item) => item !== ""));
+      }
+      declarations.set(path, ids);
+    }
+    return declarations.get(path);
+  };
+  const sources = tracked.filter((entry) => /\.(go|rs)$/.test(entry));
+  const declaredIn = (counts) => {
+    const ids = new Map();
+    for (const path of sources.filter(counts)) {
+      for (const id of declarationsIn(path)) if (!ids.has(id)) ids.set(id, path);
+    }
+    return ids;
+  };
+  const errors = [];
+  for (const pair of pairs) {
+    for (const [side, other] of [[pair.left, pair.right], [pair.right, pair.left]]) {
+      const hosts = hostsOfPackage(other);
+      const runs = declaredIn(countsFor(other));
+      for (const [id, path] of declaredIn((entry) => entry.startsWith(`${side}/`))) {
+        if (runs.has(id)) continue;
+        const contract = cases.get(id);
+        if (contract && !contract.hosts.some((host) => hosts.includes(host))) continue;
+        errors.push(`${path}: runs the contract case ${id}, which ${other} runs in no file`);
+      }
     }
   }
   return errors;
@@ -473,13 +690,16 @@ const directLayerFile = (path) => path.startsWith(MAIN_THREAD_LAYER) && !path.sl
 const bindingFile = (path) => path.startsWith(MAIN_THREAD_BINDINGS) && !path.slice(MAIN_THREAD_BINDINGS.length).includes("/") && path.endsWith(".go");
 const mainThreadImplementation = (path) => directLayerFile(path) || bindingFile(path) || NATIVE_HOST_IMPLEMENTATIONS.test(path);
 const NATIVE_HEADERS = /^packages\/native\/(include|src\/platform\/darwin)\/.+\.h$/;
-// The Linux layer of packages/native holds the host API functions that the Go and the Rust language host libraries call: the
-// canonical host_api implementations and webview.c. The
-// host API declaration names them, and the headers of include/ and of the Linux layer declare the native functions.
+// The Linux layer of packages/native holds the host API functions that the Go and the Rust language host libraries call, in the
+// canonical host_api implementations and webview.c, and the native functions that they run, in the other C files of the layer. The
+// host API declaration names the host API functions, and the headers of include/ and of the Linux layer declare the native
+// functions. The audit reads every C file of the library; web_process/extension.c is a module of the web process of WebKitGTK,
+// which runs no function of a host.
 const LINUX_LAYER = "packages/native/src/platform/linux/";
-const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview)\.c$/;
+const LINUX_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/linux\/[^/]+\.c$/;
+// The units that define the host API functions, whose calls the audit follows from each host API function.
+const LINUX_HOST_API_UNITS = /^packages\/native\/src\/platform\/linux\/(?:host_api_[^/]+|webview)\.c$/;
 const LINUX_HEADERS = /^packages\/native\/(include|src\/platform\/linux)\/.+\.h$/;
-const HOST_API = "packages/native/host_api.json";
 // The unit that the Linux audit writes into its folder to read the declarations of include/host_api.h, which declares every function
 // of the host API declaration.
 const HOST_API_UNIT = "packages/native/host_api_declarations.c";
@@ -548,6 +768,7 @@ export const MAIN_THREAD_FREE = {
   sp_stall_heartbeat: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it uses atomics and CFRunLoopPerformBlock, which any thread may call",
   sp_stall_schedule: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads proc_pidinfo and getrusage of the process, which any thread may call",
   sp_connection_activity_hold: "the endpoint calls it on the goroutine or thread of a connection when the first connection opens and when the last one closes, and it begins or ends an activity of NSProcessInfo under a lock, which any thread may call",
+  sp_stall_main_stack: "the stall watch calls it on its own thread when it finds a stall, because the late main thread could not run it; it suspends the main thread with thread_suspend, reads its registers and resumes it before it names the frames",
   sp_stall_await_awake: "the stall watch blocks its own thread on a semaphore until the main run loop wakes; on the main thread the function would wait for itself",
 };
 
@@ -665,7 +886,7 @@ function enclosing(entry) {
  * platform: the darwin layer against the Apple frameworks, which only macOS has, and the Linux layer against GTK 3 and WebKitGTK
  * 4.1 (auditLinuxFolder). A platform without a compiler of its layer rejects with PlatformOperationNotImplemented.
  */
-export async function auditMainThreadCalls(sources, { platform = currentSystem() } = {}) {
+export async function auditMainThreadCalls(sources, { platform = currentSystem(), indirectCalls = [] } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "main-thread-audit-"));
   try {
     for (const [path, text] of Object.entries(sources)) {
@@ -674,7 +895,7 @@ export async function auditMainThreadCalls(sources, { platform = currentSystem()
       writeFileSync(join(folder, path), text);
     }
     const audit = platform === "linux" ? auditLinuxFolder : auditFolder;
-    return await audit(folder, Object.keys(sources), platform);
+    return await audit(folder, Object.keys(sources), platform, indirectCalls);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -720,6 +941,7 @@ async function auditFolder(folder, paths, platform) {
           && (node.name?.startsWith("sp_host_callback_") || node.name?.startsWith("sp_host_diagnostic_callback_"))) callbackEntries.add(node.name);
       if (place?.file !== main && place?.file !== unit.file) continue;
       const line = unit.line(place.line);
+      // Each function that a unit of the macOS layer defines, such as a main_ wrapper of host_api_*.m, is followed through its body.
       if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
         definitions.set(node.name, { path: unit.path, line });
         continue;
@@ -793,15 +1015,18 @@ async function auditFolder(folder, paths, platform) {
 
 /**
  * The native functions of the Linux library that a host calls directly, as the host API declares them, because they use no GTK,
- * GDK or WebKitGTK state; a name that ends with * covers the functions with that prefix. Each value states why the function needs
- * no thread.
+ * GDK or WebKitGTK state, or use it before GTK initializes; a name that ends with * covers the functions with that prefix. Each
+ * value states why the function needs no thread.
  */
 export const LINUX_MAIN_THREAD_FREE = {
   sp_block_async_signals: "startup masks asynchronous signals with pthread_sigmask on the calling thread, which it refuses unless that thread is the main thread, and uses no GTK state",
   sp_termination_signals_record: "startup installs the recorder of the senders of the termination signals with sigaction, which any thread may call, and uses no GTK state",
   sp_termination_signal_sender: "the routine of a termination signal reads the sender that the signal handler stored in a sig_atomic_t, which any thread reads",
-  hostInstallMainThread: "startup stores the two main-thread functions before the host starts, without calling a task",
+  hostInstallMainThread: "startup of a host without the main-thread protocol stores the two main-thread functions before the host starts, without calling a task",
   hostMainThreadInstalled: "startup reads the two stored main-thread functions without calling a task",
+  sp_main_thread_start: "the main goroutine starts the main-thread protocol on the main thread before the host starts: it records the thread, acquires the default main context and stores the task entries, without calling a task",
+  sp_main_thread_worker_loop: "the worker goroutine enters the worker loop of the main-thread protocol, which runs only the steps that the main thread hands it",
+  sp_main_thread_is_worker: "the worker query compares the calling thread with the worker that the protocol recorded, without GTK state",
   "sp_event_*": "the event ring and its policy are atomic state and a pipe that any thread writes and the host drains",
   sp_mono_ns: "the clock reads clock_gettime of CLOCK_MONOTONIC, which any thread reads",
   sp_observe_flush: "the observation counters are atomic, the table of the sources has a lock, and the flush writes them to the event ring",
@@ -819,16 +1044,228 @@ export const LINUX_MAIN_THREAD_FREE = {
   sp_stall_schedule: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads /proc/self/stat, which any thread reads",
   sp_stall_await_awake: "the stall watch blocks its own thread on a condition until the default main context wakes; on the main thread the function would wait for itself",
   sp_connection_activity_hold: "the endpoint calls it on the goroutine or thread of a connection when the first connection opens and when the last one closes, and it changes a state under a lock and writes the change to the event ring",
+  sp_host_callbacks_install: "startup copies the complete host callback table before native work begins, without invoking a callback or using GTK state",
+  sp_host_diagnostic_callbacks_install: "diagnostic startup copies its complete callback table before diagnostic work begins, without invoking a callback or using GTK state",
+  sp_log_install_fatal_handlers: "startup installs the handlers of the fatal signals with sigaction, which any thread may call, and uses no GTK state",
+  sp_log_error: "the record goes through a JsonBuilder of its own to the event ring, which any thread writes, and uses no GTK state",
+  sp_stall_sample: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads /proc, signals the other threads and unwinds their stacks with libdw, without GTK state",
+  sp_x11_display_select: "startup calls it before the framework initializes GTK, which then reads the allowed backends of GDK that it stored, so no thread uses GDK and no main context runs a task yet",
 };
+
+/**
+ * The indirect calls of the Linux layer outside a task of hostRunOnWorker, each as `<file> <function> <callee>`, in groups with
+ * the reason why the call runs no Go function of a language host library on the main thread. An indirect call calls a function
+ * pointer, which can hold a function that a host passed to the layer; such a function runs only in a task of hostRunOnWorker
+ * (docs/spec/hosts.md#linux-state). A host passes a function only through installMainThread, the callback tables and the
+ * functions of the host API declaration with a parameter of function type, whose functions hostFunctionErrors follows to their
+ * calls in tasks of hostRunOnWorker.
+ */
+export const LINUX_INDIRECT_CALLS = [
+  {
+    reason: "hostRunOnWorker and hostRunOnMain call the two functions that a host installed with installMainThread or the task entries that the start of the main-thread protocol installed, which hand the task to the worker or to the main thread (main_thread_linux.h); they dispatch the tasks and are no host function that a task runs",
+    calls: [
+      "main_thread.c hostRunOnMain main",
+      "main_thread.c hostRunOnWorker worker",
+    ],
+  },
+  {
+    reason: "the main-thread protocol of a Go host is the worker of hostRunOnWorker (main_thread_linux.h): it runs a task of hostRunOnWorker and a callback that the main thread enters on the worker (runStep, runOnWorkerTask), enters a callback that another thread enters on that thread (sp_main_thread_callback), makes a call that purego prepared or a task of hostRunOnMain on the main thread (runOnMain), and runs the loop of the framework on the main thread and hands its end to the callback hook, which runs it on the worker (sp_main_thread_run); enterFunction is crosscall2 and callFunction syscallX, which the start received",
+    calls: [
+      "main_thread.c runOnMain callFunction",
+      "main_thread.c runOnMain record->function",
+      "main_thread.c runOnWorkerTask task",
+      "main_thread.c runStep enterFunction",
+      "main_thread.c runStep record->function",
+      "main_thread.c sp_main_thread_callback enterFunction",
+      "main_thread.c sp_main_thread_run ended",
+      "main_thread.c sp_main_thread_run loop",
+    ],
+  },
+  {
+    reason: "the handler of a signal calls the earlier handler that sigaction returned when the library installed its own, which the C runtime, GLib or another library installed and which is no function of a host",
+    calls: [
+      "application_log.c fatalSignal previous.__sigaction_handler.sa_handler",
+      "application_log.c fatalSignal previous.__sigaction_handler.sa_sigaction",
+      "signals.c recordTermination earlier.__sigaction_handler.sa_handler",
+      "signals.c recordTermination earlier.__sigaction_handler.sa_sigaction",
+    ],
+  },
+  {
+    reason: "the function chains up to the method of the parent class or of the class of the widget, a function of GTK, GIO or WebKitGTK that the GObject type system holds",
+    calls: [
+      "document_blur.c drawBlurred widget->g_class->draw",
+      "document_scheme.c coreStreamFinalize g_type_check_class_cast()->finalize",
+      "document_scheme.c fileStreamClose g_type_check_class_cast()->close_fn",
+      "document_scheme.c fileStreamFinalize g_type_check_class_cast()->finalize",
+      "webview_geometry.c clipFixedDraw g_type_check_class_cast()->draw",
+      "webview_geometry.c clipFixedFinalize g_type_check_class_cast()->finalize",
+      "webview_geometry.c viewDraw view->g_class->draw",
+      "webview_input_method.c finalize g_type_check_class_cast()->finalize",
+      "webview_paint.c drawFullHeight widget->g_class->draw",
+    ],
+  },
+  {
+    reason: "the function calls a clock or a schedule that only a native test sets (sp_event_test_set_report_clock, sp_event_test_set_gated_schedule, sp_observe_test_set_clock, sp_stall_set_blocked_hook_for_test), and no host binds these setters",
+    calls: [
+      "event_ring.c reportGated readNow",
+      "event_ring.c wakeWriterForCount schedule",
+      "observe.c monotonicNs readNow",
+      "stall_watch.c sp_stall_await_awake blocked",
+    ],
+  },
+  {
+    reason: "observe.c calls the GLib handler, emission hook, filter, deadline or JSON builder that a module of the layer registered through it and the poll function of GLib around which it measures, and on Linux only modules of the layer register reports with sp_event_on_policy; no host binds these registrations",
+    calls: [
+      "event_ring.c sp_event_set_policy policyReports[]",
+      "observe.c deliverDbusSignal delivery->handler",
+      "observe.c deliverFd delivery->handler",
+      "observe.c deliverFilter delivery->filter",
+      "observe.c deliverHook delivery->hook",
+      "observe.c dispatchDeadline deadline->handler",
+      "observe.c objectText build",
+      "observe.c observedPoll earlierPoll",
+      "observe.c observedPoll pollAfter",
+      "observe.c observedPoll pollBefore",
+    ],
+  },
+  {
+    reason: "the watch thread of the GLib main context polls through the poll function of the default main context, which is g_poll or the poll function of observe.c that wraps it (sp_observe_main_poll), as g_main_context_iteration polls; no host installs a poll function",
+    calls: [
+      "main_context.c watch poll",
+    ],
+  },
+  {
+    reason: "the main queue runs the steps that the layer enqueues with sp_ui_enqueue: the capture steps of capture.c, and nativeUIRun of host_api_ui_queue.c, which runs the host callback in a task of hostRunOnWorker",
+    calls: [
+      "capture.c onMain step",
+      "capture.c runQueuedStep queued->step",
+      "capture.c runRecordingStep queued->step",
+      "ui_queue.c runQueuedCall call->callback",
+    ],
+  },
+  {
+    reason: "the pointer holds a function of the Linux layer or of a native test: no host binds the native function that takes it, and the host API functions pass functions of their units, which run each host callback in a task of hostRunOnWorker (the rule of the registered host callbacks)",
+    calls: [
+      "appearance.c settingChanged appearanceReport",
+      "document_capture.c deliver run->reply",
+      "document_capture.c refuseCapture refusal->reply",
+      "document_capture.c scrollFinished run->moved",
+      "document_capture.c snapshotFinished run->taken",
+      "document_page.c boxesMeasured call->reply",
+      "document_page.c pressed region->event",
+      "document_page.c refuseBoxes refusal->reply",
+      "document_page.c scriptFinished call->done",
+      "document_page.c sendMessage region->message",
+      "document_page.c sendStream region->stream",
+      "document_page.c sp_document_query reply",
+      "document_region.c deliver region->changed",
+      "document_region.c finishStoreEnd end->closed",
+      "document_region.c processTerminated region->viewEnded",
+      "document_region.c responsivenessChanged region->viewResponsiveness",
+      "document_region.c sp_document_store_close closed",
+      "document_region.c viewMessaged region->viewMessage",
+      "document_view.c sp_core_root_resolve coreRootResolver",
+      "file_drop.c deliver receiver->event",
+      "file_drop.c sp_window_file_drop previous",
+      "file_drop.c webviewDisposed receiver->release",
+      "host_api_layout.c sp_host_presentation_complete presented",
+      "image_region.c deliver region->event",
+      "image_region.c regionDestroyed region->released",
+      "image_region.c reportFrame region->event",
+      "image_region.c sp_region_present region->released",
+      "input_inject.c activateWindow done",
+      "input_inject.c finishActivation wait->done",
+      "input_inject.c finishScroll wait->done",
+      "input_inject.c heldDone done",
+      "input_inject.c pointerThen done",
+      "input_inject.c requestAnswered request->done",
+      "input_inject.c requestWindowDestroyed request->done",
+      "input_inject.c sp_input_activate_at done",
+      "input_reference.c reply done",
+      "input_reference.c sp_input_reference done",
+      "input_source.c finish wait->adopted",
+      "input_source.c finishMatching failure",
+      "input_source.c finishMatching matches",
+      "input_source.c sp_input_source_select_and_await adopted",
+      "memory_pressure.c receive reportFunction",
+      "mouse_buttons.c rawButton reported",
+      "mouse_buttons.c sp_mouse_buttons_watch changed",
+      "notifications.c answerDelivered answer->done",
+      "notifications.c emitObject handler",
+      "process_exit.c answer done",
+      "quit_request.c queryEnd requestFunction",
+      "surface_layout.c answerRequest request->ready",
+      "surface_layout.c answerSettled done",
+      "surface_layout.c askPresentation presentation->present",
+      "surface_layout.c deliverDrawn done->done",
+      "surface_layout.c endClosedJoin join->ended",
+      "surface_layout.c endPresentationWait wait->done",
+      "surface_layout.c endViewJoins join->ended",
+      "surface_layout.c joinPresented join->ended",
+      "surface_layout.c refreshFrame done",
+      "surface_layout.c releasePresentation presentation->ended",
+      "surface_layout.c sp_surface_layout_after_drawn done",
+      "surface_layout.c sp_surface_layout_after_refresh done",
+      "surface_layout.c sp_surface_layout_after_settled done",
+      "surface_layout.c sp_surface_layout_ended layoutEnded",
+      "surface_layout.c sp_surface_layout_started layoutStarted",
+      "surface_layout.c tracedPresented done",
+      "webview_dialogs.c ask hold->requested",
+      "webview_dialogs.c downloadEnded request->answered",
+      "webview_dialogs.c sp_dialog_answer answered",
+      "webview_geometry.c objectsCounted call->done",
+      "webview_geometry.c sp_webview_count_objects done",
+      "webview_input.c endAll token->ended",
+      "webview_input.c finishWait wait->done",
+      "webview_input.c webviewInputObserveEnd ended",
+      "webview_input.c webviewInputSendThen done",
+      "webview_input.c webviewInputSendThen send",
+      "window_fullscreen.c answer done",
+      "window_fullscreen.c sp_window_fullscreen done",
+      "window_keyboard.c dropPiece piece->deliver",
+      "window_keyboard.c giveKeys piece->deliver",
+      "window_objects.c settle waiter->done",
+      "window_observation.c cursorChanged observation->changed",
+      "window_observation.c endOcclusion observation->release",
+      "window_observation.c focusSet observation->changed",
+      "window_observation.c judge observation->changed",
+      "window_observation.c scaleNotified observation->changed",
+      "window_observation.c scaleWindowDestroyed observation->release",
+      "window_reveal.c revealEnd waiter.done",
+      "window_reveal.c sp_window_after_reveal done",
+      "window_reveal.c sp_window_show showHold.held",
+    ],
+  },
+];
 
 const linuxMainThreadFree = (name) => Object.keys(LINUX_MAIN_THREAD_FREE)
   .some((key) => key.endsWith("*") ? name.startsWith(key.slice(0, -1)) : name === key);
 
-// GTK, GDK and WebKitGTK are not thread safe: their functions run only on the thread of the default main context, the main thread
-// (docs/spec/hosts.md#linux-state). A function of these libraries is a toolkit function of the audit, as an NS function is on macOS.
-const TOOLKIT_FUNCTION = /^(?:gtk|gdk|webkit)_/;
-const TOOLKIT_NAMES = { gtk: "GTK", gdk: "GDK", webkit: "WebKitGTK" };
+// GTK, GDK, WebKitGTK and the JavaScriptCore of WebKitGTK are not thread safe: their functions run only on the thread of the default
+// main context, the main thread (docs/spec/hosts.md#linux-state). A function of these libraries is a toolkit function of the audit,
+// as an NS function is on macOS.
+const TOOLKIT_FUNCTION = /^(?:gtk|gdk|webkit|jsc)_/;
+const TOOLKIT_NAMES = { gtk: "GTK", gdk: "GDK", webkit: "WebKitGTK", jsc: "JavaScriptCore" };
 const LINUX_WRAPPERS = new Set(["hostRunOnWorker", "hostRunOnMain"]);
+
+/**
+ * Returns the text of the callee of an indirect call: a variable, a member of a structure (`observation->changed`), an element of
+ * an array (`steps[]`) or a call result, through casts and parentheses.
+ */
+function calleeText(node) {
+  if (node === undefined) return "?";
+  switch (node.kind) {
+    case "DeclRefExpr": return node.referencedDecl?.name ?? "?";
+    case "MemberExpr": return `${calleeText(node.inner?.[0])}${node.isArrow ? "->" : "."}${node.name}`;
+    case "ArraySubscriptExpr": return `${calleeText(node.inner?.[0])}[]`;
+    case "CallExpr": return `${calleeText(node.inner?.[0])}()`;
+    case "UnaryOperator": return node.opcode === "*" ? `*${calleeText(node.inner?.[0])}` : calleeText(node.inner?.[0]);
+    case "ImplicitCastExpr":
+    case "CStyleCastExpr":
+    case "ParenExpr": return calleeText(node.inner?.[0]);
+    default: return node.kind;
+  }
+}
 
 /** Returns the name of the function that the expression `node` names, through casts and parentheses, or undefined. */
 function referencedFunction(node) {
@@ -848,23 +1285,27 @@ function referencedFunction(node) {
  *
  * - A registered host callback (sp_host_callback_*, sp_host_diagnostic_callback_*) is referenced only in a task of
  *   hostRunOnWorker, so its Go or Rust function runs on the worker while the main thread waits in C.
- * - A task of hostRunOnWorker calls no native function and no GTK, GDK or WebKitGTK function.
- * - A host API function that the layer defines calls no native function and no GTK, GDK or WebKitGTK function outside a task of
- *   hostRunOnMain, directly or through another function of the layer; a task is not called, so the audit does not follow the
- *   reference that passes it to hostRunOnMain.
- * - A host API function that the layer does not define is a function of a system library, or a native function or a toolkit
+ * - A task of hostRunOnWorker calls no native function and no GTK, GDK, WebKitGTK or JavaScriptCore function.
+ * - A host API function that a host_api implementation or webview.c defines calls no native function and no GTK, GDK, WebKitGTK
+ *   or JavaScriptCore function outside a task of hostRunOnMain, directly or through another function of its unit; a task is not
+ *   called, so the audit does not follow the reference that passes it to hostRunOnMain.
+ * - A host API function that those units do not define is a function of a system library, or a native function or a toolkit
  *   function that LINUX_MAIN_THREAD_FREE lists with its reason.
+ * - An indirect call, whose callee is no function declaration but a function pointer, a member of a structure or an element of
+ *   an array, runs in a task of hostRunOnWorker or in the definition of a registered host callback, unless indirectCalls
+ *   (LINUX_INDIRECT_CALLS for the check) names it with its reason; a name of the list that names no such call is an error.
+ * - A function of a host that a parameter of function type of a declared function takes is called only in a task of
+ *   hostRunOnWorker, wherever the layer keeps it (hostFunctionErrors).
  *
- * clang reads each host_api implementation and webview.c with the toolkit headers of the Linux library (nativeSyntaxTree of
+ * clang reads each C file of the layer with the toolkit headers of the Linux library (nativeSyntaxTree of
  * scripts/platform/platform.js) and dumps its AST as JSON, with the macros expanded and each called function resolved to its
  * declaration; a function that a header of packages/native declares is a native function. A static function is known by its unit
  * and its name, because several units define static functions of the same name.
  */
-async function auditLinuxFolder(folder, paths, platform) {
+async function auditLinuxFolder(folder, paths, platform, indirectCalls) {
   const units = paths.filter((path) => LINUX_IMPLEMENTATIONS.test(path)).sort();
   if (units.length === 0) return [];
-  const declaration = JSON.parse(readFileSync(join(folder, HOST_API), "utf8"));
-  const entries = [...declaration.core, ...declaration.diagnostics];
+  const entries = hostApiFunctions(readFileSync(join(folder, HOST_API), "utf8"));
   const nativeFolder = join(folder, "packages/native/");
   const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
   const native = new Set();
@@ -899,7 +1340,7 @@ async function auditLinuxFolder(folder, paths, platform) {
           && (node.name?.startsWith("sp_host_callback_") || node.name?.startsWith("sp_host_diagnostic_callback_"))) callbackEntries.add(node.name);
       if (place?.file !== main) continue;
       if (node.kind === "FunctionDecl" && node.storageClass === "static") statics.get(unit).add(node.name);
-      if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
+      if (node.kind === "FunctionDecl" && LINUX_HOST_API_UNITS.test(unit) && node.inner?.some((child) => child.kind === "CompoundStmt")) {
         definitions.set(node.storageClass === "static" ? `${unit}#${node.name}` : node.name, { path: unit, line: place.line, name: node.name });
       }
     }
@@ -916,6 +1357,7 @@ async function auditLinuxFolder(folder, paths, platform) {
       const at = { path: unit, line: place.line, definition: key(unit, definition) };
       if (node.kind === "DeclRefExpr" && node.referencedDecl?.kind === "FunctionDecl") uses.push({ kind: "reference", name: node.referencedDecl.name, ...at });
       if (node.kind !== "CallExpr") continue;
+      if (referencedFunction(node.inner?.[0]) === undefined) uses.push({ kind: "indirect", callee: calleeText(node.inner?.[0]), ...at });
       const name = calleeName(node);
       if (name === undefined) continue;
       uses.push({ kind: "call", name, target: key(unit, name), ...at });
@@ -929,6 +1371,28 @@ async function auditLinuxFolder(folder, paths, platform) {
   const toolkit = (name) => TOOLKIT_FUNCTION.test(name) && !linuxMainThreadFree(name);
   const toolkitName = (name) => TOOLKIT_NAMES[name.slice(0, name.indexOf("_"))];
   const errors = [];
+  // A registered host callback runs only in a task of hostRunOnWorker (the rule below), so its definition calls the installed host
+  // function on the worker.
+  const onWorker = (definition) => workerTasks.has(definition) || callbackEntries.has(definition);
+  const named = new Set();
+  for (const group of indirectCalls) {
+    if (!group.reason) errors.push({ path: "scripts/check-host-files.mjs", line: 0, text: `LINUX_INDIRECT_CALLS names ${group.calls.join(", ")} without a reason` });
+    for (const name of group.calls) {
+      if (named.has(name)) errors.push({ path: "scripts/check-host-files.mjs", line: 0, text: `LINUX_INDIRECT_CALLS names ${name} twice` });
+      named.add(name);
+    }
+  }
+  const listed = new Set();
+  for (const use of uses) {
+    if (use.kind !== "indirect" || onWorker(use.definition)) continue;
+    const function_ = use.definition.slice(use.definition.indexOf("#") + 1);
+    const name = `${use.path.slice(LINUX_LAYER.length)} ${function_} ${use.callee}`;
+    if (named.has(name)) listed.add(name);
+    else errors.push({ path: use.path, line: use.line, text: `${function_} calls ${use.callee} outside a task of hostRunOnWorker; run a host function in a task of hostRunOnWorker or list the call with its reason in LINUX_INDIRECT_CALLS` });
+  }
+  for (const name of [...named].filter((name) => !listed.has(name)).sort()) {
+    errors.push({ path: "scripts/check-host-files.mjs", line: 0, text: `LINUX_INDIRECT_CALLS names ${name}, which is no indirect call of the Linux layer outside a task of hostRunOnWorker` });
+  }
   for (const use of uses) {
     if (use.kind === "reference" && callbackEntries.has(use.name) && !workerTasks.has(use.definition)) {
       errors.push({ path: use.path, line: use.line, text: `${use.name} is a registered host callback and is referenced outside a task of hostRunOnWorker` });
@@ -966,10 +1430,145 @@ async function auditLinuxFolder(folder, paths, platform) {
       errors.push({ path: HOST_API, line: 0, text: `the host API declares the native function ${name}, which a host calls directly; list it with its reason in LINUX_MAIN_THREAD_FREE or declare a host API function that runs it through hostRunOnMain` });
     }
   }
+  errors.push(...hostFunctionErrors(dumps, folder, entries, key, workerTasks, named));
   const lines = errors
     .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
     .map((error) => error.line === 0 ? `${error.path}: ${error.text}` : `${error.path}:${error.line}: ${error.text}`);
   return lines.filter((line, index) => lines.indexOf(line) === index);
+}
+
+// The expressions through which the value of a function pointer passes unchanged: casts, parentheses and the dereference of the
+// pointer, which a call of (*pointer)(...) makes.
+const TRANSPARENT = new Set(["ImplicitCastExpr", "CStyleCastExpr", "ParenExpr"]);
+const transparent = (node) => TRANSPARENT.has(node.kind) || (node.kind === "UnaryOperator" && node.opcode === "*");
+/** Returns whether a type of the clang AST is a pointer to a function, after its typedefs. */
+const functionPointer = (type) => /\(\*\)\s*\(/.test(type?.desugaredQualType ?? type?.qualType ?? "");
+
+/**
+ * Returns the errors of the functions of a host that the functions of the host API declaration take. A parameter of function type
+ * of a declared function that the layer defines holds a function of a host, which runs only in a task of hostRunOnWorker
+ * (docs/spec/hosts.md#linux-state). The audit follows the value of each such parameter through every unit of the layer, from the
+ * parameter to the places that hold it, the carriers: an assignment and the initializer of a variable carry it to the variable or
+ * to the field of a structure, an element of the initializer of a structure carries it to the field of that element, and an
+ * argument of a call of a function that the layer defines carries it to the parameter of that function. A field is known by the
+ * place of its declaration, so a field of a header is one carrier in every unit. A call of a carrier outside a task of
+ * hostRunOnWorker is an error, and so is a carrier that a function returns, passes to a function that the layer does not define or
+ * stores in a place that is no variable and no field, because the audit does not follow the value there. A carrier that a
+ * condition or a comparison reads holds no call. A call that listedCalls names, the calls of LINUX_INDIRECT_CALLS with their reason,
+ * is no error: the main-thread protocol calls the functions of purego that its start received, which finish a call and enter a
+ * callback on the thread that the protocol chose.
+ */
+function hostFunctionErrors(dumps, folder, entries, key, workerTasks, listedCalls) {
+  const declared = new Set(entries);
+  const errors = [];
+  // The origin of each carrier, as the text of the parameter of the declared function from which its value comes.
+  const carriers = new Map();
+  const defined = new Set();
+  const read = dumps.map(({ unit, nodes }) => {
+    const main = join(folder, unit);
+    const byId = new Map();
+    const fields = new Map();
+    const parameters = new Map();
+    const records = new Map();
+    const typedefs = new Map();
+    const named = new Map();
+    const own = [];
+    for (const entry of nodes) {
+      const { node } = entry;
+      if (node.id !== undefined) byId.set(node.id, node);
+      if (node.kind === "FieldDecl" && entry.place) fields.set(node.id, `${resolve(folder, entry.place.file)}:${entry.place.line}:${node.name}`);
+      if (node.kind === "RecordDecl" && node.completeDefinition) {
+        records.set(node.id, (node.inner ?? []).filter((child) => child.kind === "FieldDecl").map((child) => child.id));
+        if (node.name) named.set(node.name, node.id);
+      }
+      if (node.kind === "TypedefDecl") {
+        const find = (child) => child.ownedTagDecl?.kind === "RecordDecl" ? child.ownedTagDecl.id
+          : child.decl?.kind === "RecordDecl" ? child.decl.id : (child.inner ?? []).map(find).find((id) => id !== undefined);
+        const record = find(node);
+        if (record !== undefined) typedefs.set(node.id, record);
+      }
+      const place = entry.place && resolve(folder, entry.place.file ?? "");
+      if (place !== main) continue;
+      own.push(entry);
+      if (node.kind === "FunctionDecl" && node.inner?.some((child) => child.kind === "CompoundStmt")) {
+        const function_ = key(unit, node.name);
+        defined.add(function_);
+        const params = (node.inner ?? []).filter((child) => child.kind === "ParmVarDecl");
+        params.forEach((param, index) => {
+          parameters.set(param.id, `${function_}#${index}`);
+          if (declared.has(node.name) && functionPointer(param.type)) {
+            carriers.set(`${function_}#${index}`, `the function ${param.name ?? `of the parameter ${index + 1}`} that a host passes to ${node.name}`);
+          }
+        });
+      }
+    }
+    // The carrier of an expression: a parameter, a variable of the unit or a field of a structure.
+    const carrier = (node) => {
+      if (node?.kind === "DeclRefExpr" && node.referencedDecl?.kind === "ParmVarDecl") return parameters.get(node.referencedDecl.id);
+      if (node?.kind === "DeclRefExpr" && node.referencedDecl?.kind === "VarDecl") return `${unit}@${node.referencedDecl.id}`;
+      if (node?.kind === "MemberExpr") return fields.get(node.referencedMemberDecl);
+      return undefined;
+    };
+    const record = (type) => {
+      if (type?.typeAliasDeclId !== undefined) return records.get(typedefs.get(type.typeAliasDeclId));
+      const tag = /^struct (\w+)$/.exec(type?.qualType ?? "");
+      return tag ? records.get(named.get(tag[1])) : undefined;
+    };
+    return { unit, own, carrier, record, fields, byId };
+  });
+  const calls = [];
+  const failures = new Map();
+  const fail = (path, line, text) => failures.set(`${path}:${line}:${text}`, { path, line, text });
+  for (let changed = true; changed;) {
+    changed = false;
+    const carry = (target, origin) => {
+      if (target === undefined || carriers.has(target)) return;
+      carriers.set(target, origin);
+      changed = true;
+    };
+    for (const { unit, own, carrier, record, fields } of read) {
+      for (const entry of own) {
+        const origin = carriers.get(carrier(entry.node));
+        if (origin === undefined) continue;
+        let child = entry.node;
+        let index = entry.parents.length - 1;
+        while (index >= 0 && transparent(entry.parents[index])) child = entry.parents[index--];
+        const parent = entry.parents[index];
+        const function_ = entry.parents.findLast((node) => node.kind === "FunctionDecl")?.name;
+        const at = { path: unit, line: entry.place.line, function_, definition: function_ === undefined ? undefined : key(unit, function_) };
+        if (parent === undefined) continue;
+        if (parent.kind === "CallExpr" && parent.inner?.[0] === child) {
+          calls.push({ ...at, callee: calleeText(parent.inner[0]), origin });
+        } else if (parent.kind === "CallExpr") {
+          const callee = referencedFunction(parent.inner?.[0]);
+          const target = callee === undefined ? undefined : key(unit, callee);
+          if (target !== undefined && defined.has(target)) carry(`${target}#${parent.inner.indexOf(child) - 1}`, origin);
+          else fail(at.path, at.line, `${function_} passes ${origin} to ${callee ?? calleeText(parent.inner?.[0])}, which the Linux layer does not define, so the audit does not follow it`);
+        } else if (parent.kind === "BinaryOperator" && parent.opcode === "=" && parent.inner?.[1] === child) {
+          let target = parent.inner[0];
+          while (transparent(target)) target = target.inner?.[0];
+          const stored = carrier(target);
+          if (stored === undefined) fail(at.path, at.line, `${function_} stores ${origin} in ${calleeText(target)}, which is no variable and no field, so the audit does not follow it`);
+          else carry(stored, origin);
+        } else if (parent.kind === "VarDecl") {
+          carry(`${unit}@${parent.id}`, origin);
+        } else if (parent.kind === "InitListExpr") {
+          const field = record(parent.type)?.[parent.inner.indexOf(child)];
+          if (field === undefined) fail(at.path, at.line, `${function_} initializes ${parent.type?.qualType} with ${origin}, whose field the audit does not find`);
+          else carry(fields.get(field), origin);
+        } else if (parent.kind === "ReturnStmt") {
+          fail(at.path, at.line, `${function_} returns ${origin}, so the audit does not follow it`);
+        }
+      }
+    }
+  }
+  for (const call of calls) {
+    if (call.definition !== undefined && workerTasks.has(call.definition)) continue;
+    if (listedCalls.has(`${call.path.slice(LINUX_LAYER.length)} ${call.function_} ${call.callee}`)) continue;
+    fail(call.path, call.line, `${call.function_} calls ${call.callee}, which holds ${call.origin}, outside a task of hostRunOnWorker; run the function of the host in a task of hostRunOnWorker`);
+  }
+  errors.push(...failures.values());
+  return errors;
 }
 
 // The Linux layer of the Go language host library binds the functions of the shared native library through purego with hand-written
@@ -980,7 +1579,23 @@ const goLinuxBinding = (path) => path.startsWith(GO_LINUX_LAYER) && !path.slice(
 // The headers that declare the functions of the Linux library: every header of its Linux layer, the host API declaration and the
 // host callback table. The other headers of include/ hold the blocks of the darwin layer, which a C compiler rejects.
 const LINUX_DECLARATION_HEADERS = ["host_api.h", "host_callbacks.h"];
-const bindingSource = (path) => goLinuxBinding(path) || LINUX_HEADERS.test(path);
+// The Linux layers of the Rust language host library and of the Tauri and GPUI framework adapters bind the functions of the shared
+// native library in extern blocks, which the Rust linker resolves against the library, and call GTK through gtk-rs; their test files
+// bind test functions of the library.
+const RUST_LINUX_LAYERS = ["packages/host/rust/src/platform/linux/", "packages/host/tauriv2/src/platform/linux/",
+  "packages/host/gpuikit/src/platform/linux/"];
+const rustLinuxBinding = (path) => RUST_LINUX_LAYERS.some((layer) => path.startsWith(layer) && !path.slice(layer.length).includes("/"))
+  && path.endsWith(".rs") && !path.endsWith("_test.rs");
+// The test support of the hosts on Linux: the Go and Rust files of a tests/ folder of a host package under a linux/ folder or with
+// the suffix _linux.go, and the test files of the Linux layers. No framework runs in a test, so the test support starts GTK, runs
+// the default main context and makes windows and web views in place of the framework (docs/spec/hosts.md#x11-display).
+const HOST_TESTS = /^packages\/host\/[^/]+\/tests\/(?:.+\/)?(?:linux\/.+|[^/]+_linux)\.(?:go|rs)$/;
+const goTestSupport = (path) => path.endsWith(".go") && (HOST_TESTS.test(path)
+  || (path.startsWith(GO_LINUX_LAYER) && !path.slice(GO_LINUX_LAYER.length).includes("/") && path.endsWith("_test.go")));
+const rustTestSupport = (path) => path.endsWith(".rs") && (HOST_TESTS.test(path)
+  || RUST_LINUX_LAYERS.some((layer) => path.startsWith(layer) && !path.slice(layer.length).includes("/") && path.endsWith("_test.rs")));
+const bindingSource = (path) => goLinuxBinding(path) || rustLinuxBinding(path) || goTestSupport(path) || rustTestSupport(path)
+  || LINUX_HEADERS.test(path) || path === HOST_API;
 // The probes are declarations of the unit whose types clang writes without the typedefs of their top level.
 const PUREGO_PROBE = "sp_purego_probe_";
 const PUREGO_UNIT = "purego_bindings.c";
@@ -994,8 +1609,46 @@ export const LINUX_SYSTEM_FUNCTIONS = {
   free: "stdlib.h",
   strdup: "string.h",
   getpwuid_r: "pwd.h",
-  gdk_set_allowed_backends: "gdk/gdk.h",
 };
+
+// A host calls GTK, GDK, WebKitGTK, JavaScriptCore and GLib, with GObject and GIO, whose functions share the prefix g_, only through
+// the functions of the Linux library that the host API declares, so the rules of that declaration decide their thread and their
+// order; a binding of a function of these libraries by a host is refused, whatever thread the function needs.
+const HOST_TOOLKIT_BINDING = /^(?:gtk|gdk|webkit|jsc|g)_/;
+const HOST_TOOLKIT_NAMES = { ...TOOLKIT_NAMES, g: "GLib" };
+
+/**
+ * The toolkit functions that a function of the Linux library that the host API declares calls, each with that declared function
+ * and the last segments of the path of the gtk-rs function that calls it, which the gtk crate re-exports from the gdk crate. A host
+ * and its test support call the declared function, so that one function of the library is the one path of the fact that it makes
+ * (docs/spec/hosts.md#x11-display). The other gtk-rs calls of the Rust layers call toolkit functions that no declared function
+ * makes, and the test support binds the other toolkit functions in place of the framework.
+ */
+export const LIBRARY_TOOLKIT_CALLS = [
+  { toolkit: "gdk_set_allowed_backends", declared: "sp_x11_display_select", gtkRs: ["gdk", "set_allowed_backends"] },
+];
+
+const RAW_FFI_MODULE = (segment) => segment === "ffi" || segment.endsWith("_ffi") || segment.endsWith("_sys");
+
+/**
+ * The paths of the code of a Rust source from its facts of readRust, each with the segments that its use items give it: a path
+ * whose first segment a use item names or renames starts with the path of that item, and a path of one segment also stands for
+ * that segment under each glob of the file.
+ */
+function resolvedRustPaths({ uses, paths }) {
+  const named = new Map();
+  const globs = [];
+  for (const use of uses) {
+    if (use.glob) globs.push(use.path);
+    else if (use.alias !== "_") named.set(use.alias ?? use.path.at(-1), use.path);
+  }
+  return paths.flatMap(({ line, segments }) => {
+    const [first, ...rest] = segments;
+    if (named.has(first)) return [{ line, segments: [...named.get(first), ...rest] }];
+    if (rest.length === 0) return [{ line, segments }, ...globs.map((prefix) => ({ line, segments: [...prefix, first] }))];
+    return [{ line, segments }];
+  });
+}
 
 // The scalar types of C and of Go as class, size in bytes and signedness, for the LP64 data model of the 64-bit Linux systems that
 // purego supports. The signedness of char is that of the system, so a char takes a Go integer of either signedness.
@@ -1128,10 +1781,26 @@ function filteredDeclarations(text) {
 }
 
 /**
- * Returns the errors of the binding audit of the Linux layer of the Go language host library (docs/spec/hosts.md#linux-state).
- * sources maps repository paths to their text; the audit reads the Go files of packages/host/go/src/platform/linux and the
- * headers of packages/native.
+ * Returns the errors of the binding audit of the Linux layers of the hosts (docs/spec/hosts.md#linux-state). sources maps repository
+ * paths to their text; the audit reads the Go files of packages/host/go/src/platform/linux, the Rust files of the Linux layers of
+ * RUST_LINUX_LAYERS, the headers of packages/native and the host API declaration.
  *
+ * - A function of a bind call of a Go file or of an extern block of a Rust file that a header of the Linux library declares is a
+ *   function of the host API declaration, so the main-thread audit reads it as a function that a host calls. syn reads the extern
+ *   blocks (foreignFunctions of scripts/rust-syntax, through readRust of check-components.mjs), as the compiler reads them, with
+ *   the link_name of a function and without the items of test builds; the Rust linker resolves the other symbols.
+ * - No bind call of a Go file and no extern block of a Rust file binds a function of GTK, GDK, WebKitGTK, JavaScriptCore or GLib
+ *   (HOST_TOOLKIT_BINDING): a host calls them through a function of the host API declaration.
+ * - No path of the code of a Rust file, with the use items of the file applied, names a function of gtk-rs whose toolkit function a
+ *   function of the host API declaration calls (LIBRARY_TOOLKIT_CALLS), and each declared function of that list is in the host API
+ *   declaration.
+ * - No path of the code of a Rust file of a host layer names a function of GTK, GDK, WebKitGTK, JavaScriptCore or GLib through a
+ *   raw ffi module of gtk-rs (a segment ffi or *_ffi, or a crate *_sys), which binds that function as an extern block of the host
+ *   would (docs/spec/hosts.md#linux-state).
+ * - The test support of the hosts (goTestSupport, rustTestSupport) binds no toolkit function of LIBRARY_TOOLKIT_CALLS: no string
+ *   literal of a Go file names one (scripts/purego-bindings.go -literals), since purego binds a symbol by its text, and neither an
+ *   extern block nor a path of the code of a Rust file names one. It binds the other toolkit functions, because it starts GTK, runs the default main
+ *   context and makes windows and web views in place of the framework, which no test runs.
  * - Each bind("<symbol>", &<variable>) of a Go file names a function that the Linux library declares in a header of its Linux
  *   layer, host_api.h or host_callbacks.h, or a function of a system library that LINUX_SYSTEM_FUNCTIONS lists with its header.
  * - The function type of the variable has the parameters of the C declaration in their number and order, and the result of it.
@@ -1155,9 +1824,19 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
       writeFileSync(join(folder, path), text);
     }
     const goFiles = Object.keys(sources).filter(goLinuxBinding).sort();
-    if (goFiles.length === 0) return [];
-    const bindings = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`],
-      { cwd: folder, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
+    const rustFiles = Object.keys(sources).filter(rustLinuxBinding).sort();
+    const goSupport = Object.keys(sources).filter(goTestSupport).sort();
+    const rustSupport = Object.keys(sources).filter(rustTestSupport).sort();
+    if (goFiles.length + rustFiles.length + goSupport.length + rustSupport.length === 0) return [];
+    const goBindings = (files, args) => files.length === 0 ? [] : JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`, ...args],
+      { cwd: folder, input: files.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
+    const bindings = goBindings(goFiles, []);
+    const allRustFacts = readRust([...rustFiles, ...rustSupport].map((file) => ({ file, text: sources[file] })));
+    const rustFacts = allRustFacts.filter(({ file }) => rustLinuxBinding(file));
+    const supportFacts = allRustFacts.filter(({ file }) => rustTestSupport(file));
+    const foreign = (facts) => facts.flatMap(({ file, foreignFunctions }) => foreignFunctions.map(({ symbol, line }) => ({ symbol, file, line })));
+    const rustBindings = foreign(rustFacts);
+    const hostApi = new Set(hostApiFunctions(sources[HOST_API]));
     const nativeFolder = join(folder, "packages/native/");
     const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
     const headers = [...LINUX_DECLARATION_HEADERS.filter((name) => existsSync(join(nativeFolder, "include", name))),
@@ -1178,8 +1857,45 @@ export async function auditLinuxBindings(sources, { platform = currentSystem() }
     const declared = new Set(astNodes(JSON.parse(await dump([]))).filter(({ node, place }) => node.kind === "FunctionDecl"
       && place?.file !== undefined && resolve(folder, place.file).startsWith(nativeFolder)).map(({ node }) => node.name));
     const errors = [];
+    const toolkitBinding = (binding) => HOST_TOOLKIT_BINDING.test(binding.symbol);
+    for (const binding of [...bindings, ...rustBindings]) {
+      if (toolkitBinding(binding)) {
+        const library = HOST_TOOLKIT_NAMES[binding.symbol.slice(0, binding.symbol.indexOf("_"))];
+        errors.push({ binding, text: `${binding.symbol} is a function of ${library} that the host binds directly; call it through a function of the Linux library that ${HOST_API} declares` });
+      } else if (declared.has(binding.symbol) && !hostApi.has(binding.symbol)) {
+        errors.push({ binding, text: `${binding.symbol} is a function of the Linux library that the host binds and the host API declaration does not declare; declare it in ${HOST_API}` });
+      }
+    }
+    for (const { file, ...facts } of rustFacts) {
+      for (const { line, segments } of resolvedRustPaths(facts)) {
+        const name = segments.at(-1);
+        if (!HOST_TOOLKIT_BINDING.test(name) || !segments.slice(0, -1).some(RAW_FFI_MODULE)) continue;
+        const library = HOST_TOOLKIT_NAMES[name.slice(0, name.indexOf("_"))];
+        errors.push({ binding: { file, line }, text: `${segments.join("::")} is a function of ${library} that the host calls through the raw ffi module of gtk-rs; call it through a function of the Linux library that ${HOST_API} declares` });
+      }
+    }
+    const libraryCall = new Map(LIBRARY_TOOLKIT_CALLS.map((entry) => [entry.toolkit, entry]));
+    const supportCall = (binding) => {
+      const { declared } = libraryCall.get(binding.symbol);
+      const library = HOST_TOOLKIT_NAMES[binding.symbol.slice(0, binding.symbol.indexOf("_"))];
+      errors.push({ binding, text: `${binding.symbol} is a function of ${library} that ${declared} of the Linux library calls; the test support makes that call through the host` });
+    };
+    const supportBindings = [...goBindings(goSupport, ["-literals"]), ...foreign(supportFacts)];
+    for (const binding of supportBindings) if (libraryCall.has(binding.symbol)) supportCall(binding);
+    for (const { toolkit, declared, gtkRs } of LIBRARY_TOOLKIT_CALLS) {
+      if (!hostApi.has(declared)) {
+        errors.push({ binding: { file: "scripts/check-host-files.mjs", line: 0 }, text: `LIBRARY_TOOLKIT_CALLS names ${declared}, which ${HOST_API} does not declare` });
+      }
+      for (const { file, ...facts } of [...rustFacts, ...supportFacts]) {
+        for (const { line, segments } of resolvedRustPaths(facts)) {
+          if (rustTestSupport(file) && segments.at(-1) === toolkit) supportCall({ symbol: toolkit, file, line });
+          if (segments.length < gtkRs.length || gtkRs.some((segment, index) => segments[segments.length - gtkRs.length + index] !== segment)) continue;
+          errors.push({ binding: { file, line }, text: `${gtkRs.join("::")} of gtk-rs calls ${toolkit}, which ${declared} of the Linux library calls; call ${declared} through the host API` });
+        }
+      }
+    }
     const probed = [];
-    for (const binding of bindings) {
+    for (const binding of bindings.filter((binding) => !toolkitBinding(binding))) {
       if (declared.has(binding.symbol) || Object.hasOwn(LINUX_SYSTEM_FUNCTIONS, binding.symbol)) probed.push(binding);
       else errors.push({ binding, text: `${binding.symbol} has no C declaration: no header of the Linux library, host_api.h or host_callbacks.h declares it, and LINUX_SYSTEM_FUNCTIONS does not list it` });
     }
@@ -1289,9 +2005,184 @@ function compareBinding(binding, probe, resolved) {
   return errors;
 }
 
+// The findings of the audits that a later step of a feature resolves (docs/features.md): each group names its feature, the reason that the
+// finding waits, and the findings as the audits report them. The run leaves a listed finding out and fails on a listed finding that the
+// audits no longer report, so the step that resolves a finding removes it from this list.
+export const PENDING_FINDINGS = [
+  {
+    feature: "F1798-10-2-2",
+    reason: "The Windows modules of the host libraries get their tests in the Windows work of another session, which runs them on Windows; this Mac does not run them.",
+    findings: [
+      "packages/host/go/tests/platform/windows/system/file_watch_test: no counterpart in packages/host/rust",
+      "packages/host/go/tests/platform/windows/system/file_watch_test.go: runs the contract case platform.windows.watch.change-creation-removal-is-delivered, which packages/host/rust runs in no file",
+      "packages/host/go/src/platform/windows/capture_diagnostics.go: no test file capture_diagnostics_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/capture_diagnostics/",
+      "packages/host/go/src/platform/windows/com.go: no test file com_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/com/",
+      "packages/host/go/src/platform/windows/foreground_wait_windows.go: no test file foreground_wait_windows_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/foreground_wait_windows/",
+      "packages/host/go/src/platform/windows/mouse_watch_windows.go: no test file mouse_watch_windows_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/mouse_watch_windows/",
+      "packages/host/go/src/platform/windows/observe.go: no test file observe_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/observe/",
+      "packages/host/go/src/platform/windows/unsupported.go: no test file unsupported_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/host/rust/src/platform/windows/foreground_wait_windows.rs: no test file foreground_wait_windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/foreground_wait_windows/",
+      "packages/host/rust/src/platform/windows/mouse_watch_windows.rs: no test file mouse_watch_windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/mouse_watch_windows/",
+      "packages/host/rust/src/platform/windows/observe.rs: no test file observe_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/observe/",
+      "packages/host/rust/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/host/rust/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
+      "packages/host/go/src/platform/windows/application_identifier_test.go:19: the language host library names the framework wails",
+      "packages/host/rust/src/platform/windows/application_identifier_test.rs:16: the language host library names the framework tauri",
+    ],
+  },
+  {
+    feature: "F1798-10-2-3",
+    reason: "The Windows modules of sok get their tests in the Windows work of another session, which runs them on Windows; this Mac does not run them.",
+    findings: [
+      "packages/sok/rust/tests/platform/windows/access_list: no counterpart in packages/sok/go",
+      "packages/sok/go/src/platform/windows/unsupported.go: no test file unsupported_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/sok/rust/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/sok/rust/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
+      "packages/sok/rust/tests/platform/windows/private_files_test.rs: runs the contract case platform.private.creates-owner-only-directories, which packages/sok/go runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-10-2-4",
+    reason: "The Windows modules of the gpuikit adapter get their tests and counterparts in the Windows work of another session, which runs them on Windows.",
+    findings: [
+      "packages/host/gpuikit/src/platform/windows/deep_links: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/window: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/windows: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/tests/platform/windows/windows_window_test: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/deep_links.rs: no test file deep_links_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/deep_links/",
+      "packages/host/gpuikit/tests/platform/windows/window_test: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-3",
+    reason: "The macOS process modules of sok get their tests after the merge of the gpuikit round, as the Linux ones did.",
+    findings: [
+      "packages/sok/go/src/platform/darwin/process.go: no test file process_test.go in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/process/",
+      "packages/sok/rust/src/platform/darwin/darwin.rs: no test file darwin_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/darwin/",
+      "packages/sok/rust/src/platform/darwin/process.rs: no test file process_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/process/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-4",
+    reason: "The Linux tests of the framework adapters and the file drop of gpuikit get their counterparts or their allowed-difference rows after the merge of the gpuikit round.",
+    findings: [
+      "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/tauriv2",
+      "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/mygo",
+      "packages/host/mygo/tests/platform/linux/system/system_test: no counterpart in packages/host/wailsv3",
+      "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/gpuikit",
+      "packages/host/gpuikit/src/file_drop: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/tests/file_drop/file_drop_test: no counterpart in packages/host/wailsv3",
+    ],
+  },
+  {
+    feature: "F1798-10-2-2",
+    reason: "The Linux stack sampler test of the Go host gets its Rust counterpart or its allowed-difference row after the merge of the gpuikit round.",
+    findings: [
+      "packages/host/go/tests/platform/linux/stack_sampler: no counterpart in packages/host/rust",
+    ],
+  },
+  {
+    feature: "F1798-10-2-4",
+    reason: "The Wails application runs the theme case off the main thread after the merge of the gpuikit round.",
+    findings: [
+      "apps/tauriv2/tests/view_theme_reload_test.rs: runs the contract case view.theme.set-off-main, which apps/wailsv3 runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-10-2-8",
+    reason: "The file watch libraries came from main with the merge of the gpuikit round; their contract cases test them through cases_test, and their modules get test files of their names in a later step.",
+    findings: [
+      "packages/watch/go/src/platform/darwin/limit.go: no test file limit_test.go in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/limit/",
+      "packages/watch/go/src/platform/linux/limit.go: no test file limit_test.go in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/limit/",
+      "packages/watch/go/src/platform/platform.go: no test file platform_test.go in src/platform/, tests/platform/ or tests/platform/platform/",
+      "packages/watch/go/src/platform/windows/unsupported.go: no test file unsupported_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/watch/go/src/watch.go: no test file watch_test.go in src/, tests/ or tests/watch/",
+      "packages/watch/rust/src/platform/darwin/darwin.rs: no test file darwin_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/darwin/",
+      "packages/watch/rust/src/platform/darwin/kqueue.rs: no test file kqueue_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/kqueue/",
+      "packages/watch/rust/src/platform/darwin/limit.rs: no test file limit_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/limit/",
+      "packages/watch/rust/src/platform/linux/inotify.rs: no test file inotify_test.rs in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/inotify/",
+      "packages/watch/rust/src/platform/linux/limit.rs: no test file limit_test.rs in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/limit/",
+      "packages/watch/rust/src/platform/linux/linux.rs: no test file linux_test.rs in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/linux/",
+      "packages/watch/rust/src/platform/platform.rs: no test file platform_test.rs in src/platform/, tests/platform/ or tests/platform/platform/",
+      "packages/watch/rust/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/watch/rust/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
+      "packages/watch/rust/src/watch.rs: no test file watch_test.rs in src/, tests/ or tests/watch/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-2",
+    reason: "The Windows modules and test support of the host libraries that the Windows line brought at its merge into the gpuikit line get their tests and counterparts in the Windows work, which runs them on Windows.",
+    findings: [
+      "packages/host/rust/tests/support/platform/linux/unsupported: no counterpart in packages/host/go",
+      "packages/host/go/src/platform/windows/file_mode_test.go: runs the contract case platform.windows.file-mode.program-extensions, which packages/host/rust runs in no file",
+      "packages/host/rust/src/platform/windows/file_mode_test.rs: runs the contract case platform.windows.file-mode.access-list-mapping, which packages/host/go runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-10-2-3",
+    reason: "The Windows modules and test support of sok that the Windows line brought at its merge into the gpuikit line get their tests and counterparts in the Windows work, which runs them on Windows.",
+    findings: [
+      "packages/sok/go/src/platform/file_error: no counterpart in packages/sok/rust",
+      "packages/sok/go/src/registration_path_test: no counterpart in packages/sok/rust",
+      "packages/sok/go/tests/platform/windows/executable_file_test: no counterpart in packages/sok/rust",
+      "packages/sok/go/tests/support/endpoint: no counterpart in packages/sok/rust",
+      "packages/sok/go/tests/support/platform/darwin/darwin: no counterpart in packages/sok/rust",
+      "packages/sok/go/tests/support/platform/linux/linux: no counterpart in packages/sok/rust",
+      "packages/sok/go/tests/support/platform/windows/windows: no counterpart in packages/sok/rust",
+      "packages/sok/rust/tests/registration_path_test: no counterpart in packages/sok/go",
+      "packages/sok/rust/tests/support/platform/system: no counterpart in packages/sok/go",
+      "packages/sok/go/src/platform/file_error.go: no test file file_error_test.go in src/platform/, tests/platform/ or tests/platform/file_error/",
+      "packages/sok/go/src/platform/windows/pipe.go: no test file pipe_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/pipe/",
+      "packages/sok/rust/src/platform/windows/pipe.rs: no test file pipe_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/pipe/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-4",
+    reason: "The Windows modules of the gpuikit and Tauri adapters and the start scripts of each system that the Windows line brought at its merge into the gpuikit line get their tests and counterparts in the Windows work, which runs them on Windows.",
+    findings: [
+      "packages/host/tauriv2/tests/platform/windows/scheme_test: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/page: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/menu: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/menu_bar: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/panels: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/tests/platform/windows/page_test: no counterpart in packages/host/wailsv3",
+      "apps/wailsv3/runtime/start.js: no counterpart in apps/tauriv2",
+      "apps/tauriv2/runtime/platform/darwin/start.js: no counterpart in apps/wailsv3",
+      "apps/tauriv2/runtime/platform/linux/start.js: no counterpart in apps/wailsv3",
+      "apps/tauriv2/runtime/platform/windows/start.js: no counterpart in apps/wailsv3",
+      "apps/gpuikit/runtime/platform/darwin/start.js: no counterpart in apps/wailsv3",
+      "apps/gpuikit/runtime/platform/linux/start.js: no counterpart in apps/wailsv3",
+      "apps/gpuikit/runtime/platform/windows/start.js: no counterpart in apps/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/menu.rs: no test file menu_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/menu/",
+      "packages/host/gpuikit/src/platform/windows/menu_bar.rs: no test file menu_bar_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/menu_bar/",
+      "packages/host/gpuikit/src/platform/windows/panels.rs: no test file panels_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/panels/",
+    ],
+  },
+];
+
+/**
+ * Returns errors without the findings that pending lists, followed by an error for each listed finding that errors does not hold.
+ * A group without a feature or a reason is an error.
+ */
+export function withoutPendingFindings(errors, pending = PENDING_FINDINGS) {
+  const listed = new Map();
+  const problems = [];
+  for (const group of pending) {
+    if (!group.feature || !group.reason) problems.push(`PENDING_FINDINGS has a group without a feature or a reason: ${group.findings[0]}`);
+    for (const finding of group.findings) listed.set(finding, group.feature);
+  }
+  const reported = new Set(errors.map(String));
+  for (const [finding, feature] of listed) {
+    if (!reported.has(finding)) problems.push(`PENDING_FINDINGS lists for ${feature} the finding "${finding}", which the audits no longer report; remove it`);
+  }
+  return [...errors.filter((error) => !listed.has(String(error))), ...problems];
+}
+
 /**
  * Returns the errors of every audit of the host structure for tracked, the repository paths that Git tracks or would track, whose
- * text read(path) returns: errors holds the findings of the prefix, pair, library and command argument audits, then those of the
+ * text read(path) returns: errors holds the findings of the prefix, pair, untested module, library, module and test build condition,
+ * contract case and command argument audits, then those of the
  * main-thread audit and, on Linux, those of the binding audit of the Linux layer, and markerErrors those of the unimplemented-marker
  * check. The audits other than the main-thread audit and the binding audit read only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
  * platform does not implement it, its PlatformOperationNotImplemented is the last error, so the run fails with the operation that
@@ -1300,19 +2191,24 @@ function compareBinding(binding, probe, resolved) {
 export async function hostStructureErrors(tracked, read, {
   pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8")),
   hostsMarkdown = readFileSync(`${ROOT}docs/spec/hosts.md`, "utf8"),
+  cases = parseContractCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8")),
   platform,
 } = {}) {
   const errors = auditPrefixes(tracked);
   errors.push(...auditHostPairs(tracked, pairs, hostsMarkdown));
+  errors.push(...untestedModules(tracked, pairs, read));
   errors.push(...auditLibraryImports(tracked, read));
   errors.push(...auditLibraryNames(tracked, read));
+  errors.push(...moduleBuildConditionErrors(tracked, pairs, read));
+  errors.push(...testBuildConditionErrors(tracked, pairs, read));
+  errors.push(...contractCaseErrors(tracked, pairs, read, cases));
   for (const file of tracked.filter((path) => path.startsWith(COMMAND_SOURCES) && path.endsWith(".rs"))) {
     errors.push(...findUndecodedCommandArguments(read(file), file));
   }
   const markerErrors = findUnimplementedMarkers(tracked, read);
   const sources = Object.fromEntries(tracked.filter(mainThreadSource).map((path) => [path, read(path)]));
   try {
-    errors.push(...await auditMainThreadCalls(sources, { platform }));
+    errors.push(...await auditMainThreadCalls(sources, { platform, indirectCalls: LINUX_INDIRECT_CALLS }));
   } catch (error) {
     if (!(error instanceof PlatformOperationNotImplemented)) throw error;
     errors.push(`the main-thread audit: ${error.message}`);
@@ -1329,7 +2225,9 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
     { cwd: ROOT, encoding: "utf8" }).split("\0").filter((path) => path && existsSync(`${ROOT}${path}`));
   const pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8"));
-  const { errors, markerErrors } = await hostStructureErrors(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8"), { pairs });
+  const found = await hostStructureErrors(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8"), { pairs });
+  const { markerErrors } = found;
+  const errors = withoutPendingFindings(found.errors);
   if (markerErrors.length) {
     console.error("Unimplemented-operation markers found (anti-regression check failed):");
     console.error(markerErrors.join("\n"));

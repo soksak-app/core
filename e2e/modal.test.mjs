@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 
-import { APPS, holdCovered, MAIN_PAGE_APPS, open } from "@soksak/window-check/app.mjs";
+import { APPS, holdCovered, mainPageApps, open } from "@soksak/window-check/app.mjs";
 import { fresh as prepare, holdDialogs } from "./fixture.mjs";
 import { channelOtherSeqs, expectedTimeline, PAGE_ROWS } from "./debug-timeline-files.mjs";
 
@@ -47,8 +47,8 @@ async function background(s, enabled) {
 }
 
 // These cases read the modal document (core.modal document), hold its first answer (diagnostics.modal.hold) or dispatch events
-// to its elements, so they run on the applications that create modal web views (MAIN_PAGE_APPS).
-for (const app of MAIN_PAGE_APPS) {
+// to its elements, so they run on the applications that create modal web views (mainPageApps).
+for (const app of await mainPageApps()) {
 
   test(`${app.name}: add and split menus are transparent and have no backdrop`, { timeout: 30000 }, async (t) => {
     const s = await open(t, app);
@@ -79,6 +79,7 @@ const HELP_TITLES = {
 for (const app of Object.values(APPS)) {
   test(`${app.name}: Help > Debug records the state, lists the logs folder and refuses a path outside it`, { timeout: 60000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /save: debug: settings\.json is not a file under logs\//, reason: "the check saves the debug record to a path outside logs" }]);
     await fresh(s);
     const titles = HELP_TITLES[(await s.get("host.menu")).language];
     s.cleanup(() => s.run("core.debug.close"));
@@ -141,7 +142,7 @@ for (const app of Object.values(APPS)) {
     await s.run("core.debug.list");
     await assert.rejects(s.run("core.debug.save", { path: "settings.json" }),
       /debug: settings.json is not a file under logs\//);
-    s.expectError(/^error workbench .*debug: settings.json is not a file under logs\//);
+    s.expectError(/^error workbench .*debug: settings.json is not a file under logs\//, "the check saves the debug record to a path outside logs");
     await s.run("core.debug.close");
     await s.until("core.debug", (debug) => !debug.open, "the debug view did not close");
     assert.equal((await s.get("core.screen")).modal, null);
@@ -220,7 +221,6 @@ for (const app of Object.values(APPS)) {
     assert.equal((await saving)?.saved ?? null, null, "a cancelled save answered a file");
     assert.equal((await s.get("core.debug")).error, null);
     await assert.rejects(s.run("core.debug.timeline.select", { row: shown.timeline.held + 1_000_000, selected: true }), /is not one of the/);
-    s.expectError(/^error workbench .*timeline row \d+ is not one of the \d+ rows/);
   });
 }
 

@@ -34,10 +34,10 @@ type settingsPane struct {
 	// (.set-badge).
 	badgeH, badgePadX, badgeGap, badgeR, badgeMix float32
 	// btnGap is the gap between the icon and the label of a button, and optHintGap the gap before the hint of an option.
-	btnGap, optHintGap                                    float32
-	headH, headGap, headPadStart, headPadEnd              float32
-	shadowY, shadowBlur, shadowAlpha                      float32
-	controlW, rowH, setCardPadY, setCardPadX, gap, indent float32
+	btnGap, optHintGap                            float32
+	headH, headGap, headPadStart, headPadEnd      float32
+	shadowY, shadowBlur, shadowAlpha              float32
+	controlW, rowH, setCardPadY, setCardPadX, gap float32
 	// setCardR and setCardGap are the radius of a set card and the gap between its columns (.set-set, docs/spec/settings.md#sidebar-sets).
 	setCardR, setCardGap float32
 	// setCardNameGap and setCardLineGap are the gap of the head of a set card and the gap between the lines of its body.
@@ -89,6 +89,9 @@ type settingsPane struct {
 	// rowPadY and rowPadX are the padding of a row of a section box and of the card of a side list, the design's .c-row and .c-row.wide, and
 	// orderRowH the height of a row of the side list.
 	rowPadY, rowPadX, orderRowH float32
+	// subPad is the start padding of the sub row of a dependent item, the design's .c-row.sub, and subBranchX, subBranchW and subBranchR the
+	// start, the width and the corner radius of its branch line (docs/spec/settings.md#dependency-and-validation-rules).
+	subPad, subBranchX, subBranchW, subBranchR float32
 	// pluginRowPadY, pluginRowPadX and pluginRowGap are the padding and the column gap of a row of Installed, and pluginMetaGap the space
 	// above its meta line (.set-plugin-row, .set-plugin-meta).
 	pluginRowPadY, pluginRowPadX, pluginRowGap, pluginMetaGap float32
@@ -144,7 +147,6 @@ func (s *Shell) readSettingsPane() settingsPane {
 		browseGap: metric("set-browse-card-gap"), browseTop: metric("set-browse-card-mt"), browsePadY: metric("set-browse-card-pad-y"),
 		browsePadX: metric("set-browse-card-pad-x"), browseR: metric("set-browse-card-r"),
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
-		indent: metric("space-3"),
 		segPad: metric("set-seg-pad"), segSide: metric("set-seg-b-pad"), segLabelGap: metric("set-seg-b-gap"), segR: metric("set-r-in"), segOnMix: share("set-seg-on-mix"),
 		scopePadY: metric("space-2"), scopePadX: metric("space-1"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("space-4"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), headDescGap: metric("set-head-desc-gap"), navDot: metric("set-dot"), navR: metric("set-r"), headSideGap: metric("space-4"), rowGap: metric("space-2"),
@@ -160,6 +162,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
+		subPad: metric("set-row-sub-pad"), subBranchX: metric("set-row-sub-branch-x"), subBranchW: metric("set-row-sub-branch-w"), subBranchR: metric("set-row-sub-branch-r"),
 		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginMetaGap: metric("set-plugin-meta-gap"), pluginLeadGap: metric("set-plugin-lead-gap"), pluginLabGap: metric("set-plugin-lab-gap"), pluginLabMinH: metric("set-plugin-lab-min-h"), orderRowH: metric("set-order-row-h"),
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
 		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),
@@ -290,12 +293,6 @@ func (s *Shell) settingsText(name string) float32 {
 // settingsTabInFront tells whether the settings tab is in front. The chrome of the window draws the tab only while this is true.
 func (s *Shell) settingsTabInFront() bool { return s.settingsTab.open && s.settingsTab.front }
 
-// designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of
-// packages/workbench/icons.js.
-func (s *Shell) designIcon(name string) *ui.SVG {
-	return s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons[name])
-}
-
 // keepReveal ends the reveal of a group when a person scrolled the pane since the last draw. The reveal writes its offset in the
 // frame that it moves the pane, and the ui records that offset in the ScrollState (Revealed, RevealX, RevealY); a reveal that moved
 // nothing leaves the offset of the last draw. A change of the offset that neither left is the scroll of a person, which is what the
@@ -348,27 +345,4 @@ type sliderDrag struct {
 // stepperTargets is the value that the minus and the plus of a stepper set: the value one step lower or higher, held within the bounds.
 func stepperTargets(value, step, lo, hi float64) (down, up float64) {
 	return math.Max(lo, value-step), math.Min(hi, value+step)
-}
-
-// badgeColor returns the theme token of a badge tone; an unknown tone is rejected by the caller that builds the badge.
-func (s *Shell) badgeColor(tone string) ui.Color {
-	switch tone {
-	case "ok", "acc":
-		return s.palette.Rail
-	case "warn":
-		return s.palette.Focus
-	case "err":
-		return s.palette.No
-	}
-	return s.palette.Muted
-}
-
-// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
-func over(base, top ui.Color) ui.Color {
-	if base.A == 0 {
-		return top
-	}
-	opaque := top
-	opaque.A = base.A
-	return mixed(opaque, base, float32(top.A)/255)
 }

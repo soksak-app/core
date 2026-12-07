@@ -149,14 +149,14 @@ func (r *Registry) mainGroup() (snapshotGroup, error) {
 	var statuses []map[string]any
 	for _, row := range declared["status"] {
 		name := row["name"].(string)
-		if read := r.statuses[name]; read != nil && !registeredBySurface(name) {
+		if read := r.statuses[name]; read != nil && !registeredBySurface("status", name) {
 			readers, statuses = append(readers, read), append(statuses, row)
 		}
 	}
 	commands := []map[string]any{}
 	for _, row := range declared["commands"] {
 		name := row["name"].(string)
-		if (r.commands[name] != nil || r.later[name] != nil) && !registeredBySurface(name) {
+		if (r.commands[name] != nil || r.later[name] != nil) && !registeredBySurface("command", name) {
 			commands = append(commands, row)
 		}
 	}
@@ -168,7 +168,7 @@ func (r *Registry) mainGroup() (snapshotGroup, error) {
 	element := []map[string]any{}
 	for _, row := range declared["element"] {
 		name := row["name"].(string)
-		if len(drawn[name]) == 0 || registeredBySurface(name) {
+		if len(drawn[name]) == 0 || registeredBySurface("element", name) {
 			continue
 		}
 		items := make([]map[string]any, 0, len(drawn[name]))

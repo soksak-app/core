@@ -5,7 +5,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::program_run::{
     Declaration, Declarations, End, Finished, ProgramRuns, RUNS_PER_SURFACE, Request, Slot,
@@ -66,12 +66,12 @@ fn script(project: &Path, relative: &str, body: &str) {
         .unwrap();
 }
 
-/// A program that starts a child in the background, writes the identifier of the child to its first argument and waits.
-const HOLDING_BODY: &str = "sleep 60 & echo $! > \"$1\"\nwait";
+/// A program that starts a child in the background, writes the identifier of the child to its first argument and waits. The child
+/// sleeps longer than the limit of a test, so a child that no group kill ended outlives the test and fails it at its limit.
+const HOLDING_BODY: &str = "sleep 600 & echo $! > \"$1\"\nwait";
 
 /// Starts a run of the holding program and waits until the program writes the identifier of its child to marker. It fails the
-/// test with the answer of the run when the run ends before that, and fails it when the program has not written the identifier
-/// within 10 seconds, so a run that fails before its start ends the test at once.
+/// test with the answer of the run when the run ends before that, so a run that fails before its start ends the test at once.
 fn start_holding(
     runs: &Arc<ProgramRuns>,
     project: &Path,
@@ -81,7 +81,8 @@ fn start_holding(
     let runs = Arc::clone(runs);
     let request = request(id, "run", &[marker.to_str().unwrap()], project);
     let handle = std::thread::spawn(move || runs.run(request));
-    let deadline = Instant::now() + Duration::from_secs(10);
+    // The start of the program is judged by its marker and by nothing else: no timer judges it, and the limit of the test bounds the
+    // wait (docs/spec/verification.md#agent-verification-rules). A new program file can take seconds to start on a loaded machine.
     loop {
         if let Ok(text) = std::fs::read_to_string(marker)
             && let Some(pid) = text.strip_suffix('\n')
@@ -94,11 +95,6 @@ fn start_holding(
                 handle.join().unwrap()
             );
         }
-        assert!(
-            Instant::now() < deadline,
-            "the program did not start {}",
-            marker.display()
-        );
         std::thread::sleep(Duration::from_millis(10));
     }
 }
@@ -109,12 +105,9 @@ fn process_alive(pid: u32) -> bool {
 }
 
 fn assert_ends_with_group_kill(pid: u32) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    // The end of the child is judged by its process and by nothing else; the limit of the test bounds the wait, which the child of
+    // HOLDING_BODY outlives unless a group kill ends it.
     while process_alive(pid) {
-        assert!(
-            Instant::now() < deadline,
-            "the child {pid} of the program still runs"
-        );
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -200,6 +193,130 @@ fn an_error_of_the_platform_while_a_candidate_is_tested_fails_the_lookup() {
     );
 }
 
+/// The PATH value of a run environment that lists the folders in their order.
+fn path_of(folders: &[&Path]) -> Vec<(OsString, OsString)> {
+    vec![(
+        OsString::from("PATH"),
+        std::env::join_paths(folders).unwrap(),
+    )]
+}
+
+// contract: program.run.path-lookup-passes-as-exec
+#[test]
+fn a_missing_or_denied_candidate_passes_to_the_next_folder_of_the_path() {
+    let project = folder::Folder::new();
+    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let tools = project.path().join("tools");
+    // A file as a folder of the PATH makes its candidate fail with ENOTDIR.
+    let file = project.path().join("file");
+    std::fs::write(&file, "").unwrap();
+    // A regular file without an execute bit and a folder are candidates that execve refuses with EACCES.
+    let plain = project.path().join("plain");
+    std::fs::create_dir_all(&plain).unwrap();
+    std::fs::write(plain.join("soksak-run-tool"), "#!/bin/sh\necho plain\n").unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&plain.join("soksak-run-tool"), 0o644)
+        .unwrap();
+    let folders = project.path().join("folders");
+    std::fs::create_dir_all(folders.join("soksak-run-tool")).unwrap();
+
+    assert_eq!(
+        super::resolve(
+            "soksak-run-tool",
+            project.path(),
+            &path_of(&[&file, &plain, &folders, &tools])
+        ),
+        Ok(Some(tools.join("soksak-run-tool")))
+    );
+    assert_eq!(
+        super::resolve(
+            "soksak-run-tool",
+            project.path(),
+            &path_of(&[&file, &plain, &folders])
+        ),
+        Err(format!(
+            "program soksak-run-tool: permission denied: {}",
+            plain.join("soksak-run-tool").display()
+        ))
+    );
+    assert_eq!(
+        super::resolve("soksak-run-tool", project.path(), &path_of(&[&file])),
+        Ok(None)
+    );
+}
+
+// contract: program.run.path-lookup-passes-as-exec, program.run.relative-path-reports-error
+#[test]
+fn a_folder_that_the_user_cannot_search_passes_and_is_reported_when_no_candidate_runs() {
+    let project = folder::Folder::new();
+    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let tools = project.path().join("tools");
+    let locked = project.path().join("locked");
+    std::fs::create_dir_all(&locked).unwrap();
+    let platform = crate::platform::current().unwrap();
+    platform.set_file_mode(&locked, 0o000).unwrap();
+    // A process of uid 0 passes the mode, so the lookup runs bound by the file permission bits.
+    let (passed, denied, relative) = crate::test_system::with_file_permissions(|| {
+        (
+            super::resolve(
+                "soksak-run-tool",
+                project.path(),
+                &path_of(&[&locked, &tools]),
+            ),
+            super::resolve("soksak-run-tool", project.path(), &path_of(&[&locked])),
+            super::resolve(
+                "locked/soksak-run-tool",
+                project.path(),
+                &path_of(&[&tools]),
+            ),
+        )
+    });
+    platform.set_file_mode(&locked, 0o755).unwrap();
+    let candidate = locked.join("soksak-run-tool");
+    assert_eq!(passed, Ok(Some(tools.join("soksak-run-tool"))));
+    assert_eq!(
+        denied,
+        Err(format!(
+            "program soksak-run-tool: permission denied: {}",
+            candidate.display()
+        ))
+    );
+    let want = format!("program locked/soksak-run-tool: {}: ", candidate.display());
+    match relative {
+        Err(error) => assert!(
+            error.starts_with(&want),
+            "error = {error}, want the prefix {want}"
+        ),
+        Ok(found) => panic!("resolved {found:?} although its folder cannot be searched"),
+    }
+}
+
+// contract: program.run.path-lookup-reports-other-error
+#[test]
+fn an_error_of_a_candidate_other_than_a_missing_or_denied_file_fails_the_lookup() {
+    let project = folder::Folder::new();
+    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let tools = project.path().join("tools");
+    // A symbolic link to itself makes its candidate fail with ELOOP.
+    let looped = project.path().join("looped");
+    std::fs::create_dir_all(&looped).unwrap();
+    let candidate = looped.join("soksak-run-tool");
+    crate::test_system::link(&candidate, &candidate).unwrap();
+    let want = format!("program soksak-run-tool: {}: ", candidate.display());
+    match super::resolve(
+        "soksak-run-tool",
+        project.path(),
+        &path_of(&[&looped, &tools]),
+    ) {
+        Err(error) => assert!(
+            error.starts_with(&want),
+            "error = {error}, want the prefix {want}"
+        ),
+        Ok(found) => panic!("resolved {found:?} past a candidate that cannot be read"),
+    }
+}
+
 // contract: program.run.relative-path-from-project
 #[test]
 fn a_path_with_a_separator_resolves_from_the_project_folder() {
@@ -224,6 +341,34 @@ fn a_path_with_a_separator_resolves_from_the_project_folder() {
             .text,
         "absolute\n"
     );
+}
+
+// contract: program.run.relative-path-reports-error
+#[test]
+fn a_path_with_a_separator_reports_an_error_other_than_a_missing_file() {
+    let project = folder::Folder::new();
+    std::fs::create_dir_all(project.path().join("bin")).unwrap();
+    let looped = project.path().join("bin/loop");
+    crate::test_system::link(&looped, &looped).unwrap();
+    let want = format!("program bin/loop: {}: ", looped.display());
+    match super::resolve("bin/loop", project.path(), &path_of(&[])) {
+        Err(error) => assert!(
+            error.starts_with(&want),
+            "error = {error}, want the prefix {want}"
+        ),
+        Ok(found) => panic!("resolved {found:?} although it cannot be read"),
+    }
+    // A file as a folder of the path makes the path fail with ENOTDIR, which names no file.
+    std::fs::write(project.path().join("file"), "").unwrap();
+    assert_eq!(
+        super::resolve("file/tool", project.path(), &path_of(&[])),
+        Ok(None)
+    );
+    let runs = runs_with(declared("file/tool", vec![]));
+    let error = runs
+        .run(request(1, "run", &[], project.path()))
+        .unwrap_err();
+    assert_eq!(error, "program not found: file/tool");
 }
 
 // contract: program.run.environment-as-sidecar
@@ -724,3 +869,8 @@ fn the_run_and_cancel_calls_decode_the_integer_view_call_id() {
         "a text view call identifier decoded as a run call"
     );
 }
+
+// The check of the reload of a window, which ends the runs of the views of its surfaces, uses the helpers of these checks.
+#[cfg(test)]
+#[path = "program_run_reload_test.rs"]
+mod program_run_reload_test;

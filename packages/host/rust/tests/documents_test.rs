@@ -565,7 +565,12 @@ fn a_new_page_document_removes_the_subscriptions_of_its_surface() {
             streams.subscribe(k, stream).unwrap();
         }
     }
-    let mut closed = remove_surface_for_reload(&documents, &streams, "tab-1");
+    let mut closed = remove_surface_for_reload(
+        &documents,
+        &streams,
+        &soksak_host::program_run::ProgramRuns::new(),
+        "tab-1",
+    );
     closed.sort();
     assert_eq!(closed, vec![1, 2]);
     for k in [&page, &side] {
@@ -1044,13 +1049,23 @@ fn view_stop_event_is_sent_once_at_the_fourth_failure() {
 #[test]
 fn view_stop_reason_of_a_dialog_names_the_dialog() {
     assert_eq!(
-        view_stop_reason("dialog/probe/edit"),
+        view_stop_reason("dialog/main/probe/edit"),
         "the view failed 4 times within 300 seconds and is created again when its dialog is opened again"
     );
     assert_eq!(
-        view_stopped_event("dialog/probe/edit", "probe")["reason"],
+        view_stopped_event("dialog/main/probe/edit", "probe")["reason"],
         "the view failed 4 times within 300 seconds and is created again when its dialog is opened again",
         "the stop event of a dialog carries the dialog reason"
+    );
+}
+
+// contract: view.restart.limit-shows-service-error
+// The stop reason of a service states that the view is created again when core.service.reload runs (docs/spec/plugins.md#services).
+#[test]
+fn view_stop_reason_of_a_service_names_the_reload() {
+    assert_eq!(
+        view_stop_reason("service/main/probe"),
+        "the view failed 4 times within 300 seconds and is created again when core.service.reload runs"
     );
 }
 
@@ -1229,12 +1244,15 @@ fn view_request_message_is_the_host_message_with_its_id_command_and_params() {
         id: 7,
         command: "probe.run".to_string(),
         params: Some(json!({"a": 1})),
+        caller: json!({"kind": "surface", "surface": "tab-a"}),
         cids: Vec::new(),
     };
     assert_eq!(
         view_request_message(&request),
-        Ok(json!({"sok": 1, "id": 7, "command": "probe.run", "params": {"a": 1}})),
-        "a request is posted with the sok marker, its id, its command and its params"
+        Ok(
+            json!({"sok": 1, "id": 7, "command": "probe.run", "params": {"a": 1}, "caller": {"kind": "surface", "surface": "tab-a"}})
+        ),
+        "a request is posted with the sok marker, its id, its command, its params and its caller"
     );
     let no_params = ViewRequest {
         surface: "probe-surface".to_string(),
@@ -1242,11 +1260,14 @@ fn view_request_message_is_the_host_message_with_its_id_command_and_params() {
         id: 7,
         command: "probe.run".to_string(),
         params: None,
+        caller: json!({"kind": "surface", "surface": "tab-a"}),
         cids: Vec::new(),
     };
     assert_eq!(
         view_request_message(&no_params),
-        Ok(json!({"sok": 1, "id": 7, "command": "probe.run", "params": null })),
+        Ok(
+            json!({"sok": 1, "id": 7, "command": "probe.run", "params": null, "caller": {"kind": "surface", "surface": "tab-a"}})
+        ),
         "a request without params carries null"
     );
     let no_id = ViewRequest {
@@ -1255,6 +1276,7 @@ fn view_request_message_is_the_host_message_with_its_id_command_and_params() {
         id: 0,
         command: "probe.run".to_string(),
         params: None,
+        caller: json!({"kind": "surface", "surface": "tab-a"}),
         cids: Vec::new(),
     };
     assert_eq!(
@@ -1267,11 +1289,42 @@ fn view_request_message_is_the_host_message_with_its_id_command_and_params() {
         id: 8,
         command: String::new(),
         params: None,
+        caller: json!({"kind": "surface", "surface": "tab-a"}),
         cids: Vec::new(),
     };
     assert_eq!(
         view_request_message(&unnamed),
         Err("view request 8 has an empty command".to_string())
+    );
+    // A request without a valid caller is posted to no view (docs/spec/exposure.md#the-caller-of-a-command).
+    for caller in [
+        json!(null),
+        json!({"kind": "surface"}),
+        json!({"kind": "surface", "surface": ""}),
+        json!({"kind": "core", "surface": "tab-a"}),
+        json!({"kind": "tab"}),
+    ] {
+        let request = ViewRequest {
+            surface: "probe-surface".to_string(),
+            generation: 1,
+            id: 11,
+            command: "probe.run".to_string(),
+            params: None,
+            caller: caller.clone(),
+            cids: Vec::new(),
+        };
+        assert_eq!(
+            view_request_message(&request),
+            Err("view request 11 has no valid caller".to_string()),
+            "the caller {caller} is refused"
+        );
+    }
+    assert!(
+        serde_json::from_str::<ViewRequest>(
+            r#"{"surface":"probe-surface","generation":1,"id":7,"command":"probe.run","params":null}"#
+        )
+        .is_err_and(|error| error.to_string().contains("missing field `caller`")),
+        "a request without the member caller does not parse"
     );
 }
 
@@ -1289,6 +1342,7 @@ fn view_commands_reject_generations_above_the_javascript_safe_integer_limit() {
         id: 7,
         command: "probe.run".into(),
         params: None,
+        caller: json!({"kind": "surface", "surface": "tab-a"}),
         cids: Vec::new(),
     };
     let reply = ViewReply {
@@ -1331,27 +1385,29 @@ fn view_commands_reject_generations_above_the_javascript_safe_integer_limit() {
 fn view_request_message_carries_the_cids_of_its_cause_and_refuses_invalid_ones() {
     use soksak_host::documents::{ViewRequest, view_request_message};
     let caused: ViewRequest = serde_json::from_str(
-        r#"{"surface":"probe-surface","generation":1,"id":7,"command":"probe.run","params":{"a":1},"cids":["p1700000000000.7"]}"#,
+        r#"{"surface":"probe-surface","generation":1,"id":7,"command":"probe.run","params":{"a":1},"caller":{"kind":"core"},"cids":["p1700000000000.7"]}"#,
     )
     .expect("a request with cids parses");
     assert_eq!(
         view_request_message(&caused),
         Ok(
-            json!({"sok": 1, "id": 7, "command": "probe.run", "params": {"a": 1}, "cids": ["p1700000000000.7"]})
+            json!({"sok": 1, "id": 7, "command": "probe.run", "params": {"a": 1}, "caller": {"kind": "core"}, "cids": ["p1700000000000.7"]})
         ),
         "a request carries the cids of its cause"
     );
     let uncaused: ViewRequest = serde_json::from_str(
-        r#"{"surface":"probe-surface","generation":1,"id":7,"command":"probe.run","params":{"a":1}}"#,
+        r#"{"surface":"probe-surface","generation":1,"id":7,"command":"probe.run","params":{"a":1},"caller":{"kind":"core"}}"#,
     )
     .expect("a request without cids parses");
     assert_eq!(
         view_request_message(&uncaused),
-        Ok(json!({"sok": 1, "id": 7, "command": "probe.run", "params": {"a": 1}})),
+        Ok(
+            json!({"sok": 1, "id": 7, "command": "probe.run", "params": {"a": 1}, "caller": {"kind": "core"}})
+        ),
         "a request without a cause has no cids member"
     );
     let invalid: ViewRequest = serde_json::from_str(
-        r#"{"surface":"probe-surface","generation":1,"id":8,"command":"probe.run","params":{},"cids":["p1.7\"x"]}"#,
+        r#"{"surface":"probe-surface","generation":1,"id":8,"command":"probe.run","params":{},"caller":{"kind":"core"},"cids":["p1.7\"x"]}"#,
     )
     .expect("a request with an invalid cid parses");
     assert_eq!(

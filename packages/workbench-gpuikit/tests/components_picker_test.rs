@@ -10,17 +10,18 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
-    components::{Look, declared},
+    components::{Look, Palette},
     components_binder::Root,
     components_picker::{
         PickerItem, PickerPlace, picker_group, picker_head, picker_item, picker_layer, picker_list,
         picker_size,
     },
+    declarations::declarations,
 };
 
 fn look() -> Look {
     Look {
-        palette: declared().palette("midnight", "dark").unwrap(),
+        palette: Palette::declared("midnight", "dark").unwrap(),
         size: 13.,
     }
 }
@@ -44,7 +45,10 @@ impl Render for Picker {
             icon: None,
             mark: "".into(),
             depth,
+            grouped: false,
             active: key == "b",
+            focused: false,
+            keyboard: false,
         };
         let pick = |key: &'static str| {
             let log = self.log.clone();
@@ -64,6 +68,7 @@ impl Render for Picker {
             },
             picker_size(false, px(600.)),
             Rc::new(move |_, _| log.borrow_mut().push("close".to_string())),
+            Vec::new(),
             div()
                 .child(picker_head(&look, "Move the tab to"))
                 .child(picker_list(
@@ -98,6 +103,24 @@ fn the_layer_stands_below_its_anchor_and_its_items_record_and_run_their_press() 
     let items = named(&tree, "core.picker.item");
     assert_eq!(items.len(), 2);
     assert!(items.iter().all(|item| item.role == Some("button")));
+    assert_eq!(
+        (items[0].facts.text.as_deref(), items[0].facts.disabled),
+        (Some("Item a"), Some(false))
+    );
+    assert_eq!(
+        named(&tree, "core.picker.item-name")[0]
+            .facts
+            .text
+            .as_deref(),
+        Some("Item a")
+    );
+    assert_eq!(
+        named(&tree, "core.picker.group-name")[0]
+            .facts
+            .text
+            .as_deref(),
+        Some("Group")
+    );
 
     // The panel starts at the start edge of the anchor, one anchor gap below it, and its first item stands inside the panel.
     let group = named(&tree, "core.picker.group-icon")[0]
@@ -105,10 +128,10 @@ fn the_layer_stands_below_its_anchor_and_its_items_record_and_run_their_press() 
         .expect("the group icon has no bounds");
     let border: f32 = look().palette.bw.into();
     let (outer, pad): (f32, f32) = (
-        declared().length("picker-outer-pad").into(),
-        declared().length("picker-pad").into(),
+        declarations().length("picker-outer-pad").into(),
+        declarations().length("picker-pad").into(),
     );
-    let gap: f32 = declared().length("picker-anchor-gap").into();
+    let gap: f32 = declarations().length("picker-anchor-gap").into();
     assert_eq!(group.origin.x, px(40. + border + outer + pad));
     assert!(
         group.origin.y > px(50. + gap + border + outer),

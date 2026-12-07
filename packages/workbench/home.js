@@ -11,6 +11,26 @@ import { dayLabel } from "./day-label.js";
 
 const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 
+/** The color of a new project: the first tint that no color of used names, and the first tint when every tint is used
+ * (docs/spec/projects.md#project-folder). */
+// default: if every color is already in use, the first color is used again.
+export const projectColor = (used) => TINTS.find((tint) => !used.includes(tint)) ?? TINTS[0];
+
+/** The git address without its surrounding spaces and the name of its repository: the part after its last / or : once the address has
+ * lost its trailing / and then its .git suffix. An empty address, an address that starts with -, which git would read as an option, and
+ * an address without a name are refused (docs/spec/projects.md#project-folder). */
+export function repositoryName(address) {
+  const text = address.trim();
+  if (text === '') throw new Error('the address is empty');
+  if (text.startsWith('-')) throw new Error('the address starts with -');
+  const name = text.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop();
+  if (name === '') throw new Error('the address has no repository name');
+  return { address: text, name };
+}
+
+/** The folder of a clone: <destination>/<name> (docs/spec/projects.md#project-folder). */
+export const cloneTarget = (destination, name) => `${destination.replace(/\/+$/, '')}/${name}`;
+
 /** The suggested name of a new project folder in the save panel. */
 const NEW_FOLDER_NAME = 'my-project';
 
@@ -59,9 +79,13 @@ export function createHome(root) {
   // Keeps the rows of the last render, so that a row which did not change stays in the document.
   const rows = new Map();
   let selected = null;
+  // The query of the last core.home.search. The field shows a typed text before its command runs, so the field cannot tell whether
+  // the command changes the query.
+  let searched = '';
   let confirming = null;
-  // The output lines of the last clone, kept in the state and drawn by no element (docs/spec/projects.md#project-home).
-  let cloneOutput = [];
+  // null while the home runs no clone, and else {line}, the last output line of git that the clone sent, which is null before the
+  // first line (docs/spec/projects.md#project-folder).
+  let cloning = null;
   let pending = false;
 
   // default: a folder that has not been read yet has no error.
@@ -69,6 +93,8 @@ export function createHome(root) {
   const checks = new Map();
   let checkCount = 0;
   let foldersFor = null;
+  // The error of the stored layout that the home shows for each project root (docs/spec/projects.md#persistence).
+  const layouts = new Map();
 
   // default: an error value without a message is shown as the value itself.
   const fail = (reason) => errors.show(String(reason.message ?? reason), '', 'home', 'home');
@@ -107,6 +133,22 @@ export function createHome(root) {
     render();
   }
 
+  /**
+   * Shows the error of the stored layout of each project once at the place home layout <root>, in place of an earlier error of that
+   * project, and hides the error of a project whose layout passes or that left the registry (docs/spec/projects.md#persistence).
+   */
+  function checkLayouts(all) {
+    const errors = new Map();
+    for (const project of all) {
+      const error = projects.previewError(project);
+      if (error !== null) errors.set(project.root, error);
+    }
+    for (const [root, error] of layouts) if (errors.get(root) !== error) hideError(document, `home layout ${root}`);
+    for (const [root, error] of errors) if (layouts.get(root) !== error) showError(document, `home layout ${root}`, error);
+    layouts.clear();
+    for (const [root, error] of errors) layouts.set(root, error);
+  }
+
   /** One row. The row presses open the project; its buttons run their own commands. */
   function rowNode(project, group) {
     const open = projects.isOpen(project.id);
@@ -131,6 +173,8 @@ export function createHome(root) {
     } else if (folders.has(project.root)) {
       hideError(document, `home project ${project.root}`);
     }
+    // A stored layout that fails marks the row; checkLayouts shows its error.
+    if (layouts.has(project.root)) main.append(parts.homeRowMissing("레이아웃을 열 수 없음"));
     // default: a project that was never opened has no last-opened time, so its row shows no day.
     const day = project.lastOpened === undefined || project.lastOpened === null ? '' : dayLabel(project.lastOpened, Date.now());
     const pinTitle = project.pinned ? '고정 풀기' : '위에 고정';
@@ -156,7 +200,7 @@ export function createHome(root) {
     const nodes = (items, group) => items.map((project) => {
       seen.add(project.id);
       // default: a row whose state did not change is kept.
-      const key = JSON.stringify([project, selected === project.id, confirming === project.id, projects.isOpen(project.id), folders.get(project.root) ?? null, group]);
+      const key = JSON.stringify([project, selected === project.id, confirming === project.id, projects.isOpen(project.id), folders.get(project.root) ?? null, layouts.get(project.root) ?? null, group]);
       const kept = rows.get(project.id);
       if (kept?.key === key) return kept.node;
       const node = rowNode(project, group);
@@ -180,6 +224,8 @@ export function createHome(root) {
         wanted.push(parts.homeNoResults(query));
       }
     }
+    // While a clone runs, the last output line of git follows the rows.
+    if (cloning?.line) wanted.push(parts.homeCloneProgress(cloning.line));
     place(list, wanted);
   }
 
@@ -205,24 +251,16 @@ export function createHome(root) {
   function isGitAddress(text) {
     return /^(https?:\/\/|ssh:\/\/|git@)|\.git$/.test(text);
   }
-
-  /** The folder of a clone: <destination>/<name>, where the name is the last element of the address without .git (docs/spec/projects.md#project-folder). */
-  function cloneTarget(folder, address) {
-    const name = address.replace(/\/+$/, '').replace(/\.git$/, '').split(/[/:]/).pop();
-    if (name === '') throw new Error('the address has no repository name');
-    return `${folder.replace(/\/+$/, '')}/${name}`;
-  }
-
   /** Opens the project at root. The color is the first one that no project of the list uses. */
   function openProjectAt(root) {
-    // default: if every color is already in use, the first color is used again.
-    return projects.open({ root, color: TINTS.find((t) => !projects.all().some((p) => p.color === t)) ?? TINTS[0], layout: fresh() });
+    return projects.open({ root, color: projectColor(projects.all().map((p) => p.color)), layout: fresh() });
   }
 
   function render() {
     if (!projects.inHome()) return;
     const all = projects.all();
     checkFolders(all);
+    checkLayouts(all);
     const shown = matching();
     // default: when the selected row left the list, the first row is selected.
     if (!shown.some((p) => p.id === selected)) selected = shown[0]?.id ?? null;
@@ -239,8 +277,10 @@ export function createHome(root) {
       selected,
       rows: matching().map((p) => p.id),
       confirming,
-      cloneOutput: cloneOutput.slice(),
-      previewErrors: {},
+      previewErrors: Object.fromEntries(projects.all().flatMap((project) => {
+        const error = projects.previewError(project);
+        return error === null ? [] : [[project.id, error]];
+      })),
       folderErrors,
       pending,
     };
@@ -255,10 +295,13 @@ export function createHome(root) {
       selected = ids[(at < 0 ? 0 : at + step + ids.length) % ids.length];
       render();
     },
-    search(query) {
-      if (typeof query !== 'string') throw new Error('query must be a string');
-      search.value = query;
-      // default: a changed search keeps the selection only while the selected row still matches.
+    search(text) {
+      if (typeof text !== 'string') throw new Error('query must be a string');
+      search.value = text;
+      // A changed query selects the first row that it shows, as the list autocomplete with automatic selection of the WAI-ARIA combobox
+      // pattern selects its first suggestion; the same query keeps the selected row (docs/spec/projects.md#project-home).
+      if (text !== searched) selected = null;
+      searched = text;
       render();
     },
     escape() { if (search.value !== '') actions.search(''); },
@@ -304,14 +347,18 @@ export function createHome(root) {
     clone(address) {
       if (!windows.clonesRepositories) throw new Error('this application cannot import repositories');
       if (typeof address !== 'string') throw new Error('address must be a string');
-      const text = address.trim();
-      if (text === '') throw new Error('the address is empty');
-      if (text.startsWith('-')) throw new Error('the address starts with -');
+      const { address: text, name } = repositoryName(address);
       return perform(async () => {
         const folder = await windows.chooseFolder();
         if (!folder) return;
-        cloneOutput = [];
-        const cloned = await windows.cloneProject({ address: text, target: cloneTarget(folder, text) }, (line) => { cloneOutput.push(line); });
+        cloning = { line: null };
+        let cloned;
+        try {
+          cloned = await windows.cloneProject({ address: text, target: cloneTarget(folder, name) }, (line) => { cloning.line = line; render(); });
+        } finally {
+          cloning = null;
+          render();
+        }
         await openProjectAt(cloned.root);
       });
     },

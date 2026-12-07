@@ -1,7 +1,14 @@
 //! The text of a number in the messages and paths of the layout, in the form that the specification writes it.
 
-/// The shortest text that reads back as `value`, without a fraction for a whole number, as a JSON number is written.
+/// The shortest text that reads back as `value`, without a fraction for a whole number, as a JSON number is written;
+/// a value that is not finite is written as JavaScript writes it.
 pub fn text(value: f64) -> String {
+    if value.is_nan() {
+        return "NaN".to_string();
+    }
+    if value.is_infinite() {
+        return if value > 0.0 { "Infinity" } else { "-Infinity" }.to_string();
+    }
     if value == 0.0 {
         return "0".to_string();
     }

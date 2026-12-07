@@ -55,7 +55,8 @@ for (const platform of ["linux", "win32"]) {
       await globalSetup();
       process.stdout.write(process.env.SOKSAK_BINARY_MYGO);
     `], { encoding: "utf8", timeout: 10000, env: { PATH: "/nonexistent", HOME: "/nonexistent",
-      SOKSAK_BINARY_MYGO: "/declared/mygo", SOKSAK_BINARY_WAILSV3: "/declared/wails", SOKSAK_BINARY_TAURIV2: "/declared/tauri" } });
+      SOKSAK_BINARY_MYGO: "/declared/mygo", SOKSAK_BINARY_WAILSV3: "/declared/wails", SOKSAK_BINARY_TAURIV2: "/declared/tauri",
+      SOKSAK_BINARY_GPUIKIT: "/declared/gpuikit" } });
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stdout, "/declared/mygo");
   });

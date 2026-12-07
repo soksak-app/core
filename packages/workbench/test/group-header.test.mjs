@@ -102,6 +102,7 @@ function pointer(element, type, x, y) {
   element.dispatchEvent(event);
 }
 
+// contract: group.rename.renames-the-group-in-place
 test("a double-click on the name of a group card begins its rename, and the commit renames the group", { timeout: 5000 }, async () => {
   arrange();
   await settled();
@@ -145,6 +146,7 @@ test("a double-click on the name of a group card that its header captured begins
   assert.equal(await status("core.rename"), null, "a double-click on the header beside the name began the rename");
 });
 
+// contract: group.header.drag-moves-the-group
 test("a drag of a group header previews its move, reports the drag and runs core.card.move at the release", { timeout: 5000 }, async () => {
   arrange();
   await settled();

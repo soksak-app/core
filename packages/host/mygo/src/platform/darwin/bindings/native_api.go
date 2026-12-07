@@ -1822,6 +1822,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.SpStallHeartbeat, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "sp_stall_main_stack")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_main_stack: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_main_stack: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpStallMainStack, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "sp_stall_schedule")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API sp_stall_schedule: %w", err)

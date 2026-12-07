@@ -52,12 +52,15 @@ assert.deepEqual(installEnvironment({
   sidebars: { sets: [], links: [] },
 }, { plugins: [] }), []);
 
+// The project home checks the stored layout of each project with the check of the plane, as the page connects it (index.html).
+projectStore.onSwitch({ check: checkStoredLayout });
+
 // The replies of the host settle after the turn of the page that sent their calls.
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 const DAY = 86400000;
 const now = Date.now();
 const project = (id, title, extra = {}) => ({
-  id, title, root: `/work/${id}`, spaces: [{ id: `${id}-s`, title: "main" }], activeSpaceId: `${id}-s`, pinned: false, lastOpened: now, ...extra,
+  id, title, root: `/work/${id}`, spaces: [{ id: `${id}-s`, title: "main", layout: fresh() }], activeSpaceId: `${id}-s`, pinned: false, lastOpened: now, ...extra,
 });
 
 function mount(projects) {
@@ -211,6 +214,8 @@ test("the declared cmd+o command focuses the project home search field, cmd+Back
   begin({ common: {}, projects: [{ id: "a", title: "alpha", root: "/work/a", color: "#fff", named: 1, activeSpaceId: "a-s", spaces: [{ id: "a-s", title: "SPACE1", layout: fresh() }], settings: {} }], open: [] });
   await settled();
   await assert.rejects(registry.run(shortcut.command, {}), /the project home is not shown/);
+  // The later tests start without a project in the address, so the window shows the project home.
+  dom.reconfigure({ url: "http://localhost/" });
 });
 
 // A project without a stored pin is reported unpinned with the member pinned false, the form of an unpinned project, as the mygo shell
@@ -290,20 +295,62 @@ test("a folder that the project home cannot create shows its error in the shared
   assert.ok(document.querySelector('.toast [data-expose="core.notices.close"]'), "the error toast has no dismiss control");
 });
 
-test("the output lines of a clone are kept in the home state and no element draws them", async () => {
+// The save dialog of core.home.add suggests the name of the shared case docs/spec/cases/project-add.json.
+// contract: project.add.layout-and-color
+test("the save dialog of the project home suggests the name of the shared project add case", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/project-add.json", import.meta.url), "utf8"));
   const { windows } = await import("@soksak/runtime");
-  windows.chooseFolder = async () => "/work";
-  windows.cloneProject = async (request, onLine) => {
-    onLine("Cloning into '/work/widget'...");
-    onLine("Receiving objects: 100%");
-    return { root: request.target };
-  };
-  const { root, home } = mount([project("a", "alpha")]);
+  const asked = [];
+  windows.saveFolder = async (request) => { asked.push(request); return null; };
+  const { home } = mount([]);
   await settled();
   home.render();
-  await home.actions.clone("https://example.com/acme/widget.git");
-  assert.deepEqual(home.state().cloneOutput, ["Cloning into '/work/widget'...", "Receiving objects: 100%"]);
-  assert.equal(root.textContent.includes("Receiving objects"), false, "an element draws a line of the clone output");
+  await home.actions.add();
+  assert.deepEqual(asked, [{ suggestedName: cases.suggestedName }]);
+});
+
+// A project whose stored layout fails is marked Layout cannot be opened under its path, shows its error once through the error display at
+// the place home layout <root>, and core.home reports it under previewErrors; a valid layout marks nothing (docs/spec/projects.md#persistence).
+test("a row whose stored layout fails is marked and shows its error once", async () => {
+  const broken = project("broken", "broken", { spaces: [{ id: "broken-s", title: "main", layout: { ...fresh(), edgeWidth: 200 } }] });
+  const valid = project("valid", "valid", { spaces: [{ id: "valid-s", title: "main", layout: fresh() }] });
+  const { root, home } = mount([broken, valid]);
+  await settled();
+  home.render();
+  home.render();
+  const expected = "projects.json: project /work/broken space broken-s: obsolete window sidebar state";
+  assert.deepEqual(home.state().previewErrors, { broken: expected });
+  const marks = (id) => [...root.querySelectorAll(`[data-project-id="${id}"] .home-row__missing`)].map((node) => node.textContent);
+  assert.deepEqual(marks("broken"), ["레이아웃을 열 수 없음"]);
+  assert.deepEqual(marks("valid"), []);
+  const shown = [...document.querySelectorAll(".toast")].filter((node) => node.textContent.includes("project /work/broken space broken-s"));
+  assert.equal(shown.length, 1, "the error of the layout shows once");
+});
+
+// The shared cases of the progress line of a clone (docs/spec/cases/project-clone-progress.json): while the clone runs, the home shows the
+// last output line of git, and after the clone answered it shows none.
+// contract: project.clone.progress-line
+test("each shared project clone progress case shows its line while the clone runs", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/project-clone-progress.json", import.meta.url), "utf8"));
+  const { windows } = await import("@soksak/runtime");
+  windows.chooseFolder = async () => cases.destination;
+  for (const item of cases.cases) {
+    let shown;
+    windows.cloneProject = async (request, onLine) => {
+      for (const line of item.lines) onLine(line);
+      const progress = root.querySelectorAll("[data-expose='core.home.clone-progress']");
+      assert.ok(progress.length <= 1, `${item.name}: the home shows ${progress.length} progress lines`);
+      shown = progress.length ? progress[0].textContent : null;
+      return { root: request.target };
+    };
+    const { root, home } = mount([]);
+    await settled();
+    home.render();
+    await home.actions.clone(cases.address);
+    assert.equal(shown, item.shown, item.name);
+    assert.equal(root.querySelector("[data-expose='core.home.clone-progress']"), null, `${item.name}: a progress line stays after the clone`);
+    root.remove();
+  }
 });
 
 test("an empty address is refused before any clone starts, and no clone is requested", async () => {
@@ -369,6 +416,91 @@ test("a query is a git address for the forms the spec names and for no other for
     if (root.querySelector("[data-expose='core.home.clone']") !== null) mismatches.push(`${query} is named by no form of the spec and shows a clone row`);
   }
   assert.deepEqual(mismatches, [], mismatches.join("; "));
+});
+
+// The shared cases of the home search (docs/spec/cases/home-search.json) give the rows in the order shown and the line that stands in
+// their place for each query.
+// contract: home.search.rows-and-line
+test("each shared home search case shows its rows and its line", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-search.json", import.meta.url), "utf8"));
+  const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
+  await settled();
+  home.render();
+  const lines = { path: "core.home.path", clone: "core.home.clone", "no-results": "core.home.no-results" };
+  for (const item of cases.cases) {
+    home.actions.search(item.query);
+    assert.deepEqual(home.state().rows, item.rows, item.name);
+    const drawn = Object.keys(lines).filter((line) => root.querySelector(`[data-expose='${lines[line]}']`) !== null);
+    assert.deepEqual(drawn, item.line === null ? [] : [item.line], item.name);
+  }
+});
+
+// The shared cases of the selected row of the home (docs/spec/cases/home-select.json) give the selected row after steps of the
+// selection, a search and further steps, which core.home.open without a project opens.
+// contract: home.select.steps-and-open
+test("each shared home select case selects the row that the open without a project opens", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-select.json", import.meta.url), "utf8"));
+  for (const item of cases.cases) {
+    const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
+    await settled();
+    home.render();
+    for (const step of item.before) home.actions.select(step);
+    home.actions.search(item.query);
+    for (const step of item.steps) home.actions.select(step);
+    assert.equal(home.state().selected, item.selected, item.name);
+    const drawn = [...root.querySelectorAll(".home-row[aria-selected='true']")].map((row) => row.dataset.projectId);
+    assert.deepEqual(drawn, [item.selected], `${item.name}: the drawn selected rows`);
+    root.remove();
+  }
+});
+
+// The shared cases of the removal confirm state (docs/spec/cases/home-confirm.json) give the row that shows the confirm state after
+// the answers ask and no of core.home.confirm, which remove no row.
+// contract: home.confirm.ask-and-no
+test("each shared home confirm case shows the confirm state on its row and keeps the rows", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-confirm.json", import.meta.url), "utf8"));
+  for (const item of cases.cases) {
+    const { root, home } = mount(cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened })));
+    await settled();
+    home.render();
+    for (const { project: id, answer } of item.steps) await home.actions.confirm(id, answer);
+    assert.equal(home.state().confirming, item.confirming, item.name);
+    assert.deepEqual(home.state().rows, cases.rows, `${item.name}: the rows`);
+    const drawn = [...root.querySelectorAll("[data-expose='core.home.confirm']")].map((button) => JSON.parse(button.dataset.params));
+    const want = item.confirming === null ? [] : [{ project: item.confirming, answer: "no" }, { project: item.confirming, answer: "yes" }];
+    assert.deepEqual(drawn, want, `${item.name}: the drawn buttons 취소 and 빼기`);
+    const asks = [...root.querySelectorAll("[data-expose='core.home.remove-ask']")].map((button) => JSON.parse(button.dataset.params).project);
+    assert.deepEqual(asks, cases.rows.filter((id) => id !== item.confirming), `${item.name}: the drawn × buttons`);
+    root.remove();
+  }
+});
+
+// The shared cases of the pin button (docs/spec/cases/home-pin.json) give the pinned projects and the rows after the presses of the pin
+// buttons of rows, each of which runs core.home.pin with the project of its row. The page stores a pin through the host store and draws
+// it after the host announces the stored change, which this page without a host store does not run, so this test checks the parameters
+// of each pressed button and the rows that the page shows for the stored pins of the case.
+// contract: home.pin.presses
+test("each shared home pin case presses the pin buttons with their project and shows the rows of its pins", async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/home-pin.json", import.meta.url), "utf8"));
+  for (const item of cases.cases) {
+    const stored = cases.projects.map(({ id, title, root: path, pinned, lastOpened }) => project(id, title, { root: path, pinned, lastOpened }));
+    const { root, home } = mount(stored);
+    await settled();
+    home.render();
+    for (const id of item.presses) {
+      const button = root.querySelector(`.home-row[data-project-id='${id}'] [data-expose='core.home.pin']`);
+      assert.ok(button, `${item.name}: the pin button of ${id}`);
+      assert.equal(button.dataset.command, "core.home.pin", `${item.name}: the command of the pin button of ${id}`);
+      assert.deepEqual(JSON.parse(button.dataset.params), { project: id }, `${item.name}: the parameters of the pin button of ${id}`);
+      const written = stored.find((p) => p.id === id);
+      written.pinned = !written.pinned;
+      begin({ common: {}, projects: structuredClone(stored), open: [] });
+      home.render();
+    }
+    assert.deepEqual(stored.filter((p) => p.pinned).map((p) => p.id).sort(), item.pinned, `${item.name}: the pinned projects`);
+    assert.deepEqual(home.state().rows, item.rows, `${item.name}: the rows`);
+    root.remove();
+  }
 });
 
 // The page log of the tests is flushed before the case finishes, so its batches of the log clock are played.

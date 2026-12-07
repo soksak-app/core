@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -15,6 +16,11 @@ import (
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
+
+// An init function runs on the main thread, and the lock keeps the main goroutine there. Without it the main goroutine can leave
+// the main thread after TestMain started the main-thread protocol on Linux, the worker of the protocol can then run on the main
+// thread, and the native library ends the process with `sp_main_thread_worker_loop: the calling thread is the main thread`.
+func init() { runtime.LockOSThread() }
 
 // TestMain installs the test main-thread functions of the native library, which the event log writer calls when it starts.
 func TestMain(m *testing.M) {

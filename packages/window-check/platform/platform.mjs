@@ -38,6 +38,14 @@ export function releasePlatform({ platform = runPlatform(), arch = process.arch 
   return `${system}-${arch}`;
 }
 
+/**
+ * The applications whose window holds a main page on the platform: the window checks of the main page and of a modal web view run on
+ * these (mainPageApps of app.mjs).
+ */
+export async function mainPageApplications({ platform = runPlatform() } = {}) {
+  return (await implementation("mainPageApplications", platform))();
+}
+
 /** The extension of the release file of an application: `zip` or `tar.gz` (docs/spec/installation.md#application-forms). */
 export async function releaseExtension({ platform = runPlatform() } = {}) {
   return (await implementation("releaseExtension", platform))();
@@ -56,6 +64,21 @@ export async function applicationExecutables(application, host, { platform = run
 /** Extracts the application release `release` into the new folder `folder`. */
 export async function extractApplication(release, folder, { platform = runPlatform(), run } = {}) {
   return (await implementation("extractApplication", platform))(release, folder, run);
+}
+
+// The commands of the tools that one system provides (platform/<platform>/commands.mjs). A command table holds only functions that
+// return data and reads nothing of the system, so the selector loads each table with this module, and a module that runs a tool
+// takes its command synchronously on any computer, as a test of that module does.
+const commandTables = new Map([["darwin", await import("./darwin/commands.mjs")]]);
+
+/**
+ * The program and the arguments, `[program, args]`, of the tool command `name` of the platform with the values `values`, which a
+ * caller runs; a platform without that command fails with the named error (docs/spec/hosts.md#structure-checks).
+ */
+export function systemCommand(name, values, { platform = runPlatform() } = {}) {
+  const command = commandTables.get(platform)?.[name];
+  if (typeof command !== "function") throw new PlatformOperationNotImplemented(name, platform);
+  return command(...values);
 }
 
 /**
@@ -115,6 +138,15 @@ const nodeProgram = nodePrograms.has(runPlatform()) ? await import(nodePrograms.
 export function nodeProgramCommand(name, args) {
   if (nodeProgram === undefined) throw new PlatformOperationNotImplemented("nodeProgramCommand", runPlatform());
   return nodeProgram.nodeProgramCommand(name, args);
+}
+
+/**
+ * The fields of `processes` that a sample of the use of memory and CPU of a process reads on the computer of the run: `residentKb` and
+ * `cpuSeconds`, and on macOS also `peakFootprintBytes`, the lifetime peak of the footprint, which only the macOS kernel gives.
+ */
+export function usageFields() {
+  if (processTable === undefined) throw new PlatformOperationNotImplemented("usageFields", runPlatform());
+  return { ...processTable.USAGE_FIELDS };
 }
 
 /** The working directory of the process pid, or null when it ended. */

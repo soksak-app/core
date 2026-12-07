@@ -933,3 +933,23 @@ test("repeated splits of the last card toward right keep the cards of the row eq
   const widest = Math.max(...widths), narrowest = Math.min(...widths);
   assert.ok(widest - narrowest <= 1, `the cards of the row have widths ${JSON.stringify(widths)}, want equal`);
 });
+
+// The view call tab.params replaces the params of the tab of the view: the layout, core.grid and the saved layout hold them, core.layout.open
+// matches them, and the refusals are those of the open of a tab (docs/spec/plugins.md#pluginjson).
+// contract: tab-params.replaces-the-params-of-the-tab
+test("the params that the view of a tab replaces are held by the layout, matched by core.layout.open and checked as an open checks them", { timeout: 5000 }, async () => {
+  single([view("tab-aaaaa1", SESSION, { name: "a" }), view("tab-aaaaa2", PLAIN)]);
+  plane.replaceTabParams("tab-aaaaa1", { name: "b" });
+  assert.deepEqual(layout().root.tabs.map(({ tab, params }) => ({ tab, params })),
+    [{ tab: "tab-aaaaa1", params: { name: "b" } }, { tab: "tab-aaaaa2", params: null }]);
+  assert.deepEqual(JSON.parse(plane.storedLayoutText()).state.root.data.tabs[0].params, { name: "b" });
+  assert.deepEqual(await run("core.layout.open", { card: "main", plugin: SESSION, params: { name: "b" } }), { card: "main", tab: "tab-aaaaa1" });
+  assert.equal(layout().root.tabs.length, 2, "the open of the replaced params added a tab");
+  assert.throws(() => plane.replaceTabParams("tab-aaaaa1", { name: 5 }), { message: `params do not match ${SESSION} surface.params` });
+  assert.throws(() => plane.replaceTabParams("tab-aaaaa1", { other: "x" }), { message: `params do not match ${SESSION} surface.params: unknown parameter other` });
+  assert.throws(() => plane.replaceTabParams("tab-aaaaa2", { name: "x" }), { message: `plugin ${PLAIN} declares no tab params` });
+  assert.throws(() => plane.replaceTabParams("tab-zzzzz9", null), { message: `tab tab-zzzzz9 is not in the layout of window ${WINDOW}` });
+  plane.replaceTabParams("tab-aaaaa1", null);
+  assert.equal(layout().root.tabs[0].params, null, "null removes the params");
+  assert.equal(Object.hasOwn(JSON.parse(plane.storedLayoutText()).state.root.data.tabs[0], "params"), false);
+});

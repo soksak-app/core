@@ -137,7 +137,8 @@ export declare class SoksakView {
      *
      * Writable, because a host that lets a person change its gap changes this
      * with it. Reads back what it holds, so a host does not have to remember
-     * what it set.
+     * what it set. A value that is not a finite number from 0 is refused, and
+     * the value set before stays.
      */
     get bleed(): number;
     set bleed(px: number);

@@ -43,6 +43,7 @@ type groupArgs struct {
 	Points   [][2]float64  `json:"points"`
 	Moving   string        `json:"moving"`
 	Arrange  bool          `json:"arrange"`
+	Grip     float64       `json:"grip"`
 }
 
 // TestGroupCases runs each case of groups.json.
@@ -156,6 +157,11 @@ func groupCall(t *testing.T, tree *layout.GroupTree, call string, a groupArgs, d
 		return path, true, nil
 	case "level":
 		return tree.Level(a.Card), true, nil
+	case "fullscreen":
+		grid := tree.Grid()
+		return tree.Fullscreen(a.Group, layout.Rect{W: grid.Width(), H: grid.Height()}), true, nil
+	case "dividers":
+		return layout.DrawnDividers(tree.Grid().Dividers(), tree.HeadRects(), a.Grip), true, nil
 	case "drop", "drag":
 		switch a.Moving {
 		case "":

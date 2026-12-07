@@ -10,7 +10,7 @@ import { selectPageWire } from "@soksak/runtime";
 const record = (ids) => ({
   surfaces: ids.map((id) => ({ id, dim: false, visible: true,
     surface: { pluginId: "probe", composition: { kind: "dom" } }, applied: { x: 0, y: 0, w: 3, h: 4 } })),
-  grabs: [], settled: true, drawn: false, titlebar: 40,
+  grabs: [], shapes: [], settled: true, drawn: false, titlebar: 40,
 });
 
 // The host calls of the page as the assertions name them: a keyboard call names its surface.
@@ -29,23 +29,23 @@ async function host(t, query, name) {
 }
 
 test("a placement that removes a surface waits for the keyboard call to it that the page sent before", { timeout: 5000 }, async (t) => {
-  const { surfaces, shapes, wire, flushEvents } = await host(t, "placement-keyboard-removal", "placement-keyboard-order-removal");
-  // The host answers each placement without a surface and holds the clear of the shape until the test releases it.
+  const { surfaces, wire, flushEvents } = await host(t, "placement-keyboard-removal", "placement-keyboard-order-removal");
+  // The host answers each placement without a surface and holds the menu language call until the test releases it.
   wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
-  wire.declareReply("clearShape", { result: null });
-  wire.holdNext("clearShape");
+  wire.declareReply("setMenuLanguage", { result: null });
+  wire.holdNext("setMenuLanguage");
   await surfaces.place(record(["tab-a", "tab-b"]));
   // An earlier ordered call holds the keyboard call, as the hide of a modal holds the call that returns the keyboard to the ring.
-  shapes.clear("shape");
+  surfaces.menuLanguage("ko");
   const focused = surfaces.focus("tab-a");
   const removing = surfaces.place(record(["tab-b"]));
   // The removal of tab-a is the second syncSurfaces. It must come after the keyboard call to tab-a, so the order of the calls judges it.
-  // The page sends the held clear in a later turn, so the release waits for that turn.
+  // The page sends the held call in a later turn, so the release waits for that turn.
   await new Promise(setImmediate);
   wire.release();
   // The order is judged before the answers: a host that refuses the call to the removed surface fails the answer, and the order shows why.
   const answers = await Promise.allSettled([focused, removing]);
-  assert.deepEqual(calls(wire), ["syncSurfaces", "clearShape", "surfaceFocus tab-a", "syncSurfaces"],
+  assert.deepEqual(calls(wire), ["syncSurfaces", "setMenuLanguage", "surfaceFocus tab-a", "syncSurfaces"],
     "the placement removed tab-a before the keyboard call to it reached the host");
   assert.deepEqual(answers.map(({ status }) => status), ["fulfilled", "fulfilled"], "the host refused a call of the placement");
   // The page log writes its records in a batch of the call log; no record was written, so no call of the log was sent.
@@ -55,17 +55,17 @@ test("a placement that removes a surface waits for the keyboard call to it that 
 });
 
 test("a placement that keeps the surfaces of the keyboard calls does not wait for them", { timeout: 5000 }, async (t) => {
-  const { surfaces, shapes, wire } = await host(t, "placement-keyboard-kept", "placement-keyboard-order-kept");
-  // The host answers each placement without a surface and holds the clear of the shape until the test releases it.
+  const { surfaces, wire } = await host(t, "placement-keyboard-kept", "placement-keyboard-order-kept");
+  // The host answers each placement without a surface and holds the menu language call until the test releases it.
   wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
-  wire.declareReply("clearShape", { result: null });
-  wire.holdNext("clearShape");
+  wire.declareReply("setMenuLanguage", { result: null });
+  wire.holdNext("setMenuLanguage");
   await surfaces.place(record(["tab-a", "tab-b"]));
-  shapes.clear("shape");
+  surfaces.menuLanguage("ko");
   const focused = surfaces.focus("tab-a");
   const workbench = surfaces.focus(null);
   await surfaces.place(record(["tab-a"]));
-  assert.deepEqual(calls(wire), ["syncSurfaces", "clearShape", "syncSurfaces"], "the placement waited for a keyboard call to a surface that it keeps");
+  assert.deepEqual(calls(wire), ["syncSurfaces", "setMenuLanguage", "syncSurfaces"], "the placement waited for a keyboard call to a surface that it keeps");
   wire.release();
   await Promise.all([focused, workbench]);
   await wire.finish();

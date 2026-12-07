@@ -50,6 +50,7 @@ func replaceClipboard(t *testing.T, reply *string) (opened, closed *int) {
 	return opened, closed
 }
 
+// contract: platform.linux.clipboard-goes-through-the-library
 func TestClipboardReadAnswersTheValueOfTheLibrary(t *testing.T) {
 	var reply string
 	opened, closed := replaceClipboard(t, &reply)
@@ -87,6 +88,7 @@ func TestClipboardReadAnswersTheValueOfTheLibrary(t *testing.T) {
 	}
 }
 
+// contract: platform.linux.clipboard-goes-through-the-library
 func TestClipboardWriteTextReturnsTheErrorOfTheLibrary(t *testing.T) {
 	var reply string
 	replaceClipboard(t, &reply)

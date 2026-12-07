@@ -130,6 +130,9 @@ function commandOf(pid, name) {
   return args.join(" ");
 }
 
+/** The fields of a usage sample (platform.mjs usageFields): the resident size, the CPU time and the lifetime peak of the footprint. */
+export const USAGE_FIELDS = Object.freeze({ residentKb: true, cpuSeconds: true, peakFootprintBytes: true });
+
 /**
  * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, and with `command`
  * (the arguments joined by spaces), `executable` (the path that the process executes, or null), `residentKb`, `cpuSeconds`,

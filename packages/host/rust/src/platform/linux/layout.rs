@@ -28,6 +28,8 @@ unsafe extern "C" {
     fn nativeWindowAfterDrawn(window: usize, ticket: u64, callback: usize) -> bool;
     fn nativeWindowMainPresentation(window: usize) -> *mut c_void;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
+    fn nativeFunctionPresentation(present: usize) -> *mut c_void;
+    fn main_sp_host_presentation_complete(completion: *mut c_void, failure: *const c_char);
     fn nativeWindowAfterSettled(window: usize, present: *mut c_void, callback: usize);
     fn nativeWindowAfterRefresh(window: usize, callback: usize);
     fn main_surfaceLayoutInjectSettledFailure();
@@ -350,6 +352,74 @@ pub fn main_presentation(view: &PlatformWebview) -> Result<Handle, String> {
         return Err("the window has no main presentation".into());
     }
     Ok(present as Handle)
+}
+
+/// Makes the presentation of a window without a main web view, which the caller passes to after_settled: the settled wait calls
+/// present through native_settled_present.
+pub fn function_presentation(present: crate::platform::Present) -> Result<Handle, String> {
+    let context = Box::into_raw(Box::new(present)) as usize;
+    // SAFETY: the library keeps the context until the presentation ends, which native_settled_present_ended reports once.
+    let made = unsafe { nativeFunctionPresentation(context) };
+    if made.is_null() {
+        // SAFETY: the library made no presentation, so it holds no reference to the context.
+        drop(unsafe { Box::from_raw(context as *mut crate::platform::Present) });
+        return Err("the native library made no function presentation".into());
+    }
+    Ok(made as Handle)
+}
+
+/// The completion of one presentation of a function, which the library takes back once through
+/// main_sp_host_presentation_complete: an answer that the function drops without calling it completes the presentation with
+/// its failure, because the settled wait waits for it.
+struct Completion(Option<usize>);
+
+impl Completion {
+    fn complete(&mut self, answer: Result<(), String>) {
+        let Some(completion) = self.0.take() else {
+            return;
+        };
+        let failure = match answer {
+            Ok(()) => None,
+            // default: a failure text with a NUL byte is cut at that byte, which keeps the text before it.
+            Err(text) => Some(std::ffi::CString::new(text.replace('\0', " ")).unwrap_or_default()),
+        };
+        let failure_pointer = failure
+            .as_ref()
+            .map_or(std::ptr::null(), |text| text.as_ptr());
+        // SAFETY: completion is the completion of native_settled_present, which the library takes back once on the main thread,
+        // and the text lives during the call.
+        unsafe { main_sp_host_presentation_complete(completion as *mut c_void, failure_pointer) }
+    }
+}
+
+impl Drop for Completion {
+    fn drop(&mut self) {
+        self.complete(Err(
+            "the presentation of the window ended without an answer".into(),
+        ));
+    }
+}
+
+/// The callback native_settled_present: calls the function of the presentation of the context, whose answer completes the
+/// presentation once.
+pub extern "C" fn settled_present(context: usize, presented: *mut c_void) {
+    // SAFETY: the context is the box of function_presentation, which lives until native_settled_present_ended.
+    let present = unsafe { &*(context as *const crate::platform::Present) };
+    let completion = std::rc::Rc::new(std::cell::RefCell::new(Completion(Some(
+        presented as usize,
+    ))));
+    let answer = std::rc::Rc::clone(&completion);
+    if let Err(error) = present(Box::new(move |answered| {
+        answer.borrow_mut().complete(answered)
+    })) {
+        completion.borrow_mut().complete(Err(error));
+    }
+}
+
+/// The callback native_settled_present_ended: releases the function of the presentation of the context.
+pub extern "C" fn settled_present_ended(context: usize) {
+    // SAFETY: the context is the box of function_presentation, which the library reports ended once.
+    drop(unsafe { Box::from_raw(context as *mut crate::platform::Present) });
 }
 
 /// The function of a wait that answers a time or a failure.

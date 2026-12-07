@@ -10,10 +10,11 @@ use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{IntoElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
-    binder::Press,
-    components::{declared, mix, transparent},
+    binder::{Element as Recorded, Press},
+    components::{mix, transparent},
     components_activity::activity_mark,
     components_tabs::{BarTab, DropZone, TabClose, TabKind, tab_colors},
+    declarations::declarations,
 };
 use window::{draw, frame_look, named, press};
 
@@ -21,7 +22,7 @@ use window::{draw, frame_look, named, press};
 fn a_tab_takes_its_colors_from_its_state() {
     let look = frame_look(1.);
     let p = look.palette;
-    let d = declared();
+    let d = declarations();
     assert_eq!(
         tab_colors(&look, TabKind::Space, true, None, false),
         (p.fg, p.acc_soft)
@@ -60,7 +61,7 @@ fn a_tab_holds_its_activity_its_name_and_its_close_control(app: &mut TestAppCont
         vec![
             BarTab::new(binder, "core.space-tab", "s1", "main", TabKind::Space, look)
                 .on(true)
-                .activity("core.activity.space", "running")
+                .activity("core.activity.space", Some("running"))
                 .on_press(show.clone())
                 .close(TabClose {
                     name: "core.space-tab.close".into(),
@@ -81,6 +82,8 @@ fn a_tab_holds_its_activity_its_name_and_its_close_control(app: &mut TestAppCont
     });
     let spaces = named(&binder, "core.space-tab");
     assert_eq!(spaces[0].role, Some("button"));
+    let facts = |element: &Recorded| (element.facts.text.clone(), element.facts.disabled);
+    assert_eq!(facts(&spaces[0]), (Some("main".into()), Some(false)));
     let tab = spaces[0].bounds.unwrap();
     assert_eq!(tab.size.height, look.length("space-tab-h"));
     assert_eq!(look.length("space-tab-h"), px(33.));
@@ -93,6 +96,11 @@ fn a_tab_holds_its_activity_its_name_and_its_close_control(app: &mut TestAppCont
         projects[0].press.is_none(),
         "a tab without a press takes none"
     );
+    assert_eq!(
+        facts(&projects[0]),
+        (Some("core".into()), Some(true)),
+        "a tab without a press does not act"
+    );
     let icon = named(&binder, "core.activity.space")[0].bounds.unwrap();
     let (side, _) = activity_mark(look.text("text-control-at-base"));
     // The layout rounds an edge to the pixel grid of the window.
@@ -104,6 +112,7 @@ fn a_tab_holds_its_activity_its_name_and_its_close_control(app: &mut TestAppCont
     );
     let closing = named(&binder, "core.space-tab.close");
     assert_eq!(closing[0].role, Some("button"));
+    assert_eq!(facts(&closing[0]), (Some("✕".into()), Some(false)));
     assert_eq!(
         tab.right() - closing[0].bounds.unwrap().right(),
         look.length("space-tab-pad")

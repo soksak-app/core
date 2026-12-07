@@ -20,15 +20,25 @@ import (
 )
 
 // ReadAppUpdateState reads the registry index and returns the candidate of an application that runs core version
-// running for the release key.
+// running for the release key. A configuration directory without a registry, such as the directory of a new instance, offers no
+// candidate: the state has no available update, and the host stores the info record `application update: no registry is
+// configured`, as the update of the plugins at start does (docs/spec/installation.md#application-update).
 func ReadAppUpdateState(configDir, running, key string) (*sok.AppUpdateState, error) {
+	configured, err := sok.RegistryConfigured(configDir)
+	if err != nil {
+		return nil, err
+	}
+	if !configured {
+		LogInfo("application update", "no registry is configured")
+		return &sok.AppUpdateState{Version: running}, nil
+	}
 	return sok.ReadAppUpdateState(configDir, running, key)
 }
 
 // StageAppUpdate prepares the candidate of the running executable: it fails when version is not the candidate for key, so the
 // host stages only the version that the registry index offers now.
 func StageAppUpdate(configDir, running, key, version string) (string, error) {
-	state, err := sok.ReadAppUpdateState(configDir, running, key)
+	state, err := ReadAppUpdateState(configDir, running, key)
 	if err != nil {
 		return "", err
 	}

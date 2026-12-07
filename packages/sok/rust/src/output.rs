@@ -1,5 +1,6 @@
 //! The output of the commands: the platform key on which sok runs, the replacement of a file in one step, and JSON results.
 
+use std::fs::Permissions;
 use std::io::Write;
 use std::path::Path;
 
@@ -42,7 +43,17 @@ fn replace_with(
 /// Changes path once with data.
 pub fn replace_file(path: &Path, data: &[u8]) -> Result<(), String> {
     replace_with(path, |file| {
-        file.write_all(data).map_err(|error| error.to_string())
+        file.write_all(data)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    })
+}
+
+/// Changes path once with data and gives the file mode, such as the mode of the file that it replaces.
+pub fn replace_file_mode(path: &Path, data: &[u8], mode: Permissions) -> Result<(), String> {
+    replace_with(path, |file| {
+        file.write_all(data)
+            .and_then(|()| file.set_permissions(mode))
+            .map_err(|error| crate::files::file_error(path.display(), &error))
     })
 }
 

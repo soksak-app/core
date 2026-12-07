@@ -333,13 +333,18 @@ type Capturer interface {
 	// each window and the stage of each settled wait that has not answered. It waits for the UI thread.
 	SettleState() string
 	// CaptureStill takes one picture of the window with the window server number windowNumber and its child windows, the same
-	// image as a still of a recording, without giving it focus, and writes it to path as PNG. It is observation material.
-	// CaptureEndWait of token ends a wait of the still, which then fails with `still capture did not answer before <end>`.
+	// image as a still of a recording, without giving it focus, and writes it to path as PNG. It is observation material. Its
+	// wait ends as the waits of the recording do, by CaptureEndWait of token.
 	CaptureStill(windowNumber int, path string, token uint64) error
 	// CaptureEndWait ends the wait of the operation of token with reason, from any thread; the waiting operation does not hold
 	// the UI thread. An end that comes before the operation waits ends it when it waits; an end for an operation that returned
-	// changes nothing.
+	// changes nothing and is dropped.
 	CaptureEndWait(token uint64, reason string)
+	// CaptureBeginWait makes token take an end before its operation starts; call it before the end of the wait can come.
+	// CaptureFinishWait ends token once its operation returned, also when the operation never reached the library, so the
+	// library keeps no token of an operation that returned.
+	CaptureBeginWait(token uint64)
+	CaptureFinishWait(token uint64)
 }
 
 // NewWindowCapturer is the recording of a new window from its first still (docs/spec/endpoint.md, diagnostics.capture.start
@@ -539,6 +544,10 @@ type Platform interface {
 	// StallSchedule returns the scheduling priority of this process, which is 4 while the system runs it in the background, and the
 	// CPU time that its threads used, in nanoseconds. The watch of the main thread records them with a stall (docs/spec/logging.md, stalls).
 	StallSchedule() (priority int32, cpuNanos uint64, err error)
+	// StallMainStack reads the state of the main thread at this moment as JSON {waits, turn_ms, frames}: whether its run loop
+	// waits, the time since the wake that started its running turn and its frames. The watch of the main thread calls it on its own
+	// thread when it finds a stall (docs/spec/logging.md, stalls).
+	StallMainStack() (string, error)
 	// HoldConnectionActivity holds the activity of the process that keeps the system from running it in the background while held
 	// is true, and releases it while held is false; a call that requests the current state changes nothing. The endpoint holds it
 	// while a connection is open (docs/spec/endpoint.md#transport). Any goroutine may call it.
@@ -631,7 +640,9 @@ type Platform interface {
 	// keyboard or closed before that (docs/spec/native-modals.md#keyboard). Call them on the main thread.
 	ModalHold(window Window)
 	ModalHoldEnd(window Window)
-	SetWindowOverlays(main unsafe.Pointer, overlays []WindowOverlay) error
+	// SetWindowOverlays gives the window overlays of window to its window composition
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	SetWindowOverlays(window Window, overlays []WindowOverlay) error
 	// SetSurfaceOverlays sets the declared DOM overlays to process before the native input.
 	SetSurfaceOverlays(view unsafe.Pointer, overlays []DOMOverlay)
 	// ConfigureModal sets the accessibility name and the corner radius of a modal web view.
@@ -978,12 +989,13 @@ type Platform interface {
 	// descriptor (docs/spec/hosts.md#application-log).
 	ReplaceStandardError(file *os.File) error
 
-	// InstallDock registers the Dock menu of the application identifier. The new window item calls newWindow. On macOS the Dock menu
-	// belongs to the bundle that runs, which the system knows by its identifier; on Linux the identifier names the desktop entry and
-	// the name on the session bus of the launcher actions (docs/spec/hosts.md#linux-state), whose application passes the address of
-	// each deep link of the desktop to openLink on the thread of the callback, in the order of arrival, and openLink returns without
-	// waiting for the link to run (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links.
-	InstallDock(identifier string, newWindow func(), openLink func(string)) error
+	// InstallDock registers the Dock menu of the application identifier. The new window item has the title newWindowTitle, which the
+	// host takes from its menu table, and calls newWindow. On macOS the Dock menu belongs to the bundle that runs, which the system
+	// knows by its identifier; on Linux the identifier names the desktop entry and the name on the session bus of the launcher actions
+	// (docs/spec/hosts.md#linux-state), whose application passes the address of each deep link of the desktop to openLink on the
+	// thread of the callback, in the order of arrival, and openLink returns without waiting for the link to run
+	// (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links.
+	InstallDock(identifier, newWindowTitle string, newWindow func(), openLink func(string)) error
 	// DockItems returns the titles of the Dock menu items as a JSON array. Call it on the UI thread.
 	DockItems() (string, error)
 	// MenuItems returns the application menu as a JSON array. Each submenu is {title, items: [{title, key}]}.
@@ -1019,6 +1031,9 @@ type Platform interface {
 	// CreatePrivateDirectories creates the missing directories of path with permissions exclusive to the current user. It does not change the permissions of a directory
 	// that already exists.
 	CreatePrivateDirectories(path string) error
+	// ReplaceSymlink makes path a symbolic link to target, replacing what path held. The link is made under a temporary name in the
+	// folder of path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
+	ReplaceSymlink(path, target string) error
 	// AppendPrivateFile opens the file at path for appending. When it does not exist, it creates a file that only the current user reads and writes. It does not change the permissions of an existing
 	// file.
 	AppendPrivateFile(path string) (*os.File, error)
@@ -1033,6 +1048,11 @@ type Platform interface {
 	TryLockFile(file *os.File) (bool, error)
 	// IsNamedFile reports whether file is the file that path names now, which is the same device and inode. A missing path names no file.
 	IsNamedFile(file *os.File, path string) (bool, error)
+	// FileMode is the permission bits of the file that info describes, in the form of the Unix mode (0o7777).
+	FileMode(info os.FileInfo) (uint32, error)
+	// SetFileMode sets the permission bits of the file or directory at path to mode, in the form of the Unix mode (0o7777). It
+	// changes an existing file or directory as well.
+	SetFileMode(path string, mode uint32) error
 	// WritePrivateFile replaces the content of the file at path with data. When it does not exist, it creates a file that only the current user reads and writes. It does not change the permissions of an existing
 	// file.
 	WritePrivateFile(path string, data []byte) error

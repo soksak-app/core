@@ -7,7 +7,6 @@
     "project": { "type": ["string", "null"], "example": null },
     "key": { "type": "boolean", "example": true },
     "ready": { "type": "boolean", "example": true },
-    "refusal": { "type": "string", "example": "process 1 is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface" },
     "snapshot": {
       "type": "object",
       "keys": [
@@ -115,19 +114,17 @@
     }
   },
   "steps": [
-    {"send": {"jsonrpc": "2.0", "id": 1, "method": "agent.surface"}},
-    {"reply": {"jsonrpc": "2.0", "id": 1, "error": {"code": 1014, "message": "$refusal"}}},
     {
       "send": {
         "jsonrpc": "2.0",
-        "id": 2,
+        "id": 1,
         "method": "windows.list"
       }
     },
     {
       "reply": {
         "jsonrpc": "2.0",
-        "id": 2,
+        "id": 1,
         "result": [
           {
             "window": "main",
@@ -142,7 +139,7 @@
     {
       "send": {
         "jsonrpc": "2.0",
-        "id": 3,
+        "id": 2,
         "method": "exposure.snapshot",
         "params": {
           "window": "main"
@@ -152,26 +149,24 @@
     {
       "reply": {
         "jsonrpc": "2.0",
-        "id": 3,
+        "id": 2,
         "result": "$snapshot"
       }
     },
     {
       "close": "client"
     },
-    {"send": {"jsonrpc": "2.0", "id": 1, "method": "agent.surface"}},
-    {"reply": {"jsonrpc": "2.0", "id": 1, "error": {"code": 1014, "message": "$refusal"}}},
     {
       "send": {
         "jsonrpc": "2.0",
-        "id": 2,
+        "id": 1,
         "method": "windows.list"
       }
     },
     {
       "reply": {
         "jsonrpc": "2.0",
-        "id": 2,
+        "id": 1,
         "result": [
           {
             "window": "main",
@@ -186,7 +181,7 @@
     {
       "send": {
         "jsonrpc": "2.0",
-        "id": 3,
+        "id": 2,
         "method": "exposure.snapshot",
         "params": {
           "window": "main"
@@ -196,7 +191,7 @@
     {
       "reply": {
         "jsonrpc": "2.0",
-        "id": 3,
+        "id": 2,
         "result": "$snapshot"
       }
     },

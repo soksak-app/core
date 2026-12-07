@@ -6,7 +6,9 @@
 // an offscreen pixmap with CompositeRedirectAutomatic, which keeps the window on the screen as before and gives every later drawing
 // of the window its own storage, and the redirection stays for the life of the connection of the library (sp_window_server). A
 // window that a still redirects for the first time held no pixels of its covered part, so the still makes GTK draw the whole window
-// once more and waits for the end of that frame before it reads the pixmap.
+// once more and waits for the end of that frame before it reads the pixmap. The end of the token of a still or of the start of a
+// recording (sp_capture_end_wait) ends that wait, and the wait of the start for the map of a held window, because a window may draw
+// no frame and the X server may report no map.
 //
 // A recording is a series of such stills, each one requested at its planned time (the second part of this file), and the recording
 // of a new window starts on a window that the hold of its show kept off the screen.
@@ -79,7 +81,31 @@ typedef struct {
     GArray *clockHandlers;
     GArray *unmapHandlers;
     int pendingPaints;
+    // The held window that the start put on screen and the handlers of its map-event and destroy, until the map, the destroy or the
+    // cleanup step.
+    GtkWidget *shown;
+    gulong mapHandler;
+    gulong destroyHandler;
+    // A request of a still (sp_capture_still) or of the start of a recording: the token whose end (sp_capture_end_wait) ends the
+    // wait for the frame of a window that it redirected and for the map of the held window, the text of an ended wait, the reason
+    // of that end and the error of the ended wait. A still of a recording has no token.
+    bool endable;
+    uint64_t token;
+    const char *missing;
+    char *endReason;
+    char *ended;
 } stillRequest;
+
+// The lock and the condition of the recordings and of the ends of the waits (the second part of this file).
+static GMutex recordingLock;
+static GCond recordingChanged;
+static const char *endOf(uint64_t token);
+static void liveToken(uint64_t token);
+static void forgetEnd(uint64_t token);
+static char *endedWait(const char *missing, const char *end);
+// The requests that wait for a step that the end of their token ends, which sp_capture_end_wait ends by their token. Guarded by
+// recordingLock.
+static GPtrArray *stillWaits;
 
 typedef void (*mainStep)(stillRequest *request);
 typedef struct {
@@ -87,7 +113,17 @@ typedef struct {
     stillRequest *request;
 } queuedStep;
 
+// Ends the step that the caller waits for. After the end of the wait of a request, only the cleanup step ends a step: a signal of
+// the ended step that comes before the cleanup step ran ends nothing.
 static void finishStep(stillRequest *request) {
+    g_mutex_lock(&request->lock);
+    if (request->endReason == NULL) {
+        request->stepDone = true;
+        g_cond_broadcast(&request->changed);
+    }
+    g_mutex_unlock(&request->lock);
+}
+static void finishCleanup(stillRequest *request) {
     g_mutex_lock(&request->lock);
     request->stepDone = true;
     g_cond_broadcast(&request->changed);
@@ -104,7 +140,8 @@ static void runQueuedStep(uintptr_t context) {
 // because a signal of a window may still read it on the main thread.
 static char *stepFailure(stillRequest *request) {
     g_mutex_lock(&request->lock);
-    char *failure = request->failure != NULL ? strdup(request->failure) : NULL;
+    const char *text = request->ended != NULL ? request->ended : request->failure;
+    char *failure = text != NULL ? strdup(text) : NULL;
     g_mutex_unlock(&request->lock);
     return failure;
 }
@@ -121,6 +158,50 @@ static void runOnMain(stillRequest *request, mainStep step) {
     g_mutex_lock(&request->lock);
     while (!request->stepDone) g_cond_wait(&request->changed, &request->lock);
     g_mutex_unlock(&request->lock);
+}
+
+// Sets the end of the wait of request from the thread of the end. Call it with recordingLock held.
+static void endStillWait(stillRequest *request, const char *reason) {
+    g_mutex_lock(&request->lock);
+    if (request->endReason == NULL) request->endReason = g_strdup(reason);
+    g_cond_broadcast(&request->changed);
+    g_mutex_unlock(&request->lock);
+}
+
+// Runs step on the main thread and waits until it ends or, for a request of a still or of the start of a recording, until the end
+// of its token, also an end that came before this wait. An ended wait sets the error of the request, `<missing> before <end>`. When
+// the step ended first, the request stays open to its next step, whose wait reads the end of the token again.
+static void runEndableStep(stillRequest *request, mainStep step) {
+    if (!request->endable) {
+        runOnMain(request, step);
+        return;
+    }
+    g_mutex_lock(&request->lock);
+    request->stepDone = false;
+    g_mutex_unlock(&request->lock);
+    g_mutex_lock(&recordingLock);
+    if (stillWaits == NULL) stillWaits = g_ptr_array_new();
+    g_ptr_array_add(stillWaits, request);
+    const char *end = endOf(request->token);
+    if (end != NULL) endStillWait(request, end);
+    g_mutex_unlock(&recordingLock);
+    queuedStep *queued = g_new(queuedStep, 1);
+    *queued = (queuedStep){ step, request };
+    sp_ui_enqueue(runQueuedStep, (uintptr_t)queued);
+    g_mutex_lock(&request->lock);
+    while (!request->stepDone && request->endReason == NULL) g_cond_wait(&request->changed, &request->lock);
+    char *reason = request->stepDone ? NULL : g_strdup(request->endReason);
+    if (request->stepDone) g_clear_pointer(&request->endReason, g_free);
+    g_mutex_unlock(&request->lock);
+    g_mutex_lock(&recordingLock);
+    g_ptr_array_remove_fast(stillWaits, request);
+    char *ended = reason != NULL ? endedWait(request->missing, reason) : NULL;
+    g_mutex_unlock(&recordingLock);
+    if (reason == NULL) return;
+    g_mutex_lock(&request->lock);
+    request->ended = ended;
+    g_mutex_unlock(&request->lock);
+    g_free(reason);
 }
 
 // The window number of window (sp_window_number), 0 for a window that is not realized. A read of the window tree that the X server
@@ -265,33 +346,29 @@ static void unmapped(GtkWidget *window, gpointer data) {
 }
 
 // Makes GTK draw every window of the still in its next frame and finishes once each frame clock that paints them ended that frame.
-// A GtkWindow around a foreign GdkWindow paints by the frame clocks of the windows that GTK created in it (sp_window_painted).
 static void drawStep(stillRequest *request) {
     sp_stall_mark_capture_work();
     for (guint at = 0; at < request->windows->len; at++) {
         GtkWidget *window = g_ptr_array_index(request->windows, at);
         gulong unmap = g_signal_connect(window, "unmap", G_CALLBACK(unmapped), request);
         g_array_append_val(request->unmapHandlers, unmap);
-        GList *drawn = gtk_widget_get_mapped(window) ? sp_window_painted(GTK_WINDOW(window)) : NULL;
+        GdkWindow *drawn = gtk_widget_get_mapped(window) ? gtk_widget_get_window(window) : NULL;
         if (drawn == NULL) {
             captureFailure(&request->failure, "window %u is not on screen", loggedWindowNumber(window));
             finishStep(request);
             return;
         }
-        for (GList *item = drawn; item != NULL; item = item->next) {
-            GdkFrameClock *clock = gdk_window_get_frame_clock(item->data);
-            bool known = false;
-            for (guint other = 0; other < request->clocks->len; other++)
-                known = known || g_ptr_array_index(request->clocks, other) == clock;
-            gdk_window_invalidate_rect(item->data, NULL, TRUE);
-            if (known) continue;
-            g_ptr_array_add(request->clocks, g_object_ref(clock));
-            gulong handler = g_signal_connect(clock, "after-paint", G_CALLBACK(painted), request);
-            g_array_append_val(request->clockHandlers, handler);
-            request->pendingPaints++;
-            gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
-        }
-        g_list_free(drawn);
+        GdkFrameClock *clock = gdk_window_get_frame_clock(drawn);
+        bool known = false;
+        for (guint other = 0; other < request->clocks->len; other++)
+            known = known || g_ptr_array_index(request->clocks, other) == clock;
+        gdk_window_invalidate_rect(drawn, NULL, TRUE);
+        if (known) continue;
+        g_ptr_array_add(request->clocks, g_object_ref(clock));
+        gulong handler = g_signal_connect(clock, "after-paint", G_CALLBACK(painted), request);
+        g_array_append_val(request->clockHandlers, handler);
+        request->pendingPaints++;
+        gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
     }
 }
 
@@ -303,11 +380,16 @@ static void cleanupStep(stillRequest *request) {
     }
     for (guint at = 0; at < request->unmapHandlers->len; at++)
         g_signal_handler_disconnect(g_ptr_array_index(request->windows, at), g_array_index(request->unmapHandlers, gulong, at));
+    if (request->shown != NULL) {
+        g_signal_handler_disconnect(request->shown, request->mapHandler);
+        g_signal_handler_disconnect(request->shown, request->destroyHandler);
+        g_clear_object(&request->shown);
+    }
     g_ptr_array_unref(request->clocks);
     g_ptr_array_unref(request->windows);
     free(request->failure);
     request->failure = NULL;
-    finishStep(request);
+    finishCleanup(request);
 }
 
 // Redirects window into an offscreen pixmap and sets *fresh when this call made the redirection. A client may hold one redirection
@@ -561,6 +643,8 @@ static void endRequest(stillRequest *request) {
     g_array_unref(request->numbers);
     g_array_unref(request->clockHandlers);
     g_array_unref(request->unmapHandlers);
+    g_free(request->endReason);
+    g_free(request->ended);
     g_mutex_clear(&request->lock);
     g_cond_clear(&request->changed);
     g_free(request);
@@ -580,23 +664,38 @@ static xcb_connection_t *prepareWindows(stillRequest *request, bool only, char *
         if (!redirect(connection, g_array_index(request->numbers, uint32_t, at), request->windowNumber, &fresh, failure)) return NULL;
     }
     if (fresh) {
-        runOnMain(request, drawStep);
+        runEndableStep(request, drawStep);
         *failure = stepFailure(request);
         if (*failure != NULL) return NULL;
     }
     return connection;
 }
 
-bool sp_capture_still(long windowNumber, const char *path, char **error) {
+// Forgets the end of token when its still returns, and returns taken.
+static bool stillReturned(uint64_t token, bool taken) {
+    g_mutex_lock(&recordingLock);
+    forgetEnd(token);
+    g_mutex_unlock(&recordingLock);
+    return taken;
+}
+
+bool sp_capture_still(long windowNumber, const char *path, uint64_t token, char **error) {
     if (error == NULL) {
         fprintf(stderr, "error: still capture: an error output is required\n");
-        return false;
+        return stillReturned(token, false);
     }
     *error = NULL;
-    if (path == NULL) return captureFailure(error, "still capture needs a path");
+    if (path == NULL) return stillReturned(token, captureFailure(error, "still capture needs a path"));
     // The still waits for steps on the main thread, so a call on the main thread would wait for itself.
-    if (gettid() == getpid()) return captureFailure(error, "a still is taken off the main thread");
+    if (gettid() == getpid()) return stillReturned(token, captureFailure(error, "a still is taken off the main thread"));
+    g_mutex_lock(&recordingLock);
+    liveToken(token);
+    g_mutex_unlock(&recordingLock);
     stillRequest *request = newRequest(windowNumber, false);
+    // The end of token ends the wait for the frame of a window that the still redirected for the first time.
+    request->endable = true;
+    request->token = token;
+    request->missing = "still capture did not answer";
     char *failure = NULL;
     xcb_connection_t *connection = prepareWindows(request, false, &failure);
     composedImage image;
@@ -611,7 +710,7 @@ bool sp_capture_still(long windowNumber, const char *path, char **error) {
     }
     endRequest(request);
     *error = failure;
-    return taken;
+    return stillReturned(token, taken);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -621,7 +720,7 @@ bool sp_capture_still(long windowNumber, const char *path, char **error) {
 // and requests it on a worker, whether or not the stills before it completed: the plan is a time that the caller set, and no event
 // of the X server or of GTK marks it, so the thread waits for that time on the clock of the recording. A recording without a gap
 // (gap 0) plans each still after still 0 at a frame of the recorded window: the after-paint of the frame clock that paints it
-// (sp_window_frame_clock), which the recording keeps updating so that the clock runs a frame at each refresh that GDK paces, also
+// (sp_widget_frame_clock), which the recording keeps updating so that the clock runs a frame at each refresh that GDK paces, also
 // while nothing in the window changes. The handler plans and requests the next still at each after-paint on the main thread, so
 // the recording follows the frames that the window gets and assumes no refresh rate. Each still reads the
 // Composite pixmaps of its windows on its worker through the XCB connection of the library, as a still does, so the main thread
@@ -707,9 +806,8 @@ typedef struct {
     char *clockFailure;
 } recording;
 
-// The state of the recordings and of the waits of the capture calls. recordingChanged announces each change of it.
-static GMutex recordingLock;
-static GCond recordingChanged;
+// The state of the recordings and of the waits of the capture calls, guarded by recordingLock. recordingChanged announces each
+// change of it.
 static recording *current;
 static long preparedWindow = -1;
 static bool preparedDisplay;
@@ -720,7 +818,9 @@ static GPtrArray *errorTexts;
 static int recordingMissed;
 static int recordingLate;
 static double recordingLongestGap;
-// The ends of the waits of the capture calls by token (sp_capture_end_wait): the reason of each ended token until its call returns.
+// The live tokens of the capture calls and the end of each (sp_capture_end_wait), NULL until it ends: a token lives from the first
+// of sp_capture_begin_wait and the start of its call until its call returns or sp_capture_finish_wait, so the table holds no token
+// whose call returned.
 static GHashTable *captureEnds;
 // The bytes of the encoded frames that wait for the writer.
 static GMutex pendingLock;
@@ -784,22 +884,54 @@ static bool hasError(void) {
 // The end of the wait of token, or NULL. Call it with recordingLock held.
 static const char *endOf(uint64_t token) { return captureEnds != NULL ? g_hash_table_lookup(captureEnds, &token) : NULL; }
 
-// Forgets the ends of token and of every earlier token when the call of token returns: the host gives every call a new, larger
-// token, so an end that comes after its call returned changes no later call. Call it with recordingLock held.
-static void forgetEnds(uint64_t token) {
-    if (captureEnds == NULL) return;
-    GHashTableIter iterator;
-    gpointer key;
-    g_hash_table_iter_init(&iterator, captureEnds);
-    while (g_hash_table_iter_next(&iterator, &key, NULL)) {
-        if (*(uint64_t *)key <= token) g_hash_table_iter_remove(&iterator);
-    }
+// Makes token live, keeping an end that it has already. Call it with recordingLock held.
+static void liveToken(uint64_t token) {
+    if (captureEnds == NULL) captureEnds = g_hash_table_new_full(g_int64_hash, g_int64_equal, g_free, g_free);
+    if (!g_hash_table_contains(captureEnds, &token)) g_hash_table_insert(captureEnds, g_memdup2(&token, sizeof token), NULL);
+}
+
+// Forgets token and its end when the call of token returns. Only that call reads the end of its token, and calls of several tokens
+// wait at once, so the return of a call keeps the other tokens, also earlier ones whose calls have not read their ends. Call it
+// with recordingLock held.
+static void forgetEnd(uint64_t token) {
+    if (captureEnds != NULL) g_hash_table_remove(captureEnds, &token);
+}
+
+void sp_capture_begin_wait(uint64_t token) {
+    g_mutex_lock(&recordingLock);
+    liveToken(token);
+    g_mutex_unlock(&recordingLock);
+}
+
+void sp_capture_finish_wait(uint64_t token) {
+    g_mutex_lock(&recordingLock);
+    forgetEnd(token);
+    g_mutex_unlock(&recordingLock);
+}
+
+size_t sp_capture_test_live_tokens(void) {
+    g_mutex_lock(&recordingLock);
+    size_t count = captureEnds != NULL ? g_hash_table_size(captureEnds) : 0;
+    g_mutex_unlock(&recordingLock);
+    return count;
 }
 
 void sp_capture_end_wait(uint64_t token, const char *reason) {
+    const char *text = reason != NULL ? reason : "its wait ended";
     g_mutex_lock(&recordingLock);
-    if (captureEnds == NULL) captureEnds = g_hash_table_new_full(g_int64_hash, g_int64_equal, g_free, g_free);
-    g_hash_table_replace(captureEnds, g_memdup2(&token, sizeof token), g_strdup(reason != NULL ? reason : "its wait ended"));
+    if (captureEnds == NULL || !g_hash_table_contains(captureEnds, &token)) {
+        g_mutex_unlock(&recordingLock);
+        // The call of token returned, or the token never lived, so the end reaches no wait.
+        char *dropped = g_strdup_printf("the end of token %" G_GUINT64_FORMAT " came after its call returned: %s", token, text);
+        sp_log_info("capture wait", dropped);
+        g_free(dropped);
+        return;
+    }
+    if (endOf(token) == NULL) g_hash_table_replace(captureEnds, g_memdup2(&token, sizeof token), g_strdup(text));
+    for (guint at = 0; stillWaits != NULL && at < stillWaits->len; at++) {
+        stillRequest *request = g_ptr_array_index(stillWaits, at);
+        if (request->token == token) endStillWait(request, endOf(token));
+    }
     g_cond_broadcast(&recordingChanged);
     g_mutex_unlock(&recordingLock);
 }
@@ -1391,7 +1523,7 @@ static void attachStep(recording *r) {
     r->closeHandler = sp_observe_signal("capture.window_close", SP_OBSERVE_COUNT, window, "destroy",
         G_CALLBACK(recordedWindowClosed), r, 0);
     if (r->gap > 0) return;
-    GdkFrameClock *clock = sp_window_frame_clock(GTK_WINDOW(window));
+    GdkFrameClock *clock = sp_widget_frame_clock(window);
     if (clock == NULL) {
         r->clockFailure = g_strdup_printf("the recorded window %ld has no frame clock", r->windowNumber);
         return;
@@ -1656,6 +1788,7 @@ bool sp_capture_hold_new_window(char **error) {
 
 long sp_capture_wait_new_window(uint64_t token) {
     g_mutex_lock(&recordingLock);
+    liveToken(token);
     char *failure = NULL;
     long number = -1;
     if (!holdSet) {
@@ -1669,7 +1802,7 @@ long sp_capture_wait_new_window(uint64_t token) {
         else failure = g_strdup("no new window was shown before the hold ended");
     }
     bool held = holdSet;
-    forgetEnds(token);
+    forgetEnd(token);
     g_mutex_unlock(&recordingLock);
     if (failure == NULL) return number;
     setCaptureError(failure);
@@ -1694,21 +1827,14 @@ void sp_capture_release_new_window(void) {
     else sp_ui_enqueue(releaseHeldStep, 0);
 }
 
-// The wait of the start for the map of the held window, which ends at the map-event of the window or at its destroy.
-typedef struct {
-    stillRequest *request;
-    GtkWidget *window;
-    gulong mapHandler;
-    gulong destroyHandler;
-} heldShow;
-
-static void endHeldShow(heldShow *show, const char *failure) {
-    g_signal_handler_disconnect(show->window, show->mapHandler);
-    g_signal_handler_disconnect(show->window, show->destroyHandler);
-    if (failure != NULL) captureFailure(&show->request->failure, "%s", failure);
-    finishStep(show->request);
-    g_object_unref(show->window);
-    g_free(show);
+// The wait of the start for the map of the held window ends at the map-event of the window, at its destroy or at the end of the
+// token of the start, after which the cleanup step disconnects the handlers. Each end runs on the main thread.
+static void endHeldShow(stillRequest *request, const char *failure) {
+    g_signal_handler_disconnect(request->shown, request->mapHandler);
+    g_signal_handler_disconnect(request->shown, request->destroyHandler);
+    g_clear_object(&request->shown);
+    if (failure != NULL) captureFailure(&request->failure, "%s", failure);
+    finishStep(request);
 }
 
 static gboolean heldMapped(GtkWidget *window, GdkEvent *event, gpointer data) {
@@ -1719,9 +1845,9 @@ static gboolean heldMapped(GtkWidget *window, GdkEvent *event, gpointer data) {
 
 static void heldShowDestroyed(GtkWidget *window, gpointer data) {
     (void)window;
-    heldShow *show = data;
-    char *failure = g_strdup_printf("the held window %ld was destroyed before it was mapped", show->request->windowNumber);
-    endHeldShow(show, failure);
+    stillRequest *request = data;
+    char *failure = g_strdup_printf("the held window %ld was destroyed before it was mapped", request->windowNumber);
+    endHeldShow(request, failure);
     g_free(failure);
 }
 
@@ -1737,11 +1863,9 @@ static void showHeldStep(stillRequest *request) {
         finishStep(request);
         return;
     }
-    heldShow *show = g_new0(heldShow, 1);
-    show->request = request;
-    show->window = GTK_WIDGET(window);
-    show->mapHandler = g_signal_connect(window, "map-event", G_CALLBACK(heldMapped), show);
-    show->destroyHandler = g_signal_connect(window, "destroy", G_CALLBACK(heldShowDestroyed), show);
+    request->shown = GTK_WIDGET(window);
+    request->mapHandler = g_signal_connect(window, "map-event", G_CALLBACK(heldMapped), request);
+    request->destroyHandler = g_signal_connect(window, "destroy", G_CALLBACK(heldShowDestroyed), request);
 }
 
 static char *planStills(double gap, double seconds, int frames, guint *planned) {
@@ -1796,12 +1920,23 @@ bool sp_capture_open(long windowNumber, bool display, char **error) {
     return true;
 }
 
-// Ends a start that failed before its recording began: its token is forgotten and its error returned.
+// The error of sp_capture_start, which the caller frees with free (capture.h): a copy from malloc of a text of GLib, which it frees.
+static char *startError(char *failure) {
+    char *text = strdup(failure);
+    g_free(failure);
+    if (text == NULL) {
+        fprintf(stderr, "error: capture: no memory for an error text\n");
+        abort();
+    }
+    return text;
+}
+
+// Ends a start that failed before its recording began: its token is forgotten and its error, a text of GLib, returned.
 static bool refuseStart(uint64_t token, char **error, char *failure) {
     g_mutex_lock(&recordingLock);
-    forgetEnds(token);
+    forgetEnd(token);
     g_mutex_unlock(&recordingLock);
-    *error = failure;
+    *error = startError(failure);
     return false;
 }
 
@@ -1812,12 +1947,13 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     }
     *error = NULL;
     g_mutex_lock(&recordingLock);
+    liveToken(token);
     bool running = current != NULL;
     if (!running) clearError();
     long windowNumber = preparedWindow;
     bool display = preparedDisplay;
     g_mutex_unlock(&recordingLock);
-    if (running) return operationFailure(error, "capture is already running");
+    if (running) return refuseStart(token, error, g_strdup("capture is already running"));
     guint planned = 0;
     char *refused = planStills(gap, seconds, frames, &planned);
     if (refused != NULL) return refuseStart(token, error, refused);
@@ -1848,25 +1984,39 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     // Still 0 takes the windows that the start prepares: a window that the recording redirects for the first time is drawn again
     // in full before still 0 reads it. A window that GTK does not show fails still 0 and with it the start. A held window goes on
     // screen first, and still 0 takes it once the X server mapped it.
+    // The end of the token ends the wait for the map of the held window and for the frame of a redirected window; the start then
+    // fails before its recording begins.
     stillRequest *request = newRequest(windowNumber, display);
+    request->endable = true;
+    request->token = token;
+    request->missing = "the first still was not written";
     char *prepareFailure = NULL;
     if (!display && isHeldWindow(windowNumber)) {
-        runOnMain(request, showHeldStep);
+        runEndableStep(request, showHeldStep);
         prepareFailure = stepFailure(request);
     }
     if (prepareFailure == NULL && prepareWindows(request, false, &prepareFailure) != NULL) r->target = g_array_ref(request->numbers);
-    else r->targetFailure = prepareFailure;
+    else {
+        // The failure of a step comes from malloc, and the recording keeps its texts in GLib strings.
+        r->targetFailure = g_strdup(prepareFailure);
+        free(prepareFailure);
+    }
     r->area = request->area;
     r->scale = request->scale > 0 ? request->scale : 1;
+    g_mutex_lock(&request->lock);
+    bool prepareEnded = request->ended != NULL;
+    g_mutex_unlock(&request->lock);
     endRequest(request);
 
     g_mutex_lock(&recordingLock);
-    if (current != NULL) {
+    if (current != NULL || prepareEnded) {
         g_mutex_unlock(&recordingLock);
         g_thread_pool_free(r->workers, TRUE, TRUE);
         g_thread_pool_free(r->writer, TRUE, TRUE);
+        char *failure = g_strdup(prepareEnded ? r->targetFailure : "capture is already running");
+        if (prepareEnded) setCaptureError(failure);
         freeRecording(r);
-        return refuseStart(token, error, g_strdup("capture is already running"));
+        return refuseStart(token, error, failure);
     }
     r->session = g_strdup_printf("capture-%" G_GUINT64_FORMAT, ++sessionSequence);
     current = r;
@@ -1917,7 +2067,7 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     const char *end = NULL;
     while (!r->firstSettled && (end = endOf(token)) == NULL) g_cond_wait(&recordingChanged, &recordingLock);
     char *ended = !r->firstSettled && end != NULL ? endedWait("the first still was not written", end) : NULL;
-    forgetEnds(token);
+    forgetEnd(token);
     char *firstError = ended == NULL && r->rows[0].outcome != STILL_WRITTEN ? g_strdup(r->rows[0].error) : NULL;
     g_mutex_unlock(&recordingLock);
     if (ended == NULL && firstError == NULL && timerFailure == NULL) return true;
@@ -1928,16 +2078,17 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     g_free(ended);
     g_free(firstError);
     g_free(timerFailure);
-    *error = failure;
+    *error = startError(failure);
     return false;
 }
 
 int sp_capture_stop(double after, uint64_t token) {
     g_mutex_lock(&recordingLock);
+    liveToken(token);
     recording *r = current;
     if (r == NULL) {
         appendError("capture is not running");
-        forgetEnds(token);
+        forgetEnd(token);
         g_mutex_unlock(&recordingLock);
         sp_log_error("capture", "capture is not running");
         return 0;
@@ -1982,7 +2133,7 @@ int sp_capture_stop(double after, uint64_t token) {
         }
     }
     g_mutex_lock(&recordingLock);
-    forgetEnds(token);
+    forgetEnd(token);
     g_mutex_unlock(&recordingLock);
     return finishRecording(r);
 }

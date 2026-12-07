@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -18,10 +19,10 @@ import (
 )
 
 // missingNames returns the core names of names that the workbench holds and that have returned false from served.
-func missingNames(declared *workbench.Declarations, names map[string]bool, served func(string) bool) []string {
+func missingNames(declared *workbench.Declarations, kind string, names map[string]bool, served func(string) bool) []string {
 	var absent []string
 	for name := range names {
-		if strings.HasPrefix(name, "core.") && !declared.HeldByView(name) && !served(name) {
+		if strings.HasPrefix(name, "core.") && !declared.HeldByView(kind, name) && !served(name) {
 			absent = append(absent, name)
 		}
 	}
@@ -65,10 +66,10 @@ func TestAPlaceWithoutADeclaredNameStaysEmpty(t *testing.T) {
 			t.Errorf("%s is %s, %s, %s", place.name, *got.Down, *got.Up, *got.Click)
 		}
 	}
-	// The project home shows its status line at the foot (docs/spec/external-sidebars.md#status-bar). A press on its spacer is the group of the
-	// line, as on the status bar of the work screen, so the foot is the line and not an unnamed place.
+	// The project home shows its status line at the foot (docs/spec/external-sidebars.md#status-bar). A press on its spacer is the element
+	// core.home.status of the line, as on the page, so the foot is the line and not an unnamed place.
 	f.run("core.projects.browse", nil)
-	if got := pressedAt(t, f, 1000, 790); *got.Down != "group" || got.PressedConnected == nil || !*got.PressedConnected {
+	if got := pressedAt(t, f, 1000, 790); *got.Down != "core.home.status" || got.PressedConnected == nil || !*got.PressedConnected {
 		t.Errorf("the foot of the project home is %s, not the status line", *got.Down)
 	}
 	if got := pressedAt(t, f, 1100, 500); *got.Down != "region" || *got.Click != "region" {
@@ -83,10 +84,10 @@ func TestTheRegistryServesEveryDeclaredCommandAndStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	commands, statuses := f.shell.Registry().Names()
-	if absent := missingNames(declared, declared.Commands, func(name string) bool { return slices.Contains(commands, name) }); len(absent) > 0 {
+	if absent := missingNames(declared, "command", declared.Commands, func(name string) bool { return slices.Contains(commands, name) }); len(absent) > 0 {
 		t.Errorf("commands without an implementation: %s", strings.Join(absent, " "))
 	}
-	if absent := missingNames(declared, declared.Statuses, func(name string) bool { return slices.Contains(statuses, name) }); len(absent) > 0 {
+	if absent := missingNames(declared, "status", declared.Statuses, func(name string) bool { return slices.Contains(statuses, name) }); len(absent) > 0 {
 		t.Errorf("statuses without an implementation: %s", strings.Join(absent, " "))
 	}
 }
@@ -103,6 +104,10 @@ func noteElementNames(nodes []ui.ElementNode) {
 		noteElementNames(node.Children)
 	}
 }
+
+// An init function runs on the main thread, and the lock keeps the main goroutine there, so TestMain starts the main-thread protocol of
+// the native library on the main thread, which the protocol requires on Linux (main_thread_linux.go of the host test platform).
+func init() { runtime.LockOSThread() }
 
 // TestMain judges the element names after a whole run of the package. A run of chosen tests shows only what they show, and a listing
 // of the tests runs none, so neither is judged. The judgment needs every test, which no test of its own can have. The test runner runs
@@ -135,7 +140,7 @@ func TestMain(m *testing.M) {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		absent := missingNames(declared, declared.Elements, func(name string) bool { return elementNamesInATree[name] })
+		absent := missingNames(declared, "element", declared.Elements, func(name string) bool { return elementNamesInATree[name] })
 		if len(absent) > 0 {
 			fmt.Fprintf(os.Stderr, "declared element names in the element tree of no test: %s\n", strings.Join(absent, " "))
 			code = 1

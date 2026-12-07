@@ -4,6 +4,8 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -107,7 +109,7 @@ func TestReadByTheOwnerReturnsTheScreenOfTheSidecar(t *testing.T) {
 	f := newOwnedFixture(t)
 	openFixtureSession(t, f)
 	f.host.reply = func(op string, body map[string]any) map[string]any {
-		return map[string]any{"from": 40, "rows": []any{"$ ls", "README.md"}, "cursor": map[string]any{"row": 1, "column": 0}}
+		return map[string]any{"from": 40, "rows": []any{"$ ls", "README.md"}, "cells": readCells(), "cursor": map[string]any{"row": 1, "column": 0}}
 	}
 	screen, err := f.runRead("owner-tab", "s-1")
 	if err != nil {
@@ -117,7 +119,7 @@ func TestReadByTheOwnerReturnsTheScreenOfTheSidecar(t *testing.T) {
 	if err := json.Unmarshal(screen, &got); err != nil {
 		t.Fatalf("screen: %v", err)
 	}
-	equal(t, got, map[string]any{"from": float64(40), "rows": []any{"$ ls", "README.md"},
+	equal(t, got, map[string]any{"from": float64(40), "rows": []any{"$ ls", "README.md"}, "cells": readCells(),
 		"cursor": map[string]any{"row": float64(1), "column": float64(0)}})
 	sends := f.host.sent()
 	equal(t, len(sends), 1)
@@ -140,6 +142,44 @@ func TestReadRefusesAScreenReplyWithoutAValidFrom(t *testing.T) {
 		_, err := f.runRead("owner-tab", "s-1")
 		if err == nil || err.Error() != "core.session.read: the sidecar reply from must be an integer of 0 or more" {
 			t.Fatalf("read of a reply with from %v: error = %v", from, err)
+		}
+	}
+}
+
+// readCells are the cells of the rows "$ ls" and "README.md" of a screen reply of the sidecar, in the form of the rows of screen.rows: the
+// dim text of the second row is a suggestion that the program draws.
+func readCells() []any {
+	cell := func(ch string, dim bool) any {
+		cell := map[string]any{"width": float64(1), "bold": false, "italic": false, "underline": false, "inverse": false, "dim": dim}
+		if ch != "" {
+			cell["ch"] = ch
+		}
+		return cell
+	}
+	first := []any{cell("$", false), cell("", false), cell("l", false), cell("s", false)}
+	var second []any
+	for _, character := range "README.md" {
+		second = append(second, cell(string(character), true))
+	}
+	return []any{first, second}
+}
+
+// A screen reply of the sidecar without one array of cells for each row of rows is refused, so an owner reads the style of each row it
+// reads (docs/spec/plugins.md#owned-sessions).
+func TestReadRefusesAScreenReplyWithoutCellsForEachRow(t *testing.T) {
+	for _, cells := range []any{nil, "cells", []any{}, []any{[]any{}}, []any{[]any{}, "row"}} {
+		f := newOwnedFixture(t)
+		openFixtureSession(t, f)
+		f.host.reply = func(op string, body map[string]any) map[string]any {
+			reply := map[string]any{"from": 0, "rows": []any{"$ ls", ""}, "cursor": map[string]any{"row": 0, "column": 4}}
+			if cells != nil {
+				reply["cells"] = cells
+			}
+			return reply
+		}
+		_, err := f.runRead("owner-tab", "s-1")
+		if err == nil || err.Error() != "core.session.read: the sidecar reply cells must hold an array of cells for each row of rows" {
+			t.Fatalf("read of a reply with cells %v: error = %v", cells, err)
 		}
 	}
 }
@@ -231,7 +271,10 @@ func TestAcceptedProgressChangePublishesTheEvent(t *testing.T) {
 	openFixtureSession(t, f)
 	f.surfaceMessage("owner-tab", `{"event":"session.program","session":"s-1","state":"working"}`)
 	f.surfaceMessage("owner-tab", `{"event":"session.program","session":"s-1","state":"idle"}`)
-	equal(t, f.eventsNamed("workbench.session.program"), []map[string]any{{"session": "s-1", "state": "working"}, {"session": "s-1", "state": "idle"}})
+	f.surfaceMessage("owner-tab", `{"event":"session.program","session":"s-1","state":null}`)
+	equal(t, f.eventsNamed("workbench.session.program"), []map[string]any{
+		{"session": "s-1", "state": "working"}, {"session": "s-1", "state": "idle"}, {"session": "s-1", "state": nil},
+	})
 }
 
 func TestRepeatedProgressStateChangesNothingAndPublishesNothing(t *testing.T) {
@@ -250,4 +293,84 @@ func TestRefusedProgressReportPublishesNothing(t *testing.T) {
 	f.surfaceMessage("owner-tab", `{"event":"session.program","session":"s-9","state":"idle"}`)
 	equal(t, len(f.failures), 2)
 	equal(t, len(f.eventsNamed("workbench.session.program")), 0)
+}
+
+// The shared cases of the program state reports (docs/spec/cases/session-program.json), which packages/workbench meets in the page-wire
+// case owned-sessions-program too: the reports apply in order to ses-keep of tab-aaaaa1 and ses-other of tab-bbbbb1.
+func TestSessionProgramMeetsTheSharedCases(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "session-program.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Cases []struct {
+			Name    string          `json:"name"`
+			Surface string          `json:"surface"`
+			Body    json.RawMessage `json:"body"`
+			Program map[string]any  `json:"program"`
+			Failure *struct {
+				Where string `json:"where"`
+				Text  string `json:"text"`
+			} `json:"failure"`
+			Published map[string]any `json:"published"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	f := newOwnedFixture(t)
+	f.layout["tab-aaaaa1"], f.layout["tab-bbbbb1"] = "terminal", "terminal"
+	for _, open := range []struct{ owner, session string }{{"tab-aaaaa1", "ses-keep"}, {"tab-bbbbb1", "ses-other"}} {
+		f.host.reply = func(op string, body map[string]any) map[string]any {
+			return map[string]any{"session": open.session, "creation": body["session"].(map[string]any)["creation"]}
+		}
+		if session, err := f.open(open.owner, "terminal", `{}`, cardSize); err != nil || session != open.session {
+			t.Fatalf("open = %q, %v; want %s", session, err, open.session)
+		}
+	}
+	f.host.reply = nil
+	programOf := func(session string) any {
+		for _, entry := range f.sessions.Status() {
+			if entry["session"] == session {
+				return entry["program"]
+			}
+		}
+		t.Fatalf("session %s is not open", session)
+		return nil
+	}
+	for _, c := range file.Cases {
+		failures, published := len(f.failures), len(f.eventsNamed("workbench.session.program"))
+		f.surfaceMessage(c.Surface, string(c.Body))
+		var program any
+		if c.Program != nil {
+			program = c.Program
+		}
+		if got := programOf("ses-keep"); !equalJSON(got, program) {
+			t.Errorf("%s: program %v, want %v", c.Name, got, program)
+		}
+		if got := programOf("ses-other"); got != nil {
+			t.Errorf("%s: program of ses-other %v, want nil", c.Name, got)
+		}
+		wantFailures := []string{}
+		if c.Failure != nil {
+			wantFailures = []string{c.Failure.Where + ": " + c.Failure.Text}
+		}
+		if got := append([]string{}, f.failures[failures:]...); !equalJSON(got, wantFailures) {
+			t.Errorf("%s: failures %v, want %v", c.Name, got, wantFailures)
+		}
+		wantPublished := []map[string]any{}
+		if c.Published != nil {
+			wantPublished = []map[string]any{c.Published}
+		}
+		if got := append([]map[string]any{}, f.eventsNamed("workbench.session.program")[published:]...); !equalJSON(got, wantPublished) {
+			t.Errorf("%s: published %v, want %v", c.Name, got, wantPublished)
+		}
+	}
+}
+
+// equalJSON tells whether two values have the same JSON text, so a nil map and an absent program compare as JSON null.
+func equalJSON(a, b any) bool {
+	left, errLeft := json.Marshal(a)
+	right, errRight := json.Marshal(b)
+	return errLeft == nil && errRight == nil && string(left) == string(right)
 }

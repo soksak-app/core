@@ -59,12 +59,14 @@ test("the floor page opens as the active tab of the focused card, which a fixtur
   await assert.rejects(openFloorPage(s), new Error("the start layout has no focused card for the floor page"));
 });
 
-test("drag layout evidence is written to the run folder", { timeout: 5000 }, () => {
+test("drag layout evidence holds the layouts and the input ticks of the drag", { timeout: 5000 }, () => {
   const directory = mkdtempSync(join(tmpdir(), "drag-layouts-"));
   try {
     const layouts = [{ ticket: 4, begun: 10, presented: 26, committed: 30 }];
-    const path = writeDragLayouts(directory, layouts);
-    assert.deepEqual(JSON.parse(readFileSync(path, "utf8")), { layouts });
+    const ticks = [8.5, 16.8, 25.2];
+    const path = writeDragLayouts(directory, { layouts, ticks });
+    assert.deepEqual(JSON.parse(readFileSync(path, "utf8")), { layouts, ticks });
+    assert.throws(() => writeDragLayouts(directory, { layouts }), /drag ticks must be an array of times/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

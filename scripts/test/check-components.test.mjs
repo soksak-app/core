@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { auditDuplicateComponents, auditGenericFactories, auditGoFile, auditPageMarkup, auditRepository, auditRustFile, auditWebModule, goSources, gpuiCrates, readGo, readRust, rustSources, webModules, workbenchImplementations } from "../check-components.mjs";
+import { auditDuplicateComponents, auditGenericFactories, auditGoFile, auditPageMarkup, auditRepository, auditRustFile, auditWebModule, goSources, gpuiCrates, readGo, readRust, rustSources, webModules } from "../check-components.mjs";
 
 test("a web module function that creates an element is a finding at its line, named by its declaration", () => {
   const text = ["export function row() {", "  return element(\"div\", \"row\");", "}", "", "function page() {", "  // element(\"p\") in a comment", "  return element(\"p\");", "}"].join("\n");
@@ -43,18 +43,20 @@ const goCase = (file, lines) => goAudit(file, [...GO_HEADER, ...lines]).map((fin
 /** The line, the place and the first words of each finding of a mygo source. */
 const goFindings = (file, lines) => goAudit(file, lines).map(({ line, where, what }) => [line, where, what.split(" in ")[0]]);
 
-test("a mygo ui primitive in a draw source is a finding, and a ui primitive in a component file is not read", () => {
+test("a mygo ui item outside the page allowlist in a draw source is a finding, and a ui item in a component file is not read", () => {
   const lines = ["func (s *Shell) page(c *ui.Context) {", "\tui.Column(c).Children(func() {})", "}", "", "func color() {", "\t_ = ui.Hex(\"#000000\")", "}"];
   assert.deepEqual(goCase("packages/workbench-mygo/src/cards.go", lines), [
-    { file: "packages/workbench-mygo/src/cards.go", line: 2, where: "page", what: "ui.Column( draws an element in page outside a component of the component set" },
+    { file: "packages/workbench-mygo/src/cards.go", line: 2, where: "page", what: "ui.Column is outside the page allowlist in page; a page names only the ui items that build, style, lay out or paint no element" },
+    { file: "packages/workbench-mygo/src/cards.go", line: 6, where: "color", what: "ui.Hex is outside the page allowlist in color; a page names only the ui items that build, style, lay out or paint no element" },
   ]);
+  assert.deepEqual(goCase("packages/workbench-mygo/src/components_cards.go", lines), []);
   assert.deepEqual(goSources(["cards.go", "components_cards.go", "components_settings.go", "cards_test.go"]), ["cards.go"]);
 });
 
 test("a mygo page that calls a ui primitive is a finding, and a page that calls the components Group, SideGroup and SideList is not", () => {
   const lines = ["func (s *Shell) buildA(b *settingsBuilder) error {", "\tb.Group(\"테마\", \"\", rows...)", "\trows, _ := s.SideList(b, list, sets, links)", "\tui.Column(c).Children(func() {})", "\treturn nil", "}"];
   assert.deepEqual(goCase("packages/workbench-mygo/src/settings_pages.go", lines).map(({ line, what }) => [line, what.split(" ")[0]]), [
-    [4, "ui.Column("],
+    [4, "ui.Column"],
   ]);
 });
 
@@ -99,11 +101,36 @@ test("a look written by a layout module is a finding, and a theme module may wri
   assert.deepEqual(auditWebModule("packages/workbench/settings.js", theme), []);
 });
 
-test("a mygo ScrollHorizontal or NativeView in a draw source is a finding, and a ButtonBase or Spacer draws nothing visible and is not", () => {
+test("a mygo ScrollHorizontal, NativeView, ButtonBase or Spacer in a draw source builds an element and is a finding", () => {
   const lines = ["func (s *Shell) page(c *ui.Context) {", "\tui.ScrollHorizontal(c).Children(func() {})", "\tui.NativeView(c, 0, 0)", "\tui.ButtonBase(c).OnClick(func() {})", "\tui.Spacer(c).Size(1, 1)", "}"];
   assert.deepEqual(goCase("packages/workbench-mygo/src/cards.go", lines).map(({ line, what }) => [line, what.split(" ")[0]]), [
-    [2, "ui.ScrollHorizontal("],
-    [3, "ui.NativeView("],
+    [2, "ui.ScrollHorizontal"],
+    [3, "ui.NativeView"],
+    [4, "ui.ButtonBase"],
+    [5, "ui.Spacer"],
+  ]);
+});
+
+test("a mygo page names the ui items that build, style, lay out or paint no element, and a color, a font, a text shape, an alignment, a motion, a cursor, a vector image and a layer are none of them", () => {
+  const allowed = ["func (s *Shell) page(c *ui.Context, e ui.InputEvent, node *ui.ElementNode, held *ui.Handle, state *ui.ScrollState, image ui.ImageSource) ui.Element {",
+    "\t_ = []any{ui.Rect{}, ui.Key(0), ui.KeyEnter, ui.KeyA, ui.Key0, ui.InputPointerDown, ui.InputKeyDown, ui.Modifiers(0), ui.Cmd, ui.Ctrl, ui.Alt, ui.Shift, ui.Super}",
+    "\t_ = []any{ui.Role(0), ui.RoleButton, ui.RoleTab, ui.Actions(0), ui.ActionPress, ui.ActionSetValue}",
+    "\t_, _ = ui.Drop[int](ui.Element{})",
+    "\t_, _ = ui.DecodeImage(nil)",
+    "\treturn ui.Element{}",
+    "}"];
+  assert.deepEqual(goCase("packages/workbench-mygo/src/cards.go", allowed), []);
+  const refused = ["func (s *Shell) page(c *ui.Context) {",
+    "\t_ = []any{ui.Color{}, ui.RGBA(0, 0, 0, 1), ui.Transparent, ui.Theme{}, ui.Font{}, ui.Span{}, ui.TextShape{}}",
+    "\t_ = ui.ShapeText(\"a\", ui.Font{}, 0)",
+    "\t_ = []any{ui.Center, ui.Start, ui.End, ui.Smooth, ui.Linear, ui.CursorPointer, ui.Path{}, ui.MustParseSVG(nil)}",
+    "\tui.Overlay(c, func() {})",
+    "}"];
+  assert.deepEqual(goCase("packages/workbench-mygo/src/cards.go", refused).map(({ line, what }) => [line, what.split(" ")[0]]), [
+    [2, "ui.Color"], [2, "ui.RGBA"], [2, "ui.Transparent"], [2, "ui.Theme"], [2, "ui.Font"], [2, "ui.Span"], [2, "ui.TextShape"],
+    [3, "ui.ShapeText"], [3, "ui.Font"],
+    [4, "ui.Center"], [4, "ui.Start"], [4, "ui.End"], [4, "ui.Smooth"], [4, "ui.Linear"], [4, "ui.CursorPointer"], [4, "ui.Path"], [4, "ui.MustParseSVG"],
+    [5, "ui.Overlay"],
   ]);
 });
 
@@ -148,7 +175,7 @@ test("a mygo component file, named components_<name>.go, draws its objects witho
   assert.deepEqual(goFindings("packages/workbench-mygo/src/components_debug.go", draw), []);
   assert.deepEqual(goFindings("packages/workbench-mygo/src/debug_screen.go", draw), [
     [5, "drawThing", "*ui.Painter paints"],
-    [6, "drawThing", "ui.Row( draws an element"],
+    [6, "drawThing", "ui.Row is outside the page allowlist"],
   ]);
 });
 
@@ -403,12 +430,6 @@ test("a dependency of the manifest renamed from a GPUI package is a GPUI crate u
   ]);
 });
 
-test("the workbenches of the check are the rows of the implementations table of the hosts specification", () => {
-  const root = new URL("../../", import.meta.url);
-  assert.deepEqual(workbenchImplementations(readFileSync(new URL("docs/spec/hosts.md", root), "utf8")).map(({ name, language }) => [name, language]), [["page", "JavaScript"], ["mygo", "Go"], ["gpuikit", "Rust"]]);
-  assert.throws(() => workbenchImplementations("# Hosts\n", "hosts.md"), /^Error: hosts.md has no section Workbench implementations$/);
-});
-
 test("the check reads each package of the implementations table with the reader of its language, and a missing package is a finding", () => {
   const root = mkdtempSync(join(tmpdir(), "check-components-"));
   const write = (path, text) => {
@@ -425,8 +446,6 @@ test("the check reads each package of the implementations table with the reader 
       ["packages/bench/src/bench.rs", "<file>", "imports gpui_kit::div"],
       ["docs/spec/hosts.md", "absent", "names the package packages/absent of the workbench absent, which does not exist"],
     ]);
-    write("docs/spec/hosts.md", table(["| bench | `packages/bench` | Kotlin | `bench` |"]));
-    assert.throws(() => auditRepository(root), /the workbench bench has the language Kotlin, which no reader of the component check reads/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

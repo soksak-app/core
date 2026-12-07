@@ -125,6 +125,11 @@ fn held_lock_contents(path: &Path) -> Result<Option<Vec<u8>>, String> {
     }
 }
 
+/// The refusal of a lock call that failed on the lock file at path, in the words of the Go command line.
+pub(crate) fn lock_failure(path: &Path, error: &std::io::Error) -> String {
+    crate::files::file_error(path.display(), error)
+}
+
 #[cfg(test)]
 #[path = "ownership_lock_test.rs"]
 mod lock_test;

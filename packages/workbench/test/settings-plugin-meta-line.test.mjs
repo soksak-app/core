@@ -7,12 +7,12 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
 
-test("the meta line of a plugin row is one line in the mono font, the fg3 token and the ellipsis of the design", () => {
+test("the meta line of a plugin row is one line in the mono font, the muted token of the design fg3 and the ellipsis of the design", () => {
   const rule = css.match(/(?:^|\})\s*\.set-plugin-meta\s*\{([^}]*)\}/m)?.[1];
   assert.ok(rule, "settings.css has no rule .set-plugin-meta");
   assert.match(rule, /font-family:\s*var\(--ui-mono-font\)\s*;/, "the meta line is not in the mono font");
   assert.match(rule, /font-size:\s*var\(--set-text-xs\)\s*;/, "the meta line is not 11 points");
-  assert.match(rule, /color:\s*var\(--fg3\)\s*;/, "the meta line is not in the fg3 token");
+  assert.match(rule, /color:\s*var\(--muted\)\s*;/, "the meta line is not in the muted token");
   assert.match(rule, /white-space:\s*nowrap\s*;/, "the meta line can wrap");
   assert.match(rule, /text-overflow:\s*ellipsis\s*;/, "the meta line has no ellipsis");
 });

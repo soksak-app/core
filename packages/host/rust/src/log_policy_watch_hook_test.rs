@@ -8,6 +8,7 @@ pub(super) static DECLARATIONS: Mutex<()> = Mutex::new(());
 
 // The declared function receives the paths that the watch holds with each notification, and None removes it, so the watch calls
 // no function (docs/spec/logging.md#classes-and-policy).
+// contract: log.policy.declared-watch-hook-receives-the-watched-paths
 #[test]
 fn the_declared_hook_receives_the_watched_paths_until_it_is_removed() {
     let _declarations = DECLARATIONS.lock().unwrap_or_else(PoisonError::into_inner);

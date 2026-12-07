@@ -1,0 +1,28 @@
+{
+  "name": "role-identity-section",
+  "description": "A client asks agent.surface once from a process of the section surface spc-2wcnnb/right/fieldprobe.tree, the request of sok role identity.",
+  "replay": false,
+  "page": "scripted",
+  "processSurface": {
+    "surface": "spc-2wcnnb/right/fieldprobe.tree"
+  },
+  "steps": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "agent.surface"
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "surface": "spc-2wcnnb/right/fieldprobe.tree"
+        }
+      }
+    }
+  ],
+  "reason": "the surface of the process of a connection comes from the sidecars of the application, which the case states with processSurface"
+}

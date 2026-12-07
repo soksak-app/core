@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -28,7 +29,8 @@ import (
 // Main runs the application of the framework on the main thread and the tests in it, as TestMain of a test package. The native
 // provider of the platform is checked first, so no test and no helper runs over a broken native installation. A process whose
 // environment names a variable of helpers runs that helper instead. The tests start when the application finished launching,
-// cleanup runs after them, and the process ends with their status.
+// cleanup runs after them, and the process ends with their status. On Linux the application runs its handlers on the worker of the
+// main-thread protocol (adapter.SetMainThread), and an event loop that ends before the tests ends the process with status 1.
 func Main(m *testing.M, helpers map[string]func(), cleanup func()) {
 	system, err := platform.Current()
 	if err == nil {
@@ -53,12 +55,16 @@ func Main(m *testing.M, helpers map[string]func(), cleanup func()) {
 			os.Exit(status)
 		}()
 	})
+	ended := func() {
+		fmt.Fprintln(os.Stderr, "the application ended before the tests ended")
+		os.Exit(1)
+	}
+	adapter.SetMainThread(ended)
 	if err := mygo.App.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "the application did not run:", err)
 		os.Exit(1)
 	}
-	fmt.Fprintln(os.Stderr, "the application ended before the tests ended")
-	os.Exit(1)
+	ended()
 }
 
 // SceneWorkbench is the fixture workbench: it draws one fixed scene and records what it receives.
@@ -359,9 +365,9 @@ func Open(t *testing.T, name string) (*adapter.Framework, *SceneWorkbench, *adap
 // JSON line of HOME, PATH, CLAUDE_CONFIG_DIR and the environment of these variables with that HOME, which holds no agent folder, so the
 // host logs no error; the environment is the base of the sidecars of the host.
 
-// installSetupSok links the sidecar fixture program of the repository (docs/spec/cases/sidecars/fixture.sh) as the sok of folder and
+// InstallSetupSok links the sidecar fixture program of the repository (docs/spec/cases/sidecars/fixture.sh) as the sok of folder and
 // writes its control file, which answers `sok setup environment` with home. A sok or a control file already in folder is an error.
-func installSetupSok(folder, home string) error {
+func InstallSetupSok(folder, home string) error {
 	// The program is found from this file: support, tests, mygo, host, packages and the repository root.
 	_, here, _, ok := runtime.Caller(0)
 	if !ok {
@@ -395,6 +401,23 @@ func installSetupSok(folder, home string) error {
 	return nil
 }
 
+// CopyExecutable writes the bytes of the executable source to a new file path, executable by its owner.
+func CopyExecutable(source, path string) (err error) {
+	from, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, from.Close()) }()
+	to, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(to, from); err != nil {
+		return errors.Join(err, to.Close())
+	}
+	return to.Close()
+}
+
 // Bundled returns the executable of a bundle that holds this test binary, because the notification center of a run requires a bundle,
 // and the HOME entry of the environment of the child application. The bundle holds the sok of the setup, which answers with that
 // HOME, a folder of the test without an agent folder.
@@ -420,10 +443,12 @@ func Bundled(t *testing.T) (executable, home string) {
 		t.Fatal(err)
 	}
 	inside := filepath.Join(contents, "MacOS", "soksak-test")
-	if err := os.Link(executable, inside); err != nil {
+	// A copy, a file of its own, not a hard link of the test binary: Gatekeeper looks an executable up by a path of its inode at each
+	// start, and a hard link whose other path another test removed is ended by SIGKILL before its first instruction (F1774-108).
+	if err := CopyExecutable(executable, inside); err != nil {
 		t.Fatal(err)
 	}
-	if err := installSetupSok(filepath.Dir(inside), folder); err != nil {
+	if err := InstallSetupSok(filepath.Dir(inside), folder); err != nil {
 		t.Fatal(err)
 	}
 	return inside, "HOME=" + folder
@@ -479,7 +504,7 @@ func HostSetup() (end func() error, err error) {
 		return nil, err
 	}
 	bundle := filepath.Dir(executable)
-	if err := installSetupSok(bundle, folder); err != nil {
+	if err := InstallSetupSok(bundle, folder); err != nil {
 		return nil, errors.Join(err, os.RemoveAll(folder))
 	}
 	previous, set := os.LookupEnv("HOME")

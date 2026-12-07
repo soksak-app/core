@@ -52,6 +52,9 @@ export function tabStateCore(initial) {
     label: (tab) => entries.get(tab)?.label ?? null,
     /** Whether tab has an entry or a pending write. */
     known: (tab) => entries.has(tab) || pending.has(tab),
+    /** The ids of tabs, each followed by the ids of the entries and pending writes of its tab overlays `overlay/<tab>/<overlay>`. */
+    withOverlays: (tabs) => tabs.flatMap((tab) => [tab,
+      ...new Set([...entries.keys(), ...pending.keys()].filter((id) => id.startsWith(`overlay/${tab}/`)))]),
     /** Sets (value) or removes (undefined) one field of the entry of tab at the instant at; an entry without fields is removed. */
     change(tab, field, value, at) {
       const entry = { ...entries.get(tab) };
@@ -133,6 +136,7 @@ export async function openTabStates({ store, failed, stored, unloadOf }) {
     timer = null;
     const next = core.deadline();
     if (next === null) return;
+    // timer after a tab state change: the changes of a tab within a second coalesce into one write of its state.
     timer = setTimeout(() => {
       timer = null;
       perform(core.due(performance.now()));
@@ -159,10 +163,13 @@ export async function openTabStates({ store, failed, stored, unloadOf }) {
       if (!unloadOf(plugin)) return;
       change(tab, "label", text === null ? undefined : text);
     },
-    /** Removes the entries of tabs after the layout write that drops them is confirmed; a refused write removes none. */
+    /**
+     * Removes the entries of tabs and of their tab overlays (docs/spec/plugins.md#overlay-state) after the layout write that drops them is
+     * confirmed; a refused write removes none.
+     */
     async removeAfter(layoutWrite, tabs) {
       await layoutWrite;
-      for (const tab of tabs.filter((id) => core.known(id))) perform(core.remove(tab));
+      for (const tab of core.withOverlays(tabs).filter((id) => core.known(id))) perform(core.remove(tab));
       arm();
       await writing;
     },

@@ -2,11 +2,13 @@
 // while a part of it is not covered (docs/spec/hosts.md#linux-state). A read that fails returns its reason through the host API,
 // and a window destroyed between the two parts of a read has the order null. The facts mark the web view of a document region
 // with document true and count it in documentWebviews, apart from the app DOM (docs/spec/native-surfaces.md), and report the blur
-// of the dialog background of each web view in blurred.
+// of the dialog background of each web view in blurred. Each web view row names the web process of its page in process, which the web
+// process extension reports, and pageProcess names the process of the main web view.
 #define _GNU_SOURCE
 #include "document_view.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
+#include "webview_input.h"
 #include "window_facts.h"
 #include "window_facts_linux.h"
 #include "window_order.h"
@@ -19,7 +21,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 #include <xcb/xcb.h>
 
@@ -125,6 +126,41 @@ static bool screenStateIs(void *context) {
     return sp_window_on_screen(state->window) == state->onScreen;
 }
 
+typedef struct {
+    GtkWindow *window;
+    void *view;
+    gint64 old;
+} processWait;
+
+// The process member of the row of view in the facts of window, or -1 when the row or its member is missing.
+static gint64 rowProcess(GtkWindow *window, void *view, gint64 *page) {
+    JsonParser *parser = json_parser_new();
+    JsonObject *state = facts(window, parser);
+    JsonObject *row = webviewRow(state, view);
+    gint64 process = row != NULL && json_object_has_member(row, "process") ? json_object_get_int_member(row, "process") : -1;
+    if (page != NULL)
+        *page = json_object_has_member(state, "pageProcess") ? json_object_get_int_member(state, "pageProcess") : -1;
+    g_object_unref(parser);
+    return process;
+}
+
+// The row of the web view names a process other than old, 0 after the end of a process and a process id otherwise.
+static bool processChanged(void *context) {
+    processWait *wait = context;
+    gint64 process = rowProcess(wait->window, wait->view, NULL);
+    return process >= 0 && process != wait->old && (wait->old > 0 || process > 0);
+}
+
+// The process process is a web process of WebKitGTK: the kernel names its command WebKitWebProcess, cut to 15 bytes.
+static bool webProcess(gint64 process) {
+    char *path = g_strdup_printf("/proc/%" G_GINT64_FORMAT "/comm", process);
+    char *command = NULL;
+    bool named = g_file_get_contents(path, &command, NULL, NULL) && g_str_has_prefix(command, "WebKitWebProces");
+    g_free(command);
+    g_free(path);
+    return named;
+}
+
 int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--other-client") == 0) otherClient(STDIN_FILENO, STDOUT_FILENO);
     // sp_window_order_in reads the rows as darwin's reads the window list: one level at a time, the own process left out.
@@ -146,6 +182,18 @@ int main(int argc, char **argv) {
         "an override-redirect window is ordered among the override-redirect windows", NULL);
     check(!sp_window_order_in(rows, 5, 9, 5, &order), "a window that the rows do not hold has no order", NULL);
 
+    // The other client runs in a process of this executable that GLib starts before GTK, with only its pipes to the check, so the
+    // web and network processes of every web view of the check start while it runs. g_spawn_async_with_pipes returns the ends of
+    // the check without close-on-exec, so each WebKit process that starts later would hold the end of the command pipe, the client
+    // would read no end of its commands, and the wait for the client would not end; GSubprocess opens the ends close-on-exec.
+    GError *spawnError = NULL;
+    GSubprocess *other = g_subprocess_new(G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_PIPE, &spawnError,
+        "/proc/self/exe", "--other-client", NULL);
+    if (other == NULL) {
+        fprintf(stderr, "FAIL: the client of the other process does not start: %s\n", spawnError->message);
+        return 1;
+    }
+
     mainWindowStart(&argc, &argv);
     mainWindow paged = mainWindowCreate(0, 0, 320, 240, "<body style=\"margin:0;background:rgb(20,120,200)\"></body>");
     const char *registration = NULL;
@@ -159,6 +207,30 @@ int main(int argc, char **argv) {
     screenState shown = { paged.window, true };
     eventWait("the window is on screen", screenStateIs, &shown);
     check(true, "a shown window that no window covers is on screen", NULL);
+
+    // The web process extension reports the process of the page of the web view once the page is created, the end of the
+    // process clears it, and the page of a later load reports its new process.
+    gint64 page = -1;
+    gint64 process = rowProcess(paged.window, paged.webview, &page);
+    check(process >= 0 && page >= 0, "the facts carry the process of each web view and pageProcess", NULL);
+    if (process >= 0 && page >= 0) {
+        processWait started = { paged.window, paged.webview, 0 };
+        eventWait("the main web view reports its web process", processChanged, &started);
+        process = rowProcess(paged.window, paged.webview, &page);
+        check(webProcess(process) && page == process,
+            "the row of the main web view and pageProcess name the web process of its page", NULL);
+        webkit_web_view_terminate_web_process(paged.webview);
+        processWait ended = { paged.window, paged.webview, process };
+        eventWait("the main web view reports the end of its web process", processChanged, &ended);
+        check(rowProcess(paged.window, paged.webview, &page) == 0 && page == 0,
+            "the end of the web process of the main web view clears its process", NULL);
+        webkit_web_view_reload(paged.webview);
+        processWait restarted = { paged.window, paged.webview, 0 };
+        eventWait("the main web view reports its new web process", processChanged, &restarted);
+        gint64 next = rowProcess(paged.window, paged.webview, &page);
+        check(webProcess(next) && next != process && page == next,
+            "the page of a load after the end of the process names its new web process", NULL);
+    }
 
     JsonParser *parser = json_parser_new();
     JsonObject *state = facts(paged.window, parser);
@@ -198,20 +270,12 @@ int main(int argc, char **argv) {
         text);
     g_free(text);
 
-    // The other client runs in a process of this executable that GLib starts, with only its pipes to the check.
-    char *arguments[] = { "/proc/self/exe", "--other-client", NULL };
-    GPid other = 0;
-    int command = -1, answers = -1;
-    GError *spawnError = NULL;
-    if (!g_spawn_async_with_pipes(NULL, arguments, NULL, G_SPAWN_DO_NOT_REAP_CHILD, NULL, NULL, &other, &command, &answers, NULL,
-            &spawnError)) {
-        fprintf(stderr, "FAIL: the client of the other process does not start: %s\n", spawnError->message);
-        return 1;
-    }
-
     char answer;
-    if (write(command, "w", 1) != 1 || read(answers, &answer, 1) != 1) {
-        fprintf(stderr, "FAIL: the client of the other process maps no window\n");
+    gsize answered = 0;
+    if (!g_output_stream_write_all(g_subprocess_get_stdin_pipe(other), "w", 1, NULL, NULL, &spawnError) ||
+        !g_input_stream_read_all(g_subprocess_get_stdout_pipe(other), &answer, 1, &answered, NULL, &spawnError) || answered != 1) {
+        fprintf(stderr, "FAIL: the client of the other process maps no window: %s\n",
+            spawnError ? spawnError->message : "the pipe ended");
         return 1;
     }
     state = facts(paged.window, parser);
@@ -258,17 +322,15 @@ int main(int argc, char **argv) {
     free(error);
     sp_facts_free(finished);
 
-    close(command);
-    int status = 0;
-    if (waitpid(other, &status, 0) != other || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        fprintf(stderr, "FAIL: the client of the other process ended with status %d\n", status);
-        failures++;
-    }
-    close(answers);
+    GError *endError = NULL;
+    check(g_output_stream_close(g_subprocess_get_stdin_pipe(other), NULL, &endError) &&
+              g_subprocess_wait_check(other, NULL, &endError),
+        "the client of the other process ends at the end of its commands", endError ? endError->message : NULL);
+    g_clear_error(&endError);
+    g_object_unref(other);
 
     // A document region is a web view of the window that is not the app DOM: its row has document true, and documentWebviews
-    // counts it while appDomWebviews counts the main web view. The case runs after the other client ended: the WebKit processes
-    // of the web context of the region inherit the end of its command pipe, so the client would read no end of the pipe.
+    // counts it while appDomWebviews counts the main web view.
     mainWindow composed = mainWindowCreate(0, 0, 320, 240, "<body style=\"margin:0\"></body>");
     char *composition = nativeWindowSetMainWebview((uintptr_t)composed.window);
     if (composition != NULL) {
@@ -299,6 +361,14 @@ int main(int argc, char **argv) {
     check(json_object_get_int_member(state, "appDomWebviews") == 1 && json_object_get_int_member(state, "documentWebviews") == 1,
         "the facts count the web view of a document region in documentWebviews and the main web view in appDomWebviews", text);
     g_free(text);
+    // The web view of the region starts its web process with its first load.
+    check(sp_document_load(region, "about:blank"), "the document region loads a page", NULL);
+    if (rowProcess(composed.window, region, NULL) >= 0) {
+        processWait regionStarted = { composed.window, region, 0 };
+        eventWait("the web view of the document region reports its web process", processChanged, &regionStarted);
+    }
+    check(webProcess(rowProcess(composed.window, region, NULL)),
+        "the row of the web view of a document region names the web process of its page", NULL);
     // The row of a document web view reports the blur of the dialog background (sp_document_background), and the main web view,
     // whose page draws the blur of its own dialog, carries none.
     for (int blur = 1; blur >= 0; blur--) {
@@ -315,8 +385,9 @@ int main(int argc, char **argv) {
         g_free(text);
     }
     // The responder names the surface host that holds the focus widget, the view of its row in nativeSurfaces, and 0 when no
-    // surface holds the focus widget, as the main web view does not.
-    gtk_window_set_focus(composed.window, GTK_WIDGET(region));
+    // surface holds the focus widget, as the main web view does not. The region refuses a grab of its page focus outside the moves
+    // of the library (sp_webview_ignore_page_focus), so the case gives it the keyboard through the move of the library.
+    sp_widget_take_focus(GTK_WIDGET(region));
     state = facts(composed.window, parser);
     JsonObject *responder = json_object_get_object_member(state, "responder");
     text = json_to_string(json_parser_get_root(parser), FALSE);

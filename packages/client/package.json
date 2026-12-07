@@ -1,6 +1,6 @@
 {
   "name": "@soksak/client",
-  "version": "0.0.67",
+  "version": "0.0.76",
   "private": true,
   "type": "module",
   "description": "Client for the soksak local endpoint.",
@@ -18,7 +18,8 @@
   "exports": {
     ".": "./client.js",
     "./frame.js": "./frame.js",
-    "./testing": "./testing/case-player.js"
+    "./testing": "./testing/case-player.js",
+    "./testing/sok-build": "./testing/sok-build.js"
   },
   "specFiles": [
     "docs/spec/cases/endpoint/"

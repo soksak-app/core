@@ -106,15 +106,6 @@ impl Drop for StopWatch {
     }
 }
 
-/// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
-/// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
-/// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
-/// dropped unfinished releases its native facts.
-pub struct WindowFactsRead {
-    pub(crate) read: usize,
-    pub(crate) order: i64,
-}
-
 #[cfg(target_os = "macos")]
 #[path = "darwin/darwin.rs"]
 mod darwin;
@@ -150,21 +141,45 @@ pub use windows::{IMAGE_TOKEN_KIND, TransferImage};
 #[cfg(target_os = "linux")]
 pub use linux::{IMAGE_TOKEN_KIND, TransferImage};
 
+// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
+// window_facts_finish reads after the step. What a read holds is a type of the platform module that reads it.
+#[cfg(target_os = "macos")]
+pub use darwin::WindowFactsRead;
+
+#[cfg(windows)]
+pub use windows::Checked;
+#[cfg(windows)]
+pub use windows::WindowFactsRead;
+
+#[cfg(target_os = "linux")]
+pub use linux::WindowFactsRead;
+
 #[cfg(windows)]
 pub use windows::keep_front_on_show;
 
-// The framework adapter checks after the start of GTK that the display is an X11 display (docs/spec/hosts.md#x11-display).
+// The framework adapter selects the X11 backend of GDK before the start of GTK and checks after it that the display is an X11
+// display, or has the library start GTK on the X11 display when its framework does not start GTK
+// (docs/spec/hosts.md#x11-display).
 #[cfg(target_os = "linux")]
-pub use linux::check_display;
+pub use linux::{check_display, select_display_backend, start_display};
 
 // The framework adapter observes the end of the web process of each web view that it creates, because no framework on Linux
 // reports it (docs/spec/hosts.md#linux-state).
 #[cfg(target_os = "linux")]
 pub use linux::observe_web_process_end;
 
+// The gpuikit framework adapter shows the application menu through the menu bar of the library, because GPUI shows no menu on Linux
+// (docs/spec/hosts.md#linux-state).
+#[cfg(target_os = "linux")]
+pub use linux::set_menu_bar;
+
 #[cfg(any(windows, test))]
 #[path = "windows/devtools_input.rs"]
 mod devtools_input;
+
+#[cfg(any(windows, test))]
+#[path = "windows/foreground_wait.rs"]
+mod foreground_wait;
 
 #[cfg(any(windows, test))]
 #[path = "windows/mouse_watch.rs"]
@@ -287,6 +302,13 @@ pub type Handle = usize;
 
 /// Ends a view join without its presentation. join_view returns it.
 pub type ViewAbandon = Box<dyn FnOnce() -> Result<(), String> + Send>;
+
+/// The answer of one presentation of a window without a main web view: the content of the window presented, or the failure.
+pub type Presented = Box<dyn FnOnce(Result<(), String>)>;
+
+/// The function of the presentation of a window without a main web view: it brings the content of the window to the screen and
+/// answers presented once, or returns the failure that keeps it from asking for a frame.
+pub type Present = Box<dyn Fn(Presented) -> Result<(), String>>;
 
 /// Receives the generation, raster and sequence of each surface that an image region in the lease mode stops holding;
 /// None keeps the copy mode.
@@ -836,6 +858,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Marks the surface host of a dialog surface, so the surface hosts created after it stand below it
     /// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after create_surface.
     fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String>;
+    /// Keeps view, a surface host or a web view of the library, alive until release_view, so a native view element of a window
+    /// without a main page can name it after its surface closed (docs/spec/hosts.md#native-views).
+    fn retain_view(&self, view: Handle) -> Result<(), String>;
+    /// Ends a retain_view of view.
+    fn release_view(&self, view: Handle) -> Result<(), String>;
     fn close_surface(&self, surface: Handle) -> Result<(), String>;
     fn place_surface(&self, surface: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String>;
     fn surface_frame(&self, surface: Handle) -> Result<[f64; 4], String>;
@@ -861,7 +888,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// decision of the workbench waits. Call them on the main thread.
     fn modal_hold(&self, window: Handle) -> Result<(), String>;
     fn modal_hold_end(&self, window: Handle) -> Result<(), String>;
-    fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String>;
+    /// Gives the window overlays of window to its window composition (docs/spec/native-surfaces.md#surface-host-container).
+    fn set_window_overlays(&self, window: Handle, overlays: &[WindowOverlay])
+    -> Result<(), String>;
     /// Receives the files dropped on the window of the main webview. receive receives {"urls":[...],"x":..,"y":..}
     /// (page coordinates).
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String>;
@@ -882,6 +911,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// The scheduling priority of this process, which is 4 while the system runs it in the background, and the CPU time that
     /// its threads used, in nanoseconds. The watch of the main thread records them with a stall (docs/spec/logging.md, stalls).
     fn stall_schedule(&self) -> Result<(i32, u64), String>;
+    /// The state of the main thread at this moment as JSON {waits, turn_ms, frames}: whether its run loop waits, the time since
+    /// the wake that started its running turn and its frames. The watch of the main thread calls it on its own thread when it
+    /// finds a stall (docs/spec/logging.md, stalls).
+    fn stall_main_stack(&self) -> Result<String, String>;
     /// Holds the activity of the process that keeps the system from running it in the background while held is true, and
     /// releases it while held is false; a call that requests the current state changes nothing. The endpoint holds it while a
     /// connection is open (docs/spec/endpoint.md#transport). Any thread may call it.
@@ -1141,6 +1174,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Makes the block of the main web view, which reads the document and waits for the presentation update after that
     /// read. The caller owns the block until it passes the block to `after_settled`.
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String>;
+    /// Makes the block of a window without a main web view, whose workbench the framework draws: the settled wait calls present
+    /// on the main thread to bring the content of the window to the screen. The caller owns the block until it passes the block
+    /// to `after_settled`. Call it on the main thread.
+    fn function_presentation(&self, present: Present) -> Result<Handle, String>;
     /// Takes the block present and, when the window has no open surface placement transaction, calls done after the block
     /// and the shown document ended. The argument is the time (ms, mach absolute time) at which that screen is presented.
     fn after_settled(
@@ -1267,8 +1304,15 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn capture_stop(&self, after: f64, token: u64) -> Result<i32, String>;
     #[cfg(feature = "diagnostics")]
     /// Ends the wait of the capture operation of token with reason, from any thread. An end that comes before the
-    /// operation waits ends it when it waits; an end for an operation that returned changes nothing.
+    /// operation waits ends it when it waits; an end for an operation that returned changes nothing and is dropped.
     fn capture_end_wait(&self, token: u64, reason: &str);
+    #[cfg(feature = "diagnostics")]
+    /// Makes token take an end before its operation starts; call it before the end of the wait can come.
+    fn capture_begin_wait(&self, token: u64);
+    #[cfg(feature = "diagnostics")]
+    /// Ends token once its operation returned, also when the operation never reached the library, so the library keeps no
+    /// token of an operation that returned.
+    fn capture_finish_wait(&self, token: u64);
     #[cfg(feature = "diagnostics")]
     /// Holds the next show of a window that is not on screen, for the recording of a new window from its first frame
     /// (docs/spec/endpoint.md, diagnostics.capture.start newWindow); the start of the recording of that window puts it on
@@ -1296,8 +1340,8 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn capture_clock(&self) -> Result<f64, String>;
     #[cfg(feature = "diagnostics")]
     /// Takes one still image of the window with the window number and its child windows, the same image as a still of a
-    /// recording, without giving it focus, and writes it as PNG to path. It is observation material. capture_end_wait of
-    /// token ends a wait of the still, which then fails with `still capture did not answer before <end>`.
+    /// recording, without giving it focus, and writes it as PNG to path. It is observation material. Its wait ends as the
+    /// waits of the recording do, by `capture_end_wait` of token.
     fn capture_still(&self, window_number: isize, path: &str, token: u64) -> Result<(), String>;
     #[cfg(feature = "diagnostics")]
     /// Gives done the notifications of this application that the notification center still shows as JSON [{identifier,
@@ -1454,13 +1498,6 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// lifecycle, input, call, io, frame, the number of the least severe level that is stored (0 error, 1 warn, 2 info, 3 debug, 4
     /// trace) or -1 for none. A value outside -1 to 4 is an error.
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String>;
-    /// Calls `changed` after the file at `path` was created, written, replaced, renamed or removed, on a thread of the watch,
-    /// through the file system events of the operating system. The result stops the watch and waits until it ended.
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String>;
     /// Reads the monotonic clock of the records in nanoseconds (the clock of `mono_ns`, docs/spec/logging.md#event).
     fn monotonic_ns(&self) -> Result<u64, String>;
     /// Gives the native layer the boot identifier of the run, which its correlation identifiers `<boot>.<n>` start with.
@@ -1480,14 +1517,15 @@ pub trait Platform: CoreRootHost + Send + Sync {
 
     // Dock
 
-    /// Installs the new window item in the Dock menu of the application identifier. When the item is selected, new_window is
-    /// called. On macOS the Dock menu belongs to the bundle that runs, which the system knows by its identifier; on Linux the
+    /// Installs the new window item in the Dock menu of the application identifier, with the title new_window_title that the host
+    /// takes from its menu table. When the item is selected, new_window is called. On macOS the Dock menu belongs to the bundle that runs, which the system knows by its identifier; on Linux the
     /// identifier names the desktop entry and the name on the session bus of the launcher actions
     /// (docs/spec/hosts.md#linux-state), whose application passes the address of each deep link of the desktop to open_link
     /// (docs/spec/hosts.md#linux-deep-links). On macOS the framework receives the deep links, and open_link is not read.
     fn install_dock_menu(
         &self,
         identifier: &str,
+        new_window_title: &str,
         new_window: Box<dyn Fn()>,
         open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String>;
@@ -1557,6 +1595,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Creates a missing directory at path with permissions for the current user only. The permissions of an existing
     /// directory are not changed.
     fn create_private_directories(&self, path: &Path) -> Result<(), String>;
+    /// Makes path a symbolic link to target, replacing what path held. The link is made under a temporary name in the
+    /// folder of path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
+    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String>;
     /// Opens the file at path for appending. If it does not exist, it is created as a file that only the current user
     /// reads and writes. The permissions of an existing file are not changed.
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String>;
@@ -1649,3 +1690,7 @@ pub type OutputEnd = Box<dyn Fn() + Send + Sync>;
 
 /// What `native_event_wake` returns.
 pub type NativeEventWait = Box<dyn FnMut() -> Result<(), String> + Send>;
+
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "platform_test.rs"]
+mod platform_test;

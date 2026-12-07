@@ -67,7 +67,7 @@ const packageRoot = "package/"
 const binarySegment = ".binary"
 
 // manifestModules are the modules that plugin.json loads and their names: the surface module, the page of a view
-// composition, the page of each dialog, in the sorted order of the dialog names, and the page of the settings view.
+// composition, the page of each dialog, in the sorted order of the dialog names, and the page of the service.
 func manifestModules(manifest map[string]any) [][2]string {
 	var modules [][2]string
 	add := func(what string, value any) {
@@ -85,6 +85,18 @@ func manifestModules(manifest map[string]any) [][2]string {
 		for _, name := range sortedKeys(dialogs) {
 			if dialog, ok := dialogs[name].(map[string]any); ok {
 				add("dialog page", dialog["page"])
+			}
+		}
+	}
+	if service, ok := manifest["service"].(map[string]any); ok {
+		add("service page", service["page"])
+	}
+	if overlays, ok := manifest["tabOverlays"].([]any); ok {
+		for _, raw := range overlays {
+			if overlay, ok := raw.(map[string]any); ok {
+				if composition, ok := overlay["composition"].(map[string]any); ok {
+					add("tab overlay page", composition["page"])
+				}
 			}
 		}
 	}
@@ -625,16 +637,18 @@ func readInstalls(plugin *RegistryPlugin) (int64, error) {
 	if !ok {
 		base = githubAPIDefault
 	}
-	counts, err := releaseDownloads(base, owner, repo, os.Getenv("GITHUB_TOKEN"))
+	listing, err := releaseDownloads(base, owner, repo, os.Getenv("GITHUB_TOKEN"))
 	if err != nil {
 		return 0, err
 	}
 	var total int64
 	for _, version := range plugin.Versions {
 		name := path.Base(version.Release.URL)
-		count, ok := counts[name]
+		count, ok := listing.counts[name]
 		if !ok {
-			return 0, fmt.Errorf("no release of %s holds %s", plugin.Repository, name)
+			// The cause names the read and what it listed, so a reader sees which address answered and with how much.
+			return 0, fmt.Errorf("no release of %s holds %s: %s listed %d releases with %d files", plugin.Repository, name,
+				listing.address, listing.releases, len(listing.counts))
 		}
 		total += count
 	}
@@ -654,16 +668,25 @@ func githubRepository(address string) (string, string, error) {
 	return owner, repo, nil
 }
 
+// releaseListing is what the releases list of a repository held: the address read without its page query, the number of
+// releases, and the download count of each file.
+type releaseListing struct {
+	address  string
+	releases int
+	counts   map[string]int64
+}
+
 // releaseDownloads returns the download count of each file that the releases of a repository hold. It reads the releases
-// list of the GitHub API page by page until a page is empty, and fails on any response that is not a list of releases.
-func releaseDownloads(base, owner, repo, token string) (map[string]int64, error) {
+// list of the GitHub API page by page until a page is empty, and fails on any response that is not a list of releases; each
+// failure names the address that it read.
+func releaseDownloads(base, owner, repo, token string) (releaseListing, error) {
 	client := &http.Client{Timeout: 60 * time.Second}
-	counts := map[string]int64{}
+	listing := releaseListing{address: fmt.Sprintf("%s/repos/%s/%s/releases", strings.TrimSuffix(base, "/"), owner, repo), counts: map[string]int64{}}
 	for page := 1; page <= maxReleasePages; page++ {
-		address := fmt.Sprintf("%s/repos/%s/%s/releases?per_page=100&page=%d", strings.TrimSuffix(base, "/"), owner, repo, page)
+		address := fmt.Sprintf("%s?per_page=100&page=%d", listing.address, page)
 		request, err := http.NewRequest(http.MethodGet, address, nil)
 		if err != nil {
-			return nil, err
+			return releaseListing{}, err
 		}
 		request.Header.Set("Accept", "application/vnd.github+json")
 		request.Header.Set("User-Agent", "sok")
@@ -672,15 +695,15 @@ func releaseDownloads(base, owner, repo, token string) (map[string]int64, error)
 		}
 		response, err := client.Do(request)
 		if err != nil {
-			return nil, fmt.Errorf("the request failed: %w", err)
+			return releaseListing{}, fmt.Errorf("%s: the request failed: %w", address, err)
 		}
 		body, err := io.ReadAll(response.Body)
 		response.Body.Close()
 		if err != nil {
-			return nil, fmt.Errorf("the response could not be read: %w", err)
+			return releaseListing{}, fmt.Errorf("%s: the response could not be read: %w", address, err)
 		}
 		if response.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("GitHub answered %d", response.StatusCode)
+			return releaseListing{}, fmt.Errorf("%s answered %d", address, response.StatusCode)
 		}
 		var releases []struct {
 			Assets []struct {
@@ -689,18 +712,19 @@ func releaseDownloads(base, owner, repo, token string) (map[string]int64, error)
 			} `json:"assets"`
 		}
 		if err := json.Unmarshal(body, &releases); err != nil {
-			return nil, fmt.Errorf("the releases response is not a JSON list of releases: %w", err)
+			return releaseListing{}, fmt.Errorf("%s: the releases response is not a JSON list of releases: %w", address, err)
 		}
 		if len(releases) == 0 {
-			return counts, nil
+			return listing, nil
 		}
+		listing.releases += len(releases)
 		for _, release := range releases {
 			for _, asset := range release.Assets {
-				counts[asset.Name] += asset.DownloadCount
+				listing.counts[asset.Name] += asset.DownloadCount
 			}
 		}
 	}
-	return nil, fmt.Errorf("the releases of %s/%s run past %d pages", owner, repo, maxReleasePages)
+	return releaseListing{}, fmt.Errorf("the releases of %s run past %d pages", listing.address, maxReleasePages)
 }
 
 // runRegistry runs `sok registry build <directory>`.

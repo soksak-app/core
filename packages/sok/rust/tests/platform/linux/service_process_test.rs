@@ -75,6 +75,7 @@ fn a_process_of_another_user_is_not_the_publisher() {
 // A process that started later than the publication received the pid after the publisher ended, and a process of the
 // user that started before the publication is the publisher. The publication precedes the start by a second, more than
 // the clock tick in which Linux records a start time.
+// contract: sok.linux.later-process-is-not-the-publisher
 #[test]
 fn a_process_that_started_after_the_publication_is_not_the_publisher() {
     let platform = soksak_sok::platform::current().expect("platform");
@@ -106,6 +107,7 @@ fn a_process_that_started_after_the_publication_is_not_the_publisher() {
 // publication. The kernel stamps a file with its coarse clock, which holds the time of its last update by the timer
 // interrupt, so the stamp of a file written in the clock tick of the start can lie before the start that the process table
 // records. Each of the publications that follow a start at once names its process.
+// contract: sok.linux.endpoint-written-after-the-start-names-its-process
 #[test]
 fn an_endpoint_written_at_once_after_the_start_names_its_process() {
     let platform = soksak_sok::platform::current().expect("platform");
@@ -135,6 +137,7 @@ fn an_endpoint_written_at_once_after_the_start_names_its_process() {
 }
 
 // A pid that no process has names no publisher.
+// contract: sok.linux.pid-without-a-process-is-not-the-publisher
 #[test]
 fn a_pid_without_a_process_is_not_the_publisher() {
     let platform = soksak_sok::platform::current().expect("platform");

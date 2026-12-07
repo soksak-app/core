@@ -155,6 +155,10 @@ type sidecar struct {
 	listed map[string]json.RawMessage
 	// surfaces are the surfaces that sent requests to this process. They are the surfaces to tell about a failure. c.mu protects it.
 	surfaces map[string]bool
+	// roots holds the root that the last request of each surface in surfaces carried. An answer of the host to this process
+	// carries it, also after the close of the surface, since the sidecar finds a session by root and surface
+	// (docs/spec/sidecars.md#messages). c.mu protects it.
+	roots map[string]string
 	// closedSurfaces marks sessions this process must no longer deliver after native-view removal. c.mu protects it.
 	closedSurfaces map[string]bool
 	// grants holds, for each surface that sent a grant request to this process, the window that receives its replies. A grant request
@@ -277,8 +281,15 @@ type Sidecars struct {
 	layout map[string]string
 	// roots are the project directories at the time a surface first sent. A sidecar finds a session by root and surface,
 	// so even after the project of the window changed, the requests and closes of an already open surface are sent with this root.
-	roots   map[string]string
-	stopped bool
+	roots map[string]string
+	// serviceRoots holds, for each persistent sidecar, the roots under which its sessions answer listed a session of each service
+	// surface of an open window, so a retain keeps a session that a service opened before this process, whose root this process did
+	// not send (docs/spec/persistent-services.md#owned-sessions).
+	serviceRoots map[string]map[string]map[string]bool
+	// WindowOpen tells whether a window of the given name is open; the host sets it. A retain keeps the sessions of the services of the
+	// open windows (docs/spec/plugins.md#services). nil holds no window open.
+	WindowOpen func(name string) bool
+	stopped    bool
 	// quitStop is the stop that the quit runs before the application exits, nil before it begins.
 	quitStop *quitStop
 	// unannouncedLoss is a persistent sidecar whose connection was lost and whose owning surfaces have not been told yet (V5-106).
@@ -495,6 +506,7 @@ func NewSidecars(declarations []SidecarDeclaration, configDirectory string) (*Si
 		closing:             map[string]map[string]int{},
 		owners:              map[string]SidecarOwner{},
 		roots:               map[string]string{},
+		serviceRoots:        map[string]map[string]map[string]bool{},
 		unannouncedLoss:     map[string]bool{},
 		restarts:            map[string]*restartRecord{},
 		replacing:           map[string]replacement{},
@@ -933,6 +945,10 @@ func (c *Sidecars) sendRootGuarded(ctx context.Context, owner SidecarOwner, name
 			process.grants[surface] = owner
 		} else {
 			process.surfaces[surface] = true
+			if process.roots == nil {
+				process.roots = map[string]string{}
+			}
+			process.roots[surface] = root
 			c.owners[surface] = owner
 			// A surface of a window that shows no project has no session to keep: no retain list can name it without a root.
 			if _, ok := c.roots[surface]; !ok && root != "" {
@@ -1024,12 +1040,12 @@ func (c *Sidecars) SendResponse(name, surface, image string, body json.RawMessag
 // stop removed that process from the running list. A stdio process is ending and releases the image at process exit; a
 // persistent service remains connected through close-owner and must receive the reply before shutdown.
 func (c *Sidecars) sendResponse(source *sidecar, name, surface, image string, body json.RawMessage) error {
-	// First serializes the JSON outside the mutex.
-	type response struct {
-		Surface string          `json:"surface"`
-		Body    json.RawMessage `json:"body"`
-	}
-	line, err := json.Marshal(response{Surface: surface, Body: body})
+	// The answer carries the root that the process received for the surface, as a request does (docs/spec/sidecars.md#messages).
+	c.mu.Lock()
+	root := c.answerRoot(source, name, surface)
+	c.mu.Unlock()
+	// Serializes the JSON outside the mutex.
+	line, err := json.Marshal(sidecarRequest{Surface: surface, Root: root, Body: body})
 	if err != nil {
 		return fmt.Errorf("sidecar %s: response serialize: %w", name, err)
 	}
@@ -1079,6 +1095,22 @@ func (c *Sidecars) sendResponse(source *sidecar, name, surface, image string, bo
 		defer process.responseMutex.Unlock()
 	}
 	return c.queueResponse(process, name, surface, image, body, line)
+}
+
+// answerRoot returns the root of the last request of surface to the process that an answer goes to: source, or the running
+// process of name when source is nil. A surface that the process never received has the root of its window session, or the
+// empty root when it has none. It is called with c.mu held.
+func (c *Sidecars) answerRoot(source *sidecar, name, surface string) string {
+	process := source
+	if process == nil {
+		process = c.running[name]
+	}
+	if process != nil {
+		if root, ok := process.roots[surface]; ok {
+			return root
+		}
+	}
+	return c.roots[surface]
 }
 
 // queueResponse writes a response without blocking, or buffers the immutable line when the outbox is full. It is called
@@ -1313,6 +1345,10 @@ func (c *Sidecars) sessionSurfacesLocked(process *sidecar) []string {
 		if slices.Contains(process.plugins, plugin) && !(process.surfaces[surface] && c.owners[surface] != nil) {
 			counted[surface] = true
 		}
+	}
+	// A service surface whose sessions the service listed holds sessions that this process may not have sent to.
+	for surface := range c.serviceRoots[process.name] {
+		counted[surface] = true
 	}
 	surfaces := make([]string, 0, len(counted))
 	for surface := range counted {
@@ -1902,13 +1938,69 @@ type retainKept struct {
 	Root    string `json:"root"`
 }
 
+// serviceWindow returns the window that the id of a service surface, service/<window>/<plugin>, names, and false for any other surface
+// (docs/spec/plugins.md#services).
+func serviceWindow(surface string) (string, bool) {
+	parts := strings.Split(surface, "/")
+	if len(parts) != 3 || parts[0] != "service" || parts[1] == "" || parts[2] == "" {
+		return "", false
+	}
+	return parts[1], true
+}
+
+// openWindows returns the test of the service surfaces whose window is open. It reads WindowOpen before the caller takes c.mu, because
+// the host answers it under its own lock.
+func (c *Sidecars) openWindows() func(surface string) bool {
+	open := map[string]bool{}
+	return func(surface string) bool {
+		window, service := serviceWindow(surface)
+		if !service || c.WindowOpen == nil {
+			return false
+		}
+		known, read := open[window]
+		if !read {
+			known = c.WindowOpen(window)
+			open[window] = known
+		}
+		return known
+	}
+}
+
+// liveServices returns the open service surfaces of the records, read before c.mu is taken: the surfaces that sent and the surfaces
+// that a sessions answer listed, each kept when its window is open.
+func (c *Sidecars) liveServices() map[string]bool {
+	c.mu.Lock()
+	candidates := map[string]bool{}
+	for surface := range c.roots {
+		candidates[surface] = true
+	}
+	for surface := range c.owners {
+		candidates[surface] = true
+	}
+	for _, surfaces := range c.serviceRoots {
+		for surface := range surfaces {
+			candidates[surface] = true
+		}
+	}
+	c.mu.Unlock()
+	open := c.openWindows()
+	live := map[string]bool{}
+	for surface := range candidates {
+		if open(surface) {
+			live[surface] = true
+		}
+	}
+	return live
+}
+
 // retainLayoutOwners records an authoritative snapshot of the layouts, with the plugin of each surface, and removes the layout owners
-// that it omits. The caller holds c.mu.
-func (c *Sidecars) retainLayoutOwners(listed map[string]string) bool {
+// that it omits. A service surface of an open window is in no layout and keeps its records, and the recorded roots of a service
+// surface whose window is not open are removed (docs/spec/plugins.md#services). The caller holds c.mu.
+func (c *Sidecars) retainLayoutOwners(listed map[string]string, services map[string]bool) bool {
 	before := c.statusLocked()
 	c.layout = listed
 	for surface := range c.roots {
-		if _, held := listed[surface]; held {
+		if _, held := listed[surface]; held || services[surface] {
 			continue
 		}
 		delete(c.roots, surface)
@@ -1916,8 +2008,18 @@ func (c *Sidecars) retainLayoutOwners(listed map[string]string) bool {
 		delete(c.persistentSurfaces, surface)
 	}
 	for surface := range c.owners {
-		if _, held := listed[surface]; !held {
+		if _, held := listed[surface]; !held && !services[surface] {
 			delete(c.owners, surface)
+		}
+	}
+	for name, surfaces := range c.serviceRoots {
+		for surface := range surfaces {
+			if !services[surface] {
+				delete(surfaces, surface)
+			}
+		}
+		if len(surfaces) == 0 {
+			delete(c.serviceRoots, name)
 		}
 	}
 	changed := !reflect.DeepEqual(before, c.statusLocked())
@@ -1941,10 +2043,11 @@ func (c *Sidecars) Retain(surfaces []RetainedSurface) (int, error) {
 		}
 		listed[item.Surface] = item.Plugin
 	}
-	// The supplied list is the complete set of layout surface sessions. Retire stale owners before building each service's keep list;
-	//
+	// The supplied list is the complete set of layout surface sessions, and the services of the open windows are kept beside it. Retire
+	// stale owners before building each service's keep list.
+	services := c.liveServices()
 	c.mu.Lock()
-	changed := c.retainLayoutOwners(listed)
+	changed := c.retainLayoutOwners(listed, services)
 	c.mu.Unlock()
 	if changed {
 		c.closingInvalidated()
@@ -2013,6 +2116,16 @@ func (c *Sidecars) Retain(surfaces []RetainedSurface) (int, error) {
 				continue
 			}
 			keep = append(keep, retainKept{Surface: surface, Root: root})
+		}
+		// A session that a service of an open window opened under another root, before this process or before a project change of a
+		// page that started again, is kept under the root that the sessions answer of the service listed.
+		for _, surface := range slices.Sorted(maps.Keys(c.serviceRoots[name])) {
+			for _, root := range slices.Sorted(maps.Keys(c.serviceRoots[name][surface])) {
+				if !services[surface] || c.roots[surface] == root {
+					continue
+				}
+				keep = append(keep, retainKept{Surface: surface, Root: root})
+			}
 		}
 		for _, item := range keep {
 			if item.Surface == "" || item.Root == "" {
@@ -2654,7 +2767,7 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 	if err != nil {
 		return nil, fmt.Errorf("sidecar %s: connect authenticated service: %w", name, err)
 	}
-	lines, err := newReceivedLines(conn)
+	lines, err := NewReceivedLines(conn)
 	if err != nil {
 		conn.Close()
 		return nil, fmt.Errorf("sidecar %s: read the service connection: %w", name, err)
@@ -2682,12 +2795,12 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 			stoppedHello <- false
 		}
 	})
-	responseLine, responseImage, responseEnd, err := lines.readLine(sidecarMessageLimit)
+	responseLine, responseImage, responseEnd, err := lines.ReadLine(sidecarMessageLimit)
 	close(answered)
 	if responseImage != nil {
 		responseImage.Close()
 		err = errors.New("the hello answer came with a transfer image")
-	} else if err == nil && responseEnd != lineComplete {
+	} else if err == nil && responseEnd != LineComplete {
 		err = io.ErrUnexpectedEOF
 	}
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
@@ -3053,6 +3166,7 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 		if process.closedSurfaces[event.Surface] {
 			owner = nil
 		}
+		pending := c.closePending(process, event.Surface)
 		// A surface that sent only grant requests has no session, and its replies go to the window that sent them.
 		if granted, ok := process.grants[event.Surface]; ok && !addressed {
 			addressed, owner = true, granted
@@ -3073,7 +3187,7 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 			}
 			owner.DeliverSidecarMessage(SidecarMessage{Sidecar: process.name, Surface: event.Surface, Cids: output.Cids, Body: event.Body})
 		} else {
-			c.dropMessage(process, event)
+			c.dropMessage(process, event, pending)
 		}
 	}
 	if err := scanner.Err(); errors.Is(err, bufio.ErrTooLong) {
@@ -3085,7 +3199,7 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 	return ""
 }
 
-func (c *Sidecars) readPersistent(process *sidecar, lines *receivedLines) {
+func (c *Sidecars) readPersistent(process *sidecar, lines *ReceivedLines) {
 	process.endReason = "eof"
 	violation := c.readPersistentLines(process, lines)
 	process.conn.Close()
@@ -3198,17 +3312,17 @@ func recordReady(process *sidecar) {
 // readPersistentLines reads the lines of a persistent connection and passes replies and events. It returns an empty string when the connection ends and the reason when the protocol is
 // violated. When the part of a line before the line break exceeds sidecarMessageLimit bytes, it does not buffer more and
 // fails (docs/spec/persistent-services.md#service-transport).
-func (c *Sidecars) readPersistentLines(process *sidecar, lines *receivedLines) string {
+func (c *Sidecars) readPersistentLines(process *sidecar, lines *ReceivedLines) string {
 	for {
-		line, image, end, err := lines.readLine(sidecarMessageLimit)
+		line, image, end, err := lines.ReadLine(sidecarMessageLimit)
 		switch {
 		case err != nil:
 			return c.endPersistentLines(process, err, 0)
-		case end == lineTooLong:
+		case end == LineTooLong:
 			return fmt.Sprintf("message exceeds %d bytes", sidecarMessageLimit)
-		case end == lineEnded:
+		case end == LineEnded:
 			return c.endPersistentLines(process, nil, 0)
-		case end == lineUnfinished:
+		case end == LineUnfinished:
 			return c.endPersistentLines(process, nil, len(line))
 		}
 		if violation, handled := c.handlePersistentLine(process, line, image); handled {
@@ -3335,6 +3449,7 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte, image *os
 	c.deliverReply(process.name, event.Surface, output.Cids, event.Body)
 	c.mu.Lock()
 	owner := c.owners[event.Surface]
+	pending := c.closePending(process, event.Surface)
 	c.mu.Unlock()
 	if owner != nil {
 		if ReceiveSidecarMessage(
@@ -3347,7 +3462,7 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte, image *os
 		owner.DeliverSidecarMessage(SidecarMessage{Sidecar: process.name, Surface: event.Surface, Cids: output.Cids, Body: event.Body})
 		kind = "message"
 	} else {
-		c.dropMessage(process, event)
+		c.dropMessage(process, event, pending)
 		kind = "dropped"
 	}
 	return "", false
@@ -3401,21 +3516,21 @@ func MessageLines(unfinished *int) bufio.SplitFunc {
 	}
 }
 
-// receiveSize is the number of bytes that a receive of receivedLines asks for at most.
+// receiveSize is the number of bytes that a receive of ReceivedLines asks for at most.
 const receiveSize = 64 << 10
 
-// lineEnd states how a read of receivedLines ended.
-type lineEnd int
+// LineEnd states how a read of ReceivedLines ended.
+type LineEnd int
 
 const (
-	// lineComplete is a line with its line break, a message.
-	lineComplete lineEnd = iota
-	// lineEnded is the end of the connection before a byte of a line.
-	lineEnded
-	// lineUnfinished is the end of the connection in a line without a line break, which is not a message.
-	lineUnfinished
-	// lineTooLong is a line whose part before its line break exceeds the limit; nothing more is buffered.
-	lineTooLong
+	// LineComplete is a line with its line break, a message.
+	LineComplete LineEnd = iota
+	// LineEnded is the end of the connection before a byte of a line.
+	LineEnded
+	// LineUnfinished is the end of the connection in a line without a line break, which is not a message.
+	LineUnfinished
+	// LineTooLong is a line whose part before its line break exceeds the limit; nothing more is buffered.
+	LineTooLong
 )
 
 // receivedImage is a received transfer image with the index in the pending bytes of the last byte of the receive that brought it.
@@ -3424,12 +3539,14 @@ type receivedImage struct {
 	file *os.File
 }
 
-// receivedLines are the lines of a persistent connection with the transfer images that came with them. A supplier sends a
+// ReceivedLines are the lines of a persistent connection with the transfer images that came with them. A supplier sends a
 // transfer image with the bytes of the line of its image envelope in one message, and a receive of a Unix domain stream socket
 // ends with the bytes of a message that carries descriptors, so an image belongs to the line that holds the last byte of the
 // receive that brought it (docs/spec/native-surfaces.md#image-frames-on-linux). The reader keeps the bytes after a line for the
-// next line, so no byte and no image of the connection is lost between the hello answer and the messages.
-type receivedLines struct {
+// next line, so no byte and no image of the connection is lost between the hello answer and the messages. Only Linux brings
+// transfer images with a receive, so the tests of the Linux module read the lines of a real connection through this exported
+// reader, as the Rust host library exports its ReceivedLines.
+type ReceivedLines struct {
 	conn    net.Conn
 	receive func(conn net.Conn, buffer []byte) (int, *os.File, error)
 	// pending are the bytes received and not yet given as a line.
@@ -3437,27 +3554,27 @@ type receivedLines struct {
 	images  []receivedImage
 }
 
-// newReceivedLines reads the lines of conn through the receive of the registered platform, which is selected before a run sets
+// NewReceivedLines reads the lines of conn through the receive of the registered platform, which is selected before a run sets
 // the platform of the host.
-func newReceivedLines(conn net.Conn) (*receivedLines, error) {
+func NewReceivedLines(conn net.Conn) (*ReceivedLines, error) {
 	current, err := platform.Current()
 	if err != nil {
 		return nil, err
 	}
-	return &receivedLines{conn: conn, receive: current.ReceiveService}, nil
+	return &ReceivedLines{conn: conn, receive: current.ReceiveService}, nil
 }
 
-// readLine reads one line of at most limit bytes and a line break, and returns it without the line break and a carriage return
+// ReadLine reads one line of at most limit bytes and a line break, and returns it without the line break and a carriage return
 // before it, as MessageLines splits the lines of a sidecar, with the transfer image that came with a complete line. An unfinished
 // line is returned with its bytes. A line that came with more than one transfer image, and a receive of no byte that brought an
 // image, fail with a platform.ErrTransportViolation; the images of such a line and of an unfinished line are closed.
-func (r *receivedLines) readLine(limit int) ([]byte, *os.File, lineEnd, error) {
+func (r *ReceivedLines) ReadLine(limit int) ([]byte, *os.File, LineEnd, error) {
 	searched := 0
 	for {
 		if index := bytes.IndexByte(r.pending[searched:], '\n'); index >= 0 {
 			end := searched + index
 			if end > limit {
-				return nil, nil, lineTooLong, nil
+				return nil, nil, LineTooLong, nil
 			}
 			line := bytes.TrimSuffix(append([]byte(nil), r.pending[:end]...), []byte{'\r'})
 			r.pending = r.pending[end+1:]
@@ -3472,7 +3589,7 @@ func (r *receivedLines) readLine(limit int) ([]byte, *os.File, lineEnd, error) {
 					image.Close()
 					received.file.Close()
 					r.images = r.images[taken:]
-					return nil, nil, lineComplete, platform.ErrTransportViolation("a line of the service came with more than one transfer image")
+					return nil, nil, LineComplete, platform.ErrTransportViolation("a line of the service came with more than one transfer image")
 				}
 				image = received.file
 			}
@@ -3480,10 +3597,10 @@ func (r *receivedLines) readLine(limit int) ([]byte, *os.File, lineEnd, error) {
 			for index := range r.images {
 				r.images[index].last -= end + 1
 			}
-			return line, image, lineComplete, nil
+			return line, image, LineComplete, nil
 		}
 		if len(r.pending) > limit {
-			return nil, nil, lineTooLong, nil
+			return nil, nil, LineTooLong, nil
 		}
 		searched = len(r.pending)
 		start := len(r.pending)
@@ -3494,23 +3611,23 @@ func (r *receivedLines) readLine(limit int) ([]byte, *os.File, lineEnd, error) {
 			r.images = append(r.images, receivedImage{last: start + read - 1, file: image})
 		} else if image != nil {
 			image.Close()
-			return nil, nil, lineEnded, platform.ErrTransportViolation("a transfer image of the service came without a byte of a line")
+			return nil, nil, LineEnded, platform.ErrTransportViolation("a transfer image of the service came without a byte of a line")
 		}
 		if err != nil && !errors.Is(err, io.EOF) {
-			return nil, nil, lineEnded, err
+			return nil, nil, LineEnded, err
 		}
 		if read == 0 {
 			r.closeImages()
 			if start == 0 {
-				return nil, nil, lineEnded, nil
+				return nil, nil, LineEnded, nil
 			}
-			return r.pending, nil, lineUnfinished, nil
+			return r.pending, nil, LineUnfinished, nil
 		}
 	}
 }
 
 // closeImages closes the transfer images of the bytes that no complete line holds.
-func (r *receivedLines) closeImages() {
+func (r *ReceivedLines) closeImages() {
 	for _, received := range r.images {
 		received.file.Close()
 	}
@@ -3733,11 +3850,23 @@ func (e sidecarEnded) Error() string { return fmt.Sprintf("sidecar %s is not run
 
 func (e sidecarEnded) Is(target error) bool { return target == ErrSidecarEnded }
 
+// closePending reports whether the host sent closed for surface to process and the process has not answered it, including a
+// close that Stop moved to stopClosing. It is called with c.mu held.
+func (c *Sidecars) closePending(process *sidecar, surface string) bool {
+	return c.closing[process.name][surface] > 0 || process.stopClosing[surface] > 0
+}
+
 // dropMessage records, with its body, a sidecar message that is discarded because there is no owner window, and answers a
 // transfer image among them with the error closed, because the supplier keeps a transfer image until the host answers it
-// (docs/spec/native-surfaces.md#image-regions).
-func (c *Sidecars) dropMessage(process *sidecar, event sidecarEvent) {
-	LogWarn("sidecar "+process.name, fmt.Sprintf("message for surface %s dropped: no window owns the surface: %s", event.Surface, event.Body))
+// (docs/spec/native-surfaces.md#image-regions). A message that the sidecar sent before its answer to closed is the race that
+// the protocol allows, so it is recorded at info; any other message without an owner is recorded at warn
+// (docs/spec/sidecars.md#messages).
+func (c *Sidecars) dropMessage(process *sidecar, event sidecarEvent, closePending bool) {
+	if closePending {
+		LogInfo("sidecar "+process.name, fmt.Sprintf("message for surface %s discarded: the sidecar sent it before its answer to closed: %s", event.Surface, event.Body))
+	} else {
+		LogWarn("sidecar "+process.name, fmt.Sprintf("message for surface %s dropped: no window owns the surface: %s", event.Surface, event.Body))
+	}
 	name, answer, ok := ClosedImageAnswer(event.Body)
 	if !ok {
 		return
@@ -4086,7 +4215,50 @@ func (c *Sidecars) OwnedSessions(name string) (json.RawMessage, error) {
 	sessions, answered := process.listed[request]
 	delete(process.listed, request)
 	c.mu.Unlock()
-	return validateSessions(sessions, answered)
+	checked, err := validateSessions(sessions, answered)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.recordServiceRoots(name, checked); err != nil {
+		return nil, err
+	}
+	return checked, nil
+}
+
+// recordServiceRoots records the root of each session that the checked sessions answer of the sidecar name lists for a service surface of
+// an open window, so the retains keep that session under its root (docs/spec/persistent-services.md#owned-sessions).
+func (c *Sidecars) recordServiceRoots(name string, sessions json.RawMessage) error {
+	var entries []struct {
+		Surface string `json:"surface"`
+		Root    string `json:"root"`
+	}
+	if err := json.Unmarshal(sessions, &entries); err != nil {
+		return fmt.Errorf("invalid message: sessions: %w", err)
+	}
+	open := c.openWindows()
+	held := map[string][]string{}
+	for _, entry := range entries {
+		if open(entry.Surface) {
+			held[entry.Surface] = append(held[entry.Surface], entry.Root)
+		}
+	}
+	if len(held) == 0 {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.serviceRoots[name] == nil {
+		c.serviceRoots[name] = map[string]map[string]bool{}
+	}
+	for surface, roots := range held {
+		if c.serviceRoots[name][surface] == nil {
+			c.serviceRoots[name][surface] = map[string]bool{}
+		}
+		for _, root := range roots {
+			c.serviceRoots[name][surface][root] = true
+		}
+	}
+	return nil
 }
 
 // validateSessions checks the entries of an answer to sessions and returns the array (docs/spec/persistent-services.md#owned-sessions).

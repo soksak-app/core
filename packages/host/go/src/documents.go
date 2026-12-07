@@ -1138,8 +1138,12 @@ func (s *Surfaces) endSurfaceDocuments(surface, caller string) {
 	// The view of the surface closes with its documents (docs/spec/logging.md#principles), so no presentation can end its wait.
 	s.viewRecords().recordEnd(surface, caller)
 	s.endPresentationWait(surface, "closed")
-	if channel, ok := s.documents.view(surface); ok && s.sourceOriginState().retire(surface, channel.generation) {
-		s.windowEvent("view-source-ended", map[string]any{"plugin": channel.plugin, "surface": surface, "generation": channel.generation})
+	if channel, ok := s.documents.view(surface); ok {
+		if s.sourceOriginState().retire(surface, channel.generation) {
+			s.windowEvent("view-source-ended", map[string]any{"plugin": channel.plugin, "surface": surface, "generation": channel.generation})
+		}
+		// The file watches of the view document end with it (docs/spec/native-surfaces.md#file-watches).
+		s.files.endView(fileWatchView{surface: surface, generation: channel.generation})
 	}
 	// The regions close with their documents, so their request logs are released.
 	s.streams.RemoveSurface(surface)
@@ -2058,6 +2062,8 @@ func (s *Surfaces) endViewWith(surface string, handle unsafe.Pointer, generation
 	openCalls := s.documents.endViewCalls(surface)
 	// The runs of the programs of the view end with the reason process-ended (docs/spec/native-surfaces.md#program-runs).
 	s.programs.end(surface, ProgramProcessEnded)
+	// The file watches of the view document end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endView(fileWatchView{surface: surface, generation: generation})
 	if _, err := s.documents.Remove(key); err != nil {
 		LogError("view channel", err)
 		return nil, false
@@ -2071,9 +2077,11 @@ func (s *Surfaces) endViewWith(surface string, handle unsafe.Pointer, generation
 	s.closeSurfaceDocumentsWith(surface, caller, closers.document)
 	s.images.CloseSurface(surface, closers.image)
 	s.images.BeginGeneration(surface)
-	// Each call that the view had open ends with the reason process-ended, and the host writes its peer-lost event.
+	// Each call that the view had open ends, and the host writes its peer-lost event: with the reason process-ended as an error for a
+	// view that failed, and with the caller of the end as an info record for an end without a failure, a reload that the host made
+	// on purpose, after which the new view makes its calls again.
 	for _, call := range openCalls {
-		EmitHost(LevelError, "host.call.peer-lost", map[string]any{"plugin": call.plugin, "command": call.command, "reason": "process-ended"})
+		recordViewCallPeerLost(call.plugin, call.command, counted, caller)
 	}
 	// The page forgets the regions that the host closed with the ended view (docs/spec/native-surfaces.md#view-surfaces).
 	s.emitToSurface(surface, "view-process-ended", map[string]any{"surface": surface, "plugin": channel.plugin, "generation": generation})
@@ -2639,20 +2647,43 @@ func (s *Surfaces) pushViewEvent(req ViewEventRequest) (bool, error) {
 	return true, nil
 }
 
-// ViewRequestRequest is the command request that the main page sends to the view of Surface. Params is the params of the command, and
-// Cids are the correlation identifiers of the cause of the request, which the request carries only when it has some.
+// ViewRequestRequest is the command request that the main page sends to the view of Surface. Params is the params of the command,
+// Caller is the caller of the request (docs/spec/exposure.md#the-caller-of-a-command), and Cids are the correlation identifiers of the
+// cause of the request, which the request carries only when it has some.
 type ViewRequestRequest struct {
 	Surface    string          `json:"surface"`
 	Generation uint64          `json:"generation"`
 	ID         uint64          `json:"id"`
 	Command    string          `json:"command"`
 	Params     json.RawMessage `json:"params,nullvalue"`
+	Caller     json.RawMessage `json:"caller"`
 	Cids       []string        `json:"cids,omitempty"`
 }
 
-// pushViewRequest posts the command request of req to the ready document of its view as {"sok": 1, "id", "command", "params"}, with the
-// member "cids" when req has cids. A request has an id and a command; a request without params carries null. A view without a ready
-// document refuses it, and so does a cids list that a log line cannot hold (docs/spec/logging.md#correlation-identifier).
+// ValidCommandCaller reports whether raw is the caller of a command request: {"kind": "surface", "surface"} with a non-empty surface,
+// {"kind": "core"} or {"kind": "outside"}, with no other member (docs/spec/exposure.md#the-caller-of-a-command).
+func ValidCommandCaller(raw json.RawMessage) bool {
+	var members map[string]json.RawMessage
+	if len(raw) == 0 || json.Unmarshal(raw, &members) != nil || members == nil {
+		return false
+	}
+	var kind string
+	if json.Unmarshal(members["kind"], &kind) != nil {
+		return false
+	}
+	switch kind {
+	case "surface":
+		var surface string
+		return len(members) == 2 && json.Unmarshal(members["surface"], &surface) == nil && surface != ""
+	case "core", "outside":
+		return len(members) == 1
+	}
+	return false
+}
+
+// pushViewRequest posts the command request of req to the ready document of its view as {"sok": 1, "id", "command", "params", "caller"},
+// with the member "cids" when req has cids. A request has an id, a command and a caller; a request without params carries null. A view
+// without a ready document refuses it, and so does a cids list that a log line cannot hold (docs/spec/logging.md#correlation-identifier).
 func (s *Surfaces) pushViewRequest(req ViewRequestRequest) (any, error) {
 	if req.Surface == "" {
 		return nil, errors.New("view request names no surface")
@@ -2669,6 +2700,9 @@ func (s *Surfaces) pushViewRequest(req ViewRequestRequest) (any, error) {
 	if !validCauseCids(req.Cids) {
 		return nil, fmt.Errorf("view request %d cids must be non-empty strings without a quote, a backslash or a control character", req.ID)
 	}
+	if !ValidCommandCaller(req.Caller) {
+		return nil, fmt.Errorf("view request %d has no valid caller", req.ID)
+	}
 	if !s.currentViewGeneration(req.Surface, req.Generation) {
 		return map[string]any{"cancelled": true, "sourceGeneration": req.Generation}, nil
 	}
@@ -2676,7 +2710,7 @@ func (s *Surfaces) pushViewRequest(req ViewRequestRequest) (any, error) {
 	if len(params) == 0 {
 		params = json.RawMessage(`null`)
 	}
-	message := map[string]any{"id": req.ID, "command": req.Command, "params": params}
+	message := map[string]any{"id": req.ID, "command": req.Command, "params": params, "caller": req.Caller}
 	if len(req.Cids) > 0 {
 		message["cids"] = req.Cids
 	}
@@ -2813,4 +2847,15 @@ func (s *Surfaces) putViewBinary(surface string, bytes []byte, contentType strin
 		return "", err
 	}
 	return system.PutDocumentBinary(handle, bytes, contentType)
+}
+
+// recordViewCallPeerLost writes host.call.peer-lost for a view call that was open when its view ended (docs/spec/native-surfaces.md#view-surfaces):
+// the reason process-ended at error for a counted end, a failure of the view, and the reason caller, view-reloaded, at info for an
+// end without a failure.
+func recordViewCallPeerLost(plugin, command string, counted bool, caller string) {
+	if counted {
+		EmitHost(LevelError, "host.call.peer-lost", map[string]any{"plugin": plugin, "command": command, "reason": "process-ended"})
+		return
+	}
+	EmitHost(LevelInfo, "host.call.peer-lost", map[string]any{"plugin": plugin, "command": command, "reason": caller})
 }

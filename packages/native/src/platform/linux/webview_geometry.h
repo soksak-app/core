@@ -100,10 +100,11 @@ void sp_surface_place_view(void *surface, GtkWidget *view);
 // The native plane of the surface host, or NULL for a handle that is no surface host.
 GtkWidget *sp_surface_native_plane(void *surface);
 
-// The window overlays of the composition of the main web view main as (x, y, w, h, cut) in the coordinates of the composition: the
-// main web view takes the pointer in each rectangle, and the container of the surface hosts draws nothing in each rectangle whose
-// cut is not 0.
-void sp_surface_set_window_overlays(void *main, const double *rects, size_t count);
+// The window overlays of the composition of window (sp_window_composition) as (x, y, w, h, cut) in the coordinates of the
+// composition: the main web view, or in a window without one the view below the native view, takes the pointer in each rectangle,
+// and the container of the surface hosts draws nothing in each rectangle whose cut is not 0. Writes the reason to the application
+// log and changes nothing for a window without a composition.
+void sp_surface_set_window_overlays(GtkWindow *window, const double *rects, size_t count);
 
 // The frame of the surface host in the coordinates of its composition. The edges are rounded to the logical pixels of GTK, which
 // places a widget only at a whole logical pixel; webviewGetFrame reads the frame that the host took.
@@ -146,23 +147,21 @@ void sp_composition_view_raise(void *view);
 // The radius changes no point where the view takes the pointer, as the corner radius of a layer on macOS does not.
 void sp_composition_view_radius(void *view, double radius);
 
-// The web views of a framework, such as the modal web views of the Tauri and gpuikit hosts, are web views that the framework puts in
-// its window outside the window composition: Tauri puts each web view of a window in a GtkFixed with a GdkWindow of its own, and wry
-// puts a child web view of an X window in a container window, a GtkWindow whose GdkWindow is a foreign child window of that X
-// window. The host calls these functions on the main thread. A function that refuses its web view returns false and sets *error to
-// the reason, which the caller frees with free.
+// The web views of a framework, such as the modal web views of the Tauri host, are web views that the framework puts in its window
+// outside the window composition: Tauri puts each web view of a window in a GtkFixed with a GdkWindow of its own. The gpuikit host
+// has no web view of a framework on Linux: its web views are the native web views and the document regions of the composition
+// window (composition_window.h). The host calls these functions on the main thread. A function that refuses its web view returns
+// false and sets *error to the reason, which the caller frees with free; a web view that is in no GtkFixed is refused with "the web
+// view is not in a GtkFixed".
 
 // Places view at the frame in the coordinates of the page of the main web view of its window, with the edges rounded to the logical
 // pixels of GTK. In a GtkFixed the frame starts at the place of the window composition when the composition is a child of the same
-// GtkFixed, and at the origin of the GtkFixed otherwise; the size request of view is the size of the frame. A container window
-// takes the frame in its parent window, in which wry puts the container of the main web view at the origin; X11 gives a window a
-// size of at least 1 pixel, so an empty frame makes a container of 1 pixel.
+// GtkFixed, and at the origin of the GtkFixed otherwise; the size request of view is the size of the frame.
 bool sp_webview_place(void *view, double x, double y, double width, double height, char **error);
 
 // Puts view on top of the views beside it: in a GtkFixed its GdkWindow on top of the GdkWindows of the other children, which
-// GtkContainer draws in the order of their GdkWindows and GDK gives the pointer in the same order, and a container window on top of
-// the other children of its parent X window. A web view that is not realized has no GdkWindow yet, and GDK puts the window that its
-// realize makes on top of its siblings, as it does at each show of a window.
+// GtkContainer draws in the order of their GdkWindows and GDK gives the pointer in the same order. A web view that is not realized
+// has no GdkWindow yet, and GDK puts the window that its realize makes on top of its siblings, as it does at each show of a window.
 bool sp_webview_raise(void *view, char **error);
 
 // view draws inside the rectangle of its allocation with corners of radius, in logical pixels, as a native web view does
@@ -174,6 +173,13 @@ bool sp_webview_round_corners(void *view, double radius, char **error);
 // (webkitWebViewBaseUpdateVisibility), so a covered view renders in either case and the request changes nothing. A view that is
 // hidden or whose window is minimized renders nothing in either case.
 bool sp_webview_render_occluded(void *view, bool render, char **error);
+
+// sp_webview_place, sp_webview_raise, sp_webview_round_corners and sp_webview_render_occluded for the language host libraries,
+// which run them on the thread of the default main context (main_thread_linux.h).
+bool main_sp_webview_place(void *view, double x, double y, double width, double height, char **error);
+bool main_sp_webview_raise(void *view, char **error);
+bool main_sp_webview_round_corners(void *view, double radius, char **error);
+bool main_sp_webview_render_occluded(void *view, bool render, char **error);
 
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);

@@ -5,8 +5,8 @@
 // the commits of the view drag follow one another within two display refreshes, counted between the display refreshes that carried
 // them (commitCadence), and each layout of the divider drag is sent at most four display periods after the grid began it, with a
 // median of 2.5 and a 90th percentile of 3 (stepCommitDelays of @soksak/window-check/layout-timing.mjs), from the steps and the
-// layout trace that diagnostics.drag answers. A run that misses either keeps the layout trace of its drag in the log folder as
-// evidence (writeDragLayouts).
+// layout trace that diagnostics.drag answers. A run that misses either keeps the layout trace and the input ticks of its drag in
+// the log folder as evidence (writeDragLayouts).
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -82,7 +82,7 @@ for (const app of Object.values(APPS)) {
       if (commits.failures.length > 0 || delays.failures.length > 0) {
         const logs = join(app.configDir, "logs");
         mkdirSync(logs, { recursive: true });
-        const path = writeDragLayouts(mkdtempSync(join(logs, "view-drag-commits-")), run.layouts);
+        const path = writeDragLayouts(mkdtempSync(join(logs, "view-drag-commits-")), run);
         t.diagnostic(`${app.name}: the layout trace of the drag from ${during.from} to ${during.to} ms: ${path}`);
       }
       assert.deepEqual(commits.failures, [], "the commits of the view drag");

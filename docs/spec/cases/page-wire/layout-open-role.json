@@ -1,0 +1,445 @@
+{
+  "name": "layout-open-role",
+  "description": "The page opens a tab with the start parameter role: it reads the role definitions, refuses a role that they do not define, stores the layout of the added tab and then assigns its role, and shows a role assignment that the host refuses as the error of the tab.",
+  "replay": false,
+  "reason": "The case checks the order of the calls of the page and its answer to a refused role write, which the real host gives only for a failed disk write; the producer runs the role operations of the host in the role state cases.",
+  "start": "start-7672fb24",
+  "steps": [
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "$root-prj-aaaaaa"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "$root-prj-aaaaaa"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectOpen",
+        "payload": {
+          "id": "$generated-1",
+          "root": "$root-prj-aaaaaa",
+          "separate": true,
+          "geometry": null
+        },
+        "cids": [
+          "$generated-2"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "local": true,
+          "staged": true
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-aaaaaa",
+              "root": "$root-prj-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "focusedId": "main",
+                    "named": 0,
+                    "windowSidebars": {},
+                    "sidebars": {},
+                    "leader": "main",
+                    "lastCard": 1,
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-aaaaa1",
+                              "plugin": "agent",
+                              "title": "agent",
+                              "origin": {
+                                "directory": null
+                              },
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-aaaaa1"
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "activeSpaceId": "spc-aaaaaa",
+              "named": 2
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectShown",
+        "payload": {
+          "project": {
+            "id": "$generated-1",
+            "root": "$root-prj-aaaaaa"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "lastOpened": "<measured>"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "rolesStatus"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "seq": 0,
+          "roles": [
+            {
+              "id": "reviewer",
+              "text": "Review.",
+              "ko": "검토한다.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "rolesStatus"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "seq": 0,
+          "roles": [
+            {
+              "id": "reviewer",
+              "text": "Review.",
+              "ko": "검토한다.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-1",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-3",
+                "title": "SPACE1",
+                "layout": {
+                  "focusedId": "main",
+                  "named": 0,
+                  "windowSidebars": {},
+                  "sidebars": {},
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "fixed": false,
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-aaaaa1",
+                            "plugin": "agent",
+                            "title": "agent",
+                            "origin": {
+                              "directory": null
+                            },
+                            "role": null
+                          },
+                          {
+                            "id": "$generated-4",
+                            "plugin": "agent",
+                            "title": "탭 1",
+                            "params": {
+                              "program": "cat",
+                              "role": "reviewer"
+                            }
+                          }
+                        ],
+                        "activeId": "$generated-4"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-3",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "rolePut",
+          "tab": "$generated-4",
+          "role": "reviewer"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "role": "reviewer",
+          "generation": 1,
+          "state": "pending",
+          "seq": 1,
+          "fingerprint": "0123456789abcdef",
+          "path": "/config/agents/tab/role.md"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "rolesStatus"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "seq": 0,
+          "roles": [
+            {
+              "id": "reviewer",
+              "text": "Review.",
+              "ko": "검토한다.",
+              "files": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "rolePut",
+          "tab": "tab-aaaaa1",
+          "role": "reviewer"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "role file /config/agents/x/role.md: write failed: disk full"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-5",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "role reviewer of tab tab-aaaaa1 failed",
+                "text": "role file /config/agents/x/role.md: write failed: disk full"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "rolePut",
+          "tab": "tab-aaaaa1",
+          "role": "reviewer"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "role": "reviewer",
+          "generation": 1,
+          "state": "pending",
+          "seq": 1,
+          "fingerprint": "0123456789abcdef",
+          "path": "/config/agents/tab-aaaaa1/role.md"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-5",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-5",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-5",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-5",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "root-prj-aaaaaa": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "prj-aaaaaa",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "pf628f1b8-3b1a-4f47-8e68-6a930b0c4168.1",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "spc-aaaaaa",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "tab-jqrzj6",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "f628f1b8-3b1a-4f47-8e68-6a930b0c4168",
+      "source": "page"
+    }
+  }
+}

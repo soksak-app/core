@@ -45,11 +45,17 @@ func (implementation) OnTermination(quit func(signal os.Signal, senderPid int)) 
 	received := make(chan os.Signal, 1)
 	signal.Notify(received, terminationSignals...)
 	routine.Go("termination-signal", func() {
-		value := <-received
-		signal.Reset(terminationSignals...)
-		quit(value, 0)
+		quitOnFirst(received, func() { signal.Reset(terminationSignals...) }, quit)
 	})
 	return nil
+}
+
+// quitOnFirst waits for the first termination event of received, hands each event after it to the default handler with pass, and
+// then calls quit with the event and no sender.
+func quitOnFirst(received <-chan os.Signal, pass func(), quit func(signal os.Signal, senderPid int)) {
+	value := <-received
+	pass()
+	quit(value, 0)
 }
 
 // The quit request of the session on Windows: a logoff or a shutdown asks each top-level window with WM_QUERYENDSESSION whether

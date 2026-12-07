@@ -17,9 +17,9 @@ pub fn set_log_policy_watch_hook(hook: Option<LogPolicyWatchHook>) {
     *HOOK.lock().unwrap_or_else(PoisonError::into_inner) = hook;
 }
 
-/// Calls the declared function with the paths that the watch holds. Each platform implementation of the watch of a file calls it
-/// immediately before the read starts; a platform without that watch does not call it.
-pub fn observe(watched: &[PathBuf]) {
+/// Calls the declared function with the paths that the watch holds. The watch of the policy file calls it immediately before the
+/// read starts.
+pub(crate) fn observe(watched: &[PathBuf]) {
     if let Some(hook) = HOOK
         .lock()
         // default: a lock that a panicking thread poisoned still holds the declared hook, which is only read; the panic
