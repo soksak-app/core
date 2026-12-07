@@ -265,7 +265,7 @@ Rust: `src/platform/platform.rs`는 interface를 선언하고, 각 운영체제 
 | 창 동작 | 창을 만들기 전에 창 크기 변경 애니메이션 길이 줄이기 |
 | 표준 오류 | 프로세스의 표준 오류를 열린 파일로 바꾸기 — [애플리케이션 로그](#애플리케이션-로그) 참고. Windows는 미구현 |
 | Dock | Dock 메뉴 설치 |
-| Crash report | 운영체제가 현재 사용자의 crash report를 쓰는 폴더([로깅](logging.ko.md)). Windows에서는 구현하지 않음 |
+| Crash report | 운영체제가 현재 사용자의 crash report를 쓰는 폴더([로깅](logging.ko.md)). Windows에서는 Windows Error Reporting의 local dump 폴더이며, report 조회는 그 dump를 읽지 않음 |
 | 식별 | 디렉터리 식별 |
 | 비공개 파일 | 현재 사용자만 접근할 수 있는 파일과 디렉터리: 경로에서 없는 디렉터리 만들기(macOS에서 mode 0700), 파일을 덧붙이기로 열고 없으면 만들기(mode 0600), 있으면 안 되는 새 파일 만들기(mode 0600), 파일 내용을 바꾸고 없으면 만들기(mode 0600), 영구 service 디렉터리 제한, 진단 build에서 확인을 거치는 비공개 디렉터리. 공용 host 코드는 이런 파일과 디렉터리를 이 연산으로만 만들고 권한 mode를 직접 정하지 않는다. 이미 있는 파일과 디렉터리는 mode를 유지한다. Windows에서 mode 0700과 0600은 parent의 entry를 받지 않고 현재 사용자에게만 모든 접근을 허용하는 보호된 access list(DACL)이며, 소유자는 현재 사용자다. 디렉터리의 entry는 그 안에 만들어지는 파일과 디렉터리로 전해지고, 확인을 거치는 비공개 디렉터리는 현재 사용자가 아닌 소유자나 다른 SID를 허용하는 entry를 거부한다 |
 | 비밀 저장소 | 비밀 설정 값을 macOS 키체인의 generic password로 쓰고, 읽고, 지운다. 항목이 없으면 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다. macOS 네이티브 라이브러리가 Security.framework를 호출하고, Go 호스트, mygo 어댑터, Rust 호스트의 macOS module은 자기 바인딩으로 그 함수를 부른다. cgo 라이브러리는 mygo 애플리케이션의 `CGO_ENABLED=0` 빌드를 깨고, Rust의 두 번째 구현은 라이브러리를 중복하기 때문이다. 하위 프로세스를 쓰지 않는다. Linux에서 항목은 session bus의 Secret Service의 item이며, 공유 네이티브 라이브러리가 libsecret으로 저장하고 두 Linux module이 그것을 바인딩한다([Linux 상태](#linux-상태)). Windows는 미구현([비밀 설정](settings.ko.md#비밀-설정)) |

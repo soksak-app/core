@@ -207,3 +207,27 @@ fn runs_as_local_system() -> std::io::Result<bool> {
     // SAFETY: the SID lies in the live buffer.
     Ok(unsafe { IsWellKnownSid(user.User.Sid, WinLocalSystemSid) }.as_bool())
 }
+
+/// The key of the settings of the local dumps of Windows Error Reporting.
+const LOCAL_DUMPS: &str = r"HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps";
+
+/// Judges the answer of the platform for the folder of the crash reports: Windows Error Reporting writes the dumps of a crashed
+/// process only when its key `LocalDumps` exists, so without the key the answer is the error that names it, and with the key it is
+/// an absolute folder. The registry is read with `reg` of the system, independently of the host; the value that the key names is
+/// judged by the unit test of the windows module (platform.windows.crash.folder-is-the-local-dumps-folder).
+pub fn judge_crash_reports_folder(answer: Result<PathBuf, String>) {
+    let query = Command::new("reg")
+        .args(["query", LOCAL_DUMPS])
+        .output()
+        .expect("reg query of the local dumps key");
+    if query.status.success() {
+        let directory = answer.unwrap();
+        assert!(directory.is_absolute(), "{directory:?}");
+    } else {
+        let error = answer.unwrap_err();
+        assert!(
+            error.starts_with("Windows Error Reporting writes no local dumps"),
+            "{error}"
+        );
+    }
+}

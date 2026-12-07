@@ -128,8 +128,3 @@ pub fn with_file_permissions<T>(_action: impl FnOnce() -> T) -> T {
 pub fn footprint_failure_prefix(_pid: u32) -> String {
     "process footprint is not implemented on windows".to_string()
 }
-
-/// Fails the test: the folder of the crash reports is not implemented on Windows.
-pub fn judge_crash_reports_folder(_answer: Result<std::path::PathBuf, String>) {
-    panic!("crash reports folder is not implemented on windows")
-}
