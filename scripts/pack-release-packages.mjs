@@ -7,7 +7,7 @@
 // dependency that a URL names (`blockExoticSubdeps`). A dependency that the source manifest names by an address, such as the
 // prebuilt release file of a fork, is held the same way: the release file holds its installed copy at `node_modules/<name>`.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { create, extract, list } from 'tar';
@@ -20,10 +20,17 @@ import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
 /**
  * Writes the gzip tar file `file` of the folder `package` under `folder` by the rule of `tar -czf <file> -C <folder> package`: each
  * folder before its contents in the order that the file system lists them, and each entry with the permission bits and the modification
- * time, to the second, of the file system.
+ * time, to the second, of the file system. The library visits the entries of all folders of one depth before the next depth, so the
+ * folder is listed here depth first and the library adds each path without descending into a folder.
  */
 export function writeReleaseFile(folder, file) {
-  create({ gzip: true, file, cwd: folder, sync: true }, ['package']);
+  const paths = [];
+  const visit = (path) => {
+    paths.push(path);
+    if (lstatSync(join(folder, path)).isDirectory()) for (const name of readdirSync(join(folder, path))) visit(`${path}/${name}`);
+  };
+  visit('package');
+  create({ gzip: true, file, cwd: folder, sync: true, noDirRecurse: true }, paths);
 }
 
 /** Extracts the gzip tar file `file` into the existing folder `folder`. */

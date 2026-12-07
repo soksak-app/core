@@ -92,7 +92,8 @@ test('candidate publication refuses a Linux release whose entries leave the appl
   await writeFile(join(other, 'elsewhere', 'file'), 'outside');
   const release = join(files, 'soksak-0.0.39-linux-arm64-mygo.tar.gz');
   create({ gzip: true, file: release, cwd: other, sync: true }, ['elsewhere']);
-  await assert.rejects(() => candidateFiles(root, files), new RegExp(`^Error: ${release}: unexpected release member path$`));
+  // The message is compared as text: a Windows path holds backslashes, which a regular expression reads as escapes.
+  await assert.rejects(() => candidateFiles(root, files), { message: `${release}: unexpected release member path` });
 });
 
 test('candidate publication refuses a release file set with an extra or a missing file', { timeout: 10000 }, async (t) => {
