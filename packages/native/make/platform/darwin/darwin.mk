@@ -54,7 +54,7 @@ $(HOST_TEST_PKGCONFIG): pkgconfig-current Makefile | $(BUILD)
 	  'Name: soksak-host-test' \
 	  'Description: Native-only test sampler, recorder, dispatcher and transfer frame support' \
 	  'Version: 0.0.76' \
-	  'Cflags: -I$(CURDIR)/tests/platform/darwin/support $(MINIMUM)' \
+	  'Cflags: -I$(CURDIR)/tests/platform/darwin/support -I$(CURDIR)/src/platform/darwin $(MINIMUM)' \
 	  'Libs: -L$(HOST_TEST_BUILD) -lhost_test $(HOST_TEST_FRAMEWORKS) $(MINIMUM)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
 

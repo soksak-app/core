@@ -55,3 +55,7 @@ pub fn end_on_exception<T, B: FnOnce() -> T>(body: B) -> T {
     run.value
         .expect("sp_log_end_on_exception returned without running the body")
 }
+
+#[cfg(test)]
+#[path = "standard_error_test.rs"]
+mod tests;
