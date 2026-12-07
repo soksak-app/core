@@ -257,8 +257,9 @@ func openReference(window uintptr) (*referenceState, error) {
 	if edit == 0 {
 		return nil, fmt.Errorf("input reference: CreateWindowExW of the edit control: %w", err)
 	}
-	// The control stands above the web view and the other child windows, which take the input of a point before the windows below.
-	if placed, _, err := procSetWindowPos.Call(edit, 0, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoActivate); placed == 0 { // HWND_TOP
+	// The control stands above the web view and the other child windows, which take the input of a point before the windows below, and
+	// directly below the window buttons of a window that has them.
+	if placed, _, err := procSetWindowPos.Call(edit, topPlace(window), 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoActivate); placed == 0 {
 		return nil, errors.Join(fmt.Errorf("input reference: the order of the edit control: %w", err), destroyReference(edit))
 	}
 	// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.

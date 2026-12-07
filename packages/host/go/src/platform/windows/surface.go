@@ -493,7 +493,8 @@ func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, err
 	}
 	host.window = created
 	surfaceHosts.Lock()
-	above := uintptr(hwndTop)
+	// A new host goes to the top of the child windows, directly below the window buttons of a window that has them.
+	above := topPlace(host.parent)
 	for _, other := range surfaceHosts.of {
 		if other.parent == host.parent && other.dialog {
 			above = other.window
@@ -515,14 +516,14 @@ func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, err
 	return windowPointer(created), nil
 }
 
-// MarkDialogSurface marks surface as the dialog host of its parent and raises it above every child window of the parent, so the hosts
-// created after it stand below it.
+// MarkDialogSurface marks surface as the dialog host of its parent and raises it above every child window of the parent but the window
+// buttons, so the hosts created after it stand below it.
 func (implementation) MarkDialogSurface(surface unsafe.Pointer) error {
 	host, err := surfaceOf(surface, "the dialog mark")
 	if err != nil {
 		return err
 	}
-	if placed, _, err := procSetWindowPos.Call(host.window, hwndTop, 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
+	if placed, _, err := procSetWindowPos.Call(host.window, topPlace(host.parent), 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
 		return fmt.Errorf("surface host order: %w", err)
 	}
 	surfaceHosts.Lock()
