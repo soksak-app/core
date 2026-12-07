@@ -1,0 +1,22 @@
+{
+  "name": "sok-watch-until",
+  "description": "A status watch with --until prints the value that status.get returns and each change of its status until it printed a value equal to the JSON of --until, members in any order; it then sends status.unwatch, closes the connection after its answer and ends with status 0.",
+  "replay": false,
+  "reason": "The status.changed notifications follow changes that the page makes, which the window check does not make.",
+  "variables": {
+    "screen": { "type": "object", "keys": ["modal", "screen"], "example": { "modal": null, "screen": "home" } },
+    "changed": { "type": "object", "keys": ["modal", "screen"], "example": { "modal": null, "screen": "workspace" } },
+    "other": { "type": "any", "example": 1 }
+  },
+  "steps": [
+    { "send": { "jsonrpc": "2.0", "id": 1, "method": "status.watch", "params": { "name": "core.screen", "window": "main" } } },
+    { "reply": { "jsonrpc": "2.0", "id": 1, "result": null } },
+    { "send": { "jsonrpc": "2.0", "id": 2, "method": "status.get", "params": { "name": "core.screen", "window": "main" } } },
+    { "reply": { "jsonrpc": "2.0", "id": 2, "result": "$screen" } },
+    { "notify": { "jsonrpc": "2.0", "method": "status.changed", "params": { "name": "other", "value": "$other", "window": "main" } } },
+    { "notify": { "jsonrpc": "2.0", "method": "status.changed", "params": { "name": "core.screen", "value": "$changed", "window": "main" } } },
+    { "send": { "jsonrpc": "2.0", "id": 3, "method": "status.unwatch", "params": { "name": "core.screen", "window": "main" } } },
+    { "reply": { "jsonrpc": "2.0", "id": 3, "result": null } },
+    { "close": "client" }
+  ]
+}

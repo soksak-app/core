@@ -57,6 +57,45 @@ fn a_view_end_stores_host_view_killed_with_its_plugin_and_surface() {
     );
 }
 
+// contract: host.view.killed.is-written-on-every-end
+/// An end without a failure (a close of the surface or the window, a reload of the documents or of the view, a committed document) is
+/// stored at info, and the end of the view process or of its queue, a failure of the view, at warn.
+#[test]
+fn a_view_end_is_stored_at_warn_only_for_a_failure_of_the_view() {
+    use crate::event_log::Level;
+    let lifecycle = ViewLifecycle::default();
+    let cases = [
+        ("process-ended", Level::Warn),
+        ("queue-overflow", Level::Warn),
+        ("surface-removed", Level::Info),
+        ("documents-reloaded", Level::Info),
+        ("document-committed", Level::Info),
+        ("window-closed", Level::Info),
+        ("view-reloaded", Level::Info),
+    ];
+    for (index, (caller, _)) in cases.iter().enumerate() {
+        let surface = format!("end-level-{caller}");
+        lifecycle.track(
+            &surface,
+            (100 + index) as _,
+            "probe",
+            "ui/page.html",
+            true,
+            Default::default(),
+        );
+        lifecycle.record_end(&surface, caller);
+    }
+    for (caller, level) in cases {
+        let surface = format!("end-level-{caller}");
+        let stored: Vec<Level> = crate::event_record::buffered_levels("host.view.killed")
+            .into_iter()
+            .filter(|(_, fields)| fields["surface"] == surface.as_str())
+            .map(|(level, _)| level)
+            .collect();
+        assert_eq!(stored, vec![level], "the level of the end {caller}");
+    }
+}
+
 // contract: view.restart.limit
 #[test]
 fn view_restart_window_slides_past_old_failures() {

@@ -378,3 +378,20 @@ fn a_refused_policy_file_is_stored_as_a_sok_record_error() {
         "no sok.record.error of the place log policy: {events:?}"
     );
 }
+
+// The activation and the deactivation of the application pass every gate, so a window check that needs the application in the
+// background names which application took the front and when under every selected policy, the default one too.
+// contract: log.native-activity-passes-every-gate
+#[test]
+fn the_activity_of_the_application_passes_every_gate() {
+    for event in ["native.app.activated", "native.app.deactivated"] {
+        assert!(
+            soksak_sok::event_log::passes_every_gate(event),
+            "{event} does not pass every gate"
+        );
+    }
+    assert!(
+        !soksak_sok::event_log::passes_every_gate("native.app.hidden"),
+        "native.app.hidden passes every gate; only the activation and the deactivation do"
+    );
+}

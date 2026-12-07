@@ -29,6 +29,7 @@
     { "reply": { "jsonrpc": "2.0", "id": 10, "error": { "code": 1003, "message": "window \"main\" is not ready" } } }
   ],
   "mcp": {
+    "environment": { "SOKSAK_CONFIG_DIR": "/config" },
     "steps": [
       { "tool": "agent_context", "arguments": {}, "result": { "configDirectory": "$config", "surface": "terminal-1", "window": "project-a" } },
       { "tool": "status_get", "arguments": { "name": "core.screen" }, "result": "$screen" },

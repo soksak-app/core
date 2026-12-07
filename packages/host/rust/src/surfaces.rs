@@ -1998,6 +1998,8 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
         .map(|surface| surface.id.as_str())
         .collect();
     context.program_runs.retain(&listed);
+    // The file watches of the surfaces that the placement leaves out end with them (docs/spec/native-surfaces.md#file-watches).
+    context.file_watches.retain(&listed);
     for surface in &request.surfaces {
         context
             .program_runs

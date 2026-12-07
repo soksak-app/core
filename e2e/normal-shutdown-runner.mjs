@@ -1,9 +1,9 @@
 import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
 import { currentEventOffsets, sessionEventBoot } from "@soksak/window-check/event-log.mjs";
-import { APPS } from "@soksak/window-check/app.mjs";
+import { APPS, sokOf } from "@soksak/window-check/app.mjs";
 import { untilFolderState } from "@soksak/window-check/folder-wait.mjs";
 import { untilShutdown } from "@soksak/window-check/shutdown-wait.mjs";
 import { prepareRasterSession } from "./raster-probe.mjs";
@@ -126,7 +126,7 @@ export async function runNormalShutdown({
   // the service process; the limit of the test runner bounds the check.
   write(`START normal-shutdown app=${app.name}`);
   await untilFolderState(dirname(endpointFile), () => (existsSync(endpointFile) ? Date.now() - started : undefined));
-  const client = await connect({ configDir: app.configDir });
+  const client = await connectThroughSok({ configDir: app.configDir, sok: sokOf(app) });
   let service = null;
   const failures = [];
   let audit = null;

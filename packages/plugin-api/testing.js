@@ -259,7 +259,8 @@ const SHAPE = {
  *
  * In host mode the window has no bridge of the test until view.bridge is read. The page module of the plugin is loaded with view.load(url),
  * and it builds the bridge of the view itself, as the application does; view.request(command, params) runs a command of that page through
- * an exposure request, and view.sidecarMessage(sidecar, id, {body, cids}) delivers a sidecar message to the page's sidecar listener.
+ * an exposure request, view.sidecarMessage(sidecar, id, {body, cids}) delivers a sidecar message to the page's sidecar listener, and
+ * view.filesChanged(watch) delivers the change of a file watch to its listeners.
  *
  * Host-mode options beyond the fixtures: `start` null opens the view without window.sokSurface, so a page that reads it refuses to load;
  * `page` is the path of the page of the view in its plugin, as its composition declares it (for example ui/view.html): the window has
@@ -273,7 +274,7 @@ const SHAPE = {
  * are recorded in view.observed.timers (kind, delay) and still run.
  *
  * Returns {window, bridge, expose, sent, calls, reports, run, observers, events, change, registered, logged, status, command, exposed,
- * changes, deliverNotice, release, observed, push, load, request, sidecarMessage, settled, close}. bridge and expose are read at the first
+ * changes, deliverNotice, release, observed, push, load, request, sidecarMessage, filesChanged, settled, close}. bridge and expose are read at the first
  * access, and in case mode they exist from the open. sent holds every message of the view in order. calls holds each command call of the
  * view in the order it was made, as {command, params} (with cids when the call carries them); a test reads the order from it, and no
  * call is reordered. change (host mode, null in case mode) holds the changes of the window (settings, textSize, logLevels, status, run,
@@ -641,6 +642,13 @@ export async function openView(name, { cases, host: fixtures, start, declaration
     sidecarMessage(name, id, message) {
       const posted = hostOnly("sidecarMessage").sidecarMessage(name, id, message);
       host(structuredClone(posted));
+    },
+    /**
+     * Delivers the change of a file watch to the view (host mode), as the host posts it to the view document of the watch: the listeners of
+     * the watch receive {watch} (docs/spec/native-surfaces.md#file-watches).
+     */
+    filesChanged(watch) {
+      host(structuredClone(hostOnly("filesChanged").filesChanged(watch)));
     },
     /** The names of the exposure entries of `kind` that the plugin of the view registered, in order; the core entries are left out. */
     registered: (kind) => calls

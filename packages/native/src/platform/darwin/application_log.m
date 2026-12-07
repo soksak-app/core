@@ -1,5 +1,8 @@
 #import <Foundation/Foundation.h>
+#include <dlfcn.h>
+#include <execinfo.h>
 #include <errno.h>
+#include <stdint.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -63,18 +66,30 @@ void sp_log_error(const char *where, const char *text) { storeRecord(SP_EVENT_ER
 
 void sp_log_info(const char *where, const char *text) { storeRecord(SP_EVENT_INFO, "native.record.info", where, text); }
 
+// The callers are read as return addresses with backtrace, which walks only the frames up to the last one kept, and only the kept
+// frames are resolved with dladdr: resolving the whole stack, as +[NSThread callStackSymbols] does, held the main thread for tens
+// of milliseconds under a deep stack of a large binary (F1955).
 NSString *sp_log_callers(unsigned long skip, unsigned long count) {
-    NSArray<NSString *> *stack = NSThread.callStackSymbols;
-    NSMutableArray<NSString *> *callers = [NSMutableArray array];
+    enum { kMaxFrames = 64 };
+    void *frames[kMaxFrames];
     // Frame 0 is this function and frame 1 is its caller.
-    for (NSUInteger index = 2 + skip; index < stack.count && callers.count < count; index++) {
-        NSMutableArray<NSString *> *parts = [NSMutableArray array];
-        for (NSString *part in [stack[index] componentsSeparatedByString:@" "]) if (part.length) [parts addObject:part];
-        // A frame reads "<index> <image> <address> <symbol> + <offset>".
-        if (parts.count < 4) continue;
-        NSUInteger end = [parts indexOfObject:@"+"];
-        NSRange symbol = NSMakeRange(3, (end == NSNotFound ? parts.count : end) - 3);
-        [callers addObject:[NSString stringWithFormat:@"%@ %@", parts[1], [[parts subarrayWithRange:symbol] componentsJoinedByString:@" "]]];
+    unsigned long first = 2 + skip;
+    if (count == 0 || first >= kMaxFrames) return @"";
+    unsigned long wanted = first + count < kMaxFrames ? first + count : kMaxFrames;
+    int depth = backtrace(frames, (int)wanted);
+    NSMutableArray<NSString *> *callers = [NSMutableArray array];
+    for (unsigned long index = first; index < (unsigned long)depth; index++) {
+        Dl_info info;
+        // A return address points after the call, so the address before it lies in the calling function.
+        uintptr_t address = (uintptr_t)frames[index] - 1;
+        if (!dladdr((void *)address, &info) || !info.dli_fname) {
+            [callers addObject:[NSString stringWithFormat:@"??? 0x%lx", (unsigned long)address]];
+            continue;
+        }
+        const char *slash = strrchr(info.dli_fname, '/');
+        NSString *image = @(slash ? slash + 1 : info.dli_fname);
+        NSString *symbol = info.dli_sname ? @(info.dli_sname) : [NSString stringWithFormat:@"0x%lx", (unsigned long)address];
+        [callers addObject:[NSString stringWithFormat:@"%@ %@", image, symbol]];
     }
     return [callers componentsJoinedByString:@" < "];
 }
@@ -150,11 +165,30 @@ static void writeFatalLine(const char *text) {
     free(line);
 }
 
-// Writes the record of an exception, so the abort that follows adds no second record.
+// The crash annotations of this image in the layout of version 5 that the crash reporter of the system reads from the section
+// __DATA,__crash_info of each image of a process that crashed: the report carries `message` as the Application Specific
+// Information of the image, so the report itself names the exception that ended the process (docs/spec/diagnostics.md).
+struct crashAnnotations {
+    uint64_t version;
+    uint64_t message;
+    uint64_t signature;
+    uint64_t backtrace;
+    uint64_t message2;
+    uint64_t thread;
+    uint64_t dialogMode;
+    uint64_t abortCause;
+};
+__attribute__((used, section("__DATA,__crash_info"))) static struct crashAnnotations crashInfo = {5, 0, 0, 0, 0, 0, 0, 0};
+
+// Writes the record of an exception, so the abort that follows adds no second record, and makes its text the crash annotation
+// of this image. The copy of the text stays allocated, because the process ends with the abort that follows.
 static void writeExceptionRecord(NSString *name, NSString *reason) {
     NSString *escaped = [[NSString stringWithFormat:@"uncaught exception %@: %@", name, reason]
         stringByReplacingOccurrencesOfString:@"\n" withString:@"\\n"];
-    writeFatalLine(escaped.UTF8String);
+    const char *text = escaped.UTF8String;
+    char *annotation = strdup(text ? text : "uncaught exception");
+    if (annotation) crashInfo.message = (uint64_t)(uintptr_t)annotation;
+    writeFatalLine(text);
     exceptionReported = 1;
 }
 

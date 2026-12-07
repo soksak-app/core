@@ -47,6 +47,8 @@ const CASE_REPLIES = {
   "program-run": { compositionDeclare: { replies: NULL_REPLY }, programRun: { replies: [{ result: null },
     { result: { code: 0, stdout: "ok", stderr: "", truncated: { stdout: false, stderr: false } } }], held: 1 },
     programCancel: { replies: NULL_REPLY }, viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "files-watch": { compositionDeclare: { replies: NULL_REPLY }, filesWatch: { replies: [{ result: { watch: 1 } }, { result: { watch: 2 } }] },
+    filesUnwatch: { replies: [NULL_REPLY, { error: "file watch: no watch 1" }] }, viewReply: { replies: Array.from({ length: 7 }, () => NULL_REPLY) } },
   "registered-command": { compositionDeclare: { replies: NULL_REPLY }, "exposureRegister:command": { replies: NULL_REPLY },
     viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
   "registered": { compositionDeclare: { replies: NULL_REPLY }, "exposureRegister:status": { replies: NULL_REPLY },
@@ -1115,6 +1117,31 @@ test("a program run reaches programRun with its arguments, a cancel ends it with
   const reply = await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 6, command: "runtime.program.run", params: { name: "probe-tool" } } });
   assert.deepEqual([reply.id, reply.result.code, reply.result.stdout], [6, 0, "ok"]);
   wire.release();
+  await h.close();
+});
+
+// contract: files.watch.view-call-passes-to-the-host, files.watch.view-call-refuses-its-form
+test("a file watch passes to filesWatch with the generation of the call, an unwatch to filesUnwatch, and a call of another form runs nothing", { timeout: 5000 }, async () => {
+  const h = await mountView("files-watch");
+  const from = wire.calls.length;
+  const call = (id, command, params) => h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id, command, params } });
+  assert.deepEqual((await call(5, "runtime.files.watch", { paths: ["/notes"], recursive: true })).result, { watch: 1 });
+  // A watch without recursive watches the paths alone.
+  assert.deepEqual((await call(6, "runtime.files.watch", { paths: ["/notes/a.md"] })).result, { watch: 2 });
+  assert.deepEqual(wire.calls.slice(from).filter(({ name }) => name === "filesWatch").map(({ payload }) => payload), [
+    { generation: 1, paths: ["/notes"], recursive: true, surface: "probe-surface" },
+    { generation: 1, paths: ["/notes/a.md"], recursive: false, surface: "probe-surface" },
+  ]);
+  const watches = wire.calls.length;
+  assert.equal((await call(7, "runtime.files.watch", { paths: [] })).error.message, "view call runtime.files.watch requires paths as a non-empty array of texts");
+  assert.equal((await call(8, "runtime.files.watch", { paths: ["/notes"], recursive: "yes" })).error.message, "view call runtime.files.watch requires recursive as a boolean");
+  assert.deepEqual(wire.calls.slice(watches).map(({ name }) => name), ["viewReply", "viewReply"]);
+  assert.equal((await call(9, "runtime.files.unwatch", { watch: 1 })).result, null);
+  // The refusal of the host is the error of the call.
+  assert.equal((await call(10, "runtime.files.unwatch", { watch: 1 })).error.message, "file watch: no watch 1");
+  const unwatches = wire.calls.length;
+  assert.equal((await call(11, "runtime.files.unwatch", { watch: 0 })).error.message, "view call runtime.files.unwatch requires watch as a positive integer");
+  assert.deepEqual(wire.calls.slice(unwatches).map(({ name }) => name), ["viewReply"]);
   await h.close();
 });
 

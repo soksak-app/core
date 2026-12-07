@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/url"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -50,6 +51,9 @@ type Frontend struct {
 	// starting belongs to the main thread: the window holds its frames from the start of its workbench until that workbench shows its
 	// first screen.
 	starting bool
+	// holder and holds belong to the main thread: the place that took the last hold of the adapter, and how many holds it took.
+	holder string
+	holds  uint64
 	// building, opening, framed and transacted belong to the main thread: the view of the window runs, the frame being built opened the
 	// layout transaction and its report has not come, the frame that opened the open layout transaction presented in it, and a frame
 	// that a preparation asked for presented in the open layout transaction.
@@ -463,20 +467,36 @@ func (f *Frontend) OnClosing(hook func() (keep bool)) {
 // presented asks for a frame of the window and calls done when it presented. A frame that found no drawable is asked for again. A
 // frame that the window holds fails, or, when waits is true, is asked for again after the release of the window.
 func (f *Frontend) presented(waits bool, done func(err error)) error {
+	return f.awaitNotice(f.window.AfterPresent, waits, done)
+}
+
+// awaitNotice is presented with the presentation notice of the window given as notice.
+func (f *Frontend) awaitNotice(notice func(func(mygo.Presentation, error)) error, waits bool, done func(err error)) error {
 	var whenHeld func(again func())
 	if waits {
 		whenHeld = f.WhenReleased
 	}
-	return AwaitPresentation(f.name, f.window.AfterPresent, whenHeld, done)
+	asked := f.holdNow()
+	held := func() string {
+		report := heldReport(asked, f.holdNow())
+		host.LogWarn("presentation held "+f.name, fmt.Sprintf("the frame of window %s did not present: held; %s", f.name, report))
+		return report
+	}
+	return awaitPresentation(f.name, notice, whenHeld, held, done)
 }
 
 // AwaitPresentation asks notice for the notice of a frame of the named window and calls done once a frame presented. A frame that
 // found no drawable asks again, and a held frame asks again through whenHeld; with no whenHeld, a held frame is the error of done, as
 // is every frame that will not present.
 func AwaitPresentation(name string, notice func(func(mygo.Presentation, error)) error, whenHeld func(again func()), done func(err error)) error {
+	return awaitPresentation(name, notice, whenHeld, nil, done)
+}
+
+// awaitPresentation is AwaitPresentation whose failure for a held frame ends with what held, unless held is nil.
+func awaitPresentation(name string, notice func(func(mygo.Presentation, error)) error, whenHeld func(again func()), held func() string, done func(err error)) error {
 	return notice(func(presentation mygo.Presentation, failure error) {
 		again := func() {
-			if err := AwaitPresentation(name, notice, whenHeld, done); err != nil {
+			if err := awaitPresentation(name, notice, whenHeld, held, done); err != nil {
 				done(err)
 			}
 		}
@@ -489,6 +509,8 @@ func AwaitPresentation(name string, notice func(func(mygo.Presentation, error)) 
 			whenHeld(again)
 		case presentation == mygo.PresentFailed:
 			done(failure)
+		case presentation == mygo.PresentHeld && held != nil:
+			done(fmt.Errorf("the frame of window %s did not present: %s; %s", name, presentation, held()))
 		default:
 			done(fmt.Errorf("the frame of window %s did not present: %s", name, presentation))
 		}
@@ -524,7 +546,7 @@ func (f *Frontend) AfterPresentation(done func(err error)) error {
 		if err == nil && f.framework.transaction {
 			recorded()
 			f.transacted = true
-			f.hold()
+			f.hold("AfterPresentation")
 		}
 		done(err)
 	})
@@ -568,7 +590,7 @@ func (f *Frontend) frameEnded(outcome ui.FrameOutcome) {
 	}
 	f.opening = false
 	f.framed = outcome == ui.FrameTransaction || outcome == ui.FrameImmediate || outcome == ui.FrameUndamaged
-	f.hold()
+	f.hold("frameEnded")
 }
 
 // SettledPresentation is the settled presentation of the workbench: the block that asks for a frame of the window. A window that the
@@ -584,11 +606,64 @@ func (f *Frontend) SettledPresentation() (unsafe.Pointer, error) {
 }
 
 // hold keeps the window from drawing until release. Call it on the main thread.
-func (f *Frontend) hold() {
+func (f *Frontend) hold(site string) {
 	if !f.held {
-		f.held = true
+		f.took(site)
 		f.window.HoldFrames()
 	}
+}
+
+// took notes that the adapter took the hold of the window at site. Call it on the main thread.
+func (f *Frontend) took(site string) {
+	f.held = true
+	f.holder = site
+	f.holds++
+}
+
+// holdState is the hold of the frames of a window at one moment: the hold of the adapter, the start of the workbench, the names of
+// the windows whose layout transaction is open, and the place and count of the holds that the adapter took.
+type holdState struct {
+	held, starting bool
+	owners         []string
+	holder         string
+	holds          uint64
+}
+
+// holdNow reads the hold of the window. Call it on the main thread.
+func (f *Frontend) holdNow() holdState {
+	state := holdState{held: f.held, starting: f.starting, holder: f.holder, holds: f.holds}
+	if f.framework != nil && f.framework.transaction {
+		for _, name := range f.framework.open {
+			state.owners = append(state.owners, name)
+		}
+		sort.Strings(state.owners)
+	}
+	return state
+}
+
+// heldReport names the hold of a presentation that the window held, from its state at the request and at the answer.
+func heldReport(asked, answered holdState) string {
+	describe := func(state holdState) string {
+		transaction := "no layout transaction"
+		if len(state.owners) > 0 {
+			transaction = "the layout transactions of " + strings.Join(state.owners, ", ")
+		}
+		return fmt.Sprintf("held %t, starting %t, %s", state.held, state.starting, transaction)
+	}
+	holder := answered.holder
+	if holder == "" {
+		holder = "none"
+	}
+	var when string
+	switch {
+	case !answered.held:
+		when = "no hold of the adapter"
+	case answered.holds != asked.holds:
+		when = "taken during the wait"
+	default:
+		when = "taken before the request"
+	}
+	return fmt.Sprintf("at the request %s; at the answer %s; last hold %s, %s", describe(asked), describe(answered), holder, when)
 }
 
 // release lets the window draw and runs what waited for it. A window whose new workbench has not shown its first screen keeps its
@@ -644,7 +719,7 @@ func (f *Frontend) StartWorkbench() {
 		shown = f.shown
 		f.mu.Unlock()
 		if shown {
-			f.hold()
+			f.hold("StartWorkbench")
 			f.starting = true
 		}
 		f.framework.workbench.Close(f)

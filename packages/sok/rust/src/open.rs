@@ -153,6 +153,7 @@ pub(crate) fn run(
         },
         url,
         &target,
+        crate::agent_window::surface_process(options.config_dir_variable),
     );
     let closed = client.close();
     let result = opened?;
@@ -170,8 +171,9 @@ fn open_address(
     request: &mut crate::agent_window::Requester,
     url: &str,
     target: &str,
+    surface_process: bool,
 ) -> Result<String, Error> {
-    let surface = match own_surface(request)? {
+    let surface = match own_surface(request, surface_process)? {
         OwnSurface::Surface(surface) => surface,
         OwnSurface::Refused(refusal) => return Err(Error::Failed(format!("open: {refusal}"))),
     };

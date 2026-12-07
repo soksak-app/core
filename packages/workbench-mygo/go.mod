@@ -19,6 +19,7 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.8.0 // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
+	github.com/soksak-app/core/packages/watch/go v0.0.0 // indirect
 	github.com/tidwall/gjson v1.20.5 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.3.0 // indirect
@@ -47,3 +48,5 @@ replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-
 replace github.com/soksak-app/core/packages/host/go => ../host/go
 
 replace github.com/soksak-app/core/packages/sok/go => ../../packages/sok/go
+
+replace github.com/soksak-app/core/packages/watch/go => ../../packages/watch/go

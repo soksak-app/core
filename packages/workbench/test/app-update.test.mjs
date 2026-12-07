@@ -75,15 +75,18 @@ test("updating stages the candidate, then applies the staged bundle, and reports
   await wire.finish();
 });
 
-test("a failed step is the error of the operation and stops the update", async () => {
+test("a failed step is the error of the operation, is shown when it fails and stops the update", async () => {
   const host = open("stage-failed", {
     appUpdateState: candidateReply,
     appUpdateStage: { error: "application update: sha256 differs" },
   });
-  const update = createAppUpdate({ host, changed: () => {} });
+  // The window shows the failure when the update fails, whether or not its settings tab draws the core update row.
+  const shown = [];
+  const update = createAppUpdate({ host, changed: () => {}, failed: (text) => shown.push(text) });
   await update.refresh();
   await assert.rejects(update.update(), /sha256 differs/);
   assert.deepEqual(update.status().operation, { state: "failed", version: "0.0.9", error: "application update: sha256 differs" });
+  assert.deepEqual(shown, ["application update: sha256 differs"], "the failed update was not shown when it failed");
   assert.equal(sent().some(([name]) => name === "appUpdateApply"), false);
   await wire.finish();
 });

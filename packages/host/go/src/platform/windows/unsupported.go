@@ -97,6 +97,10 @@ func (implementation) SecretGet(string, string) ([]byte, bool, error) {
 func (implementation) SecretDelete(string, string) error {
 	return unsupported("secret store")
 }
+func (implementation) StallMainStack() (string, error) {
+	return "", unsupported("main thread state")
+}
+
 func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }
@@ -446,6 +450,10 @@ func (implementation) RaiseShape(unsafe.Pointer) {
 
 func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
+}
+
+func (implementation) ReplaceSymlink(string, string) error {
+	return unsupported("symbolic link replacement")
 }
 
 func (implementation) CreateImage(unsafe.Pointer, string, func(string), func(uint64, uint64, int)) (unsafe.Pointer, error) {

@@ -63,7 +63,7 @@
           "cursor": {
             "visible": true,
             "row": 2,
-            "col": 4
+            "col": 2
           },
           "cells": [
             {
@@ -235,7 +235,7 @@
               "attributes": 0
             },
             {
-              "grapheme": "",
+              "grapheme": ">",
               "width": 1,
               "fg": null,
               "bg": null,
@@ -249,11 +249,32 @@
               "attributes": 0
             },
             {
-              "grapheme": "",
+              "grapheme": "h",
               "width": 1,
-              "fg": null,
+              "fg": "#808080",
               "bg": null,
-              "attributes": 0
+              "attributes": 2
+            },
+            {
+              "grapheme": "i",
+              "width": 1,
+              "fg": "#808080",
+              "bg": null,
+              "attributes": 2
+            },
+            {
+              "grapheme": "n",
+              "width": 1,
+              "fg": "#808080",
+              "bg": null,
+              "attributes": 2
+            },
+            {
+              "grapheme": "t",
+              "width": 1,
+              "fg": "#808080",
+              "bg": null,
+              "attributes": 2
             },
             {
               "grapheme": "",
@@ -263,32 +284,12 @@
               "attributes": 0
             },
             {
-              "grapheme": "",
+              "grapheme": "L",
               "width": 1,
               "fg": null,
               "bg": null,
-              "attributes": 0
-            },
-            {
-              "grapheme": "",
-              "width": 1,
-              "fg": null,
-              "bg": null,
-              "attributes": 0
-            },
-            {
-              "grapheme": "",
-              "width": 1,
-              "fg": null,
-              "bg": null,
-              "attributes": 0
-            },
-            {
-              "grapheme": "",
-              "width": 1,
-              "fg": null,
-              "bg": null,
-              "attributes": 0
+              "attributes": 45,
+              "link": "https://example.com/"
             },
             {
               "grapheme": "",

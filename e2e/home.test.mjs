@@ -303,6 +303,8 @@ for (const app of Object.values(APPS)) {
 for (const app of Object.values(APPS)) {
   test(`${app.name}: the project home names a missing project folder and removes the project`, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /^error 폴더가 없습니다\./, reason: "the check removes the folder of a listed project, which the project home names" },
+      { kind: "error", match: /^error project directory does not exist: /, reason: "the check opens the project whose folder it removed" }]);
     await fresh(s);
     const first = await s.get("core.project");
     const temporary = realpathSync(mkdtempSync(join(tmpdir(), "soksak-missing-")));
@@ -332,8 +334,8 @@ for (const app of Object.values(APPS)) {
     const tabs = (await other.get("core.grid")).cards.flatMap((card) => card.tabs ?? []).map((tab) => tab.tab);
     rmSync(folder, { recursive: true });
     // This check shows the missing folder in the project home and makes the project unopenable. Both errors are shown on the screen and recorded.
-    s.expectError(new RegExp(`^error workbench home project ${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `));
-    s.expectError(/^error workbench home: project directory does not exist: /);
+    s.expectError(new RegExp(`^error workbench home project ${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `), "the check removes the folder of a listed project");
+    s.expectError(/^error workbench home: project directory does not exist: /, "the check opens the project whose folder it removed");
 
     await s.run("core.projects.browse");
     const home = await s.until("core.home", (state) => state.folderErrors?.[missing.id] !== undefined,

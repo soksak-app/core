@@ -1608,7 +1608,7 @@ function stopBackground(tab, state) {
 
 /**
  * core.tab.read: the visible rows of the screen of the background session of tab as text, top row first, and the zero-based cursor in them,
- * {rows, cursor: {row, column}} (docs/spec/plugins.md#background-sessions). The sidecar answers screen.read with the full form of the
+ * {rows, cells, cursor: {row, column}} (docs/spec/plugins.md#background-sessions). The sidecar answers screen.read with the full form of the
  * screen message (docs/spec/persistent-services.md#screen-message).
  */
 export async function readBackgroundTab(tab) {

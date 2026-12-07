@@ -165,6 +165,10 @@ pub fn set_surface_overlays(_surface: Handle, _overlays: &[DOMOverlay]) -> Resul
     missing("surface DOM overlays")
 }
 
+pub fn stall_main_stack() -> Result<String, String> {
+    missing("main thread state")
+}
+
 pub fn collect_garbage(_view: &PlatformWebview) -> Result<(), String> {
     missing("JavaScript garbage collection")
 }
@@ -596,6 +600,10 @@ pub fn close_image(_image: Handle) -> Result<(), String> {
 
 pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
+}
+
+pub fn replace_symlink(_path: &std::path::Path, _target: &std::path::Path) -> Result<(), String> {
+    missing("symbolic link replacement")
 }
 
 #[cfg(feature = "diagnostics")]

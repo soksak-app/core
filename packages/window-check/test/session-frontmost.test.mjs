@@ -1,19 +1,24 @@
 // A frontmost change during a check is not a criterion of the check result: the session finish neither reads nor changes
 // the frontmost application (F292-39).
 import assert from "node:assert/strict";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { playApplication } from "../fixtures/endpoint-player.mjs";
 
-const root = realpathSync(mkdtempSync(join(tmpdir(), "soksak-session-frontmost-")));
+// The sok of a session dials the socket of the case player, whose path lies in this folder; a Unix socket path holds at most
+// 104 bytes, so the folder has a short name.
+const root = realpathSync(mkdtempSync(join(tmpdir(), "wf-")));
 // The sequential-run lock of the harness is placed in this folder instead of the shared temporary folder.
 process.env.TMPDIR = root;
 delete process.env.SOKSAK_RUN_ID;
 delete process.env.SOKSAK_RUN_FOLDER;
 delete process.env.SOKSAK_APP;
 const { open } = await import("../app.mjs");
+// The check runs with no program folder in PATH, so the sok of its session is built before it.
+const sok = builtSok();
 
 // The folder of the file is removed when the file ends, also when a selection runs none of its tests.
 test.after(() => rmSync(root, { recursive: true, force: true }));
@@ -27,7 +32,7 @@ test("a frontmost change to another application during a check does not reject t
   const path = process.env.PATH;
   process.env.PATH = "";
   try {
-    await open(check, { name: "wailsv3", binary: process.execPath, configDir: player.configDir });
+    await open(check, { name: "wailsv3", binary: process.execPath, sok, configDir: player.configDir }, { gate: false });
     assert.equal(afters.length, 1);
     await afters[0]();
   } finally {

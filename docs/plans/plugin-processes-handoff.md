@@ -72,7 +72,7 @@ Time limits and the progress output of long runs follow the rules in [AGENTS.md]
 - Never push a branch. Every branch merges into main, and only main is pushed.
 - Remove the worktree and the local branch right after the merge into main succeeds. Never remove one whose merge failed or has not happened: the condition of a removal is a successful merge.
 - Test or probe code that cannot merge into main is cherry-picked while it still has meaning, otherwise discarded, before the commit. When it cannot be removed at once, register a checklist sub-item that states the removal condition.
-- Before a merge into main, run `git fetch` and `git rev-list --count HEAD..origin/main` on main, and merge origin/main first when the count is not zero. After the merge run the owning checks of the conflict resolution on main. The pre-push hook runs `make check-push` when main is pushed.
+- Before a merge into main, run `git fetch` and `git rev-list --count HEAD..origin/main` on main, and merge origin/main first when the count is not zero. After the merge run the owning checks of the conflict resolution on main.
 - Run `make install-hooks`, `make build-native` and `make copy-frontend-tauriv2` in a new worktree before tests.
 - On a CHANGELOG conflict keep both entries. On a conflict of the recorded counts in `docs/operations/examples.md`, use the count that `make check-tests` prints for the merged tree.
 - After a worktree moves, the Tauri build cache keeps old paths and clippy fails. Run `cargo clean -p tauri -p sok-tauriv2` in the worktree.

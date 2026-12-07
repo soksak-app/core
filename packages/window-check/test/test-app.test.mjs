@@ -10,7 +10,7 @@ import { APP_NAMES, requiredApps } from "../app.mjs";
 import { processes } from "../platform/platform.mjs";
 import { START_PROBE } from "../start.mjs";
 import { applicationRelease, RELEASED_APPS, buildRegistry, cachedBundle, checkEnv, checkFiles, coreVersion, DEFAULT_PACK, download,
-  installRegistry, packArgv, packFileName, parseTestAppOptions, PUBLIC_INDEX, quitKeyCommands, remainingProcesses, run, sidecarEntries, step } from "../test-app.mjs";
+  installRegistry, measuredInstalls, packArgv, packFileName, parseTestAppOptions, PUBLIC_INDEX, quitKeyCommands, remainingProcesses, run, sidecarEntries, step } from "../test-app.mjs";
 
 const folder = (t, prefix = "window-check-test-app-") => {
   const path = mkdtempSync(join(tmpdir(), prefix));
@@ -209,7 +209,7 @@ test("on a platform that declares no application artifact the run fails by the o
 /** A plugin repository with one fixture plugin under e2e/fixtures; `manifest` changes the plugin.json of the repository. */
 function repository(t, manifest = {}) {
   const root = folder(t);
-  const pkg = (name) => ({ name, version: "1.0.0", description: "d", license: "MIT", repository: "git+https://example.invalid/r.git", engines: { soksak: "*" } });
+  const pkg = (name) => ({ name, version: "1.0.0", description: "d", license: "MIT", repository: "git+https://github.com/soksak-app/plugin-checked.git", engines: { soksak: "*" } });
   writeJson(join(root, "plugin.json"), { id: "checked", name: "Checked", dependencies: { "@scope/sidecar-a": "^1.0.0" }, ...manifest });
   writeJson(join(root, "package.json"), pkg("@scope/checked"));
   writeJson(join(root, "e2e", "fixtures", "probe", "fixture", "plugin.json"), { id: "fixture", name: "Fixture" });
@@ -237,16 +237,66 @@ test("the check registry holds the release of the repository, the start probe, t
   const host = await indexHost(t, index);
   const built = await buildRegistry({ root, folder: registry, sok, pack, pnpm, indexUrl: host.indexUrl });
   assert.deepEqual(host.requested, ["/index.json"]);
-  assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE] });
+  assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE], installs: { checked: 1, fixture: 1, [START_PROBE]: 1 } });
   const entry = JSON.parse(readFileSync(join(registry, "plugins", "checked.json"), "utf8"));
   const release = join(registry, "releases", packFileName("@scope/checked", "1.0.0"));
-  assert.equal(entry.repository, "https://example.invalid/r");
+  assert.equal(entry.repository, "https://github.com/soksak-app/plugin-checked");
   assert.deepEqual(entry.versions[0].release.url, pathToFileURL(release).href);
   assert.deepEqual(entry.versions[0].sidecars, { "@scope/sidecar-a": "^1.0.0" });
   assert.ok(existsSync(join(registry, "plugins", `${START_PROBE}.json`)));
   assert.deepEqual(JSON.parse(readFileSync(join(registry, "sidecars", "scope-sidecar-a.json"), "utf8")), index.sidecars[0]);
   assert.equal(existsSync(join(registry, "sidecars", "scope-other.json")), false);
   assert.deepEqual(JSON.parse(readFileSync(join(registry, "revoked.json"), "utf8")), { plugins: [], sidecars: [] });
+});
+
+test("the check registry build reads the installs of its releases from a local releases API, so plugins without a GitHub release build", async (t) => {
+  // The plugins of a check registry are packed for the run and no GitHub release holds them. An inherited SOK_GITHUB_API, here the
+  // port of a server that ended, is not read either: the build reads the local releases API of the run, and the test reads no network.
+  const ended = createServer();
+  await new Promise((resolve) => ended.listen(0, "127.0.0.1", resolve));
+  const { port } = ended.address();
+  await new Promise((resolve) => ended.close(resolve));
+  const before = process.env.SOK_GITHUB_API;
+  const inherit = (value) => {
+    if (value === undefined) delete process.env.SOK_GITHUB_API;
+    else process.env.SOK_GITHUB_API = value;
+  };
+  t.after(() => inherit(before));
+  for (const inherited of [undefined, `http://127.0.0.1:${port}`]) {
+    inherit(inherited);
+    const root = repository(t, { dependencies: {} });
+    const registry = join(folder(t), "registry");
+    const { pack, pnpm, sok } = tools(folder(t));
+    const built = await buildRegistry({ root, folder: registry, sok, pack, pnpm });
+    assert.deepEqual(built, { index: join(registry, "index.json"), ids: ["checked", "fixture", START_PROBE], installs: { checked: 1, fixture: 1, [START_PROBE]: 1 } });
+  }
+});
+
+test("a failed registry build names the local releases API and the files that it lists, and the run writes the measured installs", async (t) => {
+  const root = repository(t, { dependencies: {} });
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  writeJson(join(root, "package.json"), { ...pkg, repository: "git+https://example.invalid/r.git" });
+  const registry = join(folder(t), "registry");
+  const { pack, pnpm, sok } = tools(folder(t));
+  const releases = join(registry, "releases");
+  await assert.rejects(buildRegistry({ root, folder: registry, sok, pack, pnpm }), (error) => {
+    assert.match(error.message, new RegExp(`^registry build: .* ended with status 1: sok: plugin checked: installs: repository https://example\\.invalid/r is not https://github\\.com/<owner>/<repo>; the local releases API http://127\\.0\\.0\\.1:\\d+ lists the 3 files of ${releases.replaceAll(".", "\\.")}: scope-checked-1\\.0\\.0\\.tgz, scope-fixture-1\\.0\\.0\\.tgz, sok-check-start-probe-[0-9.]+\\.tgz$`));
+    return true;
+  });
+  const lines = [];
+  const passed = join(folder(t), "registry");
+  await buildRegistry({ root: repository(t, { dependencies: {} }), folder: passed, sok, pack, pnpm, write: (line) => lines.push(line) });
+  assert.deepEqual(lines, [`registry ${join(passed, "index.json")}: 3 plugins, installs checked 1, fixture 1, ${START_PROBE} 1`]);
+});
+
+test("the measured installs hold every plugin of the run once with one install for each version, else name the plugin", (t) => {
+  const index = join(folder(t), "index.json");
+  const entry = (id, installs, versions = 1) => ({ id, installs, versions: Array.from({ length: versions }, () => ({})) });
+  writeJson(index, { plugins: [entry("a", 1), entry("b", 2, 2)] });
+  assert.deepEqual(measuredInstalls(index, ["a", "b"]), { a: 1, b: 2 });
+  assert.throws(() => measuredInstalls(index, ["a", "c"]), new RegExp(`^Error: ${index.replaceAll(".", "\\.")} lists the plugin c 0 times, expected once$`));
+  writeJson(index, { plugins: [entry("a", 0)] });
+  assert.throws(() => measuredInstalls(index, ["a"]), /lists the plugin a with installs 0, expected 1, one for each of its versions$/);
 });
 
 test("a check registry fails at the step that fails, and a plugin id of the repository that the start probe has is refused", async (t) => {

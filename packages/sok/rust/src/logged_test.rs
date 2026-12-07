@@ -1,4 +1,12 @@
+//! The checks of a logged run: the configuration directory and the standard error that the run records, and the end of the event
+//! file of a run, which reports a failure of the writer once: the entrance that ends the file gets the failed flush, and every
+//! later entrance gets nothing to report.
+
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+
 use super::*;
+use crate::event_log::lock_test::folder::Folder;
 
 fn arguments(args: &[&str]) -> Vec<String> {
     args.iter().map(|arg| arg.to_string()).collect()
@@ -94,5 +102,33 @@ fn the_application_sok_is_the_sok_beside_the_executable_of_the_endpoint() {
             .expect("--config-dir")
             .is_none(),
         "a directory of --config-dir hands nothing to another sok"
+    );
+}
+
+// contract: cli.log.an-interrupt-and-the-end-of-the-command-close-the-record-once
+#[test]
+fn a_writer_that_ended_before_the_run_is_reported_once() {
+    let config = Folder::new("log");
+    let log = Arc::new(start_tool_event_log(config.path()).unwrap());
+    // The writer ends before the run ends, which is a failure of the writer.
+    log.close();
+    let record = Record {
+        log,
+        args: vec!["status".into()],
+        started: Instant::now(),
+        recorded: Mutex::new(false),
+        ended: Mutex::new(false),
+    };
+    match record.end(|| {}) {
+        Some(Err(error)) => assert!(
+            error.starts_with("the event writer did not take the flush request"),
+            "the end failed with {error:?}"
+        ),
+        other => panic!("the first end returned {other:?}, want the failed flush"),
+    }
+    assert_eq!(
+        record.end(|| {}),
+        None,
+        "a second end reported the flush again"
     );
 }

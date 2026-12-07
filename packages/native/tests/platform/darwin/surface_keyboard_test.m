@@ -527,6 +527,23 @@ int main(void) { @autoreleasepool {
     check(dropsWhenClosed, "a surface that closes without a region records the keys it drops");
     sp_window_focus_workbench(window);
 
+    // A key that a shown region does not handle goes up the responder chain to the surface. The surface waits for no region, so the
+    // key is not kept for one, and the close of the surface drops nothing.
+    void *passedHost = sp_surface_create(composition);
+    webviewSetFrame(passedHost, 0, 0, 400, 500);
+    webviewSetSurfaceHidden(passedHost, false);
+    WKWebView *passedPage = [[[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 400, 500)] autorelease];
+    check(sp_surface_place_view(passedHost, passedPage), "the page of the surface that a region passes a key to is placed");
+    sp_surface_focus(passedHost);
+    NSEvent *passed = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:NSEventModifierFlagCommand
+        timestamp:0 windowNumber:window.windowNumber context:nil characters:@"o" charactersIgnoringModifiers:@"o" isARepeat:NO keyCode:31];
+    [(NSView *)passedHost keyDown:passed];
+    NSArray<NSDictionary *> *passedClosing = capturedEvents(^{ sp_surface_close(passedHost); });
+    check(eventFields(passedClosing, @"native.surface.keys_dropped") == nil,
+        [NSString stringWithFormat:@"a surface that waits for no region keeps no key that a region passed to it, got %@",
+            eventFields(passedClosing, @"native.surface.keys_dropped")].UTF8String);
+    sp_window_focus_workbench(window);
+
     // A press of a surface whose page holds the keyboard when its region shows, and a call that follows in the press.
     sp_surface_focus(waitingHost);
     check(window.firstResponder == waitingPage, "the page holds the keyboard before the press");

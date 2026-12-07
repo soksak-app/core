@@ -163,9 +163,14 @@ int main(void) { @autoreleasepool {
         }
     }
     check(errorsStored && othersRefused, @"sp_event stores each error of every class and refuses each warn, info, debug and trace event");
+    // The activation and the deactivation of the application pass every gate, so the default policy stores them and counts no gate.
+    BOOL activityStored = sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, "native.app.activated", "{\"previous_pid\":7,\"previous_bundle\":\"a.b\"}") &&
+        sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, "native.app.deactivated", "{\"frontmost_pid\":7,\"frontmost_bundle\":\"a.b\"}");
+    check(activityStored, @"the default policy stores native.app.activated and native.app.deactivated at info");
     uint8_t defaults[8192];
     size_t defaultsUsed = sp_event_drain(defaults, sizeof defaults);
     NSUInteger defaultStored = 0;
+    NSUInteger defaultActivity = 0;
     BOOL defaultStoredAreErrors = YES;
     NSMutableDictionary<NSString *, NSNumber *> *defaultGated = [NSMutableDictionary dictionary];
     for (size_t offset = 0; offset < defaultsUsed;) {
@@ -173,7 +178,9 @@ int main(void) { @autoreleasepool {
         memcpy(&length, defaults + offset, sizeof length);
         NSDictionary *record = decodedRecord(defaults + offset + 4, length);
         offset += 4 + length;
-        if ([record[@"name"] isEqualToString:@"native.test.default"]) {
+        if ([record[@"name"] hasPrefix:@"native.app."]) {
+            defaultActivity++;
+        } else if ([record[@"name"] isEqualToString:@"native.test.default"]) {
             defaultStored++;
             defaultStoredAreErrors = defaultStoredAreErrors && [record[@"level"] intValue] == SP_EVENT_ERROR;
         } else if ([record[@"name"] isEqualToString:@"native.log.gated"]) {
@@ -184,6 +191,7 @@ int main(void) { @autoreleasepool {
     BOOL everyGateCountedOnce = defaultGated.count == 4 * SP_CLASS_COUNT;
     for (NSNumber *count in defaultGated.allValues) everyGateCountedOnce = everyGateCountedOnce && [count intValue] == 1;
     check(defaultStored == SP_CLASS_COUNT && defaultStoredAreErrors, @"the drain holds exactly the five errors of the default policy");
+    check(defaultActivity == 2, [NSString stringWithFormat:@"the drain holds the activation and the deactivation of the application (%lu)", (unsigned long)defaultActivity]);
     check(everyGateCountedOnce, [NSString stringWithFormat:@"the drain reports each refused warn, info, debug and trace event of each class as a gated count of one (%@)", defaultGated]);
     // The report of a count waits a second after the earlier report, so the second passes for the counts of the following tests.
     reportNow += oneSecond;

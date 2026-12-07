@@ -91,6 +91,10 @@ Wails page runtime은 document별로 framework module을 한 번 lazy import하�
 
 실패한 image 영역 호출은 호출을 밝힌다: 인자 해석 뒤 `imageAttach`, `imageFocus`, `imageCaret`, `imageText`, `imageDetach`의 실패는 두 host에서, 그리고 main page와 surface page 경로 모두에서 `<call>: <reason>`이다. 예: `imageDetach: image "view" is not attached`.
 
+## event listener
+
+Tauri page runtime(`apps/tauriv2/runtime`)은 webview마다 각 event의 native listener를 하나만 등록하고 page의 listener들이 그것을 함께 쓴다. listener가 끝나면, 예를 들어 tab이 닫혀 그 surface의 listener들이 끝나면, 그 listener는 자기 event의 listener 목록에서만 빠지고 native listener는 그대로 남는다. Tauri는 native listener의 callback을 page에서 곧바로 지우고, host 쪽 listener는 host가 unlisten 명령에 답할 때에야 지운다. 그래서 그 사이에 host가 보내는 event, 예를 들어 닫힌 surface의 document region이 보내는 마지막 상태는 callback을 찾지 못하고, Tauri는 page의 console에 `[TAURI] Couldn't find callback id <id>`를 쓴다. main page는 이것을 `workbench.console.warn`으로 기록한다. page의 native listener는 page가 내려갈 때(`pagehide`) 끝나므로, 다시 읽은 page는 자기 listener만 가진다. 예외를 던진 listener는 같은 event의 다른 listener를 멈추지 않고, 그 실패는 page의 error event에 전달된다.
+
 ## macOS 구현
 
 Wails는 앱이 생성한 추가 `WKWebView`, Tauri는 자식 웹뷰 API를 사용한다. 두 호스트 모두 해당 프로젝트 `NSWindow` 안에 뷰를 배치한다. 설정과 메뉴는 추가 OS 창을 생성하지 않는다. 현재 표면·배경 변경으로 프레임워크 의존성을 변경하지 않았다.

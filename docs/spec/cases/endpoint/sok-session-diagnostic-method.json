@@ -1,0 +1,14 @@
+{
+  "name": "sok-session-diagnostic-method",
+  "description": "The sok of a diagnostic build sends a method of the prefix diagnostics. from sok session and from sok diagnostics as it sends any other method, and relays its reply.",
+  "replay": false,
+  "reason": "The sok of a regular build does not send the method, and the window check sends diagnostic methods through its own steps; the session tests of a diagnostic build check the relay.",
+  "variables": {
+    "path": { "type": "string", "example": "/config/captures/still-main-1.png" }
+  },
+  "steps": [
+    { "send": { "jsonrpc": "2.0", "id": 1, "method": "diagnostics.capture.still", "params": { "window": "main" } } },
+    { "reply": { "jsonrpc": "2.0", "id": 1, "result": { "path": "$path" } } },
+    { "close": "client" }
+  ]
+}

@@ -8,17 +8,17 @@ import (
 	"time"
 )
 
-type fakeTimer struct {
+type mockTimer struct {
 	wait time.Duration
 	fire func()
 }
 
 // queuedUI is a queue whose wakes succeed until a test sets refuse, and whose waits end when the test fires them.
-func queuedUI() (q *uiQueue, timers *[]fakeTimer, refuse *error, reported *[]error) {
-	timers, refuse, reported = &[]fakeTimer{}, new(error), &[]error{}
+func queuedUI() (q *uiQueue, timers *[]mockTimer, refuse *error, reported *[]error) {
+	timers, refuse, reported = &[]mockTimer{}, new(error), &[]error{}
 	q = &uiQueue{
 		wake:   func() error { return *refuse },
-		after:  func(wait time.Duration, fire func()) { *timers = append(*timers, fakeTimer{wait, fire}) },
+		after:  func(wait time.Duration, fire func()) { *timers = append(*timers, mockTimer{wait, fire}) },
 		report: func(err error) { *reported = append(*reported, err) },
 	}
 	return q, timers, refuse, reported

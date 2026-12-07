@@ -24,7 +24,7 @@ async function started(wire, storage, surface) {
 }
 
 // The limit of a test of this file ends a stopped test and does not judge its speed: a test of a view that takes 0.4 s alone
-// takes more than 1 s at the load of the pre-push checks, which run many test processes beside the builds of the hosts.
+// takes more than 1 s at the load of the preflight, which run many test processes beside the builds of the hosts.
 const TEST_LIMIT_MS = 5000;
 
 test("the save close probe serves its declared status and keeps the modified state that each save chooses", { timeout: TEST_LIMIT_MS }, async () => {

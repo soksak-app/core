@@ -74,6 +74,12 @@ __attribute__((noinline, visibility("default"))) void stallWatchSampledWork(uint
     for (uint64_t start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start < cpuNs;) work++;
 }
 
+// Works on the main thread until the flag is set: the check reads the state of the main thread while it runs here.
+__attribute__((noinline, visibility("default"))) void stallWatchMomentWork(_Atomic int *read) {
+    volatile uint64_t work = 0;
+    while (!atomic_load(read)) work++;
+}
+
 // Works on the main thread until the sampler has delivered samples more reads than before. The sampler reads a turn only after its
 // first millisecond, so the turn ends by the reads that the check judges and not by an amount of work, which a loaded machine
 // stretches; the limit of the test bounds a sampler that reads nothing.
@@ -534,7 +540,8 @@ int main(void) { @autoreleasepool {
         check(runUntilStopped(), @"the turn of the timer ends with the stop of the run");
     });
     // The description of the run loop is copied while the main thread adds and removes timers in many short turns; a copy that read a
-    // timer that the main thread released at the same time ended the process.
+    // timer that the main thread released at the same time ended the process. The watch copies at a part of the waits only, so the
+    // turns go on until it copied 100 descriptions.
     unsigned long long churnDescriptions = sp_observe_count("stall_watch.descriptions");
     capturedEvents(^{
         atomic_store(&waitArmed, 0);
@@ -548,7 +555,7 @@ int main(void) { @autoreleasepool {
                 CFRunLoopRemoveTimer(CFRunLoopGetMain(), timer, kCFRunLoopDefaultMode);
                 CFRelease(timer);
             }
-            if (++rounds < 2000) {
+            if (++rounds < 2000 || sp_observe_count("stall_watch.descriptions") - churnDescriptions < 100) {
                 CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, churn);
                 CFRunLoopWakeUp(CFRunLoopGetMain());
             } else {
@@ -574,6 +581,93 @@ int main(void) { @autoreleasepool {
         if ([event[@"fields"][@"timers"] containsObject:@"stallWatchTimerFired"]) namedTimer = YES;
     }
     check(namedTimer, [NSString stringWithFormat:@"the turn that a timer woke names its callout, got %@", dueRecords]);
+    // The copies of the description take less than a tenth of the main thread while it runs many short turns with many timers in its
+    // run loop, as a window with web views does while it reloads; a copy at every wait took most of the main thread. The watch copies
+    // only after a gap of kDescriptionShare times the cost of its last copy, so the share holds over copies that each keep the gap
+    // after them: the turns go on until the watch copied at least 5 descriptions, and the measure ends at the start of the next copy
+    // and leaves that copy out. A measure that ended right after the last copy held that copy without its gap and fell below an
+    // eighth when the last copy took longer than the others (F1941).
+    NSMutableArray *heldTimers = [NSMutableArray array];
+    for (int index = 0; index < 3000; index++) {
+        CFRunLoopTimerContext context = {0};
+        CFRunLoopTimerRef timer = CFRunLoopTimerCreate(NULL, CFAbsoluteTimeGetCurrent() + 600, 0, 0, 0, stallWatchTimerFired, &context);
+        CFRunLoopAddTimer(CFRunLoopGetMain(), timer, kCFRunLoopDefaultMode);
+        [heldTimers addObject:(id)timer];
+        CFRelease(timer);
+    }
+    uint64_t sharedStart = sp_mono_ns(), describedBefore = sp_stall_description_ns_for_test();
+    unsigned long long sharedWaits = sp_observe_count("stall_watch.waits"), sharedDescriptions = sp_observe_count("stall_watch.descriptions");
+    // copied is the count of copies at the first turn after 500 rounds that saw at least 5, and describedThen their time; the measure
+    // ends at the first turn after a later copy, less the time of that copy. A turn runs between waits, so no copy runs during it.
+    __block unsigned long long copied = 0;
+    __block uint64_t describedThen = 0, sharedEnd = 0;
+    capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        __block int rounds = 0;
+        __block void (^turn)(void) = nil;
+        turn = [^{
+            unsigned long long count = sp_observe_count("stall_watch.descriptions") - sharedDescriptions;
+            uint64_t now = sp_mono_ns(), total = sp_stall_description_ns_for_test();
+            if (++rounds >= 500 && copied == 0 && count >= 5) {
+                copied = count;
+                describedThen = total;
+            } else if (copied != 0 && count > copied) {
+                sharedEnd = now - (total - describedThen);
+                atomic_store(&waitArmed, 1);
+                return;
+            }
+            CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, turn);
+            CFRunLoopWakeUp(CFRunLoopGetMain());
+        } copy];
+        onWorker(^{
+            sendToMain(turn);
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the short turns with 3000 timers end with the stop of the run");
+        [turn release];
+    });
+    uint64_t sharedElapsed = sharedEnd - sharedStart, described = describedThen - describedBefore;
+    for (id timer in heldTimers) CFRunLoopRemoveTimer(CFRunLoopGetMain(), (CFRunLoopTimerRef)timer, kCFRunLoopDefaultMode);
+    check(described * 8 <= sharedElapsed,
+        [NSString stringWithFormat:@"the copies of the description take less than an eighth of %llu ns of %llu waits with 3000 timers, got %llu ns",
+            (unsigned long long)sharedElapsed, sp_observe_count("stall_watch.waits") - sharedWaits, (unsigned long long)described]);
+    // The state of the main thread at a moment names the function that the main thread runs, while its turn runs and its run loop
+    // does not wait, so the watch of a host records what a late main thread was doing when it found the stall.
+    __block NSString *moment = nil;
+    __block _Atomic int momentRead = 0;
+    dispatch_semaphore_t inMomentWork = dispatch_semaphore_create(0);
+    capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        onWorker(^{
+            sendToMain(^{
+                dispatch_semaphore_signal(inMomentWork);
+                stallWatchMomentWork(&momentRead);
+                atomic_store(&waitArmed, 1);
+            });
+            awaitSignal(inMomentWork);
+            // The signal comes right before the work, so a read can still find the main thread in the signal; the main thread
+            // stays in the work until the flag is set, so a later read finds it there.
+            char buffer[16384];
+            for (;;) {
+                int32_t length = sp_stall_main_stack(buffer, (int32_t)sizeof buffer);
+                if (length < 0 || length >= (int32_t)sizeof buffer) break;
+                [moment release];
+                moment = [[NSString alloc] initWithUTF8String:buffer];
+                if ([moment containsString:@"stallWatchMomentWork"]) break;
+            }
+            atomic_store(&momentRead, 1);
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the turn of the moment ends with the stop of the run");
+    });
+    NSDictionary *momentState = moment ? [NSJSONSerialization JSONObjectWithData:[moment dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL] : nil;
+    BOOL namesWork = NO;
+    for (NSString *frame in momentState[@"frames"]) namesWork = namesWork || [frame containsString:@"stallWatchMomentWork"];
+    check(namesWork && [momentState[@"waits"] isEqual:@NO],
+        [NSString stringWithFormat:@"the state of the main thread at a moment names the running function and a run loop that does not wait, got %@", moment]);
+    [moment release];
     check(sp_event_set_policy(errorsOnly), @"the policy stores errors only again");
     BOOL holdsWork = NO;
     for (NSDictionary *event in turnEvents) {

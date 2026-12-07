@@ -2,9 +2,14 @@ package host
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // stallCase is one beat of the watch as data: the state before the beat, its readings and the decision that the beat makes.
@@ -204,5 +209,35 @@ func TestStallLoopStepDecidesTheSampleAndTheWaitOfEachBeat(t *testing.T) {
 				t.Fatalf("decision %+v, want %+v", got, c.want)
 			}
 		})
+	}
+}
+
+// momentPlatform answers the state of the main thread that the moment of a stall writes.
+type momentPlatform struct {
+	platform.Platform
+	main string
+}
+
+func (p momentPlatform) StallMainStack() (string, error) { return p.main, nil }
+
+// contract: host.stall.carries-the-moment
+// The moment of a stall holds the state of the main thread that the platform read at the beat that found the stall, and the stacks
+// of every goroutine, so a stall of a main thread that waits for Go code names that code.
+func TestTheMomentOfAStallHoldsTheMainThreadAndTheGoroutines(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "moment.txt")
+	main := `{"waits":false,"turn_ms":1200,"frames":["sok mainthread.exchange+248"]}`
+	if err := StallMoment(momentPlatform{main: main})(path); err != nil {
+		t.Fatalf("the moment of a stall: %v", err)
+	}
+	written, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(written)
+	if !strings.HasPrefix(text, main+"\n") {
+		t.Fatalf("the moment does not start with the state of the main thread: %.200q", text)
+	}
+	if !strings.Contains(text, "TestTheMomentOfAStallHoldsTheMainThreadAndTheGoroutines") {
+		t.Fatalf("the moment holds no stack of the goroutine that wrote it: %.400q", text)
 	}
 }

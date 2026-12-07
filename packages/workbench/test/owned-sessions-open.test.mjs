@@ -12,6 +12,10 @@ const SIDECAR = "@scope/fixture-sidecar";
 const OWNER = "tab-aaaaa1";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-open");
+// The cells of the rows "$ ls" and "README.md" of a screen reply of the sidecar, in the form of the rows of screen.rows: the dim text of the
+// second row is a suggestion that the program draws.
+const readCell = (ch, dim) => ({ ...(ch === "" ? {} : { ch }), width: 1, bold: false, italic: false, underline: false, inverse: false, dim });
+const READ_CELLS = [[..."$ ls"].map((ch) => readCell(ch === " " ? "" : ch, false)), [..."README.md"].map((ch) => readCell(ch, true))];
 // The sidecar replies of the case, one per sidecarSend call in the order of the calls. The open reply echoes the creation identifier that
 // the page generates for the call, which the recording binds to the page variable creation-1.
 wire.declareReply("sidecarSessions", { result: { sessions: [] } });
@@ -22,9 +26,13 @@ wire.declareReply("sidecarSend", [
   { result: { session: "ses-1" } },
   { result: { session: "ses-1" } },
   { result: { session: "ses-1" } },
-  { result: { from: 40, rows: ["$ ls", "README.md"], cursor: { row: 1, column: 0 } } },
+  { result: { from: 40, rows: ["$ ls", "README.md"], cells: READ_CELLS, cursor: { row: 1, column: 0 } } },
   { result: { rows: ["$ ls"], cursor: { row: 0, column: 4 } } },
   { result: { from: -1, rows: ["$ ls"], cursor: { row: 0, column: 4 } } },
+  { result: { from: 0, rows: ["$ ls"], cursor: { row: 0, column: 4 } } },
+  { result: { from: 0, rows: ["$ ls"], cells: "cells", cursor: { row: 0, column: 4 } } },
+  { result: { from: 0, rows: ["$ ls"], cells: [], cursor: { row: 0, column: 4 } } },
+  { result: { from: 0, rows: ["$ ls", ""], cells: [[], "row"], cursor: { row: 0, column: 4 } } },
   { result: { from: 120, count: 2, rows: ["$ ls", "README.md"] } },
   { result: { session: "ses-1", ended: true } },
 ]);
@@ -110,11 +118,17 @@ test("the owned session messages open, resize and end a session through the owne
   // The owner types the text as given, submits a text as one paste and Enter, and reads the screen of the sidecar.
   assert.deepEqual(await inputOwnedSession({ session: "ses-1", text: "ls\r" }, OWNER), {});
   assert.deepEqual(await submitOwnedSession({ session: "ses-1", text: "ls" }, OWNER), {});
-  assert.deepEqual(await readOwnedSession({ session: "ses-1" }, OWNER), { from: 40, rows: ["$ ls", "README.md"], cursor: { row: 1, column: 0 } });
+  assert.deepEqual(await readOwnedSession({ session: "ses-1" }, OWNER),
+    { from: 40, rows: ["$ ls", "README.md"], cells: READ_CELLS, cursor: { row: 1, column: 0 } });
   // A screen reply of the sidecar without a from of 0 or more is refused.
   for (let reply = 0; reply < 2; reply++) {
     await assert.rejects(readOwnedSession({ session: "ses-1" }, OWNER),
       { message: "core.session.read: the sidecar reply from must be an integer of 0 or more" });
+  }
+  // A screen reply of the sidecar without one array of cells for each row of rows is refused.
+  for (let reply = 0; reply < 4; reply++) {
+    await assert.rejects(readOwnedSession({ session: "ses-1" }, OWNER),
+      { message: "core.session.read: the sidecar reply cells must hold an array of cells for each row of rows" });
   }
   // A read with from and count asks for those retained rows and returns the reply of the sidecar unchanged; invalid members are refused
   // before any sidecar request.

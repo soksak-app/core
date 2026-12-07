@@ -24,9 +24,9 @@ type Framework struct {
 	frontends map[*mygo.Window]*Frontend
 	// transaction belongs to the main thread: whether a surface layout transaction is open. open holds the windows whose
 	// transaction is open: each window owns its transaction, and they share one Core Animation hold, which commits when the last
-	// one ends (docs/spec/native-surfaces.md#layout-transaction).
+	// one ends (docs/spec/native-surfaces.md#layout-transaction), each with the name of its window.
 	transaction bool
-	open        map[platform.Window]bool
+	open        map[platform.Window]string
 }
 
 // NewFramework returns the framework that draws the windows with workbench.
@@ -148,7 +148,7 @@ func (f *Framework) NewWindow(options host.WindowOptions) host.Frontend {
 		f.mu.Unlock()
 		// The Core Animation transaction of the main thread holds every frame that shows with it, the frame of a new window among them.
 		if f.transaction {
-			frontend.hold()
+			frontend.hold("NewWindow")
 		}
 	})
 	return frontend
@@ -175,16 +175,24 @@ func (f *Framework) ObserveLayout() error {
 // the window holds its frames from the report of that frame (openedInFrame).
 func (f *Framework) layoutStarted(owner platform.Window) {
 	if f.open == nil {
-		f.open = map[platform.Window]bool{}
+		f.open = map[platform.Window]string{}
 	}
-	f.open[owner] = true
+	frontends := f.windows()
+	name := "an unnamed window"
+	for _, frontend := range frontends {
+		if frontend.NativeWindow() == owner {
+			name = frontend.name
+			break
+		}
+	}
+	f.open[owner] = name
 	f.transaction = true
-	for _, frontend := range f.windows() {
+	for _, frontend := range frontends {
 		if frontend.opensLayout(owner) {
 			frontend.openedInFrame()
 			continue
 		}
-		frontend.hold()
+		frontend.hold("layoutStarted(" + name + ")")
 	}
 }
 

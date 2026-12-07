@@ -36,9 +36,11 @@ function incompatiblePlugins(pluginsState, candidate) {
 
 /**
  * The application update of this window. `host` is null without the application host. `plugins` returns the plugin
- * state of the host or null. `changed` is called whenever the state or the operation changes.
+ * state of the host or null. `changed` is called whenever the state or the operation changes. `failed` is called with the
+ * error text of an update that failed, when it fails: the window shows that error whether or not its settings tab draws
+ * the core update row (docs/spec/settings.md#plugins).
  */
-export function createAppUpdate({ host, plugins = () => null, changed }) {
+export function createAppUpdate({ host, plugins = () => null, changed, failed = () => {} }) {
   let state = null;
   let failure = null;
   let operation = null;
@@ -89,6 +91,7 @@ export function createAppUpdate({ host, plugins = () => null, changed }) {
     } catch (error) {
       operation = { state: "failed", version, error: error.message };
       report();
+      failed(error.message);
       throw error;
     }
   }

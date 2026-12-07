@@ -49,8 +49,10 @@ fn a_created_policy_file_is_watched_before_its_read() {
         .expect("no notification of the created policy file");
     drop(watch);
     set_log_policy_watch_hook(None);
-    assert!(
-        watched.contains(&policy_path),
-        "the read of the created policy file started while the watch held {watched:?}, without the file"
+    // The file watch library watches a file through its folder, which is the one system watch it holds.
+    let want = vec![config.path().to_path_buf()];
+    assert_eq!(
+        watched, want,
+        "the read of the created policy file started while the watch held {watched:?}, want {want:?}"
     );
 }

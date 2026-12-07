@@ -331,8 +331,8 @@ func (o *OwnedSessions) Submit(caller, session, text string, answer func(error))
 	})
 }
 
-// Read answers the screen of session as the sidecar replies it, unchanged when the reply states no error and states the absolute
-// line number from of its first row. With from and count, the
+// Read answers the screen of session as the sidecar replies it, unchanged when the reply states no error, states the absolute
+// line number from of its first row and holds one array of cells for each row of rows. With from and count, the
 // raw members of core.session.read, it asks for those retained rows of the session; nil stands for an absent member. Only its owner
 // may call it (docs/spec/plugins.md#owned-sessions).
 func (o *OwnedSessions) Read(caller, session string, from, count json.RawMessage, answer func(json.RawMessage, error)) {
@@ -375,16 +375,31 @@ func (o *OwnedSessions) Read(caller, session string, from, count json.RawMessage
 }
 
 // screenReplyError refuses a screen reply of the sidecar whose from, the absolute line number of its first row, is absent or not an
-// integer of 0 or more, with the text of the page.
+// integer of 0 or more, or whose cells do not hold one array of cells for each row of rows, with the text of the page.
 func screenReplyError(reply json.RawMessage) error {
 	var screen struct {
-		From json.RawMessage `json:"from"`
+		From  json.RawMessage `json:"from"`
+		Rows  json.RawMessage `json:"rows"`
+		Cells json.RawMessage `json:"cells"`
 	}
 	if err := json.Unmarshal(reply, &screen); err != nil {
 		return fmt.Errorf("the reply of a sidecar: %w", err)
 	}
 	if first, ok := integerOf(screen.From); screen.From == nil || !ok || first < 0 {
 		return errors.New("core.session.read: the sidecar reply from must be an integer of 0 or more")
+	}
+	var rows []json.RawMessage
+	var cells []json.RawMessage
+	cellsError := errors.New("core.session.read: the sidecar reply cells must hold an array of cells for each row of rows")
+	if json.Unmarshal(screen.Rows, &rows) != nil || json.Unmarshal(screen.Cells, &cells) != nil || rows == nil || cells == nil ||
+		len(cells) != len(rows) {
+		return cellsError
+	}
+	for _, row := range cells {
+		var line []json.RawMessage
+		if json.Unmarshal(row, &line) != nil || line == nil {
+			return cellsError
+		}
 	}
 	return nil
 }

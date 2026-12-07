@@ -24,12 +24,14 @@ const HOSTS = ['wailsv3', 'tauriv2', 'mygo', 'gpuikit'];
 const PLATFORMS = ['darwin', 'linux', 'windows'];
 // The platform of this check, named as a platform of a scope.
 const CURRENT_PLATFORM = { darwin: 'darwin', linux: 'linux', win32: 'windows' }[currentSystem()];
-// Both Go hosts run the Go language host library and the Go sok, so a test of those sources may declare a case of either host.
+// Both Go hosts run the Go language host library, the Go sok and the Go file watch library, so a test of those sources may declare a
+// case of either host.
 const GO_HOSTS = ['wailsv3', 'mygo'];
-const GO_LANGUAGE_OWNER = /^packages\/(host\/go|sok\/go)(\/|$)/;
-// Both Rust hosts run the Rust language host library and the Rust sok, so a test of those sources may declare a case of either host.
+const GO_LANGUAGE_OWNER = /^packages\/(host\/go|sok\/go|watch\/go)(\/|$)/;
+// Both Rust hosts run the Rust language host library, the Rust sok and the Rust file watch library, so a test of those sources may
+// declare a case of either host.
 const RUST_HOSTS = ['tauriv2', 'gpuikit'];
-const RUST_LANGUAGE_OWNER = /^packages\/(host\/rust|sok\/rust)(\/|$)/;
+const RUST_LANGUAGE_OWNER = /^packages\/(host\/rust|sok\/rust|watch\/rust)(\/|$)/;
 const CASE_ID = /^[a-z][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)+$/;
 
 /**
@@ -573,7 +575,7 @@ export function goTestList(run, root = ROOT) {
 /** The limit of one contract test. A test that needs more is reported by the run and gets its own limit with its reason. */
 const TEST_TIMEOUT_MS = 120_000;
 
-/** The Go runs of each Go host: its framework adapter with the Go language host library, and the Go sok. */
+/** The Go runs of each Go host: its framework adapter with the Go language host library, the Go sok and the Go file watch library. */
 const goRuns = (host, adapter, tag) => (options = {}) => {
   if (options === null || typeof options !== 'object' || Array.isArray(options)) throw new Error('Go run options must be an object');
   const { ldflags = '', cgoLdflags = '' } = options;
@@ -586,6 +588,7 @@ const goRuns = (host, adapter, tag) => (options = {}) => {
   // The host-call table of a workbench holds no row that a tag selects, so its tests run in one configuration.
   const workbench = WORKBENCH_HOST_CALL_TESTS[host];
   const workbenchRuns = workbench === undefined ? [] : [{ id: `${host}-workbench-tests`, patterns: [`./${workbench.folder}`], files: workbench.file, workbench: host, ...tags(), ldflags: selectedFlags, env }];
+  const watch = ['./packages/watch/go/...'];
   return [
     ...workbenchRuns,
     { id: `${host}-tests`, patterns: library, ...tags(), ldflags: selectedFlags, env },
@@ -593,6 +596,7 @@ const goRuns = (host, adapter, tag) => (options = {}) => {
     { id: `${host}-sok-tests`, patterns: sok, ...tags(), ldflags: selectedFlags, env },
     { id: `${host}-sok-diagnostics-tests`, patterns: sok, ...tags('diagnostics'), ldflags: selectedFlags, env },
     { id: `${host}-sok-dev-tests`, patterns: sok, ...tags('diagnostics', 'dev'), ldflags: selectedFlags, env },
+    { id: `${host}-watch-tests`, patterns: watch, ...tags(), ldflags: selectedFlags, env },
   ];
 };
 
@@ -621,6 +625,7 @@ export const RUST_RUNS = [
   { id: 'rust-sok-tests', packageName: 'soksak-sok', hosts: RUST_HOSTS },
   { id: 'rust-sok-diagnostics-tests', packageName: 'soksak-sok', features: 'diagnostics', hosts: RUST_HOSTS },
   { id: 'rust-sok-dev-tests', packageName: 'soksak-sok', features: 'diagnostics,dev', hosts: RUST_HOSTS },
+  { id: 'rust-watch-tests', packageName: 'soksak-watch', hosts: RUST_HOSTS },
 ];
 
 /** The hosts of the Rust run whose id is `id`. */
@@ -704,7 +709,7 @@ function rustSourceDeclarations(root = ROOT) {
 }
 
 /** The Rust crates of the hosts and the CLI, whose manifests declare their test targets. */
-const RUST_CRATES = ['packages/host/rust', 'packages/host/tauriv2', 'packages/host/gpuikit', 'packages/sok/rust'];
+const RUST_CRATES = ['packages/host/rust', 'packages/host/tauriv2', 'packages/host/gpuikit', 'packages/sok/rust', 'packages/watch/rust'];
 
 /**
  * The source files of the test targets that the manifests of the Rust crates declare with `harness = false`, as paths from the
@@ -872,8 +877,8 @@ async function main(argv) {
   const cases = parseContractCases(readFileSync(join(ROOT, SPEC), 'utf8'));
   if (values.host !== undefined && !HOSTS.includes(values.host)) throw new Error('--host must be wailsv3, tauriv2, mygo or gpuikit');
   if (values.host !== undefined && values.static) throw new Error('--host cannot be combined with --static');
-  // --static checks declarations from the current compiler target. Rust test executables are built and listed, but never run;
-  // each is removed once listed, so the seven runs hold one run of executables on the disk at a time.
+  // --static checks the Go declarations of the darwin target and the Rust declarations of every target. Rust test executables are
+  // built and listed, but never run; each is removed once listed, so the seven runs hold one run of executables on the disk at a time.
   if (values.static) return staticCheck(cases, (line) => process.stdout.write(`${line}\n`));
   const write = (line) => process.stdout.write(`${line}\n`);
   const concurrency = Math.max(2, cpus().length - 2);

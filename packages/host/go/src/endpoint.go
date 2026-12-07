@@ -1069,7 +1069,8 @@ func (c *endpointConn) closeReason() string {
 }
 
 // write writes the frames of the queue. A write that fails because the peer closed the connection closes it as a peer
-// close; any other failure is an error. The frames that remain when the connection closes are recorded as not sent.
+// close, and a write that fails because the connection was closed during it is the end of the connection; any other failure is
+// an error. The frames that remain when the connection closes are recorded as not sent.
 func (c *endpointConn) write() {
 	for {
 		select {
@@ -1094,6 +1095,14 @@ func (c *endpointConn) write() {
 			}
 			prefixed := binary.BigEndian.AppendUint32(make([]byte, 0, 4+len(frame.body)), uint32(len(frame.body)))
 			if _, err := c.conn.Write(append(prefixed, frame.body...)); err != nil {
+				// The reader closes the connection when the peer ends it, and a close can come between the check above and the
+				// write, which then fails with net.ErrClosed: the frame is not sent because the connection ended, which is no
+				// failure of the write.
+				if errors.Is(err, net.ErrClosed) {
+					c.close("closed during a write")
+					c.unsent(frame)
+					continue
+				}
 				if errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET) {
 					c.close("peer closed")
 				} else {

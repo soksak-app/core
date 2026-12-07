@@ -459,6 +459,9 @@ func (s *Surfaces) reloadSurfaceDocuments() ([]imageDetachTarget, error) {
 			fields["plugin"], fields["url"] = spec.plugin, spec.committedURL
 		}
 		EmitHost(LevelInfo, "host.view.reloaded", fields)
+		// The reload ends the view, so the runs of its programs end with the reason process-ended, as at the end of the view process; the
+		// view that the reloaded page creates runs its programs again (docs/spec/native-surfaces.md#program-runs).
+		s.programs.end(id, ProgramProcessEnded)
 		s.closeSurfaceDocuments(id, "documents-reloaded")
 		detachments = append(detachments, s.reloadSurfaceImages(id, closeImage)...)
 		ids = append(ids, id)
@@ -946,6 +949,8 @@ func (s *Surfaces) close() {
 	s.host.endProjectActivities(s)
 	// The runs of the programs of the window end with the reason window-closed (docs/spec/native-surfaces.md#program-runs).
 	s.programs.endAll(ProgramWindowClosed)
+	// The file watches of the window end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endAll()
 	mainThreadStep(func() {
 		s.closed = true
 		// The close cancels the layouts of the window in its own step, while the framework still holds the window: a work queued for a

@@ -1431,6 +1431,43 @@ func TestSidecarRequestCarriesTheCorrelationIdentifiers(t *testing.T) {
 	}
 }
 
+// An answer of the host, such as the answer to a transfer image, carries the root of its surface as a request does: a sidecar
+// finds the session of an answer by its root and surface. After the close of the surface the answer carries the root that the
+// closed message carried.
+// contract: sidecars.protocol.answer-line-carries-surface-root
+func TestAnAnswerToTheSidecarCarriesTheRootOfItsSurface(t *testing.T) {
+	directory := t.TempDir()
+	record := filepath.Join(directory, "lines")
+	sidecars := fixtureSidecars(t, directory, "ignore-term\non 1 tee "+record+"\non any keep "+record+"\n")
+	owner := support.NewSidecarRecorder(t, "/projects/a")
+	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
+		t.Fatal(err)
+	}
+	owner.Next(t)
+	consumed := `{"image":{"consumed":{"name":"view","generation":1,"raster":1,"sequence":1}}}`
+	if err := sidecars.SendResponse(support.EchoSidecar, "s1", "view", json.RawMessage(consumed)); err != nil {
+		t.Fatal(err)
+	}
+	sidecars.Close("s1")
+	closed := `{"image":{"error":"closed","name":"view","generation":1,"raster":1,"sequence":2}}`
+	if err := sidecars.SendResponse(support.EchoSidecar, "s1", "view", json.RawMessage(closed)); err != nil {
+		t.Fatal(err)
+	}
+	sidecars.Stop()
+	lines, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"surface":"s1","root":"/projects/a","body":{"operation":"open"}}
+{"surface":"s1","root":"/projects/a","body":` + consumed + `}
+{"surface":"s1","root":"/projects/a","closed":true}
+{"surface":"s1","root":"/projects/a","body":` + closed + `}
+`
+	if string(lines) != want {
+		t.Fatalf("lines =\n%s\nwant\n%s", lines, want)
+	}
+}
+
 // contract: sidecars.image.closed-surface-is-answered, sidecars.image.retired-owner-dispositions
 func TestAnImageOfAClosedSurfaceIsAnsweredClosed(t *testing.T) {
 	support.CaptureLog(t)
@@ -1451,7 +1488,7 @@ func TestAnImageOfAClosedSurfaceIsAnsweredClosed(t *testing.T) {
 	if err := json.Unmarshal(event.Body, &answer); err != nil {
 		t.Fatalf("the returned answer %s is not JSON: %v", event.Body, err)
 	}
-	want := map[string]any{"surface": "s2", "body": map[string]any{"image": map[string]any{
+	want := map[string]any{"surface": "s2", "root": "/projects/a", "body": map[string]any{"image": map[string]any{
 		"error": "closed", "name": "view", "generation": float64(3), "raster": float64(4), "sequence": float64(5)}}}
 	if event.Surface != "s1" || !reflect.DeepEqual(answer, want) {
 		t.Fatalf("the host answered %s for the image of the closed surface; want %v", event.Body, want)
@@ -1970,11 +2007,43 @@ func TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail(t *testing.T) {
 		t.Fatalf("failure = %+v", failure)
 	}
 	requireEnded(t, support.ProcessID(t, directory))
-	// The discarded message of s2 is recorded with its body.
-	if want := ` warn host sidecar @fixture/sidecar-echo: message for surface s2 dropped: no window owns the surface: "late"`; !strings.Contains(written(), want) {
+	// The sidecar sent the messages of s2 before its answer to closed, the race that the protocol allows, so each is recorded with
+	// its body at info (docs/spec/sidecars.md#messages).
+	if want := ` info host sidecar @fixture/sidecar-echo: message for surface s2 discarded: the sidecar sent it before its answer to closed: "late"`; !strings.Contains(written(), want) {
 		t.Fatalf("the log has no %q:\n%s", want, written())
 	}
-	if want := ` warn host sidecar @fixture/sidecar-echo: message for surface s2 dropped: no window owns the surface: {"image":{"name":17}}`; !strings.Contains(written(), want) {
+	if want := ` info host sidecar @fixture/sidecar-echo: message for surface s2 discarded: the sidecar sent it before its answer to closed: {"image":{"name":17}}`; !strings.Contains(written(), want) {
+		t.Fatalf("the log has no %q:\n%s", want, written())
+	}
+	if unwanted := ` warn host sidecar @fixture/sidecar-echo: message for surface s2`; strings.Contains(written(), unwanted) {
+		t.Fatalf("the log has %q:\n%s", unwanted, written())
+	}
+}
+
+// A message of a surface whose close the sidecar already answered has no owner and no close that explains it, so it is recorded
+// with its body at warn (docs/spec/sidecars.md#messages).
+// contract: sidecars.protocol.dropped-message-is-recorded
+func TestAMessageAfterTheCloseAnswerIsDroppedAtWarn(t *testing.T) {
+	written := support.CaptureLog(t)
+	directory := t.TempDir()
+	// The first three input lines are the two opens and the close of s2. The sidecar answers the close, then writes for s2, and
+	// the message of s1 after it is the event that shows the message of s2 was read.
+	sidecars := support.FixtureSidecars(t, directory, "skip-line\nskip-line\nskip-line\n"+
+		"write "+`{"surface":"s2","closed":true}`+"\n"+
+		"write "+`{"surface":"s2","body":"late"}`+"\n"+
+		"write "+`{"surface":"s1","body":"after"}`+"\n"+
+		"drain /dev/null\n")
+	owner := support.NewSidecarRecorder(t, "/projects/a")
+	for _, surface := range []string{"s1", "s2"} {
+		if err := owner.Send(sidecars, support.EchoSidecar, surface, json.RawMessage(`{"operation":"open"}`)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sidecars.Close("s2")
+	if event := owner.Next(t); event.Surface != "s1" || string(event.Body) != `"after"` {
+		t.Fatalf("first event = %+v", event)
+	}
+	if want := ` warn host sidecar @fixture/sidecar-echo: message for surface s2 dropped: no window owns the surface: "late"`; !strings.Contains(written(), want) {
 		t.Fatalf("the log has no %q:\n%s", want, written())
 	}
 }

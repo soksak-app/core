@@ -99,6 +99,8 @@ func hostCalls(h *host.Host) map[string]HostCall {
 		"linkOpen":                 doneOf(h.LinkOpen),
 		"programRun":               answerOf(h.ProgramRun),
 		"programCancel":            doneOf(h.ProgramCancel),
+		"filesWatch":               answerOf(h.FilesWatch),
+		"filesUnwatch":             doneOf(h.FilesUnwatch),
 		"accountRun":               answerOf(h.AccountRun),
 		"accountRunCancel":         doneOf(h.AccountRunCancel),
 		"accountHomes":             answerOf(h.AccountHomes),

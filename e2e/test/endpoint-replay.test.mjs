@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { readCase, startCasePlayer } from "@soksak/client/testing";
 import { finishSession, recordingFolders, Session } from "@soksak/window-check/app.mjs";
 import { replay } from "../endpoint-replay.mjs";
@@ -34,7 +35,7 @@ test("a replayed still case leaves no untracked still folder", { timeout: 10000 
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, "PNG");
   });
-  const client = await connect({ configDir });
+  const client = await connectThroughSok({ configDir, sok: builtSok() });
   const session = new Session({ name: "wailsv3", configDir }, client);
   session.eventStart = {};
   session.recordingsBefore = recordingFolders(configDir);

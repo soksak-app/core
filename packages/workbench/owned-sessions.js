@@ -255,7 +255,8 @@ export async function submitOwnedSession({ session, text }, surface) {
 
 /**
  * core.session.read: the owner reads the screen of its session, or with from and count those retained rows of it; the sidecar reply
- * is returned unchanged when it states no error. A screen reply must state the absolute line number from of its first row.
+ * is returned unchanged when it states no error. A screen reply must state the absolute line number from of its first row and hold one
+ * array of cells for each row of rows.
  */
 export async function readOwnedSession(params, surface) {
   const { session } = params;
@@ -273,6 +274,10 @@ export async function readOwnedSession(params, surface) {
   if (failure) throw failure;
   if (!("from" in body) && !(Number.isSafeInteger(reply?.from) && reply.from >= 0)) {
     throw new Error("core.session.read: the sidecar reply from must be an integer of 0 or more");
+  }
+  if (!("from" in body) && !(Array.isArray(reply.cells) && Array.isArray(reply.rows) && reply.cells.length === reply.rows.length &&
+    reply.cells.every(Array.isArray))) {
+    throw new Error("core.session.read: the sidecar reply cells must hold an array of cells for each row of rows");
   }
   return reply;
 }

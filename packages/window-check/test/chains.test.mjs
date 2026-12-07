@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 
 import { Session } from "../app.mjs";
@@ -14,7 +15,7 @@ const CHAINS = { plugin: ["workbench.plugin.operation", "workbench.call", "host.
 async function session(t, name) {
   const server = await startCasePlayer(name);
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { server, s: new Session({ name: "fixture", configDir: "/config/a" }, client) };
 }

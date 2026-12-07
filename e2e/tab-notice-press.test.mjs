@@ -8,6 +8,7 @@ import { fresh, START_PLUGIN } from "./fixture.mjs";
 for (const app of Object.values(APPS)) {
   test(`${app.name}: clicking a tab notice of a tab out of view selects its tab`, { timeout: 60000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "info", match: /^info PRESS-NOTICE$/, reason: "the check sends the notice that it presses" }]);
     await fresh(s);
     const cardOf = (grid, surface) => grid.cards.find((card) => card.tabs.some((tab) => tab.tab === surface));
     const start = (await s.get("core.grid")).cards.find((card) => card.focused);

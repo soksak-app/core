@@ -77,6 +77,7 @@ Core implements several contracts in more than one language, so that the impleme
 | --- | --- | --- | --- | --- |
 | `packages/host/go` | `packages/host/rust` | Language table | Go, Rust | H |
 | `packages/sok/go` | `packages/sok/rust` | Language table | Go, Rust | C |
+| `packages/watch/go` | `packages/watch/rust` | Language table | Go, Rust | W |
 | `packages/host/wailsv3` | `packages/host/tauriv2` | Framework table | Wails, Tauri | H |
 | `packages/host/wailsv3` | `packages/host/mygo` | Framework table | Wails, mygo | H |
 | `packages/host/wailsv3` | `packages/host/gpuikit` | Framework table | Wails, gpuikit | H |

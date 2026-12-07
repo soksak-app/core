@@ -1446,12 +1446,28 @@ pub fn workbench_register(window: &Window, request: Register) -> Result<(), Stri
 fn register_from(window: &Window, caller: &str, request: Register) -> Result<(), String> {
     let window = window.clone();
     let caller_is_main_page = caller == window.label();
-    let has_view = caller_is_main_page && {
-        // default: a window whose data is not available holds no view, so the check below refuses the relay of
-        // the main page with its own error.
-        let data = window_data(&window).ok();
-        data.is_some_and(|data| data.documents.views().has(&request.surface))
-    };
+    // default: a window whose data is not available holds no view and no ended surface, so the check below refuses the
+    // relay of the main page with its own error.
+    let data = caller_is_main_page
+        .then(|| window_data(&window).ok())
+        .flatten();
+    let has_view = data
+        .as_ref()
+        .is_some_and(|data| data.documents.views().has(&request.surface));
+    let ended = data
+        .as_ref()
+        .is_some_and(|data| data.documents.surface_ended(&request.surface));
+    if caller_is_main_page && !has_view && ended {
+        // The workbench relays the registration of a view while the close of its surface runs; the view has ended, so the
+        // registration has nothing to describe and is discarded with its record.
+        emit_host(
+            Level::Debug,
+            "host.exposure.discarded",
+            json!({"window": window.label(), "surface": request.surface, "kind": request.kind,
+                "name": request.name, "reason": "surface-removed"}),
+        );
+        return Ok(());
+    }
     check_registration_caller(
         caller,
         &label_for(&window, &request.surface),

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 
 import { Session } from "../app.mjs";
@@ -20,7 +21,7 @@ const ENTRIES = Object.freeze([`status ${PLUGIN}.view`]);
 async function workbench(t, name) {
   const server = await startCasePlayer(name);
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   const configDir = mkdtempSync(join(tmpdir(), "check-start-"));
   t.after(() => rmSync(configDir, { recursive: true, force: true }));

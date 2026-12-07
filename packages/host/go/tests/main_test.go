@@ -21,6 +21,10 @@ func TestMain(m *testing.M) {
 	if filepath.Base(os.Args[0]) == processSidecarName {
 		os.Exit(runProcessSidecar())
 	}
+	// The test binary started with a run ledger is a run that records itself and crashes (crash_report_test.go).
+	if runs := os.Getenv(crashRunVariable); runs != "" {
+		os.Exit(runCrashingRun(runs))
+	}
 	testplatform.InstallMainThread()
 	// The child that starts the host runs the main loop of the system on the main thread and its tests on other threads, as a host
 	// runs its start (event_native_activity_test.go).

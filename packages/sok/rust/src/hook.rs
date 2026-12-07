@@ -21,10 +21,6 @@ use crate::files::file_error;
 use crate::output::replace_file;
 use crate::setup::{Part, Reason, Setup, State, step_of};
 
-/// Starts the command of the hook. The command runs sok only where the host sets SOKSAK_CONFIG_DIR, which every process of a surface
-/// carries (docs/spec/sidecars.md#processes-of-a-surface); elsewhere it exits 0 before sok starts.
-const HOOK_GUARD: &str = "[ -n \"$SOKSAK_CONFIG_DIR\" ] || exit 0; exec ";
-
 /// Ends the command of every hook entry that soksak registered. An install removes every entry whose command ends with it, under
 /// every event, so a stale entry never survives.
 const HOOK_MARK: &str = " role identity --soksak-hook";
@@ -92,10 +88,16 @@ fn string_end(text: &[u8], at: usize) -> usize {
     }
 }
 
-/// The command of the hook for the sok at `sok`: the guard, then sok with the mark.
-pub fn hook_command(sok: &str) -> String {
-    format!("{HOOK_GUARD}{}{HOOK_MARK}", step_of(sok))
-}
+/// The command of the hook (docs/spec/agent-roles.md#session-restart-hook). It names no sok: it runs sok only where the host sets
+/// SOKSAK_CONFIG_DIR, which every process of a surface carries (docs/spec/sidecars.md#processes-of-a-surface), and elsewhere exits 0
+/// before sok starts. There it runs the sok that the host of that configuration directory links at `<configuration directory>/sok`,
+/// which is the sok of the application that owns the tab, and the sok of PATH when the host links none. A path frozen at the install
+/// would fail every session once that application is moved or removed. Each part ends with HOOK_MARK.
+const HOOK_COMMAND: &str = concat!(
+    "[ -n \"$SOKSAK_CONFIG_DIR\" ] || exit 0; ",
+    "[ -x \"$SOKSAK_CONFIG_DIR/sok\" ] || exec sok role identity --soksak-hook; ",
+    "exec \"$SOKSAK_CONFIG_DIR/sok\" role identity --soksak-hook"
+);
 
 /// The hook files of the user agent folders that exist (docs/spec/agent-roles.md#session-restart-hook): settings.json of each Claude
 /// folder, <home>/.claude and CLAUDE_CONFIG_DIR, and hooks.json of the Codex folder, CODEX_HOME or <home>/.codex.
@@ -402,9 +404,9 @@ fn soksak_hook_entries(root: &Members) -> Vec<(String, String)> {
     entries
 }
 
-/// The state of one hook file: ok when it holds exactly the current soksak entry under SessionStart.
+/// The state of one hook file, whose install step names `sok`: ok when it holds exactly the current soksak entry under SessionStart.
 fn hook_part(file: &Path, sok: &str) -> Part {
-    let command = hook_command(sok);
+    let command = HOOK_COMMAND;
     let mut part = Part {
         part: "hook",
         file: file.display().to_string(),
@@ -567,13 +569,13 @@ pub struct HookInstall {
 
 /// Writes the current soksak entry into each hook file that exists.
 pub fn install_hooks(setup: &Setup) -> Result<HookInstall, String> {
-    let command = hook_command(&setup.sok.display().to_string());
+    let command = HOOK_COMMAND;
     let mut install = HookInstall {
         changed: Vec::new(),
         failures: Vec::new(),
     };
     for file in hook_files(setup)? {
-        let written = install_hook_file(&file, &command);
+        let written = install_hook_file(&file, command);
         if written.changed {
             install.changed.push(file.display().to_string());
         }
@@ -632,9 +634,12 @@ fn run_role_identity(
         )));
     }
     let mut client = crate::connect_to(values, options)?;
-    let answer = crate::agent_window::own_surface(&mut |method: &str, params: Option<Value>| {
-        client.request(method, params, &mut crate::no_notify)
-    });
+    let answer = crate::agent_window::own_surface(
+        &mut |method: &str, params: Option<Value>| {
+            client.request(method, params, &mut crate::no_notify)
+        },
+        crate::agent_window::surface_process(options.config_dir_variable),
+    );
     let closed = client.close();
     let answer = answer.map_err(Error::from)?;
     closed.map_err(Error::Failed)?;

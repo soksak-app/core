@@ -238,6 +238,9 @@ type debugViewState struct {
 	tokens   int
 	// toldFollowing is whether the shell last told the host that the view follows the event files; a window starts not following.
 	toldFollowing bool
+	// errors shows each failure of the view when it fails, so a close of the view before its next frame keeps the notice and the
+	// record of the failure; the frame shows the same failure again without a second notice.
+	errors *ShownErrors
 }
 
 // tellDebugFollowing tells the host with debugFollow whether the view follows the event files when that changed since the last
@@ -281,6 +284,9 @@ func (d *debugViewState) problems() *string {
 func (d *debugViewState) fail(step string, err error) {
 	text := step + ": " + err.Error()
 	d.failure = &text
+	if d.errors != nil {
+		d.errors.Show(debugErrorPlace, text, "")
+	}
 }
 
 // exclusive runs task after the earlier tasks of the timeline. The task calls done when it ended, whatever its outcome.
@@ -482,7 +488,7 @@ func (s *Shell) openDebug(answer func(any, error)) {
 		return
 	}
 	s.settingsTab.open = false
-	*d = debugViewState{open: true, tasks: d.tasks, tokens: d.tokens}
+	*d = debugViewState{open: true, tasks: d.tasks, tokens: d.tokens, errors: d.errors}
 	s.options.Invalidate()
 	s.calls.Call("debugRecord", map[string]any{"workbench": s.debugStatuses()}, func(value any, err error) {
 		if err != nil {

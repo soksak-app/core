@@ -84,7 +84,7 @@ for (const app of Object.values(APPS)) {
     // launching (docs/spec/hosts.md#launch-activation): an application that was not active stays inactive.
     if (!before.active) {
       const after = await s.get("host.window");
-      assert.equal(after.active, false, `process ${pid} became active at its relaunch`);
+      if (after.active !== false) assert.fail(`process ${pid} became active at its relaunch; ${await s.foregroundChanges()}`);
     }
     await s.flushLog();
     const logs = join(app.configDir, "logs");

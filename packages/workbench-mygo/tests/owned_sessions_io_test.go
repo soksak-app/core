@@ -109,7 +109,7 @@ func TestReadByTheOwnerReturnsTheScreenOfTheSidecar(t *testing.T) {
 	f := newOwnedFixture(t)
 	openFixtureSession(t, f)
 	f.host.reply = func(op string, body map[string]any) map[string]any {
-		return map[string]any{"from": 40, "rows": []any{"$ ls", "README.md"}, "cursor": map[string]any{"row": 1, "column": 0}}
+		return map[string]any{"from": 40, "rows": []any{"$ ls", "README.md"}, "cells": readCells(), "cursor": map[string]any{"row": 1, "column": 0}}
 	}
 	screen, err := f.runRead("owner-tab", "s-1")
 	if err != nil {
@@ -119,7 +119,7 @@ func TestReadByTheOwnerReturnsTheScreenOfTheSidecar(t *testing.T) {
 	if err := json.Unmarshal(screen, &got); err != nil {
 		t.Fatalf("screen: %v", err)
 	}
-	equal(t, got, map[string]any{"from": float64(40), "rows": []any{"$ ls", "README.md"},
+	equal(t, got, map[string]any{"from": float64(40), "rows": []any{"$ ls", "README.md"}, "cells": readCells(),
 		"cursor": map[string]any{"row": float64(1), "column": float64(0)}})
 	sends := f.host.sent()
 	equal(t, len(sends), 1)
@@ -142,6 +142,44 @@ func TestReadRefusesAScreenReplyWithoutAValidFrom(t *testing.T) {
 		_, err := f.runRead("owner-tab", "s-1")
 		if err == nil || err.Error() != "core.session.read: the sidecar reply from must be an integer of 0 or more" {
 			t.Fatalf("read of a reply with from %v: error = %v", from, err)
+		}
+	}
+}
+
+// readCells are the cells of the rows "$ ls" and "README.md" of a screen reply of the sidecar, in the form of the rows of screen.rows: the
+// dim text of the second row is a suggestion that the program draws.
+func readCells() []any {
+	cell := func(ch string, dim bool) any {
+		cell := map[string]any{"width": float64(1), "bold": false, "italic": false, "underline": false, "inverse": false, "dim": dim}
+		if ch != "" {
+			cell["ch"] = ch
+		}
+		return cell
+	}
+	first := []any{cell("$", false), cell("", false), cell("l", false), cell("s", false)}
+	var second []any
+	for _, character := range "README.md" {
+		second = append(second, cell(string(character), true))
+	}
+	return []any{first, second}
+}
+
+// A screen reply of the sidecar without one array of cells for each row of rows is refused, so an owner reads the style of each row it
+// reads (docs/spec/plugins.md#owned-sessions).
+func TestReadRefusesAScreenReplyWithoutCellsForEachRow(t *testing.T) {
+	for _, cells := range []any{nil, "cells", []any{}, []any{[]any{}}, []any{[]any{}, "row"}} {
+		f := newOwnedFixture(t)
+		openFixtureSession(t, f)
+		f.host.reply = func(op string, body map[string]any) map[string]any {
+			reply := map[string]any{"from": 0, "rows": []any{"$ ls", ""}, "cursor": map[string]any{"row": 0, "column": 4}}
+			if cells != nil {
+				reply["cells"] = cells
+			}
+			return reply
+		}
+		_, err := f.runRead("owner-tab", "s-1")
+		if err == nil || err.Error() != "core.session.read: the sidecar reply cells must hold an array of cells for each row of rows" {
+			t.Fatalf("read of a reply with cells %v: error = %v", cells, err)
 		}
 	}
 }

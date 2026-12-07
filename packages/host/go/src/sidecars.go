@@ -155,6 +155,10 @@ type sidecar struct {
 	listed map[string]json.RawMessage
 	// surfaces are the surfaces that sent requests to this process. They are the surfaces to tell about a failure. c.mu protects it.
 	surfaces map[string]bool
+	// roots holds the root that the last request of each surface in surfaces carried. An answer of the host to this process
+	// carries it, also after the close of the surface, since the sidecar finds a session by root and surface
+	// (docs/spec/sidecars.md#messages). c.mu protects it.
+	roots map[string]string
 	// closedSurfaces marks sessions this process must no longer deliver after native-view removal. c.mu protects it.
 	closedSurfaces map[string]bool
 	// grants holds, for each surface that sent a grant request to this process, the window that receives its replies. A grant request
@@ -937,6 +941,10 @@ func (c *Sidecars) sendRootGuarded(ctx context.Context, owner SidecarOwner, name
 			process.grants[surface] = owner
 		} else {
 			process.surfaces[surface] = true
+			if process.roots == nil {
+				process.roots = map[string]string{}
+			}
+			process.roots[surface] = root
 			c.owners[surface] = owner
 			// A surface of a window that shows no project has no session to keep: no retain list can name it without a root.
 			if _, ok := c.roots[surface]; !ok && root != "" {
@@ -1028,12 +1036,12 @@ func (c *Sidecars) SendResponse(name, surface, image string, body json.RawMessag
 // stop removed that process from the running list. A stdio process is ending and releases the image at process exit; a
 // persistent service remains connected through close-owner and must receive the reply before shutdown.
 func (c *Sidecars) sendResponse(source *sidecar, name, surface, image string, body json.RawMessage) error {
-	// First serializes the JSON outside the mutex.
-	type response struct {
-		Surface string          `json:"surface"`
-		Body    json.RawMessage `json:"body"`
-	}
-	line, err := json.Marshal(response{Surface: surface, Body: body})
+	// The answer carries the root that the process received for the surface, as a request does (docs/spec/sidecars.md#messages).
+	c.mu.Lock()
+	root := c.answerRoot(source, name, surface)
+	c.mu.Unlock()
+	// Serializes the JSON outside the mutex.
+	line, err := json.Marshal(sidecarRequest{Surface: surface, Root: root, Body: body})
 	if err != nil {
 		return fmt.Errorf("sidecar %s: response serialize: %w", name, err)
 	}
@@ -1083,6 +1091,22 @@ func (c *Sidecars) sendResponse(source *sidecar, name, surface, image string, bo
 		defer process.responseMutex.Unlock()
 	}
 	return c.queueResponse(process, name, surface, image, body, line)
+}
+
+// answerRoot returns the root of the last request of surface to the process that an answer goes to: source, or the running
+// process of name when source is nil. A surface that the process never received has the root of its window session, or the
+// empty root when it has none. It is called with c.mu held.
+func (c *Sidecars) answerRoot(source *sidecar, name, surface string) string {
+	process := source
+	if process == nil {
+		process = c.running[name]
+	}
+	if process != nil {
+		if root, ok := process.roots[surface]; ok {
+			return root
+		}
+	}
+	return c.roots[surface]
 }
 
 // queueResponse writes a response without blocking, or buffers the immutable line when the outbox is full. It is called
@@ -3129,6 +3153,7 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 		if process.closedSurfaces[event.Surface] {
 			owner = nil
 		}
+		pending := c.closePending(process, event.Surface)
 		// A surface that sent only grant requests has no session, and its replies go to the window that sent them.
 		if granted, ok := process.grants[event.Surface]; ok && !addressed {
 			addressed, owner = true, granted
@@ -3149,7 +3174,7 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 			}
 			owner.DeliverSidecarMessage(SidecarMessage{Sidecar: process.name, Surface: event.Surface, Cids: output.Cids, Body: event.Body})
 		} else {
-			c.dropMessage(process, event)
+			c.dropMessage(process, event, pending)
 		}
 	}
 	if err := scanner.Err(); errors.Is(err, bufio.ErrTooLong) {
@@ -3411,6 +3436,7 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte, image *os
 	c.deliverReply(process.name, event.Surface, output.Cids, event.Body)
 	c.mu.Lock()
 	owner := c.owners[event.Surface]
+	pending := c.closePending(process, event.Surface)
 	c.mu.Unlock()
 	if owner != nil {
 		if ReceiveSidecarMessage(
@@ -3423,7 +3449,7 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte, image *os
 		owner.DeliverSidecarMessage(SidecarMessage{Sidecar: process.name, Surface: event.Surface, Cids: output.Cids, Body: event.Body})
 		kind = "message"
 	} else {
-		c.dropMessage(process, event)
+		c.dropMessage(process, event, pending)
 		kind = "dropped"
 	}
 	return "", false
@@ -3811,11 +3837,23 @@ func (e sidecarEnded) Error() string { return fmt.Sprintf("sidecar %s is not run
 
 func (e sidecarEnded) Is(target error) bool { return target == ErrSidecarEnded }
 
+// closePending reports whether the host sent closed for surface to process and the process has not answered it, including a
+// close that Stop moved to stopClosing. It is called with c.mu held.
+func (c *Sidecars) closePending(process *sidecar, surface string) bool {
+	return c.closing[process.name][surface] > 0 || process.stopClosing[surface] > 0
+}
+
 // dropMessage records, with its body, a sidecar message that is discarded because there is no owner window, and answers a
 // transfer image among them with the error closed, because the supplier keeps a transfer image until the host answers it
-// (docs/spec/native-surfaces.md#image-regions).
-func (c *Sidecars) dropMessage(process *sidecar, event sidecarEvent) {
-	LogWarn("sidecar "+process.name, fmt.Sprintf("message for surface %s dropped: no window owns the surface: %s", event.Surface, event.Body))
+// (docs/spec/native-surfaces.md#image-regions). A message that the sidecar sent before its answer to closed is the race that
+// the protocol allows, so it is recorded at info; any other message without an owner is recorded at warn
+// (docs/spec/sidecars.md#messages).
+func (c *Sidecars) dropMessage(process *sidecar, event sidecarEvent, closePending bool) {
+	if closePending {
+		LogInfo("sidecar "+process.name, fmt.Sprintf("message for surface %s discarded: the sidecar sent it before its answer to closed: %s", event.Surface, event.Body))
+	} else {
+		LogWarn("sidecar "+process.name, fmt.Sprintf("message for surface %s dropped: no window owns the surface: %s", event.Surface, event.Body))
+	}
 	name, answer, ok := ClosedImageAnswer(event.Body)
 	if !ok {
 		return

@@ -28,9 +28,12 @@ type Record = Arc<Mutex<Vec<(String, Value)>>>;
 /// SURFACE is the tab of the save close probe that the window shows.
 const SURFACE: &str = "tab-cccccc";
 
-/// probe returns the manifest of the save close probe of the window checks, `e2e/fixtures/save-close/probe/plugin.json`.
+/// probe returns the manifest of the save close probe of the window checks, from the copy of
+/// `e2e/fixtures/save-close/probe/plugin.json` in `tests/testdata/save-close-probe.json`: a test of this package reads no path of
+/// another package.
 fn probe() -> Value {
-    let path = cases::folder().join("../../../e2e/fixtures/save-close/probe/plugin.json");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/testdata/save-close-probe.json");
     let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path:?}: {error}"));
     serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path:?}: {error}"))
 }

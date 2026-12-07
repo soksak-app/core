@@ -154,6 +154,27 @@ fn answer(app: &AppHandle, label: &str, body: &str) -> Result<(), String> {
             }
         }
     }
+    // A file watch answers after the system holds every path, which a recursive watch of a large tree takes time for, so it runs on the
+    // blocking pool and the dispatcher stays free (docs/spec/native-surfaces.md#file-watches).
+    if wire.method == "files_watch" {
+        match argument::<soksak_host::file_watches::WatchCall>(&wire.method, "request", &body) {
+            Ok(request) => {
+                let page = label.to_string();
+                let window = window.clone();
+                crate::runtime().spawn_blocking(move || {
+                    let result = documents::files_watch(&window, request).map(|reply| json!(reply));
+                    call.finish(&["request"], &result);
+                    deliver_reply(&reply, &page, &result);
+                });
+                return Ok(());
+            }
+            Err(error) => {
+                call.finish(&["request"], &Err::<Value, String>(error.clone()));
+                deliver_reply(&reply, label, &Err(error));
+                return Ok(());
+            }
+        }
+    }
     let result = dispatch(app, &window, &webview, &wire.method, &body);
     call.finish(&[], &result);
     deliver_reply(&reply, label, &result);
@@ -400,6 +421,12 @@ fn dispatch(
                     .state::<WindowSidecars>()
                     .sessions_of(soksak_host::sidecars::SidecarSessionsRequest { sidecar })?
             )
+        }
+        "files_unwatch" => {
+            let request: soksak_host::file_watches::UnwatchCall =
+                argument(method, "request", body)?;
+            documents::files_unwatch(window, request)?;
+            Value::Null
         }
         "program_cancel" => {
             let request: soksak_host::program_run::CancelCall = argument(method, "request", body)?;

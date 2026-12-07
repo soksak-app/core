@@ -768,6 +768,7 @@ export const MAIN_THREAD_FREE = {
   sp_stall_heartbeat: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it uses atomics and CFRunLoopPerformBlock, which any thread may call",
   sp_stall_schedule: "the stall watch calls it on its own thread, because a stalled main thread could not run it, and it reads proc_pidinfo and getrusage of the process, which any thread may call",
   sp_connection_activity_hold: "the endpoint calls it on the goroutine or thread of a connection when the first connection opens and when the last one closes, and it begins or ends an activity of NSProcessInfo under a lock, which any thread may call",
+  sp_stall_main_stack: "the stall watch calls it on its own thread when it finds a stall, because the late main thread could not run it; it suspends the main thread with thread_suspend, reads its registers and resumes it before it names the frames",
   sp_stall_await_awake: "the stall watch blocks its own thread on a semaphore until the main run loop wakes; on the main thread the function would wait for itself",
 };
 
@@ -2013,8 +2014,7 @@ export const PENDING_FINDINGS = [
     reason: "The Windows modules of the host libraries get their tests in the Windows work of another session, which runs them on Windows; this Mac does not run them.",
     findings: [
       "packages/host/go/tests/platform/windows/system/file_watch_test: no counterpart in packages/host/rust",
-      "packages/host/rust/src/platform/windows/file_watch: no counterpart in packages/host/go",
-      "packages/host/rust/src/platform/windows/file_watch_test: no counterpart in packages/host/go",
+      "packages/host/go/tests/platform/windows/system/file_watch_test.go: runs the contract case platform.windows.watch.change-creation-removal-is-delivered, which packages/host/rust runs in no file",
       "packages/host/rust/src/platform/windows/identity_test: no counterpart in packages/host/go",
       "packages/host/rust/src/platform/windows/show_windows_test: no counterpart in packages/host/go",
       "packages/host/go/src/platform/windows/capture.go: no test file capture_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/capture/",
@@ -2099,6 +2099,27 @@ export const PENDING_FINDINGS = [
     reason: "The Wails application runs the theme case off the main thread after the merge of the gpuikit round.",
     findings: [
       "apps/tauriv2/tests/view_theme_reload_test.rs: runs the contract case view.theme.set-off-main, which apps/wailsv3 runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-10-2-8",
+    reason: "The file watch libraries came from main with the merge of the gpuikit round; their contract cases test them through cases_test, and their modules get test files of their names in a later step.",
+    findings: [
+      "packages/watch/go/src/platform/darwin/limit.go: no test file limit_test.go in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/limit/",
+      "packages/watch/go/src/platform/linux/limit.go: no test file limit_test.go in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/limit/",
+      "packages/watch/go/src/platform/platform.go: no test file platform_test.go in src/platform/, tests/platform/ or tests/platform/platform/",
+      "packages/watch/go/src/platform/windows/unsupported.go: no test file unsupported_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/watch/go/src/watch.go: no test file watch_test.go in src/, tests/ or tests/watch/",
+      "packages/watch/rust/src/platform/darwin/darwin.rs: no test file darwin_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/darwin/",
+      "packages/watch/rust/src/platform/darwin/kqueue.rs: no test file kqueue_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/kqueue/",
+      "packages/watch/rust/src/platform/darwin/limit.rs: no test file limit_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/limit/",
+      "packages/watch/rust/src/platform/linux/inotify.rs: no test file inotify_test.rs in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/inotify/",
+      "packages/watch/rust/src/platform/linux/limit.rs: no test file limit_test.rs in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/limit/",
+      "packages/watch/rust/src/platform/linux/linux.rs: no test file linux_test.rs in src/platform/linux/, tests/platform/linux/ or tests/platform/linux/linux/",
+      "packages/watch/rust/src/platform/platform.rs: no test file platform_test.rs in src/platform/, tests/platform/ or tests/platform/platform/",
+      "packages/watch/rust/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/watch/rust/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
+      "packages/watch/rust/src/watch.rs: no test file watch_test.rs in src/, tests/ or tests/watch/",
     ],
   },
 ];

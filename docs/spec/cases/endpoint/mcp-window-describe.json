@@ -1145,6 +1145,7 @@
     }
   ],
   "mcp": {
+    "environment": { "SOKSAK_CONFIG_DIR": "/config" },
     "steps": [
       {
         "tool": "window_describe",

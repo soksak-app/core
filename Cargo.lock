@@ -8407,7 +8407,6 @@ dependencies = [
  "hex",
  "http",
  "libc",
- "notify",
  "percent-encoding",
  "pkg-config",
  "regex",
@@ -8417,6 +8416,7 @@ dependencies = [
  "signal-hook",
  "soksak-host-test-support",
  "soksak-sok",
+ "soksak-watch",
  "tar",
  "tempfile",
  "tokio",
@@ -8530,6 +8530,19 @@ dependencies = [
  "ureq",
  "walkdir",
  "windows 0.62.2",
+]
+
+[[package]]
+name = "soksak-watch"
+version = "0.0.76"
+dependencies = [
+ "libc",
+ "notify",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "soksak-watch",
+ "tempfile",
 ]
 
 [[package]]

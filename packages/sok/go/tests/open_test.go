@@ -130,6 +130,8 @@ func TestOpenChecksEveryAddressOfTheSharedCasesBeforeConnecting(t *testing.T) {
 // contract: cli.open.target-runs-layout-open
 func TestOpenWithoutATargetRunsCoreURLOpenWithoutATarget(t *testing.T) {
 	player := playCase(t, "sok-open-modal")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	code, stdout, stderr := runOpen(t, "-", "--config-dir", player.configDir, openAddress)
 	want := "{\n  \"target\": \"modal\",\n  \"plugin\": \"browser\",\n  \"card\": null,\n  \"tab\": \"dialog/main/browser/@modal-1\"\n}\n"
 	if code != 0 || stdout != want {
@@ -140,6 +142,8 @@ func TestOpenWithoutATargetRunsCoreURLOpenWithoutATarget(t *testing.T) {
 // contract: cli.open.target-runs-layout-open
 func TestOpenRunsCoreURLOpenWithTheTargetTab(t *testing.T) {
 	player := playCase(t, "sok-open-tab")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	code, stdout, stderr := runOpen(t, "tab", "--config-dir", player.configDir, openAddress)
 	want := "{\n  \"target\": \"tab\",\n  \"plugin\": \"browser\",\n  \"card\": \"card-1\",\n  \"tab\": \"tab-21\"\n}\n"
 	if code != 0 || stdout != want {
@@ -150,6 +154,8 @@ func TestOpenRunsCoreURLOpenWithTheTargetTab(t *testing.T) {
 // contract: cli.open.target-runs-layout-open
 func TestOpenFromATabOverlayRunsCoreURLOpenInItsWindow(t *testing.T) {
 	player := playCase(t, "sok-open-split")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	code, stdout, stderr := runOpen(t, "split:bottom", "--config-dir", player.configDir, openAddress)
 	want := "{\n  \"target\": \"tab\",\n  \"plugin\": \"browser\",\n  \"card\": \"card-7\",\n  \"tab\": \"tab-22\"\n}\n"
 	if code != 0 || stdout != want {
@@ -160,6 +166,8 @@ func TestOpenFromATabOverlayRunsCoreURLOpenInItsWindow(t *testing.T) {
 // contract: cli.open.target-runs-layout-open
 func TestOpenPassesBrowserTargetAsItIsToTheCommand(t *testing.T) {
 	player := playCase(t, "sok-open-card")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	code, stdout, stderr := runOpen(t, "modal,tab=card:card-2,plugin=web2", "--config-dir", player.configDir, openAddress)
 	want := "{\n  \"target\": \"modal\",\n  \"plugin\": \"web2\",\n  \"card\": null,\n  \"tab\": \"dialog/main/web2/@modal-1\"\n}\n"
 	if code != 0 || stdout != want {
@@ -171,6 +179,8 @@ func TestOpenPassesBrowserTargetAsItIsToTheCommand(t *testing.T) {
 func TestOpenFailsWithTheRefusalOfTheCommandOrWithoutASurface(t *testing.T) {
 	refusal := "process 1 is not a process of a surface"
 	player := playCase(t, "sok-open-refused", withText("refusal", refusal))
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	for _, want := range []string{"sok: the window has no web plugin (-32000)\n", "sok: open: " + refusal + "\n"} {
 		code, stdout, stderr := runOpen(t, "-", "--config-dir", player.configDir, openAddress)
 		if code != 1 || stdout != "" || stderr != want {

@@ -1,7 +1,11 @@
 // A fatal signal and an uncaught exception write one `<time> error native fatal: …` record to the standard error before the process
 // ends (docs/spec/diagnostics.md). Each case runs in a child process whose standard error is a file.
 #import <Foundation/Foundation.h>
+#include <dlfcn.h>
 #include <fcntl.h>
+#include <mach-o/getsect.h>
+#include <mach-o/loader.h>
+#include <string.h>
 #include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -37,6 +41,44 @@ static NSString *withoutTime(NSString *line) {
         @"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z (.*)$" options:0 error:nil];
     NSTextCheckingResult *match = [shape firstMatchInString:line options:0 range:NSMakeRange(0, line.length)];
     return match ? [line substringWithRange:[match rangeAtIndex:1]] : nil;
+}
+
+/// The section `__DATA,__crash_info` of the image that holds the native library, which the crash reporter of the system reads.
+static const uint64_t *crashInfo;
+
+/// Runs inside the abort of the child: writes `annotation: <message>` of the section, as the crash report would carry it.
+static void writeAnnotation(int signalNumber) {
+    (void)signalNumber;
+    const char *message = crashInfo ? (const char *)(uintptr_t)crashInfo[1] : NULL;
+    static const char prefix[] = "annotation: ";
+    ssize_t written = write(STDERR_FILENO, prefix, sizeof prefix - 1);
+    if (message) written = write(STDERR_FILENO, message, strlen(message));
+    written = write(STDERR_FILENO, "\n", 1);
+    (void)written;
+}
+
+/// Runs crash in a child that, at its abort, writes the message of the crash annotations of the image of the native library.
+static NSString *annotationOf(Crash crash, int *signalNumber) {
+    return run(^{
+        Dl_info image;
+        unsigned long size = 0;
+        if (dladdr((const void *)sp_log_fatal_exception, &image) != 0) {
+            crashInfo = (const uint64_t *)getsectiondata((const struct mach_header_64 *)image.dli_fbase, "__DATA", "__crash_info", &size);
+        }
+        if (size < 2 * sizeof(uint64_t)) crashInfo = NULL;
+        // The fatal handler of the library calls the handler that was installed before it.
+        signal(SIGABRT, writeAnnotation);
+        sp_log_install_fatal_handlers();
+        crash();
+    }, signalNumber);
+}
+
+/// The message that annotationOf wrote; nil when no line names it.
+static NSString *annotationLine(NSString *written) {
+    for (NSString *line in [written componentsSeparatedByString:@"\n"]) {
+        if ([line hasPrefix:@"annotation: "]) return [line substringFromIndex:12];
+    }
+    return nil;
 }
 
 static BOOL check(const char *name, BOOL passed, NSString *written, int signalNumber) {
@@ -76,5 +118,19 @@ int main(void) { @autoreleasepool {
     written = run(^{ sp_log_fatal_exception(NULL); }, &signalNumber);
     ok = check("a nil exception handed to the fatal end writes one fatal line and ends by the abort",
         [withoutTime([written stringByTrimmingCharactersInSet:NSCharacterSet.newlineCharacterSet]) isEqualToString:@"error native fatal: uncaught exception nil: nil"] && [written componentsSeparatedByString:@"\n"].count == 2 && signalNumber == SIGABRT, written, signalNumber) && ok;
+    // The crash report of the system carries the message of the section __DATA,__crash_info of each image as its Application
+    // Specific Information, so the report itself names the exception.
+    written = annotationOf(^{
+        @try {
+            @throw [NSException exceptionWithName:@"CaughtException" reason:@"line one\nline two" userInfo:nil];
+        } @catch (NSException *exception) {
+            sp_log_fatal_exception(exception);
+        }
+    }, &signalNumber);
+    ok = check("an exception handed to the fatal end is the crash annotation of the image of the library",
+        [annotationLine(written) isEqualToString:@"uncaught exception CaughtException: line one\\nline two"] && signalNumber == SIGABRT, written, signalNumber) && ok;
+    written = annotationOf(^{ @throw [NSException exceptionWithName:@"TestException" reason:@"boom" userInfo:nil]; }, &signalNumber);
+    ok = check("an uncaught exception is the crash annotation of the image of the library",
+        [annotationLine(written) isEqualToString:@"uncaught exception TestException: boom"] && signalNumber == SIGABRT, written, signalNumber) && ok;
     return ok ? 0 : 1;
 }}

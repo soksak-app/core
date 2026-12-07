@@ -20,7 +20,7 @@ for (const app of Object.values(APPS)) {
     // The first window of an application that shows no other window goes behind every window. The other applications of the run
     // open behind every window after it, so their windows are not counted.
     assert.equal(behind, 0, `the first window of ${app.name} is at place ${first}, in front of ${behind} windows of other applications`);
-    assert.equal((await s.get("host.window")).active, false, `${app.name} is active`);
+    if ((await s.get("host.window")).active !== false) assert.fail(`${app.name} is active; ${await s.foregroundChanges()}`);
     await fresh(s);
     let child;
     try {
@@ -34,7 +34,7 @@ for (const app of Object.values(APPS)) {
       // The new window goes over the other windows of its application, which stand behind every window of other applications, so
       // no window of another application stands behind it.
       assert.equal(under, 0, `the new window of ${app.name} is in front of ${under} windows of other applications`);
-      assert.equal(shown.active, false, `the new window of ${app.name} is active`);
+      if (shown.active !== false) assert.fail(`the new window of ${app.name} is active; ${await s.foregroundChanges()}`);
     } finally {
       if (child) await child.close();
     }

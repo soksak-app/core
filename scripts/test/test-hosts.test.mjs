@@ -251,9 +251,12 @@ test('a host wailsv3 runs each tag set with the tags purego and gtk3 on Linux an
 test('Go host run profiles preserve shared coverage with CGO0 for every mygo run and separate generic from cgo link flags', () => {
   const flags = { ldflags: '-s -w', cgoLdflags: '-extldflags=-mmacosx-version-min=14.4' };
   const mygo = GO_RUNS.mygo(flags), wails = GO_RUNS.wailsv3(flags);
-  assert.equal(mygo.length, 6);
+  assert.equal(mygo.length, 7);
+  assert.ok(mygo.some((run) => run.patterns.includes('./packages/watch/go/...')));
   assert.ok(mygo.some((run) => run.patterns.includes('./packages/host/go/...')));
   assert.ok(mygo.some((run) => run.patterns.includes('./packages/host/mygo/...')));
+  assert.ok(mygo.some((run) => run.patterns.includes('./packages/watch/go/...')));
+  assert.ok(wails.some((run) => run.patterns.includes('./packages/watch/go/...')));
   for (const run of mygo) {
     assert.equal(run.env.CGO_ENABLED, '0', run.id);
     assert.equal(run.ldflags, flags.ldflags, run.id);
@@ -493,9 +496,9 @@ test('every contract case of each host scope has a declaring test in the current
   const wails = goSourcesOf(GO_RUNS.wailsv3());
   const mygo = goSourcesOf(GO_RUNS.mygo());
   const tauri = rustSourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/tauriv2/tests', 'packages/host/tauriv2/src',
-    'packages/sok/rust/tests', 'packages/sok/rust/src']);
+    'packages/sok/rust/tests', 'packages/sok/rust/src', 'packages/watch/rust/tests', 'packages/watch/rust/src']);
   const gpuikit = rustSourcesOf(['packages/host/rust/tests', 'packages/host/rust/src', 'packages/host/gpuikit/tests', 'packages/host/gpuikit/src',
-    'packages/sok/rust/tests', 'packages/sok/rust/src']);
+    'packages/sok/rust/tests', 'packages/sok/rust/src', 'packages/watch/rust/tests', 'packages/watch/rust/src']);
   // The host-call tests of the gpuikit workbench count on the platforms of their host.
   const workbench = WORKBENCH_HOST_CALL_TESTS.gpuikit;
   const gpuikitWorkbench = declarationsOf(readdirSync(join(root, workbench.folder)).map((file) => `${workbench.folder}/${file}`).filter((file) => workbench.file.test(file)), 'rust');
@@ -844,6 +847,12 @@ function writeStaticRepository(root, sources = {}) {
     'packages/host/gpuikit/src/lib.rs': '',
     'packages/host/gpuikit/tests/gpuikit_test.rs': rustTest('gpuikit', 'area.gpuikit'),
     'packages/sok/rust/Cargo.toml': '[package]\nname = "soksak-sok"\n',
+    'packages/watch/rust/Cargo.toml': '[package]\nname = "soksak-watch"\n',
+    'packages/watch/rust/src/watch.rs': '',
+    // The file watch libraries hold no test, so the counts of the hosts stay those of the other folders.
+    'packages/watch/rust/tests/README': '',
+    'packages/watch/go/src/watch.go': 'package watch\n',
+    'packages/watch/go/tests/watch_test.go': 'package tests\n',
     'packages/sok/rust/src/lib.rs': '',
     'packages/sok/rust/tests/sok_test.rs': rustTest('sok', 'area.shared'),
     // The host-call tests of the workbenches, whose tests without a declaration are no contract tests.
@@ -987,6 +996,25 @@ test('the platforms of a Rust source follow its folder platform/<os>/ and the cf
   });
   assert.throws(() => rustFilePlatforms([{ file: 'tests/platform/unix/a_test.rs', source: '' }]),
     /^Error: tests\/platform\/unix\/a_test\.rs is in the folder platform\/unix\/, which names no platform of darwin, linux, windows$/);
+});
+
+test('the static check lists the Go test sources of the darwin target on any system', { timeout: 60000 }, async () => {
+  const saved = process.env.GOOS;
+  // The linux-node job lists the declarations on Linux, where the window tests of the Go host library import a darwin-only package.
+  process.env.GOOS = 'linux';
+  let output = '';
+  let status;
+  try {
+    const cases = parseContractCases(readFileSync(fileURLToPath(new URL('../../docs/spec/host-contract.md', import.meta.url)), 'utf8'));
+    status = await staticCheck(cases, (line) => { output += `${line}\n`; });
+  } finally {
+    if (saved === undefined) delete process.env.GOOS;
+    else process.env.GOOS = saved;
+  }
+  for (const host of ['wailsv3', 'mygo']) {
+    assert.match(output, new RegExp(`^${host}: (\\d+) of \\1 contract cases declared`, 'm'), `${host} declares every case of the darwin target`);
+  }
+  assert.equal(status, 0);
 });
 
 test('a failed build of a contract run rejects only after every other build of the run ended', async () => {

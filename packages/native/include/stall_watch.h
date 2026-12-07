@@ -34,6 +34,11 @@ void sp_stall_await_awake(void);
 // only the fault injection below makes, and an answer is a poll of the context.
 void sp_stall_counts(uint64_t *sent, uint64_t *sent_in_wait, uint64_t *answered);
 
+// The state of the main thread at the moment of the call as JSON {waits, turn_ms, frames}: whether its run loop waits, the time
+// since the wake that started its running turn, and its frames. It returns the length written, the length needed when size is too
+// small, or -1 before the first wake of the run loop or when the thread cannot be read.
+int32_t sp_stall_main_stack(char *buffer, int32_t size);
+
 // The fault injection of the checks: while it is set, the next sp_stall_await_awake that finds the run loop waiting sends a heartbeat
 // into that wait and returns instead of blocking, as a watch that does not block through a wait does, and clears it. A send that
 // another wake of the run loop overtook reaches no wait and leaves it set for the next wait.
@@ -54,3 +59,6 @@ void sp_stall_set_send_hook_for_test(void (*send)(void));
 // default GLib main context and the timeout is that of its poll in milliseconds, -1 without a timeout; the recorder of the macOS
 // tests observes the run loop itself.
 void sp_stall_set_poll_hook_for_test(void (*hook)(bool wake, int timeout));
+// The time in nanoseconds that the copies of the description of the main run loop took since the start of the process, which the
+// checks compare with the time of the turns that they run.
+uint64_t sp_stall_description_ns_for_test(void);

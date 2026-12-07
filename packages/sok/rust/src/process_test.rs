@@ -47,6 +47,9 @@ fn a_process_command_written_wrongly_is_a_usage_error() {
             Err(crate::Error::Failed(message)) => {
                 panic!("process {args:?} failed with {message:?}, want the usage error {want:?}")
             }
+            Err(crate::Error::Refused(code, message)) => panic!(
+                "process {args:?} was refused with {code} {message:?}, want the usage error {want:?}"
+            ),
             Ok(()) => panic!("process {args:?} succeeded, want the usage error {want:?}"),
         }
         assert!(out.is_empty(), "process {args:?} wrote {out:?}");

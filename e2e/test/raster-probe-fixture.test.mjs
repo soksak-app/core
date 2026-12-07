@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 import { validateManifest, validateSidecar } from "@soksak/plugin-api";
 import { Session } from "@soksak/window-check/app.mjs";
@@ -27,7 +28,7 @@ const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const BASE = read(join(ROOT, "docs/spec/events.json"));
 
 // The limit of a test of this file ends a stopped test and does not judge its speed: a test of a view that takes 0.4 s alone
-// takes more than 1 s at the load of the pre-push checks, which run many test processes beside the builds of the hosts.
+// takes more than 1 s at the load of the preflight, which run many test processes beside the builds of the hosts.
 const TEST_LIMIT_MS = 5000;
 
 test("the raster probe declares an image region that its sidecar dependency supplies, and the sidecar is a persistent service", { timeout: 5000 }, () => {
@@ -335,7 +336,7 @@ async function play(t, name) {
   const configDir = mkdtempSync(join(tmpdir(), "soksak-raster-probe-"));
   t.after(() => rmSync(configDir, { recursive: true, force: true }));
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { s: new Session({ name: "fixture", configDir }, client), server };
 }

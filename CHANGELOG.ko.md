@@ -3,6 +3,12 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-07
+- F1963: 사이드카가 아직 `closed`에 답하지 않은 표면의 사이드카 메시지는 프로토콜이 허용하는 경쟁이므로 warn 대신 info 수준의 `message for surface <surface> discarded: the sidecar sent it before its answer to closed: <body>`로 쓴다. 소유 창이 없는 그 밖의 사이드카 메시지는 warn으로 남는다. Rust와 Go 호스트 모두 해당한다.
+- F1962: `sok`의 goroutine이나 thread의 panic은 signal과 명령의 끝과 같은 실행의 한 번뿐인 끝을 거쳐 `sok.panic`과 `sok.command`를 저장하므로, 실행이 끝나는 동안의 panic은 더는 flush의 실패를 쓰지 않는다. 끝 뒤의 panic은 `sok: event log: the panic of <name> was not stored: the run had ended its event file`을 쓴다. Go와 Rust `sok` 모두 해당한다.
+- F1961: 명령이 스스로 끝나는 동안 SIGINT나 SIGTERM이 끝내는 `sok` 실행(호출자가 SIGTERM으로 끝내는 `sok status --watch` 등)은 event 파일을 한 번 끝내고, 더는 `sok: event log: the event writer ended before it answered the flush`를 쓰지 않는다. signal의 routine은 기록이 flush되고 writer가 끝날 때까지 기다린다. Go와 Rust `sok` 모두 해당한다.
+- F1960: Go와 Rust `sok`의 `sok capture --covered`는 기다리는 보이는 각 image region과 그 까닭을 기다림이 시작될 때와 바뀔 때마다 표준 오류에 쓴다. image region 계약은 region이 그리기 상태가 될 때 공급자가 바뀌지 않은 화면이라도 raster를 하나 그린다고 모든 곳에서 말하며, `sok capture --covered`의 기다림이 끝나려면 그것이 필요하다.
+
 ## 2026-12-06
 - gpuikit workbench: view가 등록한 command의 전달된 `command.run`이 view에 view request로 가서 exposure reply로 응답받고, box token이 단위 없는 0을 받는다(F1798-1-5, F1798-456).
 - Windows Rust host: fatal exception filter가 standard error가 record를 거부하면 system의 debug output에 record를 써서, 거부된 쓰기를 더 이상 버리지 않는다(F1798-456).
@@ -259,11 +265,59 @@
 - F1798-279: 새 project의 save dialog가 `projectsFolder`에서 열린다.
 - F1798-280: `exposure.json`이 두 status bar group을 선언한다.
 - F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1875, F1880, F1881, F1774-108-4를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
+- F1952: core의 test와 기록은 시험 대역을 mock이라 부른다. test 검사의 stand-in 단어 목록은 그대로다.
+- F1949: `test-app-replacement.test.mjs`의 quit 단계와 services 단계가 run이 기다릴 때 쓰는 sok을 지정하므로, test가 다시 통과한다.
+- F1948: job core-node가 Go를 설치하므로, Go `sok`을 build하는 창 검사 harness의 test가 CI에서 돈다.
+- F1947: `make check-host-contracts`가 어느 시스템에서나 darwin target의 Go test source를 나열하므로, 정적 검사가 Linux에서 통과한다.
+- F1943: 창 다시 읽기와 regular, diagnostic build session의 Rust 검사가 Go 파일에 맞는 파일에 있어서 `check-host-files`가 통과한다.
+- F1942: `sok process wait`가 Linux에서 동작한다. Go와 Rust `sok`은 `pidfd_open`과 시간 한도 없는 `poll`로 process 종료를 기다리므로, process 종료를 기다리는 창 검사가 Linux에서 돈다.
+- F1941: `stall_watch_test`의 복사 비율 검사는 run loop description의 각 복사를 그 뒤의 간격과 함께 재므로, 다른 것보다 느린 마지막 복사가 더는 검사를 실패시키지 않는다.
+- F1945: host는 자기 설정 폴더의 실행이 남긴 crash report만 알린다. 시작할 때마다 프로세스 식별자와 살아 있던 시각을 `logs/crash-runs.txt`에 기록하고, report의 `pid`가 어느 실행의 것이고 `procLaunch`와 `captureTime`이 그 시각을 감쌀 때만 알리므로, 새 instance는 다른 실행의 report를 알리지 않는다. Go와 Rust host 모두 그렇다.
+- F1940: mygo workbench의 `TestEntriesAreWrittenToTheHostOnChange`는 F1912 이후 오류 알림이 쓰는 오류 기록을 선언하고 한 번 읽는다.
+- F1939: 계정을 `<user>`로 쓰는 signal 기록 test는 이름을 home 폴더 밖에 두어, home 폴더가 `/home/runner`인 Linux runner에서도 통과한다.
+- F1933: macOS의 Go file watch는 생성을 알린 변경 직후 항목의 쓰기나 제거를 알린다. fsnotify fork v1.10.1-soksak.2는 새 항목의 Create를 보내기 전에 그것을 등록한다.
+- F1934: 실패한 `sok registry build`는 원인에 읽은 releases 주소를, 없는 파일이면 그 주소가 나열한 것을 밝힌다(`no release of <repository> holds <file>: <address> listed <n> releases with <m> files`). Go와 Rust 모두 그렇다. `sok-test-app`은 실패한 build에 로컬 releases API의 주소와 파일을 더하고, 통과한 build를 잰다. 실행의 모든 plugin이 version마다 설치 수 1로 한 번 나열되어야 하며, 실행은 각 설치 수를 쓴다.
+- F1931: `sok-test-app`의 check registry는 자기가 pack한 release의 설치 수를 `SOK_GITHUB_API`로 `@soksak/kit/github-stub`의 로컬 releases API에서 읽는다. 그래서 어느 GitHub release도 그 release를 담지 않아도 plugin repository가 창 검사를 실행한다. 이전에는 0.0.61부터 `--index` 없는 모든 실행이 `registry build`에서 `installs: no release of ... holds ...`로 멈췄다. `@soksak/window-check`는 kit release를 담고, `@soksak/log-contract`는 `ajv` 8.20.0을 고정한다.
+- F1932: Go host의 plugin 폴더 수 test는 10 s 뒤에 실패하는 대신, 폴더 변경 event에서 watch가 전달하는 수를 자체 시간 한도 없이 기다린다.
+- F1935: Objective-C 예외의 fatal 기록 글 `uncaught exception <name>: <reason>`이 native library image의 crash annotation이기도 해서, 시스템의 crash report가 Application Specific Information에서 예외를 말한다.
+- F1910: 모든 창 검사는 끝 관문을 지난다. 검사가 `expectRecords`나 `expectError(pattern, reason)`로 선언하지 않은 수준 `error`나 `warn`의 기록, `expectNotices`로 선언하지 않은 창의 알림, 아무것과도 맞지 않은 선언은 검사를 실패시키고, 끝에 각 창의 capture가 색인 `captures.jsonl`과 함께 실행 폴더의 `captures/`에 남는다.
+- F1911: Go host와 Rust host는 실패 없는 view 종료(surface나 창의 닫힘, 다시 불러오기, commit된 document)에서 `host.view.killed`를 `info`로 쓰고, view process나 queue의 종료에서만 `warn`으로 쓴다.
+- F1912: mygo workbench의 알림은 나타나거나 합쳐질 때 로그 한 줄을 쓴다. 오류는 `error`, 다른 종류는 `info`다.
+- F1897: soksak 창 밖의 shell에서 부른 것처럼 환경에 `SOKSAK_CONFIG_DIR`가 없는 `sok`은 `agent.surface`를 묻지 않고 애플리케이션 밖의 process처럼 창을 고른다. 그래서 애플리케이션 log에 거부를 남기지 않는다. surface 없는 `sok message send`와 `sok open`은 거기서 요청 없이 `process <pid> is not a process of a surface`로 실패한다. Go와 Rust host는 `agent.surface`의 1014 거부를 warn이 아니라 `reason` `process-of-no-surface`와 함께 info로 기록한다.
+- F1898: Registry가 설정되지 않았으면 Go와 Rust host의 `appUpdateState`는 `plugins/registry.json`에서 실패하지 않고 `{version, available: null}`로 답하며 info record `application update: no registry is configured`를 남긴다.
+- F1899: agent-gui의 service처럼 plugin이 exposure 항목을 하나도 등록하지 않은 view가 창 snapshot에 빈 부분으로 답한다. 그래서 `exposure.snapshot`과 `sok describe`가 끝없이 기다리지 않고 끝난다.
+- F1922: `sok capture [window] --covered`는 가려진 창의 image region을 still 하나를 위해 그린다: 가려진 채 그리기를 켜고, 보이는 각 region이 frame을 present할 때까지 `host.window` watch로 기다린 뒤 still을 쓰고, 실패해도 그리기를 끈다. window check가 terminal 같은 region을 가렸다가 다시 그릴 때 현재 화면을 전체 크기로 그리는지 확인한다. spec은 가려진 terminal이 session과 화면을 유지한다는 것과 가려진 창이 그리지 않는 이유를 밝힌다.
+- F1901: 요청 자체의 잘못으로 거절된 요청(-32602, 1001, 1002, `agent.surface`의 1014)은 Go와 Rust host와 `sok`이 `reason`과 함께 info로 기록한다. 다른 실패는 warn으로 남는다.
+- F1902: Go host의 쓰기가 연결의 닫힘을 만나면 연결을 끝내고 error 기록 대신 `<name> not sent`를 info로 기록한다.
+- F1903: plugin이 exposure 요청을 듣지 않는 view는 `status.unwatch`에 null로, 다른 전달된 요청에 1002로 답한다. 그래서 reload된 view의 watch 해제가 끝난다.
+- F1904: `sok status NAME --watch --until JSON`은 JSON과 같은 값을 출력한 뒤 `status.unwatch`를 보내고 상태 0으로 끝난다.
+- F1926: `core.session.read {session}`은 `{from, rows, cells, cursor}`로, `core.tab.read {tab}`은 `{rows, cells, cursor}`로 답한다. `cells`는 보이는 각 행을 `dim`과 다른 속성을 가진 cell로 `terminal.screen.rows`의 cell과 같은 형태로 주므로, 읽는 쪽은 빈 입력 줄의 dim 텍스트를 입력한 텍스트와 구별한다. 소유 세션 read에는 S324가 든 sidecar-vt가 필요하며, 범위 read는 그대로이다.
+- F1927: `sok session`은 `session.connected` 뒤에 표준 입력의 요청을 endpoint 연결 하나로 보내고, 그 연결의 응답과 notification을 한 줄에 JSON object 하나씩 표준 출력으로 쓴다. `sok diagnostics <method> [--params <json>]`은 진단 build에서 진단 method 하나를 보낸다.
+- F1928: 창 검사의 모든 요청은 애플리케이션 bundle의 sok이 띄운 `sok session` 하나(`@soksak/client`의 `connectThroughSok`)를 거친다.
+- F1929: 실행은 자식이 아닌 process의 종료를 process table을 50 ms마다 읽는 대신 `sok process wait`로 process의 종료 event에서 기다린다.
+- F1892: view surface, 곧 탭의 본문이나 sidebar의 section에 대한 press가 workbench 위의 바깥 press처럼 `core.picker.close`로 mygo workbench의 열린 picker를 닫는다. view는 여전히 그 press를 받는다.
+- F1895: 세션 재시작 hook은 tab을 가진 애플리케이션의 `sok`을 실행한다. 명령은 `[ -n "$SOKSAK_CONFIG_DIR" ] || exit 0; [ -x "$SOKSAK_CONFIG_DIR/sok" ] || exec sok role identity --soksak-hook; exec "$SOKSAK_CONFIG_DIR/sok" role identity --soksak-hook`이고 경로를 담지 않으며, Go host와 Rust host는 시작할 때마다 설정 폴더의 `sok`을 자기 번들의 `sok`으로 링크한다. 이전 `sok setup install hook`이 쓴, `sok`의 경로를 가리키는 hook 항목은 `differs`로 보고되고 다음 설치가 바꾸므로, 옮겨지거나 지워진 번들 때문에 모든 session이 `SessionStart:startup hook failed`로 실패하지 않는다. MCP 등록은 등록한 `sok`의 경로를 유지한다.
+- F1871-6: view 가 `runtime.files.watch(paths, listener, {recursive})` 로 file 을 감시한다. Go host 와 Rust host 가 system 이 모든 경로를 잡은 뒤 `{watch}` 를 답하고, 경로 없는 `files.changed {watch}` 를 보내며, view 문서의 끝, surface 의 닫힘, 창의 끝에서 그 문서의 감시를 끝낸다. macOS 에서만 돌렸다.
+- F1871-3: file watch 후보가 Linux(arm64, kernel 6.18)에서 case 를 돌렸고, case 가 Linux backend 를 골랐다. Go library 는 inotify backend 의 fsnotify, Rust library 는 `notify` 9.0.0 의 INotifyWatcher 이며, Rust library 는 이제 file 의 open 을 요청하지 않는다. 두 library 모두 Linux 에서 18 case 를 통과하고, core 의 inotify code 는 필요하지 않았다. `notify` 8.2.1 이 runner 의 읽기를 끝없이 알렸으므로, 후보 실행은 아무것도 쓰지 않는 access 를 무시한다.
+- F1891: view 다시 불러오기(`viewReload`: `core.tab.reload`, `core.service.reload`, 프로젝트 전환 때 서비스 재시작)는 Go host와 Rust host에서 view가 열어 둔 각 call을 `view-reloaded` 이유로 끝내고 그 `host.call.peer-lost`를 info로 쓴다. view process 종료는 그대로 `process-ended`를 error로 쓴다.
+- F1890: `createViewReporter`는 call의 cancel 뒤에 온 답(`late-reply`)을 페이지의 오류 hook에 넘기지 않고 console info 기록 `view bridge late reply after the cancel of its call`로 쓴다. 늦은 답은 cancel된 call에 예상대로 오는 답이기 때문이다.
+- F1886: main push는 `ci.yml`의 검사만 실행한다. 사람이 `gh workflow run release.yml -R soksak-app/core --ref main`으로 release를 시작하고, 그 run은 모든 검사와 build가 통과한 뒤에만 tag가 없는 version을 release한다.
+- F1871-5: Go host 와 Rust host 가 각 언어의 file watch library 로 policy file 과 plugin folder 를 감시하고, Rust host 의 file 하나 kqueue watcher 를 지운다. 지웠다가 다시 만든 `plugins/` folder 를 다시 감시한다. macOS 에서만 돌렸다.
+- F1871-8: file watch library 가 자기가 system watch 를 잡은 경로를 답하고(Go 의 `Held`, Rust 의 `held`), case the-held-paths-are-one-system-watch-per-path 가 그것을 지킨다. case 는 18개다. macOS 에서만 돌렸다.
+- F1871-7: `make measure-watch-candidates` 가 그것이 도는 platform 의 후보(packages/watch/candidates, go.sum, go.fork.sum, Cargo.lock 으로 고정)와 두 library 에 대해 file watch case 를 돌리고 build/watch-candidates/<platform>/table-<platform>.md 를 쓴다. 각 언어의 case runner 는 그 library 안으로 옮겼다(packages/watch/go/cases, crate 의 feature `cases`). macOS 에서만 돌렸다.
+- F1871-4: core 의 file watch library 는 fork 의 fsnotify 위의 Go package packages/watch/go 와, macOS 에서 자체 kqueue code 위의 Rust crate packages/watch/rust 다. 둘 다 macOS 에서 17개 case 를 통과한다. Linux 에서는 둘 다 아직 case 가 고르지 않은 backend(fsnotify, notify 의 inotify watcher)를 돌리며, 거기서 돈 적이 없다. 둘 다 docs/spec/hosts.md 의 language table 의 쌍(W 행)이며, contract case `file-watch.library.passes-the-cases` 로 `make test-hosts` 에서 각 host 와 함께 돈다. 아직 어떤 host 도 쓰지 않는다.
+- F1871-2: file watch 의 후보가 macOS 에서 case 를 돌렸다. fork 의 fsnotify 는 fsnotify 1.10.1 이 매번 실패하는 folder 안의 삭제 후 재생성과 곧바로 만들고 지운 file 을 통과하므로 Go library 는 fork 를 유지한다. 어떤 Rust library 도 kqueue 의 case 를 통과하지 못하고 FSEvents 는 열린 file 의 두 번째 덧붙이기를 놓치므로, Rust library 는 macOS 에서 자체 kqueue code 로 감시한다(docs/spec/file-watch.ko.md#backends).
+- F1871-1: docs/spec/file-watch.md 가 core 의 file watch library 를 정의한다. docs/spec/cases/file-watch/cases.json 의 case 를 지키는 Go package 하나와 Rust crate 하나다. watch 는 system 이 모든 경로를 잡은 뒤 답하고, 같은 경로와 recursion 은 watch 하나를 주며, 경로의 system watch 는 reference count 로 공유되고, event 는 watch 만 밝히며, 없는 경로는 나타날 때 넘겨받고, 지워지거나 교체된 file 은 다시 감시되며, 각 언어와 platform 의 backend 는 case 가 고른다.
+- F1872: page workbench와 mygo workbench에서 빈 card의 body가 줄 열린 탭이 없습니다.와 그 아래의 button 탭 추가를 보인다. button은 새 명령 `core.card.empty-add {card}`를 실행하고, 이 명령은 card의 추가 menu를 button 아래에 연다. button은 `Tab`이 서는 곳이고, card가 전체 화면인 동안 배치 도구의 이유로 꺼지며, 줄을 상자 밖으로 줄바꿈하는 최소 크기의 body 안에도 남는다. `docs/spec/cases/empty-card.json`이 두 workbench의 body를 밝힌다.
+
+## 2026-12-05
+- F1854: core 0.0.76은 F1851, F1852, F1853, F1855, F1856, F1860, F1861, F1862, F1863, F1864, F1865, F1867, F1870, F1875, F1880, F1881, F1774-108-4, F1774-108-5를 담는다. view 페이지의 view component kit, 탭 오버레이의 오버레이 상태, agent가 끝난 뒤에도 탭에 남는 오버레이, 좁은 머리에서 토글의 접힘, main page에서 그 entry의 등록, 영속 서비스 명세의 끝난 session 표면 유지, 열 때 전달되고 layout 쓰기를 넘어 남는 탭의 role과 탭에 보이는 실패한 role이다.
 - F1881: test runner는 `SOKSAK-SIGNAL-END`로 시작하는 줄에서만 signal 종료를 읽으므로, marker를 가진 test 이름이 signal 기록을 쓰지 않는다.
 - F1880: workspace의 끝난 copy를 치우는 sweep은 다른 sweep이 같은 때 지운 copy를 건너뛰므로, 임시 폴더를 함께 쓰는 여러 worktree의 실행이 서로를 실패시키지 않는다.
 - F1875: boundary audit test 둘은 한 제한을 함께 쓰고, save-close, layout-probe, raster-probe의 view test는 다른 view test의 5000 ms 제한을 가지므로, check의 부하가 그중 어느 것도 실패시키지 않는다.
 - F1870: test runner의 signal 기록은 다른 프로그램의 명령줄을 쓰지 않는다. runner tree 밖의 process는 pid, resident size, 실행 파일 이름으로 쓰고, 비밀일 수 있는 인자는 `<redacted>`로 쓴다.
 - F1774-108-4: check는 실행하는 sok와 test binary를 hard link가 아닌 자기 파일로 놓으므로, 다른 check가 폴더를 지워도 Gatekeeper가 check의 process를 끝내지 않는다.
+- F1774-108-5: 각 sok와 test binary를 자기 파일로 놓는 테스트가 contract case `cli.test-run.placed-sok-is-its-own-file`와 `mygo.framework.bundled-executable-is-its-own-file`을 선언한다.
 - F1877: background session을 가진 숨은 tab은 activity를 가진다. sidecar는 event `activity`로 session의 activity를 보고하고, `core.activity`는 tab의 surface가 mount될 때까지 그것을 tab, card, space, project에 준다.
 - F1876: session의 program state는 mount된 tab, background session, 소유 세션에 한 규칙을 따른다. `error` record는 `idle`을, 상태가 없는 record는 `null`을 주며, `core.sessions`는 그것을 소유 세션의 `program` null로 보고한다.
 - F1869: background session을 가진 숨은 tab은 program state와 읽을 수 있는 화면을 가진다. sidecar는 event `program.state`로 session의 program state 값을 보고하고, `core.grid`는 surface가 mount될 때까지 그 값을 tab의 `program`으로 보고하며, `core.tab.read {tab}`은 `screen.read`로 session 화면에 보이는 행을 text로 답하고, 그런 tab의 surface에 대한 plugin 요청은 background session을 밝힌 text로 거부된다. 검증: `background-program.test.mjs`와 Go background program test의 Red, 그다음 Green, local stack에서 질문 box를 가진 숨은 claude tab과 함께 다시 불러오기.

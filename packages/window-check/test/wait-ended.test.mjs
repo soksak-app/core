@@ -2,7 +2,8 @@
 // that the status had, so the failure tells what the check waited for and what the application showed instead (F779).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 
 delete process.env.SOKSAK_APP;
@@ -17,7 +18,7 @@ const { Session } = await import("../app.mjs");
 async function waitingSession(t, value) {
   const server = await startCasePlayer("window-check-wait-never-satisfied", { values: { value } });
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { session: new Session({ name: "tauriv2", binary: process.execPath, configDir: "/nonexistent" }, client), server };
 }

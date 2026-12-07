@@ -65,6 +65,9 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     clipboard         {read(type), writeText(text), readPNG(), persistPNG(binary)}
  *     programs          {name: fn(args)}: the reply of each run of a declared program, which runs with the argument texts; the reply is
  *                       {code, stdout, stderr, truncated} (docs/spec/native-surfaces.md#program-runs)
+ *     files             {watch(paths, recursive), unwatch(watch)}: the file watches of the host (docs/spec/native-surfaces.md#file-watches).
+ *                       Without it the host answers them itself: the same paths and recursion answer the same watch, a positive integer,
+ *                       each answer is counted, and an unwatch of a watch that it does not hold is refused with file watch: no watch <watch>
  *     dialogs           {name: fn(params)}: the result of each dialog that the view opens, which receives the params of the open call
  *                       (docs/spec/plugins.md#dialogs)
  *     dialog            the start value dialog {name, opener} of the view, which openView passes, or null: only a dialog view closes itself
@@ -89,12 +92,13 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *                       write stores a value of the key as another view does, so a replace of the view that follows the read sees it
  *     viewEvent         fn(event, data): the reply of each push of the view, which the host answers; without it the reply is null
  *
- * A route is the name of a host call, of a command or of a fixture: native.<name>, sidecar.<name>, command.<name>, clipboard.<op>, program.<name>,
+ * A route is the name of a host call, of a command or of a fixture: native.<name>, sidecar.<name>, command.<name>, clipboard.<op>, program.<name>, files.<op>,
  * composition.<path>, state.read and state.write, and viewEvent for the pushes of the view. A route whose fixture is missing rejects
  * with the error `view host: <route> has no fixture` and the failure is recorded in observed.failures. A route with a declared
  * fault rejects with the fault message. Every route work is tracked, so settled waits for it.
  *
- * Returns {options, observed, push, sidecarMessage, settled, change, logBatch, contributedModules, close}. logBatch() resolves with null, or
+ * Returns {options, observed, push, sidecarMessage, filesChanged, settled, change, logBatch, contributedModules, close}. filesChanged(watch) returns
+ * the message that the host posts to the view for a change of the watch: {event: "files.changed", data: {watch}}. logBatch() resolves with null, or
  * rejects with the fault of command.runtime.log; the view host of testing.js calls it for each batch of the page log. contributedModules()
  * returns a Map from each module URL that the host answers (soksak://core/modules/<package>/<module>) to the URL of the file that
  * the installed plugin names for it, which the view host of testing.js maps for the imports of the page. Each installed plugin names its
@@ -107,6 +111,7 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *               data: each stored value {key, value}; sidecar: each send {sidecar, id, body, cids}; commands: each run {name, params,
  *               cids, surface}; document: the host calls of the view in order, native calls as {name, payload} and pushes as
  *               {name: "viewEvent", payload: {event, data}}; errors: each report line; links: each opened URL; programs: each run {name, args};
+ *               files: each file watch call, {watch: paths, recursive} or {unwatch: watch};
  *               dialogs: each open {name, params}; closes: each result of a close;
  *               failures: the missing
  *               fixtures; events: each event record {level, event, fields}; contributions: each refused item {plugin, point, index, reason};
@@ -149,7 +154,7 @@ export function createTestHost(fixtures) {
   const observed = {
     tab: { title: null, footer: null, directory: null, modified: null, error: null, focus: null, params: null, notify: [], progress: [], done: [], keep: [] },
     page: { notify: [], progress: [], done: [] },
-    data: [], sidecar: [], commands: [], document: [], errors: [], links: [], programs: [], dialogs: [], closes: [], failures: [], events: [], contributions: [], timers: [],
+    data: [], sidecar: [], commands: [], document: [], errors: [], links: [], programs: [], files: [], dialogs: [], closes: [], failures: [], events: [], contributions: [], timers: [],
   };
   const works = new Set();
   const track = (promise) => {
@@ -184,6 +189,27 @@ export function createTestHost(fixtures) {
     return fixture(...args);
   };
   const compositionCall = (path) => (...args) => route(["composition", ...path].join("."), at("composition", ...path), args);
+
+  // The file watches that the host answers without a files fixture (docs/spec/native-surfaces.md#file-watches): the same paths and recursion
+  // answer the same watch, each answer is counted, and the last unwatch releases it.
+  const fileWatches = new Map();
+  let lastFileWatch = 0;
+  const hostFiles = {
+    watch: (paths, recursive) => {
+      const key = JSON.stringify([paths, recursive]);
+      if (!fileWatches.has(key)) fileWatches.set(key, { watch: ++lastFileWatch, answers: 0 });
+      const held = fileWatches.get(key);
+      held.answers += 1;
+      return { watch: held.watch };
+    },
+    unwatch: (watch) => {
+      const entry = [...fileWatches].find(([, held]) => held.watch === watch);
+      if (!entry) throw new Error(`file watch: no watch ${watch}`);
+      entry[1].answers -= 1;
+      if (entry[1].answers === 0) fileWatches.delete(entry[0]);
+      return null;
+    },
+  };
 
   // The native events of the plugin and the failure listeners of the sidecars, by name and by surface id.
   const nativeListeners = new Map();
@@ -477,6 +503,18 @@ export function createTestHost(fixtures) {
           return route(`program.${name}`, at("programs", name), [args]);
         },
       },
+      files: {
+        watch: (paths, recursive) => {
+          observed.files.push({ watch: paths, recursive });
+          // default: a fixture without files answers through the file watches of this host.
+          return route("files.watch", at("files", "watch") ?? hostFiles.watch, [paths, recursive]);
+        },
+        unwatch: (watch) => {
+          observed.files.push({ unwatch: watch });
+          // default: a fixture without files answers through the file watches of this host.
+          return route("files.unwatch", at("files", "unwatch") ?? hostFiles.unwatch, [watch]);
+        },
+      },
       dialog: {
         open: (name, params) => {
           observed.dialogs.push({ name, params });
@@ -619,5 +657,8 @@ export function createTestHost(fixtures) {
     ? Promise.reject(new Error(faults["command.runtime.log"]))
     : Promise.resolve(null));
 
-  return { options, observed, push, sidecarMessage, settled, change, logBatch, contributedModules, close: () => subscriptions.close() };
+  // The message that the host posts to the view for a change of a watch: the event names the watch and nothing else.
+  const filesChanged = (watch) => ({ event: "files.changed", data: { watch } });
+
+  return { options, observed, push, sidecarMessage, filesChanged, settled, change, logBatch, contributedModules, close: () => subscriptions.close() };
 }

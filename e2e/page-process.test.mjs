@@ -13,7 +13,9 @@ for (const app of await mainPageApps()) {
     await fresh(s);
     const { pageProcess } = await s.get("host.window");
     assert.ok(Number.isInteger(pageProcess) && pageProcess > 0, `host.window reports no page process: ${pageProcess}`);
-    s.expectError(/^error host page process: main: terminated$/);
+    s.expectError(/^error host page process: main: terminated$/, "the check ends the process of the main page");
+    // The native library of the web hosts observes the end of the web content process of the page.
+    if (app.name !== "mygo") s.expectRecords([{ event: "native.webview.process_ended", reason: "the check ends the process of the main page" }]);
     process.kill(pageProcess, "SIGKILL");
     // The window loads its page again in a new process.
     await s.until("host.window", (window) => window.pageProcess !== pageProcess, "the window kept the ended page process");

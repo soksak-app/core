@@ -236,7 +236,7 @@ export function checkPluginNames(files, { fixtures, sidecars = [], exempt = new 
 }
 
 // The core window checks, benchmarks and harness modules whose plugin names checkPluginNames reads: the sources of e2e/ and scripts/.
-// The headless tests of e2e/test/ and scripts/test/ drive no application and test the modules with fakes of their own, and the
+// The headless tests of e2e/test/ and scripts/test/ drive no application and test the modules with mocks of their own, and the
 // ledger scripts/check-tests.mjs quotes the sources that it connects, so neither is a check that names a plugin.
 const CHECK_SOURCE = /^(e2e|scripts)\/.*\.(mjs|js|cjs|ts)$/;
 const NOT_CHECKS = /^(e2e\/test|scripts\/test)\/|^scripts\/check-tests\.mjs$/;
@@ -319,7 +319,7 @@ export function corePackageFolders(root = ROOT) {
 }
 
 // A line that reads a file or names a path to open: a file-access call, a URL or module path, or a process. A string that a
-// test passes as data (the key of a fake source, a value) is not a read, so a literal that is not a relative path counts only on such a line.
+// test passes as data (the key of a mock source, a value) is not a read, so a literal that is not a relative path counts only on such a line.
 const FILE_ACCESS = /readFile|readdir|read_to_string|File::open|fs::|new URL\(|import\(|\bopen\(|[Jj]oin\(|Abs\(|Command::new|exec\.|spawn|require\(|\bfrom\s+['"]/;
 
 // The test files: a file under a test folder, or named as a Go, Rust or Node test.
@@ -371,7 +371,7 @@ function joinReadsOtherPackage(line, file, owner, cores) {
 
 /**
  * Checks that a test of a core package does not read a path of another core package (docs/spec/host-contract.md, AGENTS
- * structure rule: tests use their own package, the shared contract cases of docs/spec, and fakes). `files` are the test
+ * structure rule: tests use their own package, the shared contract cases of docs/spec, and mocks). `files` are the test
  * files of the checkout; readSource reads a file by its path relative to the checkout.
  */
 export function checkTestPathReads(components, files, readSource = (file) => readFileSync(join(ROOT, file), "utf8")) {

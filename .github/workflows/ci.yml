@@ -1,10 +1,12 @@
 name: ci
 # build-machine: skip smoke reason=the end-to-end checks need a display and run only locally through make (docs/operations/examples.md#test-kinds)
 
-# release.yml calls this workflow on each push to main, so a push runs the checks once.
+# The checks run only on a clear intent: release.yml calls this workflow when a person starts a release, and a person can start it
+# by hand. A push or a pull request starts nothing. A run checks the commits since the previous release tag
+# (docs/spec/installation.md#release-checks).
 on:
   workflow_call:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,6 +14,8 @@ permissions:
 jobs:
   core-node:
     runs-on: macos-15
+    env:
+      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -20,6 +24,11 @@ jobs:
       - uses: ./core/.github/actions/setup-node
         with:
           root: core
+      # The tests of the window-check harness connect through the Go sok, which packages/client/testing/sok-build.js builds.
+      - uses: ./core/.github/actions/setup-go
+        with:
+          root: core
+          module: packages/sok/go
       # Setup tests of the core packages run cargo metadata; the job installs the toolchain that rust-toolchain.toml declares,
       # so no test installs it through the rustup proxy while another test does.
       - uses: ./core/.github/actions/setup-rust
@@ -34,10 +43,8 @@ jobs:
       - name: Required mutations for changed owners
         env:
           npm_config_offline: 'true'
-          MUTATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before || '0000000000000000000000000000000000000000' }}
-          MUTATION_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           SOKSAK_MUTATION_RUN_FOLDER: ${{ runner.temp }}
-        run: node core/packages/soksak/scripts/check-breaks.mjs --changed "$MUTATION_BASE...$MUTATION_HEAD"
+        run: node core/packages/soksak/scripts/check-breaks.mjs --changed "$(git -C core describe --tags --abbrev=0)...HEAD"
       - name: Keep required mutation evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -76,6 +83,7 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/wailsv3 mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: Wails host tests
         env:
           SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
@@ -178,6 +186,7 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/mygo mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: mygo host tests
         env:
           SOKSAK_SIGNAL_LOG: ${{ runner.temp }}/soksak-signal-ends/signal-ends.log
@@ -323,15 +332,14 @@ jobs:
           go -C packages/host/go mod download
           go -C packages/host/wailsv3 mod download
           go -C packages/sok/go mod download
+          go -C packages/watch/go mod download
       - name: Fetch locked Rust dependencies
         working-directory: core
         run: cargo fetch --locked
       - name: Commit messages
-        if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
-        run: make -C core check-commits RANGE=${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: make -C core check-commits RANGE="$(git -C core describe --tags --abbrev=0)..HEAD"
       - name: Checklist history
-        if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
-        run: make -C core check-checklist-history RANGE=${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: make -C core check-checklist-history RANGE="$(git -C core describe --tags --abbrev=0)..HEAD"
       - name: Structure checks
         id: structure
         env:
@@ -415,6 +423,8 @@ jobs:
           liblz4-dev zlib1g-dev liblcms2-dev libsecret-1-dev libdw-dev
       - name: Check the Linux build
         run: make -C core check-linux-build
+      - name: Page-wire cases and host contract declarations
+        run: make -C core check-page-wire-cases check-host-contracts
       - name: Reject lockfile changes
         if: always()
         run: make -C core check-lockfiles

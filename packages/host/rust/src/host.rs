@@ -76,6 +76,7 @@ pub mod documents;
 pub mod endpoint;
 pub mod endpoint_record;
 pub mod event_log;
+pub mod file_watches;
 pub mod framework;
 pub use framework::{Framework, Frontend};
 pub mod account_run;
@@ -548,6 +549,15 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
         await_awake: Box::new(|| platform::current()?.stall_await_awake()),
         schedule: Box::new(|| platform::current()?.stall_schedule()),
         sample: Arc::new(|path| platform::current()?.sample_threads(path)),
+        moment: Some(Arc::new(|path| {
+            let main = platform::current()?.stall_main_stack();
+            let text = match &main {
+                Ok(state) => state.clone(),
+                Err(error) => serde_json::json!({ "error": error }).to_string(),
+            };
+            std::fs::write(path, text + "\n").map_err(|error| error.to_string())?;
+            main.map(|_| ())
+        })),
         folder: directory.join("logs"),
         emit_host: Arc::new(event_record::emit_host),
         stop_waits: None,

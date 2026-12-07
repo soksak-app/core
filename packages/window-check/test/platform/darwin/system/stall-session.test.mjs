@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 
 delete process.env.SOKSAK_RUN_ID;
 delete process.env.SOKSAK_RUN_FOLDER;
@@ -32,7 +33,7 @@ async function stalledSession(t, pid) {
   const child = spawn(process.execPath, [host, configDir, ...(pid === undefined ? [] : [String(pid)])], { stdio: ["ignore", "pipe", "inherit"] });
   t.after(() => child.kill("SIGKILL"));
   await once(child.stdout, "data");
-  const client = await connect({ configDir });
+  const client = await connectThroughSok({ configDir, sok: builtSok() });
   t.after(() => client.close());
   // Every request of the session has a stall delay of zero (the option stallAfter), so a pending request starts its sample at once.
   const session = new Session({ name: "probe", configDir }, client, { stallAfter: 0 });

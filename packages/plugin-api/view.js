@@ -22,6 +22,14 @@ const PLUGIN = /^[a-z][a-z0-9-]*$/;
 const BINARY_ID = /^[0-9a-f]{32}$/;
 /** The code of a command that the view did not register: EXPOSURE_ERRORS.unregistered of index.js, which this module does not import. */
 const UNREGISTERED_COMMAND = 1002;
+
+// unlistenedAnswer is the answer of a forwarded exposure request in a view whose plugin listens for none: the exposure of a plugin that
+// registered no entry answers the same (docs/spec/exposure.md#window-snapshot).
+const unlistenedAnswer = (method, name, kind) => {
+  if (method === "exposure.snapshot") return { result: { status: [], commands: [], element: [] } };
+  if (method === "status.unwatch") return { result: null };
+  return { error: { code: UNREGISTERED_COMMAND, message: `${kind} ${name} is not registered` } };
+};
 // The code of a request whose parameters are refused: EXPOSURE_ERRORS.invalidParams of plugin-api.
 const INVALID_PARAMS = -32602;
 /** The code of a command that failed: EXPOSURE_ERRORS.failed of index.js. */
@@ -74,7 +82,7 @@ export function createViewChannel({ handler }) {
  * Creates the report function of createViewBridge for a view page. An error report and a peer that
  * was lost for another reason than a closed surface reach reportError, which the view page passes as its global error hook, so the
  * start script of the view writes them to the application log. The open-call counts are console debug records, and a call that
- * ended because its surface closed is a console info record.
+ * ended because its surface closed and a reply that came after the cancel of its call are console info records.
  */
 export function createViewReporter({ reportError, console }) {
   if (typeof reportError !== "function") throw new TypeError("createViewReporter requires reportError");
@@ -88,6 +96,12 @@ export function createViewReporter({ reportError, console }) {
     }
     if (event?.kind === "peer-lost" && event.reason === "surface-closed") {
       console.info("view bridge closed call", event);
+      return;
+    }
+    // A reply after the cancel of its call is expected: the cancel ended the call, and the peer answers it when its work ends
+    // (docs/spec/plugin-processes.md, rule 3).
+    if (event?.kind === "late-reply") {
+      console.info("view bridge late reply after the cancel of its call", event);
       return;
     }
     const fields = [];
@@ -143,6 +157,9 @@ export function createViewBridge({ handler, report }) {
   const channel = createViewChannel({ handler });
   let onCall = null;
   let onCoreExposure = null;
+  // The listener of the core surface entries on exposure-request, which keeps the one native subscription of the view; dispatch hands
+  // the requests of those entries to onCoreExposure, so it receives none itself.
+  const coreRequests = () => {};
   // The listeners of the view by key (see keyOf), and the last theme that the host sent. A key has one subscription call on the
   // page, made by its first listener; a theme has none, because the host sends it.
   const listeners = new Map();
@@ -255,6 +272,54 @@ export function createViewBridge({ handler, report }) {
     Object.defineProperty(stop, "ready", { get: () => started.then(() => undefined) });
     return stop;
   };
+  // The file watches of the view (docs/spec/native-surfaces.md#file-watches): each watch is one call, whose reply {watch} names the watch,
+  // and each listener of a watch receives {watch} after each change of its paths. The host answers the same watch for the same paths and
+  // recursion, counting each answer, so each stop releases one answer. A refused watch records the refusal as an error line of the view.
+  // The host posts the event of a change to the view itself while the reply of the call passes through the main page, so a change after
+  // the answer of the host can arrive before the reply: the changes that arrive while a watch call waits are kept, and the listener of a
+  // watch that changed meanwhile receives the change at the reply.
+  let waitingFileWatches = 0;
+  const changedWhileWaiting = new Set();
+  const watchFiles = (paths, listener, { recursive = false } = {}) => {
+    if (!Array.isArray(paths) || paths.length === 0 || !paths.every((path) => typeof path === "string")) {
+      throw new TypeError("runtime.files.watch requires paths as a non-empty array of texts");
+    }
+    if (typeof listener !== "function") throw new TypeError("runtime.files.watch requires a listener");
+    if (typeof recursive !== "boolean") throw new TypeError("runtime.files.watch requires recursive as a boolean");
+    // Each watch has a listener of its own, so a listener given to two watches of the same paths is removed once by each stop.
+    const each = (data) => listener(data);
+    let watching = true;
+    let key = null;
+    waitingFileWatches += 1;
+    const started = calls.request("runtime.files.watch", { paths, recursive }).then(({ watch }) => {
+      if (!watching) {
+        calls.request("runtime.files.unwatch", { watch }).catch(recordError("files watch"));
+        return { watch };
+      }
+      key = `files.changed:${watch}`;
+      if (!listeners.has(key)) listeners.set(key, new Set());
+      listeners.get(key).add(each);
+      if (changedWhileWaiting.has(watch)) each({ watch });
+      return { watch };
+    }).finally(() => {
+      waitingFileWatches -= 1;
+      if (waitingFileWatches === 0) changedWhileWaiting.clear();
+    });
+    started.catch(recordError("files watch"));
+    const stop = () => {
+      if (!watching) return;
+      watching = false;
+      // A stop before the reply releases the watch at the reply.
+      if (key === null) return;
+      const set = listeners.get(key);
+      set?.delete(each);
+      if (set?.size === 0) listeners.delete(key);
+      calls.request("runtime.files.unwatch", { watch: Number(key.slice("files.changed:".length)) }).catch(recordError("files watch"));
+    };
+    // ready resolves with {watch} after the host holds every path and rejects with the refusal, as the ready of a status watch does.
+    Object.defineProperty(stop, "ready", { get: () => started.then((reply) => reply) });
+    return stop;
+  };
   // Records the refusal of a call that the view makes on its own as an error line of the view at the place where.
   const recordError = (where) => (error) => {
     // default: a refusal that is not an Error carries its value as the text.
@@ -343,6 +408,12 @@ export function createViewBridge({ handler, report }) {
     // after each change of the screen, which the owner reads with core.session.read, and returns the function that ends the watch, with ready.
     session: {
       watch: watchSession,
+    },
+    // The files at absolute paths (docs/spec/native-surfaces.md#file-watches): watch(paths, listener, {recursive}) calls listener({watch})
+    // after each change of the paths, which the view reads through its own means, and returns the function that ends the watch, with
+    // ready, which resolves with {watch} after the system holds every path.
+    files: {
+      watch: watchFiles,
     },
     // The project data of the plugin for the project of the view (docs/spec/plugins.md#project-data): get(key) resolves with the stored
     // value or the default, and set(key, value) resolves with null after the store accepted the write. on(listener) registers listener({key})
@@ -486,6 +557,7 @@ export function createViewBridge({ handler, report }) {
     if (message.event === "sidecar.message" || message.event === "sidecar.failure") return `${message.event}:${message.data?.id}`;
     if (message.event === "status") return statusKey(message.data?.name, message.data?.surface);
     if (message.event === "session.screen") return `session.screen:${message.data?.session}`;
+    if (message.event === "files.changed") return `files.changed:${message.data?.watch}`;
     return `native:${message.event}`;
   };
   // The command handlers of the view by command name, registered through commands.register.
@@ -544,11 +616,26 @@ export function createViewBridge({ handler, report }) {
       onCoreExposure(message.data);
       return;
     }
+    // The exposure of the plugin answers the forwarded requests, and it listens for them from its first registered entry. A view whose
+    // plugin registered no entry, also a view that the workbench reloaded and whose plugin has not registered yet, has no such listener,
+    // so the bridge answers each forwarded request as the exposure of a plugin without entries answers it: a snapshot with the part of
+    // the plugin, which holds no entry, the release of a watch with null, because no watch remains, and any other request with the
+    // refusal 1002. A request that no document answers would otherwise stay open with no end (docs/spec/exposure.md#window-snapshot).
+    const exposureListeners = listeners.get("native:exposure-request");
+    if (message.event === "exposure-request"
+      && !(exposureListeners !== undefined && [...exposureListeners].some((listener) => listener !== coreRequests))) {
+      const { id, method: asked, params } = message.data;
+      exposure.reply(id, unlistenedAnswer(asked, params?.name, requestKind)).catch((error) =>
+        report({ where: "core surface entries", text: `exposure reply ${id}`, error }));
+      return;
+    }
     if (message.event === "theme") {
       lastTheme = message.data;
       applyTheme(window.document.documentElement, lastTheme);
       recordTheme("host", lastTheme);
     }
+    // A change of a watch whose call waits for its reply is kept for that reply (watchFiles).
+    if (message.event === "files.changed" && waitingFileWatches > 0) changedWhileWaiting.add(message.data?.watch);
     // A status value reaches its listeners as the value, without the name that keys the event.
     const data = message.event === "status" ? message.data.value : message.data;
     // default: an event that no listener has has no listener to pass it to, so it is passed to none.
@@ -670,7 +757,7 @@ export function createViewBridge({ handler, report }) {
       onRequest: async (answer) => {
         onCoreExposure = answer;
         // One native subscription is shared with plugin listeners; dispatch above reserves the core document requests.
-        const stop = await runtime.native.on("exposure-request", () => {});
+        const stop = await runtime.native.on("exposure-request", coreRequests);
         return () => { onCoreExposure = null; stop(); };
       },
     }, () => view.sokSurface.declarations);

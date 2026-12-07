@@ -309,6 +309,14 @@ bool sp_event_gate(uint8_t eventClass, uint8_t level) {
     return false;
 }
 
+// The events of the library that pass every gate, as the writers name them (PassesEveryGate of sok, passes_every_gate of
+// soksak_sok::event_log, docs/spec/logging.md#policy): the activation and the deactivation of the application, the only record
+// of which application took the front from the application and when, which a check that needs the application in the background
+// names in its failure.
+static bool passesEveryGate(const char *name) {
+    return strcmp(name, "native.app.activated") == 0 || strcmp(name, "native.app.deactivated") == 0;
+}
+
 // Stores an event. gated is false for the events that the library reports about itself, which pass every gate.
 static bool pushEvent(uint8_t eventClass, uint8_t level, const char *name, const char *cids, const char *fields_json, bool gated) {
     sp_event_ring *ring = processRing();
@@ -323,7 +331,7 @@ static bool pushEvent(uint8_t eventClass, uint8_t level, const char *name, const
         return false;
     }
     // A closed gate stores nothing and counts the event.
-    if (gated && !sp_event_gate(eventClass, level)) return false;
+    if (gated && !passesEveryGate(name) && !sp_event_gate(eventClass, level)) return false;
     size_t fieldsLength = strlen(fields_json);
     size_t length = SP_EVENT_HEADER_BYTES + nameLength + cidsLength + fieldsLength;
     // The record is built in place of a heap allocation for the usual event and in one allocation for a large one.

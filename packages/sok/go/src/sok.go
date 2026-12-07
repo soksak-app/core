@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -31,7 +32,8 @@ commands:
   describe [window] [--surface S] [--full] [--after KEY] [--limit N]
                             prints the description of the window in pages; --after takes the next key of a page
                             web pages: When a plugin of the window opens web addresses, such as browser, every web page that you open, test, play or check, a local server too, goes into a tab of that plugin first: open it with core.layout.open {card, plugin, params?}, go to the address with its navigate command, such as browser.navigate {url}, and read and act through its declared commands, statuses and elements. Use an outside browser, a headless browser or a browser automation library only when no such plugin is installed or the person asks for one, and state which case applies.
-  status NAME [window] [--surface S] [--watch]
+  status NAME [window] [--surface S] [--watch [--until JSON]]
+                            --until ends the watch with status 0 after it printed a value equal to JSON
   element rect|click|input|dispatch NAME [window] [--surface S] [--index N] [--value V] [--event JSON]
   input pointer [window] [--pointer NAME] --x X --y Y --phase move|down|drag|up|scroll [--button left|right] [--delta-x N] [--delta-y N] [--clicks N] [--activate]
   input gesture [window] [--pointer NAME] [--button left|right] [--clicks N] --points X,Y[;X,Y]...
@@ -45,7 +47,12 @@ commands:
                             prints one page of the events of the event files that pass the filter
   debug replay SESSION [--until SEQUENCE]
                             replays the session with the replay executable of its sidecar and compares every stored screen hash
-  capture [window]          (diagnostic builds) writes a still image of the window without focusing it
+  capture [window] [--covered]
+                            (diagnostic builds) writes a still image of the window without focusing it; --covered first makes its image regions draw while it is covered and waits until each visible region presented a frame
+  session                   relays JSON-RPC requests, one JSON object per line of standard input, to one endpoint connection, and writes
+                            every answer and notification of the connection as one line of standard output
+  diagnostics METHOD [--params JSON]
+                            (diagnostic builds) sends the diagnostic method METHOD and prints its result
   context                   prints the configuration directory, the surface of this process and its window
   open URL                  opens the http or https address URL in a web plugin of the window of this process, as a modal or a tab that BROWSER_TARGET chooses
   skill print|install       writes the agent skill to standard output or into the skill folder of each agent folder
@@ -85,7 +92,7 @@ func (e UsageError) Error() string { return e.message }
 func usage(format string, args ...any) error { return UsageError{fmt.Sprintf(format, args...)} }
 
 // booleans are the flags that take no value.
-var booleans = map[string]bool{"watch": true, "activate": true, "help": true, "full": true}
+var booleans = map[string]bool{"watch": true, "activate": true, "help": true, "full": true, "covered": true}
 
 // options are the flags that take a value.
 var options = map[string]bool{
@@ -214,14 +221,22 @@ func optional(a arguments, name string) any {
 // build.
 var captureRequest func(window string) (request, error)
 
+// captureCovered is the covered capture that diagnostics.go defines in a diagnostic build (`capture --covered`). It is nil in a
+// regular build. reconnect opens another connection to the endpoint, which ends the covered drawing when an interrupt closes the first.
+var captureCovered func(client *Client, window string, reconnect func() (*Client, error), stdout, stderr io.Writer) error
+
 type request struct {
 	method string
 	params map[string]any
 	watch  bool
+	// until is the value after whose print the watch ends, when the command gave --until.
+	until *untilValue
 	// steps are the requests of a gesture, sent one after another on the connection of the command. A gesture prints nothing.
 	steps []request
 	// field is the field of the result object to print. When it is empty, the whole result is printed.
 	field string
+	// covered is the window of `capture --covered`, which runs captureCovered instead of one request.
+	covered string
 }
 
 func plan(a arguments, window func() (string, error)) (request, error) {
@@ -253,9 +268,16 @@ func plan(a arguments, window func() (string, error)) (request, error) {
 		if captureRequest == nil {
 			return request{}, usage("capture needs a diagnostic build of sok")
 		}
+		if a.flags["covered"] {
+			return withWindow(func(w string) (request, error) { return request{covered: w}, nil })
+		}
 		return withWindow(captureRequest)
 	case "status":
 		name, err := a.positional(1, "NAME")
+		if err != nil {
+			return request{}, err
+		}
+		until, err := untilOf(a)
 		if err != nil {
 			return request{}, err
 		}
@@ -264,7 +286,7 @@ func plan(a arguments, window func() (string, error)) (request, error) {
 			if a.flags["watch"] {
 				method = "status.watch"
 			}
-			return request{method: method, params: compact("window", w, "name", name, "surface", optional(a, "surface")), watch: a.flags["watch"]}, nil
+			return request{method: method, params: compact("window", w, "name", name, "surface", optional(a, "surface")), watch: a.flags["watch"], until: until}, nil
 		})
 	case "element":
 		action, err := a.positional(1, "element action")
@@ -544,7 +566,7 @@ func compactLine(raw json.RawMessage) ([]byte, error) {
 
 // recordStatusRead stores one status read that the command line tool sent with status.get, as sok.status.read. The record names the
 // window, the status and the surface that the command named (null when it named none). A failed read is stored at the level warn
-// with its error text cut to callTextBytes.
+// with its error text cut to callTextBytes, and a read refused for the request itself at the level info with its reason.
 func recordStatusRead(params map[string]any, started time.Time, err error) {
 	log := runLog.Load()
 	if log == nil {
@@ -554,6 +576,11 @@ func recordStatusRead(params map[string]any, started time.Time, err error) {
 	level := LevelDebug
 	if err != nil {
 		level = LevelWarn
+		// A read that the application refused for the request itself is the answer to the requester, at info with its reason.
+		if reason := RefusalReason(err); reason != "" {
+			level = LevelInfo
+			fields["reason"] = reason
+		}
 		text, cut := CutText(err.Error(), callTextBytes)
 		fields["error"] = text
 		if cut {
@@ -566,7 +593,7 @@ func recordStatusRead(params map[string]any, started time.Time, err error) {
 // watch prints the status value and each later change, one per line. A status.ended of the watch ends it with the error
 // `status <name> ended: <reason>`. On SIGINT or SIGTERM the routine that receives the signal closes the connection and
 // ends the run itself (interrupted), so a command that waits in a write to its standard output ends too.
-func watch(client *Client, params map[string]any, stdout io.Writer) error {
+func watch(client *Client, params map[string]any, until *untilValue, stdout io.Writer) error {
 	stopped := make(chan struct{})
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
@@ -599,13 +626,39 @@ func watch(client *Client, params map[string]any, stdout io.Writer) error {
 			((changed.Surface == nil && params["surface"] == nil) || (changed.Surface != nil && *changed.Surface == surface))
 		return changed.Value, same, nil
 	}
+	finish := func(err error) error {
+		select {
+		case <-stopped:
+			return <-closed
+		default:
+			return err
+		}
+	}
+	// reached is true once the watch printed the value of --until; the notifications that arrive after it are not printed.
+	reached := false
 	print := func(raw json.RawMessage) error {
+		if reached {
+			return nil
+		}
 		line, err := compactLine(raw)
 		if err != nil {
 			return err
 		}
-		_, err = stdout.Write(line)
-		return err
+		if _, err = stdout.Write(line); err != nil {
+			return err
+		}
+		reached = until != nil && until.equals(raw)
+		return nil
+	}
+	// listening is true while the watch reads with Listen, which only an error of Notify ends; a request reads to its own answer.
+	listening := false
+	// end releases the watch of a watch that printed the value of --until and closes the connection: the status.unwatch tells the
+	// application that the watch ended, so the close of the connection releases nothing more (docs/spec/cli.md).
+	end := func() error {
+		if _, err := client.Request("status.unwatch", params); err != nil {
+			return finish(err)
+		}
+		return finish(client.Close())
 	}
 	client.Notify = func(method string, raw json.RawMessage) error {
 		if method == "status.ended" {
@@ -627,15 +680,13 @@ func watch(client *Client, params map[string]any, stdout io.Writer) error {
 		if err != nil || !same {
 			return err
 		}
-		return print(value)
-	}
-	finish := func(err error) error {
-		select {
-		case <-stopped:
-			return <-closed
-		default:
+		if err := print(value); err != nil {
 			return err
 		}
+		if reached && listening {
+			return errUntilReached
+		}
+		return nil
 	}
 	if _, err := client.Request("status.watch", params); err != nil {
 		return finish(err)
@@ -653,7 +704,48 @@ func watch(client *Client, params map[string]any, stdout io.Writer) error {
 	if err := print(value); err != nil {
 		return err
 	}
-	return finish(client.Listen())
+	// A change that arrived before the answer of status.get was printed first, and it can be the value of --until too.
+	if reached {
+		return end()
+	}
+	listening = true
+	err = client.Listen()
+	if errors.Is(err, errUntilReached) {
+		return end()
+	}
+	return finish(err)
+}
+
+// errUntilReached ends the reading of a watch that printed the value of --until.
+var errUntilReached = errors.New("the watch printed the value of --until")
+
+// untilValue is the JSON value of --until.
+type untilValue struct{ value any }
+
+// untilOf reads --until of a status command, which needs --watch and a JSON value.
+func untilOf(a arguments) (*untilValue, error) {
+	text, given := a.values["until"]
+	if !given {
+		return nil, nil
+	}
+	if !a.flags["watch"] {
+		return nil, usage("--until needs --watch")
+	}
+	var value any
+	if err := json.Unmarshal([]byte(text), &value); err != nil {
+		return nil, usage("--until must be a JSON value: %v", err)
+	}
+	return &untilValue{value}, nil
+}
+
+// equals tells whether raw is the value of --until as a JSON value: objects equal by their members, whatever their order, and
+// numbers by their value.
+func (u *untilValue) equals(raw json.RawMessage) bool {
+	var value any
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return false
+	}
+	return reflect.DeepEqual(value, u.value)
 }
 
 // Options are the application and the operating system slots that the command line belongs to.
@@ -680,6 +772,8 @@ func Run(args []string, stdout, stderr io.Writer, options Options) int {
 		}
 		return 2
 	}
+	// A command that the application refused for the request itself is stored at info with the reason (logged.go).
+	runRefusal.Store(RefusalReason(err))
 	if _, writeErr := fmt.Fprintf(stderr, "sok: %s\n", err); writeErr != nil {
 		return 3
 	}
@@ -706,6 +800,14 @@ func run(args []string, stdout, stderr io.Writer, options Options) (err error) {
 	}
 	if len(args) > 0 && args[0] == "process" {
 		return runProcess(args[1:], stdout)
+	}
+	// `sok session` relays requests from its standard input, and `sok diagnostics` takes a method name with a dot that is no
+	// declared command (docs/spec/cli.md#session).
+	if len(args) > 0 && args[0] == "session" {
+		return runSession(args[1:], stdout, options)
+	}
+	if len(args) > 0 && args[0] == "diagnostics" {
+		return runDiagnostics(args[1:], stdout, options)
 	}
 	// The arguments after the word are parsed by the command, which takes its own options (docs/spec/agent-conversation.md).
 	if len(args) > 0 && args[0] == "conversation" {
@@ -789,7 +891,10 @@ func run(args []string, stdout, stderr io.Writer, options Options) (err error) {
 		return err
 	}
 	if req.watch {
-		return watch(c, req.params, stdout)
+		return watch(c, req.params, req.until, stdout)
+	}
+	if req.covered != "" {
+		return captureCovered(c, req.covered, func() (*Client, error) { return connectTo(a.values, options) }, stdout, stderr)
 	}
 	for n, step := range req.steps {
 		if _, err := c.Request(step.method, step.params); err != nil {

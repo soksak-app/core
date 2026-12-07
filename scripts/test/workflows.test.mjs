@@ -107,7 +107,7 @@ test('a failed structure check of ci.yml hides no other structure check and no l
   }
 });
 
-test('the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks', () => {
+test('ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks', () => {
   const ci = read('.github/workflows/ci.yml');
   const targets = (name) => {
     const step = steps(ci).find((item) => item.name === name);
@@ -117,26 +117,17 @@ test('the push check runs the commit message, checklist history and format check
   // The check of the event catalog and of the event sources is a structure check of CI: a source change that removes an emitter fails its run.
   assert.ok(targets('Structure checks').includes('check-events'), 'the structure step of ci.yml does not run check-events');
   for (const name of ['Go format checks', 'Rust format and clippy checks']) assert.ok(targets(name).length > 0, `ci.yml step ${name} runs no target`);
-  // A published commit message and a published checklist change are kept, so the push checks both before they leave the checkout;
-  // a later commit corrects any other failure, and the release gate releases only a green run of CI.
-  const makefile = read('Makefile');
-  const recipe = /^check-push:[^\n]*\n((?:\t[^\n]*\n)+)/m.exec(makefile);
-  assert.ok(recipe, 'the Makefile has no check-push target');
-  // An unformatted source that reaches main fails the format steps of CI, so the push also runs the Rust and Go format checks (F1011).
-  assert.deepEqual(recipe[1].trim().split('\n').map((line) => line.trim()), [
-    '@$(MAKE) --no-print-directory check-commits RANGE="$(or $(RANGE),origin/main..HEAD)"',
-    '@$(MAKE) --no-print-directory check-checklist-history RANGE="$(or $(RANGE),origin/main..HEAD)"',
-    '@$(MAKE) --no-print-directory check-rust-format',
-    '@$(MAKE) --no-print-directory check-go-format',
-  ], 'check-push runs a check other than the commit messages, the checklist history and the Rust and Go format');
   // The range is one argument of the kit command, which splits it into its revision ranges.
+  const makefile = read('Makefile');
   assert.match(makefile, /^check-checklist-history:\n\t@test -n "\$\(RANGE\)" \|\| [^\n]*\n\t@pnpm exec sok-check docs --range "\$\(RANGE\)"\n/m);
-  const history = steps(ci).find((item) => item.name === 'Checklist history');
-  const messages = steps(ci).find((item) => item.name === 'Commit messages');
-  assert.ok(history, 'ci.yml has no step Checklist history');
-  assert.equal(history.text.replace('check-checklist-history', 'check-commits').replace('Checklist history', 'Commit messages'), messages.text,
-    'the checklist history step of ci.yml does not run on the range and the condition of the commit message step');
-  assert.match(read('.githooks/pre-push'), /make -C "\$\(git rev-parse --show-toplevel\)" check-push/);
+  assert.doesNotMatch(makefile, /^check-push:/m, 'no target bundles checks for a push');
+  // A run checks the commits since the previous release tag, the same range whatever started it (docs/spec/installation.md#release-checks).
+  for (const [name, target] of [['Commit messages', 'check-commits'], ['Checklist history', 'check-checklist-history']]) {
+    const step = steps(ci).find((item) => item.name === name);
+    assert.ok(step, `ci.yml has no step ${name}`);
+    assert.match(step.text, new RegExp(`run: make -C core ${target} RANGE="\\$\\(git -C core describe --tags --abbrev=0\\)\\.\\.HEAD"`));
+    assert.doesNotMatch(step.text, /if:|github\.event/, `${name} depends on the event that started the run`);
+  }
 });
 
 test('the Tauri host job builds its tests with line tables as debug information, set on the job so that the Rust cache key holds it', { timeout: 1000 }, () => {
@@ -398,10 +389,11 @@ test('release bundles build beside checks and publication waits for every check 
   assert.doesNotMatch(publish, /make .*build|check-release-(wailsv3|tauriv2|mygo)/, 'publication must reuse the built files');
 });
 
-test('a push builds the release files and its run publishes exactly those files', () => {
+test('a dispatched run builds the release files and publishes exactly those files', () => {
   const release = read('.github/workflows/release.yml');
-  assert.match(release, /^on:\n {2}push:\n {4}branches: \[main\]\n/m, 'release.yml starts on a push to main');
-  assert.doesNotMatch(release, /workflow_dispatch/, 'release.yml starts on no dispatch');
+  // A person starts a release after verifying it locally (gh workflow run release.yml --ref main); a push releases nothing.
+  assert.match(release, /^on:\n {2}workflow_dispatch:\n(?! )/m, 'release.yml starts only on a dispatch');
+  assert.doesNotMatch(release, /^ {2}push:/m, 'release.yml starts on no push');
   assert.doesNotMatch(release, /tags: \['v\*'\]/, 'release.yml does not start on a tag push');
   assert.match(release, /^concurrency:\n {2}group: release\n {2}cancel-in-progress: false$/m);
   assert.match(release, /run: pnpm exec sok-check release packages\/plugin-api\/package\.json docs\/features\.md/);
@@ -417,7 +409,9 @@ test('a push builds the release files and its run publishes exactly those files'
   assert.match(release, /target_commitish: \$\{\{ github\.sha \}\}/);
   assert.doesNotMatch(release, /run-id:|artifact-ids:/, 'publication downloads only the files of its own run');
   const ci = read('.github/workflows/ci.yml');
-  assert.match(ci, /^on:\n {2}workflow_call:\n {2}pull_request:\n/m, 'ci.yml runs for a pull request and for release.yml only');
+  assert.match(ci, /^on:\n {2}workflow_call:\n {2}workflow_dispatch:\n\n/m, 'ci.yml runs only from release.yml or a run that a person starts');
+  assert.doesNotMatch(ci, /^ {2}(push|pull_request):/m, 'a push or a pull request starts CI');
+  assert.doesNotMatch(ci, /github\.event\./, 'a check depends on the event that started the run');
 });
 
 
@@ -504,6 +498,17 @@ test('the structure step of CI checks the names of the commands', () => {
   assert.match(read('Makefile'), /^check-commands:\n\t@pnpm exec sok-check commands$/m);
 });
 
+test('the core Node gate sets up Go before its package tests, which build the Go sok', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const core = /  core-node:\n([\s\S]*?)(?=\n  [a-z][a-z0-9-]+:\s*$)/m.exec(ci)?.[1] ?? '';
+  // The tests of the window-check harness connect through the sok that packages/client/testing/sok-build.js builds with go.
+  assert.match(read('packages/client/testing/sok-build.js'), /execFileSync\("go", \["build"/);
+  const setup = core.indexOf('uses: ./core/.github/actions/setup-go');
+  assert.notEqual(setup, -1, 'core-node installs no Go toolchain');
+  assert.ok(setup < core.indexOf('name: Core package tests'), 'core-node installs Go after its package tests');
+  assert.match(core, /^ {4}env:\n {6}GOTOOLCHAIN: local$/m, 'core-node lets go download another toolchain');
+});
+
 test('the core Node gate runs changed-owner required mutations and retains their evidence', { timeout: 1000 }, () => {
   const ci = read('.github/workflows/ci.yml');
   const core = /  core-node:\n([\s\S]*?)(?=\n  [a-z][a-z0-9-]+:\s*$)/m.exec(ci)?.[1] ?? '';
@@ -513,8 +518,7 @@ test('the core Node gate runs changed-owner required mutations and retains their
   const mutation = list.findIndex(({ name }) => name === 'Required mutations for changed owners');
   assert.ok(mutation > baseline, 'required mutations must follow the owning package build and tests');
   assert.match(list[mutation].text, /check-breaks\.mjs --changed/);
-  assert.match(list[mutation].text, /github\.event\.pull_request\.base\.sha/);
-  assert.match(list[mutation].text, /github\.event\.before/);
+  assert.match(list[mutation].text, /--changed "\$\(git -C core describe --tags --abbrev=0\)\.\.\.HEAD"/, 'the changed owners are those since the previous release tag');
   assert.doesNotMatch(list[mutation].text, /continue-on-error|\|\| true|mutate\.mjs/);
   const evidence = list.find(({ name }) => name === 'Keep required mutation evidence');
   assert.ok(evidence, 'required mutation logs are not retained');

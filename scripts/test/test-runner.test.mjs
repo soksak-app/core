@@ -968,3 +968,33 @@ test("a run in which no process ends by a signal and the runner kills nothing wr
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("a test process inherits no variable of git that names a repository, so a git command of the test acts in its own folder", async () => {
+  // A git hook runs its commands with GIT_DIR and the other local variables of the repository that it acts in; a test that inherited
+  // them and ran git init or git commit in its temporary folder would change that repository.
+  const victim = mkdtempSync(join(tmpdir(), "soksak-runner-git-"));
+  try {
+    spawnSync("git", ["init", "-q", victim]);
+    const before = readFileSync(join(victim, ".git", "config"), "utf8");
+    const saved = { GIT_DIR: process.env.GIT_DIR, GIT_INDEX_FILE: process.env.GIT_INDEX_FILE, GIT_WORK_TREE: process.env.GIT_WORK_TREE };
+    process.env.GIT_DIR = join(victim, ".git");
+    process.env.GIT_INDEX_FILE = join(victim, ".git", "index");
+    process.env.GIT_WORK_TREE = victim;
+    let outcome;
+    try {
+      outcome = await run([node("a::git", [
+        "const { execFileSync } = require('node:child_process'); const { mkdtempSync } = require('node:fs');",
+        "const { join } = require('node:path'); const { tmpdir } = require('node:os');",
+        "const own = mkdtempSync(join(tmpdir(), 'own-'));",
+        "console.log(Object.keys(process.env).filter((name) => /^GIT_(DIR|INDEX_FILE|WORK_TREE)$/.test(name)).join(','));",
+        "execFileSync('git', ['init', '-q', '--bare', own]); require('node:fs').rmSync(own, { recursive: true, force: true });",
+      ].join(" "))], { concurrency: 1 });
+    } finally {
+      for (const [name, value] of Object.entries(saved)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+    assert.equal(outcome.results.get("a::git").status, "pass", outcome.lines.join("\n"));
+    assert.equal(readFileSync(join(victim, ".git", "config"), "utf8"), before, "the repository named by the variables was changed");
+  } finally {
+    rmSync(victim, { recursive: true, force: true });
+  }
+});

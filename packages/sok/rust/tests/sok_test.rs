@@ -375,6 +375,68 @@ fn watch_prints_the_value_and_each_change() {
     assert_eq!(player.methods(), ["status.watch", "status.get"]);
 }
 
+// contract: cli.status.watch-until-ends-at-the-value
+#[test]
+fn a_watch_with_until_ends_after_it_printed_the_value() {
+    let player = play_case("sok-watch-until");
+    let (code, stdout, stderr) = run(&[
+        "status",
+        "core.screen",
+        "--window",
+        "main",
+        "--watch",
+        "--until",
+        r#"{"modal":null,"screen":"workspace"}"#,
+        "--config-dir",
+        &player.dir(),
+    ]);
+    assert_eq!(
+        (code, stdout.as_str(), stderr.as_str()),
+        (
+            0,
+            "{\"modal\":null,\"screen\":\"home\"}\n{\"modal\":null,\"screen\":\"workspace\"}\n",
+            ""
+        )
+    );
+    assert_eq!(
+        player.methods(),
+        ["status.watch", "status.get", "status.unwatch"]
+    );
+}
+
+// contract: cli.status.watch-until-ends-at-the-value
+#[test]
+fn until_needs_a_watch_and_a_json_value() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path().to_str().unwrap();
+    for (args, want) in [
+        (
+            vec!["status", "core.screen", "--window", "main", "--until", "1"],
+            "sok: --until needs --watch\n",
+        ),
+        (
+            vec![
+                "status",
+                "core.screen",
+                "--window",
+                "main",
+                "--watch",
+                "--until",
+                "{",
+            ],
+            "sok: --until must be a JSON value: EOF while parsing an object at line 1 column 1\n",
+        ),
+    ] {
+        let mut args = args;
+        args.extend(["--config-dir", dir]);
+        let (code, stdout, stderr) = run(&args);
+        assert!(
+            code == 2 && stdout.is_empty() && stderr.starts_with(want),
+            "{args:?}: code {code} stdout {stdout:?} stderr {stderr:?}, want 2 and {want:?}"
+        );
+    }
+}
+
 // contract: cli.config-dir.default-uses-application-identifier
 #[test]
 fn the_default_configuration_directory_is_the_applications() {
@@ -639,14 +701,14 @@ fn a_gesture_sends_one_press_on_one_connection() {
             r#"{"button":"right","phase":"up","pointer":"second","window":"main","x":5,"y":6}"#,
         ]
     );
-    // agent.surface and windows.list chose the window on the same connection, so every step has the id that follows the one before.
+    // windows.list chose the window on the same connection, so every step has the id that follows the one before.
     let ids: Vec<u64> = requests
         .iter()
         .map(|request| request["id"].as_u64().expect("id"))
         .collect();
     assert_eq!(
         ids,
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5],
         "the gesture used more than one connection"
     );
 
@@ -705,12 +767,7 @@ fn a_failed_gesture_step_ends_the_command() {
     );
     assert_eq!(
         player.methods(),
-        [
-            "agent.surface",
-            "windows.list",
-            "input.pointer",
-            "input.pointer"
-        ]
+        ["windows.list", "input.pointer", "input.pointer"]
     );
 }
 

@@ -19,7 +19,16 @@ export async function readFootprint(pid) {
   const row = processes({ footprintBytes: true, peakFootprintBytes: true }).find((entry) => entry.pid === pid);
   if (row === undefined) throw new Error(`the footprint of pid ${pid} is not readable: the process is not running`);
   if (row.footprintBytes === undefined) throw new Error(`the footprint of pid ${pid} is not readable: the system does not give it to this user`);
-  return { bytes: row.footprintBytes, peakBytes: row.peakFootprintBytes };
+  return footprintOf(row);
+}
+
+/**
+ * The footprint and the peak footprint in bytes of one process table row that holds both. The kernel raises the footprint of a process
+ * before it raises its lifetime peak, so one reading can give a peak below the footprint; the peak of the reading is the larger of the
+ * two (F1958).
+ */
+export function footprintOf(row) {
+  return { bytes: row.footprintBytes, peakBytes: Math.max(row.footprintBytes, row.peakFootprintBytes) };
 }
 
 const sameFrames = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);

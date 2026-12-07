@@ -25,6 +25,7 @@ unsafe extern "C" {
     fn sp_stall_heartbeat(now: *mut u64, answered: *mut u64);
     fn sp_stall_await_awake();
     fn sp_stall_schedule(priority: *mut i32, cpu_ns: *mut u64) -> i32;
+    fn sp_stall_main_stack(buffer: *mut std::ffi::c_char, size: i32) -> i32;
 }
 
 /// The time of the call and the time of the last answer, on the clock of `sp_mono_ns`.
@@ -47,4 +48,20 @@ pub fn stall_schedule() -> Result<(i32, u64), String> {
         return Err(format!("process schedule: errno {code}"));
     }
     Ok((priority, cpu))
+}
+
+/// The state of the main thread at this moment as JSON {waits, turn_ms, frames} (stall_watch.h).
+pub fn stall_main_stack() -> Result<String, String> {
+    let mut buffer = vec![0u8; 16384];
+    let mut length =
+        unsafe { sp_stall_main_stack(buffer.as_mut_ptr().cast(), buffer.len() as i32) };
+    if length > buffer.len() as i32 {
+        buffer = vec![0u8; length as usize];
+        length = unsafe { sp_stall_main_stack(buffer.as_mut_ptr().cast(), buffer.len() as i32) };
+    }
+    if length < 0 || length > buffer.len() as i32 {
+        return Err("the main thread cannot be read".to_string());
+    }
+    buffer.truncate(length as usize);
+    String::from_utf8(buffer).map_err(|error| error.to_string())
 }

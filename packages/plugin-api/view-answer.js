@@ -43,6 +43,9 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 links.open(url): opens a link, as runtime.links.open
  *                 program.run(name, args): runs the program that the plugin declares as name, and resolves with the host reply
  *                   {code, stdout, stderr, truncated} (docs/spec/native-surfaces.md#program-runs); args is an array of texts
+ *                 files.watch(paths, recursive): watches the absolute paths for the view document of the call and resolves with the host
+ *                   reply {watch} after the system holds every path, and files.unwatch(watch) releases one reference of the watch
+ *                   (docs/spec/native-surfaces.md#file-watches)
  *                 report(line): writes the error line `<where>: <text>` to the application log, the record path of the error
  *                   display of the page
  *                 textSize: {read(), on(listener)} of the surface, as runtime.textSize of the surface context has
@@ -107,6 +110,11 @@ export async function answerViewCall(event, options) {
   } finally {
     pending.delete(id);
   }
+}
+
+/** Whether value names a watch of the file watches of a view: a positive integer (docs/spec/native-surfaces.md#file-watches). */
+function isWatch(value) {
+  return Number.isSafeInteger(value) && value > 0;
 }
 
 /**
@@ -336,6 +344,27 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
       if (typeof fields.session !== "string" || fields.session === "") throw new TypeError(`view call ${command} requires a non-empty session`);
       if (command === "runtime.session.watch") await runtime.subscribe.sessionWatch(fields.session);
       else await runtime.subscribe.sessionUnwatch(fields.session);
+      return null;
+    }
+    // The file watches of the view (docs/spec/native-surfaces.md#file-watches): the page checks the form of the call, and the host checks
+    // the paths and watches them for the view document of the call.
+    case "runtime.files.watch": {
+      const fields = objectOf(command, params);
+      if (!Array.isArray(fields.paths) || fields.paths.length === 0 || !fields.paths.every((path) => typeof path === "string")) {
+        throw new TypeError(`view call ${command} requires paths as a non-empty array of texts`);
+      }
+      if (fields.recursive !== undefined && typeof fields.recursive !== "boolean") {
+        throw new TypeError(`view call ${command} requires recursive as a boolean`);
+      }
+      // default: a watch without recursive watches the paths alone.
+      const reply = await runtime.files.watch(fields.paths, fields.recursive ?? false);
+      if (!isWatch(reply?.watch)) throw new Error(`view call ${command}: the reply of the host is invalid: ${JSON.stringify(reply)}`);
+      return { watch: reply.watch };
+    }
+    case "runtime.files.unwatch": {
+      const fields = objectOf(command, params);
+      if (!isWatch(fields.watch)) throw new TypeError(`view call ${command} requires watch as a positive integer`);
+      await runtime.files.unwatch(fields.watch);
       return null;
     }
     // A command on a named surface of its owner (docs/spec/native-surfaces.md#view-surfaces, view calls): a command of the plugin, which a

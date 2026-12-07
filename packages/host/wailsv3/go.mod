@@ -18,6 +18,7 @@ require (
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
+	github.com/soksak-app/core/packages/watch/go v0.0.0 // indirect
 )
 
 // The fork release v3.1.0-soksak.6 is built on tag v3.1.0 and adds what

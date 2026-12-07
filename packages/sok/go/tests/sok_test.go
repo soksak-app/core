@@ -159,6 +159,35 @@ func TestWatchPrintsTheValueAndEachChange(t *testing.T) {
 	}
 }
 
+// contract: cli.status.watch-until-ends-at-the-value
+func TestAWatchWithUntilEndsAfterItPrintedTheValue(t *testing.T) {
+	player := playCase(t, "sok-watch-until")
+	code, stdout, stderr := run("status", "core.screen", "--window", "main", "--watch", "--until", `{"modal":null,"screen":"workspace"}`,
+		"--config-dir", player.configDir)
+	if code != 0 || stderr != "" || stdout != "{\"modal\":null,\"screen\":\"home\"}\n{\"modal\":null,\"screen\":\"workspace\"}\n" {
+		t.Fatalf("code %d stdout %q stderr %q", code, stdout, stderr)
+	}
+	if got := strings.Join(player.methods(), ","); got != "status.watch,status.get,status.unwatch" {
+		t.Fatalf("methods %s", got)
+	}
+}
+
+// contract: cli.status.watch-until-ends-at-the-value
+func TestUntilNeedsAWatchAndAJSONValue(t *testing.T) {
+	for _, test := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"status", "core.screen", "--window", "main", "--until", "1"}, "sok: --until needs --watch\n"},
+		{[]string{"status", "core.screen", "--window", "main", "--watch", "--until", "{"}, "sok: --until must be a JSON value: unexpected end of JSON input\n"},
+	} {
+		code, stdout, stderr := run(append(test.args, "--config-dir", t.TempDir())...)
+		if code != 2 || stdout != "" || !strings.HasPrefix(stderr, test.want) {
+			t.Fatalf("%v: code %d stdout %q stderr %q, want 2 and %q", test.args, code, stdout, stderr, test.want)
+		}
+	}
+}
+
 // A status.ended of the watched status ends the watch with exit status 1 and the error that names the status and the reason;
 // a status.ended of another status does not.
 // contract: endpoint.status.ended-ends-a-watch

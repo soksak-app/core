@@ -2,6 +2,7 @@
 // macOS that has a name of its own and that the file releases when it ends, so they never read or write the general pasteboard of
 // the person. These tests read and write the pasteboard of the system, so they run only on macOS.
 import assert from "node:assert/strict";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { once } from "node:events";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -52,7 +53,7 @@ function context(name) {
 /** The application `application` whose endpoint names `endpointApplication` and the player of its endpoint. */
 async function setup(t, application, endpointApplication = application) {
   const player = await playApplication(t, "window-check-open-idle", endpointApplication);
-  return { player, app: { name: application, binary: process.execPath, configDir: player.configDir } };
+  return { player, app: { name: application, binary: process.execPath, sok: builtSok(), configDir: player.configDir } };
 }
 
 /** Resolves when the connection of the session to the player has ended: a session that opened and was rejected closed it. */
@@ -67,7 +68,7 @@ test("an explicitly owning session restores clipboard after test cleanup", { tim
   calls.length = 0;
   const check = context("owner");
   const { app } = await setup(t, "tauriv2");
-  const s = await open(check, app, { clipboard: true, pasteboard: board });
+  const s = await open(check, app, { gate: false, clipboard: true, pasteboard: board });
   s.cleanup(() => { unobserved(() => writePasteboard([{ "public.png": Buffer.from("changed").toString("base64") }], board)); });
   check.passed = false; // Restoration is required even when the test body failed.
   await check.finish();
@@ -84,7 +85,7 @@ for (const failRestore of [false, true]) {
     const { app, player } = await setup(t, "tauriv2", "other");
     injected = failRestore ? { operation: "write", error: new Error("clipboard restore failed") } : null;
     try {
-      await assert.rejects(open(check, app, { clipboard: true, pasteboard: board }), (error) => {
+      await assert.rejects(open(check, app, { gate: false, clipboard: true, pasteboard: board }), (error) => {
         if (failRestore) {
           assert.ok(error instanceof AggregateError);
           assert.match(error.errors[0].message, /belongs to other/);

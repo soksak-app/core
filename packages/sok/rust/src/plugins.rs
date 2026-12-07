@@ -101,6 +101,11 @@ pub(crate) fn read_registry(config_dir: &Path) -> Result<Index, String> {
     Ok(read_index_at(&url, &Fetcher::default())?.0)
 }
 
+/// Whether the configuration directory has a registry, the file plugins/registry.json.
+pub fn registry_configured(config_dir: &Path) -> Result<bool, String> {
+    Ok(read_registry_url(config_dir)?.is_some())
+}
+
 /// Reads the index address of plugins/registry.json. It is None when the file does not exist.
 fn read_registry_url(config_dir: &Path) -> Result<Option<String>, String> {
     let path = config_dir.join(REGISTRY_FILE);

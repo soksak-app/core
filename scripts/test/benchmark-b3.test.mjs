@@ -10,6 +10,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { policyOfSetting } from "@soksak/window-check/log-policy.mjs";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { judgeSession, readGoals, readSession } from "../b3-judge.mjs";
 import {
   appendRecord, b3Folder, baselineRecordFile, buildSteps, applicationsOf, attributionUnits, baselineCheckoutFailures, baselinePluginFailures, createSession, installedReleases, parseSwapUsage,
@@ -418,6 +419,7 @@ function fixtureProcesses(session) {
 function fixtureContext(t, { refreshRate = 120, backingScale = 2, exit = false, values = {}, kase = "b3-run" } = {}) {
   const environment = {
     B3_FIXTURE_REFRESH_RATE: String(refreshRate), B3_FIXTURE_BACKING_SCALE: String(backingScale), B3_FIXTURE_EXIT: exit ? "1" : "0", B3_FIXTURE_CASE: kase,
+    B3_FIXTURE_SESSION_SOK: builtSok(),
   };
   const saved = Object.fromEntries(Object.keys(environment).map((key) => [key, process.env[key]]));
   Object.assign(process.env, environment);

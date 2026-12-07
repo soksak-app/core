@@ -1,0 +1,358 @@
+{
+  "name": "sok-capture-covered-waiting",
+  "description": "capture --covered names on its standard error each visible image region that it waits for and why, once when the wait starts and again at each change of that set, and writes nothing for a change of host.window that leaves it as it was: a region that keeps the frame it held before the covered drawing, as a supplier whose screen did not change does until it draws, keeps the wait open.",
+  "replay": false,
+  "reason": "The regions, their frames and the changes of host.window are those of a running window, which the case cannot state, and a running application draws its covered regions at once.",
+  "variables": {
+    "path": {
+      "type": "string",
+      "example": "/config/captures/still-main-1.png"
+    }
+  },
+  "steps": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "status.get",
+        "params": {
+          "window": "main",
+          "name": "host.window"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "occluded": true,
+          "regions": [
+            {
+              "surface": "tab-1",
+              "name": "raster",
+              "visible": true,
+              "drawing": false,
+              "presented": {
+                "sequence": 4,
+                "generation": 1,
+                "raster": 1,
+                "width": 800,
+                "height": 600,
+                "scale": 2
+              }
+            },
+            {
+              "surface": "tab-2",
+              "name": "raster",
+              "visible": false,
+              "drawing": false,
+              "presented": null
+            },
+            {
+              "surface": "tab-3",
+              "name": "raster",
+              "visible": true,
+              "drawing": false,
+              "presented": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "diagnostics.window.draw-covered",
+        "params": {
+          "window": "main",
+          "draw": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": null
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "status.watch",
+        "params": {
+          "window": "main",
+          "name": "host.window"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": null
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "status.get",
+        "params": {
+          "window": "main",
+          "name": "host.window"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "occluded": true,
+          "regions": [
+            {
+              "surface": "tab-1",
+              "name": "raster",
+              "visible": true,
+              "drawing": true,
+              "presented": {
+                "sequence": 4,
+                "generation": 1,
+                "raster": 1,
+                "width": 800,
+                "height": 600,
+                "scale": 2
+              }
+            },
+            {
+              "surface": "tab-2",
+              "name": "raster",
+              "visible": false,
+              "drawing": false,
+              "presented": null
+            },
+            {
+              "surface": "tab-3",
+              "name": "raster",
+              "visible": true,
+              "drawing": true,
+              "presented": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "notify": {
+        "jsonrpc": "2.0",
+        "method": "status.changed",
+        "params": {
+          "window": "main",
+          "name": "host.window",
+          "value": {
+            "occluded": true,
+            "regions": [
+              {
+                "surface": "tab-1",
+                "name": "raster",
+                "visible": true,
+                "drawing": true,
+                "presented": {
+                  "sequence": 4,
+                  "generation": 1,
+                  "raster": 1,
+                  "width": 800,
+                  "height": 600,
+                  "scale": 2
+                }
+              },
+              {
+                "surface": "tab-2",
+                "name": "raster",
+                "visible": false,
+                "drawing": false,
+                "presented": null
+              },
+              {
+                "surface": "tab-3",
+                "name": "raster",
+                "visible": true,
+                "drawing": true,
+                "presented": {
+                  "sequence": 1,
+                  "generation": 1,
+                  "raster": 1,
+                  "width": 800,
+                  "height": 600,
+                  "scale": 2
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "notify": {
+        "jsonrpc": "2.0",
+        "method": "status.changed",
+        "params": {
+          "window": "main",
+          "name": "host.window",
+          "value": {
+            "occluded": true,
+            "regions": [
+              {
+                "surface": "tab-1",
+                "name": "raster",
+                "visible": true,
+                "drawing": true,
+                "presented": {
+                  "sequence": 4,
+                  "generation": 1,
+                  "raster": 1,
+                  "width": 800,
+                  "height": 600,
+                  "scale": 2
+                }
+              },
+              {
+                "surface": "tab-2",
+                "name": "raster",
+                "visible": false,
+                "drawing": false,
+                "presented": null
+              },
+              {
+                "surface": "tab-3",
+                "name": "raster",
+                "visible": true,
+                "drawing": true,
+                "presented": {
+                  "sequence": 1,
+                  "generation": 1,
+                  "raster": 1,
+                  "width": 800,
+                  "height": 600,
+                  "scale": 2
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "notify": {
+        "jsonrpc": "2.0",
+        "method": "status.changed",
+        "params": {
+          "window": "main",
+          "name": "host.window",
+          "value": {
+            "occluded": true,
+            "regions": [
+              {
+                "surface": "tab-1",
+                "name": "raster",
+                "visible": true,
+                "drawing": true,
+                "presented": {
+                  "sequence": 5,
+                  "generation": 1,
+                  "raster": 1,
+                  "width": 800,
+                  "height": 600,
+                  "scale": 2
+                }
+              },
+              {
+                "surface": "tab-2",
+                "name": "raster",
+                "visible": false,
+                "drawing": false,
+                "presented": null
+              },
+              {
+                "surface": "tab-3",
+                "name": "raster",
+                "visible": true,
+                "drawing": true,
+                "presented": {
+                  "sequence": 1,
+                  "generation": 1,
+                  "raster": 1,
+                  "width": 800,
+                  "height": 600,
+                  "scale": 2
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "status.unwatch",
+        "params": {
+          "window": "main",
+          "name": "host.window"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": null
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "diagnostics.capture.still",
+        "params": {
+          "window": "main"
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "result": {
+          "path": "$path"
+        }
+      }
+    },
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "diagnostics.window.draw-covered",
+        "params": {
+          "window": "main",
+          "draw": false
+        }
+      }
+    },
+    {
+      "reply": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": null
+      }
+    },
+    {
+      "close": "client"
+    }
+  ]
+}

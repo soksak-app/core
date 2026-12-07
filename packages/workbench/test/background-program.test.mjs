@@ -36,8 +36,21 @@ const row = (text, cols) => {
   return cells;
 };
 // The full form of the screen of a question of the program, which the sidecar answers to screen.read.
+// The last row is the input line of the program: a prompt, a dim suggestion and a cell of the other attributes with a link.
+const input = [cell(">"), cell(""), ...[..."hint"].map((grapheme) => ({ ...cell(grapheme), fg: "#808080", attributes: 0x02 })), cell(""),
+  { ...cell("L"), attributes: 0x01 | 0x04 | 0x08 | 0x20, link: "https://example.com/" }];
+while (input.length < 12) input.push(cell(""));
 const SCREEN = { event: "screen", sequence: 7, segment: "boot-1", number: 3, base: true, rows: 3, cols: 12,
-  cursor: { visible: true, row: 2, col: 4 }, cells: [...row("Do it? 한글", 12), ...row(" > 1. Yes", 12), ...row("", 12)] };
+  cursor: { visible: true, row: 2, col: 2 }, cells: [...row("Do it? 한글", 12), ...row(" > 1. Yes", 12), ...input] };
+// The cells of core.tab.read for SCREEN, in the form of the rows of terminal.screen.rows: a blank cell has no ch, the continuation cell of
+// a wide character has width 0, a row ends at its last cell that is not a blank of the default colors without attribute, and the
+// attributes are booleans (docs/spec/plugins.md#background-sessions).
+const readCell = (ch, width = 1, ...flags) => ({ ...(ch === "" ? {} : { ch }), width, bold: false, italic: false, underline: false,
+  inverse: false, dim: false, ...Object.fromEntries(flags.map((flag) => [flag, true])) });
+const readRow = (text) => [...text].flatMap((ch) => (ch === "한" ? [readCell(ch, 2), readCell("", 0)] : [readCell(ch === " " ? "" : ch)]));
+const READ_CELLS = [readRow("Do it? 한글"), readRow(" > 1. Yes"), [readCell(">"), readCell(""),
+  ...[..."hint"].map((ch) => readCell(ch, 1, "dim")), readCell(""),
+  { ...readCell("L", 1, "bold", "italic", "underline", "inverse"), link: "https://example.com/" }]];
 const BLOCKED = { state: "blocked", pid: 4242, app: "claude-code" };
 
 test("a background session gives the program and the screen of a hidden tab, and its surface refuses the requests of its plugin", { timeout: 5000 }, async () => {
@@ -174,12 +187,12 @@ test("a background session gives the program and the screen of a hidden tab, and
     wire.deliverNotice({ event: "sidecar-message", payload: { sidecar, surface: hidden, body: { event: "activity", activity: "attention" } } });
     assert.deepEqual(programs.at(-1), ["activity", hidden, sidecar, "attention"], "the activity of the background session did not reach core.activity");
 
-    // core.tab.read reads the screen of the session through screen.read and answers its rows as text.
+    // core.tab.read reads the screen of the session through screen.read and answers its rows as text and as cells.
     const read = await plane.readBackgroundTab(hidden);
     const sends = wire.calls.filter(({ name, payload }) => name === "sidecarSend" && payload.surface === hidden);
     assert.deepEqual(sends.at(-1).payload.body, { operation: "screen.read" });
     assert.equal(sends.at(-1).payload.answer, true, "the read does not wait for its reply");
-    assert.deepEqual(read, { rows: ["Do it? 한글", " > 1. Yes", ""], cursor: { row: 2, column: 4 } });
+    assert.deepEqual(read, { rows: ["Do it? 한글", " > 1. Yes", "> hint L"], cells: READ_CELLS, cursor: { row: 2, column: 2 } });
     await assert.rejects(plane.readBackgroundTab(shown), { message: `core.tab.read: tab ${shown} has no background session` });
     await assert.rejects(plane.readBackgroundTab("tab-zzzzzz"), { message: "core.tab.read: tab tab-zzzzzz is not open" });
 

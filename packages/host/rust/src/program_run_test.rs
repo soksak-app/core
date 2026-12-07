@@ -871,3 +871,8 @@ fn the_run_and_cancel_calls_decode_the_integer_view_call_id() {
         "a text view call identifier decoded as a run call"
     );
 }
+
+// The check of the reload of a window, which ends the runs of the views of its surfaces, uses the helpers of these checks.
+#[cfg(test)]
+#[path = "program_run_reload_test.rs"]
+mod program_run_reload_test;

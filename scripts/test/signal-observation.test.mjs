@@ -72,8 +72,10 @@ test("the processes of a reading are the tree of the runner with its arguments a
 });
 
 test("a process whose command holds the name of the account names it <user>", { skip: userInfo().username.length <= 2 && "the sanitizer keeps a name of at most two characters" }, () => {
-  const row = { pid: 2, ppid: 0, pgid: 2, residentKb: 1024, state: "running", name: "tool", command: `/opt/tool /home/${userInfo().username}/file` };
-  assert.equal(processLines([row], 2)[1], "  pid 2 ppid 0 pgid 2 1.0 MiB running tool /home/<user>/file");
+  // The name stands in a folder outside the home folder: on a Linux runner `/home/<name>` is the home folder, which the sanitizer
+  // names `~` before it reads the name of the account (F1939).
+  const row = { pid: 2, ppid: 0, pgid: 2, residentKb: 1024, state: "running", name: "tool", command: `/opt/tool /srv/${userInfo().username}/file` };
+  assert.equal(processLines([row], 2)[1], "  pid 2 ppid 0 pgid 2 1.0 MiB running tool /srv/<user>/file");
 });
 
 // A record that CI keeps as an artifact holds no secret of the person: no command line of another program, and no value of the arguments

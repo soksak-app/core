@@ -46,6 +46,8 @@ async function stopRecording(s, recording) {
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a view restores state, stops after four failures and reopens after unload`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "error", match: /표면 오류 · the view failed \d+ times within \d+ seconds/, reason: "the check ends the process of the view until its restart stops" }]);
+    s.expectRecords([{ event: "host.view.killed", match: /"caller":"process-ended","plugin":"probeunload"/, reason: "the check ends the process of the view until its restart stops" }]);
     await fresh(s, { settings: { memorySaver: true, memorySaverDelay: 480 } });
     const server = createServer((_request, response) => {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -88,7 +90,7 @@ for (const app of Object.values(APPS)) {
     const nativeError = new RegExp(`^error native document view: web content process terminated: soksak://${PROBE}/ui/page\\.html$`);
     const stopError = new RegExp(`^error host view channel: ${escapedSurface}: ${escapedReason}$`);
     const displayError = new RegExp(`^error workbench surface status ${RegExp.escape(card.id)} ${escapedSurface}: 표면 오류 · ${escapedReason}$`);
-    for (const pattern of [processError, nativeError, stopError, displayError]) s.expectError(pattern);
+    for (const pattern of [processError, nativeError, stopError, displayError]) s.expectError(pattern, "the check ends the process of the view and stops its restart");
     const began = performance.now();
     for (let failure = 1; failure <= 4; failure++) {
       const host = await s.get("host.window");

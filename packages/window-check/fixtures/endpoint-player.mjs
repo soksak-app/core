@@ -3,7 +3,8 @@
 // start is after the build of that binary.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 
 /**
@@ -28,7 +29,7 @@ export async function playApplication(t, name, application, options = {}) {
  */
 export async function playClient(t, name, application, options = {}) {
   const player = await playApplication(t, name, application, options);
-  const client = await connect({ configDir: player.configDir });
+  const client = await connectThroughSok({ configDir: player.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { player, client };
 }

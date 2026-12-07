@@ -1,6 +1,6 @@
 //! A grant request sends the granted folder as root with the grant member to a sidecar that declares grant true, and records no
 //! session, owner or root for its surface (docs/spec/sidecars.md#requests). The same cases run in the Go host.
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::mpsc::{TryRecvError, sync_channel};
 
@@ -76,6 +76,7 @@ fn grant_service<O: Owner>(
                 persistent: None,
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
+                roots: HashMap::new(),
                 closed_surfaces: HashSet::new(),
                 grant_surfaces: HashSet::new(),
                 read_ended: None,
@@ -227,6 +228,7 @@ fn grant_request_for_a_surface_of_another_window_is_refused() {
                 persistent: None,
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
+                roots: HashMap::new(),
                 closed_surfaces: HashSet::new(),
                 grant_surfaces: HashSet::new(),
                 read_ended: None,

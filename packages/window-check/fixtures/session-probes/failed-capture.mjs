@@ -3,9 +3,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 import { Session, finishSession, recordingFolders } from "../../app.mjs";
+
+// The sok of the session is built before the check starts, so its build does not count toward the time limit of the check.
+const sok = builtSok();
 
 const { configDir } = JSON.parse(process.env.SESSION_PROBE);
 
@@ -14,7 +18,7 @@ test("probe body fails", async (t) => {
   mkdirSync(captures, { recursive: true });
   const frames = join(captures, "capture-1");
   const server = await startCasePlayer("window-check-capture-left-open", { values: { frames } });
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok });
   const session = new Session({ name: "probe", configDir }, client);
   session.eventStart = {};
   session.expectedErrors = [];

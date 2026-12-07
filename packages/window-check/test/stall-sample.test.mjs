@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 import { playClient } from "../fixtures/endpoint-player.mjs";
 import { announceStall, flockedFile, flockFields, flockHolder, launchdServicesOf, launchdServicesOfResult, openRegularFiles, plannedLength, probedLocks, runProcess,
@@ -41,7 +42,7 @@ test("a request of a session has no time limit and takes no options", async (t) 
   t.after(() => rmSync(configDir, { recursive: true }));
   const server = await startCasePlayer("window-check-open-idle");
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   const s = new Session({ name: "tauriv2", configDir }, client);
   assert.throws(() => s.request("status.get", { name: "core.verify" }, { timeout: 10 }), {

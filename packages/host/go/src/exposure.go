@@ -695,8 +695,16 @@ func (s *Surfaces) exposureRegister(viewID uint64, req SurfaceRegistration) erro
 	caller := s.surfaceOf(viewID)
 	s.mu.Lock()
 	_, hasView := s.views[req.Surface]
+	_, ended := s.endedSurfaces[req.Surface]
 	s.mu.Unlock()
 	isMainPage := caller == "" && viewID == uint64(s.window.ID())
+	if isMainPage && !hasView && ended {
+		// The workbench relays the registration of a view while the close of its surface runs; the view has ended, so the
+		// registration has nothing to describe and is discarded with its record.
+		EmitHost(LevelDebug, "host.exposure.discarded", map[string]any{"window": s.window.Name(), "surface": req.Surface,
+			"kind": req.Kind, "name": req.Name, "reason": "surface-removed"})
+		return nil
+	}
 	if err := CheckRegistrationCaller(caller, req.Surface, isMainPage, hasView); err != nil {
 		return err
 	}

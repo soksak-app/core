@@ -91,6 +91,8 @@ func TestTheConfigurationDirectoryComesFromTheEnvironment(t *testing.T) {
 // contract: cli.window.own-surface-selects-its-window
 func TestTheOwnSurfaceSelectsItsWindow(t *testing.T) {
 	player := playCase(t, "sok-surface-window")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	for _, args := range [][]string{{"status", "core.screen"}, {"status", "core.screen"}, {"status", "core.screen", "--window", "project-a"}, {"status", "core.screen"}} {
 		if code, stdout, stderr := run(append(args, "--config-dir", player.configDir)...); code != 0 || stdout != "\"ok\"\n" {
 			t.Fatalf("%v: code %d stdout %q stderr %q", args, code, stdout, stderr)
@@ -138,9 +140,57 @@ func TestWatchRecordsItsStatusRead(t *testing.T) {
 	}
 }
 
+// storedLevels are the level and the fields of each event of the name in every event file of the configuration directory.
+func storedLevels(t *testing.T, config, name string) []map[string]any {
+	t.Helper()
+	events := []map[string]any{}
+	for _, file := range eventFiles(t, config) {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(strings.TrimSpace(string(content)), "\n") {
+			var event struct {
+				Event  string         `json:"event"`
+				Level  string         `json:"level"`
+				Fields map[string]any `json:"fields"`
+			}
+			if err := json.Unmarshal([]byte(line), &event); err != nil {
+				t.Fatalf("%s: %v", file, err)
+			}
+			if event.Event == name {
+				events = append(events, map[string]any{"level": event.Level, "fields": event.Fields})
+			}
+		}
+	}
+	return events
+}
+
+// contract: cli.record.refusal-of-the-request-is-info
+func TestAReadRefusedForTheRequestItselfIsRecordedAtInfo(t *testing.T) {
+	player := playCase(t, "sok-status-not-registered")
+	support.StoreEveryLevel(t, player.configDir)
+	code, _, stderr := loggedRun(player.configDir, sok.Run, "status", "fixture.value", "--window", "main")
+	if code != 1 || stderr != "sok: status fixture.value is not registered (1002)\n" {
+		t.Fatalf("code %d stderr %q", code, stderr)
+	}
+	for _, name := range []string{"sok.status.read", "sok.command"} {
+		events := storedLevels(t, player.configDir, name)
+		if len(events) != 1 {
+			t.Fatalf("%s events %v, want one", name, events)
+		}
+		fields := events[0]["fields"].(map[string]any)
+		if events[0]["level"] != "info" || fields["reason"] != "not-registered" || fields["ok"] != false {
+			t.Fatalf("%s is %v, want info with the reason not-registered", name, events[0])
+		}
+	}
+}
+
 // contract: cli.window.surface-in-no-window-fails
 func TestASurfaceInNoWindowFails(t *testing.T) {
 	player := playCase(t, "sok-surface-in-no-window")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	code, stdout, stderr := run("status", "core.screen", "--config-dir", player.configDir)
 	if code != 1 || stdout != "" || stderr != "sok: surface terminal-9 of this process is in no window of the application\n" {
 		t.Fatalf("code %d stdout %q stderr %q", code, stdout, stderr)
@@ -165,6 +215,23 @@ func TestContextPrintsTheAgentContext(t *testing.T) {
 	want = fmt.Sprintf("{\n  \"configDirectory\": %q,\n  \"surface\": null,\n  \"window\": null\n}\n", player.configDir)
 	if code != 0 || stdout != want {
 		t.Fatalf("a process of no surface: code %d stdout %q stderr %q", code, stdout, stderr)
+	}
+}
+
+// contract: cli.agent.outside-a-surface-asks-no-surface
+func TestAProcessOutsideEverySurfaceAsksNoSurface(t *testing.T) {
+	// The test process has no SOKSAK_CONFIG_DIR, as a shell that the person opened outside the application, so no command asks
+	// agent.surface, which would only refuse it: the case is a client that sends no request.
+	player := playCase(t, "no-request")
+	code, stdout, stderr := run("context", "--config-dir", player.configDir)
+	want := fmt.Sprintf("{\n  \"configDirectory\": %q,\n  \"surface\": null,\n  \"window\": null\n}\n", player.configDir)
+	if code != 0 || stdout != want {
+		t.Fatalf("context: code %d stdout %q stderr %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = run("message", "send", "--config-dir", player.configDir, filepath.Join(t.TempDir(), "messages"), "text")
+	wantRefusal := fmt.Sprintf("sok: message send: process %d is not a process of a surface: its environment has no SOKSAK_CONFIG_DIR, which the application gives every process of a surface\n", os.Getpid())
+	if code != 1 || stdout != "" || stderr != wantRefusal {
+		t.Fatalf("message send: code %d stdout %q stderr %q", code, stdout, stderr)
 	}
 }
 
@@ -269,6 +336,8 @@ func describeFlags(t *testing.T, arguments map[string]any) []string {
 // contract: cli.describe.lists-every-entry, cli.describe.compact-form-and-pages
 func TestDescribePrintsThePagesOfWindowDescribe(t *testing.T) {
 	player := playCase(t, "sok-describe")
+	// The test process runs as a process of a surface, whose environment names the configuration directory.
+	t.Setenv(configDirVariable, player.configDir)
 	for n, step := range windowDescribeSteps(t) {
 		args := append([]string{"describe", "--config-dir", player.configDir}, describeFlags(t, step.Arguments)...)
 		code, stdout, stderr := run(args...)

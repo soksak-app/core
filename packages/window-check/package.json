@@ -22,6 +22,7 @@
     "./accessibility.mjs": "./accessibility.mjs",
     "./pasteboard.mjs": "./pasteboard.mjs",
     "./repeat.mjs": "./repeat.mjs",
+    "./run-gate.mjs": "./run-gate.mjs",
     "./session.mjs": "./session.mjs",
     "./shutdown-wait.mjs": "./shutdown-wait.mjs",
     "./stall-sample.mjs": "./stall-sample.mjs",
@@ -43,7 +44,8 @@
     "./process-group.mjs": "./process-group.mjs",
     "./region-raster.mjs": "./region-raster.mjs",
     "./chains.mjs": "./chains.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./process-end.mjs": "./process-end.mjs"
   },
   "files": [
     "app.mjs",
@@ -64,6 +66,7 @@
     "pasteboard.mjs",
     "platform/",
     "repeat.mjs",
+    "run-gate.mjs",
     "session.mjs",
     "shutdown-wait.mjs",
     "stall-sample.mjs",
@@ -86,7 +89,8 @@
     "process-group.mjs",
     "region-raster.mjs",
     "chains.mjs",
-    "fixtures/"
+    "fixtures/",
+    "process-end.mjs"
   ],
   "bin": {
     "sok-repeat": "./repeat.mjs",
@@ -101,6 +105,7 @@
   "dependencies": {
     "@parcel/watcher": "https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz",
     "@soksak/client": "workspace:*",
+    "@soksak/kit": "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz",
     "@soksak/log-contract": "workspace:*",
     "@soksak/plugin-api": "workspace:*",
     "koffi": "3.3.7",

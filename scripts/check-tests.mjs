@@ -49,7 +49,7 @@ const MATRIX = [
   lane("macOS application bundle exchange", "objective-c", ["packages/native/src/platform/darwin/tools/swap_bundle.m"], ["scripts/test/platform/darwin/system/bundle-installation.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("sok agent guidance", "document", ["packages/sok/go/src/agents/SKILL.md", "packages/sok/go/src/agents/mcp.json", "docs/spec/cli.md"], ["scripts/test/submit-guidance.test.mjs", "scripts/test/skill-groups.test.mjs", "scripts/test/message-report-guidance.test.mjs", "scripts/test/skill-captures.test.mjs", "scripts/test/skill-web-pages.test.mjs", "scripts/test/skill-delegation.test.mjs"], { testLanguage: "js-ts" }),
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
-  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg", ".githooks/pre-push"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts" }),
+  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI toolchain setup actions", "workflow", [".github/actions/setup-*/action.yml"], ["scripts/test/workflow-setup.test.mjs"], { testLanguage: "js-ts" }),
   lane("Rust workspace release profile", "build", ["Cargo.toml"], ["scripts/test/rust-release-profile.test.mjs"], { testLanguage: "js-ts" }),
@@ -66,6 +66,7 @@ const MATRIX = [
     "scripts/check-hosts-same.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
+  lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/test-hosts.mjs"], ["scripts/test/test-hosts.test.mjs", "scripts/test/view-region-calls.test.mjs", "scripts/test/plugin-host-calls.test.mjs", "scripts/test/fixtures/host-contract-rust/**/*"], { testExtensions: new Set([".mjs", ".rs", ".toml", ".lock"]) }),
@@ -114,7 +115,6 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Tauri command thread audit", "js-ts", ["scripts/check-tauri-commands.mjs"], ["scripts/test/tauri-commands.test.mjs"]),
   lane("native test target audit", "js-ts", ["scripts/check-native-test-targets.mjs"], ["scripts/test/native-test-targets.test.mjs"]),
   lane("comment language audit", "js-ts", ["scripts/check-comment-language.mjs"], ["scripts/test/comment-language.test.mjs"]),
-lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-range.test.mjs"]),
   // The repository test judges the sources of the hosts and of the mygo workbench, which no package test of another package reads.
   lane("administrator rights of the hosts", "js-ts", ["scripts/check-administrator-rights.mjs"], ["scripts/test/administrator-rights.test.mjs"]),
   lane("agent layout verifier", "js-ts", ["scripts/agent-layout.mjs", "scripts/agent-layout-run.mjs", "scripts/agent-layout-ready.mjs"], ["scripts/test/agent-layout.test.mjs", "scripts/test/agent-layout-ready.test.mjs"]),
@@ -190,7 +190,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/chrome_bar_gap_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/chrome_bar_gap_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go", "packages/workbench-mygo/src/notice_log_test.go"]),
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
   // The start probe that @soksak/window-check ships for the checks of plugin repositories.
@@ -208,16 +208,18 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("GPUI environment declaration", "declaration", ["apps/gpuikit/environment.json"], ["apps/gpuikit/test/environment.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Wails runtime", "js-ts", ["apps/wailsv3/runtime/**/*.js"], ["apps/wailsv3/test/**/*.mjs"], { sharedTests: true }),
 
-  lane("Rust language host library", "rust", ["packages/host/rust/src/**/*.rs", "packages/host/rust/build.rs"], ["packages/host/rust/tests/**/*.rs", "apps/tauriv2/tests/**/*.rs", "packages/host/rust/tests/fixtures/plugin-surface/**/*.html", "packages/host/rust/src/workspace_global_test.rs", "packages/host/rust/src/shapes_test.rs", "packages/host/rust/src/appearance_test.rs", "packages/host/rust/src/program_run_test.rs", "packages/host/rust/src/window_background_test.rs", "packages/host/rust/src/framework_test.rs", "packages/host/rust/src/diagnostics_motion_test.rs", "packages/host/rust/src/sidecars_sessions_test.rs", "packages/host/rust/src/view_reload_test.rs", "packages/host/rust/src/view_call_record_test.rs", "packages/host/rust/src/documents_reload_bindings_test.rs", "packages/host/rust/src/documents_capture_test.rs", "packages/host/rust/src/menu_quit_test.rs", "packages/host/rust/src/sidecar_view_answer_test.rs", "packages/host/rust/src/window_sidecar_answer_test.rs", "packages/host/rust/src/endpoint_response_test.rs", "packages/host/rust/src/event_log_native_test.rs", "packages/host/rust/src/stall_watch_test.rs", "packages/host/rust/src/quit_owner_test.rs", "packages/host/rust/src/sidecars_environment_test.rs", "packages/host/rust/src/platform/darwin/peer_process_test.rs", "packages/host/rust/src/platform/darwin/clipboard_test.rs", "packages/host/rust/src/platform/darwin/dock_test.rs", "packages/host/rust/src/platform/darwin/endpoint_test.rs", "packages/host/rust/src/platform/darwin/layout_test.rs", "packages/host/rust/src/platform/darwin/window_test.rs", "packages/host/rust/src/platform/linux/peer_process_test.rs", "packages/host/rust/src/platform/linux/callback_handlers_test.rs", "packages/host/rust/src/platform/darwin/callback_handlers_test.rs", "packages/host/rust/src/deep_link_order_test.rs", "packages/host/rust/src/platform/linux/input_test.rs", "packages/host/rust/src/platform/linux/input_person_test.rs", "packages/host/rust/src/platform/linux/input_reference_test.rs", "packages/host/rust/src/platform/linux/document_test.rs", "packages/host/rust/src/platform/linux/window_test.rs", "packages/host/rust/src/platform/linux/login_shell_test.rs", "packages/host/rust/src/platform/linux/file_watch_test.rs", "packages/host/rust/src/platform/linux/secret_test.rs", "packages/host/rust/src/platform/linux/webview_overlay_test.rs", "packages/host/rust/src/platform/darwin/secret_test.rs", "packages/host/rust/src/sidecar_root_admission_test.rs", "packages/host/rust/src/view_sidecar_cids_test.rs", "packages/host/rust/src/view_sidecar_enqueue_test.rs", "packages/host/rust/src/view_sidecar_project_test.rs", "packages/host/rust/src/view_sidecar_send_test.rs", "packages/host/rust/src/sidecar_grant_send_test.rs", "packages/host/rust/src/sidecar_grant_view_test.rs", "packages/host/rust/src/secret_test.rs", "packages/host/rust/src/binding_record_test.rs", "packages/host/rust/src/window_sidecar_admission_test.rs", "packages/host/rust/src/exposure_menu_executor_test.rs", "packages/host/rust/src/exposure_settled_test.rs", "packages/host/rust/src/documents_test.rs", "packages/host/rust/src/windows_front_test.rs", "packages/host/rust/src/sidecars_route_test.rs", "packages/host/rust/src/document_post_test.rs", "packages/host/rust/src/images_test.rs", "packages/host/rust/src/images_relay_test.rs", "packages/host/rust/src/object_counts_test.rs", "packages/host/rust/src/composition_test.rs", "packages/host/rust/src/stall_fault_release_test.rs", "packages/host/rust/src/stall_fault_test.rs", "packages/host/rust/src/routine/work_test.rs", "packages/host/rust/src/platform/linux/native_test.rs", "packages/host/rust/src/platform/linux/diagnostic_reports_test.rs", "packages/host/rust/src/platform/linux/connection_activity_test.rs", "packages/host/rust/src/platform/linux/bundle_location_test.rs", "packages/host/rust/src/platform/linux/processor_time_test.rs", "packages/host/rust/src/process_lock_hook_test.rs", "packages/host/rust/src/log_policy_watch_hook_test.rs", "packages/host/rust/src/theme_test.rs", "packages/host/rust/src/motion_test.rs", "packages/host/rust/src/message_body_test.rs", "packages/host/rust/src/platform/darwin/webview_overlay_test.rs", "packages/host/rust/src/platform/darwin/capture_layout_test.rs", "packages/host/rust/src/platform/darwin/capture_test.rs", "packages/host/rust/src/platform/darwin/document_test.rs", "packages/host/rust/src/sidecar_reply_test.rs", "packages/host/rust/src/surfaces_test.rs", "packages/host/rust/src/surface_elements_test.rs", "packages/host/rust/src/modals_readiness_test.rs", "packages/host/rust/src/modals_workbench_test.rs", "packages/host/rust/src/exposure_webviews_test.rs", "packages/host/rust/src/exposure_status_test.rs", "packages/host/rust/src/notifications_test.rs", "packages/host/rust/src/notifications_off_test.rs", "packages/host/rust/src/project_removal_test.rs", "packages/host/rust/src/endpoint_lock_test.rs", "packages/host/rust/src/endpoint_process_lock_test.rs", "packages/host/rust/src/windows_records_test.rs", "packages/host/rust/src/page_end_test.rs", "packages/host/rust/src/responder_test.rs", "packages/host/rust/src/sidecars_lock_test.rs", "packages/host/rust/src/image_detach_test.rs", "packages/host/rust/src/start_test.rs", "packages/host/rust/src/performance_lock_test.rs", "packages/host/rust/src/workspace_lock_test.rs", "packages/host/rust/src/view_lifecycle_test.rs", "packages/host/rust/src/page_start_record_test.rs", "packages/host/rust/src/view_origin_test.rs", "packages/host/rust/src/view_responsiveness_test.rs", "packages/host/rust/src/view_theme_test.rs", "packages/host/rust/src/surface_close_test.rs", "packages/host/rust/src/presentation_end_test.rs", "packages/host/rust/src/view_start_test.rs", "packages/host/rust/src/log_policy_levels_test.rs", "packages/host/rust/src/view_call_peer_test.rs", "packages/host/rust/src/presentation_wait_test.rs", "packages/host/rust/src/view_join_test.rs", "packages/host/rust/benches/**/*.rs", "packages/host/rust/tests/fixtures/**/*.json", "packages/host/rust/src/diagnostics_lock_test.rs", "packages/host/rust/src/diagnostics_input_reference_test.rs", "packages/host/rust/src/diagnostics_input_person_test.rs", "packages/host/rust/src/diagnostics_input_source_test.rs", "packages/host/rust/src/diagnostics_new_window_test.rs", "packages/host/rust/src/diagnostics_test.rs", "packages/host/rust/src/window_activation_observation_test.rs", "packages/host/rust/src/window_pageless_processes_test.rs", "packages/host/rust/src/window_frames_test.rs", "packages/host/rust/src/windows_main_page_test.rs", "packages/host/rust/src/window_page_process_test.rs", "packages/host/rust/src/diagnostics_no_main_page_test.rs", "packages/host/rust/src/window_cursor_test.rs", "packages/host/rust/src/window_sheet_test.rs", "packages/host/rust/src/dialog_test.rs", "packages/host/rust/src/window_order_test.rs", "packages/host/rust/src/platform/darwin/input_reference_test.rs", "packages/host/rust/src/platform/darwin/input_test.rs", "packages/host/rust/src/platform/darwin/child_process_test.rs", "packages/host/rust/src/platform/darwin/private_files_test.rs", "packages/host/rust/src/platform/linux/child_process_test.rs", "packages/host/rust/src/platform/linux/endpoint_test.rs", "packages/host/rust/src/platform/linux/private_files_test.rs", "packages/host/rust/src/platform/linux/identity_test.rs", "packages/host/rust/src/platform/linux/system_test.rs", "packages/host/rust/src/platform/darwin/login_shell_test.rs", "packages/host/rust/src/log_policy_watch_hook_lock_test.rs", "packages/host/rust/src/process_lock_hook_lock_test.rs", "packages/host/rust/src/assets_lock_test.rs", "packages/host/rust/src/deep_link_lock_test.rs", "packages/host/rust/src/log_query_lock_test.rs", "packages/host/rust/src/debug_follow_lock_test.rs", "packages/host/rust/src/debug_follow_notices_test.rs", "packages/host/rust/src/account_run_test.rs", "packages/host/rust/src/plugin_data_notice_test.rs", "packages/host/rust/src/plugins_request_test.rs", "packages/host/rust/src/source_origins_test.rs", "packages/host/rust/src/sidecar_routes_test.rs", "packages/host/rust/src/sidecars_session_retention_test.rs", "packages/host/rust/src/installed_reads_test.rs", "packages/host/rust/src/routine/async_runtime_test.rs", "packages/host/rust/src/platform/windows/devtools_input_test.rs", "packages/host/rust/src/platform/windows/show_test.rs", "packages/host/rust/src/platform/windows/mouse_watch_test.rs", "packages/host/rust/src/platform/windows/ui_queue_test.rs", "packages/host/rust/src/platform/windows/process_failure_test.rs", "packages/host/rust/src/platform/windows/events_test.rs", "packages/host/rust/src/platform/windows/ui_thread_test.rs", "packages/host/rust/src/platform/windows/window_test.rs", "packages/host/rust/src/sidecars_stop_test.rs", "packages/host/rust/src/windows_removal_end_test.rs", "packages/host/rust/src/windows_ends_test.rs", "packages/host/rust/src/windows_facts_test.rs", "packages/host/rust/src/exposure_fullscreen_test.rs", "packages/host/rust/src/platform/linux/capture_layout_test.rs", "packages/host/rust/src/platform/linux/layout_test.rs", "packages/host/rust/src/platform/linux/capture_test.rs", "packages/host/rust/src/platform/linux/stall_sample_test.rs", "packages/host/rust/src/platform/linux/standard_error_test.rs", "packages/host/rust/src/platform/darwin/standard_error_test.rs", "packages/host/rust/src/platform/darwin/events_test.rs", "packages/host/rust/src/platform/darwin/identity_test.rs", "packages/host/rust/src/platform/darwin/processor_time_test.rs", "packages/host/rust/src/platform/darwin/system_test.rs", "packages/host/rust/src/platform/darwin/process_footprint_test.rs", "packages/host/rust/src/platform/darwin/connection_activity_test.rs", "packages/host/rust/src/platform/darwin/diagnostic_reports_test.rs", "packages/host/rust/src/platform/darwin/bundle_location_test.rs", "packages/host/rust/src/platform/darwin/link_test.rs", "packages/host/rust/src/platform/darwin/input_person_test.rs", "packages/host/rust/src/platform/darwin/mouse_buttons_test.rs", "packages/host/rust/src/platform/darwin/termination_test.rs", "packages/host/rust/src/platform/darwin/input_source_test.rs", "packages/host/rust/src/platform/darwin/notifications_test.rs", "packages/host/rust/src/platform/darwin/stall_sample_test.rs", "packages/host/rust/src/platform/darwin/file_watch_test.rs", "packages/host/rust/src/platform/windows/foreground_wait_test.rs", "packages/host/rust/src/platform/windows/activity_observers_test.rs", "packages/host/rust/src/platform/windows/application_appearance_test.rs", "packages/host/rust/src/platform/windows/connection_activity_test.rs", "packages/host/rust/src/platform/windows/diagnostic_reports_test.rs", "packages/host/rust/src/platform/windows/dock_test.rs", "packages/host/rust/src/platform/windows/document_test.rs", "packages/host/rust/src/platform/windows/endpoint_test.rs", "packages/host/rust/src/platform/windows/file_watch_test.rs", "packages/host/rust/src/platform/windows/identity_test.rs", "packages/host/rust/src/platform/windows/memory_pressure_test.rs", "packages/host/rust/src/platform/windows/peer_process_test.rs", "packages/host/rust/src/platform/windows/private_files_test.rs", "packages/host/rust/src/platform/windows/show_windows_test.rs", "packages/host/rust/src/platform/windows/standard_error_test.rs", "packages/host/rust/src/platform/windows/termination_test.rs", "packages/host/rust/src/platform/windows/webview_test.rs", "packages/host/rust/src/platform/windows/application_identifier_test.rs", "packages/host/rust/src/platform/windows/child_process_test.rs", "packages/host/rust/src/platform/windows/file_drop_test.rs", "packages/host/rust/src/platform/windows/layout_test.rs", "packages/host/rust/src/platform/windows/login_shell_test.rs", "packages/host/rust/src/platform/windows/notifications_test.rs", "packages/host/rust/src/platform/windows/process_exit_test.rs", "packages/host/rust/src/platform/windows/stall_sample_test.rs", "packages/host/rust/src/projects_test.rs", "packages/host/rust/src/platform/platform_test.rs", "packages/host/rust/src/platform/darwin/native_test.rs"], { testExtensions: new Set([".rs", ".json", ".html"]) }),
+  lane("Rust language host library", "rust", ["packages/host/rust/src/**/*.rs", "packages/host/rust/build.rs"], ["packages/host/rust/tests/**/*.rs", "apps/tauriv2/tests/**/*.rs", "packages/host/rust/tests/fixtures/plugin-surface/**/*.html", "packages/host/rust/src/workspace_global_test.rs", "packages/host/rust/src/shapes_test.rs", "packages/host/rust/src/appearance_test.rs", "packages/host/rust/src/program_run_test.rs", "packages/host/rust/src/window_background_test.rs", "packages/host/rust/src/framework_test.rs", "packages/host/rust/src/diagnostics_motion_test.rs", "packages/host/rust/src/sidecars_sessions_test.rs", "packages/host/rust/src/view_reload_test.rs", "packages/host/rust/src/view_call_record_test.rs", "packages/host/rust/src/documents_reload_bindings_test.rs", "packages/host/rust/src/documents_capture_test.rs", "packages/host/rust/src/menu_quit_test.rs", "packages/host/rust/src/sidecar_view_answer_test.rs", "packages/host/rust/src/window_sidecar_answer_test.rs", "packages/host/rust/src/endpoint_response_test.rs", "packages/host/rust/src/event_log_native_test.rs", "packages/host/rust/src/stall_watch_test.rs", "packages/host/rust/src/quit_owner_test.rs", "packages/host/rust/src/sidecars_environment_test.rs", "packages/host/rust/src/platform/darwin/peer_process_test.rs", "packages/host/rust/src/platform/darwin/clipboard_test.rs", "packages/host/rust/src/platform/darwin/dock_test.rs", "packages/host/rust/src/platform/darwin/endpoint_test.rs", "packages/host/rust/src/platform/darwin/layout_test.rs", "packages/host/rust/src/platform/darwin/window_test.rs", "packages/host/rust/src/platform/linux/peer_process_test.rs", "packages/host/rust/src/platform/linux/callback_handlers_test.rs", "packages/host/rust/src/platform/darwin/callback_handlers_test.rs", "packages/host/rust/src/deep_link_order_test.rs", "packages/host/rust/src/platform/linux/input_test.rs", "packages/host/rust/src/platform/linux/input_person_test.rs", "packages/host/rust/src/platform/linux/input_reference_test.rs", "packages/host/rust/src/platform/linux/document_test.rs", "packages/host/rust/src/platform/linux/window_test.rs", "packages/host/rust/src/platform/linux/login_shell_test.rs", "packages/host/rust/src/platform/linux/secret_test.rs", "packages/host/rust/src/platform/linux/webview_overlay_test.rs", "packages/host/rust/src/platform/darwin/secret_test.rs", "packages/host/rust/src/sidecar_root_admission_test.rs", "packages/host/rust/src/view_sidecar_cids_test.rs", "packages/host/rust/src/view_sidecar_enqueue_test.rs", "packages/host/rust/src/view_sidecar_project_test.rs", "packages/host/rust/src/view_sidecar_send_test.rs", "packages/host/rust/src/sidecar_grant_send_test.rs", "packages/host/rust/src/sidecar_grant_view_test.rs", "packages/host/rust/src/secret_test.rs", "packages/host/rust/src/binding_record_test.rs", "packages/host/rust/src/window_sidecar_admission_test.rs", "packages/host/rust/src/exposure_menu_executor_test.rs", "packages/host/rust/src/exposure_settled_test.rs", "packages/host/rust/src/documents_test.rs", "packages/host/rust/src/windows_front_test.rs", "packages/host/rust/src/sidecars_route_test.rs", "packages/host/rust/src/document_post_test.rs", "packages/host/rust/src/images_test.rs", "packages/host/rust/src/images_relay_test.rs", "packages/host/rust/src/object_counts_test.rs", "packages/host/rust/src/composition_test.rs", "packages/host/rust/src/stall_fault_release_test.rs", "packages/host/rust/src/stall_fault_test.rs", "packages/host/rust/src/routine/work_test.rs", "packages/host/rust/src/platform/linux/native_test.rs", "packages/host/rust/src/platform/linux/diagnostic_reports_test.rs", "packages/host/rust/src/platform/linux/connection_activity_test.rs", "packages/host/rust/src/platform/linux/bundle_location_test.rs", "packages/host/rust/src/platform/linux/processor_time_test.rs", "packages/host/rust/src/process_lock_hook_test.rs", "packages/host/rust/src/log_policy_watch_hook_test.rs", "packages/host/rust/src/theme_test.rs", "packages/host/rust/src/motion_test.rs", "packages/host/rust/src/message_body_test.rs", "packages/host/rust/src/platform/darwin/webview_overlay_test.rs", "packages/host/rust/src/platform/darwin/capture_layout_test.rs", "packages/host/rust/src/platform/darwin/capture_test.rs", "packages/host/rust/src/platform/darwin/document_test.rs", "packages/host/rust/src/sidecar_reply_test.rs", "packages/host/rust/src/surfaces_test.rs", "packages/host/rust/src/surface_elements_test.rs", "packages/host/rust/src/modals_readiness_test.rs", "packages/host/rust/src/modals_workbench_test.rs", "packages/host/rust/src/exposure_webviews_test.rs", "packages/host/rust/src/exposure_status_test.rs", "packages/host/rust/src/notifications_test.rs", "packages/host/rust/src/notifications_off_test.rs", "packages/host/rust/src/project_removal_test.rs", "packages/host/rust/src/endpoint_lock_test.rs", "packages/host/rust/src/endpoint_process_lock_test.rs", "packages/host/rust/src/windows_records_test.rs", "packages/host/rust/src/page_end_test.rs", "packages/host/rust/src/responder_test.rs", "packages/host/rust/src/sidecars_lock_test.rs", "packages/host/rust/src/image_detach_test.rs", "packages/host/rust/src/start_test.rs", "packages/host/rust/src/performance_lock_test.rs", "packages/host/rust/src/workspace_lock_test.rs", "packages/host/rust/src/view_lifecycle_test.rs", "packages/host/rust/src/page_start_record_test.rs", "packages/host/rust/src/view_origin_test.rs", "packages/host/rust/src/view_responsiveness_test.rs", "packages/host/rust/src/view_theme_test.rs", "packages/host/rust/src/surface_close_test.rs", "packages/host/rust/src/presentation_end_test.rs", "packages/host/rust/src/view_start_test.rs", "packages/host/rust/src/log_policy_levels_test.rs", "packages/host/rust/src/view_call_peer_test.rs", "packages/host/rust/src/presentation_wait_test.rs", "packages/host/rust/src/view_join_test.rs", "packages/host/rust/benches/**/*.rs", "packages/host/rust/tests/fixtures/**/*.json", "packages/host/rust/src/diagnostics_lock_test.rs", "packages/host/rust/src/diagnostics_input_reference_test.rs", "packages/host/rust/src/diagnostics_input_person_test.rs", "packages/host/rust/src/diagnostics_input_source_test.rs", "packages/host/rust/src/diagnostics_new_window_test.rs", "packages/host/rust/src/diagnostics_test.rs", "packages/host/rust/src/window_activation_observation_test.rs", "packages/host/rust/src/window_pageless_processes_test.rs", "packages/host/rust/src/window_frames_test.rs", "packages/host/rust/src/windows_main_page_test.rs", "packages/host/rust/src/window_page_process_test.rs", "packages/host/rust/src/diagnostics_no_main_page_test.rs", "packages/host/rust/src/window_cursor_test.rs", "packages/host/rust/src/window_sheet_test.rs", "packages/host/rust/src/dialog_test.rs", "packages/host/rust/src/window_order_test.rs", "packages/host/rust/src/platform/darwin/input_reference_test.rs", "packages/host/rust/src/platform/darwin/input_test.rs", "packages/host/rust/src/platform/darwin/child_process_test.rs", "packages/host/rust/src/platform/darwin/private_files_test.rs", "packages/host/rust/src/platform/linux/child_process_test.rs", "packages/host/rust/src/platform/linux/endpoint_test.rs", "packages/host/rust/src/platform/linux/private_files_test.rs", "packages/host/rust/src/platform/linux/identity_test.rs", "packages/host/rust/src/platform/linux/system_test.rs", "packages/host/rust/src/platform/darwin/login_shell_test.rs", "packages/host/rust/src/log_policy_watch_hook_lock_test.rs", "packages/host/rust/src/process_lock_hook_lock_test.rs", "packages/host/rust/src/assets_lock_test.rs", "packages/host/rust/src/deep_link_lock_test.rs", "packages/host/rust/src/log_query_lock_test.rs", "packages/host/rust/src/debug_follow_lock_test.rs", "packages/host/rust/src/debug_follow_notices_test.rs", "packages/host/rust/src/account_run_test.rs", "packages/host/rust/src/plugin_data_notice_test.rs", "packages/host/rust/src/plugins_request_test.rs", "packages/host/rust/src/source_origins_test.rs", "packages/host/rust/src/sidecar_routes_test.rs", "packages/host/rust/src/sidecars_session_retention_test.rs", "packages/host/rust/src/installed_reads_test.rs", "packages/host/rust/src/routine/async_runtime_test.rs", "packages/host/rust/src/platform/windows/devtools_input_test.rs", "packages/host/rust/src/platform/windows/show_test.rs", "packages/host/rust/src/platform/windows/mouse_watch_test.rs", "packages/host/rust/src/platform/windows/ui_queue_test.rs", "packages/host/rust/src/platform/windows/process_failure_test.rs", "packages/host/rust/src/platform/windows/events_test.rs", "packages/host/rust/src/platform/windows/ui_thread_test.rs", "packages/host/rust/src/platform/windows/window_test.rs", "packages/host/rust/src/sidecars_stop_test.rs", "packages/host/rust/src/windows_removal_end_test.rs", "packages/host/rust/src/windows_ends_test.rs", "packages/host/rust/src/windows_facts_test.rs", "packages/host/rust/src/exposure_fullscreen_test.rs", "packages/host/rust/src/platform/linux/capture_layout_test.rs", "packages/host/rust/src/platform/linux/layout_test.rs", "packages/host/rust/src/platform/linux/capture_test.rs", "packages/host/rust/src/platform/linux/stall_sample_test.rs", "packages/host/rust/src/platform/linux/standard_error_test.rs", "packages/host/rust/src/platform/darwin/standard_error_test.rs", "packages/host/rust/src/platform/darwin/events_test.rs", "packages/host/rust/src/platform/darwin/identity_test.rs", "packages/host/rust/src/platform/darwin/processor_time_test.rs", "packages/host/rust/src/platform/darwin/system_test.rs", "packages/host/rust/src/platform/darwin/process_footprint_test.rs", "packages/host/rust/src/platform/darwin/connection_activity_test.rs", "packages/host/rust/src/platform/darwin/diagnostic_reports_test.rs", "packages/host/rust/src/platform/darwin/bundle_location_test.rs", "packages/host/rust/src/platform/darwin/link_test.rs", "packages/host/rust/src/platform/darwin/input_person_test.rs", "packages/host/rust/src/platform/darwin/mouse_buttons_test.rs", "packages/host/rust/src/platform/darwin/termination_test.rs", "packages/host/rust/src/platform/darwin/input_source_test.rs", "packages/host/rust/src/platform/darwin/notifications_test.rs", "packages/host/rust/src/platform/darwin/stall_sample_test.rs", "packages/host/rust/src/platform/windows/foreground_wait_test.rs", "packages/host/rust/src/platform/windows/activity_observers_test.rs", "packages/host/rust/src/platform/windows/application_appearance_test.rs", "packages/host/rust/src/platform/windows/connection_activity_test.rs", "packages/host/rust/src/platform/windows/diagnostic_reports_test.rs", "packages/host/rust/src/platform/windows/dock_test.rs", "packages/host/rust/src/platform/windows/document_test.rs", "packages/host/rust/src/platform/windows/endpoint_test.rs", "packages/host/rust/src/platform/windows/identity_test.rs", "packages/host/rust/src/platform/windows/memory_pressure_test.rs", "packages/host/rust/src/platform/windows/peer_process_test.rs", "packages/host/rust/src/platform/windows/private_files_test.rs", "packages/host/rust/src/platform/windows/show_windows_test.rs", "packages/host/rust/src/platform/windows/standard_error_test.rs", "packages/host/rust/src/platform/windows/termination_test.rs", "packages/host/rust/src/platform/windows/webview_test.rs", "packages/host/rust/src/platform/windows/application_identifier_test.rs", "packages/host/rust/src/platform/windows/child_process_test.rs", "packages/host/rust/src/platform/windows/file_drop_test.rs", "packages/host/rust/src/platform/windows/layout_test.rs", "packages/host/rust/src/platform/windows/login_shell_test.rs", "packages/host/rust/src/platform/windows/notifications_test.rs", "packages/host/rust/src/platform/windows/process_exit_test.rs", "packages/host/rust/src/platform/windows/stall_sample_test.rs", "packages/host/rust/src/projects_test.rs", "packages/host/rust/src/platform/platform_test.rs", "packages/host/rust/src/platform/darwin/native_test.rs", "packages/host/rust/src/program_run_reload_test.rs", "packages/host/rust/src/file_watches_test.rs", "packages/host/rust/src/exposure_relay_ended_test.rs", "packages/host/rust/src/endpoint_write_closed_test.rs"], { testExtensions: new Set([".rs", ".json", ".html"]) }),
   lane("Tauri framework adapter", "rust", ["packages/host/tauriv2/src/**/*.rs", "packages/host/tauriv2/build.rs"], ["packages/host/tauriv2/tests/**/*.rs", "packages/host/tauriv2/src/plugins_starter_test.rs", "packages/host/tauriv2/src/bindings_surface_test.rs", "packages/host/tauriv2/src/bindings_secret_test.rs", "packages/host/tauriv2/src/document_capture_test.rs", "packages/host/tauriv2/src/bindings_test.rs", "packages/host/tauriv2/tests/fixtures/window-race/Cargo.toml", "packages/host/tauriv2/tests/fixtures/window-race/tauri.conf.json", "packages/host/tauriv2/tests/fixtures/window-race/frontend/index.html", "packages/host/tauriv2/tests/fixtures/window-race/icons/icon.png"], { testExtensions: new Set([".rs", ".toml", ".json", ".html", ".png"]) }),
   lane("Tauri application bootstrap", "rust", ["apps/tauriv2/src/main.rs", "apps/tauriv2/build.rs"], ["e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs", "e2e/fixtures/sidecars/*/src/platform/**/*.rs", "e2e/fixtures/sidecars/*/tests/*.rs", "e2e/fixtures/sidecars/*/tests/support/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
 
-  lane("Go language host library", "go", ["packages/host/go/src/**/*.go"], ["packages/host/go/tests/**/*.go", "packages/host/go/src/workspace_global_test.go", "packages/host/go/src/menu_quit_test.go", "packages/host/go/src/shapes_test.go", "packages/host/go/src/endpoint_process_lock_test.go", "packages/host/go/src/appearance_test.go", "packages/host/go/src/main_thread_deadline_test.go", "packages/host/go/src/document_capture_binding_test.go", "packages/host/go/src/notifications_identifier_test.go", "packages/host/go/src/notifications_off_test.go", "packages/host/go/src/window_background_test.go", "packages/host/go/src/framework_test.go", "packages/host/go/src/documents_capture_test.go", "packages/host/go/src/window_start_test.go", "packages/host/go/src/projects_clone_test.go", "packages/host/go/src/main_thread_failure_test.go", "packages/host/go/src/program_run_test.go", "packages/host/go/src/diagnostics_motion_test.go", "packages/host/go/src/account_run_test.go", "packages/host/go/src/view_reload_test.go", "packages/host/go/src/documents_reload_bindings_test.go", "packages/host/go/src/sidecar_view_answer_test.go", "packages/host/go/src/view_sidecar_grant_test.go", "packages/host/go/src/sidecar_grant_test.go", "packages/host/go/src/sidecar_grant_send_test.go", "packages/host/go/src/sidecar_grant_view_test.go", "packages/host/go/src/window_sidecar_answer_test.go", "packages/host/go/src/sidecars_sessions_test.go", "packages/host/go/src/endpoint_response_test.go", "packages/host/go/src/endpoint_input_test.go", "packages/host/go/src/event_native_test.go", "packages/host/go/src/diagnostics_view_fault_test.go", "packages/host/go/src/endpoint_presses_test.go", "packages/host/go/src/endpoint_ended_test.go", "packages/host/go/src/quit_owner_test.go", "packages/host/go/src/sidecars_environment_test.go", "packages/host/go/src/sidecar_root_admission_test.go", "packages/host/go/src/view_sidecar_cids_test.go", "packages/host/go/src/view_sidecar_enqueue_test.go", "packages/host/go/src/view_sidecar_project_test.go", "packages/host/go/src/view_sidecar_send_test.go", "packages/host/go/src/window_sidecar_admission_test.go", "packages/host/go/src/main_test.go", "packages/host/go/src/main_thread_step_test.go", "packages/host/go/src/platform/darwin/main_test.go", "packages/host/go/src/platform/darwin/main_diagnostics_test.go", "packages/host/go/src/platform/darwin/abi/memory_test.go", "packages/host/go/tests/fixtures/**/*.json", "packages/host/go/src/platform/windows/devtools_input_test.go", "packages/host/go/src/platform/windows/mouse_watch_test.go", "packages/host/go/src/platform/windows/process_failure_test.go", "packages/host/go/src/platform/windows/show_test.go", "packages/host/go/src/platform/windows/ui_queue_test.go", "packages/host/go/src/platform/windows/events_test.go", "packages/host/go/src/platform/windows/window_test.go", "packages/host/go/src/step_records_test.go", "packages/host/go/src/diagnostics_gc_loop_test.go", "packages/host/go/src/diagnostics_cpu_profile_test.go", "packages/host/go/src/diagnostics_no_main_page_test.go", "packages/host/go/src/exposure_settled_test.go", "packages/host/go/src/modals_workbench_test.go", "packages/host/go/src/window_frames_test.go", "packages/host/go/src/window_page_process_test.go", "packages/host/go/src/window_pageless_processes_test.go", "packages/host/go/src/window_cursor_test.go", "packages/host/go/src/window_sheet_test.go", "packages/host/go/src/dialog_test.go", "packages/host/go/src/menu_contract_test.go", "packages/host/go/src/debug_follow_notices_test.go", "packages/host/go/src/window_activation_observation_test.go", "packages/host/go/src/event_log_wake_test.go", "packages/host/go/src/projects_test.go", "packages/host/go/src/plugin_data_notice_test.go", "packages/host/go/src/windows_main_page_test.go", "packages/host/go/src/fatal_exit_test.go", "packages/host/go/src/surface_elements_test.go", "packages/host/go/src/open_layout_test.go", "packages/host/go/src/surface_created_bounds_test.go", "packages/host/go/src/surfaces_test.go", "packages/host/go/src/surfaces_layout_trace_test.go", "packages/host/go/src/document_post_test.go", "packages/host/go/src/images_relay_test.go", "packages/host/go/src/image_detach_test.go", "packages/host/go/src/responder_test.go", "packages/host/go/src/start_test.go", "packages/host/go/src/diagnostics_test.go", "packages/host/go/src/diagnostics_hold_end_test.go", "packages/host/go/src/diagnostics_hold_window_test.go", "packages/host/go/src/diagnostics_native_wait_test.go", "packages/host/go/src/diagnostics_new_window_test.go", "packages/host/go/src/diagnostics_recording_e2e_test.go", "packages/host/go/src/diagnostics_input_reference_test.go", "packages/host/go/src/diagnostics_input_person_test.go", "packages/host/go/src/diagnostics_input_source_test.go", "packages/host/go/src/diagnostics_clock_test.go", "packages/host/go/src/composition_test.go", "packages/host/go/src/deep_link_order_test.go", "packages/host/go/src/stall_fault_release_test.go", "packages/host/go/src/stall_fault_test.go", "packages/host/go/src/layout_begin_record_release_test.go", "packages/host/go/src/layout_begin_record_test.go", "packages/host/go/src/viewport_marker_fault_test.go", "packages/host/go/src/window_on_screen_fault_release_test.go", "packages/host/go/src/window_on_screen_fault_test.go", "packages/host/go/src/view_fault_release_test.go", "packages/host/go/src/view_fault_test.go", "packages/host/go/src/document_fault_release_test.go", "packages/host/go/src/document_fault_test.go", "packages/host/go/src/routine/work_test.go", "packages/host/go/src/platform/linux/native_test.go", "packages/host/go/src/platform/linux/main_test.go", "packages/host/go/src/platform/linux/diagnostic_reports_test.go", "packages/host/go/src/platform/linux/connection_activity_test.go", "packages/host/go/src/platform/linux/bundle_location_test.go", "packages/host/go/src/platform/linux/processor_time_test.go", "packages/host/go/src/process_lock_hook_test.go", "packages/host/go/src/log_policy_watch_hook_test.go", "packages/host/go/src/theme_test.go", "packages/host/go/src/motion_test.go", "packages/host/go/src/message_body_test.go", "packages/host/go/src/platform/darwin/webview_overlay_test.go", "packages/host/go/src/platform/darwin/capture_layout_test.go", "packages/host/go/src/platform/darwin/capture_test.go", "packages/host/go/src/platform/darwin/document_test.go", "packages/host/go/src/platform/darwin/input_reference_test.go", "packages/host/go/src/platform/darwin/input_test.go", "packages/host/go/src/platform/darwin/child_process_test.go", "packages/host/go/src/platform/darwin/private_files_test.go", "packages/host/go/src/platform/darwin/login_shell_test.go", "packages/host/go/src/platform/darwin/peer_process_test.go", "packages/host/go/src/platform/linux/callback_handlers_test.go", "packages/host/go/src/platform/linux/callback_handlers_diagnostics_test.go", "packages/host/go/src/platform/linux/input_test.go", "packages/host/go/src/platform/linux/private_files_test.go", "packages/host/go/src/platform/linux/input_person_test.go", "packages/host/go/src/platform/linux/input_reference_test.go", "packages/host/go/src/platform/linux/document_test.go", "packages/host/go/src/platform/linux/input_watch_test.go", "packages/host/go/src/platform/linux/login_shell_test.go", "packages/host/go/src/platform/linux/peer_process_test.go", "packages/host/go/src/platform/linux/child_process_test.go", "packages/host/go/src/platform/linux/endpoint_test.go", "packages/host/go/src/platform/linux/secret_test.go", "packages/host/go/src/platform/linux/window_test.go", "packages/host/go/src/platform/linux/webview_test.go", "packages/host/go/src/platform/linux/webview_overlay_test.go", "packages/host/go/src/platform/linux/clipboard_test.go", "packages/host/go/src/platform/linux/link_test.go", "packages/host/go/src/platform/linux/capture_test.go", "packages/host/go/src/platform/linux/process_exit_test.go", "packages/host/go/src/platform/linux/process_footprint_test.go", "packages/host/go/src/platform/linux/page_objects_test.go", "packages/host/go/src/platform/linux/window_objects_test.go", "packages/host/go/src/page_end_test.go", "packages/host/go/src/exposure_status_test.go", "packages/host/go/src/exposure_webviews_test.go", "packages/host/go/src/modals_readiness_test.go", "packages/host/go/src/object_counts_test.go", "packages/host/go/src/view_lifecycle_test.go", "packages/host/go/src/page_start_record_test.go", "packages/host/go/src/view_responsiveness_test.go", "packages/host/go/src/view_theme_test.go", "packages/host/go/src/view_start_test.go", "packages/host/go/src/log_policy_levels_test.go", "packages/host/go/src/file_watch_test.go", "packages/host/go/src/view_call_peer_test.go", "packages/host/go/src/view_call_record_test.go", "packages/host/go/src/view_error_test.go", "packages/host/go/src/view_binary_test.go", "packages/host/go/src/documents_test.go", "packages/host/go/src/presentation_wait_test.go", "packages/host/go/src/view_join_test.go", "packages/host/go/src/sidecar_reply_test.go", "packages/host/go/src/view_origin_test.go", "packages/host/go/src/source_origins_test.go", "packages/host/go/src/sidecar_routes_test.go", "packages/host/go/src/sidecars_session_retention_test.go", "packages/host/go/src/plugins_request_test.go", "packages/host/go/src/images_test.go", "packages/host/go/src/windows_front_test.go", "packages/host/go/src/windows_show_test.go", "packages/host/go/src/windows_removal_end_test.go", "packages/host/go/src/sidecars_stop_test.go", "packages/host/go/src/exposure_wait_ends_test.go", "packages/host/go/src/exposure_request_ends_test.go", "packages/host/go/src/layout_watch_test.go", "packages/host/go/src/page_start_main_thread_test.go", "packages/host/go/src/window_order_test.go", "packages/host/go/src/windows_facts_test.go", "packages/host/go/src/stall_watch_test.go", "packages/host/go/src/view_probe_test.go", "packages/host/go/src/view_host_call_test.go", "packages/host/go/src/secret_test.go", "packages/host/go/src/surface_host_calls_test.go", "packages/host/go/src/exposure_settled_failure_test.go", "packages/host/go/src/view_reply_fault_test.go", "packages/host/go/src/view_wire_test.go", "packages/host/go/src/window_native_test.go", "packages/host/go/src/platform/linux/image_test.go", "packages/host/go/src/platform/linux/image_frames_test.go", "packages/host/go/src/platform/linux/capture_layout_test.go", "packages/host/go/src/platform/linux/layout_test.go", "packages/host/go/src/platform/linux/dock_test.go", "packages/host/go/src/platform/linux/identity_test.go", "packages/host/go/src/platform/linux/system_test.go", "packages/host/go/src/platform/linux/stall_sample_test.go", "packages/host/go/src/platform/linux/standard_error_test.go", "packages/host/go/src/platform/darwin/standard_error_test.go", "packages/host/go/src/platform/windows/ui_thread_test.go", "packages/host/go/src/platform/windows/foreground_wait_test.go", "packages/host/go/src/platform/windows/activity_observers_test.go", "packages/host/go/src/platform/windows/application_appearance_test.go", "packages/host/go/src/platform/windows/connection_activity_test.go", "packages/host/go/src/platform/windows/diagnostic_reports_test.go", "packages/host/go/src/platform/windows/dock_test.go", "packages/host/go/src/platform/windows/document_test.go", "packages/host/go/src/platform/windows/endpoint_test.go", "packages/host/go/src/platform/windows/layout_test.go", "packages/host/go/src/platform/windows/memory_pressure_test.go", "packages/host/go/src/platform/windows/peer_process_test.go", "packages/host/go/src/platform/windows/private_files_test.go", "packages/host/go/src/platform/windows/standard_error_test.go", "packages/host/go/src/platform/windows/termination_test.go", "packages/host/go/src/platform/windows/webview_test.go", "packages/host/go/src/platform/windows/application_identifier_test.go", "packages/host/go/src/platform/windows/child_process_test.go", "packages/host/go/src/platform/windows/file_drop_test.go", "packages/host/go/src/platform/windows/login_shell_test.go", "packages/host/go/src/platform/windows/notifications_test.go", "packages/host/go/src/platform/windows/process_exit_test.go", "packages/host/go/src/platform/windows/stall_sample_test.go", "packages/host/go/src/bindings_test.go", "packages/host/go/src/platform/platform_test.go", "packages/host/go/src/platform/darwin/native_test.go", "packages/host/go/src/platform/darwin/events_test.go", "packages/host/go/src/platform/darwin/processor_time_test.go", "packages/host/go/src/platform/darwin/system_test.go", "packages/host/go/src/platform/darwin/identity_test.go", "packages/host/go/src/platform/darwin/process_footprint_test.go", "packages/host/go/src/platform/darwin/connection_activity_test.go", "packages/host/go/src/platform/darwin/diagnostic_reports_test.go", "packages/host/go/src/platform/darwin/bundle_location_test.go", "packages/host/go/src/platform/darwin/link_test.go", "packages/host/go/src/platform/darwin/input_person_test.go", "packages/host/go/src/platform/darwin/memory_pressure_test.go", "packages/host/go/src/platform/darwin/mouse_buttons_test.go", "packages/host/go/src/platform/darwin/process_exit_test.go", "packages/host/go/src/platform/darwin/window_objects_test.go", "packages/host/go/src/platform/darwin/page_objects_test.go", "packages/host/go/src/platform/darwin/ui_queue_test.go", "packages/host/go/src/platform/darwin/application_appearance_test.go", "packages/host/go/src/platform/darwin/termination_test.go", "packages/host/go/src/platform/darwin/input_source_test.go", "packages/host/go/src/platform/darwin/notifications_test.go", "packages/host/go/src/platform/darwin/stall_sample_test.go", "packages/host/go/src/platform/darwin/shapes_test.go", "packages/host/go/src/platform/darwin/clipboard_test.go", "packages/host/go/src/platform/darwin/dock_test.go", "packages/host/go/src/platform/darwin/endpoint_test.go", "packages/host/go/src/platform/darwin/image_test.go", "packages/host/go/src/platform/darwin/document_draw_covered_test.go", "packages/host/go/src/platform/darwin/document_viewport_marker_test.go", "packages/host/go/src/platform/darwin/native_diagnostics_test.go", "packages/host/go/src/platform/darwin/layout_test.go", "packages/host/go/src/platform/darwin/webview_test.go", "packages/host/go/src/platform/darwin/window_test.go"], { sharedTests: true, testExtensions: new Set([".go", ".json"]) }),
+  lane("Go language host library", "go", ["packages/host/go/src/**/*.go"], ["packages/host/go/tests/**/*.go", "packages/host/go/src/workspace_global_test.go", "packages/host/go/src/menu_quit_test.go", "packages/host/go/src/shapes_test.go", "packages/host/go/src/endpoint_process_lock_test.go", "packages/host/go/src/appearance_test.go", "packages/host/go/src/main_thread_deadline_test.go", "packages/host/go/src/document_capture_binding_test.go", "packages/host/go/src/notifications_identifier_test.go", "packages/host/go/src/notifications_off_test.go", "packages/host/go/src/window_background_test.go", "packages/host/go/src/framework_test.go", "packages/host/go/src/documents_capture_test.go", "packages/host/go/src/window_start_test.go", "packages/host/go/src/projects_clone_test.go", "packages/host/go/src/main_thread_failure_test.go", "packages/host/go/src/program_run_test.go", "packages/host/go/src/diagnostics_motion_test.go", "packages/host/go/src/account_run_test.go", "packages/host/go/src/view_reload_test.go", "packages/host/go/src/documents_reload_bindings_test.go", "packages/host/go/src/sidecar_view_answer_test.go", "packages/host/go/src/view_sidecar_grant_test.go", "packages/host/go/src/sidecar_grant_test.go", "packages/host/go/src/sidecar_grant_send_test.go", "packages/host/go/src/sidecar_grant_view_test.go", "packages/host/go/src/window_sidecar_answer_test.go", "packages/host/go/src/sidecars_sessions_test.go", "packages/host/go/src/endpoint_response_test.go", "packages/host/go/src/endpoint_input_test.go", "packages/host/go/src/event_native_test.go", "packages/host/go/src/diagnostics_view_fault_test.go", "packages/host/go/src/endpoint_presses_test.go", "packages/host/go/src/endpoint_ended_test.go", "packages/host/go/src/quit_owner_test.go", "packages/host/go/src/sidecars_environment_test.go", "packages/host/go/src/sidecar_root_admission_test.go", "packages/host/go/src/view_sidecar_cids_test.go", "packages/host/go/src/view_sidecar_enqueue_test.go", "packages/host/go/src/view_sidecar_project_test.go", "packages/host/go/src/view_sidecar_send_test.go", "packages/host/go/src/window_sidecar_admission_test.go", "packages/host/go/src/main_test.go", "packages/host/go/src/main_thread_step_test.go", "packages/host/go/src/platform/darwin/main_test.go", "packages/host/go/src/platform/darwin/main_diagnostics_test.go", "packages/host/go/src/platform/darwin/abi/memory_test.go", "packages/host/go/tests/fixtures/**/*.json", "packages/host/go/src/platform/windows/devtools_input_test.go", "packages/host/go/src/platform/windows/mouse_watch_test.go", "packages/host/go/src/platform/windows/process_failure_test.go", "packages/host/go/src/platform/windows/show_test.go", "packages/host/go/src/platform/windows/ui_queue_test.go", "packages/host/go/src/platform/windows/events_test.go", "packages/host/go/src/platform/windows/window_test.go", "packages/host/go/src/step_records_test.go", "packages/host/go/src/diagnostics_gc_loop_test.go", "packages/host/go/src/diagnostics_cpu_profile_test.go", "packages/host/go/src/diagnostics_no_main_page_test.go", "packages/host/go/src/exposure_settled_test.go", "packages/host/go/src/modals_workbench_test.go", "packages/host/go/src/window_frames_test.go", "packages/host/go/src/window_page_process_test.go", "packages/host/go/src/window_pageless_processes_test.go", "packages/host/go/src/window_cursor_test.go", "packages/host/go/src/window_sheet_test.go", "packages/host/go/src/dialog_test.go", "packages/host/go/src/menu_contract_test.go", "packages/host/go/src/debug_follow_notices_test.go", "packages/host/go/src/window_activation_observation_test.go", "packages/host/go/src/event_log_wake_test.go", "packages/host/go/src/projects_test.go", "packages/host/go/src/plugin_data_notice_test.go", "packages/host/go/src/windows_main_page_test.go", "packages/host/go/src/fatal_exit_test.go", "packages/host/go/src/surface_elements_test.go", "packages/host/go/src/open_layout_test.go", "packages/host/go/src/surface_created_bounds_test.go", "packages/host/go/src/surfaces_test.go", "packages/host/go/src/surfaces_layout_trace_test.go", "packages/host/go/src/document_post_test.go", "packages/host/go/src/images_relay_test.go", "packages/host/go/src/image_detach_test.go", "packages/host/go/src/responder_test.go", "packages/host/go/src/start_test.go", "packages/host/go/src/diagnostics_test.go", "packages/host/go/src/diagnostics_hold_end_test.go", "packages/host/go/src/diagnostics_hold_window_test.go", "packages/host/go/src/diagnostics_native_wait_test.go", "packages/host/go/src/diagnostics_new_window_test.go", "packages/host/go/src/diagnostics_recording_e2e_test.go", "packages/host/go/src/diagnostics_input_reference_test.go", "packages/host/go/src/diagnostics_input_person_test.go", "packages/host/go/src/diagnostics_input_source_test.go", "packages/host/go/src/diagnostics_clock_test.go", "packages/host/go/src/composition_test.go", "packages/host/go/src/deep_link_order_test.go", "packages/host/go/src/stall_fault_release_test.go", "packages/host/go/src/stall_fault_test.go", "packages/host/go/src/layout_begin_record_release_test.go", "packages/host/go/src/layout_begin_record_test.go", "packages/host/go/src/viewport_marker_fault_test.go", "packages/host/go/src/window_on_screen_fault_release_test.go", "packages/host/go/src/window_on_screen_fault_test.go", "packages/host/go/src/view_fault_release_test.go", "packages/host/go/src/view_fault_test.go", "packages/host/go/src/document_fault_release_test.go", "packages/host/go/src/document_fault_test.go", "packages/host/go/src/routine/work_test.go", "packages/host/go/src/platform/linux/native_test.go", "packages/host/go/src/platform/linux/main_test.go", "packages/host/go/src/platform/linux/diagnostic_reports_test.go", "packages/host/go/src/platform/linux/connection_activity_test.go", "packages/host/go/src/platform/linux/bundle_location_test.go", "packages/host/go/src/platform/linux/processor_time_test.go", "packages/host/go/src/process_lock_hook_test.go", "packages/host/go/src/log_policy_watch_hook_test.go", "packages/host/go/src/theme_test.go", "packages/host/go/src/motion_test.go", "packages/host/go/src/message_body_test.go", "packages/host/go/src/platform/darwin/webview_overlay_test.go", "packages/host/go/src/platform/darwin/capture_layout_test.go", "packages/host/go/src/platform/darwin/capture_test.go", "packages/host/go/src/platform/darwin/document_test.go", "packages/host/go/src/platform/darwin/input_reference_test.go", "packages/host/go/src/platform/darwin/input_test.go", "packages/host/go/src/platform/darwin/child_process_test.go", "packages/host/go/src/platform/darwin/private_files_test.go", "packages/host/go/src/platform/darwin/login_shell_test.go", "packages/host/go/src/platform/darwin/peer_process_test.go", "packages/host/go/src/platform/linux/callback_handlers_test.go", "packages/host/go/src/platform/linux/callback_handlers_diagnostics_test.go", "packages/host/go/src/platform/linux/input_test.go", "packages/host/go/src/platform/linux/private_files_test.go", "packages/host/go/src/platform/linux/input_person_test.go", "packages/host/go/src/platform/linux/input_reference_test.go", "packages/host/go/src/platform/linux/document_test.go", "packages/host/go/src/platform/linux/input_watch_test.go", "packages/host/go/src/platform/linux/login_shell_test.go", "packages/host/go/src/platform/linux/peer_process_test.go", "packages/host/go/src/platform/linux/child_process_test.go", "packages/host/go/src/platform/linux/endpoint_test.go", "packages/host/go/src/platform/linux/secret_test.go", "packages/host/go/src/platform/linux/window_test.go", "packages/host/go/src/platform/linux/webview_test.go", "packages/host/go/src/platform/linux/webview_overlay_test.go", "packages/host/go/src/platform/linux/clipboard_test.go", "packages/host/go/src/platform/linux/link_test.go", "packages/host/go/src/platform/linux/capture_test.go", "packages/host/go/src/platform/linux/process_exit_test.go", "packages/host/go/src/platform/linux/process_footprint_test.go", "packages/host/go/src/platform/linux/page_objects_test.go", "packages/host/go/src/platform/linux/window_objects_test.go", "packages/host/go/src/page_end_test.go", "packages/host/go/src/exposure_status_test.go", "packages/host/go/src/exposure_webviews_test.go", "packages/host/go/src/modals_readiness_test.go", "packages/host/go/src/object_counts_test.go", "packages/host/go/src/view_lifecycle_test.go", "packages/host/go/src/page_start_record_test.go", "packages/host/go/src/view_responsiveness_test.go", "packages/host/go/src/view_theme_test.go", "packages/host/go/src/view_start_test.go", "packages/host/go/src/log_policy_levels_test.go", "packages/host/go/src/view_call_peer_test.go", "packages/host/go/src/view_call_record_test.go", "packages/host/go/src/view_error_test.go", "packages/host/go/src/view_binary_test.go", "packages/host/go/src/documents_test.go", "packages/host/go/src/presentation_wait_test.go", "packages/host/go/src/view_join_test.go", "packages/host/go/src/sidecar_reply_test.go", "packages/host/go/src/view_origin_test.go", "packages/host/go/src/source_origins_test.go", "packages/host/go/src/sidecar_routes_test.go", "packages/host/go/src/sidecars_session_retention_test.go", "packages/host/go/src/plugins_request_test.go", "packages/host/go/src/images_test.go", "packages/host/go/src/windows_front_test.go", "packages/host/go/src/windows_show_test.go", "packages/host/go/src/windows_removal_end_test.go", "packages/host/go/src/sidecars_stop_test.go", "packages/host/go/src/exposure_wait_ends_test.go", "packages/host/go/src/exposure_request_ends_test.go", "packages/host/go/src/layout_watch_test.go", "packages/host/go/src/page_start_main_thread_test.go", "packages/host/go/src/window_order_test.go", "packages/host/go/src/windows_facts_test.go", "packages/host/go/src/stall_watch_test.go", "packages/host/go/src/view_probe_test.go", "packages/host/go/src/view_host_call_test.go", "packages/host/go/src/secret_test.go", "packages/host/go/src/surface_host_calls_test.go", "packages/host/go/src/exposure_settled_failure_test.go", "packages/host/go/src/view_reply_fault_test.go", "packages/host/go/src/view_wire_test.go", "packages/host/go/src/window_native_test.go", "packages/host/go/src/platform/linux/image_test.go", "packages/host/go/src/platform/linux/image_frames_test.go", "packages/host/go/src/platform/linux/capture_layout_test.go", "packages/host/go/src/platform/linux/layout_test.go", "packages/host/go/src/platform/linux/dock_test.go", "packages/host/go/src/platform/linux/identity_test.go", "packages/host/go/src/platform/linux/system_test.go", "packages/host/go/src/platform/linux/stall_sample_test.go", "packages/host/go/src/platform/linux/standard_error_test.go", "packages/host/go/src/platform/darwin/standard_error_test.go", "packages/host/go/src/platform/windows/ui_thread_test.go", "packages/host/go/src/platform/windows/foreground_wait_test.go", "packages/host/go/src/platform/windows/activity_observers_test.go", "packages/host/go/src/platform/windows/application_appearance_test.go", "packages/host/go/src/platform/windows/connection_activity_test.go", "packages/host/go/src/platform/windows/diagnostic_reports_test.go", "packages/host/go/src/platform/windows/dock_test.go", "packages/host/go/src/platform/windows/document_test.go", "packages/host/go/src/platform/windows/endpoint_test.go", "packages/host/go/src/platform/windows/layout_test.go", "packages/host/go/src/platform/windows/memory_pressure_test.go", "packages/host/go/src/platform/windows/peer_process_test.go", "packages/host/go/src/platform/windows/private_files_test.go", "packages/host/go/src/platform/windows/standard_error_test.go", "packages/host/go/src/platform/windows/termination_test.go", "packages/host/go/src/platform/windows/webview_test.go", "packages/host/go/src/platform/windows/application_identifier_test.go", "packages/host/go/src/platform/windows/child_process_test.go", "packages/host/go/src/platform/windows/file_drop_test.go", "packages/host/go/src/platform/windows/login_shell_test.go", "packages/host/go/src/platform/windows/notifications_test.go", "packages/host/go/src/platform/windows/process_exit_test.go", "packages/host/go/src/platform/windows/stall_sample_test.go", "packages/host/go/src/bindings_test.go", "packages/host/go/src/platform/platform_test.go", "packages/host/go/src/platform/darwin/native_test.go", "packages/host/go/src/platform/darwin/events_test.go", "packages/host/go/src/platform/darwin/processor_time_test.go", "packages/host/go/src/platform/darwin/system_test.go", "packages/host/go/src/platform/darwin/identity_test.go", "packages/host/go/src/platform/darwin/process_footprint_test.go", "packages/host/go/src/platform/darwin/connection_activity_test.go", "packages/host/go/src/platform/darwin/diagnostic_reports_test.go", "packages/host/go/src/platform/darwin/bundle_location_test.go", "packages/host/go/src/platform/darwin/link_test.go", "packages/host/go/src/platform/darwin/input_person_test.go", "packages/host/go/src/platform/darwin/memory_pressure_test.go", "packages/host/go/src/platform/darwin/mouse_buttons_test.go", "packages/host/go/src/platform/darwin/process_exit_test.go", "packages/host/go/src/platform/darwin/window_objects_test.go", "packages/host/go/src/platform/darwin/page_objects_test.go", "packages/host/go/src/platform/darwin/ui_queue_test.go", "packages/host/go/src/platform/darwin/application_appearance_test.go", "packages/host/go/src/platform/darwin/termination_test.go", "packages/host/go/src/platform/darwin/input_source_test.go", "packages/host/go/src/platform/darwin/notifications_test.go", "packages/host/go/src/platform/darwin/stall_sample_test.go", "packages/host/go/src/platform/darwin/shapes_test.go", "packages/host/go/src/platform/darwin/clipboard_test.go", "packages/host/go/src/platform/darwin/dock_test.go", "packages/host/go/src/platform/darwin/endpoint_test.go", "packages/host/go/src/platform/darwin/image_test.go", "packages/host/go/src/platform/darwin/document_draw_covered_test.go", "packages/host/go/src/platform/darwin/document_viewport_marker_test.go", "packages/host/go/src/platform/darwin/native_diagnostics_test.go", "packages/host/go/src/platform/darwin/layout_test.go", "packages/host/go/src/platform/darwin/webview_test.go", "packages/host/go/src/platform/darwin/window_test.go", "packages/host/go/src/file_watches_test.go", "packages/host/go/src/program_run_reload_test.go", "packages/host/go/src/endpoint_write_closed_test.go", "packages/host/go/src/view_log_call_test.go", "packages/host/go/src/view_reply_closed_test.go", "packages/host/go/src/exposure_relay_ended_test.go"], { sharedTests: true, testExtensions: new Set([".go", ".json"]) }),
   lane("Wails framework adapter", "go", ["packages/host/wailsv3/src/**/*.go"], ["packages/host/wailsv3/tests/**/*.go", "packages/host/wailsv3/src/bindings_calls_test.go", "packages/host/wailsv3/src/frontend_background_test.go", "packages/host/wailsv3/src/window_background_test.go", "packages/host/wailsv3/src/bindings_secret_test.go", "packages/host/wailsv3/src/document_capture_test.go", "packages/host/wailsv3/src/steps_test.go", "packages/host/wailsv3/src/bindings_test.go"], { sharedTests: true }),
   lane("mygo framework adapter", "go", ["packages/host/mygo/src/**/*.go"], ["packages/host/mygo/tests/**/*.go", "packages/host/mygo/src/frames_test.go", "packages/host/mygo/src/window_background_test.go", "packages/host/mygo/src/frontend_test.go", "packages/host/mygo/src/workbench_test.go", "packages/host/mygo/src/platform/darwin/dock_test.go", "packages/host/mygo/src/platform/darwin/native_library_test.go"], { sharedTests: true }),
   lane("empty mygo window benchmark", "go", ["packages/host/mygo/benchmark/empty_window.go", "packages/host/mygo/benchmark/platform/darwin/main.go"], ["packages/host/mygo/benchmark/empty_window_test.go"], { sharedTests: true }),
   lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/ownership_lock_test.go", "packages/sok/go/src/manifest_values_test.go", "packages/sok/go/src/registry_test.go", "packages/sok/go/src/manifest_section_rules_test.go", "packages/sok/go/src/manifest_depends_on_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/manifest_grants_test.go", "packages/sok/go/src/manifest_setup_status_test.go", "packages/sok/go/src/manifest_secret_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go", "packages/sok/go/src/platform/linux/application_test.go", "packages/sok/go/src/files_test.go", "packages/sok/go/src/output_test.go", "packages/sok/go/src/routine_test.go", "packages/sok/go/src/event_bounds_test.go", "packages/sok/go/src/process_test.go", "packages/sok/go/src/command_test.go", "packages/sok/go/src/endpoint_test.go", "packages/sok/go/src/logged_test.go", "packages/sok/go/src/registration_test.go", "packages/sok/go/src/manifest_test.go", "packages/sok/go/src/cmd/sok/main_test.go", "packages/sok/go/src/platform/platform_test.go"], { sharedTests: true }),
   lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/ownership_lock_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/event_log_placed_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs", "packages/sok/rust/src/platform/linux/application_test.rs", "packages/sok/rust/src/platform/linux/linux_test.rs", "packages/sok/rust/src/files_test.rs", "packages/sok/rust/src/output_test.rs", "packages/sok/rust/src/routine_test.rs", "packages/sok/rust/src/event_bounds_test.rs", "packages/sok/rust/src/process_test.rs", "packages/sok/rust/src/command_test.rs", "packages/sok/rust/src/endpoint_test.rs", "packages/sok/rust/src/logged_test.rs", "packages/sok/rust/src/registration_test.rs", "packages/sok/rust/src/manifest_test.rs", "packages/sok/rust/src/identity_test.rs", "packages/sok/rust/src/diagnostics_test.rs", "packages/sok/rust/src/release_server_test.rs", "packages/sok/rust/src/platform/platform_test.rs"]),
+  lane("Go file watch library and its case runner", "go", ["packages/watch/go/src/**/*.go", "packages/watch/go/cases/**/*.go"], ["packages/watch/go/tests/**/*.go", "packages/watch/candidates/go/**/*.go"]),
+  lane("Rust file watch library and its case runner", "rust", ["packages/watch/rust/src/**/*.rs", "packages/watch/rust/cases/**/*.rs"], ["packages/watch/rust/tests/**/*.rs", "packages/watch/candidates/rust/tests/**/*.rs"]),
   lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "apps/wailsv3/src/main_test.go", "e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs", "e2e/fixtures/sidecars/*/src/platform/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("grant probe sidecar", "go", ["e2e/fixtures/sidecars/grantprobe/main.go"], ["e2e/grant-folder.test.mjs", "e2e/fixtures/sidecars/grantprobe/main.go", "e2e/fixtures/sidecars/grantprobe/resolve_test.go"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go", "apps/mygo/src/main_test.go"], { sharedTests: true }),
@@ -393,6 +395,429 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 // The inventory remains structural, and the behavior is proved by the referenced test.
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
+  {
+    id: "F1963",
+    implementation: [
+      { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) closePending" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn close_pending" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestAMessageAfterTheCloseAnswerIsDroppedAtWarn" },
+      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_message_before_the_close_answer_is_discarded_at_info" },
+      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_message_after_the_close_answer_is_dropped_at_warn" },
+    ],
+    expected: "Both hosts write a sidecar message sent before its answer to closed at info and any other message without an owning window at warn.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1962",
+    implementation: [
+      { file: "packages/sok/go/src/logged.go", symbol: "closeLog := func(store func()) (late, failed bool) {" },
+      { file: "packages/sok/rust/src/logged.rs", symbol: "fn end(&self, store: impl FnOnce()) -> Option<Result<(), String>> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/src/logged_test.go", id: "TestAPanicOfARoutineAndTheEndOfTheCommandCloseTheRecordOnce" },
+      { file: "packages/sok/rust/tests/event_log_test.rs", id: "a_panic_of_a_routine_and_the_end_of_the_command_close_the_record_once" },
+    ],
+    expected: "A panic of a sok routine stores sok.panic and sok.command with the status 4 through the once-only end of the run and writes no flush failure; a panic after the end of the command writes that it was not stored.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1961",
+    implementation: [
+      { file: "packages/sok/go/src/logged.go", symbol: "closeLog := func(store func()) (late, failed bool) {" },
+      { file: "packages/sok/rust/src/logged.rs", symbol: "fn end(&self, store: impl FnOnce()) -> Option<Result<(), String>> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/src/logged_test.go", id: "TestAnInterruptAndTheEndOfTheCommandCloseTheRecordOnce" },
+      { file: "packages/sok/rust/tests/event_log_test.rs", id: "an_interrupt_and_the_end_of_the_command_close_the_record_once" },
+      { file: "packages/sok/rust/src/logged_test.rs", id: "a_writer_that_ended_before_the_run_is_reported_once" },
+    ],
+    expected: "When the recorder of a SIGINT or SIGTERM and the end of the command both end a sok run, in either order, the run stores one sok.command, flushes and ends its event file once and writes no flush failure; a writer that ended before the run ended is reported once.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1960",
+    implementation: [
+      { file: "packages/sok/go/src/diagnostics.go", symbol: "func regionsWaiting(before map[[2]string]regionDrawing, now json.RawMessage) ([]string, error) {" },
+      { file: "packages/sok/rust/src/diagnostics.rs", symbol: "fn regions_waiting(" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/capture_covered_test.go", id: "TestCaptureCoveredNamesTheRegionsThatItWaitsFor" },
+      { file: "packages/sok/rust/tests/capture_covered_test.rs", id: "capture_covered_names_the_regions_that_it_waits_for" },
+    ],
+    expected: "While sok capture --covered waits, it writes on the standard error each visible image region that it waits for and why, when the wait starts and at each change of that set, and nothing for a change of host.window that leaves the set as it was; a region that keeps the frame it held before the covered drawing keeps the wait open.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1959",
+    implementation: [{ file: "packages/host/mygo/src/frontend.go", symbol: "func heldReport(asked, answered holdState) string {" }],
+    tests: [{ file: "packages/host/mygo/src/frontend_test.go", id: "TestAHeldPresentationNamesItsHold" }],
+    expected: "A mygo presentation that the window held and that does not wait for the release names, in its failure and in one warn record of the class lifecycle, the hold, the start of the workbench and the open layout transactions at the request and at the answer, the place of the last hold, and whether that hold was taken during the wait or before the request.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1958",
+    implementation: [{ file: "scripts/footprints.mjs", symbol: "export function footprintOf(row) {" }],
+    tests: [{ file: "scripts/test/footprints.test.mjs", id: "the peak of a footprint reading is never below the footprint of the same reading" }],
+    expected: "The peak of a footprint reading is the larger of the lifetime peak and the footprint of that reading, so a peak that the kernel has not raised yet is not below the footprint.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1957",
+    implementation: [{ file: "packages/client/testing/sok-build.js", symbol: "const built = build();" }],
+    tests: [{ file: "packages/client/test/sok-build.test.mjs", id: "the first test that asks for the built sok gets it without waiting for its build" }],
+    expected: "The sok of the tests is built when its module loads, so no check with a time limit spends that limit on the go build and the first start of sok.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1956",
+    implementation: [{ file: "e2e/benchmark/cases/floor-page.mjs", symbol: "export function writeDragLayouts(directory, { layouts, ticks }) {" }],
+    tests: [{ file: "e2e/test/floor-page-fixture.test.mjs", id: "drag layout evidence holds the layouts and the input ticks of the drag" }],
+    expected: "A drag timing check that fails keeps the layout trace and the input ticks of its drag, and a check that passes writes nothing more.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1955",
+    implementation: [{ file: "packages/native/src/platform/darwin/application_log.m", symbol: "int depth = backtrace(frames, (int)wanted);" }],
+    tests: [
+      { file: "packages/native/tests/platform/darwin/application_log_test.m", id: "the callers under a deep stack cost what they cost under a shallow one" },
+      { file: "packages/native/tests/platform/darwin/application_log_test.m", id: "the callers are image and symbol of the frames above the caller, joined by <" },
+    ],
+    expected: "A record that names its callers resolves only the frames it keeps, so its cost does not grow with the depth of the stack.",
+    levels: ["native"],
+  },
+  {
+    id: "F1954",
+    implementation: [{ file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "static void storeCommitParts(const SPCommitParts *parts, uint64_t ticket, int path) {" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "the end of a transaction stores its parts in their order on the clock of sp_mono_ns" }],
+    expected: "While the class frame stores its trace events, the end of a layout transaction stores native.layout.commit with the call, the commit of the hold, the flush and the call of the host on the clock of the dispatch stamps, and the CPU and runnable time over the call.",
+    levels: ["native"],
+  },
+  {
+    id: "F1953",
+    implementation: [
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "static uint64_t traceRequest(uint64_t ticket) {" },
+      { file: "packages/native/src/platform/darwin/surface_layout.m", symbol: "static void tracePresentation(uint64_t request) {" },
+    ],
+    tests: [
+      { file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "a second request without its presentation leaves presented unrecorded rather than before" },
+      { file: "packages/native/tests/platform/darwin/surface_layout_test.m", id: "a second wait of a presented drawing keeps the request before its presentation" },
+    ],
+    expected: "The layout trace records a presentation only as the answer of the last request of its transaction, so presented is never earlier than requested.",
+    levels: ["native"],
+  },
+  {
+    id: "F1933",
+    implementation: [{ file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2" }],
+    tests: [
+      { file: "packages/watch/go/tests/created_file_test.go", id: "TestAWriteAtTheEventOfACreatedFileGivesAnEvent" },
+      { file: "packages/watch/rust/tests/created_file_test.rs", id: "a_write_at_the_event_of_a_created_file_gives_an_event" },
+      { file: "packages/host/go/tests/plugins_folders_test.go", id: "TestPluginFolderCountFollowsAFolderAddedOrRemoved" },
+      { file: "packages/host/go/tests/log_policy_test.go", id: "TestEachAppliedPolicyIsTheEventLogPolicyAndARefusedFileIsNot" },
+    ],
+    expected: "A write or a removal of an entry right after the change that reported its creation gives a change on macOS: the fsnotify fork registers a new entry before it sends its Create, and the Rust crate registers it while it reads the folder.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1950",
+    implementation: [
+      { file: "packages/native/src/platform/darwin/event_ring.m", symbol: "static bool passesEveryGate(const char *name) {" },
+      { file: "packages/sok/go/src/log_policy.go", symbol: "func PassesEveryGate(event string) bool {" },
+      { file: "packages/sok/rust/src/event_log.rs", symbol: "pub fn passes_every_gate(event: &str) -> bool {" },
+      { file: "packages/window-check/app.mjs", symbol: "async foregroundChanges() {" },
+    ],
+    tests: [
+      { file: "packages/native/tests/platform/darwin/event_ring_test.m", id: "the default policy stores native.app.activated and native.app.deactivated at info" },
+      { file: "packages/sok/go/tests/log_policy_test.go", id: "TestTheActivityOfTheApplicationPassesEveryGate" },
+      { file: "packages/sok/rust/tests/log_policy_test.rs", id: "the_activity_of_the_application_passes_every_gate" },
+      { file: "packages/window-check/test/session-inactive.test.mjs", id: "an inactive preparation that reads an active application names its activations and deactivations" },
+    ],
+    expected: "The activation and the deactivation of the application are stored under every policy with the time and the application that was or became frontmost, and a window check that needs the application in the background names them in its failure.",
+    levels: ["unit", "native"],
+  },
+  {
+    id: "F1951",
+    implementation: [{ file: "packages/window-check/app.mjs", symbol: 'if (session.testName === t.name) await session.markTest("end",' }],
+    tests: [{ file: "packages/window-check/test/session-inactive.test.mjs", id: "a session whose preparation failed before its start mark marks no end in a run" }],
+    expected: "A window-check session whose preparation failed before its start mark sends and appends no end mark, so the audit of the run finds no end without a start.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1946",
+    implementation: [
+      { file: "packages/window-check/run-gate.mjs", symbol: "export const STALL_RECORDS = Object.freeze([" },
+      { file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "int32_t sp_stall_main_stack(char *buffer, int32_t size) {" },
+      { file: "packages/host/go/src/stall_watch.go", symbol: "func StallMoment(system platform.Platform) func(path string) error {" },
+      { file: "packages/host/rust/src/stall_watch.rs", symbol: "fn attach_moment(" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a stall record of a host is reported and fails no check, and a declared stall record is still matched" },
+      { file: "packages/host/go/src/stall_watch_test.go", id: "TestTheMomentOfAStallHoldsTheMainThreadAndTheGoroutines" },
+      { file: "packages/host/rust/src/stall_watch_test.rs", id: "a_stall_names_the_file_of_its_moment_and_its_failure" },
+      { file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "the state of the main thread at a moment names the running function and a run loop that does not wait" },
+    ],
+    expected: "A stall record fails no window check, and a stall names the state of the main thread and the goroutines at the beat that found it.",
+    levels: ["unit", "native"],
+  },
+  {
+    id: "F1945",
+    implementation: [
+      { file: "packages/host/go/src/crash_report.go", symbol: "func (r crashReport) crashOf(path string, recorded []crashRun) (bool, error) {" },
+      { file: "packages/host/go/src/crash_report.go", symbol: "func RecordCrashRun(runs string, pid int, at time.Time) error {" },
+      { file: "packages/host/rust/src/crash_report.rs", symbol: "fn crash_of(&self, path: &Path, runs: &[Run]) -> Result<bool, String> {" },
+      { file: "packages/host/rust/src/crash_report.rs", symbol: "pub fn record_crash_run(runs: &Path, pid: i64, at_us: i64) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestAFreshInstanceAnnouncesNoReportOfAnotherRun" },
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestAReportOfTheIdentifierOfARunOutsideItsMomentIsNotAnnounced" },
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestTheRunLedgerKeepsTheNewestRuns" },
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestATimeInWholeSecondsIsReadAndAMalformedTimeIsAnError" },
+      { file: "packages/host/go/tests/crash_report_test.go", id: "TestACrashOfARunOfTheFolderIsAnnouncedFromTheReportOfTheSystem" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_fresh_instance_announces_no_report_of_another_run" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_report_of_the_identifier_of_a_run_outside_its_moment_is_not_announced" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "the_run_ledger_keeps_the_newest_runs" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_time_in_whole_seconds_is_read_and_a_malformed_time_is_an_error" },
+      { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system" },
+    ],
+    expected: "A host announces a crash report only when its pid is that of a run recorded in the run ledger of its configuration folder and its procLaunch and captureTime hold the moment of that run, so a fresh folder announces no report of other runs and a real crash of a recorded run is announced.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1952",
+    implementation: [{ file: "scripts/check-tests.mjs", symbol: "const STAND_IN_PARTS = " }],
+    tests: [
+      { file: "scripts/test/check-tests-stand-ins.test.mjs", id: "reports each identifier or word that names a stand-in" },
+      { file: "scripts/test/check-tests-stand-ins.test.mjs", id: "accepts the name of a declared dependency in an import specifier and reports the identifiers of the test" },
+    ],
+    expected: "The sample identifiers of the stand-in check fixtures say mock, and the check still reports each of them as the name of a stand-in, while the name of a declared package in an import is not one.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1949",
+    implementation: [{ file: "scripts/test-app.mjs", symbol: "async function untilServicesEnd(" }],
+    tests: [
+      { file: "scripts/test/platform/darwin/system/test-app-replacement.test.mjs", id: "a quit step whose application handle exited follows the replacement that process.lock names and quits it normally" },
+      { file: "scripts/test/platform/darwin/system/test-app-replacement.test.mjs", id: "a run ends a persistent service that stays after its folder is removed, by the SIGTERM that its service declares" },
+    ],
+    expected: "The quit and services steps of the replacement tests name the sok that the run waits with, so a replacement quits normally and a service ends by its SIGTERM.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1948",
+    implementation: [{ file: ".github/workflows/ci.yml", symbol: "module: packages/sok/go" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the core Node gate sets up Go before its package tests, which build the Go sok" }],
+    expected: "The job core-node installs the Go toolchain before its package tests, whose window-check harness tests build the Go sok.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1947",
+    implementation: [{ file: "scripts/test-hosts.mjs", symbol: "wailsv3: { language: 'go', files: (root) => goTestSourceInventory(GO_RUNS.wailsv3(), root) }," }],
+    tests: [{ file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the Go test sources of the darwin target on any system" }],
+    expected: "The static host contract check lists the Go test sources of the darwin target on any system, so it gives the same declarations on Linux as on macOS.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1943",
+    implementation: [{ file: "scripts/check-host-files.mjs", symbol: "export function auditHostPairs(" }],
+    tests: [
+      { file: "packages/host/rust/src/program_run_reload_test.rs", id: "a_reload_of_the_window_ends_the_open_runs_of_its_views_with_process_ended" },
+      { file: "packages/sok/rust/tests/session_regular_test.rs", id: "the_diagnostics_command_of_a_regular_build_is_a_usage_error" },
+      { file: "packages/sok/rust/tests/session_diagnostics_test.rs", id: "the_diagnostics_command_sends_the_method_with_its_params" },
+    ],
+    expected: "Each Go test file of the reload of a window and of the session of the regular and the diagnostic build has the Rust file of the same path that checks the same behavior.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1942",
+    implementation: [
+      { file: "packages/sok/go/src/platform/linux/process.go", symbol: "process, err := unix.PidfdOpen(pid, 0)" },
+      { file: "packages/sok/rust/src/platform/linux/process.rs", symbol: "let descriptor = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/platform/linux/process_wait_test.go", id: "TestProcessWaitEndsByTheExitOfTheProcess" },
+      { file: "packages/sok/go/tests/platform/linux/process_wait_test.go", id: "TestProcessWaitReportsAnAlreadyEndedPID" },
+      { file: "packages/sok/rust/tests/platform/linux/process_wait_test.rs", id: "process_wait_ends_by_the_exit_of_the_process" },
+      { file: "packages/sok/rust/tests/platform/linux/process_wait_test.rs", id: "process_wait_reports_an_already_ended_pid" },
+    ],
+    expected: "On Linux sok process wait ends by the exit of the process through pidfd_open and a poll without a timeout, and reports an absent process as ended, in Go and in Rust.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1941",
+    implementation: [{ file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "if (describedEnd != 0 && start - describedEnd < kDescriptionShare * describedCost) return;" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "the copies of the description take less than an eighth of" }],
+    expected: "The copy share of the run loop description is measured over copies that each keep the gap after them, which the rule bounds at a tenth of the main thread whatever the cost of the last copy.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1944",
+    implementation: [
+      { file: "packages/host/go/src/exposure.go", symbol: "if isMainPage && !hasView && ended {" },
+      { file: "packages/host/rust/src/exposure.rs", symbol: "if caller_is_main_page && !has_view && ended {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/exposure_relay_ended_test.go", id: "TestTheRelayOfARemovedSurfaceIsDiscardedAndTheRelayOfAnUnknownSurfaceIsRefused" },
+      { file: "packages/host/rust/src/exposure_relay_ended_test.rs", id: "a_closed_surface_is_known_as_removed_and_an_unknown_surface_is_not" },
+    ],
+    expected: "A registration that the main page relays for a surface that a layout removed is discarded with its record, and a relay for a surface that never had a view is refused.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1940",
+    implementation: [{ file: "packages/workbench-mygo/src/notice_store.go", symbol: "func (e *ShownErrors) logNotice(" }],
+    tests: [{ file: "packages/workbench-mygo/tests/notice_center_test.go", id: "TestEntriesAreWrittenToTheHostOnChange" }],
+    expected: "An error notice of the mygo workbench is written to the host and writes its error record once, which the test declares.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1939",
+    implementation: [{ file: "scripts/signal-observation.mjs", symbol: "export function sanitize(text, length = COMMAND_LENGTH) {" }],
+    tests: [{ file: "scripts/test/signal-observation.test.mjs", id: "a process whose command holds the name of the account names it <user>" }],
+    expected: "A command that holds the name of the account outside the home folder names it <user> on macOS and on a Linux runner whose home folder is /home/<account>.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1938",
+    implementation: [
+      { file: ".github/workflows/ci.yml", symbol: "  workflow_dispatch:" },
+      { file: "scripts/check-preflight.mjs", symbol: "const RELEASE_RANGE = " },
+    ],
+    tests: [
+      { file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" },
+      { file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" },
+      { file: "scripts/test/githooks.test.mjs", id: "no git hook runs at a push, so a push starts no check and no build" },
+      { file: "scripts/test/check-preflight.test.mjs", id: "the preflight passes the commits since the previous release tag to check-commits, as CI does" },
+    ],
+    expected: "CI runs only when release.yml calls it or a person starts it, never at a push or a pull request; no git hook runs at a push; a run checks the commits since the previous release tag (docs/spec/installation.md#release-checks).",
+    levels: ["unit"],
+  },
+  {
+    id: "F1934",
+    implementation: [
+      { file: "packages/sok/go/src/registry.go", symbol: "func releaseDownloads(base, owner, repo, token string) (releaseListing, error) {" },
+      { file: "packages/sok/rust/src/registry.rs", symbol: "struct ReleaseListing {" },
+      { file: "packages/window-check/test-app.mjs", symbol: "export function measuredInstalls(index, ids) {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/registry_test.go", id: "TestRegistryBuildNamesThePluginTheReadAndWhatItListedWhenNoReleaseHoldsAFile" },
+      { file: "packages/sok/rust/tests/registry_test.rs", id: "registry_build_names_the_plugin_the_read_and_what_it_listed_when_no_release_holds_a_file" },
+      { file: "packages/window-check/test/test-app.test.mjs", id: "a failed registry build names the local releases API and the files that it lists, and the run writes the measured installs" },
+      { file: "packages/window-check/test/test-app.test.mjs", id: "the measured installs hold every plugin of the run once with one install for each version, else name the plugin" },
+    ],
+    expected: "A failed sok registry build names the releases address that it read in its cause, and for a missing file what that address listed, in Go and in Rust; sok-test-app adds the address and the files of its local releases API to a failed build and measures a passed build: every plugin of the run is listed once with one install for each version.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1931",
+    implementation: [
+      { file: "packages/window-check/test-app.mjs", symbol: "const releasesApi = await startGithubStub(folder);" },
+      { file: "packages/window-check/package.json", symbol: "\"@soksak/kit\": \"https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz\"" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/test-app.test.mjs", id: "the check registry build reads the installs of its releases from a local releases API, so plugins without a GitHub release build" },
+      { file: "scripts/test/pack-release-packages.test.mjs", id: "a pnpm project with the default settings installs the window check release and imports its modules" },
+    ],
+    expected: "The check registry build of sok-test-app reads the installs of the releases that it packs from the local releases API of @soksak/kit/github-stub through SOK_GITHUB_API, so plugins that no GitHub release holds build, an inherited SOK_GITHUB_API is not read, and the window check release holds the kit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1932",
+    implementation: [{ file: "packages/host/go/src/plugins.go", symbol: "func (p *Plugins) WatchFolders(ctx context.Context, changed func(int)) error {" }],
+    tests: [
+      { file: "packages/host/go/tests/plugins_folders_test.go", id: "TestPluginFolderCountFollowsAFolderAddedOrRemoved" },
+      { file: "packages/host/go/tests/plugins_folders_test.go", id: "TestPluginFolderCountFollowsThePluginsFolderRemovedAndCreatedAgain" },
+    ],
+    expected: "The plugin folder count tests wait for the count that the watch delivers at the event of the folder change, a wait for the count delivered last ends at once, and no wait has a time limit of its own.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1935",
+    implementation: [{ file: "packages/native/src/platform/darwin/application_log.m", symbol: "static void writeExceptionRecord(NSString *name, NSString *reason) {" }],
+    tests: [
+      { file: "packages/native/tests/platform/darwin/application_log_fatal_test.m", id: "an exception handed to the fatal end is the crash annotation of the image of the library" },
+      { file: "packages/native/tests/platform/darwin/application_log_fatal_test.m", id: "an uncaught exception is the crash annotation of the image of the library" },
+    ],
+    expected: "The text uncaught exception <name>: <reason> of the fatal record of an Objective-C exception is the message of the section __DATA,__crash_info of the image of the native library, which the crash report of the system carries as its Application Specific Information.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1922",
+    implementation: [
+      { file: "packages/sok/go/src/diagnostics.go", symbol: "func runCaptureCovered(client *Client, window string, reconnect func() (*Client, error), stdout, stderr io.Writer) (err error) {" },
+      { file: "packages/sok/rust/src/diagnostics.rs", symbol: "pub(crate) fn capture_covered(" },
+      { file: "packages/host/go/src/images.go", symbol: "func (i *Images) SetOnScreen(onScreen bool) {" },
+      { file: "packages/host/rust/src/images.rs", symbol: "pub fn set_on_screen(&self, on_screen: bool) {" },
+    ],
+    tests: [
+      { file: "e2e/covered-redraw.test.mjs", id: "the image region of a covered window draws its current screen again when it draws again" },
+      { file: "packages/sok/go/tests/capture_covered_test.go", id: "TestCaptureCoveredWaitsForTheRegionsAndEndsTheCoveredDrawing" },
+      { file: "packages/sok/go/tests/capture_covered_test.go", id: "TestCaptureCoveredEndsTheCoveredDrawingAfterAFailure" },
+      { file: "packages/sok/rust/tests/capture_covered_test.rs", id: "capture_covered_waits_for_the_regions_and_ends_the_covered_drawing" },
+      { file: "packages/sok/rust/tests/capture_covered_test.rs", id: "capture_covered_ends_the_covered_drawing_after_a_failure" },
+      { file: "scripts/test/skill-captures.test.mjs", id: "the agent skill states how to observe a window that is covered, and that the methods exist only in diagnostic builds" },
+    ],
+    expected: "sok capture --covered turns on the covered drawing of the window, waits through a watch of host.window until each visible image region presented a frame of that drawing, writes the still and turns the drawing off, also after a failure; the image region of a covered window draws its current screen at its full size once it draws again (e2e/covered-redraw.test.mjs), and the agent skill says that a covered terminal keeps its session and names sok capture --covered.",
+    levels: ["unit", "application"],
+  },
+  {
+    id: "F1930",
+    implementation: [
+      { file: "packages/host/go/src/windows.go", symbol: "s.programs.end(id, ProgramProcessEnded)" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "    program_runs: &crate::program_run::ProgramRuns,\n    surface: &str,\n) -> Vec<Handle> {" },
+      { file: "docs/spec/host-contract.md", symbol: "`program.run.window-reload-ends-the-run`" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/program_run_reload_test.go", id: "TestAWindowReloadEndsTheOpenRunsOfItsViews" },
+      { file: "packages/host/rust/src/program_run_reload_test.rs", id: "a_reload_of_the_window_ends_the_open_runs_of_its_views_with_process_ended" },
+    ],
+    expected: "A reload of the window ends the open program runs of its views with the reason process-ended in the Go and the Rust hosts, so the reloaded views can open four runs again.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1896",
+    implementation: [{ file: "apps/tauriv2/runtime/listener-lifecycle.js", symbol: "export function createSharedListener(register) {" }],
+    tests: [
+      { file: "apps/tauriv2/test/runtime.test.mjs", id: "the end of one surface listener leaves no host listener whose callback the page dropped" },
+      { file: "apps/tauriv2/test/runtime-lifecycle.test.mjs", id: "the listeners of one event share one native listener, which outlives the end of each listener" },
+    ],
+    expected: "The Tauri page runtime shares one native listener of each event among the listeners of the page, so the end of a listener, such as the close of a view tab, leaves no host listener without a callback and writes no console warning.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1871-6",
+    implementation: [
+      { file: "packages/host/go/src/file_watches.go", symbol: "func (h *Host) FilesWatch(ctx context.Context, reqJSON json.RawMessage) (FilesWatchReply, error) {" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "pub fn files_watch(" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "func fileWatchRequest(call viewCallEvent) (map[string]any, error) {" },
+      { file: "packages/workbench/surface-modules.js", symbol: 'scoped.native.call("filesWatch"' },
+      { file: "packages/plugin-api/view.js", symbol: "const watchFiles = (paths, listener, { recursive = false } = {}) => {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/file_watches_test.go", id: "TestAFileWatchAnswersAfterTheSystemHoldsThePathsAndPostsEachChange" },
+      { file: "packages/host/rust/src/file_watches_test.rs", id: "a_file_watch_answers_after_the_system_holds_the_paths_and_posts_each_change" },
+      { file: "packages/workbench-mygo/tests/file_watches_test.go", id: "TestAFileWatchOfAViewPassesToTheHostWithTheGenerationOfTheCall" },
+      { file: "packages/plugin-api/test/view-files-watch.test.mjs", id: "runtime.files.watch refuses its form before any host call and follows the changes of a watch until its stop" },
+    ],
+    expected: "A view watches absolute paths through runtime.files.watch, receives files.changed {watch} at each change, and its watches end with unwatch, the end of its view document, the close of its surface or the end of its window, in the Go host, the Rust host, the mygo workbench and the main page on macOS.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1871-4",
+    implementation: [
+      { file: "packages/watch/go/src/watch.go", symbol: "func (w *Watcher) Watch(paths []string, recursive bool) (Watch, error) {" },
+      { file: "packages/watch/rust/src/watch.rs", symbol: "pub fn watch(&self, paths: &[PathBuf], recursive: bool) -> Result<Watch, String> {" },
+      { file: "packages/watch/rust/src/platform/darwin/kqueue.rs", symbol: "fn read_folder(&mut self, path: &Path, report: bool, events: &mut Vec<SystemEvent>) {" },
+      { file: "packages/watch/go/go.mod", symbol: "replace github.com/fsnotify/fsnotify => github.com/min-0-max/fsnotify v1.10.1-soksak.2" },
+    ],
+    tests: [
+      { file: "packages/watch/go/tests/cases_test.go", id: "TestTheFileWatchLibraryPassesTheContractCases" },
+      { file: "packages/watch/rust/tests/cases_test.rs", id: "the_file_watch_library_passes_the_contract_cases" },
+    ],
+    expected: "The Go package and the Rust crate pass every case of docs/spec/cases/file-watch/cases.json on macOS: the Go package through fsnotify of the fork, the Rust crate through its own kqueue code.",
+    levels: ["unit"],
+  },
   {
     id: "F1664",
     implementation: [{ file: "packages/workbench-mygo/src/shell_commands.go", symbol: 's.registry.Command("core.notices.close"' }],
@@ -4783,7 +5208,7 @@ const FEATURE_LINKS = [
     id: "F1031-5",
     implementation: [
       { file: "docs/spec/host-contract.md", symbol: "cli.command.schema-subset-matcher" },
-      { file: "docs/spec/cases/endpoint/sok-capture-still.json", symbol: '"method": "agent.surface"' },
+      { file: "docs/spec/cases/endpoint/role-identity.json", symbol: '"method": "agent.surface"' },
     ],
     tests: [
       { file: "packages/host/rust/tests/endpoint_test.rs", id: "scripted_role_identity" },
@@ -5000,8 +5425,8 @@ const FEATURE_LINKS = [
   {
     id: "F1016",
     implementation: [{ file: "Makefile", symbol: "check-preflight:" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure" }],
-    expected: "The preflight of the push passes every target that the release run of ci.yml runs, and ci runs them on the push range.",
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" }],
+    expected: "The preflight runs every static target that ci.yml runs, on the commits since the previous release tag as ci.yml does.",
     levels: ["unit"],
   },
   {
@@ -5159,7 +5584,6 @@ const FEATURE_LINKS = [
     implementation: [
       { file: ".githooks/pre-commit", symbol: "if [ -L \"$root/node_modules\" ]; then" },
       { file: ".githooks/commit-msg", symbol: "if [ -L \"$root/node_modules\" ]; then" },
-      { file: ".githooks/pre-push", symbol: "if [ -L \"$root/node_modules\" ]; then" },
     ],
     tests: [
       { file: "scripts/test/githooks.test.mjs", id: "every git hook refuses a node_modules that is a symbolic link into another checkout before it runs pnpm" },
@@ -5216,13 +5640,6 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/layout_operations_test.go", id: "TestAClosedCardGivesItsShareToItsSplitAndOtherCardsKeepTheirFrames" },
     ],
     expected: "A close gives the share of the closed card to the other children of its split, and the cards of other splits keep their frames.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1011",
-    implementation: [{ file: "Makefile", symbol: "@$(MAKE) --no-print-directory check-rust-format" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "A push runs the Rust and Go format checks besides the commit message and checklist history checks, so an unformatted source does not reach main.",
     levels: ["unit"],
   },
   {
@@ -8809,7 +9226,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/candidate-identity.test.mjs", id: "candidate tree identity binds every file, executable mode and symlink target without extraction timestamps" },
       { file: "scripts/test/candidate-acceptance.test.mjs", id: "candidate publication hashes the exact downloaded files and complete bundle contents", covers: ["normal"] },
       { file: "scripts/test/candidate-acceptance.test.mjs", id: "candidate publication refuses a release file set with an extra or a missing file", covers: ["failure"] },
-      { file: "scripts/test/workflows.test.mjs", id: "a push builds the release files and its run publishes exactly those files" },
+      { file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" },
     ],
     expected: "Publication checks that the release files of its run are exactly the release files of the checkout and that each bundle they hold is the bundle of its candidate host; CI proves the candidate.",
     levels: ["unit"],
@@ -9748,8 +10165,8 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "check-checklist-history:" },
       { file: "scripts/check-docs.mjs", symbol: "import { checkCompletedItems, retiredChecklistItems } from \"@soksak/kit/checklist\";" },
     ],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "The checklist checks come from the pinned kit, and a push and CI check the checklist history of their range.",
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" }],
+    expected: "The checklist checks come from the pinned kit, and CI checks the checklist history of the commits since the previous release tag.",
     levels: ["unit"],
   },
   {
@@ -14937,7 +15354,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/go/tests/sidecars_test.go", id: "TestClosedSurfaceMessagesAreDiscardedAndUnknownOnesFail" },
-      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_dropped_sidecar_message_is_recorded" },
+      { file: "packages/host/rust/tests/sidecars_test.rs", id: "a_message_before_the_close_answer_is_discarded_at_info" },
       { file: "packages/host/go/tests/flush_test.go", id: "TestEveryPendingReplyIsFlushedAfterTheQueueDrains" },
       { file: "packages/host/rust/tests/flush_test.rs", id: "a_buffered_close_is_recorded" },
     ],
@@ -15438,13 +15855,6 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F213",
-    implementation: [{ file: "scripts/push-range.mjs", symbol: "export function pushRanges" }],
-    tests: [{ file: "scripts/test/push-range.test.mjs", id: "a new branch without upstream resolves the commits that origin/main does not have" }],
-    expected: "The pre-push hook sends the commits of each pushed ref, and a branch without an upstream resolves them against origin/main.",
-    levels: ["unit"],
-  },
-  {
     id: "F214",
     implementation: [{ file: "scripts/check-comment-language.mjs", symbol: "export function findKoreanComments" }],
     tests: [{ file: "scripts/test/comment-language.test.mjs", id: "hook files and extensionless scripts are checked, and other extensionless files are not" }],
@@ -15473,13 +15883,6 @@ const FEATURE_LINKS = [
     implementation: [{ file: "scripts/generate-event-classes.mjs", symbol: "run" }],
     tests: [{ file: "scripts/test/event-classes.test.mjs", id: "the committed class tables equal what the catalog gives" }],
     expected: "The generated event class tables of sok and of the workbench equal the catalog, and `pnpm test` and the equivalence job of CI run the test.",
-    levels: ["unit"],
-  },
-  {
-    id: "F222",
-    implementation: [{ file: ".githooks/pre-push", symbol: "check-push" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "The pre-push hook runs make -C with the form the workflow test requires, with the range of the pushed refs.",
     levels: ["unit"],
   },
   {
@@ -16011,9 +16414,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F170",
-    implementation: [{ file: "Makefile", symbol: "check-push:" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "A push checks its commit messages and its checklist history before it leaves the checkout, and CI runs both on the range of its event with the structure, format and clippy checks.",
+    implementation: [{ file: "Makefile", symbol: "check-checklist-history:" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" }],
+    expected: "CI checks the commit messages and the checklist history of the commits since the previous release tag with the structure, format and clippy checks.",
     levels: ["unit"],
   },
   {
@@ -18172,7 +18575,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F292-39",
-    implementation: [{ file: "packages/window-check/app.mjs", symbol: "export async function open(t, app, { clipboard = false, inactive = false, pasteboard: pasteboardName = null } = {})" }],
+    implementation: [{ file: "packages/window-check/app.mjs", symbol: "export async function open(t, app, { clipboard = false, inactive = false, pasteboard: pasteboardName = null, gate = true } = {})" }],
     tests: [
       { file: "packages/window-check/test/session-frontmost.test.mjs", id: "a frontmost change to another application during a check does not reject the check result" },
     ],
@@ -18742,7 +19145,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: ".github/workflows/release.yml", symbol: "candidate-acceptance.mjs files" },
     ],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a push builds the release files and its run publishes exactly those files" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" }],
     expected: "The release of core has no condition on the registry state; the registry checks the plugin versions of each core version that it lists.",
     levels: ["unit"],
   },
@@ -20492,22 +20895,22 @@ const FEATURE_LINKS = [
   },
   {
     id: "F274",
-    implementation: [{ file: "Makefile", symbol: "because a published commit message is kept" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "the push check runs the commit message, checklist history and format checks, and ci runs them on the range of its event with the structure, format and clippy checks" }],
-    expected: "A push checks its commit messages and its checklist history before it leaves the checkout, and CI runs every other check.",
+    implementation: [{ file: ".github/workflows/ci.yml", symbol: "      - name: Commit messages" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "ci runs the commit message and checklist history checks on the commits since the previous release tag, with the structure, format and clippy checks" }],
+    expected: "A run of CI checks the commit messages and the checklist history of the commits since the previous release tag, and every other check.",
     levels: ["unit"],
   },
   {
     id: "F272",
     implementation: [{ file: ".github/workflows/release.yml", symbol: "needs.gate.outputs.release == 'true'" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a push builds the release files and its run publishes exactly those files" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" }],
     expected: "A push to main runs the checks once and builds the release files when the gate finds no tag; the same run publishes exactly those files once every check and build succeeded.",
     levels: ["unit"],
   },
   {
     id: "F272-3",
     implementation: [{ file: ".github/workflows/release.yml", symbol: "sok-check release packages/plugin-api/package.json docs/features.md" }],
-    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a push builds the release files and its run publishes exactly those files" }],
+    tests: [{ file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" }],
     expected: "A push to main runs the checks once and its bundle builds follow the release gate; the tag is created only by the publication of the files of that run.",
     levels: ["unit"],
   },
@@ -21400,6 +21803,319 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1904",
+    implementation: [
+      { file: "packages/sok/go/src/sok.go", symbol: "func untilOf(a arguments) (*untilValue, error) {" },
+      { file: "packages/sok/rust/src/sok.rs", symbol: "fn until_of(a: &Arguments, watch: bool) -> Result<Option<Value>, Error> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/sok_test.go", id: "TestAWatchWithUntilEndsAfterItPrintedTheValue" },
+      { file: "packages/sok/go/tests/sok_test.go", id: "TestUntilNeedsAWatchAndAJSONValue" },
+      { file: "packages/sok/rust/tests/sok_test.rs", id: "a_watch_with_until_ends_after_it_printed_the_value" },
+      { file: "packages/sok/rust/tests/sok_test.rs", id: "until_needs_a_watch_and_a_json_value" },
+    ],
+    expected: "sok status --watch --until JSON ends with status 0 after it printed a value equal to JSON, sending status.unwatch and closing the connection after its answer, in the Go and the Rust sok.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1903",
+    implementation: [{ file: "packages/plugin-api/view.js", symbol: "const unlistenedAnswer = (method, name, kind) => {" }],
+    tests: [{ file: "packages/plugin-api/test/view-document.test.mjs", id: "a view whose plugin listens for no exposure request answers each forwarded request" }],
+    expected: "A view whose plugin listens for no exposure request answers each forwarded request: status.unwatch with null and any other request with 1002, so the release of a watch of a reloaded view ends.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1902",
+    implementation: [
+      { file: "packages/host/go/src/endpoint.go", symbol: "if errors.Is(err, net.ErrClosed) {" },
+      { file: "packages/host/rust/src/endpoint.rs", symbol: "fn write_peer_frame<W: Write + ?Sized>(writer: &mut W, frame: &[u8]) -> Result<(), Unsent> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/endpoint_write_closed_test.go", id: "TestAWriteThatTheCloseOfTheConnectionEndsIsNoError" },
+      { file: "packages/host/rust/src/endpoint_write_closed_test.rs", id: "a_write_after_the_close_of_the_connection_is_its_end" },
+    ],
+    expected: "A frame whose write meets a connection that its reader closed at the end of the peer is recorded as not sent at info and is no error record, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1901",
+    implementation: [
+      { file: "packages/host/go/src/endpoint_record.go", symbol: "func refusalReason(method string, err error) string {" },
+      { file: "packages/host/rust/src/endpoint_record.rs", symbol: "fn refusal_reason(method: &str, failure: &Failure) -> Option<&'static str> {" },
+      { file: "packages/sok/go/src/endpoint.go", symbol: "func RefusalReason(err error) string {" },
+      { file: "packages/sok/rust/src/endpoint.rs", symbol: "pub fn refusal_reason(&self) -> Option<&'static str> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/endpoint_record_test.go", id: "TestARefusalOfTheRequestItselfIsInfoWithItsReason" },
+      { file: "packages/host/rust/tests/endpoint_record_test.rs", id: "a_refusal_of_the_request_itself_is_info_with_its_reason" },
+      { file: "packages/sok/go/tests/agent_window_test.go", id: "TestAReadRefusedForTheRequestItselfIsRecordedAtInfo" },
+      { file: "packages/sok/rust/tests/agent_window_test.rs", id: "a_read_refused_for_the_request_itself_is_recorded_at_info" },
+    ],
+    expected: "A request refused for the request itself (-32602, 1001, 1002, 1014) is recorded at info with its reason by the hosts and by sok; other failures stay at warn.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1926",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function readOwnedSession(params, surface) {" },
+      { file: "packages/workbench/background-read.js", symbol: "export function screenRead(reply) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func screenReplyError(reply json.RawMessage) error {" },
+      { file: "packages/workbench-mygo/src/background_read.go", symbol: "func ScreenRead(reply json.RawMessage) (*BackgroundRead, error) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-open.test.mjs", id: "the owned session messages open, resize and end a session through the owner surface" },
+      { file: "packages/workbench/test/background-program.test.mjs", id: "a background session gives the program and the screen of a hidden tab, and its surface refuses the requests of its plugin" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_io_test.go", id: "TestReadRefusesAScreenReplyWithoutCellsForEachRow" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_io_test.go", id: "TestReadByTheOwnerReturnsTheScreenOfTheSidecar" },
+      { file: "packages/workbench-mygo/tests/background_program_test.go", id: "TestABackgroundSessionGivesTheProgramAndTheScreenOfAHiddenTab" },
+    ],
+    expected: "core.session.read {session} answers {from, rows, cells, cursor} and core.tab.read {tab} answers {rows, cells, cursor}, where cells holds for each row of rows its cells {ch, width, bold, italic, underline, inverse, dim, link}; an owned screen reply without one array of cells for each row is refused.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1899",
+    implementation: [{ file: "packages/plugin-api/view.js", symbol: "const coreRequests = () => {};" }],
+    tests: [
+      { file: "packages/plugin-api/test/view-document.test.mjs", id: "a view whose plugin registered no entry answers the snapshot with an empty part" },
+      { file: "packages/plugin-api/test/view-document.test.mjs", id: "the bridge leaves the snapshot to the exposure listener of the plugin" },
+    ],
+    expected: "A view whose plugin registered no exposure entry answers the forwarded exposure.snapshot with an empty part, so the window snapshot ends; a plugin that registered entries answers it itself.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1898",
+    implementation: [
+      { file: "packages/host/go/src/app_update.go", symbol: "func ReadAppUpdateState(configDir, running, key string) (*sok.AppUpdateState, error) {" },
+      { file: "packages/host/rust/src/app_update.rs", symbol: "pub fn read_state(config_dir: &Path, running: &str, key: &str) -> Result<AppUpdateState, String> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/app_update_test.go", id: "TestADirectoryWithoutARegistryOffersNoCandidateAndAnInfoRecord" },
+      { file: "packages/host/rust/tests/app_update_test.rs", id: "a_directory_without_a_registry_offers_no_candidate_and_an_info_record" },
+    ],
+    expected: "With no registry configured, the application update state is {version, available: null} with the info record application update: no registry is configured, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1897",
+    implementation: [
+      { file: "packages/sok/go/src/agent_window.go", symbol: "func surfaceProcess() bool {" },
+      { file: "packages/sok/rust/src/agent_window.rs", symbol: "pub fn surface_process(config_dir_variable: Option<&str>) -> bool {" },
+      { file: "packages/host/go/src/endpoint_record.go", symbol: "func refusalReason(method string, err error) string {" },
+      { file: "packages/host/rust/src/endpoint_record.rs", symbol: "fn refusal_reason(method: &str, failure: &Failure) -> Option<&'static str> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/agent_window_test.go", id: "TestAProcessOutsideEverySurfaceAsksNoSurface" },
+      { file: "packages/sok/rust/tests/agent_window_test.rs", id: "a_process_outside_every_surface_asks_no_surface" },
+      { file: "packages/host/go/tests/endpoint_record_test.go", id: "TestTheRefusalOfAProcessOfNoSurfaceIsInfoWithItsReason" },
+      { file: "packages/host/rust/tests/endpoint_record_test.rs", id: "the_refusal_of_a_process_of_no_surface_is_info_with_its_reason" },
+    ],
+    expected: "A sok whose environment has no SOKSAK_CONFIG_DIR asks no agent.surface, and the hosts record the refusal 1014 of agent.surface at info with the reason process-of-no-surface.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1892",
+    implementation: [{ file: "packages/workbench-mygo/src/view_calls.go", symbol: "func (s *Shell) surfacePressed(data []any) {" }],
+    tests: [{ file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAPressOnAViewClosesTheOpenPicker" }],
+    expected: "A press on a view surface, the view of a tab or a section of a window sidebar, closes the open picker of the mygo workbench through core.picker.close before the press moves the focus.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1891",
+    implementation: [
+      { file: "packages/host/go/src/documents.go", symbol: "func recordViewCallPeerLost(plugin, command string, counted bool, caller string) {" },
+      { file: "packages/host/rust/src/documents.rs", symbol: "pub(crate) fn record_view_calls_reloaded(open_calls: &[(String, String)]) {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_call_peer_test.go", id: "TestViewReloadWritesPeerLostAtInfoWithTheReasonViewReloaded" },
+      { file: "packages/host/rust/src/view_call_peer_test.rs", id: "a_reload_ends_each_open_view_call_with_the_reason_view_reloaded_at_info" },
+    ],
+    expected: "A call that a view had open when a reload ended the view ends with the reason view-reloaded at info; the end of a view process still writes process-ended at error, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1890",
+    implementation: [{ file: "packages/plugin-api/view.js", symbol: "    if (event?.kind === \"late-reply\") {" }],
+    tests: [{ file: "packages/plugin-api/test/view-reporter.test.mjs", id: "a late reply after the cancel of its call is a console info record, not an error" }],
+    expected: "The view reporter writes a reply that came after the cancel of its call as a console info record and passes it to no error hook.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1887",
+    implementation: [
+      { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) answerRoot(source *sidecar, name, surface string) string {" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn answer_root<'a, O: Owner>(state: &'a State<O>, sidecar: &str, surface: &str) -> &'a str {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/sidecars_test.go", id: "TestAnAnswerToTheSidecarCarriesTheRootOfItsSurface" },
+      { file: "packages/host/rust/tests/sidecars_test.rs", id: "an_answer_to_the_sidecar_carries_the_root_of_its_surface" },
+    ],
+    expected: "Every answer of the host to a sidecar carries the root of the last request of its surface to that sidecar process, also after the close of the surface.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1886",
+    implementation: [
+      { file: ".github/workflows/release.yml", symbol: "  workflow_dispatch:" },
+    ],
+    tests: [
+      { file: "scripts/test/workflows.test.mjs", id: "a dispatched run builds the release files and publishes exactly those files" },
+    ],
+    expected: "A release starts only when a person dispatches release.yml, whose checks, gate, builds and publication are unchanged.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1927",
+    implementation: [
+      { file: "packages/sok/go/src/session.go", symbol: "func runSession(args []string, stdout io.Writer, options Options) (err error) {" },
+      { file: "packages/sok/rust/src/session.rs", symbol: "pub(crate) fn run(args: &[String], stdout: &mut dyn Write, options: &Options) -> Result<(), Error> {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/session_test.go", id: "TestTheSessionRelaysTheRequestsAndTheAnswersOfOneConnection" },
+      { file: "packages/sok/go/tests/session_regular_test.go", id: "TestTheSessionOfARegularBuildRefusesADiagnosticMethod" },
+      { file: "packages/sok/go/tests/session_diagnostics_test.go", id: "TestTheSessionOfADiagnosticBuildSendsADiagnosticMethod" },
+      { file: "packages/sok/rust/tests/session_test.rs", id: "the_session_relays_the_requests_and_the_answers_of_one_connection" },
+      { file: "packages/sok/rust/tests/session_regular_test.rs", id: "the_session_of_a_regular_build_refuses_a_diagnostic_method" },
+    ],
+    expected: "sok session relays the request lines of its standard input to one endpoint connection and each answer and notification of that connection to one line of its standard output after session.connected, and only a diagnostic build sends a method of the prefix diagnostics., in the Go and the Rust sok.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1928",
+    implementation: [
+      { file: "packages/client/client.js", symbol: "export async function connectThroughSok({ configDir, sok }) {" },
+      { file: "packages/window-check/app.mjs", symbol: "export function sokOf(app) {" },
+    ],
+    tests: [
+      { file: "packages/client/test/client-through-sok.test.mjs", id: "requests through sok are matched to their replies by id when answered out of order" },
+      { file: "packages/client/test/client-through-sok.test.mjs", id: "a watch through sok resolves from a status.changed notification and unwatches" },
+      { file: "packages/window-check/test/session-relaunch.test.mjs", id: "a relaunch waits until every window of the new process reports a ready page" },
+    ],
+    expected: "Every request of a window check goes through one sok session of the sok of the bundle of the application.",
+    levels: ["unit", "application"],
+  },
+  {
+    id: "F1929",
+    implementation: [{ file: "packages/window-check/process-end.mjs", symbol: "export async function untilProcessEnd({ sok, pid, limitMs }) {" }],
+    tests: [
+      { file: "packages/window-check/test/process-end.test.mjs", id: "the wait ends when the process ends, by the exit event that sok reports" },
+      { file: "packages/window-check/test/process-end.test.mjs", id: "a process that does not end within the limit fails the wait with ELIMIT and ends the wait of sok" },
+    ],
+    expected: "The run waits for the end of a process that is not its child with sok process wait, by the exit event of the process, and the limit of the step bounds only a process that never ends.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1911",
+    implementation: [
+      { file: "packages/host/go/src/view_lifecycle.go", symbol: "func viewEndLevel(caller string) Level {" },
+      { file: "packages/host/rust/src/view_lifecycle.rs", symbol: "pub fn view_end_level(caller: &str) -> Level {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_lifecycle_test.go", id: "TestAViewEndIsStoredAtWarnOnlyForAFailureOfTheView" },
+      { file: "packages/host/rust/src/view_lifecycle_test.rs", id: "a_view_end_is_stored_at_warn_only_for_a_failure_of_the_view" },
+    ],
+    expected: "host.view.killed is stored at warn for the end of the view process or of its queue and at info for an end without a failure, in the Go and the Rust hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1912",
+    implementation: [{ file: "packages/workbench-mygo/src/notice_store.go", symbol: "func (e *ShownErrors) logNotice(" }],
+    tests: [{ file: "packages/workbench-mygo/src/notice_log_test.go", id: "TestANoticeWritesOneLogLineWhenItAppearsOrMerges" }],
+    expected: "A notice of the mygo workbench writes one log line when it appears or merges: an error at the level error and another kind at info.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1915-2",
+    implementation: [{ file: "e2e/stall-dump-hosts.test.mjs", symbol: "{ event: \"host.stall.settle\", match: asked, reason: \"the check asks for the stall dump\" }," }],
+    tests: [{ file: "e2e/stall-dump-hosts.test.mjs", id: "a stall dump stores the settle state and leaves the host running" }],
+    expected: "A check that asks for a stall dump declares the dump and the settle state of its own path, and every other stall record still fails it.",
+    levels: ["application"],
+  },
+  {
+    id: "F1915-1",
+    implementation: [{ file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "if (describedEnd != 0 && start - describedEnd < kDescriptionShare * describedCost) return;" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "the copies of the description take less than an eighth of" }],
+    expected: "The copies of the description of the main run loop take less than a tenth of the main thread while the class lifecycle stores its trace events.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1913",
+    implementation: [{ file: "packages/workbench/installed-plugins.js", symbol: "failed: (text) => showTabError(\"core update\", text)," }],
+    tests: [{ file: "packages/workbench/test/app-update.test.mjs", id: "a failed step is the error of the operation, is shown when it fails and stops the update" }],
+    expected: "A failed application update is shown as the error of the core update row when it fails, whether or not the settings tab draws the row.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1916",
+    implementation: [{ file: "packages/host/go/src/event_relay.go", symbol: "func (h *Host) logOf(" }],
+    tests: [{ file: "packages/host/go/src/view_log_call_test.go", id: "TestADocumentOfTheNativeBridgeReadsThePolicyThroughTheCallLog" }],
+    expected: "The Wails host serves the call Log of a surface or a modal document as the binding of the main page serves it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1921",
+    implementation: [{ file: "packages/host/go/src/bindings.go", symbol: "func (h *Host) ViewReply(" }],
+    tests: [{ file: "packages/host/go/src/view_reply_closed_test.go", id: "TestTheReplyOfAViewOfAClosingWindowIsDiscardedWithoutAFailure" }],
+    expected: "The reply of a view of a closing window is discarded with the reason window-closed and the call does not fail.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1919",
+    implementation: [{ file: "packages/workbench-mygo/src/shell_debug.go", symbol: "func (d *debugViewState) fail(" }],
+    tests: [{ file: "packages/workbench-mygo/tests/shell_debug_test.go", id: "TestARefusedSaveShowsItsErrorWhenTheViewClosesBeforeTheNextFrame" }],
+    expected: "A failure of the mygo debug view is shown and recorded when it fails, also when the view closes before its next frame.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1918",
+    implementation: [{ file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "if (!self.awaitsRegion || self.window.firstResponder != self) return;" }],
+    tests: [{ file: "packages/native/tests/platform/darwin/surface_keyboard_test.m", id: "a surface that waits for no region keeps no key that a region passed to it" }],
+    expected: "A surface host keeps only the keys that come to it while it holds the keyboard for its region, so a key passed up the responder chain is not dropped at the close.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1910",
+    implementation: [
+      { file: "packages/window-check/run-gate.mjs", symbol: "export function judgeRecords" },
+      { file: "packages/window-check/run-gate.mjs", symbol: "export function judgeNotices" },
+      { file: "packages/window-check/run-gate.mjs", symbol: "export function keepCapture" },
+      { file: "packages/window-check/app.mjs", symbol: "  expectRecords(list)" },
+      { file: "scripts/audit-run.mjs", symbol: "export function auditRun" },
+    ],
+    tests: [
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a record of level error or warn that the check did not declare fails it, and info records are not judged" },
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a declared record passes, and a declaration that no record matched is missing" },
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a notice that the check did not declare fails it, and a declared notice that no window showed is missing" },
+      { file: "packages/window-check/test/run-gate.test.mjs", id: "a capture is kept in the evidence folder with its row in the index, and the private still folder is removed" },
+      { file: "scripts/test/audit-run.test.mjs", id: "an error that a test declares with expectRecords by its event and pattern is declared, and another event name is not" },
+      { file: "e2e/run-gate.test.mjs", id: "the end gate holds a check to the records and the notices that it declares" },
+    ],
+    expected: "Every window check fails on a record of level error or warn and on a notice of any window that it did not declare with its reason, and on a declaration that nothing matched, and leaves a capture of each window in the indexed evidence of its run.",
+    levels: ["unit", "application"],
+  },
+  {
+    id: "F1885",
+    implementation: [
+      { file: "scripts/test-runner.mjs", symbol: "const GIT_REPOSITORY_VARIABLES = [" },
+    ],
+    tests: [
+      { file: "scripts/test/test-runner.test.mjs", id: "a test process inherits no variable of git that names a repository, so a git command of the test acts in its own folder" },
+    ],
+    expected: "The test runner starts no test process with the variables of git that name a repository.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1883",
+    implementation: [
+      { file: "scripts/check-preflight.mjs", symbol: "const JOBS = [" },
+    ],
+    tests: [
+      { file: "scripts/test/check-preflight.test.mjs", id: "the preflight lists the page-wire case check and the host contract declarations, which no build stands before" },
+      { file: "scripts/test/githooks.test.mjs", id: "a hook of another checkout runs the hook of the checkout that it acts in, so each worktree checks with its own hooks" },
+    ],
+    expected: "The preflight runs the page-wire case check and the host contract declarations, which the linux-node job of CI runs, and each worktree checks with its own hooks.",
+    levels: ["unit"],
+  },
+  {
     id: "F1873",
     implementation: [
       { file: "packages/workbench/owned-sessions.js", symbol: "export async function watchOwnedScreen(session, surface, notify, ended) {" },
@@ -22012,7 +22728,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1809",
-    implementation: [{ file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "static int addLinkFrame(uintptr_t *frames, int depth, uintptr_t link) {" }],
+    implementation: [{ file: "packages/native/src/platform/darwin/stall_watch.m", symbol: "static int addLinkFrame(uintptr_t *frames, int depth, int limit, uintptr_t link) {" }],
     tests: [{ file: "packages/native/tests/platform/darwin/stall_watch_test.m", id: "a sample in a frameless leaf names the function that called the leaf" }],
     expected: "A sample of the main thread names the caller that only the link register holds.",
     levels: ["unit"],
@@ -24060,6 +24776,7 @@ export function auditFailureMatrix(files, readSource = (file) => readFileSync(`$
       "packages/host/rust/src/",
       "packages/host/tauriv2/src/",
       "packages/sok/rust/src/",
+      "packages/watch/rust/src/",
       "apps/tauriv2/src/",
     ].flatMap((scope) => auditRustFailurePropagation(files, readSource, scope))],
     ["go", auditGoFailurePropagation(files, readSource)],
@@ -24656,8 +25373,9 @@ export function auditFeatureLinks(features, files, readSource = (file) => readFi
 // F1546 records the page-wire cases again from their tests and adds no product behavior.
 // F1811 closes the parent of F1811-1, F1811-2 and F1811-3, which hold the tests.
 // F1410 and F1410-2 connect settings and surface tests to their page-wire cases and add no product behavior.
+// F1866 documents the local development of the parts and adds no product behavior.
 // F1798-3, F1798-5, F1798-7 and F1798-8 state rules of the development guidance, and F1798-6 tracks the design document; they add no product behavior.
-const NON_CAPABILITY_COMPLETIONS = new Set(["F1849", "F1849-2", "F1845", "F1845-2", "F1843", "F1841", "F1841-2", "F1832", "F1832-2", "F1826", "F1826-2", "F1819", "F1819-2", "F1815", "F1815-2", "F1784", "F1811", "F1810", "F1810-2", "F1806", "F1806-2", "F1802", "F1802-2", "F1804", "F1791", "F1791-2", "F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691", "F1690", "F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2", "F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863", "F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258", "F1798-3", "F1798-5", "F1798-6", "F1798-7", "F1798-8"]);
+const NON_CAPABILITY_COMPLETIONS = new Set(["F1866", "F1884", "F1849", "F1849-2", "F1845", "F1845-2", "F1843", "F1841", "F1841-2", "F1832", "F1832-2", "F1826", "F1826-2", "F1819", "F1819-2", "F1815", "F1815-2", "F1784", "F1811", "F1810", "F1810-2", "F1806", "F1806-2", "F1802", "F1802-2", "F1804", "F1791", "F1791-2", "F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691", "F1690", "F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2", "F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863", "F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258", "F1798-3", "F1798-5", "F1798-6", "F1798-7", "F1798-8"]);
 
 // Completed capabilities whose implementation and tests are in a plugin or sidecar repository: those that
 // moved there (R1-5, docs/spec/plugins.md#repositories) and changes made there (F98, F100, F101, F109, and F203, the service exits of vt item S66), the window checks of plugins (F110) and the registry listing of the hwp plugin (F141, registry items G37 and G38). Core cannot read
@@ -24733,7 +25451,9 @@ const MOVED_COMPLETIONS = new Set(["F1856", "F1135", "F6", "F596","F239-170", "F
 // implementation left.
 // F1703 removes the warning line of a missing plugin from the sidebars and the set cards, so F1318 and F1323, which drew its look, have no
 // implementation left.
-const REMOVED_COMPLETIONS = new Set(["F1318", "F1323", "F372", "F373", "F1127", "F1170","F1128-1", "F1128-2", "F1128-3", "F1128-6", "F1128-7", "F1128-8", "F1200", "F1204", "F1206", "F1213-1", "F1213-3", "F1207", "F239-189", "F239-47-40-3", "F239-123", "F239-234", "F239-75", "F750", "F698", "F239-136",
+// F1938 runs no check at a push (docs/spec/installation.md#release-checks), so F213, F222 and F1011, which derived the range of a
+// pushed ref, ran make from the pre-push hook and ran the format checks at a push, have no implementation left.
+const REMOVED_COMPLETIONS = new Set(["F213", "F222", "F1011", "F1318", "F1323", "F372", "F373", "F1127", "F1170","F1128-1", "F1128-2", "F1128-3", "F1128-6", "F1128-7", "F1128-8", "F1200", "F1204", "F1206", "F1213-1", "F1213-3", "F1207", "F239-189", "F239-47-40-3", "F239-123", "F239-234", "F239-75", "F750", "F698", "F239-136",
   "F239-143", "F239-144", "F239-146", "F239-148", "F239-149", "F239-178", "F239-245", "F239-259", "F610", "F239-242", "F239-194", "F747", "F749", "F160.26", "F239-98", "F239-98-1", "F239-98-1-1", "F239-98-2", "F239-98-3", "F239-98-4", "F239-47-17",
   "F239-153", "F239-221-2", "F239-233", "F442", "F701", "F652", "F652-1", "F652-2", "F668", "F343", "F430", "F437", "F35", "F594", "F755",
   "F239-47-19", "F239-134", "F239-158", "F239-175", "F239-47-10", "F239-47-12", "F239-47-13", "F239-47-14", "F212.12-1-15-5", "F212.9-3-1", "F212.9a-1", "F239-107-1", "F239-220", "F239-40", "F239-43",
@@ -24878,11 +25598,13 @@ function sectionCases(specification, title) {
   return [...section.matchAll(/^\| `([^`]+)` \|/gm)].map((match) => match[1]);
 }
 
-// The test sources of the hosts and of sok that declare contract cases (docs/spec/host-contract.md#declaration), read on every
-// platform: a file that the build of the checking machine leaves out still declares only cases of the table.
+// The test sources of the hosts, of sok and of the file watch libraries that declare contract cases
+// (docs/spec/host-contract.md#declaration), read on every platform: a file that the build of the checking machine leaves out still
+// declares only cases of the table.
 const CONTRACT_DECLARATION_SOURCES = [
   { directory: "packages/host/", file: /(?:_test\.go|\.rs)$/ },
   { directory: "packages/sok/", file: /(?:_test\.go|\.rs)$/ },
+  { directory: "packages/watch/", file: /(?:_test\.go|\.rs)$/ },
 ];
 
 /**
@@ -24974,7 +25696,7 @@ export function inventorySummary({ trackCount, implementationCount, testCount },
 
 /**
  * Stand-in findings (docs/operations/examples.md#test-kinds). A test judges code only with real inputs, so a test source does
- * not replace a module or a global function, does not fake a clock, does not write program text inline and run it, does not
+ * not replace a module or a global function, does not mock a clock, does not write program text inline and run it, does not
  * put a tool on PATH, and does not name a stand-in. Each kind is one line pattern, or one line pattern with the lines after it
  * for the inline program kind. The line patterns are matched without a parser: the detector reads the text as data.
  */

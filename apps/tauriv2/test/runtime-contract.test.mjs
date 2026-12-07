@@ -110,6 +110,10 @@ test("Tauri page regions expose operations but only composition places geometry"
   assert.deepEqual(recorded.at(-1), ["program_run", { request: { surface: "s1", id: 1, name: "lint", args: ["src"] } }]);
   await host.call("programCancel", { surface: "s1", id: 1 });
   assert.deepEqual(recorded.at(-1), ["program_cancel", { request: { surface: "s1", id: 1 } }]);
+  await host.call("filesWatch", { surface: "s1", generation: 2, paths: ["/a"], recursive: false });
+  assert.deepEqual(recorded.at(-1), ["files_watch", { request: { surface: "s1", generation: 2, paths: ["/a"], recursive: false } }]);
+  await host.call("filesUnwatch", { surface: "s1", generation: 2, watch: 1 });
+  assert.deepEqual(recorded.at(-1), ["files_unwatch", { request: { surface: "s1", generation: 2, watch: 1 } }]);
   // The keyboard of the window follows only surfaceFocus: no call holds the keys or ends a hold
   // (docs/spec/native-surfaces.md#keyboard-of-a-surface).
   await assert.rejects(host.call("keyboardHold"), /unknown host call: keyboardHold/);

@@ -77,7 +77,7 @@ test("the host structure pairs are the rows of the language parity table of the 
 test("the language parity table of the verification specification names every pair that the host structure audit compares", { timeout: 1000 }, () => {
   const pairs = languagePairs(readFileSync(join(root, "docs/spec/verification.md"), "utf8"));
   assert.deepEqual(pairs.map(({ left, right }) => `${left} ${right}`), [
-    "packages/host/go packages/host/rust", "packages/sok/go packages/sok/rust",
+    "packages/host/go packages/host/rust", "packages/sok/go packages/sok/rust", "packages/watch/go packages/watch/rust",
     "packages/host/wailsv3 packages/host/tauriv2", "packages/host/wailsv3 packages/host/mygo", "packages/host/wailsv3 packages/host/gpuikit",
     "apps/wailsv3 apps/tauriv2", "apps/wailsv3 apps/mygo", "apps/wailsv3 apps/gpuikit",
   ]);

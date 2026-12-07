@@ -96,7 +96,9 @@ test('the packed window check packages resolve from the core release and hold th
     assert.equal(manifest.bin['sok-test-app'], './sok-test-app.mjs');
     // The file watcher is the prebuilt release file of the fork, which an address names, so the window check holds its installed copy
     // with the platform packages that it holds in turn.
-    assert.deepEqual(manifest.bundleDependencies, ['@soksak/client', '@soksak/log-contract', '@soksak/plugin-api', '@parcel/watcher']);
+    // The kit release, which an address names too, serves the local releases API of the check registry build of `sok-test-app`.
+    assert.deepEqual(manifest.bundleDependencies, ['@soksak/client', '@soksak/log-contract', '@soksak/plugin-api', '@parcel/watcher', '@soksak/kit']);
+    assert.ok(entries.has('package/node_modules/@soksak/kit/github-stub.js'), '@soksak/window-check does not hold the releases API of the kit');
     for (const name of manifest.bundleDependencies) {
       assert.ok(entries.has(`package/node_modules/${name}/package.json`), `@soksak/window-check does not hold ${name}`);
     }
@@ -124,6 +126,6 @@ test('a pnpm project with the default settings installs the window check release
   writeFileSync(join(project.path, 'pnpm-workspace.yaml'), "allowBuilds:\n  koffi: false\n");
   execFileSync('pnpm', ['install', '--prefer-offline'], { cwd: project.path, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, npm_config_user_agent: '' } });
   const imported = execFileSync(process.execPath, ['--input-type=module', '-e',
-    "for (const m of ['catalog.mjs', 'start.mjs', 'folder-wait.mjs']) await import(`@soksak/window-check/${m}`); console.log('imported');"], { cwd: project.path, encoding: 'utf8' });
+    "for (const m of ['catalog.mjs', 'start.mjs', 'folder-wait.mjs', 'test-app.mjs']) await import(`@soksak/window-check/${m}`); console.log('imported');"], { cwd: project.path, encoding: 'utf8' });
   assert.equal(imported.trim(), 'imported');
 });

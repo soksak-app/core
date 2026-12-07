@@ -52,10 +52,12 @@ func DefaultLogPolicy() LogPolicy {
 // ledger of the reports lists once, so a gate would lose it for good; host.view.killed, which states the loss of a view's
 // unsent batch; host.test.start/end, whose flushed positions delimit a diagnostic window check under every selected policy;
 // workbench.fixture.step, the steps of the fixture of a window check; and host.clone.start, host.clone.line and host.clone.end,
-// the records of a clone of the import form, which a diagnostic build keeps so that the event log holds every clone.
+// the records of a clone of the import form, which a diagnostic build keeps so that the event log holds every clone; and
+// native.app.activated and native.app.deactivated, the only record of which application took the front from the application and
+// when, which a window check that needs the application in the background names in its failure.
 func PassesEveryGate(event string) bool {
 	switch event {
-	case "workbench.start", "page.start", "workbench.log.clock", "page.log.clock", "host.stall", "host.stall.sampled", "host.stall.dump", "host.stall.settle", "host.crash.found", "host.clone.start", "host.clone.line", "host.clone.end", "host.view.killed", "host.test.start", "host.test.end", "workbench.fixture.step":
+	case "workbench.start", "page.start", "workbench.log.clock", "page.log.clock", "host.stall", "host.stall.sampled", "host.stall.dump", "host.stall.settle", "host.crash.found", "host.clone.start", "host.clone.line", "host.clone.end", "host.view.killed", "host.test.start", "host.test.end", "workbench.fixture.step", "native.app.activated", "native.app.deactivated":
 		return true
 	}
 	return false

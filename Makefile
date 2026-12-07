@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-main-thread-lock check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
+.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-main-thread-lock check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-native-bindings check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners measure-watch-candidates check-host-contracts
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -44,21 +44,6 @@ check-checklist-history:
 install-hooks:
 	@git config core.hooksPath .githooks
 
-# Runs before a push (the pre-push hook of `make install-hooks`): the commit messages of RANGE, because a published commit message is kept,
-# and the checklist history of RANGE, because a published commit that reopens a closed item or removes an open one is kept too: the
-# kit compares each commit of RANGE with its first parent, which the check of the working tree against HEAD does not see after a rebase.
-# It also runs the Rust and Go format checks of the working tree, because an unformatted source that reaches main fails the format
-# steps of CI (F1011). CI runs every other check on the pushed commits, a later commit corrects a failure, and the release gate
-# releases only a green run.
-# The pre-push hook sets RANGE to the commits of each pushed ref (scripts/push-range.mjs). Without RANGE, the commits are origin/main..HEAD:
-# the commits that the remote main branch does not have. This range exists on every branch, while @{upstream}..HEAD fails with git exit 128
-# on a branch without an upstream, which a new branch has until its first push.
-check-push:
-	@$(MAKE) --no-print-directory check-commits RANGE="$(or $(RANGE),origin/main..HEAD)"
-	@$(MAKE) --no-print-directory check-checklist-history RANGE="$(or $(RANGE),origin/main..HEAD)"
-	@$(MAKE) --no-print-directory check-rust-format
-	@$(MAKE) --no-print-directory check-go-format
-
 # Runs before a push every static check that the CI jobs of linux-node, equivalence and the host jobs run through make, in CI order, and stops at the first failure (scripts/check-preflight.mjs).
 check-preflight:
 	@node scripts/check-preflight.mjs
@@ -93,6 +78,11 @@ measure-object-counts:
 # them and after a collection (scripts/measure-host-calls.mjs); MINUTES=M waits M minutes without input instead of the calls;
 # EVENTS=N has the host send N host events that the page does not listen to instead of the calls. The diagnostic methods exist only in diagnostic builds.
 # A window of the mygo host has no main page, and the measurement fails with "the mygo host has no main page".
+# Runs the file watch cases against every candidate backend of this platform and against the Go and Rust libraries, and writes
+# build/watch-candidates/<platform>/table-<platform>.md (scripts/watch-candidates.mjs, docs/spec/file-watch.md#backends).
+measure-watch-candidates:
+	@node scripts/watch-candidates.mjs "$$(uname -s | tr '[:upper:]' '[:lower:]')"
+
 measure-host-calls:
 	@case "$(APP)" in wailsv3|tauriv2|mygo) ;; *) echo "measure-host-calls requires APP=wailsv3|tauriv2|mygo CONFIG=DIR [CALLS=1000 | MINUTES=M | EVENTS=N] [ROUNDS=5]" >&2; exit 2;; esac
 	@case "$(CONFIG)" in '') echo "measure-host-calls requires CONFIG=DIR" >&2; exit 2;; esac
@@ -265,6 +255,10 @@ check-tests:
 
 check-page-wire-cases:
 	@node scripts/check-page-wire-cases.mjs
+
+# The contract cases that the tests of each host declare, read from the test sources without a build (scripts/test-hosts.mjs).
+check-host-contracts:
+	@node scripts/test-hosts.mjs --static
 
 # Checks that each settings module draws its visible elements through a component of the component set (F1290, docs/spec/settings.md#controls).
 check-components:

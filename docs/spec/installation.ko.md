@@ -24,6 +24,10 @@ Version은 숫자 부분으로 된 `x.y.z`이며 앞자리 0을 쓰지 않고, �
 
 `@soksak/plugin-api`의 version은 plugin을 빌드할 때 쓴 core manifest와 설치 contract를 식별한다. 공개한 contract를 바꾸면 새 core version을 쓴다. 개발 checkout은 다른 contract에 immutable public release의 version을 재사용하지 않는다. Checkout은 다음 release candidate를 게시 전에 선언할 수 있지만, tag와 asset을 게시하기 전까지 그 candidate는 public release가 아니다. Plugin의 `engines.soksak` 범위는 이 core version으로 설치 대상을 고르므로, 하나의 version은 하나의 공개 contract를 식별한다.
 
+## Release checks
+
+CI의 검사는 분명한 의도가 있을 때만 돈다. 사람이 시작하고 tag를 만드는 release workflow가 release하는 커밋에서 검사를 돌리고, 사람이 CI workflow를 직접 시작할 수 있다. push, pull request, branch 삭제는 어떤 검사나 build도 시작하지 않고, push 때 검사를 돌리는 git hook도 없다. commit-msg와 pre-commit hook은 커밋을 만들 때 그 커밋을 검사한다. 실행은 이전 release tag(`git describe --tags --abbrev=0`) 이후 커밋의 메시지, 체크리스트 이력, 바뀐 owner를 검사한다.
+
 ## Plugin release
 
 Plugin release는 plugin에 대해 `pnpm pack`이 쓰는 파일이다. Package `@<scope>/<name>`이면 `<scope>-<name>-<version>.tgz`다. 이것은 gzip tar이며, entry는 `package/package.json`과 `package.json`의 `files`가 적는 각 파일의 `package/<path>`다. 모든 entry가 `package/`로 시작하지 않는 release는 `<release>: entry <path> is outside package/`로 거부한다. 그 `package.json`은 다음을 선언한다.
@@ -67,7 +71,7 @@ Registry index `index.json`은 `format` 4와 다음 목록을 가진다.
 
 | Host 호출 | 뜻 |
 | --- | --- |
-| `appUpdateState()` | `{ version, available }`을 돌려준다. `version`은 실행 중인 core의 version이고, `available`은 후보의 `{ version, release: { url, sha256 } }` 또는 `null`이다. Index의 오류로 거부한다 |
+| `appUpdateState()` | `{ version, available }`을 돌려준다. `version`은 실행 중인 core의 version이고, `available`은 후보의 `{ version, release: { url, sha256 } }` 또는 `null`이다. Index의 오류로 거부한다. Registry가 설정되지 않았으면 index를 읽지 않고 `available` `null`을 돌려주며, info record `application update: no registry is configured`를 남긴다. Registry가 없는 애플리케이션에는 후보가 없고, 그것은 오류가 아니기 때문이다 |
 | `appUpdateStage({ version })` | 후보 `version`의 release를 받고 `sha256`을 검사한다. `<config-dir>/updates/<version>/`을 지운 뒤 platform의 방식으로 그 안에 release를 풀고, 선언한 version이 `version`인 그 platform의 애플리케이션 하나를 담았는지 확인한다. 그리고 그 애플리케이션의 경로 `{ bundle }`을 돌려준다. 실패하면 단계를 밝힌 메시지로 거부한다 |
 | `appUpdateApply({ bundle })` | `bundle`이 `<config-dir>/updates/` 아래의 애플리케이션인지, 실행 중인 실행 파일이 애플리케이션에 속하는지 확인한다. 실행 중인 실행 파일 옆의 `sok` 실행 파일을 `<config-dir>/updates/sok`에 복사한다. `sok app update --wait <pid> --bundle <bundle> --target <original application>`을 새 세션에서 시작하며, 애플리케이션의 표준 오류와 event `host.update.start`([logging](logging.ko.md#입구))를 쓴다. 그 뒤 `host.quit`처럼 애플리케이션을 종료한다. 이 종료는 상주 service와 그 세션을 계속 실행한다 |
 
@@ -185,7 +189,7 @@ Host는 시작할 때 켜진 설치 plugin의 `plugin.json` `dependencies`가 �
 | `pluginsRun({ action, plugin, end? })` | Plugin id에 대해 `install`, `update`, `remove`, `enable`, `disable`을 애플리케이션의 core version과 platform으로 실행하고, 같은 `sok plugin` 명령의 출력을 돌려준다. `end: true`는 보류된 `install`, `update`, `enable`을 실행하고, 그 작업을 보류시킨 service를 끝낸다([persistent services](persistent-services.ko.md#updates)). 그 밖의 경우 `end`는 없다. 다른 `action`, 비어 있지 않은 문자열이 아닌 plugin id, `true`가 아닌 `end`는 아무것도 바꾸지 않고 호출을 거부한다. 실패한 작업은 같은 명령의 message로 호출을 거부하며, `installed.json`은 그 명령이 정한 대로 남는다 |
 | `pluginsUseRegistry({ index })` | `sok registry use <index>`처럼 registry index를 정하고, 그 출력 `{ index }`를 돌려준다. 비어 있지 않은 문자열이 아닌 `index`는 `index must be a non-empty string`으로 거부한다 |
 | `plugins-changed` | `pluginsRun`이 `installed.json`을 바꾼 뒤 모든 창에 `{ action, plugin }`과 함께 보낸다 |
-| `plugins-folders-changed` | `pluginsState()`의 `folders` 수가 바뀌면 모든 창에 `{ folders }`와 함께 보낸다. host는 `plugins/` folder를 플랫폼의 file event watch(macOS에서는 kqueue)로 지켜보고, watch가 바뀜을 알릴 때만 수를 읽는다. polling을 하지 않는다. host는 watch를 시작할 때 `plugins/`를 만들어서, 나중에 추가된 folder도 알린다. 이 event는 창을 다시 시작하지 않는다. event를 받은 창은 `pluginsState()`를 다시 읽으므로, 창이 보이는 plugin 상태가 새 수를 갖는다 |
+| `plugins-folders-changed` | `pluginsState()`의 `folders` 수가 바뀌면 모든 창에 `{ folders }`와 함께 보낸다. host는 `plugins/` folder를 그 언어의 file watch library([file watch](file-watch.ko.md))로 지켜보고, watch가 바뀜을 알릴 때만 수를 읽는다. polling을 하지 않는다. host는 watch를 시작할 때 `plugins/`를 만들어서, 나중에 추가된 folder도 알리고, 지워졌다가 다시 만들어진 `plugins/` folder도 다시 지켜본다. 이 event는 창을 다시 시작하지 않는다. event를 받은 창은 `pluginsState()`를 다시 읽으므로, 창이 보이는 plugin 상태가 새 수를 갖는다 |
 | `window-active` | 창이 key window가 될 때마다 그 창에 보낸다. 원격 registry는 변경 event를 보내지 않으므로, 설정 탭은 plugin 상태와 애플리케이션 업데이트를 다시 읽는다. 창이 이미 보이는 상태와 failure를 찾은 읽기는 아무것도 그리지 않는다. 그래서 key window가 바뀌어도 그 때문에 다시 그려지는 창은 없다 |
 | `sidecarsOutdated()` | `host.sidecars`의 `outdated` 목록 `[{sidecar, running, installed, sessions, surfaces}]`을 sidecar 순으로 돌려준다([persistent services](persistent-services.ko.md#updates)) |
 | `sidecarsReplace({ sidecar })` | [persistent services](persistent-services.ko.md#updates)가 정한 대로 sidecar의 오래된 상주 service를 교체한다. 다른 version의 service가 실행 중이 아니면 그 sidecar를 밝히는 오류로 거부한다 |

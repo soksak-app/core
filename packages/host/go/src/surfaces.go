@@ -630,6 +630,8 @@ type Surfaces struct {
 	lifecycle *viewLifecycle
 	// programs holds the open runs of the declared programs of the views of the window (program_run.go).
 	programs programRuns
+	// files holds the file watches of the views of the window (file_watches.go).
+	files *fileWatches
 	// events receives the window events of this window in place of the window, when it is set. The tests set it.
 	events func(name string, data any)
 	// presentation holds the views that wait for their presentation after a card layout change (presentation_wait.go).
@@ -639,6 +641,10 @@ type Surfaces struct {
 	named map[uintptr]string
 	// registrations are the entries that surface pages registered. When the main page is read again, the new page is told again.
 	registrations map[string][]SurfaceRegistration
+	// endedSurfaces are the surfaces that a layout removed. The workbench can relay a registration of a view while the close of its
+	// surface runs, and the host discards that relay (docs/spec/exposure.md#relay). A relay comes from a view, so a surface that a
+	// layout creates again has its view before any relay of it, and its mark changes nothing.
+	endedSurfaces map[string]struct{}
 	// Tells whether a continuous update is in progress. The page announces it at every commit, and with this value run-began and
 	// run-ended are published only at the start and the end of a continuous update and not for every frame.
 	running bool
@@ -765,6 +771,9 @@ func NewSurfaces(win Frontend, sidecars *Sidecars) *Surfaces {
 		// and a page that receives it stops while iterating over the tokens.
 		theme: Theme{Tokens: map[string]string{}},
 	}
+	s.files = newFileWatches(s.postFileChange, func(view fileWatchView, err error) {
+		LogError("file watch", fmt.Errorf("%s: %w", view.surface, err))
+	})
 	return s
 }
 
@@ -2086,6 +2095,8 @@ func CloseWindowSurfaces(surfaces map[string]unsafe.Pointer, documents *Document
 // closeRemovedSurface closes the sidecar sessions associated with a native surface removed by a complete placement.
 func (s *Surfaces) closeRemovedSurface(id string) {
 	s.programs.end(id, ProgramSurfaceClosed)
+	// The file watches of the surface end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endSurface(id)
 	s.sidecars.NativeViewRemoved(id)
 }
 
@@ -2237,6 +2248,10 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 		delete(s.compositions, id)
 		delete(s.surfacePlugins, id)
 		delete(s.surfacePrograms, id)
+		if s.endedSurfaces == nil {
+			s.endedSurfaces = map[string]struct{}{}
+		}
+		s.endedSurfaces[id] = struct{}{}
 		s.mu.Unlock()
 		// A surface that is removed and created again is a reopened tab, which clears the failures of its view.
 		s.viewRecords().forget(id)

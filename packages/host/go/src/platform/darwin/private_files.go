@@ -5,7 +5,9 @@ package darwin
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -95,4 +97,20 @@ func (implementation) SecureServiceDirectory(path string) error {
 // the permissions.
 func (implementation) PrivateDirectory(path string) error {
 	return privateDirectory(path)
+}
+
+// ReplaceSymlink makes path a symbolic link to target, replacing what path held. The link is made as .<name>-<pid>.tmp in the folder of
+// path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
+func (implementation) ReplaceSymlink(path, target string) error {
+	temporary := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s-%d.tmp", filepath.Base(path), os.Getpid()))
+	if err := os.Remove(temporary); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s: %w", temporary, err)
+	}
+	if err := os.Symlink(target, temporary); err != nil {
+		return fmt.Errorf("%s: %w", temporary, err)
+	}
+	if err := os.Rename(temporary, path); err != nil {
+		return errors.Join(fmt.Errorf("%s: %w", path, err), os.Remove(temporary))
+	}
+	return nil
 }

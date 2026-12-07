@@ -904,14 +904,46 @@ fn log_unfinished_line(sidecar: &str, bytes: usize) {
     );
 }
 
-/// Records a sidecar message that is dropped because no window owns it, together with its body. A dropped transfer
-/// image is answered `closed`, so the sidecar releases the frame and does not match a later answer of a reopened
+/// Returns whether the host sent `closed` for surface to sidecar and the sidecar has not answered it yet, also for a close that
+/// a stop moved out of closing (the process pid).
+fn close_pending<O>(state: &State<O>, sidecar: &str, pid: Option<u32>, surface: &str) -> bool {
+    state
+        .closing
+        .get(sidecar)
+        .is_some_and(|surfaces| surfaces.contains_key(surface))
+        || pid.is_some_and(|pid| {
+            state
+                .stopping
+                .get(&pid)
+                .is_some_and(|stopping| stopping.closing.contains_key(surface))
+        })
+}
+
+/// Records a sidecar message that is dropped because no window owns it, together with its body. A message that the sidecar sent
+/// before its answer to the `closed` of the surface is the race that the protocol allows, so it is recorded at info; a message
+/// without an owner after that answer, or without a close, is recorded at warn (docs/spec/sidecars.md#messages). A dropped
+/// transfer image is answered `closed`, so the sidecar releases the frame and does not match a later answer of a reopened
 /// surface of the same id to it (docs/spec/native-surfaces.md#image-regions).
-fn drop_message(sender: &dyn ResponseSender, sidecar: &str, surface: &str, body: &str) {
-    crate::application_log::log_warn(
-        &format!("sidecar {sidecar}"),
-        format!("message for surface {surface} dropped: no window owns the surface: {body}"),
-    );
+fn drop_message(
+    sender: &dyn ResponseSender,
+    sidecar: &str,
+    surface: &str,
+    body: &str,
+    close_pending: bool,
+) {
+    if close_pending {
+        crate::application_log::log_info(
+            &format!("sidecar {sidecar}"),
+            format!(
+                "message for surface {surface} discarded: the sidecar sent it before its answer to closed: {body}"
+            ),
+        );
+    } else {
+        crate::application_log::log_warn(
+            &format!("sidecar {sidecar}"),
+            format!("message for surface {surface} dropped: no window owns the surface: {body}"),
+        );
+    }
     let Some((name, answer)) = closed_image_answer(body) else {
         return;
     };
@@ -957,6 +989,18 @@ pub fn closed_image_answer(body: &str) -> Option<(String, Box<RawValue>)> {
     Some((image.name, answer))
 }
 
+/// The root that an answer of the host for surface carries: the root of the last request of the surface to the running
+/// process of sidecar, as a request carries it, also after the close of the surface. A surface that the process never
+/// received has the root of its window session, or the empty root when it has none (docs/spec/sidecars.md#messages).
+fn answer_root<'a, O: Owner>(state: &'a State<O>, sidecar: &str, surface: &str) -> &'a str {
+    state
+        .running
+        .get(sidecar)
+        .and_then(|process| process.roots.get(surface))
+        .or_else(|| state.roots.get(surface))
+        .map_or("", String::as_str)
+}
+
 /// The error of a reply that the bound of the pending replies refused.
 fn refused_reply(sidecar: &str, limit: &str, surface: &str) -> String {
     format!(
@@ -977,19 +1021,23 @@ impl<O: Owner> ResponseSender for ReadThreadResponseSender<O> {
         #[derive(Serialize)]
         struct Response<'a> {
             surface: &'a str,
+            root: &'a str,
             body: &'a RawValue,
         }
-
-        let response = Response { surface, body };
-        let mut line = serde_json::to_vec(&response)
-            .map_err(|e| ResponseError::Failed(format!("response serialization: {e}")))?;
-        line.push(b'\n');
 
         // The send and the hold are one step under the state lock, so the writer that finds the queue empty finds the held
         // response.
         // default: a lock that a panicking thread poisoned still holds the sidecar state, which the response buffer amends;
         // the panic hook records the panic.
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let response = Response {
+            surface,
+            root: answer_root(&state, &self.sidecar_name, surface),
+            body,
+        };
+        let mut line = serde_json::to_vec(&response)
+            .map_err(|e| ResponseError::Failed(format!("response serialization: {e}")))?;
+        line.push(b'\n');
         let queued = (state.clock)();
         match self
             .tx
@@ -1464,6 +1512,10 @@ struct Process {
     plugins: Vec<String>,
     /// The surfaces that sent a request to this process. They are the surfaces to which a failure is reported.
     surfaces: HashSet<String>,
+    /// The root that the last request of each surface in surfaces carried. An answer of the host to this process carries it,
+    /// also after the close of the surface, since the sidecar finds a session by root and surface
+    /// (docs/spec/sidecars.md#messages).
+    roots: HashMap<String, String>,
     /// Sessions closed after native-view removal, whose later messages are discarded while a persistent owner remains.
     closed_surfaces: HashSet<String>,
     /// The surfaces that sent a grant request to this process. A grant request keeps no session, so such a surface is not in
@@ -3009,6 +3061,7 @@ impl<O: Owner> Sidecars<O> {
         if delivered.is_ok() && !grant {
             process.closed_surfaces.remove(surface);
             process.surfaces.insert(surface.to_string());
+            process.roots.insert(surface.to_string(), root.clone());
             let persistent = process.persistent.is_some();
             state.owners.insert(surface.to_string(), owner.clone());
             if !root.is_empty() {
@@ -4126,14 +4179,9 @@ impl<O: Owner> Sidecars<O> {
         #[derive(Serialize)]
         struct Response<'a> {
             surface: &'a str,
+            root: &'a str,
             body: &'a RawValue,
         }
-
-        let response = Response { surface, body };
-        let mut line = serde_json::to_vec(&response).map_err(|e| {
-            ResponseError::Failed(format!("sidecar {name}: response serialize: {e}"))
-        })?;
-        line.push(b'\n');
 
         let mut state = self
             .core
@@ -4149,6 +4197,16 @@ impl<O: Owner> Sidecars<O> {
             .running
             .get(name)
             .ok_or_else(|| ResponseError::Ended(format!("sidecar {name} is not running")))?;
+        let root = answer_root(&state, name, surface);
+        let response = Response {
+            surface,
+            root,
+            body,
+        };
+        let mut line = serde_json::to_vec(&response).map_err(|e| {
+            ResponseError::Failed(format!("sidecar {name}: response serialize: {e}"))
+        })?;
+        line.push(b'\n');
 
         let queued = (state.clock)();
         // It sends to the channel without blocking. When the channel is full, it buffers.
@@ -4896,6 +4954,7 @@ impl<O: Owner> Core<O> {
                 persistent: None,
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
+                roots: HashMap::new(),
                 closed_surfaces: HashSet::new(),
                 grant_surfaces: HashSet::new(),
                 read_ended: Some(read_ended),
@@ -5396,14 +5455,15 @@ impl<O: Owner> Core<O> {
                         body.give_transfer_image(received);
                     }
                     record_reply(&state, &sidecar, &event, &body);
-                    let owner = state
-                        .lock()
+                    let (owner, pending) = {
                         // default: a lock that a panicking thread poisoned still holds the owner record, which is only
                         // read; the panic hook records the panic.
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .owners
-                        .get(&event.surface)
-                        .cloned();
+                        let state = state.lock().unwrap_or_else(PoisonError::into_inner);
+                        (
+                            state.owners.get(&event.surface).cloned(),
+                            close_pending(&state, &sidecar, None, &event.surface),
+                        )
+                    };
                     if let Some(owner) = owner {
                         let response_sender = ReadThreadResponseSender {
                             sidecar_name: sidecar.clone(),
@@ -5456,7 +5516,13 @@ impl<O: Owner> Core<O> {
                             tx: tx_clone.clone(),
                             state: Arc::clone(&state),
                         };
-                        drop_message(&response_sender, &sidecar, &event.surface, event.body.get());
+                        drop_message(
+                            &response_sender,
+                            &sidecar,
+                            &event.surface,
+                            event.body.get(),
+                            pending,
+                        );
                         close_unpresented(&sidecar, &event.surface, &body);
                         wake.count_as("service-messages.dropped");
                     }
@@ -5652,6 +5718,7 @@ impl<O: Owner> Core<O> {
                 writing,
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
+                roots: HashMap::new(),
                 closed_surfaces: HashSet::new(),
                 grant_surfaces: HashSet::new(),
                 read_ended: Some(read_ended),
@@ -6163,10 +6230,11 @@ fn relay<O: Owner>(
         };
         let body = MessageBody::read(event.body.get());
         record_reply(state, sidecar, &event, &body);
-        let (owner, addressed) = {
+        let (owner, addressed, pending) = {
             // default: a lock that a panicking thread poisoned still holds the sidecar state, which is only read; the
             // panic hook records the panic.
             let state = state.lock().unwrap_or_else(PoisonError::into_inner);
+            let pending = close_pending(&state, sidecar, Some(pid), &event.surface);
             let granted = state
                 .running
                 .get(sidecar)
@@ -6196,6 +6264,7 @@ fn relay<O: Owner>(
                     })
                 },
                 addressed,
+                pending,
             )
         };
         // A message for a surface that was never sent to this process is a protocol violation. A surface that was sent
@@ -6210,7 +6279,13 @@ fn relay<O: Owner>(
             state: Arc::clone(state),
         };
         let Some(owner) = owner else {
-            drop_message(&response_sender, sidecar, &event.surface, event.body.get());
+            drop_message(
+                &response_sender,
+                sidecar,
+                &event.surface,
+                event.body.get(),
+                pending,
+            );
             continue;
         };
         // Checks and handles whether it is an image envelope.
@@ -6624,7 +6699,7 @@ fn try_handle_image_envelope<O: Owner>(
         ImageEnvelopeDecision::NotImage => false,
         ImageEnvelopeDecision::Handled => true,
         ImageEnvelopeDecision::OwnerRetired => {
-            drop_message(response_sender, sidecar_name, surface, body.raw);
+            drop_message(response_sender, sidecar_name, surface, body.raw, false);
             true
         }
     }

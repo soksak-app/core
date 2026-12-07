@@ -52,6 +52,41 @@ func TestAViewEndStoresHostViewKilledWithItsPluginAndSurface(t *testing.T) {
 	}
 }
 
+// contract: host.view.killed.is-written-on-every-end
+// An end without a failure (a close of the surface or the window, a reload of the documents or of the view, a committed document)
+// is stored at info, and the end of the view process or of its queue, a failure of the view, at warn.
+func TestAViewEndIsStoredAtWarnOnlyForAFailureOfTheView(t *testing.T) {
+	isolateTraceRecords(t)
+	l := newViewLifecycle()
+	want := map[string]string{}
+	for caller, level := range map[string]string{"process-ended": "warn", "queue-overflow": "warn", "surface-removed": "info",
+		"documents-reloaded": "info", "document-committed": "info", "window-closed": "info", "view-reloaded": "info"} {
+		surface := t.Name() + "-" + caller
+		l.track(surface, nil, "probe", "ui/page.html", true)
+		l.recordEnd(surface, caller)
+		want[surface] = level
+	}
+	got := map[string]string{}
+	records.Lock()
+	for _, record := range records.buffer {
+		if record.event != "host.view.killed" {
+			continue
+		}
+		var fields map[string]any
+		if err := json.Unmarshal(record.fields, &fields); err != nil {
+			records.Unlock()
+			t.Fatal(err)
+		}
+		if surface, _ := fields["surface"].(string); want[surface] != "" {
+			got[surface] = string(record.level)
+		}
+	}
+	records.Unlock()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("the levels of host.view.killed are %v, want %v", got, want)
+	}
+}
+
 // viewTestEpoch is the instant that the failures of the view tests are placed at, as offsets from it.
 var viewTestEpoch = time.Unix(1_000_000, 0)
 

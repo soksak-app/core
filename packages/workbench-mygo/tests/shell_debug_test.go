@@ -598,6 +598,27 @@ func TestASaveOfAFileIsAnOperation(t *testing.T) {
 	}
 }
 
+// A refused save is an error notice and a record when it fails, not when the view draws it next: a close of the view that comes
+// before the next frame still leaves the notice of the save.
+func TestARefusedSaveShowsItsErrorWhenTheViewClosesBeforeTheNextFrame(t *testing.T) {
+	f, stored := debugShell(t)
+	stored.debug.failing = map[string]error{"debugSave": errors.New("no room")}
+	var failed error
+	f.shell.Registry().RunLater("core.debug.save", json.RawMessage(`{"path":"logs/app.log"}`), func(_ any, err error) { failed = err })
+	f.pending.drain(t)
+	if failed == nil {
+		t.Fatal("the save did not fail")
+	}
+	f.shell.Registry().RunLater("core.debug.close", json.RawMessage(`null`), func(any, error) {})
+	f.flush()
+	if status := f.status("core.debug"); !strings.Contains(status, `"open":false`) {
+		t.Fatalf("the debug view did not close: %s", status)
+	}
+	if notices := f.status("core.notices"); !strings.Contains(notices, `"text":"no room","title":"save"`) {
+		t.Fatalf("the notices %s hold no notice of the refused save", notices)
+	}
+}
+
 // The first focus of the debug view is its card, so a key presses no control before Tab or a press reaches one.
 func TestEnterInAnOpenedDebugViewClosesNothing(t *testing.T) {
 	f, _ := debugShell(t)

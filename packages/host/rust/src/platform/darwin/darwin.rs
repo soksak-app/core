@@ -113,11 +113,6 @@ mod events;
 #[cfg(test)]
 #[path = "events_test.rs"]
 mod events_test;
-#[path = "file_watch.rs"]
-mod file_watch;
-#[cfg(test)]
-#[path = "file_watch_test.rs"]
-mod file_watch_test;
 #[path = "login_shell.rs"]
 mod login_shell;
 #[cfg(test)]
@@ -464,6 +459,10 @@ impl Platform for Darwin {
 
     fn stall_schedule(&self) -> Result<(i32, u64), String> {
         stall_sample::stall_schedule()
+    }
+
+    fn stall_main_stack(&self) -> Result<String, String> {
+        stall_sample::stall_main_stack()
     }
 
     fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
@@ -1095,13 +1094,6 @@ impl Platform for Darwin {
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
         events::set_policy(levels)
     }
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String> {
-        file_watch::watch_file(path, changed)
-    }
     fn monotonic_ns(&self) -> Result<u64, String> {
         events::monotonic_ns()
     }
@@ -1190,6 +1182,9 @@ impl Platform for Darwin {
 
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)
+    }
+    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String> {
+        private_files::replace_symlink(path, target)
     }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)

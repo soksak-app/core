@@ -47,6 +47,8 @@ const RUST_COMMAND = /(?:^|[\s;&|(])(?:\S*\/)?cargo (build|test|check|clippy|ben
 function toolchains(line) {
   // A line that prints the name of a step runs no command.
   if (/^\s*echo /.test(line)) return { go: false, goLink: false, rust: false };
+  // The static check of the host contracts reads the test sources and lists the Go packages; it compiles and links nothing.
+  if (/scripts\/test-hosts\.mjs\b.*--static\b/.test(line)) return { go: false, goLink: false, rust: false };
   const go = GO_COMMAND.exec(line);
   const goRunner = /scripts\/(?:go-tests\.mjs|benchmarks\.mjs go )/.test(line) || (/scripts\/test-hosts\.mjs/.test(line) && !/--host (?:tauriv2|gpuikit)/.test(line));
   const rustRunner = /scripts\/(?:rust-tests\.mjs|benchmarks\.mjs cargo )/.test(line)

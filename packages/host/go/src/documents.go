@@ -1138,8 +1138,12 @@ func (s *Surfaces) endSurfaceDocuments(surface, caller string) {
 	// The view of the surface closes with its documents (docs/spec/logging.md#principles), so no presentation can end its wait.
 	s.viewRecords().recordEnd(surface, caller)
 	s.endPresentationWait(surface, "closed")
-	if channel, ok := s.documents.view(surface); ok && s.sourceOriginState().retire(surface, channel.generation) {
-		s.windowEvent("view-source-ended", map[string]any{"plugin": channel.plugin, "surface": surface, "generation": channel.generation})
+	if channel, ok := s.documents.view(surface); ok {
+		if s.sourceOriginState().retire(surface, channel.generation) {
+			s.windowEvent("view-source-ended", map[string]any{"plugin": channel.plugin, "surface": surface, "generation": channel.generation})
+		}
+		// The file watches of the view document end with it (docs/spec/native-surfaces.md#file-watches).
+		s.files.endView(fileWatchView{surface: surface, generation: channel.generation})
 	}
 	// The regions close with their documents, so their request logs are released.
 	s.streams.RemoveSurface(surface)
@@ -2058,6 +2062,8 @@ func (s *Surfaces) endViewWith(surface string, handle unsafe.Pointer, generation
 	openCalls := s.documents.endViewCalls(surface)
 	// The runs of the programs of the view end with the reason process-ended (docs/spec/native-surfaces.md#program-runs).
 	s.programs.end(surface, ProgramProcessEnded)
+	// The file watches of the view document end with it (docs/spec/native-surfaces.md#file-watches).
+	s.files.endView(fileWatchView{surface: surface, generation: generation})
 	if _, err := s.documents.Remove(key); err != nil {
 		LogError("view channel", err)
 		return nil, false
@@ -2071,9 +2077,11 @@ func (s *Surfaces) endViewWith(surface string, handle unsafe.Pointer, generation
 	s.closeSurfaceDocumentsWith(surface, caller, closers.document)
 	s.images.CloseSurface(surface, closers.image)
 	s.images.BeginGeneration(surface)
-	// Each call that the view had open ends with the reason process-ended, and the host writes its peer-lost event.
+	// Each call that the view had open ends, and the host writes its peer-lost event: with the reason process-ended as an error for a
+	// view that failed, and with the caller of the end as an info record for an end without a failure, a reload that the host made
+	// on purpose, after which the new view makes its calls again.
 	for _, call := range openCalls {
-		EmitHost(LevelError, "host.call.peer-lost", map[string]any{"plugin": call.plugin, "command": call.command, "reason": "process-ended"})
+		recordViewCallPeerLost(call.plugin, call.command, counted, caller)
 	}
 	// The page forgets the regions that the host closed with the ended view (docs/spec/native-surfaces.md#view-surfaces).
 	s.emitToSurface(surface, "view-process-ended", map[string]any{"surface": surface, "plugin": channel.plugin, "generation": generation})
@@ -2839,4 +2847,15 @@ func (s *Surfaces) putViewBinary(surface string, bytes []byte, contentType strin
 		return "", err
 	}
 	return system.PutDocumentBinary(handle, bytes, contentType)
+}
+
+// recordViewCallPeerLost writes host.call.peer-lost for a view call that was open when its view ended (docs/spec/native-surfaces.md#view-surfaces):
+// the reason process-ended at error for a counted end, a failure of the view, and the reason caller, view-reloaded, at info for an
+// end without a failure.
+func recordViewCallPeerLost(plugin, command string, counted bool, caller string) {
+	if counted {
+		EmitHost(LevelError, "host.call.peer-lost", map[string]any{"plugin": plugin, "command": command, "reason": "process-ended"})
+		return
+	}
+	EmitHost(LevelInfo, "host.call.peer-lost", map[string]any{"plugin": plugin, "command": command, "reason": caller})
 }

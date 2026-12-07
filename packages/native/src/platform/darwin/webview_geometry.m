@@ -291,6 +291,10 @@ static void notifyScale(NSView *view) {
 - (void)setKeyboardOwner:(NSView *)owner { objc_storeWeak(&_keyboardOwner, owner); }
 - (BOOL)acceptsFirstResponder { return self.awaitsRegion; }
 - (void)keyDown:(NSEvent *)event {
+    // Only the keys that come to the surface while it holds the keyboard for its region wait for that region. A key that a shown
+    // region or a page did not handle reaches the surface through the responder chain: it was delivered to its responder, waits
+    // for no region, and ends here, as it ended before it was kept.
+    if (!self.awaitsRegion || self.window.firstResponder != self) return;
     if (!self.keptKeys) self.keptKeys = [NSMutableArray array];
     if (self.keptKeys.count >= kKeptKeysLimit) {
         self.droppedKeys++;

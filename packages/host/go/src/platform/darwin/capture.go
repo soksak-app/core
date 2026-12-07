@@ -158,8 +158,8 @@ func (implementation) DeliveredNotifications(done func(json string)) {
 func (implementation) LayoutTraceStart() { diagnosticNative.MainSurfaceLayoutTraceStart() }
 
 func (implementation) LayoutTraceRequested() (presented func()) {
-	ticket := diagnosticNative.MainSurfaceLayoutTraceRequested()
-	return func() { diagnosticNative.MainSurfaceLayoutTracePresented(ticket) }
+	request := diagnosticNative.MainSurfaceLayoutTraceRequested()
+	return func() { diagnosticNative.MainSurfaceLayoutTracePresented(request) }
 }
 
 func (implementation) SettleState() string {

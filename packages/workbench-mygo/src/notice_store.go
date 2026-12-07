@@ -48,6 +48,7 @@ func (e *ShownErrors) NotifyFrom(origin string, fields NoticeFields, source Noti
 				if !toast.closed {
 					e.scheduleNotice(toast)
 				}
+				e.logNotice(toast)
 				return toast.id
 			}
 			toast.origin = ""
@@ -69,6 +70,7 @@ func (e *ShownErrors) Notify(fields noticeFields, source NoticeSource) string {
 				toast.count++
 				toast.text, toast.source, toast.actions, toast.at, toast.read = fields.Text, source, actionsOf(fields), e.now(), false
 				e.scheduleNotice(toast)
+				e.logNotice(toast)
 				return toast.id
 			}
 		}
@@ -79,7 +81,42 @@ func (e *ShownErrors) Notify(fields noticeFields, source NoticeSource) string {
 	toast.quiet = e.quietFor(source)
 	e.toasts = append(e.toasts, toast)
 	e.scheduleNotice(toast)
+	e.logNotice(toast)
 	return toast.id
+}
+
+// logNotice writes the application log line of a notice that appeared or merged (docs/spec/notifications.md#notices), as the
+// workbench of the page does: an error as `<where>: <text>` at the level error, and another kind as `notice <kind>: <where>: <title>`
+// at the level info, the title with its count once the notice merged.
+func (e *ShownErrors) logNotice(toast *errorToast) {
+	where := noticeWhere(toast.source)
+	if toast.kind == "error" {
+		e.report(where + ": " + toast.text)
+		return
+	}
+	if e.inform == nil {
+		return
+	}
+	title := toast.title
+	if toast.count > 1 {
+		title = fmt.Sprintf("%s ×%d", toast.title, toast.count)
+	}
+	e.inform("notice " + toast.kind + ": " + where + ": " + title)
+}
+
+// noticeWhere names the source of a notice in its log line.
+func noticeWhere(source NoticeSource) string {
+	switch source.Kind {
+	case "card":
+		return "card " + source.Card
+	case "sidebar":
+		return "sidebar " + source.Sidebar
+	case "plugin":
+		return "plugin " + source.Plugin
+	case "settings":
+		return "settings"
+	}
+	return "workbench"
 }
 
 // noticeCardOf returns the card that a notice belongs to, or "" for an app notice. A card notice merges only within its card, and a sidebar

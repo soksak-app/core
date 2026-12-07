@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { connect } from "@soksak/client";
+import { connectThroughSok } from "@soksak/client";
+import { builtSok } from "@soksak/client/testing/sok-build";
 import { startCasePlayer } from "@soksak/client/testing";
 
 import { drag, finishSession, Session } from "../app.mjs";
@@ -48,7 +49,7 @@ function written(directory, name, { gap = null, stills = 4096, window = 7, faile
 async function play(t, name, values = {}) {
   const server = await startCasePlayer(name, { values });
   t.after(() => server.close());
-  const client = await connect({ configDir: server.configDir });
+  const client = await connectThroughSok({ configDir: server.configDir, sok: builtSok() });
   t.after(() => client.close());
   return { server, client };
 }
@@ -421,7 +422,7 @@ test("a capture is preserved when the final application error audit fails", asyn
     `${JSON.stringify({ ts_us: 1791000000000001, seq: 2, level: "error", layer: "host", event: "host.test.failed", fields: {} })}\n`);
   await assert.rejects(
     finishSession({ name: "audit failure", passed: true, diagnostic() {} }, s, () => {}),
-    /application logged 1 error/,
+    /application wrote 1 record of level error or warn/,
   );
   assert.equal(existsSync(recording.frames), true, "the recording was removed before the final error audit");
 });

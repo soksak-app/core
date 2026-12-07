@@ -347,6 +347,9 @@ func Functions() abi.NativeFunctions {
 		SpStallHeartbeat: func(a0 *uint64, a1 *uint64) {
 			C.sp_stall_heartbeat((*C.uint64_t)(unsafe.Pointer(a0)), (*C.uint64_t)(unsafe.Pointer(a1)))
 		},
+		SpStallMainStack: func(a0 *byte, a1 int32) int32 {
+			return int32(C.sp_stall_main_stack((*C.char)(unsafe.Pointer(a0)), C.int32_t(a1)))
+		},
 		SpStallSchedule: func(a0 *int32, a1 *uint64) int32 {
 			return int32(C.sp_stall_schedule((*C.int32_t)(unsafe.Pointer(a0)), (*C.uint64_t)(unsafe.Pointer(a1))))
 		},

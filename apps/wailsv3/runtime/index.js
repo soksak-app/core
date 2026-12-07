@@ -125,6 +125,8 @@ const METHOD = {
   folderSave: "FolderSave",
   programRun: "ProgramRun",
   programCancel: "ProgramCancel",
+  filesWatch: "FilesWatch",
+  filesUnwatch: "FilesUnwatch",
   accountRun: "AccountRun",
   accountRunCancel: "AccountRunCancel",
   accountHomes: "AccountHomes",

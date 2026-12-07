@@ -864,6 +864,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// The scheduling priority of this process, which is 4 while the system runs it in the background, and the CPU time that
     /// its threads used, in nanoseconds. The watch of the main thread records them with a stall (docs/spec/logging.md, stalls).
     fn stall_schedule(&self) -> Result<(i32, u64), String>;
+    /// The state of the main thread at this moment as JSON {waits, turn_ms, frames}: whether its run loop waits, the time since
+    /// the wake that started its running turn and its frames. The watch of the main thread calls it on its own thread when it
+    /// finds a stall (docs/spec/logging.md, stalls).
+    fn stall_main_stack(&self) -> Result<String, String>;
     /// Holds the activity of the process that keeps the system from running it in the background while held is true, and
     /// releases it while held is false; a call that requests the current state changes nothing. The endpoint holds it while a
     /// connection is open (docs/spec/endpoint.md#transport). Any thread may call it.
@@ -1447,13 +1451,6 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// lifecycle, input, call, io, frame, the number of the least severe level that is stored (0 error, 1 warn, 2 info, 3 debug, 4
     /// trace) or -1 for none. A value outside -1 to 4 is an error.
     fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String>;
-    /// Calls `changed` after the file at `path` was created, written, replaced, renamed or removed, on a thread of the watch,
-    /// through the file system events of the operating system. The result stops the watch and waits until it ended.
-    fn watch_file(
-        &self,
-        path: &std::path::Path,
-        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-    ) -> Result<Box<dyn FnOnce() + Send>, String>;
     /// Reads the monotonic clock of the records in nanoseconds (the clock of `mono_ns`, docs/spec/logging.md#event).
     fn monotonic_ns(&self) -> Result<u64, String>;
     /// Gives the native layer the boot identifier of the run, which its correlation identifiers `<boot>.<n>` start with.
@@ -1541,6 +1538,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Creates a missing directory at path with permissions for the current user only. The permissions of an existing
     /// directory are not changed.
     fn create_private_directories(&self, path: &Path) -> Result<(), String>;
+    /// Makes path a symbolic link to target, replacing what path held. The link is made under a temporary name in the
+    /// folder of path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
+    fn replace_symlink(&self, path: &Path, target: &Path) -> Result<(), String>;
     /// Opens the file at path for appending. If it does not exist, it is created as a file that only the current user
     /// reads and writes. The permissions of an existing file are not changed.
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String>;

@@ -27,21 +27,7 @@
 
 지금은 네 곳이 파일을 각자 감시한다. Go host(fsnotify), Rust host(자체 kqueue), sidecar-files(자체 kqueue와 inotify), sidecar-vt(notify 8.2)다. notify 8.2의 FSEvents 감시기는 하위 폴더 파일에 덧붙인 내용을 놓쳤고, kqueue 감시기는 이름 바꿈을 늦게 전달했다.
 
-core는 감시기를 Go 패키지 하나와 Rust crate 하나의 쌍으로 제공하고, [host](../spec/hosts.ko.md)의 규칙 아래 한 벌의 계약 케이스로 맞춘다. Go host와 sidecar-files는 Go 패키지를, Rust host와 sidecar-vt는 Rust crate를 쓴다. 각 프로세스가 시스템 감시를 직접 쓰므로, 어떤 프로세스도 다른 프로세스가 깨워 주기를 기다리지 않는다. 어느 부분도 C를 쓰지 않는다.
-
-백엔드는 계약 케이스가 고르며, 이미 있다는 이유로 자리를 얻는 것은 없다.
-
-- 플랫폼마다 후보 하나하나가 같은 계약 케이스를 macOS와 Linux에서 실제 파일 연산으로 돌리고, 케이스마다 결과를 기록한다. 후보는 fsnotify나 지금의 `notify` 같은 라이브러리, Go host가 쓰는 포크, 우리 코드다.
-- 라이브러리는 통과한 것에 쓰고, 우리 코드는 어떤 후보도 통과하지 못한 케이스만 맡으며, 그 코드마다 라이브러리가 실패한 케이스를 밝힌다.
-- 지금 있는 코드도 다른 후보와 같다. Go host의 fsnotify 포크, Rust host의 kqueue 감시기, sidecar-files의 kqueue·inotify 코드, sidecar-vt의 `notify` 8.2는 케이스에 실패하는 곳에서 바꾼다. 포크는 케이스가 보여 주는 upstream 결함이 있을 때만 남는다.
-- host 정책 파일 감시에 기록된 측정([host](../spec/hosts.ko.md)의 H10)은 지금 버전에서 계약 케이스로 다시 돌린다. 측정하지 않은 버전에 대해서는 아무것도 정하지 않기 때문이다.
-- 어떤 코드도 한 백엔드의 의미에 기대지 않는다. 케이스가 계약이 약속하는 이벤트를 밝히고, 각 백엔드는 그것을 충족하거나 선택되지 않는다.
-
-- 감시는 절대 경로를 하위 폴더 포함 여부와 함께 받고, 시스템이 모든 경로를 잡은 뒤에 답한다. 그래서 읽는 쪽은 답 뒤에 한 번 읽으면 그 뒤의 변경을 놓치지 않는다.
-- 같은 경로와 하위 폴더 포함 여부는 같은 감시를 돌려주고, 경로마다 시스템 감시 하나를 참조 수로 공유한다.
-- 이벤트는 무언가 바뀌었다는 사실과 감시만 알린다. 무엇이 바뀌었는지는 읽는 쪽이 읽어서 정한다.
-- 없는 경로는 가장 가까운 상위 폴더로 감시하다가 생기면 넘겨받는다. 지웠다 다시 만든 파일은 다시 감시한다.
-- 폴링 백엔드는 없다. macOS의 하위 폴더 감시 백엔드는 측정으로 정한다. 계약 케이스는 macOS와 Linux에서 파일 연산을 직접 해서 돌린다.
+라이브러리 쌍과 그 계약, 케이스, 케이스가 백엔드를 고르는 규칙은 [file watch](../spec/file-watch.ko.md)에 있다. Go host와 sidecar-files는 Go 패키지를, Rust host와 sidecar-vt는 Rust crate를 쓴다.
 
 `runtime.files.watch`(F1871)는 그 위의 플러그인 계약이다. 답 `{watch}`는 시스템이 경로를 잡은 뒤에 오고(`stop.ready`), `files.changed {watch}`는 무효화만 알리며, 감시는 `unwatch`, surface 닫힘, 뷰 문서의 끝, 창 닫힘으로 끝난다.
 

@@ -36,6 +36,7 @@ function ringSamples(frame, rect) {
 for (const app of Object.values(APPS)) for (const reduced of [true, false]) {
   test(`${app.name}: the progress notice ring ${reduced ? "does not change" : "turns"} with the reduced motion override ${reduced}`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
+    s.expectNotices([{ kind: "success", match: /^success progress notice ring check$/, reason: "the check adds a progress notice, which ends as a success notice in the notice center" }]);
     await fresh(s);
     await s.request("diagnostics.motion", { reduce: reduced });
     try {

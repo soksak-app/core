@@ -53,3 +53,13 @@ test("the reporter refuses a missing error hook or console", { timeout: 1000 }, 
   assert.throws(() => createViewReporter({ console: { debug() {}, info() {} } }), /createViewReporter requires reportError/);
   assert.throws(() => createViewReporter({ reportError() {}, console: {} }), /createViewReporter requires console debug and info/);
 });
+
+// A reply that comes after the cancel of its call is expected: the cancel ended the call, and the peer still answers it
+// (docs/spec/plugin-processes.md, rule 3). The reporter keeps it out of the error path as a console info record with its reason.
+test("a late reply after the cancel of its call is a console info record, not an error", { timeout: 1000 }, () => {
+  const h = fixture();
+  h.report({ kind: "late-reply", plugin: "probe", command: "runtime.program.run", delay: 1884 });
+
+  assert.deepEqual(h.errors, []);
+  assert.deepEqual(h.info, [["view bridge late reply after the cancel of its call", { kind: "late-reply", plugin: "probe", command: "runtime.program.run", delay: 1884 }]]);
+});
