@@ -270,11 +270,10 @@ fn renderer_of(
         if kind != COREWEBVIEW2_PROCESS_KIND_RENDERER {
             continue;
         }
-        let frames = unsafe {
-            info.AssociatedFrameInfos()
-                .and_then(|frames| frames.GetIterator())
-        }
-        .map_err(failed("process frames"))?;
+        // The iterator reads the list of the frames, so the list is kept until the iteration ends: WebView2 states no reference of
+        // an iterator to its list, and a list released before its iterator leaves the iterator on freed memory.
+        let listed = unsafe { info.AssociatedFrameInfos() }.map_err(failed("process frames"))?;
+        let frames = unsafe { listed.GetIterator() }.map_err(failed("process frames"))?;
         loop {
             let mut current = BOOL::default();
             unsafe { frames.HasCurrent(&mut current) }.map_err(failed("process frames"))?;
@@ -302,6 +301,8 @@ fn renderer_of(
             let mut more = BOOL::default();
             unsafe { frames.MoveNext(&mut more) }.map_err(failed("process frames"))?;
         }
+        drop(frames);
+        drop(listed);
     }
     Ok(0)
 }

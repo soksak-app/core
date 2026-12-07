@@ -120,9 +120,11 @@ func (v *nativeWebview) release() {
 	if v.processes != 0 {
 		comCall(v.environment, environment8RemoveProcessInfosChanged, uintptr(v.processesToken))
 		comCall(v.processes, slotRelease)
+		v.processes = 0
 	}
 	if v.environment != 0 {
 		comCall(v.environment, slotRelease)
+		v.environment = 0
 	}
 	if v.messages != 0 {
 		comCall(v.core, webviewRemoveWebMessageReceived, uintptr(v.messagesToken))
@@ -253,6 +255,10 @@ func (v *nativeWebview) readPageProcess() {
 }
 
 func (v *nativeWebview) requestPageProcess() error {
+	// A web view without its environment, whose watch failed or which was released, has no process list to read.
+	if v.environment == 0 {
+		return errors.New("the web view has no environment")
+	}
 	core, err := queryInterface(v.core, &iidWebview20, "ICoreWebView2_20")
 	if err != nil {
 		return err
