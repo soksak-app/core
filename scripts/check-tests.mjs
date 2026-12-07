@@ -714,7 +714,7 @@ const FEATURE_LINKS = [
     id: "F1931",
     implementation: [
       { file: "packages/window-check/test-app.mjs", symbol: "const releasesApi = await startGithubStub(folder);" },
-      { file: "packages/window-check/package.json", symbol: "\"@soksak/kit\": \"https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz\"" },
+      { file: "packages/window-check/package.json", symbol: "\"@soksak/kit\": \"https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz\"" },
     ],
     tests: [
       { file: "packages/window-check/test/test-app.test.mjs", id: "the check registry build reads the installs of its releases from a local releases API, so plugins without a GitHub release build" },
@@ -22838,7 +22838,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1780",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.21, whose checklist check refuses an active item without remaining work, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -22852,7 +22852,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1015",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -23048,7 +23048,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1352",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.24/soksak-kit-0.0.24.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
