@@ -75,7 +75,8 @@ impl port::Framework for Framework {
     /// Asks the host for the exit, as the event loop of Tauri asks it for `exit(0)`: the host keeps the application running while
     /// a ready window answers its close request or the quit stop of the sidecars runs, and asks for the quit again after them
     /// (docs/spec/hosts.md#process-lifecycle). An exit that the host accepts ends the host with its exit event, which stops the
-    /// sidecars and the endpoint and flushes the event log, before GPUI ends the application. The request runs outside an update
+    /// sidecars and the endpoint and flushes the event log, and then the web views of every window close and the platform ends what
+    /// they held, such as the browser processes of WebView2 on Windows, before GPUI ends the application. The request runs outside an update
     /// of the application, because the close requests of the host update the application.
     fn quit(&self) {
         // default: a quit that the service can no longer reach ends nothing, because the application already ended.
@@ -93,6 +94,8 @@ impl port::Framework for Framework {
                 return;
             }
             soksak_host::run_event(&app, soksak_host::RunEvent::Exit);
+            crate::frontend::end_all();
+            crate::platform::current().end_application();
             // default: the application ended already when the service can no longer reach it.
             let _ = service::post(Box::new(|cx: &mut App| cx.quit()));
         }));

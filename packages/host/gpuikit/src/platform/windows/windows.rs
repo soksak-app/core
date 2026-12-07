@@ -117,6 +117,9 @@ pub fn build_child(
     Ok(view)
 }
 
+/// The time for which the end of the application waits for the browser processes of its closed web views.
+const BROWSER_END: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// The browser processes of the web views that `build_child` built, which `end_browsers` waits for.
 static BROWSERS: OnceLock<Mutex<HashSet<u32>>> = OnceLock::new();
 
@@ -476,6 +479,14 @@ impl Platform for Windows {
 
     /// The message loop of GPUI dispatches the messages of WebView2, so host work outside it leaves nothing to wake.
     fn wake_main_context(&self) {}
+
+    /// The browser process of WebView2 ends a while after the last web view of its environment closed, so the end waits for the
+    /// browser processes of the closed web views, up to `BROWSER_END`; one that still runs then is recorded as an error.
+    fn end_application(&self) {
+        if let Err(error) = end_browsers(BROWSER_END) {
+            soksak_host::application_log::log_error("application end", error);
+        }
+    }
 
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         parent_window(window).map(|parent| parent.window())
