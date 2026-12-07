@@ -130,8 +130,20 @@ const processGroups = new Map([["darwin", "./darwin/process-group.mjs"], ["linux
   ["win32", "./windows/process-group.mjs"]]);
 const processGroup = processGroups.has(runPlatform()) ? await import(processGroups.get(runPlatform())) : undefined;
 
+/** The kind of the process group of the platform: `process group`, or `job object` on Windows (docs/spec/verification.md#process-groups). */
+export function processGroupKind() {
+  if (processGroup === undefined) throw new PlatformOperationNotImplemented("processGroupKind", runPlatform());
+  return processGroup.groupKind;
+}
+
+/** The spawn options that start a child as the leader of a process group (docs/spec/verification.md#process-groups). */
+export function processGroupStartOptions() {
+  if (processGroup === undefined) throw new PlatformOperationNotImplemented("processGroupStartOptions", runPlatform());
+  return { ...processGroup.groupStartOptions };
+}
+
 /**
- * Makes the process pid, which the caller started with `detached: true` in this turn of the event loop, the leader of a process group
+ * Makes the process pid, which the caller started with processGroupStartOptions in this turn of the event loop, the leader of a process group
  * that holds every process that it starts: on Windows a job object (docs/spec/verification.md#process-groups).
  */
 export function joinProcessGroup(pid) {

@@ -11,7 +11,7 @@ import { StringDecoder } from 'node:string_decoder';
 // The process table reader of the command supervisor: a process group is read from the table, because kill(-pgid, 0) on macOS
 // also answers for a group that holds only zombies (test-command.mjs).
 import { processes, usageFields } from '@soksak/window-check/platform/platform.mjs';
-import { hasEnded, joinGroup, killGroup, processTable, runningMembers, sendToGroup, stopGroup } from '@soksak/window-check/process-group.mjs';
+import { groupStartOptions, hasEnded, joinGroup, killGroup, processTable, runningMembers, sendToGroup, stopGroup } from '@soksak/window-check/process-group.mjs';
 import { EVENT_PREFIX } from './test-event-reporter.mjs';
 import { createNodeTestEvidence } from './node-test-evidence.mjs';
 import { linkerWarnings } from './macos-minimum.mjs';
@@ -257,7 +257,7 @@ function runOne(item, limitMs, env, outputPath, { stacks, services, processTable
     const child = spawn(item.command, item.args, {
       // The record of the signal ends belongs to this run, so a runner that a test starts does not write into it.
       cwd: item.cwd, env: withoutRepository({ ...process.env, [SIGNAL_LOG_VARIABLE]: undefined, ...temporaryEnv(temporary), ...env, ...item.env, TMPDIR: `${temporary}/` }),
-      detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+      ...groupStartOptions(), stdio: ['ignore', 'pipe', 'pipe'],
     });
     joinGroup(child);
     // The samples of the use of memory and CPU of the process, which the record of its end by a signal names.

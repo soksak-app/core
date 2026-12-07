@@ -3,7 +3,12 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import test from "node:test";
 
-import { groupMembers, killGroup, runningMembers, terminateGroup } from "../process-group.mjs";
+import { groupKind, groupMembers, killGroup, runningMembers, terminateGroup } from "../process-group.mjs";
+
+// The case injects an answer of kill(-pgid) and judges the end of the leader by SIGKILL, which only the process group of macOS and Linux
+// gives; on Windows, whose group is a job object (docs/spec/verification.md#process-groups), the run reports it as skipped with this reason.
+const ONLY_KILL = groupKind() === "job object"
+  && "the case injects an answer of kill(-pgid) and judges an end by SIGKILL, and a job object of Windows ends its members without a signal";
 
 // The member ignores SIGTERM and prints its pid after it installed the handler, so the pid is read only when SIGTERM cannot end it. It
 // runs while it reads its input, which the leader holds open.
@@ -19,7 +24,7 @@ test("does not count a member that is exiting as running", () => {
   assert.deepEqual(runningMembers(10, [{ pid: 14, state: "running" }, { pid: 15, state: "exiting" }]), [{ pid: 14, state: "running" }]);
 });
 
-test("does not report a member that already received SIGKILL again at the exit of the leader", { timeout: 20000 }, async (t) => {
+test("does not report a member that already received SIGKILL again at the exit of the leader", { timeout: 20000, skip: ONLY_KILL }, async (t) => {
   const leader = spawn(process.execPath, ["-e", LEADER_SOURCE], { detached: true, stdio: ["ignore", "pipe", "inherit"] });
   const pgid = leader.pid;
   t.after(() => killGroup(pgid));

@@ -2,10 +2,19 @@
 // the command supervisor (scripts/test-command.mjs), the bounded command (packages/soksak/scripts/bounded.mjs), the test runner
 // (scripts/test-runner.mjs) and the commands of the harness (test-app.mjs). The group is the one of the platform: a process group on
 // macOS and Linux, and a job object on Windows, which has no process groups (docs/spec/verification.md#process-groups).
-import { joinProcessGroup, processes, signalProcessGroup } from "./platform/platform.mjs";
+import { joinProcessGroup, processes, processGroupKind, processGroupStartOptions, signalProcessGroup } from "./platform/platform.mjs";
 
 /**
- * Makes the child that the caller started with `detached: true` the leader of its group; the caller joins it in the turn of the event
+ * The kind of the group of the platform: `process group`, whose members receive each signal and can handle or ignore it, or
+ * `job object` on Windows, which ends its members without a signal. A test of a behavior that only signals give states its kind.
+ */
+export const groupKind = () => processGroupKind();
+
+/** The spawn options that start a child as the leader of its group; the caller then joins the child with joinGroup. */
+export const groupStartOptions = () => processGroupStartOptions();
+
+/**
+ * Makes the child that the caller started with groupStartOptions the leader of its group; the caller joins it in the turn of the event
  * loop of its start, before the program of the child can start a process. A child whose start failed has no pid and no group.
  */
 export function joinGroup(child) {

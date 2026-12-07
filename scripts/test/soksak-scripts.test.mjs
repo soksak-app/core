@@ -11,7 +11,7 @@ import {
   readdir,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { BREAKS } from "../../packages/soksak/scripts/breaks.mjs";
@@ -20,6 +20,7 @@ import { GATE_SOURCES } from "../check-boundaries.mjs";
 import { auditUnboundNames, auditE2ESource, auditedSources } from "../check-app-tests.mjs";
 import { untilFolderState } from "@soksak/window-check/folder-wait.mjs";
 import { runBounded } from "../../packages/soksak/scripts/bounded.mjs";
+import { groupKind } from "@soksak/window-check/process-group.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const packageRoot = join(root, "packages/soksak");
@@ -93,7 +94,12 @@ function untilFile(folder, name, running) {
   return untilFolderState(folder, () => (existsSync(path) ? readFileSync(path, "utf8") : undefined), { signal: ended.signal });
 }
 
-test("a cancelled bounded command receives SIGTERM and ends by it", { timeout: 60000 }, async (t) => {
+// The cases of the SIGTERM of a bounded command state their skip on Windows, whose group is a job object that ends its members without a
+// signal (docs/spec/verification.md#process-groups); the run reports each such case as skipped with its reason.
+const ONLY_SIGNALS = groupKind() === "job object"
+  && "Windows ends a job object without a signal: no member receives SIGTERM, handles or ignores it, or ends by a signal";
+
+test("a cancelled bounded command receives SIGTERM and ends by it", { timeout: 60000, skip: ONLY_SIGNALS }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "bounded-term-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const controller = new AbortController();
@@ -106,7 +112,7 @@ test("a cancelled bounded command receives SIGTERM and ends by it", { timeout: 6
     { reason: "cancelled", code: 0, signal: null, error: null, kill: null });
 });
 
-test("a bounded command that ignores SIGTERM gets SIGKILL after the grace, and the result names it", { timeout: 60000 }, async (t) => {
+test("a bounded command that ignores SIGTERM gets SIGKILL after the grace, and the result names it", { timeout: 60000, skip: ONLY_SIGNALS }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "bounded-grace-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const controller = new AbortController();
@@ -120,7 +126,7 @@ test("a bounded command that ignores SIGTERM gets SIGKILL after the grace, and t
   assert.deepEqual(result.kill.running.map((member) => member.pid), [pid]);
 });
 
-test("a second signal to the bounded command sends SIGKILL without waiting for the grace", { timeout: 60000 }, async (t) => {
+test("a second signal to the bounded command sends SIGKILL without waiting for the grace", { timeout: 60000, skip: ONLY_SIGNALS }, async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "bounded-second-"));
   let cli;
   t.after(async () => {
@@ -248,7 +254,8 @@ test("window-source audit rejects forbidden control paths", { timeout: TREE_AUDI
 // A harness fixture program is an input of a harness test and is not audited, while a window check or harness source with the same
 // code is audited (the fixture program keeps its code: the exclusion is the scope of the audit, not the rules).
 test("window-source audit reads harness sources but not the harness fixture programs", { timeout: 1000 }, () => {
-  const files = auditedSources().map((path) => relative(root, path));
+  // The audited sources are paths of the system, compared here in the form with `/`.
+  const files = auditedSources().map((path) => relative(root, path).split(sep).join("/"));
   assert.ok(files.includes("packages/window-check/app.mjs"), files.join("\n"));
   assert.deepEqual(files.filter((file) => file.startsWith("packages/window-check/fixtures/")), []);
   const code = "setInterval(() => {}, 2 ** 30);";

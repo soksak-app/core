@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 import { execFileSync } from 'node:child_process';
 import { existsSync, globSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseShell, stringifyCommand } from '@yarnpkg/parsers';
 import { auditRunWithCatalog } from './audit-run.mjs';
@@ -249,11 +249,14 @@ export function discoverNodeTests({ root, packages, script: scriptName = 'test',
   return { tests, before };
 }
 
-/** The folders of the workspace packages relative to the root, the root first. */
+/**
+ * The folders of the workspace packages relative to the root, the root first, with `/` between their segments as git names the
+ * tracked files that the callers compare them with.
+ */
 export function workspacePackages(root) {
   const pnpm = nodeProgramCommand('pnpm', ['-r', 'list', '--json', '--depth', '-1']);
   const listed = JSON.parse(execFileSync(pnpm.file, pnpm.args, { cwd: root, encoding: 'utf8' }));
-  return listed.map((item) => relative(root, item.path) || '.').sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
+  return listed.map((item) => relative(root, item.path).split(sep).join('/') || '.').sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
 }
 
 /**

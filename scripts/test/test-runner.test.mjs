@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { EVENT_PREFIX } from "../test-event-reporter.mjs";
 import { processes, usageFields } from "@soksak/window-check/platform/platform.mjs";
-import { killGroup, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
+import { groupKind, killGroup, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
 import { processFolderRoot } from "../platform/platform.js";
 import { pathInside } from "../temporary-folder.mjs";
 import { eventWatchdog, runTests } from "../test-runner.mjs";
@@ -239,7 +239,12 @@ test("a group at its limit is ended with the descendants that run in a group of 
   assert.match(result.detail, new RegExp(`^exceeded 2\\.000s and was killed; left running: .*pid ${escaped} .*escaped`), result.detail);
 });
 
-test("a process that outlives its test process is ended at that exit, and the failure names it", async () => {
+// Node on Windows puts each child that it starts without detached into a job of its own that ends the child when Node exits, so there no
+// child of a test process outlives it; the run reports the case as skipped with this reason.
+const ONLY_NODE_CHILD = groupKind() === "job object"
+  && "Node on Windows ends each child that it started without detached when it exits, so no child outlives its test process";
+
+test("a process that outlives its test process is ended at that exit, and the failure names it", { skip: ONLY_NODE_CHILD }, async () => {
   // The child inherits the output pipes, so the output closes only when the child ends. The child is unreferenced, so the test process
   // exits with 0 while the child runs.
   const source = `const child = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "inherit" }); child.unref(); console.log("left");`;

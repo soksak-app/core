@@ -39,6 +39,19 @@ const STILL_ACTIVE = 259;
 // The exit code of a process that the end of its group ended, as the Go host ends a sidecar group.
 const ENDED_CODE = 1;
 
+/**
+ * The kind of the group: a job object, whose members receive no signal. A signal that ends the group ends each member with an exit code,
+ * and no member can handle or ignore it.
+ */
+export const groupKind = "job object";
+
+/**
+ * The spawn options that start a child for a group. The child starts without `detached`, so it shares the console of the run: a child
+ * started detached has no console, and each console program that it starts then gets a console of its own, whose console host
+ * (conhost.exe) the system starts in the job beside the processes of the test. The job, not a console process group, makes the group.
+ */
+export const groupStartOptions = {};
+
 /** The job of each group by the pid of its leader. */
 const jobs = new Map();
 

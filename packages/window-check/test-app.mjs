@@ -35,7 +35,7 @@ import { parseArgs } from "node:util";
 import { startGithubStub } from "@soksak/kit/github-stub";
 import { APP_NAMES, requiredApps } from "./app.mjs";
 import { untilFolderState } from "./folder-wait.mjs";
-import { groupRuns, joinGroup, signalGroup } from "./process-group.mjs";
+import { groupRuns, groupStartOptions, joinGroup, signalGroup } from "./process-group.mjs";
 import { applicationBundle, applicationExecutables, extractApplication, listProcesses, nodeProgramCommand, programCommand, quitKeys, releaseExtension,
   releasePlatform, runPlatform, waitForLockRelease } from "./platform/platform.mjs";
 import { START_PROBE } from "./start.mjs";
@@ -269,7 +269,7 @@ const describeEnd = (code, signal) => (code === null ? `signal ${signal}` : `sta
 export async function run(file, args, { cwd, env, signal, timeout, capture = false }) {
   if (!Number.isFinite(timeout) || timeout <= 0) throw new Error(`${file}: a command runs with a time limit`);
   const started = startable(file, args);
-  const child = spawn(started.file, started.args, { cwd, env: { ...process.env, ...env }, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", detached: true });
+  const child = spawn(started.file, started.args, { cwd, env: { ...process.env, ...env }, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", ...groupStartOptions() });
   joinGroup(child);
   let out = "";
   let err = "";

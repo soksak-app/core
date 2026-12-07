@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { joinGroup, named, terminateGroup } from "@soksak/window-check/process-group.mjs";
+import { groupStartOptions, joinGroup, named, terminateGroup } from "@soksak/window-check/process-group.mjs";
 
 export function runBounded(command, args, { timeout, cwd, stdout = "inherit", stderr = "inherit", signal, onSpawn } = {}) {
   if (!Number.isFinite(timeout) || timeout <= 0) throw new Error("The command deadline must be positive");
@@ -12,7 +12,7 @@ export function runBounded(command, args, { timeout, cwd, stdout = "inherit", st
     const env = { ...process.env };
     // A new test command must not inherit the outer Node runner's IPC context.
     delete env.NODE_TEST_CONTEXT;
-    const child = spawn(command, args, { cwd, env, stdio: ["ignore", stdout, stderr], detached: true });
+    const child = spawn(command, args, { cwd, env, stdio: ["ignore", stdout, stderr], ...groupStartOptions() });
     joinGroup(child);
     let reason = "exit", error = null, kill = null, ending = null, ended = null;
     const record = (failure) => { error = `${failure.code}: ${failure.message}`; };
