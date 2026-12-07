@@ -843,7 +843,7 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
     unsafe {
         SetWindowPos(
             view,
-            Some(HWND_TOP),
+            Some(::windows::Win32::UI::WindowsAndMessaging::HWND_TOP),
             0,
             0,
             0,

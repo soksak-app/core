@@ -330,10 +330,10 @@ unsafe extern "system" fn procedure(
         WM_ACTIVATE => {
             // The buttons of an inactive window draw fainter glyphs.
             let active = wparam.0 & 0xFFFF != 0;
-            if update_titlebar(window, |titlebar| titlebar.active = active).is_some() {
-                if let Err(failure) = paint_buttons(window) {
-                    super::application_log::log_error("window buttons", failure);
-                }
+            if update_titlebar(window, |titlebar| titlebar.active = active).is_some()
+                && let Err(failure) = paint_buttons(window)
+            {
+                super::application_log::log_error("window buttons", failure);
             }
         }
         WM_DESTROY => {

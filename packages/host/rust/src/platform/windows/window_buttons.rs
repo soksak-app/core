@@ -618,10 +618,10 @@ fn set_button_state(window: HWND, hot: Option<usize>, pressed: Option<usize>) {
         titlebar.pressed = pressed;
         changed
     });
-    if changed == Some(true) {
-        if let Err(failure) = paint_buttons(window) {
-            super::application_log::log_error("window buttons", failure);
-        }
+    if changed == Some(true)
+        && let Err(failure) = paint_buttons(window)
+    {
+        super::application_log::log_error("window buttons", failure);
     }
 }
 
