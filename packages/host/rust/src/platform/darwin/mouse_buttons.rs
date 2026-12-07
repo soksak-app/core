@@ -1,7 +1,7 @@
 //! The mouse button watch calls of packages/native.
 
 use std::ffi::c_void;
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, PoisonError};
 
 type Changed = extern "C" fn(context: *mut c_void, mask: u64);
 
@@ -9,23 +9,41 @@ unsafe extern "C" {
     fn sp_mouse_buttons_watch(changed: Changed, context: *mut c_void) -> bool;
 }
 
-/// The function that receives the mouse button mask. The watch is one per process, so only one is kept.
-static RECEIVER: OnceLock<Box<dyn Fn(u64) + Send + Sync>> = OnceLock::new();
+/// A function that receives the mouse button mask.
+type Receiver = Arc<dyn Fn(u64) + Send + Sync>;
+
+/// The function that receives the mouse button mask. The watch is one per process, so only one is kept, and a watch that the
+/// library refuses keeps none, as the Go host keeps none.
+static RECEIVER: Mutex<Option<Receiver>> = Mutex::new(None);
+
+/// The receiver in force; the lock is not held while it runs, because the library calls changed during the start of the watch.
+fn receiver() -> Option<Receiver> {
+    RECEIVER
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
+}
 
 extern "C" fn changed(_context: *mut c_void, mask: u64) {
-    if let Some(receive) = RECEIVER.get() {
+    if let Some(receive) = receiver() {
         receive(mask);
     }
 }
 
 /// Installs the watch with sp_mouse_buttons_watch of packages/native. Call it on the main thread.
 pub fn watch(receive: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
-    RECEIVER
-        .set(receive)
-        .map_err(|_| "the mouse buttons are already watched".to_string())?;
+    {
+        let mut held = RECEIVER.lock().unwrap_or_else(PoisonError::into_inner);
+        if held.is_some() {
+            return Err("the mouse buttons are already watched".to_string());
+        }
+        *held = Some(Arc::from(receive));
+    }
+    // SAFETY: changed lives for the process and the library ignores the null context.
     if unsafe { sp_mouse_buttons_watch(changed, std::ptr::null_mut()) } {
         Ok(())
     } else {
+        *RECEIVER.lock().unwrap_or_else(PoisonError::into_inner) = None;
         Err("AppKit did not install the mouse button event monitors (sp_mouse_buttons_watch must run once on the main thread)".into())
     }
 }

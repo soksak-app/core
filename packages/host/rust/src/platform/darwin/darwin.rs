@@ -57,6 +57,9 @@ mod input;
 #[cfg(feature = "diagnostics")]
 #[path = "input_person.rs"]
 mod input_person;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_person_test.rs"]
+mod input_person_test;
 #[cfg(feature = "diagnostics")]
 #[path = "input_reference.rs"]
 mod input_reference;
@@ -73,6 +76,9 @@ mod input_test;
 mod layout;
 #[path = "link.rs"]
 mod link;
+#[cfg(test)]
+#[path = "link_test.rs"]
+mod link_test;
 
 #[path = "application_appearance.rs"]
 mod application_appearance;
@@ -106,6 +112,9 @@ mod login_shell_test;
 mod memory_pressure;
 #[path = "mouse_buttons.rs"]
 mod mouse_buttons;
+#[cfg(test)]
+#[path = "mouse_buttons_test.rs"]
+mod mouse_buttons_test;
 #[path = "native.rs"]
 mod native;
 mod notifications;

@@ -23,7 +23,9 @@ fn the_event_ring_refuses_values_outside_their_forms() {
         "the boot identifier with a space answered {refused}"
     );
     set_boot("boot-1_A").expect("the boot identifier boot-1_A");
-    wake().expect("the wake of the ring");
+    // The wait is not run: a poll of the pipe without a written event would not return.
+    let wait = wake().expect("the wake of the ring");
+    drop(wait);
     take_loss(0).expect("the first take of the loss of channel 0");
     assert_eq!(
         take_loss(0),

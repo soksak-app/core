@@ -8,13 +8,19 @@ unsafe extern "C" {
 /// Opens a URL in the default application of the user for its scheme. Call it on the main thread.
 pub fn open(url: &str) -> Result<(), String> {
     let url = CString::new(url).map_err(|_| "link URL contains a NUL byte".to_string())?;
-    let failure = unsafe { sp_link_open(url.as_ptr()) };
+    answer(unsafe { sp_link_open(url.as_ptr()) })
+}
+
+/// Reads the answer of sp_link_open: no failure, or the refusal that the library allocated, which this frees.
+pub fn answer(failure: *mut c_char) -> Result<(), String> {
     if failure.is_null() {
         return Ok(());
     }
+    // SAFETY: the library returns a NUL-terminated text that the caller frees with free().
     let message = unsafe { CStr::from_ptr(failure) }
         .to_string_lossy()
         .into_owned();
+    // SAFETY: as above.
     unsafe { free(failure.cast()) };
     Err(message)
 }

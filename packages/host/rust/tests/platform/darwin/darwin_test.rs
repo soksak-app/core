@@ -6,6 +6,12 @@
 use soksak_host_test_support::main_thread::{self, MainTest};
 
 #[cfg(target_os = "macos")]
+#[path = "memory_pressure_test.rs"]
+mod memory_pressure_test;
+#[cfg(target_os = "macos")]
+#[path = "mouse_buttons_test.rs"]
+mod mouse_buttons_test;
+#[cfg(target_os = "macos")]
 #[path = "system_test.rs"]
 mod system_test;
 #[cfg(target_os = "macos")]
@@ -26,6 +32,14 @@ fn tests() -> Vec<MainTest> {
         (
             "the_virtual_key_window_leaves_the_application_inactive",
             system_test::the_virtual_key_window_leaves_the_application_inactive,
+        ),
+        (
+            "the_source_reports_an_injected_level",
+            memory_pressure_test::the_source_reports_an_injected_level,
+        ),
+        (
+            "the_button_watch_reports_the_held_buttons_at_its_start",
+            mouse_buttons_test::the_button_watch_reports_the_held_buttons_at_its_start,
         ),
     ]
 }
