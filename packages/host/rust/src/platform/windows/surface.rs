@@ -547,3 +547,49 @@ pub fn set_surface_hidden_handle(surface: Handle, hidden: bool) -> Result<(), St
 #[cfg(test)]
 #[path = "surface_test.rs"]
 mod tests;
+
+/// Sets the opacity of surface, from 0 to 1: a host below 1 is a layered child window whose constant alpha is the opacity rounded to 255
+/// steps, and a host at 1 is no layered window, so the system composes it without the cost of a layered window
+/// (docs/spec/native-surfaces.md#surface-hosts-on-windows).
+pub fn set_surface_alpha_handle(surface: Handle, alpha: f64) -> Result<(), String> {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, LWA_ALPHA, SetLayeredWindowAttributes, SetWindowLongPtrW, WS_EX_LAYERED,
+    };
+    let window = host_of(surface, "the opacity")?;
+    if !(0.0..=1.0).contains(&alpha) {
+        return Err(format!(
+            "the opacity {alpha} of the surface host {surface:#x} is outside 0 to 1"
+        ));
+    }
+    let layered = WS_EX_LAYERED.0 as isize;
+    let style = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) };
+    if alpha == 1.0 {
+        if style & layered != 0 {
+            // SetWindowLongPtrW answers the earlier style, which the read below checks instead.
+            let _earlier = unsafe { SetWindowLongPtrW(window, GWL_EXSTYLE, style & !layered) };
+        }
+        if unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) } & layered != 0 {
+            return Err(format!(
+                "the surface host {surface:#x} stays a layered window at the opacity 1"
+            ));
+        }
+        return Ok(());
+    }
+    if style & layered == 0 {
+        // SetWindowLongPtrW answers the earlier style; SetLayeredWindowAttributes below fails for a window without the style.
+        let _earlier = unsafe { SetWindowLongPtrW(window, GWL_EXSTYLE, style | layered) };
+    }
+    unsafe {
+        SetLayeredWindowAttributes(
+            window,
+            Default::default(),
+            (alpha * 255.0).round() as u8,
+            LWA_ALPHA,
+        )
+    }
+    .map_err(|e| {
+        format!(
+            "the opacity of the surface host {surface:#x}: {e}; a layered child window needs the declaration of Windows 8 or later in the manifest of the application"
+        )
+    })
+}

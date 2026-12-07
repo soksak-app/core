@@ -284,10 +284,6 @@ func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }
 
-func (implementation) SetSurfaceAlphaHandle(unsafe.Pointer, float64) {
-	unreachable("surface opacity")
-}
-
 func (implementation) SetWindowOverlays(platform.Window, []platform.WindowOverlay) error {
 	return unsupported("window DOM overlays")
 }

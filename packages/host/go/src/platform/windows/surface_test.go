@@ -318,3 +318,53 @@ func TestTheRegionOfASurfaceHostLeavesOutItsVisibleDOMOverlays(t *testing.T) {
 	}
 	requireRegion(t, host, "no overlay again", simpleRegion, rect{0, 0, 400, 300})
 }
+
+var procGetLayeredWindowAttributes = user32.NewProc("GetLayeredWindowAttributes")
+
+// layeredChildren tells whether this process may make a child window layered, which needs the declaration of Windows 8 or later in the
+// manifest of its executable; a Go test executable has no manifest.
+func layeredChildren(t *testing.T, parent uintptr) bool {
+	t.Helper()
+	probe := testChild(t, parent, wsChild, 0, 0, 10, 10)
+	defer procDestroyWindow.Call(probe)
+	procSetWindowLongPtrW.Call(probe, gwlExStyle, wsExLayered)
+	done, _, _ := procSetLayeredWindowAttributes.Call(probe, 0, 255, lwaAlpha)
+	return done != 0
+}
+
+// contract: platform.windows.surface-host.opacity-is-a-layered-child
+func TestTheOpacityOfASurfaceHostIsItsLayeredAlpha(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	view := handleOf(implementation{}.NativeView(window))
+	host := testSurface(t, window)
+	for _, alpha := range []float64{-0.1, 1.1, math.NaN()} {
+		if err := setSurfaceAlpha(windowPointer(host), alpha); err == nil || !strings.Contains(err.Error(), "outside 0 to 1") {
+			t.Fatalf("the opacity %v answered %v, want its refusal", alpha, err)
+		}
+	}
+	err := setSurfaceAlpha(windowPointer(host), 0.5)
+	if !layeredChildren(t, view) {
+		if err == nil || !strings.Contains(err.Error(), "manifest of the application") {
+			t.Fatalf("the opacity of a process without layered child windows answered %v, want the refusal that names the manifest", err)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	style, _, _ := procGetWindowLongPtrW.Call(host, gwlExStyle)
+	var alpha byte
+	var flags uint32
+	procGetLayeredWindowAttributes.Call(host, 0, uintptr(unsafe.Pointer(&alpha)), uintptr(unsafe.Pointer(&flags)))
+	if style&wsExLayered == 0 || alpha != 128 || flags&lwaAlpha == 0 {
+		t.Fatalf("the host at the opacity 0.5 has the extended style %#x and the alpha %d, want a layered window with the alpha 128", style,
+			alpha)
+	}
+	if err := setSurfaceAlpha(windowPointer(host), 1); err != nil {
+		t.Fatal(err)
+	}
+	if style, _, _ := procGetWindowLongPtrW.Call(host, gwlExStyle); style&wsExLayered != 0 {
+		t.Fatal("the host at the opacity 1 is a layered window")
+	}
+}

@@ -81,9 +81,6 @@ pub fn release_view(_view: Handle) -> Result<(), String> {
 pub fn focus_surface_for_region(_surface: Handle) -> Result<(), String> {
     missing("surface keyboard")
 }
-pub fn set_surface_alpha_handle(_surface: Handle, _alpha: f64) -> Result<(), String> {
-    missing("surface opacity")
-}
 pub fn set_window_overlays(_window: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
     missing("window DOM overlays")
 }

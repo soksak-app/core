@@ -300,16 +300,6 @@ func TestACloakedWindowIsCloakedByTheApplication(t *testing.T) {
 	}
 }
 
-var (
-	procSetWindowLongPtrW          = user32.NewProc("SetWindowLongPtrW")
-	procSetLayeredWindowAttributes = user32.NewProc("SetLayeredWindowAttributes")
-)
-
-const (
-	wsExLayered = 0x00080000
-	lwaAlpha    = 0x2
-)
-
 // transparentShownWindow is a test window that is shown on the screen fully transparent, so the window counts as on the screen while
 // the test puts no visible picture there.
 func transparentShownWindow(t *testing.T) uintptr {

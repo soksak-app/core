@@ -731,3 +731,45 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
         "the screen shows {color:?} inside the layered child window, want the red frame blended with the blue page [128, 0, 127]"
     );
 }
+
+// contract: platform.windows.surface-host.opacity-is-a-layered-child
+#[test]
+fn the_opacity_of_a_surface_host_is_its_layered_alpha() {
+    use ::windows::Win32::Foundation::COLORREF;
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, GetLayeredWindowAttributes, LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA,
+        WS_EX_LAYERED,
+    };
+    let _desktop = hold_desktop();
+    let (window, _main) = main_window(whole());
+    let surface = TestSurface::new(&window);
+    let host = surface.window();
+    for alpha in [-0.1, 1.1, f64::NAN] {
+        let refused = set_surface_alpha_handle(surface.0, alpha)
+            .expect_err("an opacity outside 0 to 1 was accepted");
+        assert!(refused.contains("outside 0 to 1"), "{refused}");
+    }
+    set_surface_alpha_handle(surface.0, 0.5).expect("the host took no opacity");
+    let style = unsafe { GetWindowLongPtrW(host, GWL_EXSTYLE) };
+    let mut alpha = 0u8;
+    let mut flags = LAYERED_WINDOW_ATTRIBUTES_FLAGS::default();
+    unsafe {
+        GetLayeredWindowAttributes(
+            host,
+            None::<*mut COLORREF>,
+            Some(&raw mut alpha),
+            Some(&raw mut flags),
+        )
+    }
+    .expect("the layered attributes of the host were not read");
+    assert!(
+        style & WS_EX_LAYERED.0 as isize != 0 && alpha == 128 && flags.contains(LWA_ALPHA),
+        "the host at the opacity 0.5 has the extended style {style:#x} and the alpha {alpha}, want a layered window with the alpha 128"
+    );
+    set_surface_alpha_handle(surface.0, 1.0).expect("the host took no opacity");
+    assert_eq!(
+        unsafe { GetWindowLongPtrW(host, GWL_EXSTYLE) } & WS_EX_LAYERED.0 as isize,
+        0,
+        "the host at the opacity 1 is a layered window"
+    );
+}

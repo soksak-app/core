@@ -46,8 +46,15 @@ const (
 )
 
 var (
-	procGetWindowThreadProcessId = user32.NewProc("GetWindowThreadProcessId")
-	procDestroyWindow            = user32.NewProc("DestroyWindow")
+	procGetWindowThreadProcessId   = user32.NewProc("GetWindowThreadProcessId")
+	procDestroyWindow              = user32.NewProc("DestroyWindow")
+	procSetWindowLongPtrW          = user32.NewProc("SetWindowLongPtrW")
+	procSetLayeredWindowAttributes = user32.NewProc("SetLayeredWindowAttributes")
+)
+
+const (
+	wsExLayered = 0x00080000
+	lwaAlpha    = 0x2
 )
 
 // windowPos is the WINDOWPOS of a WM_WINDOWPOSCHANGED.
@@ -577,4 +584,45 @@ func (implementation) SetSurfaceHiddenHandle(surface unsafe.Pointer, hidden bool
 	}
 	// default: ShowWindow answers whether the window was visible before, not a failure.
 	procShowWindow.Call(host.window, command)
+}
+
+// SetSurfaceAlphaHandle sets the opacity of surface, from 0 to 1: a host below 1 is a layered child window whose constant alpha is the
+// opacity rounded to 255 steps, and a host at 1 is no layered window, so the system composes it without the cost of a layered window
+// (docs/spec/native-surfaces.md#surface-hosts-on-windows).
+func (implementation) SetSurfaceAlphaHandle(surface unsafe.Pointer, alpha float64) {
+	if err := setSurfaceAlpha(surface, alpha); err != nil {
+		reportSurface(err)
+	}
+}
+
+func setSurfaceAlpha(surface unsafe.Pointer, alpha float64) error {
+	host, err := surfaceOf(surface, "the opacity")
+	if err != nil {
+		return err
+	}
+	if math.IsNaN(alpha) || alpha < 0 || alpha > 1 {
+		return fmt.Errorf("the opacity %v of the surface host %#x is outside 0 to 1", alpha, host.window)
+	}
+	// default: GetWindowLongPtrW of a window that exists answers its extended style.
+	style, _, _ := procGetWindowLongPtrW.Call(host.window, gwlExStyle)
+	if alpha == 1 {
+		if style&wsExLayered != 0 {
+			// default: SetWindowLongPtrW answers the earlier style, which the read below checks instead.
+			procSetWindowLongPtrW.Call(host.window, gwlExStyle, style&^wsExLayered)
+		}
+		// default: GetWindowLongPtrW of a window that exists answers its extended style.
+		if now, _, _ := procGetWindowLongPtrW.Call(host.window, gwlExStyle); now&wsExLayered != 0 {
+			return fmt.Errorf("the surface host %#x stays a layered window at the opacity 1", host.window)
+		}
+		return nil
+	}
+	if style&wsExLayered == 0 {
+		// default: SetWindowLongPtrW answers the earlier style; SetLayeredWindowAttributes below fails for a window without the style.
+		procSetWindowLongPtrW.Call(host.window, gwlExStyle, style|wsExLayered)
+	}
+	if done, _, err := procSetLayeredWindowAttributes.Call(host.window, 0, uintptr(math.Round(alpha*255)), lwaAlpha); done == 0 {
+		return fmt.Errorf("the opacity of the surface host %#x: %w; a layered child window needs the declaration of Windows 8 or later in "+
+			"the manifest of the application", host.window, err)
+	}
+	return nil
 }

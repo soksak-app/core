@@ -421,7 +421,7 @@ impl Platform for Windows {
         keyboard::modal_hold_end(window)
     }
     fn set_surface_alpha_handle(&self, surface: Handle, alpha: f64) -> Result<(), String> {
-        unsupported::set_surface_alpha_handle(surface, alpha)
+        surface::set_surface_alpha_handle(surface, alpha)
     }
     fn set_window_overlays(
         &self,
