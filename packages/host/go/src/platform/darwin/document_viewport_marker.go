@@ -7,6 +7,7 @@ package darwin
 import (
 	"errors"
 	"fmt"
+	"math"
 	"unsafe"
 )
 
@@ -18,10 +19,14 @@ func (implementation) SetDocumentViewportMarker(document unsafe.Pointer, enabled
 	changed := bool(diagnosticNative.MainSpDocumentViewportMarker(document, bool(enabled), &rgb[0], &borderWidth, &nativeError))
 	if nativeError != nil {
 		defer native.Free(unsafe.Pointer(nativeError))
-		return [3]uint8{}, 0, fmt.Errorf("document viewport marker: %s", native.GoString(nativeError))
+		return [3]uint8{}, 0, fmt.Errorf("document viewport marker failed: %s", native.GoString(nativeError))
 	}
 	if !changed {
-		return [3]uint8{}, 0, errors.New("document viewport marker failed without a native reason")
+		return [3]uint8{}, 0, errors.New("document viewport marker failed without a native error")
+	}
+	// A border that the library reports without a positive finite width draws nothing that a reader can find.
+	if math.IsNaN(borderWidth) || math.IsInf(borderWidth, 0) || borderWidth <= 0 {
+		return [3]uint8{}, 0, fmt.Errorf("document viewport marker returned an invalid border width: %v", borderWidth)
 	}
 	return [3]uint8{uint8(rgb[0]), uint8(rgb[1]), uint8(rgb[2])}, float64(borderWidth), nil
 }

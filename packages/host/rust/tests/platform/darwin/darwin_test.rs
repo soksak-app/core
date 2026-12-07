@@ -8,6 +8,12 @@ use soksak_host_test_support::main_thread::{self, MainTest};
 #[cfg(target_os = "macos")]
 #[path = "application_appearance_test.rs"]
 mod application_appearance_test;
+#[cfg(all(target_os = "macos", feature = "diagnostics"))]
+#[path = "document_draw_covered_test.rs"]
+mod document_draw_covered_test;
+#[cfg(all(target_os = "macos", feature = "diagnostics"))]
+#[path = "document_viewport_marker_test.rs"]
+mod document_viewport_marker_test;
 #[cfg(target_os = "macos")]
 #[path = "image_test.rs"]
 mod image_test;
@@ -74,7 +80,15 @@ fn tests() -> Vec<MainTest> {
         ),
     ];
     #[cfg(feature = "diagnostics")]
-    let diagnostic: [MainTest; 3] = [
+    let diagnostic: [MainTest; 5] = [
+        (
+            "the_covered_drawing_answers_the_library",
+            document_draw_covered_test::the_covered_drawing_answers_the_library,
+        ),
+        (
+            "the_viewport_marker_answers_the_library",
+            document_viewport_marker_test::the_viewport_marker_answers_the_library,
+        ),
         (
             "the_objects_of_a_page_are_counted_through_the_library",
             page_objects_test::the_objects_of_a_page_are_counted_through_the_library,

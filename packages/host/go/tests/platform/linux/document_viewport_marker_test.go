@@ -48,8 +48,8 @@ func TestTheViewportMarkerAnswersTheLibrary(t *testing.T) {
 		document unsafe.Pointer
 		reason   string
 	}{
-		{"no document view", nil, "document viewport marker: the document view is required to enable the viewport marker"},
-		{"a window", pointerOf(window.window), "document viewport marker: the document view is closed"},
+		{"no document view", nil, "document viewport marker failed: the document view is required to enable the viewport marker"},
+		{"a window", pointerOf(window.window), "document viewport marker failed: the document view is closed"},
 	} {
 		onMainThread(func() { _, _, err = operations.SetDocumentViewportMarker(refused.document, true) })
 		if err == nil || err.Error() != refused.reason {
