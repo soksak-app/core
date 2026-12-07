@@ -7,6 +7,9 @@
 #[path = "platform/system.rs"]
 mod system;
 
+#[path = "built_sok.rs"]
+mod built_sok;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -45,20 +48,15 @@ impl Machine {
         Machine { root, home }
     }
 
-    /// Places the built sok at `<root>/<bundle>/Contents/MacOS/sok` and returns that path with symbolic links resolved.
+    /// Places the built sok in `<root>/<bundle>/Contents/MacOS` and returns its path with symbolic links resolved.
     pub fn bundle_sok(&self, bundle: &str) -> PathBuf {
         let folder = self.root.path().join(bundle).join("Contents/MacOS");
         self.sok_in(&folder)
     }
 
-    /// Places a copy of the built sok in the folder and returns its path with symbolic links resolved. The copy is a file of its own
-    /// (a clone on APFS), not a hard link: Gatekeeper looks an executable up by a path of its inode at each start, and a hard link whose
-    /// other path another check removed is ended by SIGKILL before its first instruction (F1774-108).
+    /// Places a copy of the built sok in the folder (built_sok::place_built_sok) and returns its path with symbolic links resolved.
     pub fn sok_in(&self, folder: &Path) -> PathBuf {
-        std::fs::create_dir_all(folder).expect("sok folder");
-        let sok = folder.join("sok");
-        std::fs::copy(env!("CARGO_BIN_EXE_sok"), &sok).expect("copy sok");
-        dunce::canonicalize(sok).expect("canonical sok")
+        dunce::canonicalize(built_sok::place_built_sok(folder)).expect("canonical sok")
     }
 
     pub fn folder(&self, name: &str) -> PathBuf {

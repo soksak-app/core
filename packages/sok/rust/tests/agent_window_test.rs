@@ -21,6 +21,9 @@ mod case_player;
 #[path = "support/policy.rs"]
 mod policy;
 
+#[path = "support/built_sok.rs"]
+mod built_sok;
+
 use case_player::{play_case, play_case_with_raw, play_case_with_text};
 use folder::Folder;
 
@@ -278,9 +281,8 @@ fn hands_the_command_to_the_application_sok() {
         std::fs::create_dir_all(folder).expect("folder");
     }
     policy::store_every_level(&config);
-    let application_sok = macos.join("sok");
-    // A file of its own, not a hard link of the built sok (F1774-108, support/agents.rs sok_in).
-    std::fs::copy(env!("CARGO_BIN_EXE_sok"), &application_sok).expect("copy sok");
+    // A file of its own, not a hard link of the built sok (F1774-108, support/built_sok.rs).
+    let application_sok = built_sok::place_built_sok(&macos);
     let running = dunce::canonicalize(env!("CARGO_BIN_EXE_sok")).expect("running sok");
     let to = dunce::canonicalize(application_sok).expect("application sok");
     let config_text = config.display().to_string();
