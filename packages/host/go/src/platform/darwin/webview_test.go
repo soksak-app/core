@@ -57,6 +57,7 @@ func TestSurfacesNeedAWindowComposition(t *testing.T) {
 
 // The module answers the refusals of the library for the main web view, its appearance and the garbage collection, and frees the
 // text of a refused registration.
+// contract: platform.darwin.main-webview-answers-the-library
 func TestTheMainWebviewAnswersTheLibrary(t *testing.T) {
 	saved := native
 	t.Cleanup(func() { native = saved })
@@ -91,6 +92,7 @@ func TestTheMainWebviewAnswersTheLibrary(t *testing.T) {
 }
 
 // The window overlays reach the library as the visible rectangles, five values each, and a missing window is refused.
+// contract: platform.darwin.window-overlays-go-to-the-library
 func TestTheWindowOverlaysReachTheLibrary(t *testing.T) {
 	saved := native
 	t.Cleanup(func() { native = saved })

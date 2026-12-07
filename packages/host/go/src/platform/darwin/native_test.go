@@ -117,3 +117,21 @@ func childArguments(t *testing.T, arguments ...string) []string {
 	}
 	return arguments
 }
+
+// The start of the native library runs once: each later start answers the result of the first, and the started library holds the
+// worker function and the main function that the provider installed.
+// contract: platform.native.start-runs-once
+func TestTheNativeStartRunsOnce(t *testing.T) {
+	first := ensureNative()
+	if first != nil {
+		t.Fatal(first)
+	}
+	if again := ensureNative(); again != first {
+		t.Fatalf("a second start answered %v, want the answer of the first", again)
+	}
+	var worker, main bool
+	native.MainThreadInstalled(&worker, &main)
+	if !worker || !main {
+		t.Fatalf("the started library holds the worker function %t and the main function %t, want both", worker, main)
+	}
+}

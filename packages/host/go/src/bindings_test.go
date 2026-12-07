@@ -8,6 +8,7 @@ import (
 
 // A page call decodes its arguments before it looks up the window of the call: a malformed argument is refused with the name of
 // the argument, and a call whose context holds no window is refused after its arguments decoded.
+// contract: binding.page-call.decodes-arguments-before-the-window
 func TestAPageCallDecodesItsArgumentsBeforeItsWindow(t *testing.T) {
 	host := &Host{}
 	if err := host.OverlayHide(context.Background(), json.RawMessage(`7`)); err == nil ||
@@ -20,6 +21,7 @@ func TestAPageCallDecodesItsArgumentsBeforeItsWindow(t *testing.T) {
 }
 
 // A call of the document of a native web view takes at most the arguments of its method; an argument that was not sent is null.
+// contract: binding.native-call.takes-at-most-the-arguments-of-its-method
 func TestANativeCallTakesAtMostTheArgumentsOfItsMethod(t *testing.T) {
 	surfaces := &Surfaces{}
 	if _, err := InvokeNative(surfaces, 1, "Theme", []json.RawMessage{json.RawMessage(`1`)}); err == nil ||

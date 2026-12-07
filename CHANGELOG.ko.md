@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-07
+- Host contract: macOS에서 `node scripts/test-hosts.mjs --static`이 예외 없이 통과한다. 새 darwin test가 native start, callback table, table 설치 답, output end, gpuikit main-thread step을 다루고, Wails fork pin은 v3.1.0-soksak.6으로 돌아간다 (F1798-468).
 - F1963: 사이드카가 아직 `closed`에 답하지 않은 표면의 사이드카 메시지는 프로토콜이 허용하는 경쟁이므로 warn 대신 info 수준의 `message for surface <surface> discarded: the sidecar sent it before its answer to closed: <body>`로 쓴다. 소유 창이 없는 그 밖의 사이드카 메시지는 warn으로 남는다. Rust와 Go 호스트 모두 해당한다.
 - F1962: `sok`의 goroutine이나 thread의 panic은 signal과 명령의 끝과 같은 실행의 한 번뿐인 끝을 거쳐 `sok.panic`과 `sok.command`를 저장하므로, 실행이 끝나는 동안의 panic은 더는 flush의 실패를 쓰지 않는다. 끝 뒤의 panic은 `sok: event log: the panic of <name> was not stored: the run had ended its event file`을 쓴다. Go와 Rust `sok` 모두 해당한다.
 - F1961: 명령이 스스로 끝나는 동안 SIGINT나 SIGTERM이 끝내는 `sok` 실행(호출자가 SIGTERM으로 끝내는 `sok status --watch` 등)은 event 파일을 한 번 끝내고, 더는 `sok: event log: the event writer ended before it answered the flush`를 쓰지 않는다. signal의 routine은 기록이 flush되고 writer가 끝날 때까지 기다린다. Go와 Rust `sok` 모두 해당한다.

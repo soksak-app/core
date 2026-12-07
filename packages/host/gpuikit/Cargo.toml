@@ -94,7 +94,8 @@ soksak-host = { path = "../rust", features = ["test-seam"] }
 windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_Storage_Xps"] }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
-objc2-app-kit = { version = "0.3", features = ["NSEvent"] }
+objc2-app-kit = { version = "0.3", features = ["NSEvent", "NSApplication", "NSGraphicsContext"] }
+objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
 
 # The Linux window tests read and change the X windows of the test through a client of their own with x11rb, the X protocol library
 # of GPUI, as another application reads them, and type and click through its XTEST extension, as a person does.
@@ -108,6 +109,14 @@ workspace = true
 [[test]]
 name = "darwin_window_test"
 path = "tests/platform/darwin/darwin_window_test.rs"
+harness = false
+required-features = ["test-seam"]
+
+# The main-thread service runs a GPUI application on the main thread, which takes the shared application of AppKit, so its test
+# has a target of its own (harness = false).
+[[test]]
+name = "darwin_service_test"
+path = "tests/platform/darwin/darwin_service_test.rs"
 harness = false
 required-features = ["test-seam"]
 

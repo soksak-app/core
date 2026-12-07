@@ -47,6 +47,7 @@ impl Drop for HiddenWindow {
 }
 
 // The show of a hidden window makes it visible, and a second show of the shown window changes nothing and succeeds.
+// contract: platform.windows.show.show-makes-a-hidden-window-visible
 #[test]
 fn a_show_makes_the_window_visible() {
     let window = HiddenWindow::new();
@@ -62,6 +63,7 @@ fn a_show_makes_the_window_visible() {
 
 // The position rule is installed on a window of this thread once, and a second call changes nothing; a window that does not exist
 // does not take it, and the error names the window.
+// contract: platform.windows.show.position-rule-is-installed-once
 #[test]
 fn the_position_rule_is_installed_on_a_window_of_the_thread() {
     let window = HiddenWindow::new();

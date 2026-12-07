@@ -32,6 +32,7 @@ func TestAWindowShowsThroughTheShowOfTheHost(t *testing.T) {
 }
 
 // The platform takes the WebView2 of each window from its set up to its close.
+// contract: application.window.webview-of-each-window-goes-to-the-platform
 func TestTheWebViewOfEachWindowGoesToThePlatform(t *testing.T) {
 	options := adapter.LaunchWindowsOptions()
 	if options.WebviewReady == nil || options.WebviewClosed == nil {

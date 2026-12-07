@@ -264,8 +264,8 @@ func InstallCallbacks(callbacks abi.Callbacks) error {
 	native.appearance_changed = (*[0]byte)(C.goHost_appearance_changed)
 	native.deep_link_opened = (*[0]byte)(C.goHost_deep_link_opened)
 	native.menu_selected = (*[0]byte)(C.goHost_menu_selected)
-	if failure := C.sp_host_callbacks_install(&native); failure != nil {
-		return fmt.Errorf("native callback registration: %s", C.GoString(failure))
+	if err := abi.InstallationError("native callback registration", (*byte)(unsafe.Pointer(C.sp_host_callbacks_install(&native)))); err != nil {
+		return err
 	}
 	callbackHandlers = callbacks
 	callbackHandlersInstalled = true

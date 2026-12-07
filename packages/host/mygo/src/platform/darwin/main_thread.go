@@ -39,7 +39,7 @@ func init() {
 		if err != nil {
 			return abi.NativeFunctions{}, err
 		}
-		if err = callbackInstallError(install(unsafe.Pointer(&table[0]))); err != nil {
+		if err = abi.InstallationError("native callback registration", install(unsafe.Pointer(&table[0]))); err != nil {
 			return abi.NativeFunctions{}, err
 		}
 		return functions, nil

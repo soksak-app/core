@@ -133,6 +133,7 @@ fn quit_of_test() -> (Quit, mpsc::Receiver<(i32, i32, Option<String>)>) {
 // the events that the system sends. The first termination event runs the quit with SIGINT for a Ctrl+C or a Ctrl+Break and with
 // SIGTERM for a close, a logoff or a shutdown, and an event after it passes on to the default handler. The handler and its quit
 // belong to the process, so the cases run in one test, in order.
+// contract: platform.windows.termination.first-console-event-requests-the-quit
 #[test]
 fn the_first_console_event_requests_the_quit_and_the_next_pass_on() {
     for (event, signal) in [

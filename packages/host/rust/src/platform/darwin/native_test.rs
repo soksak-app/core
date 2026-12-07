@@ -20,7 +20,7 @@ fn the_native_start_runs_once() {
 }
 
 // A thread that the process started is not the main thread.
-// contract: platform.native.started-thread-is-not-the-main-thread
+// contract: platform.native.darwin-started-thread-is-not-the-main-thread
 #[test]
 fn a_started_thread_is_not_the_main_thread() {
     assert!(!std::thread::spawn(is_main_thread).join().unwrap());

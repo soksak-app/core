@@ -35,10 +35,9 @@ func TestTheNativeLibraryPathIsTheDeclaredRegularFile(t *testing.T) {
 	}
 }
 
-// A symbol that the loaded library does not export is refused with its name, and the refusal of the callback table by the library
-// is an error with the text of the library.
+// A symbol that the loaded library does not export is refused with its name.
 // contract: mygo.darwin.native-library-is-the-declared-file
-func TestTheNativeLibraryRefusesAMissingSymbolAndReportsACallbackRefusal(t *testing.T) {
+func TestTheNativeLibraryRefusesAMissingSymbol(t *testing.T) {
 	library, err := nativeLibrary()
 	if err != nil {
 		t.Fatal(err)
@@ -48,12 +47,5 @@ func TestTheNativeLibraryRefusesAMissingSymbolAndReportsACallbackRefusal(t *test
 	}
 	if _, err := requiredSymbol(library, "sp_no_such_function"); err == nil || !strings.HasPrefix(err.Error(), "native API sp_no_such_function: ") {
 		t.Fatalf("a missing symbol answered %v, want its name", err)
-	}
-	if err := callbackInstallError(nil); err != nil {
-		t.Fatalf("an accepted callback table answered %v", err)
-	}
-	text := []byte("the table is installed already\x00")
-	if err := callbackInstallError(&text[0]); err == nil || err.Error() != "native callback registration: the table is installed already" {
-		t.Fatalf("a refused callback table answered %v", err)
 	}
 }

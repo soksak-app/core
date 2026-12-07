@@ -87,7 +87,7 @@ mod scenarios {
     // A frame that opened the layout of its window holds the frames of the window until a preparation takes the layout over, so a
     // preparation that fails before its layout begins cancels the opened layout, and the frame after it is not held
     // (docs/spec/hosts.md#native-views).
-    // contract: surface-layout.frame-opened-layout-ends-with-a-preparation
+    // contract: surface-layout.linux-frame-opened-layout-ends-with-a-preparation
     fn a_preparation_that_fails_cancels_the_layout_that_a_frame_opened() -> Result<(), String> {
         let platform = platform::current()?;
         let native = TitledWindow::new()?;
@@ -119,7 +119,7 @@ mod scenarios {
     // The close of a window cancels the layouts that it began, and its workbench commits none after the close, so a preparation that
     // reaches the main thread after the close begins no layout: that layout would stay open and hold the layouts and the frames of every
     // other window (docs/spec/hosts.md#native-views).
-    // contract: surface-layout.closed-window-begins-no-layout
+    // contract: surface-layout.linux-closed-window-begins-no-layout
     fn a_preparation_of_a_closed_window_begins_no_layout() -> Result<(), String> {
         let platform = platform::current()?;
         let native = TitledWindow::new()?;

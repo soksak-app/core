@@ -46,6 +46,7 @@ func TestADialogAnswerWithANulPathIsRefused(t *testing.T) {
 
 // A hold of the dialogs delivers the requests of the library until its release, and a second hold is refused; the title bar answers
 // the height and the refusal of the library.
+// contract: platform.darwin.dialog-hold-and-titlebar-answer-the-library
 func TestTheDialogHoldAndTheTitlebarAnswerTheLibrary(t *testing.T) {
 	saved := native
 	t.Cleanup(func() { native = saved })

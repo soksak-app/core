@@ -52,6 +52,7 @@ func TestTheLayoutCallbacksGiveEachStartAndEndToTheObserverAndEachEndToTheWatch(
 
 // A join of a view answers its presentation or the reason of its end through the callback of the library once, a join that the
 // library refuses frees its callback, and an abandoned join that the library no longer holds answers that refusal.
+// contract: platform.darwin.view-join-answers-its-end-once
 func TestAViewJoinAnswersItsEndOnce(t *testing.T) {
 	saved := native
 	t.Cleanup(func() { native = saved })
@@ -104,6 +105,7 @@ func TestAViewJoinAnswersItsEndOnce(t *testing.T) {
 
 // A wait for the drawing, a start of a page and a settled presentation answer the failure of the library once, and a wait that the
 // library cannot start is refused at once.
+// contract: platform.darwin.layout-waits-answer-the-library
 func TestTheLayoutWaitsAnswerTheLibrary(t *testing.T) {
 	saved := native
 	t.Cleanup(func() { native = saved })
@@ -162,6 +164,7 @@ func TestTheLayoutWaitsAnswerTheLibrary(t *testing.T) {
 
 // A presentation of a function completes its native presentation once, with the failure of the function, also when the function
 // both reports a failure and returns one, and a presentation that the library does not make is refused.
+// contract: platform.darwin.function-presentation-completes-once
 func TestAFunctionPresentationCompletesOnce(t *testing.T) {
 	saved := native
 	t.Cleanup(func() { native = saved })

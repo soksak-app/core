@@ -18,6 +18,7 @@ func TestTheRecordingRefusesANulCharacterBeforeTheLibrary(t *testing.T) {
 
 // The failure of an open, a start, a still and a hold of a new window carries the prefix of every recording module, and a
 // failure without a native text states that it has no reason.
+// contract: platform.darwin.recording-errors-carry-the-module-prefix
 func TestTheRecordingErrorsCarryThePrefixOfEveryRecordingModule(t *testing.T) {
 	for _, operation := range []string{"capture open failed", "capture start failed", "still capture failed"} {
 		if err := captureAnswerError(operation, captureAnswer{failure: "the window is gone", failed: true}); err == nil || err.Error() != operation+": the window is gone" {

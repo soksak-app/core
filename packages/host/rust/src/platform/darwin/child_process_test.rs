@@ -1,3 +1,7 @@
+use std::io::Read;
+
+use super::super::{OutputPipe, Platform};
+use super::Darwin;
 use super::child_process::{exit_signal, group_signal_result, process_group_id, set_program_name};
 
 // The system refuses a signal to a process group with an error other than ESRCH or EPERM, or the read of the processes of
@@ -73,4 +77,40 @@ fn the_exit_signal_names_the_signal_that_ended_a_process() {
         .status()
         .unwrap();
     assert_eq!(exit_signal(status), None);
+}
+
+/// Kills the process group of a test when the test ends, so a process that a test leaves running ends with it.
+struct GroupGuard(i32);
+
+impl Drop for GroupGuard {
+    fn drop(&mut self) {
+        // SAFETY: the call only sends a signal to a process group.
+        if unsafe { libc::killpg(self.0, libc::SIGKILL) } != 0 {
+            let error = std::io::Error::last_os_error();
+            if error.raw_os_error() != Some(libc::ESRCH) {
+                eprintln!("kill the process group {}: {error}", self.0);
+            }
+        }
+    }
+}
+
+// The end of an output ends its reads with what the pipe holds, although a process that the child started keeps the
+// write end open (docs/spec/sidecars.md#declaration-and-startup).
+// contract: platform.process.output-end-ends-the-reads
+#[test]
+fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
+    let mut command = std::process::Command::new("/bin/sh");
+    command
+        .args(["-c", "printf start; sleep 30 &"])
+        .stdout(std::process::Stdio::piped());
+    Darwin.new_process_group(&mut command).unwrap();
+    let mut leader = command.spawn().unwrap();
+    let _guard = GroupGuard(leader.id() as i32);
+    let pipe = leader.stdout.take().unwrap();
+    let (mut reads, end) = Darwin.exit_output(OutputPipe::Stdout(pipe)).unwrap();
+    assert!(leader.wait().unwrap().success());
+    end();
+    let mut output = String::new();
+    reads.read_to_string(&mut output).unwrap();
+    assert_eq!(output, "start");
 }
