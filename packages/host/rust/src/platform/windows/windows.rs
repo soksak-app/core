@@ -171,6 +171,8 @@ mod unsupported;
 mod webview;
 #[path = "window.rs"]
 mod window;
+#[path = "window_buttons.rs"]
+mod window_buttons;
 
 pub use show_windows::keep_front_on_show;
 

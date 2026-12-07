@@ -564,7 +564,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
     }
     let mut controls = Vec::new();
     if super::titlebar::has_buttons(window.0 as Handle) {
-        let (x, y, width, height) = super::titlebar::caption_buttons(window.0 as Handle)?;
+        let (x, y, width, height) = super::titlebar::controls(window.0 as Handle)?;
         controls.push(json!({"x": x, "y": y, "width": width, "height": height, "hidden": false}));
     }
     let mut webviews = Vec::new();

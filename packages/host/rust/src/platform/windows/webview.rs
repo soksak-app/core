@@ -403,12 +403,12 @@ pub fn id(view: &PlatformWebview) -> Result<Handle, String> {
     Ok(view.controller as Handle)
 }
 
-/// Applies the light or the dark appearance to the main web view and its window: the caption of the window, with its caption buttons,
-/// through the desktop window manager, and the preferred color scheme of the profile of the web view, from which WebView2 derives
-/// `prefers-color-scheme` of its pages and the colors of its own interface, as the appearance of the window decides both on the other
-/// systems. The profile belongs to every web view of the same profile, so the color scheme applies to each of them, as one GTK theme
-/// applies to every window of a process on Linux. The web view is the one that register made the main web view of its window. Call it
-/// on the UI thread.
+/// Applies the light or the dark appearance to the main web view and its window: the caption of the window through the desktop window
+/// manager, the window buttons that the platform draws (docs/spec/hosts.md#window-buttons), and the preferred color scheme of the profile
+/// of the web view, from which WebView2 derives `prefers-color-scheme` of its pages and the colors of its own interface, as the appearance
+/// of the window decides both on the other systems. The profile belongs to every web view of the same profile, so the color scheme
+/// applies to each of them, as one GTK theme applies to every window of a process on Linux. The web view is the one that register made
+/// the main web view of its window. Call it on the UI thread.
 pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), String> {
     let controller = unsafe { ICoreWebView2Controller::from_raw_borrowed(&view.controller) }
         .ok_or("the web view has no controller")?;
@@ -417,6 +417,7 @@ pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), Str
         return Err("the web view is not the registered main web view of its window".into());
     }
     super::window::set_dark_caption(window.0 as Handle, dark)?;
+    super::window_buttons::set_buttons_dark(window.0 as Handle, dark)?;
     let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
     let profile = unsafe {
         core.cast::<ICoreWebView2_13>()
