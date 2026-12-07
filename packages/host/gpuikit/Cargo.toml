@@ -37,7 +37,7 @@ url = "2"
 # wry, gives wry the parent view of a web view through the raw window handle of an NSView, answers its schemes with http and
 # decodes the calls of its page runtime with serde. The drag of the title bar records the presses of the application with the
 # event monitor of AppKit, whose handler is a block of block2. A child web view takes a content controller of its own through
-# objc2-web-kit, which wry brings.
+# a function of packages/native.
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
@@ -57,10 +57,6 @@ objc2-foundation = { version = "0.3", features = [
     "NSArray",
     "NSEnumerator",
     "NSURL",
-] }
-objc2-web-kit = { version = "0.3", default-features = false, features = [
-    "WKUserContentController",
-    "WKWebViewConfiguration",
 ] }
 raw-window-handle = "0.6"
 wry = "0.58"

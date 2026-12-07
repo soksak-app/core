@@ -384,21 +384,30 @@ fn content_view(window: *mut c_void) -> Result<*mut c_void, String> {
     Ok(Retained::as_ptr(&view) as *mut c_void)
 }
 
-/// The configuration of a child web view of the main web view main: a copy of the configuration of main, which shares its process
-/// pool, its data store and its scheme handlers, with a content controller of its own. A copy shares the content controller of main,
+/// Gives the configuration of a child web view of a main web view a content controller of its own. The configuration is a copy of
+/// the configuration of the main web view, which shares its process pool, its data store and its scheme handlers. A copy shares the content controller of main,
 /// whose script message handlers hold their names, so the input registration of the child would add a second handler of a name
 /// that the registration of main holds, which WebKit refuses (F1798-458).
-fn child_configuration(
-    main: *mut WebView,
-) -> Result<Retained<objc2_web_kit::WKWebViewConfiguration>, String> {
-    let mtm = MainThreadMarker::new().ok_or("the adapter builds web views on the main thread")?;
-    // SAFETY: main is a web view that build_webview boxed, and the main thread builds web views.
-    let configuration = unsafe { (*main).webview().configuration() };
-    // SAFETY: a new content controller on the main thread, set on a configuration that no web view uses yet.
-    unsafe {
-        configuration.setUserContentController(&objc2_web_kit::WKUserContentController::new(mtm));
+/// The native library sets the controller (sp_webview_configuration_own_controller of packages/native), and wry gives the
+/// configuration in the WebKit type of objc2, which the adapter passes on without naming it.
+fn own_controller<T: objc2::Message>(configuration: &Retained<T>) -> Result<(), String> {
+    unsafe extern "C" {
+        fn sp_webview_configuration_own_controller(configuration: *mut c_void) -> bool;
     }
-    Ok(configuration)
+    if MainThreadMarker::new().is_none() {
+        return Err("the adapter builds web views on the main thread".to_string());
+    }
+    // SAFETY: the configuration is a live WKWebViewConfiguration that no web view uses yet, and the call runs on the main thread.
+    if unsafe {
+        sp_webview_configuration_own_controller(Retained::as_ptr(configuration) as *mut c_void)
+    } {
+        Ok(())
+    } else {
+        Err(
+            "the configuration of a child web view took no content controller of its own"
+                .to_string(),
+        )
+    }
 }
 
 /// Builds one web view of the host in the parent view: the web view of the shared builder, which takes the first mouse click
@@ -419,7 +428,10 @@ fn build_webview(
     let mut builder =
         page::webview_builder(base, app, label, url, background).with_accept_first_mouse(true);
     if let Some(main) = main {
-        builder = builder.with_webview_configuration(child_configuration(main)?);
+        // SAFETY: main is a web view that build_webview boxed, and the main thread builds web views.
+        let configuration = unsafe { (*main).webview().configuration() };
+        own_controller(&configuration)?;
+        builder = builder.with_webview_configuration(configuration);
     }
     let view = builder
         .build_as_child(&parent)

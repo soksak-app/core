@@ -8,9 +8,12 @@ use ::windows::Win32::UI::Shell::{DestinationList, ICustomDestinationList};
 use ::windows::core::HSTRING;
 
 use super::{
-    ITEMS, NEW_WINDOW, NEW_WINDOW_LINK, items, main_language_tag, preferred_language,
-    preferred_ui_languages, select, task_link, title_of, write_jump_list,
+    ITEMS, NEW_WINDOW_LINK, items, main_language_tag, preferred_language, preferred_ui_languages,
+    select, task_link, title_of, write_jump_list,
 };
+
+/// The title of the new window item in the menu table of the host for Korean.
+const NEW_WINDOW: &str = "새 창";
 
 // contract: platform.windows.preferred-language.main-tag
 #[test]
@@ -94,7 +97,7 @@ fn an_item_runs_its_function_and_an_unknown_title_is_refused() {
     let counted = ran.clone();
     ITEMS.with(|items| {
         *items.borrow_mut() = vec![(
-            NEW_WINDOW,
+            NEW_WINDOW.to_string(),
             Rc::new(move || counted.set(counted.get() + 1)) as Rc<dyn Fn()>,
         )]
     });

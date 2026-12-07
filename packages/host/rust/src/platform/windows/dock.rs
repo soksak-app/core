@@ -26,14 +26,11 @@ use serde_json::Value;
 
 use super::application_identifier;
 
-/// The title of the new window item, the title of the item of the Dock menu of macOS.
-pub(super) const NEW_WINDOW: &str = "새 창";
-
 /// The deep link with which the task of the new window item starts the program: the declared command that opens a window.
 pub(super) const NEW_WINDOW_LINK: &str = "soksak://core/window.new";
 
 /// An item of the installed menu: its title and the function that it runs.
-pub(super) type Item = (&'static str, Rc<dyn Fn()>);
+pub(super) type Item = (String, Rc<dyn Fn()>);
 
 thread_local! {
     /// The items of the installed menu, on the UI thread.
@@ -121,13 +118,20 @@ pub(super) fn write_jump_list(
     }
 }
 
-/// Installs the jump list with the new window item, which runs new_window. Call it on the UI thread.
-pub fn install_menu(new_window: Box<dyn Fn()>) -> Result<(), String> {
+/// Installs the jump list with the new window item with the title new_window_title that the host takes from its menu table,
+/// which runs new_window. Call it on the UI thread.
+pub fn install_menu(new_window_title: &str, new_window: Box<dyn Fn()>) -> Result<(), String> {
     let application = application_identifier::get("the jump list")?;
     let program = std::env::current_exe()
         .map_err(|error| format!("jump list: the program path is unknown: {error}"))?;
-    write_jump_list(application, &program, &[(NEW_WINDOW, NEW_WINDOW_LINK)])?;
-    ITEMS.with(|items| *items.borrow_mut() = vec![(NEW_WINDOW, Rc::from(new_window))]);
+    write_jump_list(
+        application,
+        &program,
+        &[(new_window_title, NEW_WINDOW_LINK)],
+    )?;
+    ITEMS.with(|items| {
+        *items.borrow_mut() = vec![(new_window_title.to_string(), Rc::from(new_window))]
+    });
     Ok(())
 }
 
@@ -138,7 +142,7 @@ pub fn items() -> Value {
             items
                 .borrow()
                 .iter()
-                .map(|(title, _)| *title)
+                .map(|(title, _)| title.as_str())
                 .collect::<Vec<_>>(),
         )
     })
@@ -151,7 +155,7 @@ pub fn select(title: &str) -> Result<(), String> {
         items
             .borrow()
             .iter()
-            .find(|(item, _)| *item == title)
+            .find(|(item, _)| item == title)
             .map(|(_, run)| run.clone())
             .ok_or_else(|| format!("Dock menu has no item {title:?}"))
     })?;

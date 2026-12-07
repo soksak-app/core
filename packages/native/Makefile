@@ -427,6 +427,7 @@ NATIVE_TESTS = observe_test \
   capture_sequence_test \
   dock_menu_test \
   appearance_test \
+  webview_configuration_test \
   notifications_test \
   notifications_test.app/Contents/MacOS/notifications_test,--bundled \
   notifications_authorization_test

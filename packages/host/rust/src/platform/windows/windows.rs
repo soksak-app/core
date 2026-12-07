@@ -974,8 +974,16 @@ impl Platform for Windows {
     fn install_fatal_handlers(&self) -> Result<(), String> {
         standard_error::install_fatal_handlers()
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
-        dock::install_menu(new_window)
+    // The jump list belongs to the application identifier of the process (application_identifier), and Windows delivers a deep
+    // link as an argument of a new process (docs/spec/hosts.md#application-arguments), so identifier and open_link are not read.
+    fn install_dock_menu(
+        &self,
+        _identifier: &str,
+        new_window_title: &str,
+        new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
+        dock::install_menu(new_window_title, new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {
         Ok(dock::items())

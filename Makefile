@@ -81,7 +81,7 @@ measure-object-counts:
 # Runs the file watch cases against every candidate backend of this platform and against the Go and Rust libraries, and writes
 # build/watch-candidates/<platform>/table-<platform>.md (scripts/watch-candidates.mjs, docs/spec/file-watch.md#backends).
 measure-watch-candidates:
-	@node scripts/watch-candidates.mjs "$$(uname -s | tr '[:upper:]' '[:lower:]')"
+	@node scripts/watch-candidates.mjs $(PLATFORM_OS)
 
 measure-host-calls:
 	@case "$(APP)" in wailsv3|tauriv2|mygo) ;; *) echo "measure-host-calls requires APP=wailsv3|tauriv2|mygo CONFIG=DIR [CALLS=1000 | MINUTES=M | EVENTS=N] [ROUNDS=5]" >&2; exit 2;; esac
