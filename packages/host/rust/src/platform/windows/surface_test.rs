@@ -626,13 +626,15 @@ fn a_layered_child_window_blends_its_pixels_with_the_main_web_view() {
         unsafe { ClientToScreen(window.0, &mut origin) }.as_bool(),
         "the window has no place on the screen"
     );
+    let beside = POINT {
+        x: origin.x + 20,
+        y: origin.y + 20,
+    };
+    expose(window.0, beside);
     show_page(
         &main,
         "<!doctype html><body style='margin:0;background:#0000ff'></body>",
-        POINT {
-            x: origin.x + 20,
-            y: origin.y + 20,
-        },
+        beside,
         [0, 0, 255],
         "blue main page",
     );
