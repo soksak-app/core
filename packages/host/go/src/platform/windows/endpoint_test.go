@@ -79,6 +79,7 @@ type waitAnswer struct {
 }
 
 // The wait for a service process answers its end (docs/spec/persistent-services.md#updates).
+// contract: platform.windows.persistent.service-process-wait-answers-its-end
 func TestTheWaitForAServiceProcessAnswersItsEnd(t *testing.T) {
 	service, end := startReader(t)
 	answer := make(chan waitAnswer, 1)
@@ -96,6 +97,7 @@ func TestTheWaitForAServiceProcessAnswersItsEnd(t *testing.T) {
 }
 
 // A process that does not exist has ended.
+// contract: platform.windows.persistent.service-process-wait-answers-its-end
 func TestAServiceProcessThatDoesNotExistHasEnded(t *testing.T) {
 	service := exec.Command(os.Getenv("ComSpec"), "/c", "exit 0")
 	if err := service.Run(); err != nil {
@@ -110,6 +112,7 @@ func TestAServiceProcessThatDoesNotExistHasEnded(t *testing.T) {
 
 // The stop ends the wait for a service process that runs, which answers that the process did not end; a stopped signal answers
 // so at once.
+// contract: platform.windows.persistent.service-process-wait-answers-its-end
 func TestTheStopEndsTheWaitForAServiceProcess(t *testing.T) {
 	service, end := startReader(t)
 	stop := make(chan struct{})

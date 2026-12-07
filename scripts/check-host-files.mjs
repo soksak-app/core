@@ -2062,7 +2062,7 @@ export const PENDING_FINDINGS = [
       "packages/host/gpuikit/tests/platform/windows/windows_window_test: no counterpart in packages/host/wailsv3",
       "packages/host/gpuikit/src/platform/windows/deep_links.rs: no test file deep_links_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/deep_links/",
       "packages/host/gpuikit/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
-      "packages/host/gpuikit/src/platform/windows/window.rs: no test file window_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/window/",
+      "packages/host/gpuikit/tests/platform/windows/window_test: no counterpart in packages/host/wailsv3",
       "packages/host/gpuikit/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
     ],
   },
