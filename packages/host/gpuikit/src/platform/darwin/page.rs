@@ -8,7 +8,7 @@ use soksak_host::assets::Assets;
 use soksak_host::framework::{
     self as port, AppHandle, LogicalPosition, LogicalSize, PlatformWebview,
 };
-use wry::{WebView, WebViewBuilder};
+use wry::{WebView, WebViewBuilder, WebViewBuilderExtDarwin};
 
 use crate::frontend::{Frontend, record_of_webview};
 use crate::platform::{MainPage, View};
@@ -224,8 +224,21 @@ pub(super) fn webview_builder<'a>(
     background: Option<port::Color>,
 ) -> WebViewBuilder<'a> {
     let label_text = label.to_string();
+    let ended_app = app.clone();
+    let ended_label = label.to_string();
     let mut builder = base
         .with_id(label)
+        // WebKit tells the end of the WebContent process of the web view, which leaves the view without a page. The host
+        // writes the end and loads the page again, as the tauriv2 host does through the same hook (docs/spec/diagnostics.md).
+        .with_on_web_content_process_terminate_handler(move || {
+            match context(&ended_app, &ended_label) {
+                Some((_window, webview)) => soksak_host::web_content_process_terminated(&webview),
+                None => soksak_host::application_log::log_error(
+                    "page process",
+                    format!("{ended_label}: the ended page process has no web view record"),
+                ),
+            }
+        })
         .with_initialization_script(BOOTSTRAP)
         .with_ipc_handler(move |request| {
             if request.body() == WINDOW_DRAG {
