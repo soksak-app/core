@@ -106,6 +106,21 @@ harness = false
 name = "folder_identity_darwin"
 path = "tests/platform/darwin/system/folder_identity_test.rs"
 
+# Only macOS writes the crash report of a real crash of a run, so the case of that report sits under platform/darwin.
+[[test]]
+name = "crash_report_darwin"
+path = "tests/platform/darwin/system/crash_report_test.rs"
+
+# The Windows host writes no link of the sok in the configuration directory, so the test of the link sits under platform/darwin and
+# platform/linux.
+[[test]]
+name = "sok_link_darwin"
+path = "tests/platform/darwin/system/sok_link_test.rs"
+
+[[test]]
+name = "sok_link_linux"
+path = "tests/platform/linux/system/sok_link_test.rs"
+
 # GTK and the shared native library run on the main thread of the process, so the tests of the Linux module run there (harness =
 # false) with real GTK windows; they need an X11 display, which xvfb-run gives them. The window numbers and the still exist only in
 # a diagnostic build, so the target holds their tests only in that build. The target holds its tests only on Linux.

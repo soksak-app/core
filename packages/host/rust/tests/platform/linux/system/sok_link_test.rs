@@ -1,6 +1,8 @@
 // Checks the link to the sok of the application bundle that the start writes into the configuration directory, which the hook of a
 // session in a tab runs (docs/spec/sidecars.md#processes-of-a-surface). The test is the only test of its binary, so no other test of
-// the process starts a sidecar channel while it reads the directory.
+// the process starts a sidecar channel while it reads the directory. The Windows host writes no link
+// (sidecars.environment.windows-writes-no-sok-link), so the test runs in the targets of Linux and macOS, this one on Linux.
+#![cfg(target_os = "linux")]
 use soksak_host_test_support::folder;
 
 use soksak_host::installed;

@@ -586,7 +586,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_report_of_the_identifier_of_a_run_outside_its_moment_is_not_announced" },
       { file: "packages/host/rust/tests/crash_report_test.rs", id: "the_run_ledger_keeps_the_newest_runs" },
       { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_time_in_whole_seconds_is_read_and_a_malformed_time_is_an_error" },
-      { file: "packages/host/rust/tests/crash_report_test.rs", id: "a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system" },
+      { file: "packages/host/rust/tests/platform/darwin/system/crash_report_test.rs", id: "a_crash_of_a_run_of_the_folder_is_announced_from_the_report_of_the_system" },
     ],
     expected: "A host announces a crash report only when its pid is that of a run recorded in the run ledger of its configuration folder and its procLaunch and captureTime hold the moment of that run, so a fresh folder announces no report of other runs and a real crash of a recorded run is announced.",
     levels: ["unit"],
