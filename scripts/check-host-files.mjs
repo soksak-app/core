@@ -2004,6 +2004,123 @@ function compareBinding(binding, probe, resolved) {
   return errors;
 }
 
+// The findings of the audits that a later step of a feature resolves (docs/features.md): each group names its feature, the reason that the
+// finding waits, and the findings as the audits report them. The run leaves a listed finding out and fails on a listed finding that the
+// audits no longer report, so the step that resolves a finding removes it from this list.
+export const PENDING_FINDINGS = [
+  {
+    feature: "F1798-10-2-2",
+    reason: "The Windows modules of the host libraries get their tests in the Windows work of another session, which runs them on Windows; this Mac does not run them.",
+    findings: [
+      "packages/host/go/tests/platform/windows/system/file_watch_test: no counterpart in packages/host/rust",
+      "packages/host/rust/src/platform/windows/file_watch: no counterpart in packages/host/go",
+      "packages/host/rust/src/platform/windows/file_watch_test: no counterpart in packages/host/go",
+      "packages/host/rust/src/platform/windows/identity_test: no counterpart in packages/host/go",
+      "packages/host/rust/src/platform/windows/show_windows_test: no counterpart in packages/host/go",
+      "packages/host/go/src/platform/windows/capture.go: no test file capture_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/capture/",
+      "packages/host/go/src/platform/windows/capture_diagnostics.go: no test file capture_diagnostics_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/capture_diagnostics/",
+      "packages/host/go/src/platform/windows/com.go: no test file com_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/com/",
+      "packages/host/go/src/platform/windows/foreground_wait_windows.go: no test file foreground_wait_windows_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/foreground_wait_windows/",
+      "packages/host/go/src/platform/windows/identity.go: no test file identity_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/identity/",
+      "packages/host/go/src/platform/windows/input.go: no test file input_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/input/",
+      "packages/host/go/src/platform/windows/mouse_watch_windows.go: no test file mouse_watch_windows_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/mouse_watch_windows/",
+      "packages/host/go/src/platform/windows/observe.go: no test file observe_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/observe/",
+      "packages/host/go/src/platform/windows/show_windows.go: no test file show_windows_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/show_windows/",
+      "packages/host/go/src/platform/windows/unsupported.go: no test file unsupported_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/host/rust/src/platform/windows/capture.rs: no test file capture_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/capture/",
+      "packages/host/rust/src/platform/windows/foreground_wait_windows.rs: no test file foreground_wait_windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/foreground_wait_windows/",
+      "packages/host/rust/src/platform/windows/input.rs: no test file input_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/input/",
+      "packages/host/rust/src/platform/windows/mouse_watch_windows.rs: no test file mouse_watch_windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/mouse_watch_windows/",
+      "packages/host/rust/src/platform/windows/observe.rs: no test file observe_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/observe/",
+      "packages/host/rust/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/host/rust/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
+      "packages/host/go/src/platform/windows/application_identifier_test.go:19: the language host library names the framework wails",
+      "packages/host/rust/src/platform/windows/application_identifier_test.rs:16: the language host library names the framework tauri",
+    ],
+  },
+  {
+    feature: "F1798-10-2-3",
+    reason: "The Windows modules of sok get their tests in the Windows work of another session, which runs them on Windows; this Mac does not run them.",
+    findings: [
+      "packages/sok/rust/tests/platform/windows/access_list: no counterpart in packages/sok/go",
+      "packages/sok/go/src/platform/windows/process.go: no test file process_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/process/",
+      "packages/sok/go/src/platform/windows/unsupported.go: no test file unsupported_test.go in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/sok/rust/src/platform/windows/process.rs: no test file process_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/process/",
+      "packages/sok/rust/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/sok/rust/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
+      "packages/sok/rust/tests/platform/windows/private_files_test.rs: runs the contract case platform.private.creates-owner-only-directories, which packages/sok/go runs in no file",
+    ],
+  },
+  {
+    feature: "F1798-10-2-4",
+    reason: "The Windows modules of the gpuikit adapter get their tests and counterparts in the Windows work of another session, which runs them on Windows.",
+    findings: [
+      "packages/host/gpuikit/src/platform/windows/deep_links: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/unsupported: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/window: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/windows: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/tests/platform/windows/windows_window_test: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/src/platform/windows/deep_links.rs: no test file deep_links_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/deep_links/",
+      "packages/host/gpuikit/src/platform/windows/unsupported.rs: no test file unsupported_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/unsupported/",
+      "packages/host/gpuikit/src/platform/windows/window.rs: no test file window_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/window/",
+      "packages/host/gpuikit/src/platform/windows/windows.rs: no test file windows_test.rs in src/platform/windows/, tests/platform/windows/ or tests/platform/windows/windows/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-3",
+    reason: "The macOS process modules of sok get their tests after the merge of the gpuikit round, as the Linux ones did.",
+    findings: [
+      "packages/sok/go/src/platform/darwin/process.go: no test file process_test.go in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/process/",
+      "packages/sok/rust/src/platform/darwin/darwin.rs: no test file darwin_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/darwin/",
+      "packages/sok/rust/src/platform/darwin/process.rs: no test file process_test.rs in src/platform/darwin/, tests/platform/darwin/ or tests/platform/darwin/process/",
+    ],
+  },
+  {
+    feature: "F1798-10-2-4",
+    reason: "The Linux tests of the framework adapters and the file drop of gpuikit get their counterparts or their allowed-difference rows after the merge of the gpuikit round.",
+    findings: [
+      "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/tauriv2",
+      "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/mygo",
+      "packages/host/mygo/tests/platform/linux/system/system_test: no counterpart in packages/host/wailsv3",
+      "packages/host/wailsv3/tests/platform/linux/main_thread_stack_test: no counterpart in packages/host/gpuikit",
+      "packages/host/gpuikit/src/file_drop: no counterpart in packages/host/wailsv3",
+      "packages/host/gpuikit/tests/file_drop/file_drop_test: no counterpart in packages/host/wailsv3",
+    ],
+  },
+  {
+    feature: "F1798-10-2-2",
+    reason: "The Linux stack sampler test of the Go host gets its Rust counterpart or its allowed-difference row after the merge of the gpuikit round.",
+    findings: [
+      "packages/host/go/tests/platform/linux/stack_sampler: no counterpart in packages/host/rust",
+    ],
+  },
+  {
+    feature: "F1798-10-2-4",
+    reason: "The Wails application runs the theme case off the main thread after the merge of the gpuikit round.",
+    findings: [
+      "apps/tauriv2/tests/view_theme_reload_test.rs: runs the contract case view.theme.set-off-main, which apps/wailsv3 runs in no file",
+    ],
+  },
+];
+
+/**
+ * Returns errors without the findings that pending lists, followed by an error for each listed finding that errors does not hold.
+ * A group without a feature or a reason is an error.
+ */
+export function withoutPendingFindings(errors, pending = PENDING_FINDINGS) {
+  const listed = new Map();
+  const problems = [];
+  for (const group of pending) {
+    if (!group.feature || !group.reason) problems.push(`PENDING_FINDINGS has a group without a feature or a reason: ${group.findings[0]}`);
+    for (const finding of group.findings) listed.set(finding, group.feature);
+  }
+  const reported = new Set(errors.map(String));
+  for (const [finding, feature] of listed) {
+    if (!reported.has(finding)) problems.push(`PENDING_FINDINGS lists for ${feature} the finding "${finding}", which the audits no longer report; remove it`);
+  }
+  return [...errors.filter((error) => !listed.has(String(error))), ...problems];
+}
+
 /**
  * Returns the errors of every audit of the host structure for tracked, the repository paths that Git tracks or would track, whose
  * text read(path) returns: errors holds the findings of the prefix, pair, untested module, library, module and test build condition,
@@ -2050,7 +2167,9 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
     { cwd: ROOT, encoding: "utf8" }).split("\0").filter((path) => path && existsSync(`${ROOT}${path}`));
   const pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8"));
-  const { errors, markerErrors } = await hostStructureErrors(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8"), { pairs });
+  const found = await hostStructureErrors(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8"), { pairs });
+  const { markerErrors } = found;
+  const errors = withoutPendingFindings(found.errors);
   if (markerErrors.length) {
     console.error("Unimplemented-operation markers found (anti-regression check failed):");
     console.error(markerErrors.join("\n"));

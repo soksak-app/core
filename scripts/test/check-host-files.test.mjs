@@ -9,7 +9,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   FRAMEWORK_TABLE, LANGUAGE_TABLE, auditHostPairs, findUnimplementedMarkers, findUndecodedCommandArguments, languagePairs,
-  untestedModules,
+  PENDING_FINDINGS, untestedModules, withoutPendingFindings,
 } from "../check-host-files.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -602,4 +602,18 @@ test("unimplemented-marker audit reads every product source file and reports a f
     "packages/workbench-mygo/src/layout/a.go:1: not yet implemented"]);
   assert.throws(() => findUnimplementedMarkers(["packages/native/src/platform/darwin/a.m"], () => { throw new Error("EACCES: permission denied"); }),
     /packages\/native\/src\/platform\/darwin\/a\.m: EACCES: permission denied/);
+});
+
+test("the host structure run leaves out a pending finding and fails on a pending finding that the audits no longer report", { timeout: 1000 }, () => {
+  const pending = [{ feature: "F1-1", reason: "a later step resolves it", findings: ["a.go: no test file a_test.go", "b.go: no test file b_test.go"] }];
+  assert.deepEqual(withoutPendingFindings(["a.go: no test file a_test.go", "c.go: no counterpart"], pending), [
+    "c.go: no counterpart",
+    'PENDING_FINDINGS lists for F1-1 the finding "b.go: no test file b_test.go", which the audits no longer report; remove it',
+  ]);
+  assert.deepEqual(withoutPendingFindings(["a.go: no test file a_test.go"], [{ feature: "", reason: "", findings: ["a.go: no test file a_test.go"] }]),
+    ["PENDING_FINDINGS has a group without a feature or a reason: a.go: no test file a_test.go"]);
+  for (const group of PENDING_FINDINGS) {
+    assert.match(group.feature, /^F\d+(-\d+)*$/, `the group of ${group.findings[0]} names a feature`);
+    assert.ok(group.reason.length > 0 && group.findings.length > 0, `the group of ${group.feature} states a reason and its findings`);
+  }
 });
