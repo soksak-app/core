@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
@@ -289,7 +289,8 @@ func readInstalled(document []byte) ([]InstalledPlugin, error) {
 		return nil, errors.New(read.Error)
 	}
 	for _, plugin := range read.Plugins {
-		if !filepath.IsAbs(plugin.Folder) {
+		// The text rule of plugin-api (docs/spec/hosts.md#absolute-paths): filepath.IsAbs judges the form of one system only.
+		if !sok.IsAbsolutePath(plugin.Folder) {
 			return nil, fmt.Errorf("installed plugins: plugin %s folder must be an absolute path", plugin.ID)
 		}
 	}
