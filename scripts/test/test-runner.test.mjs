@@ -415,7 +415,7 @@ test("a test file whose tests each pass within their own limits is not ended by 
 });
 
 // The reporter that writes each test event of a node --test file to the runner (scripts/test-event-reporter.mjs).
-const EVENT_REPORTER = fileURLToPath(new URL("../test-event-reporter.mjs", import.meta.url));
+const EVENT_REPORTER = new URL("../test-event-reporter.mjs", import.meta.url).href;
 // The file runs without NODE_TEST_CONTEXT, which would make node --test skip it (the same variable as nodeTestFile).
 const eventsOf = (file, extra = {}) => ({ name: "events", command: "/usr/bin/env",
   args: ["-u", "NODE_TEST_CONTEXT", process.execPath, "--test", `--test-reporter=${EVENT_REPORTER}`, "--test-reporter-destination=stderr", file], ...extra });

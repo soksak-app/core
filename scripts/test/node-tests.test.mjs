@@ -12,7 +12,7 @@ import { discoverNodeTests, parseTestScript, planNodeRun, selectNodeTests } from
 import { MAX_TEST_TIMEOUT_MS, runTests } from "../test-runner.mjs";
 
 // The reporter that a test file writes its events with (scripts/test-event-reporter.mjs).
-const EVENT_REPORTER = fileURLToPath(new URL("../test-event-reporter.mjs", import.meta.url));
+const EVENT_REPORTER = new URL("../test-event-reporter.mjs", import.meta.url).href;
 
 const workspace = () => mkdtempSync(join(tmpdir(), "node-tests-"));
 const put = (root, path, text) => {
@@ -41,7 +41,7 @@ for (const [name, source, flags, expected] of [
     put(root, "a/test/evidence.test.mjs", `import { describe, test } from "node:test";\n${source}\n`);
     const { tests } = discoverNodeTests({ root, packages: ["a"] });
     // Nested node --test runs must not inherit the parent test context.
-    const commands = tests.map((item) => ({ ...item, command: "/usr/bin/env", args: ["-u", "NODE_TEST_CONTEXT", item.command, ...item.args] }));
+    const commands = tests.map((item) => ({ ...item, env: { NODE_TEST_CONTEXT: undefined } }));
     const { results } = await runTests({ tests: commands, concurrency: 1, write: () => {}, run: { id: "evidence", folder: join(root, "run") } });
     const result = results.get("a/test/evidence.test.mjs");
     assert.equal(result.status, expected, `${name}: ${result.detail}\n${result.output}`);
@@ -364,7 +364,7 @@ test("a run is named by its start time and process id and keeps its folder under
   const { newRun } = await import("../node-tests.mjs");
   const run = newRun("/repo", new Date("2026-10-11T04:05:06Z"));
   assert.equal(run.id, `20261011T040506-${process.pid}`);
-  assert.equal(run.folder, `/repo/target/test-runs/${run.id}`);
+  assert.equal(run.folder, join("/repo", "target", "test-runs", run.id));
 });
 
 test("the audit of the logs runs after window checks and benchmarks, and not after unit tests", async () => {
