@@ -234,11 +234,16 @@ test("a recipe copies an executable that cargo built from the target folder that
   mkdirSync(join(target, "release"), { recursive: true });
   writeFileSync(join(target, "release", "sok-probe"), "built by cargo\n");
   const probe = join(folder, "probe.mk");
-  writeFileSync(probe, `probe-copy:\n\t@$(call cargo-copy,sok-probe,release,${join(folder, "copied")})\n`);
+  // The recipe line is a line of sh, which reads a backslash outside quotes as an escape, so the destination is quoted as a recipe
+  // quotes a literal path: unquoted, a Windows path lost its backslashes and named a file in the checkout.
+  writeFileSync(probe, `probe-copy:\n\t@$(call cargo-copy,sok-probe,release,'${join(folder, "copied")}')\n`);
+  const untracked = () => spawnSync("git", ["ls-files", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8", timeout: 20000 }).stdout;
+  const before = untracked();
   const result = spawnSync("make", ["--no-print-directory", "-f", "Makefile", "-f", probe, "probe-copy"], {
     cwd: root, encoding: "utf8", timeout: 60000, env: { ...process.env, CARGO_TARGET_DIR: target },
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(untracked(), before, "the recipe wrote a file into the checkout");
   assert.ok(existsSync(join(folder, "copied")), `the recipe copied nothing: ${result.stdout}${result.stderr}`);
   assert.equal(readFileSync(join(folder, "copied"), "utf8"), "built by cargo\n");
   // Every copy of an executable that cargo built goes through cargo-copy; a copy from a path under target/ of the checkout does not
