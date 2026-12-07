@@ -13,9 +13,12 @@ package linux
 
 import (
 	"errors"
+	"net"
+	"os"
 	"unsafe"
 
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 var (
@@ -52,6 +55,17 @@ func init() {
 
 // ImageTokenKind is the token kind of the images of Linux: a sealed memfd whose descriptor comes with the line of the envelope.
 func (implementation) ImageTokenKind() string { return "memfd" }
+
+// ChildImageSupplier is nil: the transfer image of Linux comes with the line of its envelope, so no process supplies a handle.
+func (implementation) ChildImageSupplier(int) (platform.ImageSupplier, error) { return nil, nil }
+
+// ServiceImageSupplier is nil: the transfer image of Linux comes with the line of its envelope, so no process supplies a handle.
+func (implementation) ServiceImageSupplier(net.Conn) (platform.ImageSupplier, error) { return nil, nil }
+
+// TakeImageSection refuses the frame: a section token is an image of Windows, and the token kind of Linux is memfd.
+func (implementation) TakeImageSection(platform.ImageSupplier, uint64, int, int) (*os.File, *platform.ImageRefusal) {
+	return nil, &platform.ImageRefusal{Reason: "unsupported", Text: "a section token is an image of windows"}
+}
 
 // images are the event receiver handles of each open region, and leases the receivers of the released frames of each region in
 // the lease mode. They are read and changed only in main-thread steps.

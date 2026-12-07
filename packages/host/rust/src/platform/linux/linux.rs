@@ -188,6 +188,11 @@ pub struct WindowFactsRead {
     order: i64,
 }
 
+/// A supplier process of transfer images. The transfer image of Linux comes with the line of its envelope, so no process supplies
+/// a handle and no value exists (docs/spec/native-surfaces.md#image-frames-on-windows).
+#[derive(Debug)]
+pub enum ImageSupplier {}
+
 /// Releases the native facts of a window facts read that was dropped unfinished.
 impl Drop for WindowFactsRead {
     fn drop(&mut self) {
@@ -1226,6 +1231,19 @@ impl Platform for Linux {
     }
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String> {
         endpoint::exit_status(status)
+    }
+    fn child_image_supplier(&self, _pid: u32) -> Result<Option<super::ImageSupplier>, String> {
+        // The transfer image of Linux comes with the line of its envelope, so no process supplies a handle.
+        Ok(None)
+    }
+    fn take_image_section(
+        &self,
+        supplier: &super::ImageSupplier,
+        _handle: u64,
+        _width: u32,
+        _height: u32,
+    ) -> Result<super::TransferImage, super::ImageRefusal> {
+        match *supplier {}
     }
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         child_process::new_process_group(command);

@@ -21,6 +21,12 @@ pub trait PersistentStream: Read + Write + Send {
     fn receive(&mut self, buffer: &mut [u8]) -> std::io::Result<(usize, Option<TransferImage>)> {
         self.read(buffer).map(|read| (read, None))
     }
+    /// Opens the process of the service at the other end of the connection as the supplier of its transfer images, for the life
+    /// of the connection. A transport whose token names no handle of the supplier has none
+    /// (docs/spec/native-surfaces.md#image-frames-on-windows).
+    fn image_supplier(&self) -> Result<Option<ImageSupplier>, String> {
+        Ok(None)
+    }
     /// Closes both directions of the connection. The io error is returned as it is so that the caller can tell an
     /// unconnected socket (ENOTCONN).
     fn shutdown(&self) -> std::io::Result<()>;
@@ -133,13 +139,21 @@ pub use linux::{current, end_on_exception};
 // The transfer image that a persistent connection carries with the line of an image envelope, and the token kind of the images
 // that the platform presents (docs/spec/sidecars.md#image-envelope).
 #[cfg(target_os = "macos")]
-pub use darwin::{IMAGE_TOKEN_KIND, TransferImage};
+pub use darwin::{IMAGE_TOKEN_KIND, ImageSupplier, TransferImage};
 
 #[cfg(windows)]
-pub use windows::{IMAGE_TOKEN_KIND, TransferImage};
+pub use windows::{IMAGE_TOKEN_KIND, ImageSupplier, TransferImage};
 
 #[cfg(target_os = "linux")]
-pub use linux::{IMAGE_TOKEN_KIND, TransferImage};
+pub use linux::{IMAGE_TOKEN_KIND, ImageSupplier, TransferImage};
+
+/// The refusal of a transfer image: `reason` is the answer of the image envelope, and `text` names what the platform found
+/// (docs/spec/sidecars.md#image-envelope).
+#[derive(Debug)]
+pub struct ImageRefusal {
+    pub reason: &'static str,
+    pub text: String,
+}
 
 // The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
 // window_facts_finish reads after the step. What a read holds is a type of the platform module that reads it.
@@ -1062,6 +1076,20 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn view_id(&self, view: &PlatformWebview) -> Result<Handle, String>;
 
     // Image region
+
+    /// Opens the sidecar process pid that the host started as the supplier of the transfer images of its image envelopes, for
+    /// the life of the process; none on a platform whose token names no handle of the supplier
+    /// (docs/spec/native-surfaces.md#image-frames-on-windows).
+    fn child_image_supplier(&self, pid: u32) -> Result<Option<ImageSupplier>, String>;
+    /// Takes the section handle of supplier for a frame of width × height pixels as a transfer image of this process, or answers
+    /// the refusal of the frame (docs/spec/native-surfaces.md#image-frames-on-windows).
+    fn take_image_section(
+        &self,
+        supplier: &ImageSupplier,
+        handle: u64,
+        width: u32,
+        height: u32,
+    ) -> Result<TransferImage, ImageRefusal>;
 
     /// Creates an external image display region inside the surface webview surface. name is the region name. event
     /// receives keyboard, IME and input events as a JSON string ({key, insert, compose, focus, size, error}) on the

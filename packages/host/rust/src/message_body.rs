@@ -37,6 +37,10 @@ pub struct MessageBody<'a> {
     /// The transfer image that came with the line of the message, which the decision of an image frame takes
     /// (docs/spec/native-surfaces.md#image-frames-on-linux).
     transfer_image: RefCell<Option<crate::platform::TransferImage>>,
+    /// The process of the sidecar that sent the message, from which the decision of an image frame takes the section of a
+    /// section token (docs/spec/native-surfaces.md#image-frames-on-windows); none on a platform whose token names no handle of
+    /// the supplier.
+    image_supplier: RefCell<Option<std::sync::Arc<crate::platform::ImageSupplier>>>,
 }
 
 impl<'a> MessageBody<'a> {
@@ -50,6 +54,7 @@ impl<'a> MessageBody<'a> {
                 error: None,
                 image: None,
                 transfer_image: RefCell::new(None),
+                image_supplier: RefCell::new(None),
             };
         };
         let image = members.get("image").map(|image| {
@@ -61,6 +66,7 @@ impl<'a> MessageBody<'a> {
             error: members.get("error").copied(),
             image,
             transfer_image: RefCell::new(None),
+            image_supplier: RefCell::new(None),
         }
     }
 
@@ -68,6 +74,17 @@ impl<'a> MessageBody<'a> {
     /// the tests of the image envelopes give it the transfer image of their frame.
     pub fn give_transfer_image(&self, image: crate::platform::TransferImage) {
         *self.transfer_image.borrow_mut() = Some(image);
+    }
+
+    /// Gives the body the process of the sidecar that sent it, as the readers of both transports do; the tests of the image
+    /// envelopes give it the supplier of their frame.
+    pub fn give_image_supplier(&self, supplier: std::sync::Arc<crate::platform::ImageSupplier>) {
+        *self.image_supplier.borrow_mut() = Some(supplier);
+    }
+
+    /// The process of the sidecar that sent the message, when the reader gave one.
+    pub fn image_supplier(&self) -> Option<std::sync::Arc<crate::platform::ImageSupplier>> {
+        self.image_supplier.borrow().clone()
     }
 
     /// Takes the transfer image that came with the line of the message, when there is one.

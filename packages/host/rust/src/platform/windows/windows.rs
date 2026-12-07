@@ -103,6 +103,8 @@ mod file_mode;
 mod foreground_wait_windows;
 #[path = "identity.rs"]
 mod identity;
+#[path = "image.rs"]
+mod image;
 #[path = "input.rs"]
 mod input;
 #[cfg(feature = "diagnostics")]
@@ -179,21 +181,11 @@ impl Drop for super::WindowFactsRead {
     }
 }
 
-/// The token kind of the images that Windows presents: none, because Windows has no image regions (unsupported.rs). A frame
-/// therefore names a region that does not exist and is answered `notAttached` (docs/spec/sidecars.md#image-envelope).
-pub const IMAGE_TOKEN_KIND: Option<&str> = None;
+/// The token kind of the images that Windows presents: the handle of a section in the process of the supplier
+/// (docs/spec/native-surfaces.md#image-frames-on-windows).
+pub const IMAGE_TOKEN_KIND: Option<&str> = Some("section");
 
-/// A transfer image that came with a line of a persistent connection. The persistent transport of Windows carries no descriptor, so
-/// no value exists (docs/spec/native-surfaces.md#image-frames-on-linux).
-#[derive(Debug)]
-pub enum TransferImage {}
-
-impl TransferImage {
-    /// The token identifier of the image that the platform presents.
-    pub fn token_id(&self) -> u32 {
-        match *self {}
-    }
-}
+pub use image::{ImageSupplier, TransferImage};
 
 /// The Windows platform implementation.
 pub struct Windows;
@@ -1191,6 +1183,18 @@ impl Platform for Windows {
     }
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String> {
         endpoint::exit_status(status)
+    }
+    fn child_image_supplier(&self, pid: u32) -> Result<Option<ImageSupplier>, String> {
+        image::image_supplier(pid).map(Some)
+    }
+    fn take_image_section(
+        &self,
+        supplier: &ImageSupplier,
+        handle: u64,
+        width: u32,
+        height: u32,
+    ) -> Result<TransferImage, super::ImageRefusal> {
+        image::take_image_section(supplier, handle, width, height)
     }
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         child_process::new_process_group(command);

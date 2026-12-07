@@ -165,6 +165,11 @@ pub use standard_error::end_on_exception;
 /// (docs/spec/sidecars.md#image-envelope).
 pub const IMAGE_TOKEN_KIND: Option<&str> = Some("iosurface-global");
 
+/// A supplier process of transfer images. An IOSurface token names its image by a global identifier, so no process supplies a
+/// handle and no value exists (docs/spec/native-surfaces.md#image-frames-on-windows).
+#[derive(Debug)]
+pub enum ImageSupplier {}
+
 /// A transfer image that came with a line of a persistent connection. The persistent transport of macOS carries no descriptor, so
 /// no value exists (docs/spec/native-surfaces.md#image-frames-on-linux).
 #[derive(Debug)]
@@ -1267,6 +1272,19 @@ impl Platform for Darwin {
     }
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String> {
         endpoint::exit_status(status)
+    }
+    fn child_image_supplier(&self, _pid: u32) -> Result<Option<super::ImageSupplier>, String> {
+        // An IOSurface token names its image by a global identifier, so no process supplies a handle.
+        Ok(None)
+    }
+    fn take_image_section(
+        &self,
+        supplier: &super::ImageSupplier,
+        _handle: u64,
+        _width: u32,
+        _height: u32,
+    ) -> Result<super::TransferImage, super::ImageRefusal> {
+        match *supplier {}
     }
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         child_process::new_process_group(command);

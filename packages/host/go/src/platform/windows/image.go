@@ -1,0 +1,124 @@
+//go:build windows
+
+package windows
+
+// The transfer images of Windows: a section backed by the paging file, whose handle in the process of the supplier the host
+// duplicates into its own process (docs/spec/native-surfaces.md#image-frames-on-windows). The host opens the supplier process once
+// for its transport, so its process id names no other process while the host holds it.
+
+import (
+	"fmt"
+	"net"
+	"os"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
+)
+
+// procNtQuerySection is NtQuerySection of ntdll, which reads the allocation attributes and the size of a section; no function of
+// the Windows API reads them (docs/operations/private-native-apis.md).
+var procNtQuerySection = windows.NewLazySystemDLL("ntdll.dll").NewProc("NtQuerySection")
+
+const (
+	// sectionQuery and sectionMapRead are the access rights SECTION_QUERY and SECTION_MAP_READ of a section.
+	sectionQuery   = 0x0001
+	sectionMapRead = 0x0004
+	// secFile and secImage are the allocation attributes SEC_FILE and SEC_IMAGE of a section of a file.
+	secFile  = 0x00800000
+	secImage = 0x01000000
+	// sectionBasicInformationClass is SectionBasicInformation of SECTION_INFORMATION_CLASS.
+	sectionBasicInformationClass = 0
+	// imageSideLimit is the largest width and height of a frame.
+	imageSideLimit = 32767
+)
+
+// sectionBasicInformation is SECTION_BASIC_INFORMATION.
+type sectionBasicInformation struct {
+	base                 uintptr
+	allocationAttributes uint32
+	maximumSize          int64
+}
+
+// imageSupplier is the process of a supplier of transfer images, opened with PROCESS_DUP_HANDLE.
+type imageSupplier struct {
+	process windows.Handle
+}
+
+// Close closes the handle of the supplier process.
+func (supplier *imageSupplier) Close() error {
+	if err := windows.CloseHandle(supplier.process); err != nil {
+		return fmt.Errorf("close the image supplier process: %w", err)
+	}
+	return nil
+}
+
+// ImageTokenKind is the token kind of the images of Windows: the handle of a section in the process of the supplier.
+func (implementation) ImageTokenKind() string { return "section" }
+
+// openImageSupplier opens the process pid with PROCESS_DUP_HANDLE.
+func openImageSupplier(pid int) (platform.ImageSupplier, error) {
+	process, err := windows.OpenProcess(windows.PROCESS_DUP_HANDLE, false, uint32(pid))
+	if err != nil {
+		return nil, fmt.Errorf("cannot open the image supplier process %d: %w", pid, err)
+	}
+	return &imageSupplier{process: process}, nil
+}
+
+// ChildImageSupplier opens the sidecar process pid that the host started.
+func (implementation) ChildImageSupplier(pid int) (platform.ImageSupplier, error) {
+	return openImageSupplier(pid)
+}
+
+// ServiceImageSupplier opens the server process of the pipe of conn, which GetNamedPipeServerProcessId reads from the pipe.
+func (implementation) ServiceImageSupplier(conn net.Conn) (platform.ImageSupplier, error) {
+	pipe, ok := conn.(interface{ Fd() uintptr })
+	if !ok {
+		return nil, fmt.Errorf("the service connection is a %T, not a named pipe", conn)
+	}
+	var pid uint32
+	if err := windows.GetNamedPipeServerProcessId(windows.Handle(pipe.Fd()), &pid); err != nil {
+		return nil, fmt.Errorf("cannot read the server process of the service connection: %w", err)
+	}
+	return openImageSupplier(int(pid))
+}
+
+// TakeImageSection duplicates the section handle of supplier into this process with SECTION_QUERY and SECTION_MAP_READ and checks
+// it: a handle that cannot be duplicated is notFound, an object that is not a section or a section of a file is unsupported, and a
+// size outside 1 to 32767 or a section that does not hold width × 4 × height bytes is size.
+func (implementation) TakeImageSection(supplier platform.ImageSupplier, handle uint64, width, height int) (*os.File, *platform.ImageRefusal) {
+	source, ok := supplier.(*imageSupplier)
+	if !ok {
+		return nil, &platform.ImageRefusal{Reason: "notFound", Text: fmt.Sprintf("the image supplier is a %T, not a process of windows", supplier)}
+	}
+	var duplicate windows.Handle
+	if err := windows.DuplicateHandle(source.process, windows.Handle(handle), windows.CurrentProcess(), &duplicate,
+		sectionQuery|sectionMapRead, false, 0); err != nil {
+		return nil, &platform.ImageRefusal{Reason: "notFound", Text: fmt.Sprintf("handle %d of the supplier cannot be duplicated: %v", handle, err)}
+	}
+	image := os.NewFile(uintptr(duplicate), "section")
+	refuse := func(reason, text string) (*os.File, *platform.ImageRefusal) {
+		if err := image.Close(); err != nil {
+			text = fmt.Sprintf("%s; close the duplicate: %v", text, err)
+		}
+		return nil, &platform.ImageRefusal{Reason: reason, Text: text}
+	}
+	var information sectionBasicInformation
+	// silent: an NT function reports its outcome in the NTSTATUS that it returns, which is checked, and sets no last error.
+	status, _, _ := procNtQuerySection.Call(uintptr(duplicate), sectionBasicInformationClass, uintptr(unsafe.Pointer(&information)),
+		unsafe.Sizeof(information), 0)
+	if int32(status) < 0 {
+		return refuse("unsupported", fmt.Sprintf("handle %d names no section: NTSTATUS %#x", handle, uint32(status)))
+	}
+	if information.allocationAttributes&(secFile|secImage) != 0 {
+		return refuse("unsupported", fmt.Sprintf("handle %d names a section of a file, not of the paging file", handle))
+	}
+	if width < 1 || width > imageSideLimit || height < 1 || height > imageSideLimit {
+		return refuse("size", fmt.Sprintf("the size %d × %d is outside 1 to %d", width, height, imageSideLimit))
+	}
+	if want := int64(width) * 4 * int64(height); information.maximumSize != want {
+		return refuse("size", fmt.Sprintf("the section holds %d bytes, not %d × 4 × %d = %d", information.maximumSize, width, height, want))
+	}
+	return image, nil
+}

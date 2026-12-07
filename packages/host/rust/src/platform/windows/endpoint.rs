@@ -15,6 +15,7 @@ use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemPr
 use windows::Win32::Foundation::{
     ERROR_INVALID_PARAMETER, HANDLE, STATUS_INFO_LENGTH_MISMATCH, WAIT_OBJECT_0, WIN32_ERROR,
 };
+use windows::Win32::System::Pipes::GetNamedPipeServerProcessId;
 use windows::Win32::System::Threading::{
     CreateEventW, INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, SetEvent, WaitForMultipleObjects,
 };
@@ -90,6 +91,17 @@ impl PersistentStream for PipeConnection {
     /// handle of this end is dropped.
     fn shutdown(&self) -> std::io::Result<()> {
         self.end().map_err(std::io::Error::other)
+    }
+
+    /// Opens the server process of the pipe, which GetNamedPipeServerProcessId reads from the pipe, as the supplier of the
+    /// transfer images of the service (docs/spec/native-surfaces.md#image-frames-on-windows).
+    fn image_supplier(&self) -> Result<Option<super::ImageSupplier>, String> {
+        let mut pid = 0u32;
+        // SAFETY: the pipe is open, and the call writes the process id.
+        unsafe { GetNamedPipeServerProcessId(HANDLE(self.as_raw_handle()), &mut pid) }.map_err(
+            |error| format!("cannot read the server process of the service connection: {error}"),
+        )?;
+        super::image::image_supplier(pid).map(Some)
     }
 }
 

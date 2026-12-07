@@ -28,7 +28,7 @@ use crate::event_log::Level;
 use crate::event_record::emit_host;
 use crate::framework::Window;
 use crate::message_body::{Members, MessageBody, decode_members};
-use crate::platform::{OutputPipe, PersistentStream, TransferImage, current};
+use crate::platform::{ImageSupplier, OutputPipe, PersistentStream, TransferImage, current};
 use crate::sidecar_reply::{RequestLedger, error_of_body, record_stopped_requests};
 use crate::windows::{emit_window, window_data};
 use serde::{Deserialize, Serialize};
@@ -4857,9 +4857,12 @@ impl<O: Owner> Core<O> {
             let stderr = child.stderr.take().ok_or("sidecar stderr is missing")?;
             let (stdout, end_stdout) = platform.exit_output(OutputPipe::Stdout(stdout))?;
             let (stderr, end_stderr) = platform.exit_output(OutputPipe::Stderr(stderr))?;
-            Ok((stdout, end_stdout, stderr, end_stderr))
+            // The process supplies the transfer images of its image envelopes
+            // (docs/spec/native-surfaces.md#image-frames-on-windows).
+            let supplier = platform.child_image_supplier(pid)?;
+            Ok((stdout, end_stdout, stderr, end_stderr, supplier))
         })();
-        let (stdout, end_stdout, stderr, end_stderr) = match outputs {
+        let (stdout, end_stdout, stderr, end_stderr, supplier) = match outputs {
             Ok(outputs) => outputs,
             Err(error) => {
                 log_failure(&format!("sidecar {name}"), platform.end_process_group(pid));
@@ -4932,13 +4935,22 @@ impl<O: Owner> Core<O> {
         let sidecar = name.to_string();
         let tx_clone = tx.clone();
         let (read_end, read_ended) = sync_channel::<()>(0);
+        let supplier = supplier.map(Arc::new);
         threads.push(Box::new(move || {
             let mut ready = Some(ReadyClock {
                 spawned: spawned_at,
                 pid,
             });
             let mut reader = BufReader::new(stdout);
-            let violation = relay(&mut reader, &state, &sidecar, pid, &tx_clone, &mut ready);
+            let violation = relay(
+                &mut reader,
+                &state,
+                &sidecar,
+                pid,
+                supplier.as_ref(),
+                &tx_clone,
+                &mut ready,
+            );
             end_process_queries(&state, &sidecar, pid);
             // The read end is closed so that a process that is still writing is not blocked in a write.
             drop(reader);
@@ -5228,6 +5240,12 @@ impl<O: Owner> Core<O> {
             );
         }
 
+        // The service supplies the transfer images of its image envelopes
+        // (docs/spec/native-surfaces.md#image-frames-on-windows).
+        let reader_supplier = stream
+            .image_supplier()
+            .map_err(|e| format!("sidecar {name}: {e}"))?
+            .map(Arc::new);
         let reader_lines = response_reader;
         let (tx, rx) = sync_channel::<Outgoing>(256);
         let mut threads: Vec<Thread> = Vec::new();
@@ -5457,6 +5475,11 @@ impl<O: Owner> Core<O> {
                         && let Some(received) = image.image.take()
                     {
                         body.give_transfer_image(received);
+                    }
+                    if body.image.is_some()
+                        && let Some(supplier) = &reader_supplier
+                    {
+                        body.give_image_supplier(Arc::clone(supplier));
                     }
                     record_reply(&state, &sidecar, &event, &body);
                     let (owner, pending) = {
@@ -6196,6 +6219,7 @@ fn relay<O: Owner>(
     state: &Arc<Mutex<State<O>>>,
     sidecar: &str,
     pid: u32,
+    supplier: Option<&Arc<ImageSupplier>>,
     tx: &SyncSender<Outgoing>,
     ready: &mut Option<ReadyClock>,
 ) -> Option<String> {
@@ -6233,6 +6257,11 @@ fn relay<O: Owner>(
             Err(violation) => return Some(violation),
         };
         let body = MessageBody::read(event.body.get());
+        if body.image.is_some()
+            && let Some(supplier) = supplier
+        {
+            body.give_image_supplier(Arc::clone(supplier));
+        }
         record_reply(state, sidecar, &event, &body);
         let (owner, addressed, pending) = {
             // default: a lock that a panicking thread poisoned still holds the sidecar state, which is only read; the

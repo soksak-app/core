@@ -722,6 +722,16 @@ type Platform interface {
 	// ImageTokenKind is the token kind of the images that the platform presents, or an empty string for a platform without image
 	// regions (docs/spec/sidecars.md#image-envelope).
 	ImageTokenKind() string
+	// ChildImageSupplier opens the sidecar process pid that the host started as the supplier of the transfer images of its image
+	// envelopes, for the life of the process; nil on a platform whose token does not name a handle of the supplier
+	// (docs/spec/native-surfaces.md#image-frames-on-windows).
+	ChildImageSupplier(pid int) (ImageSupplier, error)
+	// ServiceImageSupplier opens the process of the persistent service at the other end of conn as the supplier of its transfer
+	// images, for the life of the connection; nil on a platform whose token does not name a handle of the supplier.
+	ServiceImageSupplier(conn net.Conn) (ImageSupplier, error)
+	// TakeImageSection takes the section handle of supplier for a frame of width × height pixels as a transfer image of this
+	// process, or answers the refusal of the frame (docs/spec/native-surfaces.md#image-frames-on-windows).
+	TakeImageSection(supplier ImageSupplier, handle uint64, width, height int) (*os.File, *ImageRefusal)
 	// ConnectService connects to the address that the endpoint of a persistent service names: a Unix domain socket, or a named pipe
 	// on Windows (docs/spec/persistent-services.md#service-transport).
 	ConnectService(address string) (net.Conn, error)
@@ -1297,6 +1307,19 @@ type LayoutRecord struct {
 	// timestamp plus whole periods), whenever the callback was delivered, so Flushed against it tells how close to that refresh
 	// the commit was sent. It is NaN when Displayed is.
 	Refreshed float64
+}
+
+// ImageSupplier is the process of a supplier of transfer images that the host holds for the life of its transport
+// (docs/spec/native-surfaces.md#image-frames-on-windows).
+type ImageSupplier interface {
+	Close() error
+}
+
+// ImageRefusal is the refusal of a transfer image: Reason is the answer of the image envelope, and Text names what the platform
+// found (docs/spec/sidecars.md#image-envelope).
+type ImageRefusal struct {
+	Reason string
+	Text   string
 }
 
 // ErrTransportViolation is the error of a receive whose bytes or descriptors violate the persistent transport, which ends the

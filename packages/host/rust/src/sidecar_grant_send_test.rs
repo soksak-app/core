@@ -143,6 +143,7 @@ fn the_reply_of_a_grant_request_goes_to_the_window_of_its_surface() {
         &sidecars.core.state,
         "fixture-grant",
         0,
+        None,
         &tx,
         &mut None,
     );
