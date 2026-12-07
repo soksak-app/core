@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -634,13 +635,15 @@ test("the fixture registry target builds the sidecar fixtures and the registry w
     "the sidecar fixtures build before the registry");
   assert.doesNotMatch(planned.stdout, /soksak-sok|workspace-registry/);
   // The debug build gives the sok of the target folder that cargo metadata reports, which CARGO_TARGET_DIR names here. make -n runs
-  // the line of $(MAKE), so the planned registry build shows the path of that sok.
+  // the line of $(MAKE), so the planned registry build shows the path of that sok. The folder is an absolute path of the system: the
+  // sh of Git for Windows converts a POSIX path in the environment of a Windows program, such as cargo, into a path under its own root.
+  const elsewhere = join(tmpdir(), "elsewhere-cargo-target");
   const debug = spawnSync("make", ["--no-print-directory", "-n", "build-fixture-registry"],
-    { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: "/elsewhere/cargo-target" } });
+    { encoding: "utf8", env: { ...process.env, CARGO_TARGET_DIR: elsewhere } });
   assert.equal(debug.status, 0, debug.stderr);
   assert.match(debug.stdout, /build --locked -p soksak-sok/);
   assert.match(debug.stdout, /build-fixture-registry-from-sok FIXTURE_SOK="\$target\/debug\/sok" FIXTURE_REGISTRY=target\/fixture-registry/);
-  assert.match(debug.stdout, /node scripts\/fixture-registry\.mjs --sok "\/elsewhere\/cargo-target\/debug\/sok" --out "target\/fixture-registry"/);
+  assert.ok(debug.stdout.includes(`node scripts/fixture-registry.mjs --sok "${elsewhere}/debug/sok" --out "target/fixture-registry"`), debug.stdout);
   const unnamed = spawnSync("make", ["--no-print-directory", "build-fixture-registry-from-sok", "FIXTURE_REGISTRY=/run/fixture-registry"],
     { encoding: "utf8" });
   assert.equal(unnamed.status, 2, unnamed.stdout + unnamed.stderr);
