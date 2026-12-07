@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-07
+- F1798-90-2-93: On Windows the recording of the Go and Rust hosts no longer deadlocks: a still copies a frame without the lock of the state of its source, which the `FrameArrived` handler of the frame pool takes while the pool holds the lock of the Direct3D device; the handler and the release of a source call the pool, the frames and the device outside that lock; a frame that a newer one replaces stays open until the last still that reads it ends; and the close function of a recorded window is given after the lock of the sources is released.
+- F1798-90-9-21: The capture and recording tests of the Go and Rust hosts on Windows end each capture call after a test time of 30 s, and each Rust test that captures fails after 90 s whatever blocks it, with a minidump of the process and the capture records of the test, so a capture that never answers fails the test instead of holding the desktop lock.
 - F1798-90-2-69: On Windows the Rust host draws the caption of a window, with its caption buttons, in the dark or the light colors of the theme that the page sets (`DWMWA_USE_IMMERSIVE_DARK_MODE` in `set_main_appearance`), as the Go host does; before, the Tauri and gpuikit windows kept the light caption, so the buttons of the system sat on a white band over a dark first row.
 - Retired checklist entry `F1798-90-9-14`: the gpuikit line gave this identifier to its item of a process of another user, and the stall sample cases on Windows are tracked as F1798-90-9-20.
 - Retired checklist entry `F1798-90-13-1`: the gpuikit line gave F1798-90-13 to the file replacement of sok on Windows, and this item of the application menu is tracked as F1798-90-16-1.
