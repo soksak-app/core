@@ -405,7 +405,7 @@ impl Platform for Windows {
         surface::set_surface_hidden_handle(surface, hidden)
     }
     fn focus_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::focus_surface(surface)
+        keyboard::focus_surface(surface)
     }
     fn focus_surface_for_region(&self, surface: Handle) -> Result<(), String> {
         unsupported::focus_surface_for_region(surface)

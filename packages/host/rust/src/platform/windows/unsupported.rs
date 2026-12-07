@@ -78,9 +78,6 @@ pub fn retain_view(_view: Handle) -> Result<(), String> {
 pub fn release_view(_view: Handle) -> Result<(), String> {
     missing("view release")
 }
-pub fn focus_surface(_surface: Handle) -> Result<(), String> {
-    missing("surface keyboard")
-}
 pub fn focus_surface_for_region(_surface: Handle) -> Result<(), String> {
     missing("surface keyboard")
 }

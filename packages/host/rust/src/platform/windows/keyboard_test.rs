@@ -402,3 +402,56 @@ fn keyboard_calls_for_no_window_move_nothing() {
         "the keyboard calls for a window that is gone recorded {failures:?}"
     );
 }
+
+// contract: platform.windows.keyboard.surface-takes-the-keyboard-of-its-workbench
+#[test]
+fn the_keyboard_of_a_surface_host_goes_to_the_workbench_of_its_window() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let _shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
+    let web = TestWebview::new(&window);
+    assert_eq!(
+        super::super::webview::set_main(window.handle(), web.id()),
+        Ok(())
+    );
+    let surface = super::super::surface::create_surface(window.handle())
+        .expect("the surface host was not created");
+    let got = Rc::new(Cell::new(0u32));
+    let counting = got.clone();
+    let handler = FocusChangedEventHandler::create(Box::new(move |_, _| {
+        counting.set(counting.get() + 1);
+        Ok(())
+    }));
+    let mut token = 0i64;
+    unsafe { web.0.add_GotFocus(&handler, &mut token) }
+        .expect("the focus of the web view is observed");
+    let child = edit_child(&window);
+    focus(child);
+    assert_eq!(modal_hold(window.handle()), Ok(()));
+    assert_eq!(focus_surface(surface), Ok(()));
+    assert_eq!(
+        unsafe { GetFocus() },
+        child,
+        "the move to the surface ran while the modal waits"
+    );
+    assert_eq!(modal_hold_end(window.handle()), Ok(()));
+    assert!(
+        run_until(|| got.get() > 0),
+        "the main web view did not take the keyboard of the surface after the modal wait"
+    );
+    focus(child);
+    let before = got.get();
+    assert_eq!(focus_surface(surface), Ok(()));
+    assert!(
+        run_until(|| got.get() > before),
+        "the main web view did not take the keyboard of the surface"
+    );
+    focus(child);
+    assert_eq!(super::super::surface::close_surface(surface), Ok(()));
+    assert_eq!(focus_surface(surface), Ok(()));
+    assert_eq!(
+        unsafe { GetFocus() },
+        child,
+        "the move to a closed surface host moved the keyboard"
+    );
+}

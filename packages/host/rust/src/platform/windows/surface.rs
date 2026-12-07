@@ -77,6 +77,12 @@ fn host_of(surface: Handle, what: &str) -> Result<HWND, String> {
     Err(format!("{what}: {surface:#x} is no surface host"))
 }
 
+/// The top-level window of surface, whose workbench takes the keyboard of the surface.
+pub(super) fn window_of_surface(surface: Handle, what: &str) -> Result<Handle, String> {
+    host_of(surface, what)?;
+    Ok(HOSTS.with(|hosts| hosts.borrow()[&surface].parent.0 as Handle))
+}
+
 /// Registers the class of the surface hosts once.
 fn register_class() -> Result<(), String> {
     static REGISTERED: OnceLock<Result<(), String>> = OnceLock::new();

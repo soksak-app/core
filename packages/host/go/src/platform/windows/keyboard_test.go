@@ -264,3 +264,33 @@ func TestKeyboardCallsForNoWindowMoveNothing(t *testing.T) {
 		}
 	}
 }
+
+// contract: platform.windows.keyboard.surface-takes-the-keyboard-of-its-workbench
+func TestTheKeyboardOfASurfaceHostGoesToTheWorkbenchOfItsWindow(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	implementation{}.NativeView(window)
+	surface := windowPointer(testSurface(t, window))
+	child := editChild(t, uintptr(window))
+	procSetFocus.Call(child)
+	(implementation{}).ModalHold(window)
+	(implementation{}).FocusSurface(surface)
+	if focus := focusOfThread(); focus != child {
+		t.Fatalf("the focus is %#x while the modal waits, want the edit control %#x", focus, child)
+	}
+	(implementation{}).ModalHoldEnd(window)
+	if focus := focusOfThread(); focus != uintptr(window) {
+		t.Fatalf("the focus is %#x after the modal wait, want the window %#x of the surface", focus, uintptr(window))
+	}
+	procSetFocus.Call(child)
+	(implementation{}).FocusSurface(surface)
+	if focus := focusOfThread(); focus != uintptr(window) {
+		t.Fatalf("the focus is %#x after the move to the surface, want the window %#x of the surface", focus, uintptr(window))
+	}
+	procSetFocus.Call(child)
+	(implementation{}).CloseSurface(surface)
+	(implementation{}).FocusSurface(surface)
+	if focus := focusOfThread(); focus != child {
+		t.Fatalf("the move to a closed surface host gave the focus to %#x, want it to stay with the edit control %#x", focus, child)
+	}
+}

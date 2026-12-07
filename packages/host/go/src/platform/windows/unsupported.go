@@ -280,10 +280,6 @@ func (implementation) ReleaseView(unsafe.Pointer) {
 	unreachable("view retention")
 }
 
-func (implementation) FocusSurface(unsafe.Pointer) {
-	unreachable("surface keyboard")
-}
-
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }

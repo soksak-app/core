@@ -1,9 +1,10 @@
 //! The keyboard of the workbench of a window on Windows (docs/spec/native-surfaces.md#keyboard-of-a-surface,
 //! docs/spec/native-modals.md#keyboard), with the key wait of the other systems (window_keyboard.c of the native library on Linux).
 //! The workbench of a window is its registered main web view, which takes the keyboard through ICoreWebView2Controller::MoveFocus, or,
-//! in a window without one, the window itself, which takes it through SetFocus. Windows holds no surface host and no modal web view
-//! yet (F1798-90-8-1, F1798-90-8-8), so every move of the keyboard names the workbench, and only the modal wait keeps the keyboard
-//! where it is.
+//! in a window without one, the window itself, which takes it through SetFocus. A surface host of Windows holds no view, no document
+//! region and no image region yet (F1798-90-8-5), and Windows holds no modal web view yet (F1798-90-8-8), so a move of the keyboard
+//! to a surface gives it to the workbench of the window of the surface, as for a surface module of the main page, and only the modal
+//! wait keeps the keyboard where it is.
 //!
 //! The key wait of a window keeps the keys that input_key gives the window while the decision of the workbench or a modal waits, and
 //! gives them in their order to the input queue of the web view of the window when the last wait ends. No pointer input waits, and no
@@ -237,15 +238,31 @@ pub fn focus_workbench(window: Handle) -> Result<(), String> {
         );
         return Ok(());
     }
+    move_keyboard(window, "workbench keyboard");
+    Ok(())
+}
+
+/// Gives the keyboard of its window to surface: to the workbench of the window of the surface, because the host holds nothing that
+/// takes the keyboard, or records the move while a modal waits. A handle that names no surface host moves nothing. A failure is
+/// written to the application log, as for the workbench, and the call answers Ok.
+pub fn focus_surface(surface: Handle) -> Result<(), String> {
+    match super::surface::window_of_surface(surface, "the keyboard") {
+        Ok(window) => move_keyboard(window, "surface keyboard"),
+        Err(failure) => log_error("surface keyboard", failure),
+    }
+    Ok(())
+}
+
+/// Gives the keyboard of window to its workbench, or records the move while a modal waits; place names the operation in a failure.
+fn move_keyboard(window: Handle, place: &str) {
     match with_keyboard(window, |keyboard| {
         keyboard.moved = true;
         keyboard.modal
     }) {
         Ok(true) => {}
         Ok(false) => focus_workbench_now(window),
-        Err(failure) => log_error("workbench keyboard", failure),
+        Err(failure) => log_error(place, failure),
     }
-    Ok(())
 }
 
 /// Gives the keys of window that waited for the decision of its workbench, once no modal waits.

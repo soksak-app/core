@@ -5,9 +5,10 @@ package windows
 // The keyboard of the workbench of a window on Windows (docs/spec/native-surfaces.md#keyboard-of-a-surface,
 // docs/spec/native-modals.md#keyboard), with the key wait of the other systems (window_keyboard.c of the native library on Linux).
 // The workbench of a window is its registered main web view, which takes the keyboard through ICoreWebView2Controller::MoveFocus,
-// or, in a window without one, the window itself, which takes it through SetFocus. Windows holds no surface host and no modal web
-// view yet (F1798-90-8-1, F1798-90-8-8), so every move of the keyboard names the workbench, and only the modal wait keeps the
-// keyboard where it is.
+// or, in a window without one, the window itself, which takes it through SetFocus. A surface host of Windows holds no view, no
+// document region and no image region yet (F1798-90-8-5), and Windows holds no modal web view yet (F1798-90-8-8), so a move of the
+// keyboard to a surface gives it to the workbench of the window of the surface, as for a surface module of the main page, and only
+// the modal wait keeps the keyboard where it is.
 //
 // The key wait of a window keeps the keys that InjectKey gives the window while the decision of the workbench or a modal waits, and
 // gives them in their order to the input queue of the web view of the window when the last wait ends. No pointer input waits, and no
@@ -19,6 +20,7 @@ import (
 	"fmt"
 	"sync"
 	"syscall"
+	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
@@ -208,9 +210,26 @@ func (implementation) FocusWorkbench(window platform.Window) {
 		reportKeyboard("workbench keyboard", fmt.Errorf("the move of the keyboard names no window: %#x", uintptr(window)))
 		return
 	}
-	keyboard, err := keyboardOf(uintptr(window))
+	moveKeyboard(uintptr(window), "workbench keyboard")
+}
+
+// FocusSurface gives the keyboard of its window to surface: to the workbench of the window of the surface, because the host holds
+// nothing that takes the keyboard, or records the move while a modal waits. A handle that names no surface host moves nothing.
+func (implementation) FocusSurface(surface unsafe.Pointer) {
+	host, err := surfaceOf(surface, "the keyboard")
 	if err != nil {
-		reportKeyboard("workbench keyboard", err)
+		reportKeyboard("surface keyboard", err)
+		return
+	}
+	moveKeyboard(host.top, "surface keyboard")
+}
+
+// moveKeyboard gives the keyboard of window to its workbench, or records the move while a modal waits; where names the operation in a
+// failure.
+func moveKeyboard(window uintptr, where string) {
+	keyboard, err := keyboardOf(window)
+	if err != nil {
+		reportKeyboard(where, err)
 		return
 	}
 	keyboards.Lock()
@@ -218,7 +237,7 @@ func (implementation) FocusWorkbench(window platform.Window) {
 	modal := keyboard.modal
 	keyboards.Unlock()
 	if !modal {
-		focusWorkbenchNow(uintptr(window))
+		focusWorkbenchNow(window)
 	}
 }
 
