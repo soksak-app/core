@@ -36,6 +36,9 @@ mod child_process_test;
 mod clipboard;
 #[path = "diagnostic_reports.rs"]
 mod diagnostic_reports;
+#[cfg(test)]
+#[path = "diagnostic_reports_test.rs"]
+mod diagnostic_reports_test;
 #[path = "dock.rs"]
 mod dock;
 #[path = "document.rs"]
@@ -74,6 +77,9 @@ mod link;
 #[path = "application_appearance.rs"]
 mod application_appearance;
 mod bundle_location;
+#[cfg(test)]
+#[path = "bundle_location_test.rs"]
+mod bundle_location_test;
 #[path = "callback_handlers.rs"]
 mod callback_handlers;
 #[cfg(test)]
@@ -81,6 +87,9 @@ mod callback_handlers;
 mod callback_handlers_test;
 #[path = "connection_activity.rs"]
 mod connection_activity;
+#[cfg(test)]
+#[path = "connection_activity_test.rs"]
+mod connection_activity_test;
 #[path = "events.rs"]
 mod events;
 #[cfg(test)]
