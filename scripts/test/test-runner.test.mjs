@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
 import test from "node:test";
 
 import { EVENT_PREFIX } from "../test-event-reporter.mjs";
 import { processes, usageFields } from "@soksak/window-check/platform/platform.mjs";
-import { groupKind, killGroup, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
+import { groupKind, groupStartOptions, joinGroup, killGroup, processRuns, processTable, stopGroup } from "@soksak/window-check/process-group.mjs";
 import { processFolderRoot } from "../platform/platform.js";
 import { pathInside } from "../temporary-folder.mjs";
 import { eventWatchdog, runTests } from "../test-runner.mjs";
@@ -289,14 +289,15 @@ test("a test that does not end itself at its own limit is ended at the stack lim
 
 // Blocks the event loop of the runner from the start of a test that writes its process id to `marker` and exits until the test exited
 // and `ms` passed, as a runner whose own process stalls, so the limit of the test passes while its exit waits for the runner. The loop of
-// this process is the loop that is blocked, so no event can end the wait: it reads the marker and then the state of the process in the
-// process table, which stays a zombie until the runner reaps it, and `ms` is the stall that the check sets as its input.
+// this process is the loop that is blocked, so no event can end the wait: it reads the marker and then the process table until the
+// process no longer runs, and `ms` is the stall that the check sets as its input. On macOS and Linux the process stays a zombie until the
+// runner reaps it; on Windows the table leaves out a process that ended, whose handle the runner holds until it takes the exit.
 async function stalledRun(item, marker, ms) {
   const pending = run([item], { concurrency: 1 });
   const start = performance.now();
   let pid = "";
   while (pid === "") pid = existsSync(marker) ? readFileSync(marker, "utf8") : "";
-  while (processes().find((row) => row.pid === Number(pid))?.state !== "zombie") {}
+  while (processRuns(Number(pid))) {}
   while (performance.now() - start < ms) {}
   return pending;
 }
@@ -345,7 +346,7 @@ test("a test over its limit is stopped before the process table is read, and its
   const slowTable = () => {
     const at = performance.now();
     const first = readFileSync(counterFile, "utf8");
-    spawnSync("sleep", ["5"]);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
     reads.push([at, first, readFileSync(counterFile, "utf8")]);
     return processTable();
   };
@@ -375,11 +376,12 @@ test("a refused group signal with no running member ends without error", () => {
 });
 
 test("a refused group signal with a running member names it", async () => {
-  const live = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { detached: true, stdio: "ignore" });
+  const live = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { ...groupStartOptions(), stdio: "ignore" });
+  joinGroup(live);
   try {
     assert.throws(() => stopGroup(live.pid, refusedWithEperm), (error) => error.code === "EPERM" && new RegExp(`pid ${live.pid} `).test(error.message), "the refused signal does not name the running member");
   } finally {
-    process.kill(-live.pid, "SIGKILL");
+    killGroup(live.pid);
   }
 });
 
@@ -507,7 +509,7 @@ test("a test file that does not exit after its tests ended fails at the exit lim
     const match = /^the file process did not exit within 1\.000s after its tests ended; last event: test:summary; samples: ([^;]+)(?:; left running: .+)?$/.exec(result.detail);
     assert.ok(match, result.detail);
     for (const path of match[1].split(", ")) {
-      assert.ok(path.startsWith(`${runFolder}/`), `${path} is not in the folder of the run`);
+      assert.ok(path.startsWith(`${runFolder}${sep}`), `${path} is not in the folder of the run`);
       assert.match(readFileSync(path, "utf8"), /Call graph:/, `${path} holds no thread stacks`);
     }
     assert.ok(sampled.length > 0, "no process of the file was sampled");
@@ -521,7 +523,7 @@ test("a test with samplesAtLimit leaves the stacks of its processes and of their
   // of this check outside the group of the test, as the system starts a web content process outside it.
   const folder = mkdtempSync(join(tmpdir(), "runner-samples-"));
   const runFolder = join(folder, "run");
-  const service = spawn("/bin/sleep", ["60"], { stdio: "ignore" });
+  const service = spawn(process.execPath, ["-e", sleeping(60000)], { stdio: "ignore" });
   const sampled = [];
   const stacks = async (pid, path) => { sampled.push(pid); writeFileSync(path, `Call graph:\n    stacks of process ${pid}\n`); return path; };
   const services = async (pid) => [{ pid: service.pid, label: `service.of.${pid}` }];
@@ -536,7 +538,7 @@ test("a test with samplesAtLimit leaves the stacks of its processes and of their
     assert.equal(Number(match[2]), service.pid, result.detail);
     assert.equal(match[4], "running", result.detail);
     for (const path of match[1].split(", ")) {
-      assert.ok(path.startsWith(`${runFolder}/`), `${path} is not in the folder of the run`);
+      assert.ok(path.startsWith(`${runFolder}${sep}`), `${path} is not in the folder of the run`);
       assert.match(readFileSync(path, "utf8"), /Call graph:/, `${path} holds no thread stacks`);
     }
     assert.deepEqual(sampled, [Number(match[3]), service.pid], "the test process and its service are sampled");
@@ -584,7 +586,9 @@ test("a test file whose process is killed while a test runs fails with the test 
     const { results } = await run([eventsOf(file, { eventLimitMs: 60_000 })], { concurrency: 1 });
     const result = results.get("events");
     assert.equal(result.status, "fail", result.output);
-    assert.equal(result.detail, "the test process ended by signal SIGKILL while a test ran; started without a result: ends the process; queued without a start: queued after");
+    // Windows ends a process without a signal: process.kill with SIGKILL terminates it with the exit code 1.
+    const end = groupKind() === "job object" ? "exit 1" : "signal SIGKILL";
+    assert.equal(result.detail, `the test process ended by ${end} while a test ran; started without a result: ends the process; queued without a start: queued after`);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

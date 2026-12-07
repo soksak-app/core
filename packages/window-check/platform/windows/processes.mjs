@@ -262,9 +262,11 @@ export function processes(fields = {}) {
     // The process 0 is the idle time of the processors, which the system lists as a process and which runs no program.
     if (pid === 0) continue;
     const row = { pid, ppid: view.getUint32(ENTRY.ppid, true), pgid: groups.get(pid) ?? null, state: "running", name: wide(entry, ENTRY.exeFile, EXE_FILE_BYTES) };
+    // A process that ended while a handle holds it stays in the snapshot; its exit code tells that it ended, so each row is read
+    // through a handle, also when no field asks for one.
+    const read = handled ? readHandleFields(row, fields) : withProcess(pid, PROCESS_QUERY_LIMITED_INFORMATION, () => true);
+    if (read === ENDED) continue;
     if (handled) {
-      const read = readHandleFields(row, fields);
-      if (read === ENDED) continue;
       if (read === DENIED) {
         if (fields.command) row.command = `(${row.name})`;
         if (fields.executable) row.executable = null;
