@@ -51,6 +51,9 @@ mod dock_test;
 mod document;
 #[path = "endpoint.rs"]
 mod endpoint;
+#[cfg(test)]
+#[path = "endpoint_test.rs"]
+mod endpoint_test;
 #[path = "identity.rs"]
 mod identity;
 #[cfg(test)]
