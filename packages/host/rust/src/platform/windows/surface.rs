@@ -135,6 +135,7 @@ unsafe extern "system" fn host_procedure(
         }
         WM_NCDESTROY => {
             HOSTS.with(|hosts| hosts.borrow_mut().remove(&(window.0 as Handle)));
+            image_region::close_all(window);
         }
         _ => {}
     }
@@ -290,6 +291,18 @@ fn set_region(window: HWND, changed: HWND, state: Content) -> Result<(), String>
         // default: GetWindow fails after the last child window, which ends the walk.
         child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
     }
+    cut(
+        window,
+        &region,
+        (origin.right - origin.left, origin.bottom - origin.top),
+    )?;
+    region.give(window)?;
+    // The image views of the host lie beside it, so they take its place, its show and its cut here (image_region.rs).
+    image_region::carry_all(window)
+}
+
+/// Leaves out the visible DOM overlays of the host window from region, in the pixels of the host of size (width, height).
+fn cut(window: HWND, region: &Region, size: (i32, i32)) -> Result<(), String> {
     let (parent, overlays) = HOSTS.with(|hosts| {
         hosts
             .borrow()
@@ -300,19 +313,18 @@ fn set_region(window: HWND, changed: HWND, state: Content) -> Result<(), String>
     });
     if overlays.iter().any(|overlay| overlay.visible) {
         let scale = scale_of(parent)?;
-        let size = (origin.right - origin.left, origin.bottom - origin.top);
         for overlay in overlays.iter().filter(|overlay| overlay.visible) {
             let [left, top, right, bottom] = overlay_edges(overlay, size, scale);
             if right <= left || bottom <= top {
                 continue;
             }
-            let cut = Region::new(left, top, right, bottom)?;
-            // CombineRgn answers the kind of the region, ERROR only for an invalid region, which the regions above are not.
+            let part = Region::new(left, top, right, bottom)?;
+            // CombineRgn answers the kind of the region, ERROR only for an invalid region, which the regions here are not.
             let _kind =
-                unsafe { CombineRgn(Some(region.0), Some(region.0), Some(cut.0), RGN_DIFF) };
+                unsafe { CombineRgn(Some(region.0), Some(region.0), Some(part.0), RGN_DIFF) };
         }
     }
-    region.give(window)
+    Ok(())
 }
 
 /// The rectangle of overlay in the pixels of a host of size (width, height) in pixels at scale: each inset is rounded to the nearest
@@ -441,7 +453,7 @@ pub fn mark_dialog_surface(surface: Handle) -> Result<(), String> {
             host.dialog = true;
         }
     });
-    Ok(())
+    image_region::raise_all(window)
 }
 
 /// Destroys surface and with it its content.
@@ -541,12 +553,16 @@ pub fn set_surface_hidden_handle(surface: Handle, hidden: bool) -> Result<(), St
     let window = host_of(surface, "the visibility")?;
     // ShowWindow answers whether the window was visible before, not a failure.
     let _was_shown = unsafe { ShowWindow(window, if hidden { SW_HIDE } else { SW_SHOWNA }) };
-    Ok(())
+    // A hidden host sets no region, so its image views take its hide here.
+    image_region::carry_all(window)
 }
 
 #[cfg(test)]
 #[path = "surface_test.rs"]
 mod tests;
+
+#[path = "image_region.rs"]
+pub(super) mod image_region;
 
 /// Sets the opacity of surface, from 0 to 1: a host below 1 is a layered child window whose constant alpha is the opacity rounded to 255
 /// steps, and a host at 1 is no layered window, so the system composes it without the cost of a layered window

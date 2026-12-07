@@ -391,6 +391,7 @@
 - F1826: core 0.0.71을 릴리즈했다. v0.0.71은 application zip 세 개와 package 다섯 개를 나열한다.
 
 ## 2026-12-04
+- F1798-90-8-5-3: Windows에서 Go와 Rust host는 image region의 view를 만들고, 배치하고, 읽고, 닫는다. view는 surface host 옆의 layered child window이고, host는 이동, 보임, 숨김, 올림, DOM overlay, clip, 파괴에 걸쳐 그것을 데리고 다닌다. 전에는 이 연산들이 `not implemented on windows`를 돌려주었다.
 - F1798-90-8-1-4: Windows에서 Go와 Rust host는 surface host의 opacity를 1보다 작으면 layered child window의 constant alpha로 주고 1이면 layered style을 뺀다. Windows의 측정이 보였듯 host 안의 document WebView2는 그 opacity를 따른다. 전에는 이 연산이 `not implemented on windows`를 돌려주었다.
 - F1798-90-8-1-8: Windows에서 Go와 Rust host의 surface host window region은 host나 그 조상이 숨은 동안 보인 child window를 담는다. 전에는 그런 보임이 `WM_WINDOWPOSCHANGED`를 보내지 않아 region이 비어 있었다.
 - F1798-264-5-3: Windows에서 Go와 Rust host는 크기가 `width × 4 × height` byte를 page 크기로 올림한 값인 section을 받는다. 이 값은 `NtQuerySection`이 paging file의 section에 대해 읽는 크기다. 전에는 크기가 page의 정수배가 아닌 frame을 모두 `size`로 거절했다.

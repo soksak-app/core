@@ -153,6 +153,7 @@ func surfaceHostProc(window, message, wParam, lParam uintptr) uintptr {
 		surfaceHosts.Lock()
 		delete(surfaceHosts.of, window)
 		surfaceHosts.Unlock()
+		closeImagesOf(window)
 	}
 	// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer and the error of Call holds nothing.
 	result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)
@@ -276,45 +277,57 @@ func (h *surfaceHost) setRegion(changed uintptr, state int) error {
 		procCombineRgn.Call(region, region, part, rgnOr)
 		deleteRegion(part)
 	}
-	if h.clipped {
-		clip, _, err := procCreateRectRgn.Call(uintptr(h.clip.left), uintptr(h.clip.top), uintptr(h.clip.right), uintptr(h.clip.bottom))
-		if clip == 0 {
-			deleteRegion(region)
-			return fmt.Errorf("clip of the host %#x: %w", h.window, err)
-		}
-		// default: as above.
-		procCombineRgn.Call(region, region, clip, rgnAnd)
-		deleteRegion(clip)
-	}
-	if len(h.overlays) > 0 {
-		scale, err := h.scale()
-		if err != nil {
-			deleteRegion(region)
-			return err
-		}
-		width, height := origin.right-origin.left, origin.bottom-origin.top
-		for _, overlay := range h.overlays {
-			if !overlay.Visible {
-				continue
-			}
-			hole := overlayEdges(overlay, width, height, scale)
-			if hole.right <= hole.left || hole.bottom <= hole.top {
-				continue
-			}
-			cut, _, err := procCreateRectRgn.Call(uintptr(hole.left), uintptr(hole.top), uintptr(hole.right), uintptr(hole.bottom))
-			if cut == 0 {
-				deleteRegion(region)
-				return fmt.Errorf("DOM overlay of the host %#x: %w", h.window, err)
-			}
-			// default: as above.
-			procCombineRgn.Call(region, region, cut, rgnDiff)
-			deleteRegion(cut)
-		}
+	if err := h.cut(region, origin.right-origin.left, origin.bottom-origin.top); err != nil {
+		deleteRegion(region)
+		return err
 	}
 	// The system owns the region after SetWindowRgn succeeded.
 	if done, _, err := procSetWindowRgn.Call(h.window, region, 1); done == 0 {
 		deleteRegion(region)
 		return fmt.Errorf("region of the host %#x: %w", h.window, err)
+	}
+	// The image views of the host lie beside it, so they take its place, its show and its cut here (image_region.go).
+	return h.carryImages()
+}
+
+// cut cuts region, in the pixels of the host of width × height pixels, to the clip of the host and leaves out its visible DOM overlays.
+func (h *surfaceHost) cut(region uintptr, width, height int32) error {
+	// default: DeleteObject of a region that this function made frees it, and its result names only whether it was one.
+	deleteRegion := func(region uintptr) { procDeleteObject.Call(region) }
+	surfaceHosts.Lock()
+	clipped, clip, overlays := h.clipped, h.clip, h.overlays
+	surfaceHosts.Unlock()
+	if clipped {
+		part, _, err := procCreateRectRgn.Call(uintptr(clip.left), uintptr(clip.top), uintptr(clip.right), uintptr(clip.bottom))
+		if part == 0 {
+			return fmt.Errorf("clip of the host %#x: %w", h.window, err)
+		}
+		// default: CombineRgn answers the kind of the region, ERROR (0) only for an invalid region, which the regions here are not.
+		procCombineRgn.Call(region, region, part, rgnAnd)
+		deleteRegion(part)
+	}
+	if len(overlays) == 0 {
+		return nil
+	}
+	scale, err := h.scale()
+	if err != nil {
+		return err
+	}
+	for _, overlay := range overlays {
+		if !overlay.Visible {
+			continue
+		}
+		hole := overlayEdges(overlay, width, height, scale)
+		if hole.right <= hole.left || hole.bottom <= hole.top {
+			continue
+		}
+		part, _, err := procCreateRectRgn.Call(uintptr(hole.left), uintptr(hole.top), uintptr(hole.right), uintptr(hole.bottom))
+		if part == 0 {
+			return fmt.Errorf("DOM overlay of the host %#x: %w", h.window, err)
+		}
+		// default: as above.
+		procCombineRgn.Call(region, region, part, rgnDiff)
+		deleteRegion(part)
 	}
 	return nil
 }
@@ -422,7 +435,7 @@ func (implementation) MarkDialogSurface(surface unsafe.Pointer) error {
 	surfaceHosts.Lock()
 	host.dialog = true
 	surfaceHosts.Unlock()
-	return nil
+	return host.raiseImages()
 }
 
 // CloseSurface destroys surface and with it its content.
@@ -584,6 +597,10 @@ func (implementation) SetSurfaceHiddenHandle(surface unsafe.Pointer, hidden bool
 	}
 	// default: ShowWindow answers whether the window was visible before, not a failure.
 	procShowWindow.Call(host.window, command)
+	// A hidden host sets no region, so its image views take its hide here.
+	if err := host.carryImages(); err != nil {
+		reportSurface(err)
+	}
 }
 
 // SetSurfaceAlphaHandle sets the opacity of surface, from 0 to 1: a host below 1 is a layered child window whose constant alpha is the

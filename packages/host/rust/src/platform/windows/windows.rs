@@ -625,22 +625,22 @@ impl Platform for Windows {
         event: Box<dyn Fn(String)>,
         released: ImageReleased,
     ) -> Result<Handle, String> {
-        unsupported::create_image(surface, name, event, released)
+        surface::image_region::create_image(surface, name, event, released)
     }
     fn place_image(&self, image: Handle, insets: Insets, visible: bool) -> Result<(), String> {
-        unsupported::place_image(image, insets, visible)
+        surface::image_region::place_image(image, insets, visible)
     }
     fn image_raster(&self, image: Handle) -> Result<Option<Raster>, String> {
-        unsupported::image_raster(image)
+        surface::image_region::image_raster(image)
     }
     fn image_surface_placed(&self, image: Handle) -> Result<bool, String> {
-        unsupported::image_surface_placed(image)
+        surface::image_region::image_surface_placed(image)
     }
     fn set_image_background(&self, image: Handle, enabled: bool) -> Result<(), String> {
-        unsupported::set_image_background(image, enabled)
+        surface::image_region::set_image_background(image, enabled)
     }
     fn image_facts(&self, image: Handle) -> Result<String, String> {
-        unsupported::image_facts(image)
+        surface::image_region::image_facts(image)
     }
     fn present_image(
         &self,
@@ -659,7 +659,7 @@ impl Platform for Windows {
         unsupported::text_image(image, utf8)
     }
     fn close_image(&self, image: Handle) -> Result<(), String> {
-        unsupported::close_image(image)
+        surface::image_region::close_image(image)
     }
     fn want_image_frame(&self, image: Handle) -> Result<(), String> {
         unsupported::want_image_frame(image)

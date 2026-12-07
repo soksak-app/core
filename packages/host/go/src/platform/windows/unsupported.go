@@ -340,24 +340,6 @@ func (implementation) ReplaceSymlink(string, string) error {
 	return unsupported("symbolic link replacement")
 }
 
-func (implementation) CreateImage(unsafe.Pointer, string, func(string), func(uint64, uint64, int)) (unsafe.Pointer, error) {
-	return nil, unsupported("image view")
-}
-
-func (implementation) PlaceImage(unsafe.Pointer, float64, float64, float64, float64, bool) {
-	unreachable("image placement")
-}
-
-func (implementation) SurfacePlacedImage(unsafe.Pointer) bool {
-	unreachable("image surface placement")
-	return false
-}
-
-func (implementation) RasterImage(unsafe.Pointer) (int, int, float64, bool) {
-	unreachable("image raster geometry")
-	return 0, 0, 0, false
-}
-
 func (implementation) PresentImage(unsafe.Pointer, uint32, [16]byte, float64, float64, float64, uint64, uint64, int) error {
 	return unsupported("image presentation")
 }
@@ -372,17 +354,6 @@ func (implementation) CaretImage(unsafe.Pointer, float64, float64, float64, floa
 
 func (implementation) TextImage(unsafe.Pointer, string) {
 	unreachable("image text")
-}
-
-func (implementation) SetImageBackground(unsafe.Pointer, bool) {
-}
-
-func (implementation) FactsImage(unsafe.Pointer) (string, error) {
-	return "", unsupported("image facts")
-}
-
-func (implementation) CloseImage(unsafe.Pointer) {
-	unreachable("image removal")
 }
 
 func (implementation) WantImageFrame(unsafe.Pointer) error {

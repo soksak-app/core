@@ -18,7 +18,7 @@ use crate::platform::windows::webview::{set_main, set_main_appearance};
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 
 /// A shown test window with a registered main web view at the bounds left, top, right, bottom of the window.
-fn main_window(bounds: RECT) -> (TestWindow, TestWebview) {
+pub(super) fn main_window(bounds: RECT) -> (TestWindow, TestWebview) {
     let window = TestWindow::new();
     let _was_shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
     let main = TestWebview::new(&window);
@@ -27,7 +27,7 @@ fn main_window(bounds: RECT) -> (TestWindow, TestWebview) {
     (window, main)
 }
 
-fn whole() -> RECT {
+pub(super) fn whole() -> RECT {
     RECT {
         left: 0,
         top: 0,
@@ -37,14 +37,14 @@ fn whole() -> RECT {
 }
 
 /// A surface host of window, which the test closes when it still exists.
-struct TestSurface(Handle);
+pub(super) struct TestSurface(pub(super) Handle);
 
 impl TestSurface {
-    fn new(window: &TestWindow) -> Self {
+    pub(super) fn new(window: &TestWindow) -> Self {
         Self(create_surface(window.handle()).expect("the surface host was not created"))
     }
 
-    fn window(&self) -> HWND {
+    pub(super) fn window(&self) -> HWND {
         hwnd(self.0)
     }
 }
@@ -80,7 +80,7 @@ fn child(parent: HWND, style: WINDOW_STYLE, x: i32, y: i32, width: i32, height: 
 }
 
 /// Whether window has the style WS_VISIBLE, which it keeps while its parent is hidden.
-fn is_shown(window: HWND) -> bool {
+pub(super) fn is_shown(window: HWND) -> bool {
     (unsafe { GetWindowLongPtrW(window, GWL_STYLE) }) as u32 & WS_VISIBLE.0 != 0
 }
 
@@ -93,7 +93,7 @@ fn region_of(window: HWND) -> (GDI_REGION_TYPE, RECT) {
     (kind, bounds)
 }
 
-fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
+pub(super) fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
     RECT {
         left,
         top,
@@ -103,7 +103,7 @@ fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
 }
 
 /// Fails the test when the window region of host is not of kind with the bounding box want.
-fn require_region(host: HWND, step: &str, kind: GDI_REGION_TYPE, want: RECT) {
+pub(super) fn require_region(host: HWND, step: &str, kind: GDI_REGION_TYPE, want: RECT) {
     let (got, bounds) = region_of(host);
     assert!(
         got == kind && (kind == NULLREGION || bounds == want),
