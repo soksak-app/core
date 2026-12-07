@@ -393,14 +393,26 @@ impl port::Frontend for Frontend {
     }
 
     fn emit_webviews(&self, name: &str, payload: serde_json::Value) -> port::Result<()> {
+        // The web views are read and sent the event in one step of the main thread, where they close too, so the event reaches
+        // each web view that is open in that step, and a web view that closed before it is not sent the event, as the event of
+        // a window of Tauri reaches its open web views.
         let script = event_script(name, &payload)?;
-        for label in self.record.webview_labels() {
-            with_webview_value(&self.record, &label, {
-                let script = script.clone();
-                move |page, view| page.evaluate(view, &script)
-            })?;
-        }
-        Ok(())
+        let record = Arc::clone(&self.record);
+        service::on_main(move || {
+            let views: Vec<View> = locked(&record.webviews, "webviews")
+                .values()
+                .map(|view| view.0)
+                .collect();
+            if views.is_empty() {
+                return Ok(());
+            }
+            let page = page()?;
+            views
+                .into_iter()
+                .try_for_each(|view| page.evaluate(view, &script))
+        })
+        .map_err(port::Error::from)?
+        .map_err(port::Error::from)
     }
 
     fn on_window_event(&self, listener: Box<dyn Fn(&WindowEvent) + Send + Sync>) {
