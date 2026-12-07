@@ -32,7 +32,7 @@ pub fn install(new_window_title: &str, new_window: Box<dyn Fn()>) -> Result<(), 
     }
     let title = CString::new(new_window_title)
         .map_err(|_| "new window title contains a NUL byte".to_string())?;
-    let create = RcBlock::new(move || new_window());
+    let create = RcBlock::new(new_window);
     if unsafe { appInstallDockMenu(title.as_ptr(), &create) } {
         Ok(())
     } else {

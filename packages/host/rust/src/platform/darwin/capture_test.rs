@@ -10,7 +10,7 @@ fn the_recording_refuses_a_nul_character_before_the_library() {
         Err("capture start failed: the directory holds a NUL character".to_owned())
     );
     assert_eq!(
-        still(41, "/still\0.png"),
+        still(41, "/still\0.png", 0),
         Err("still capture failed: the path holds a NUL character".to_owned())
     );
 }

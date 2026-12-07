@@ -322,7 +322,7 @@ pub fn observe_cursor(window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, 
             changed: &block2::Block<dyn Fn()>,
         ) -> *mut c_void;
     }
-    let changed = block2::RcBlock::new(move || changed());
+    let changed = block2::RcBlock::new(changed);
     let observation = unsafe { sp_input_virtual_observe_cursor(window as *mut c_void, &changed) };
     if observation.is_null() {
         Err("the cursor of the window cannot be observed".into())

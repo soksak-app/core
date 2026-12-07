@@ -217,7 +217,7 @@ pub fn after_presentation(view: &PlatformWebview, done: Box<dyn Fn()>) {
     unsafe extern "C" {
         fn surfaceLayoutAfterPresentation(view: *mut c_void, done: &Block<dyn Fn()>);
     }
-    let done = RcBlock::new(move || done());
+    let done = RcBlock::new(done);
     unsafe { surfaceLayoutAfterPresentation(view.inner().cast(), &done) }
 }
 

@@ -180,7 +180,7 @@ pub fn observe_responder(window: Handle, changed: Box<dyn Fn()>) -> Result<Handl
             changed: &Block<dyn Fn()>,
         ) -> *mut c_void;
     }
-    let changed = RcBlock::new(move || changed());
+    let changed = RcBlock::new(changed);
     let observation = unsafe { sp_window_observe_responder(window as *mut c_void, &changed) };
     if observation.is_null() {
         Err("the first responder of the window cannot be observed".into())
@@ -204,7 +204,7 @@ pub fn observe_sheet(window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, S
     unsafe extern "C" {
         fn sp_window_observe_sheet(window: *mut c_void, changed: &Block<dyn Fn()>) -> *mut c_void;
     }
-    let changed = RcBlock::new(move || changed());
+    let changed = RcBlock::new(changed);
     let observation = unsafe { sp_window_observe_sheet(window as *mut c_void, &changed) };
     if observation.is_null() {
         Err("the sheets of the window cannot be observed".into())
