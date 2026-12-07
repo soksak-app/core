@@ -105,9 +105,10 @@ func (implementation) ExecutableFile(_ string, info os.FileInfo) (bool, error) {
 	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0, nil
 }
 
-// ReplaceSymlink makes path a symbolic link to target, replacing what path held. The link is made as .<name>-<pid>.tmp in the folder of
-// path and renamed over path, so a reader finds the earlier entry or the new link and never no entry.
-func (implementation) ReplaceSymlink(path, target string) error {
+// LinkSok makes path, the sok of a configuration directory, a symbolic link to target, the sok of the application, replacing what path
+// held. The link is made as .<name>-<pid>.tmp in the folder of path and renamed over path, so a reader finds the earlier entry or the new
+// link and never no entry.
+func (implementation) LinkSok(path, target string) error {
 	temporary := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s-%d.tmp", filepath.Base(path), os.Getpid()))
 	if err := os.Remove(temporary); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%s: %w", temporary, err)

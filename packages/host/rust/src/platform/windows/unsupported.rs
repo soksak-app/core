@@ -364,6 +364,6 @@ pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
 }
 
-pub fn replace_symlink(_path: &std::path::Path, _target: &std::path::Path) -> Result<(), String> {
+pub fn link_sok(_path: &std::path::Path, _target: &std::path::Path) -> Result<(), String> {
     missing("symbolic link replacement")
 }

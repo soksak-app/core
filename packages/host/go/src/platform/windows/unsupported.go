@@ -332,7 +332,7 @@ func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
 }
 
-func (implementation) ReplaceSymlink(string, string) error {
+func (implementation) LinkSok(string, string) error {
 	return unsupported("symbolic link replacement")
 }
 
