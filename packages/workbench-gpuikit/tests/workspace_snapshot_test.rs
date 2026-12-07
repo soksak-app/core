@@ -3,8 +3,8 @@
 //! the registry, the common settings and the plugin keys. The window keeps the spaces of the projects that it holds, because it writes
 //! their layout, and shows each error of the snapshot once.
 
-#[path = "support/plugin_state.rs"]
-mod plugin_state;
+#[path = "support/loaded_plugins.rs"]
+mod loaded_plugins;
 #[path = "support/roles.rs"]
 mod roles;
 
@@ -47,6 +47,7 @@ fn model() -> Model {
         json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
+    loaded_plugins::release(&mut model);
     let project = |id: &str| Project {
         id: id.into(),
         title: format!("project {id}"),
@@ -76,7 +77,7 @@ fn open(
         "workspace" if argument["kind"] == "snapshot" => {
             Ok(snapshot.lock().expect("the snapshot").clone())
         }
-        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
+        _ => Ok(loaded_plugins::answer(name, &["plain"]).unwrap_or(Value::Null)),
     });
     let (shell, cx) =
         app.add_window_view(move |window, cx| Shell::new(binder, model(), calls, window, cx));

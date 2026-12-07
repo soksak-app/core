@@ -3,8 +3,8 @@
 //! agents page, and the commands of the account list add, remove, log in, cancel a login and log out through the host calls of the
 //! homes, the account runs and the plugin data.
 
-#[path = "support/plugin_state.rs"]
-mod plugin_state;
+#[path = "support/loaded_plugins.rs"]
+mod loaded_plugins;
 #[path = "support/roles.rs"]
 mod roles;
 
@@ -135,7 +135,7 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
             }
             _ => Ok(reply(0, "")),
         },
-        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
+        _ => Ok(loaded_plugins::answer(name, &["agent"]).unwrap_or(Value::Null)),
     }
 }
 
@@ -154,7 +154,9 @@ fn opened(
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "agent", "title": "Agent"}]},
     }}});
-    let model = Model::declared("main", &environment, &[manifest()]).expect("the declared model");
+    let mut model =
+        Model::declared("main", &environment, &[manifest()]).expect("the declared model");
+    loaded_plugins::release(&mut model);
     let binder = Rc::new(Binder::default());
     let drawn = binder.clone();
     let calls: Calls = Arc::new(move |name, argument| answer(&host, name, argument));
