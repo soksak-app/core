@@ -9,6 +9,9 @@ use soksak_host_test_support::main_thread::{self, MainTest};
 #[path = "application_appearance_test.rs"]
 mod application_appearance_test;
 #[cfg(target_os = "macos")]
+#[path = "image_test.rs"]
+mod image_test;
+#[cfg(target_os = "macos")]
 #[path = "memory_pressure_test.rs"]
 mod memory_pressure_test;
 #[cfg(target_os = "macos")]
@@ -44,6 +47,10 @@ fn tests() -> Vec<MainTest> {
         (
             "the_host_places_shapes_on_the_pixels_of_the_window",
             shapes_test::the_host_places_shapes_on_the_pixels_of_the_window,
+        ),
+        (
+            "an_image_region_is_a_view_of_the_surface_host",
+            image_test::an_image_region_is_a_view_of_the_surface_host,
         ),
         (
             "the_virtual_key_window_leaves_the_application_inactive",
