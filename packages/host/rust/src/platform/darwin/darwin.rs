@@ -106,6 +106,9 @@ mod events;
 mod events_test;
 #[path = "file_watch.rs"]
 mod file_watch;
+#[cfg(test)]
+#[path = "file_watch_test.rs"]
+mod file_watch_test;
 #[path = "login_shell.rs"]
 mod login_shell;
 #[cfg(test)]
@@ -147,6 +150,9 @@ mod processor_time_test;
 mod shapes;
 #[path = "stall_sample.rs"]
 mod stall_sample;
+#[cfg(test)]
+#[path = "stall_sample_test.rs"]
+mod stall_sample_test;
 #[path = "standard_error.rs"]
 mod standard_error;
 pub use standard_error::end_on_exception;
