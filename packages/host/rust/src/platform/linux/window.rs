@@ -535,7 +535,7 @@ pub fn answer_dialog(request: u64, paths: Vec<String>, cancel: bool, answered: D
         .collect::<Result<_, _>>()
     {
         Ok(texts) => texts,
-        Err(error) => return answered(Err(format!("a path holds a NUL byte: {error}"))),
+        Err(_) => return answered(Err("a path holds a NUL byte".into())),
     };
     let mut pointers: Vec<*mut c_char> = texts
         .iter()

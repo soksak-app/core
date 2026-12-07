@@ -200,6 +200,9 @@ mod termination_test;
 mod webview;
 #[path = "window.rs"]
 mod window;
+#[cfg(test)]
+#[path = "window_test.rs"]
+mod window_test;
 
 /// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
 /// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the

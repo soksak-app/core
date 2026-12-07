@@ -279,7 +279,7 @@ pub fn answer_dialog(
         .collect::<Result<_, _>>()
     {
         Ok(texts) => texts,
-        Err(error) => return answered(Err(format!("a path holds a NUL byte: {error}"))),
+        Err(_) => return answered(Err("a path holds a NUL byte".into())),
     };
     let pointers: Vec<*const c_char> = texts.iter().map(|text| text.as_ptr()).collect();
     // The native layer calls the block once; the cell hands answered to that call.

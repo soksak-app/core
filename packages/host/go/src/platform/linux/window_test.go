@@ -468,3 +468,18 @@ func TestASettledWaitPresentsAWindowThroughItsFunction(t *testing.T) {
 		t.Fatalf("the settled waits answered %v, want %v", got, want)
 	}
 }
+
+// A path with a NUL byte is refused before the library, because a C text ends at its first NUL and the library would answer the
+// dialog with the path cut there.
+// contract: platform.linux.dialog-answer-refuses-a-nul-path
+func TestADialogAnswerWithANulPathIsRefused(t *testing.T) {
+	savedAnswer := nativeDialogAnswer
+	t.Cleanup(func() { nativeDialogAnswer = savedAnswer })
+	calls := 0
+	nativeDialogAnswer = func(uint64, **byte, uint64, bool, uintptr) { calls++ }
+	var answers []string
+	(implementation{}).AnswerDialog(1, []string{"/tmp/a", "/tmp/b\x00c"}, false, func(failure string) { answers = append(answers, failure) })
+	if len(answers) != 1 || answers[0] != "a path holds a NUL byte" || calls != 0 {
+		t.Errorf("a path with a NUL byte answered %q and reached the library %d times", answers, calls)
+	}
+}

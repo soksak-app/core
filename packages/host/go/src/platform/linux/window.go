@@ -8,6 +8,7 @@ package linux
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"unsafe"
 
@@ -193,6 +194,13 @@ func dialogRequested(context uintptr, request uint64, json *byte) {
 // AnswerDialog gives the paths to the library as texts of the C heap, which the library reads during the call; the list holds
 // only those addresses.
 func (implementation) AnswerDialog(request uint64, paths []string, cancel bool, answered func(failure string)) {
+	// A C text ends at its first NUL, so the library would answer the dialog with the path cut there.
+	for _, path := range paths {
+		if strings.IndexByte(path, 0) >= 0 {
+			answered("a path holds a NUL byte")
+			return
+		}
+	}
 	handle := handles.NewHandle(answered)
 	texts := make([]*byte, len(paths))
 	for index, path := range paths {
