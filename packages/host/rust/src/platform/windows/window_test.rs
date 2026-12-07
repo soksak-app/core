@@ -4,7 +4,8 @@ use ::windows::Win32::Foundation::{
     CloseHandle, E_INVALIDARG, HANDLE, HWND, RECT, WAIT_ABANDONED, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use ::windows::Win32::Graphics::Dwm::{
-    DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DwmGetWindowAttribute,
+    DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    DwmGetWindowAttribute,
 };
 use ::windows::Win32::System::Threading::{CreateMutexW, GetCurrentThreadId, ReleaseMutex};
 use ::windows::Win32::UI::WindowsAndMessaging::{
@@ -245,6 +246,48 @@ fn the_preparation_of_a_gone_window_names_the_hresult() {
         failure.starts_with(
             "window preparation: DwmSetWindowAttribute(DWMWA_TRANSITIONS_FORCEDISABLED): "
         ),
+        "{failure}"
+    );
+}
+
+/// Reads whether the desktop window manager draws the caption of window in the dark colors, DWMWA_USE_IMMERSIVE_DARK_MODE: 1 for
+/// the dark and 0 for the light colors.
+pub(in crate::platform) fn dark_caption(window: HWND) -> i32 {
+    let mut value = 0i32;
+    unsafe {
+        DwmGetWindowAttribute(
+            window,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            (&raw mut value).cast(),
+            std::mem::size_of::<i32>() as u32,
+        )
+    }
+    .expect("the caption colors of the test window were not read");
+    value
+}
+
+// contract: platform.windows.webview.main-window-follows-the-appearance
+#[test]
+fn the_caption_follows_the_appearance() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    for dark in [true, false] {
+        assert_eq!(set_dark_caption(window.handle(), dark), Ok(()));
+        assert_eq!(dark_caption(window.0), i32::from(dark));
+    }
+}
+
+// contract: platform.windows.webview.main-window-follows-the-appearance
+#[test]
+fn the_caption_of_a_gone_window_is_an_error() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let gone = window.handle();
+    unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
+    let failure =
+        set_dark_caption(gone, true).expect_err("the caption of a destroyed window was set");
+    assert!(
+        failure.starts_with("DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE): "),
         "{failure}"
     );
 }

@@ -7,8 +7,8 @@ use std::rc::Rc;
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use ::windows::Win32::Graphics::Dwm::{
-    DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWINDOWATTRIBUTE,
-    DwmGetWindowAttribute, DwmSetWindowAttribute,
+    DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    DWMWINDOWATTRIBUTE, DwmGetWindowAttribute, DwmSetWindowAttribute,
 };
 use ::windows::Win32::Graphics::Gdi::{
     DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplayMonitors, EnumDisplaySettingsW, GetMonitorInfoW,
@@ -72,6 +72,16 @@ fn set_flag(
         )
     }
     .map_err(|e| format!("DwmSetWindowAttribute({name}): {e}"))
+}
+
+/// Draws the caption and the frame of window, the caption buttons included, in the dark or the light colors.
+pub(super) fn set_dark_caption(window: Handle, dark: bool) -> Result<(), String> {
+    set_flag(
+        window,
+        DWMWA_USE_IMMERSIVE_DARK_MODE,
+        dark,
+        "DWMWA_USE_IMMERSIVE_DARK_MODE",
+    )
 }
 
 /// Cloaks window or ends its cloak. The desktop window manager composes no picture of a cloaked window, while the window counts as shown

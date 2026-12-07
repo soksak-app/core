@@ -8,7 +8,7 @@ use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
 };
 
-use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+use crate::platform::windows::window::tests::{TestWindow, dark_caption, hold_desktop};
 
 /// A WebView2 that a test creates in window on its thread, as a framework creates the web view of its window. The test closes it.
 pub(in crate::platform) struct TestWebview(pub(in crate::platform) ICoreWebView2Controller);
@@ -217,4 +217,22 @@ fn the_appearance_of_a_web_view_without_a_controller_is_refused() {
         set_main_appearance(&view, true),
         Err("the web view has no controller".to_string())
     );
+}
+
+// contract: platform.windows.webview.main-window-follows-the-appearance
+#[test]
+fn the_appearance_of_the_main_web_view_draws_the_caption_of_its_window() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    assert_eq!(set_main(window.handle(), main.id()), Ok(()));
+    let view = PlatformWebview {
+        webview: std::ptr::null_mut(),
+        controller: main.0.as_raw(),
+        window: window.0.0,
+    };
+    for dark in [true, false] {
+        assert_eq!(set_main_appearance(&view, dark), Ok(()));
+        assert_eq!(dark_caption(window.0), i32::from(dark));
+    }
 }
