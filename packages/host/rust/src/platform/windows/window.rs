@@ -706,7 +706,7 @@ pub(super) fn occlusion_changed(event: u32, window: HWND) {
     }
     let shown = match on_screen(window) {
         Ok(shown) => shown,
-        Err(failure) => return crate::application_log::log_error("window occlusion", failure),
+        Err(failure) => return super::application_log::log_error("window occlusion", failure),
     };
     let changed = OCCLUSIONS.with(|occlusions| {
         let mut occlusions = occlusions.borrow_mut();

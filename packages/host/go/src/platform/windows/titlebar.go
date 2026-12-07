@@ -15,7 +15,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -316,14 +315,14 @@ var titlebarProcedure = sync.OnceValue(func() uintptr {
 			// default: DefSubclassProc answers the message, and its value is the whole answer.
 			result, _, _ := procDefSubclassProc.Call(window, message, wParam, lParam)
 			if err := uncoverButtons(window); err != nil {
-				fmt.Fprintf(os.Stderr, "title bar: window %#x: %v\n", window, err)
+				logError("title bar", fmt.Sprintf("window %#x: %v", window, err))
 			}
 			return result
 		case wmActivate, wmDpiChanged:
 			// The frame of the desktop window manager is extended again at each activation, as its composition asks, and at each change of
 			// the DPI, which changes the title bar in pixels.
 			if err := extendFrame(window); err != nil {
-				fmt.Fprintf(os.Stderr, "title bar: window %#x: %v\n", window, err)
+				logError("title bar", fmt.Sprintf("window %#x: %v", window, err))
 			}
 		case wmDestroy:
 			titlebars.Lock()

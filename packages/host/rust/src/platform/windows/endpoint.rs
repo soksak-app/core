@@ -69,7 +69,7 @@ impl Listener for Pipe {
     /// the wait for a client and no later client connects.
     fn remove(&self) {
         if let Err(error) = self.0.stop() {
-            crate::application_log::log_error(self.0.name(), error);
+            super::application_log::log_error(self.0.name(), error);
         }
     }
 }

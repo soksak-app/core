@@ -464,7 +464,7 @@ impl Target {
     fn deliver(&self, paths: &[PathBuf], screen: POINTL) {
         let Some(receive) = self.receive.upgrade() else {
             // The file drop of the window ended, and OLE still held this target; the drop belongs to no receiver.
-            return crate::application_log::log_error(
+            return super::application_log::log_error(
                 "file drop",
                 format!(
                     "window {:#x}: a drop arrived after the end of the file drop",
@@ -476,7 +476,7 @@ impl Target {
             .and_then(|(x, y)| drop_json(paths, x, y))
         {
             Ok(json) => receive(json),
-            Err(failure) => crate::application_log::log_error("file drop", failure),
+            Err(failure) => super::application_log::log_error("file drop", failure),
         }
     }
 }
@@ -498,7 +498,7 @@ impl IDropTarget_Impl for Target_Impl {
         let files = match data.as_ref().map(dropped_paths) {
             Some(Ok(paths)) => paths.is_some(),
             Some(Err(failure)) => {
-                crate::application_log::log_error("file drop", failure);
+                super::application_log::log_error("file drop", failure);
                 false
             }
             None => false,
@@ -541,7 +541,7 @@ impl IDropTarget_Impl for Target_Impl {
                 self.deliver(&paths, *point);
             }
             Some(Err(failure)) => {
-                crate::application_log::log_error("file drop", failure);
+                super::application_log::log_error("file drop", failure);
                 answer(effect, DROPEFFECT_NONE);
             }
             Some(Ok(None)) | None => answer(effect, DROPEFFECT_NONE),

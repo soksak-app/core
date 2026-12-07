@@ -152,7 +152,7 @@ pub fn start(receive: Box<dyn Fn(String) + Send + Sync>) -> Result<(), String> {
         let receive = receive.clone();
         let text = event.clone();
         if let Err(error) = ui_thread::post(Box::new(move || receive(event))) {
-            crate::application_log::log_error(
+            super::application_log::log_error(
                 "notifications",
                 format!("the event {text} is not delivered to the UI thread: {error}"),
             );

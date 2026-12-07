@@ -268,7 +268,7 @@ unsafe extern "system" fn procedure(
             );
             match hit(window, x, y) {
                 Ok(area) => return LRESULT(area as isize),
-                Err(failure) => crate::application_log::log_error("title bar", failure),
+                Err(failure) => super::application_log::log_error("title bar", failure),
             }
         }
         WM_SIZE | WM_PARENTNOTIFY
@@ -278,7 +278,7 @@ unsafe extern "system" fn procedure(
             // region leaves them out; the parent notice of a press or a destruction of a child changes neither.
             let result = unsafe { DefSubclassProc(window, message, wparam, lparam) };
             if let Err(failure) = uncover_buttons(window) {
-                crate::application_log::log_error("title bar", failure);
+                super::application_log::log_error("title bar", failure);
             }
             return result;
         }
@@ -286,7 +286,7 @@ unsafe extern "system" fn procedure(
             // The frame of the desktop window manager is extended again at each activation, as its composition asks, and at each change
             // of the DPI, which changes the title bar in pixels.
             if let Err(failure) = extend_frame(window) {
-                crate::application_log::log_error("title bar", failure);
+                super::application_log::log_error("title bar", failure);
             }
         }
         WM_DESTROY => {

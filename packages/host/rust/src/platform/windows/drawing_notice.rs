@@ -77,7 +77,7 @@ pub(super) fn watch(window: HWND, core: &ICoreWebView2) -> Result<(), String> {
 pub(super) fn notice_drawn(window: Handle, ticket: u64) {
     super::layout::drawn_noticed(window, ticket);
     let Ok(view) = super::webview::view_of(window) else {
-        return crate::application_log::log_error(
+        return super::application_log::log_error(
             "drawing presentation",
             format!("a drawing notice of the window {window:#x} arrived without its main web view"),
         );

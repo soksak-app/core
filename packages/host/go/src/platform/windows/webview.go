@@ -5,7 +5,6 @@ package windows
 import (
 	"errors"
 	"fmt"
-	"os"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -127,14 +126,14 @@ func (v *nativeWebview) watchProcessFailures(ended func()) error {
 	handler := newHandler(handlerVtables().valued, func(_, args uintptr) {
 		var kind int32
 		if result := comCall(args, processFailedArgsGetKind, uintptr(unsafe.Pointer(&kind))); failedResult(result) {
-			fmt.Fprintf(os.Stderr, "web view process: window %#x: %v\n", window, resultError("ProcessFailedKind", result))
+			logError("web view process", fmt.Sprintf("window %#x: %v", window, resultError("ProcessFailedKind", result)))
 			return
 		}
 		switch processFailureOf(kind) {
 		case pageEnded:
 			ended()
 		case pageStays:
-			fmt.Fprintf(os.Stderr, "web view process: window %#x: process failure %d\n", window, kind)
+			logInfo("web view process", fmt.Sprintf("window %#x: process failure %d", window, kind))
 		}
 	})
 	var token int64
@@ -170,7 +169,7 @@ func (v *nativeWebview) loadEnded() {
 		return
 	}
 	if err := setCloaked(v.window, false); err != nil {
-		fmt.Fprintf(os.Stderr, "window reveal: window %#x: %v\n", v.window, err)
+		logError("window reveal", fmt.Sprintf("window %#x: %v", v.window, err))
 	}
 }
 
@@ -388,12 +387,12 @@ func nativeViewProc(window, message, wParam, lParam uintptr) uintptr {
 
 // NativeView returns the native view of window, a hidden child window of it that the framework moves into its content and shows.
 // Each call for one window returns the same view while the view is a window inside window, also after the framework moved it into
-// a child window of window. A view that cannot be made is written to standard error with its cause and answered as nil, which the
+// a child window of window. A view that cannot be made is recorded with its cause and answered as nil, which the
 // framework refuses. Call it on the UI thread, whose message loop runs the window.
 func (implementation) NativeView(window platform.Window) unsafe.Pointer {
 	view, err := nativeViewOf(uintptr(window))
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "native view: window %#x: %v\n", uintptr(window), err)
+		logError("native view", fmt.Sprintf("window %#x: %v", uintptr(window), err))
 		return nil
 	}
 	// A window handle is an integer that the system gives, not an address, and the interface carries it as a pointer. It passes

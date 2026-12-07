@@ -14,8 +14,8 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 };
 use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, NavigationCompletedEventHandler};
 
+use super::application_log::log_error;
 use super::ui_thread::{after_on_ui_thread, error};
-use crate::application_log::log_error;
 use crate::framework::PlatformWebview;
 use crate::platform::Handle;
 use crate::platform::devtools_input::{

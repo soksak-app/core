@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 
 	sys "golang.org/x/sys/windows"
@@ -108,6 +109,21 @@ func runningDeepLinkWindow(identifier string) (uintptr, error) {
 	return window, nil
 }
 
+// deepLinkAddress is the address that another process sent as UTF-16 units, or the reason that the units are no UTF-16 text: a code
+// unit without its pair names no character, so the address is refused rather than delivered with a replaced character.
+func deepLinkAddress(units []uint16) (string, error) {
+	for at := 0; at < len(units); at++ {
+		unit := units[at]
+		switch {
+		case unit >= 0xD800 && unit < 0xDC00 && at+1 < len(units) && units[at+1] >= 0xDC00 && units[at+1] < 0xE000:
+			at++
+		case unit >= 0xD800 && unit < 0xE000:
+			return "", fmt.Errorf("an address of another process is no UTF-16 text: the code unit %#04x at %d has no pair", unit, at)
+		}
+	}
+	return string(utf16.Decode(units)), nil
+}
+
 // sendDeepLink sends address to the deep link window of the running process.
 func sendDeepLink(window uintptr, address string) error {
 	units, err := sys.UTF16FromString(address)
@@ -140,8 +156,12 @@ func deepLinkProcedure(window, message, wParam, lParam uintptr) uintptr {
 				// default: RtlMoveMemory returns nothing and sets no error.
 				procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&units[0])), data.values, uintptr(len(units)*2))
 			}
-			if deepLinkOpened != nil {
-				deepLinkOpened(syscall.UTF16ToString(units))
+			address, err := deepLinkAddress(units)
+			switch {
+			case err != nil:
+				logError("deep link", err.Error())
+			case deepLinkOpened != nil:
+				deepLinkOpened(address)
 			}
 			return deepLinkAccepted
 		}

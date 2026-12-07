@@ -130,16 +130,13 @@ unsafe extern "system" fn procedure(
                     std::slice::from_raw_parts(data.lpData as *const u16, data.cbData as usize / 2)
                 }
             };
-            match String::from_utf16(units) {
+            match address_of(units) {
                 Ok(address) => OPENED.with(|opened| {
                     if let Some(opened) = opened.get() {
                         opened(address);
                     }
                 }),
-                Err(error) => crate::application_log::log_error(
-                    "deep link",
-                    format!("an address of another process is no UTF-16 text: {error}"),
-                ),
+                Err(failure) => super::application_log::log_error("deep link", failure),
             }
             return LRESULT(1);
         }
@@ -163,6 +160,31 @@ pub(super) fn running_window(id: &str) -> Result<Option<HWND>, String> {
             "the deep link window of {id} cannot be found: {error}"
         )),
     }
+}
+
+/// The address that another process sent as UTF-16 units, or the reason that the units are no UTF-16 text: a code unit without its
+/// pair names no character, so the address is refused rather than delivered with a replaced character.
+fn address_of(units: &[u16]) -> Result<String, String> {
+    let mut at = 0;
+    while at < units.len() {
+        let unit = units[at];
+        let paired = (0xD800..0xDC00).contains(&unit)
+            && units
+                .get(at + 1)
+                .is_some_and(|next| (0xDC00..0xE000).contains(next));
+        if paired {
+            at += 2;
+            continue;
+        }
+        if (0xD800..0xE000).contains(&unit) {
+            return Err(format!(
+                "an address of another process is no UTF-16 text: the code unit {unit:#06x} at {at} has no pair"
+            ));
+        }
+        at += 1;
+    }
+    // Every code unit above has its pair, so the conversion replaces no character.
+    Ok(String::from_utf16_lossy(units))
 }
 
 /// Sends address to the deep link window of the running process.

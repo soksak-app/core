@@ -662,7 +662,7 @@ func pointOf(point uintptr) (x, y int32) {
 	return int32(uint32(point)), int32(uint32(uint64(point) >> 32))
 }
 
-// deliver delivers the drop of paths at the screen point to the receiver, or writes its failure to standard error; a drop has no
+// deliver delivers the drop of paths at the screen point to the receiver, or records its failure; a drop has no
 // caller to answer.
 func (t *dropTarget) deliver(paths []string, x, y int32) {
 	fileDrops.Lock()
@@ -670,17 +670,17 @@ func (t *dropTarget) deliver(paths []string, x, y int32) {
 	fileDrops.Unlock()
 	if receive == nil {
 		// The file drop of the window ended, and OLE still held this target; the drop belongs to no receiver.
-		fmt.Fprintf(os.Stderr, "file drop: window %#x: a drop arrived after the end of the file drop\n", t.window)
+		logError("file drop", fmt.Sprintf("window %#x: a drop arrived after the end of the file drop", t.window))
 		return
 	}
 	pageX, pageY, err := pagePoint(t.window, t.bounds, x, y)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "file drop: %v\n", err)
+		logError("file drop", fmt.Sprint(err))
 		return
 	}
 	text, err := dropJSON(paths, pageX, pageY)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "file drop: %v\n", err)
+		logError("file drop", fmt.Sprint(err))
 		return
 	}
 	receive(text)
@@ -720,7 +720,7 @@ var dropTargetVtable = sync.OnceValue(func() *[7]uintptr {
 			target.effect = dropEffectNone
 			paths, err := droppedPaths(data)
 			if err != nil {
-				fmt.Fprintf(os.Stderr, "file drop: %v\n", err)
+				logError("file drop", fmt.Sprint(err))
 			}
 			if paths != nil {
 				target.effect = dropEffectCopy
@@ -750,7 +750,7 @@ var dropTargetVtable = sync.OnceValue(func() *[7]uintptr {
 		target.effect = dropEffectNone
 		paths, err := droppedPaths(data)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "file drop: %v\n", err)
+			logError("file drop", fmt.Sprint(err))
 		}
 		if paths == nil {
 			writeEffect(effect, dropEffectNone)

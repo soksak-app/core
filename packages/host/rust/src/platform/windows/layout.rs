@@ -532,7 +532,7 @@ pub fn after_presentation(view: &PlatformWebview, done: Box<dyn Fn()>) -> Result
         &main,
         Box::new(move |result| {
             if let Err(failure) = &result {
-                crate::application_log::log_error("native presentation", failure);
+                super::application_log::log_error("native presentation", failure);
             }
             #[cfg(feature = "diagnostics")]
             if result.is_ok() {

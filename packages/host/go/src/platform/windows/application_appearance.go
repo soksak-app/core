@@ -58,7 +58,7 @@ func (implementation) ApplicationAppearanceDark() (bool, error) {
 	return readDark(key)
 }
 
-// closeKey closes key and writes a failure to the standard error, because the read of the key has its answer already.
+// closeKey closes key and records a failure, because the read of the key has its answer already.
 func closeKey(key registry.Key) {
 	if err := key.Close(); err != nil {
 		logError("application appearance", fmt.Sprintf("close the key: %v", err))

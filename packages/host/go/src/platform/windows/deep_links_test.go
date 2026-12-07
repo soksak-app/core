@@ -6,6 +6,7 @@ import (
 	"os"
 	"runtime"
 	"testing"
+	"unicode/utf16"
 
 	"golang.org/x/sys/windows/registry"
 
@@ -52,5 +53,19 @@ func TestALaterStartDeliversItsAddressToTheRunningProcess(t *testing.T) {
 	}
 	if len(opened) != 1 || opened[0] != address {
 		t.Fatalf("opened %q, want %q", opened, address)
+	}
+}
+
+// An address that another process sent is delivered as its text, and units that are no UTF-16 text, a code unit without its pair,
+// are refused with the reason, which the deep link window records.
+// contract: platform.windows.deep-links.address-that-is-no-text-is-refused
+func TestAnAddressWithoutAPairOfACodeUnitIsRefused(t *testing.T) {
+	want := "soksak://core/open?path=測\U0001F600"
+	if address, err := deepLinkAddress(utf16.Encode([]rune(want))); err != nil || address != want {
+		t.Fatalf("address %q, %v; want %q", address, err, want)
+	}
+	_, err := deepLinkAddress([]uint16{0x0073, 0xD83D, 0x0061})
+	if wantErr := "an address of another process is no UTF-16 text: the code unit 0xd83d at 1 has no pair"; err == nil || err.Error() != wantErr {
+		t.Fatalf("error %v, want %q", err, wantErr)
 	}
 }

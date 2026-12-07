@@ -101,3 +101,23 @@ fn the_scheme_starts_the_program_with_the_address() {
     let text = String::from_utf16(&buffer[..size as usize / 2 - 1]).expect("UTF-16");
     assert_eq!(text, format!("\"{}\" \"%1\"", program.display()));
 }
+
+// An address that another process sent is delivered as its text, and units that are no UTF-16 text, a code unit without its pair,
+// are refused with the reason, which the deep link window records.
+// contract: platform.windows.deep-links.address-that-is-no-text-is-refused
+#[test]
+fn an_address_without_a_pair_of_a_code_unit_is_refused() {
+    let text: Vec<u16> = "soksak://core/open?path=測😀".encode_utf16().collect();
+    assert_eq!(
+        address_of(&text),
+        Ok("soksak://core/open?path=測😀".to_string())
+    );
+    let unpaired = [0x0073, 0xD83D, 0x0061];
+    assert_eq!(
+        address_of(&unpaired),
+        Err(
+            "an address of another process is no UTF-16 text: the code unit 0xd83d at 1 has no pair"
+                .to_string()
+        )
+    );
+}

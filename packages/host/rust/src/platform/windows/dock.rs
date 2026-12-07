@@ -270,7 +270,7 @@ pub(super) fn host_menu_key(text: &str, title: &str) -> String {
         }
     }
     if rest.is_empty() || (rest.contains('+') && rest.len() > 1) {
-        crate::application_log::log_error(
+        super::application_log::log_error(
             "application menu",
             format!(
                 "the key {text} of the menu item {title} holds a modifier that host.menu does not name"

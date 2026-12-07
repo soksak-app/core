@@ -420,9 +420,9 @@ func (v *nativeWebview) afterPresentation(done func(error)) error {
 }
 
 // AfterPresentation calls done on the UI thread after the main page of the window presented the rendering update that shows its document
-// at the call. done takes no failure, so a failed wait writes its failure to standard error and calls done, because the caller waits for
-// the readiness of the page and a wait that ended without a presentation is the end of that readiness. The trace records the request
-// and the presentation under the preparation that started last. Call it on the UI thread.
+// at the call. done takes no failure, so a failed wait records its failure and calls done, because the caller waits for the readiness of
+// the page and a wait that ended without a presentation is the end of that readiness. The trace records the request and the presentation
+// under the preparation that started last. Call it on the UI thread.
 func (implementation) AfterPresentation(window platform.Window, done func()) error {
 	view, err := mainWebviewOf(window)
 	if err != nil {
@@ -431,7 +431,7 @@ func (implementation) AfterPresentation(window platform.Window, done func()) err
 	ticket := traceLayoutRequested()
 	return view.afterPresentation(func(err error) {
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "native presentation: window %#x: %v\n", uintptr(window), err)
+			logError("native presentation", fmt.Sprintf("window %#x: %v", uintptr(window), err))
 		} else {
 			traceLayoutPresented(ticket)
 		}
