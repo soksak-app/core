@@ -528,6 +528,8 @@ fn the_facts_read_the_frame_the_states_and_the_order_of_the_window() {
     assert_eq!(facts["webviews"], json!([]));
     assert_eq!(facts["appDomWebviews"], 0);
     assert_eq!(facts["children"], 0);
+    // A window without a main web view has no page process.
+    assert_eq!(facts["pageProcess"], 0);
 }
 
 // contract: platform.windows.window.facts-read-the-window
@@ -541,7 +543,58 @@ fn the_facts_list_the_main_web_view() {
     assert_eq!(facts["main"], main.id() as u64);
     assert_eq!(facts["appDomWebviews"], 1);
     assert_eq!(facts["webviews"][0]["view"], main.id() as u64);
+    assert_eq!(facts["webviews"][0]["main"], true);
     assert_eq!(facts["webviews"][0]["document"], false);
+}
+
+/// The renderer processes of the WebView2 environment of view, which GetProcessInfos of the environment lists with their kind.
+fn renderer_processes(view: &TestWebview) -> Vec<u64> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PROCESS_KIND, COREWEBVIEW2_PROCESS_KIND_RENDERER, ICoreWebView2_2,
+        ICoreWebView2Environment8,
+    };
+    let processes = unsafe {
+        view.0
+            .CoreWebView2()
+            .and_then(|core| core.cast::<ICoreWebView2_2>())
+            .and_then(|core| core.Environment())
+            .and_then(|environment| environment.cast::<ICoreWebView2Environment8>())
+            .and_then(|environment| environment.GetProcessInfos())
+    }
+    .expect("the processes of the environment were not listed");
+    let mut count = 0u32;
+    unsafe { processes.Count(&mut count) }.expect("the processes were not counted");
+    let mut renderers = Vec::new();
+    for index in 0..count {
+        let process = unsafe { processes.GetValueAtIndex(index) }.expect("no process");
+        let mut kind = COREWEBVIEW2_PROCESS_KIND::default();
+        unsafe { process.Kind(&mut kind) }.expect("no process kind");
+        let mut pid = 0i32;
+        unsafe { process.ProcessId(&mut pid) }.expect("no process id");
+        if kind == COREWEBVIEW2_PROCESS_KIND_RENDERER {
+            renderers.push(u64::try_from(pid).expect("a negative process id"));
+        }
+    }
+    renderers
+}
+
+// contract: platform.windows.window.facts-read-the-window
+#[test]
+fn the_page_process_is_the_renderer_of_the_main_page() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    set_main(window.handle(), main.id()).expect("the main web view was not registered");
+    load_page(&main);
+    let named = || {
+        let process = read_facts(&window)["pageProcess"].as_u64();
+        process.is_some_and(|process| process != 0 && renderer_processes(&main).contains(&process))
+    };
+    assert!(
+        run_messages_until(named),
+        "the facts name no renderer of the main page: {}",
+        read_facts(&window)["pageProcess"]
+    );
 }
 
 // contract: platform.windows.window.facts-read-the-window

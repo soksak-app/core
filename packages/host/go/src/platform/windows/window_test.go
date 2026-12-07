@@ -414,6 +414,10 @@ func TestTheFactsReadTheFrameTheStatesAndTheOrderOfTheWindow(t *testing.T) {
 	if facts["zoomed"] != false || facts["children"] != float64(0) {
 		t.Fatalf("zoomed %v, children %v", facts["zoomed"], facts["children"])
 	}
+	// A window without a main web view has no page process.
+	if facts["pageProcess"] != float64(0) {
+		t.Fatalf("page process %v of a window without a main web view, want 0", facts["pageProcess"])
+	}
 }
 
 // contract: platform.windows.window.facts-read-the-window
