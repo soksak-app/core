@@ -436,3 +436,44 @@ func TestAWindowOffTheScreenHasNoOrder(t *testing.T) {
 		t.Fatal("a read without facts finished")
 	}
 }
+
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+func TestTheOcclusionObservationFollowsTheShowAndTheCloakOfTheWindow(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	var states []bool
+	ended := 0
+	if err := ObserveWindowOcclusion(platform.Window(window), func(shown bool) { states = append(states, shown) }, func() { ended++ }); err != nil {
+		t.Fatal(err)
+	}
+	style, _, _ := procGetWindowLongPtrW.Call(window, gwlExStyle)
+	procSetWindowLongPtrW.Call(window, gwlExStyle, style|wsExLayered)
+	if done, _, err := procSetLayeredWindowAttributes.Call(window, 0, 0, lwaAlpha); done == 0 {
+		t.Fatalf("the test window was not made transparent: %v", err)
+	}
+	procShowWindow.Call(window, swShowNoActivate)
+	if !runMessagesUntil(func() bool { return reflect.DeepEqual(states, []bool{true}) }) {
+		t.Fatalf("states %v after the show, want [true]", states)
+	}
+	if err := setCloaked(window, true); err != nil {
+		t.Fatal(err)
+	}
+	if !runMessagesUntil(func() bool { return reflect.DeepEqual(states, []bool{true, false}) }) {
+		t.Fatalf("states %v after the cloak, want [true false]", states)
+	}
+	destroyTestWindow(t, window)
+	if !runMessagesUntil(func() bool { return ended == 1 && occlusions[window] == nil }) {
+		t.Fatalf("the observation outlived its window: %d ends", ended)
+	}
+}
+
+// contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
+func TestAGoneWindowHasNoOcclusionObservation(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	destroyTestWindow(t, window)
+	want := fmt.Sprintf("window occlusion: the window %#x is gone", window)
+	if err := ObserveWindowOcclusion(platform.Window(window), func(bool) {}, func() {}); err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+}
