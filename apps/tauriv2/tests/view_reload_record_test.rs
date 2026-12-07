@@ -144,7 +144,8 @@ fn a_reload_records_each_live_view_with_its_surface() -> Result<(), String> {
             })
         }),
     )?;
-    let (native, main) = platform::surface_drawing::create_main_window()?;
+    let (native, main) =
+        platform::surface_drawing::create_main_window(500.0, 400.0, "main-page.html")?;
     let (app, framework) = test_framework::application_with_queue();
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
         native.address(),
