@@ -7,7 +7,6 @@ import (
 	"io"
 	"maps"
 	"math"
-	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -1274,8 +1273,8 @@ func (s *Shell) newTabID() string {
 	})
 }
 
-// baseName is the title of a new project of the folder root.
-func baseName(root string) string { return path.Base(root) }
+// baseName is the title of a new project of the folder root: its last element in the form of the root (folder_path.go).
+func baseName(root string) string { return lastElement(root) }
 
 // windowView observes the public window port once within a View build. Outside
 // that build every caller observes current state; an error is never a fallback.

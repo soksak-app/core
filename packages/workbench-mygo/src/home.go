@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 )
@@ -383,7 +382,7 @@ func (s *Shell) registerHome() {
 				}
 				address := strings.TrimSpace(value.Address)
 				s.home.cloneLines, s.home.cloning = nil, true
-				s.calls.Call("projectClone", map[string]string{"address": address, "target": filepath.Join(chosen, name)}, func(out any, err error) {
+				s.calls.Call("projectClone", map[string]string{"address": address, "target": joinFolder(chosen, name)}, func(out any, err error) {
 					// The home shows the progress line of the clone until the clone answers.
 					s.home.cloning = false
 					if err != nil {
@@ -409,7 +408,8 @@ func (s *Shell) registerHome() {
 
 // createAndOpen creates the folder at path, the full path that the save panel chose, and opens it as a project.
 func (s *Shell) createAndOpen(path string, done func(error)) {
-	s.calls.Call("projectCreate", map[string]string{"parent": filepath.Dir(path), "name": filepath.Base(path)}, func(value any, err error) {
+	parent, name := splitFolder(path)
+	s.calls.Call("projectCreate", map[string]string{"parent": parent, "name": name}, func(value any, err error) {
 		if err != nil {
 			done(err)
 			return

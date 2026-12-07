@@ -396,7 +396,7 @@ func (a *Accounts) run(plugin, role string, record accountRecord, started func(r
 		a.lastRun++
 		run := a.lastRun
 		started(run)
-		request := map[string]any{"plugin": plugin, "programs": unit.Programs, "run": run, "name": name, "args": []string{record.Kind, folder + "/" + record.ID}}
+		request := map[string]any{"plugin": plugin, "programs": unit.Programs, "run": run, "name": name, "args": []string{record.Kind, joinFolder(folder, record.ID)}}
 		a.shell.calls.Call("accountRun", request, func(value any, err error) {
 			if err != nil {
 				answer(nil, err)
