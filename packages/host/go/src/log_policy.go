@@ -19,6 +19,8 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 	watch "github.com/soksak-app/core/packages/watch/go/src"
+
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // Class is the class of an event; the catalog declares it for each event name.
@@ -139,7 +141,7 @@ func WriteLogPolicy(path string, policy LogPolicy) error {
 	if err := errors.Join(writeErr, closeErr); err != nil {
 		return errors.Join(err, os.Remove(temporary.Name()))
 	}
-	if err := os.Rename(temporary.Name(), path); err != nil {
+	if err := sokplatform.ReplaceFile(temporary.Name(), path); err != nil {
 		return errors.Join(err, os.Remove(temporary.Name()))
 	}
 	return nil
@@ -167,7 +169,7 @@ func StartLogPolicy(log *EventLog, applied func(source, detail string)) (stop fu
 		// silent: the size and the modification time around the read tell whether a write in place overlapped it; such a read
 		// holds a part of the file, and the completion of the write gives the next notification (F1130).
 		before, beforeErr := os.Stat(log.PolicyPath())
-		data, readErr := os.ReadFile(log.PolicyPath())
+		data, readErr := sokplatform.ReadSharedFile(log.PolicyPath())
 		after, afterErr := os.Stat(log.PolicyPath())
 		if beforeErr == nil && afterErr == nil && (before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime())) {
 			return

@@ -2,7 +2,6 @@
 //!
 //! The reader and the writer check the whole file before they answer or store it, and each refusal names the file.
 
-use std::fs;
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
@@ -15,7 +14,7 @@ pub(crate) const ROLES_FORMAT: u64 = 3;
 /// Returns the role definitions of roles.json at path, or an empty object when the file does not exist. The file is not
 /// created by a read.
 pub(crate) fn read_roles(path: &Path) -> Result<Value, String> {
-    let data = match fs::read(path) {
+    let data = match soksak_sok::platform::read_shared_file(path) {
         Ok(data) => data,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(json!({})),
         Err(e) => return Err(format!("{}: {e}", path.display())),

@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // rolesFormat is the format number of roles.json, the role definitions of the agent roles
@@ -30,7 +32,7 @@ func readRoles(path string) (Record, error) {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		return Record{}, nil
 	}
-	data, err := os.ReadFile(path)
+	data, err := sokplatform.ReadSharedFile(path)
 	if err != nil {
 		return nil, err
 	}

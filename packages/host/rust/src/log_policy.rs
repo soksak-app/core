@@ -84,7 +84,7 @@ pub fn write_log_policy(path: &Path, policy: &LogPolicy) -> Result<(), String> {
         let mut file = options.open(&temporary)?;
         file.write_all(policy.to_json().as_bytes())?;
         file.sync_all()?;
-        std::fs::rename(&temporary, path)
+        soksak_sok::platform::replace_file(&temporary, path)
     })();
     result.map_err(|error| {
         let removed = std::fs::remove_file(&temporary);
@@ -193,7 +193,7 @@ pub fn start_log_policy(
                 std::fs::metadata(path).map(|meta| (meta.len(), meta.modified().ok()))
             };
             let before = stamp(&path);
-            let read = std::fs::read(&path);
+            let read = soksak_sok::platform::read_shared_file(&path);
             if let (Ok(before), Ok(after)) = (&before, &stamp(&path))
                 && before != after
             {

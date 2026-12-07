@@ -233,11 +233,10 @@ impl PreparedRole {
             file,
             ko_file,
         } = self;
-        file.persist(&path)
-            .map_err(|e| rename_failed(&path, &e.error.to_string()))?;
-        ko_file
-            .persist(&ko_path)
-            .map_err(|e| rename_failed(&ko_path, &e.error.to_string()))?;
+        soksak_sok::platform::persist_file(file, &path)
+            .map_err(|e| rename_failed(&path, &e.to_string()))?;
+        soksak_sok::platform::persist_file(ko_file, &ko_path)
+            .map_err(|e| rename_failed(&ko_path, &e.to_string()))?;
         Ok(())
     }
 }

@@ -232,6 +232,22 @@ pub fn replace_file(from: &std::path::Path, to: &std::path::Path) -> std::io::Re
         .replace_file(from, to)
 }
 
+/// Moves a temporary file of `tempfile` over the file at to through `replace_file`, as its `persist` does without the fallback
+/// to `MoveFileExW` (docs/spec/cli.md#operating-systems). `keep` takes the temporary attribute of Windows off the file first, as
+/// `persist` does; a failed replace removes the file, and a removal that fails is added to the error.
+pub fn persist_file(file: tempfile::NamedTempFile, to: &std::path::Path) -> std::io::Result<()> {
+    let (handle, path) = file.into_parts();
+    drop(handle);
+    let path = path.keep().map_err(|error| error.error)?;
+    replace_file(&path, to).map_err(|error| match std::fs::remove_file(&path) {
+        Err(removed) if removed.kind() != std::io::ErrorKind::NotFound => std::io::Error::new(
+            error.kind(),
+            format!("{error}; cleanup {}: {removed}", path.display()),
+        ),
+        _ => error,
+    })
+}
+
 pub fn current() -> Result<std::sync::Arc<dyn Platform + Send + Sync>, String> {
     let registered = REGISTERED.lock();
     // default: a poisoned lock holds a valid registration.

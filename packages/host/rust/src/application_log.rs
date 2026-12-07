@@ -123,13 +123,13 @@ pub fn rotate_generations(path: &Path) -> Result<(), String> {
     }
     for generation in (1..GENERATIONS).rev() {
         let from = numbered(generation);
-        match std::fs::rename(&from, numbered(generation + 1)) {
+        match soksak_sok::platform::replace_file(&from, &numbered(generation + 1)) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(format!("rotate {}: {error}", from.display())),
         }
     }
-    std::fs::rename(path, numbered(1))
+    soksak_sok::platform::replace_file(path, &numbered(1))
         .map_err(|error| format!("rotate {}: {error}", path.display()))
 }
 
