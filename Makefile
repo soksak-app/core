@@ -40,7 +40,8 @@ check-checklist-history:
 	@test -n "$(RANGE)" || { echo "make check-checklist-history RANGE=<revision range>" >&2; exit 2; }
 	@pnpm exec sok-check docs --range "$(RANGE)"
 
-# Sets the git hook folder of this checkout to .githooks. The commit-msg hook checks the commit message form.
+# Sets the git hook folder of this checkout to .githooks. The commit-msg hook checks the commit message form, and the pre-push hook checks
+# the message form and the checklist history of each commit that a push sends.
 install-hooks:
 	@git config core.hooksPath .githooks
 
