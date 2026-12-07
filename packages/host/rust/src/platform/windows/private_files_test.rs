@@ -350,3 +350,22 @@ fn the_file_lock_excludes_other_opens_and_leaves_the_content_readable() {
         "the lock was not released at the close"
     );
 }
+
+// contract: sidecars.environment.windows-writes-no-sok-link
+#[test]
+fn the_sok_link_writes_nothing_on_windows() {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    let configuration = tempfile::tempdir().unwrap();
+    let link = configuration.path().join("sok");
+    let target = configuration.path().join("bundle").join("sok");
+    assert_eq!(Windows.link_sok(&link, &target), Ok(()));
+    let left: Vec<_> = std::fs::read_dir(configuration.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert!(
+        left.is_empty(),
+        "the sok link left {left:?} in the configuration directory"
+    );
+}

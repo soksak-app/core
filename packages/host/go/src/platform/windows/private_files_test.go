@@ -377,3 +377,18 @@ func TestTheFileLockExcludesOtherOpensAndLeavesTheContentReadable(t *testing.T) 
 		t.Fatalf("a closed file returned %v", err)
 	}
 }
+
+// contract: sidecars.environment.windows-writes-no-sok-link
+func TestTheSokLinkWritesNothingOnWindows(t *testing.T) {
+	configuration := t.TempDir()
+	if err := (implementation{}).LinkSok(filepath.Join(configuration, "sok"), filepath.Join(configuration, "bundle", "sok")); err != nil {
+		t.Fatalf("the sok link failed: %v", err)
+	}
+	entries, err := os.ReadDir(configuration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("the sok link left %v in the configuration directory", entries)
+	}
+}

@@ -2297,7 +2297,8 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `files.watch.window-close-closes-the-watchers` | 창의 끝은 그 view의 모든 watcher를 닫고, 어떤 event도 뒤따르지 않으며, 뒤의 감시는 거부된다. | all |
 | `files.watch.each-view-document-has-its-own-watches` | 같은 경로를 감시하는 두 view 문서는 각자의 감시를 갖는다. 한쪽의 unwatch는 그 event를 멈추고 다른 쪽은 계속 event를 보낸다. | all |
 | `sidecars.environment.start-records-the-sok-folder` | 설치된 sidecar의 sidecar channel의 시작은 level `info`의 event `host.sidecar.path` 하나를 기록하고, 그 `folder`는 host 실행 파일의 폴더이며 `sok`은 그 폴더의 `sok`이다. | all |
-| `sidecars.environment.start-links-the-sok` | 설치된 sidecar의 sidecar channel의 시작은 `<설정 디렉터리>/sok`을 host 실행 파일 폴더의 `sok`을 가리키는 symbolic link로 만들며, 없는 `sok`을 가리키는 이전 링크를 대신하고, 디렉터리에 임시 파일을 남기지 않는다. | all |
+| `sidecars.environment.start-links-the-sok` | 설치된 sidecar의 sidecar channel의 시작은 `<설정 디렉터리>/sok`을 host 실행 파일 폴더의 `sok`을 가리키는 symbolic link로 만들며, 없는 `sok`을 가리키는 이전 링크를 대신하고, 디렉터리에 임시 파일을 남기지 않는다. | all on darwin, linux: Windows host는 링크를 쓰지 않는다(`sidecars.environment.windows-writes-no-sok-link`) |
+| `sidecars.environment.windows-writes-no-sok-link` | Windows에서 설정 디렉터리의 `sok` 링크는 `<설정 디렉터리>/sok`에 아무것도 쓰지 않고 성공하므로, 시작은 place `sok link`에 오류를 기록하지 않는다. | all on windows: Windows는 권한이 있거나 Developer Mode일 때만 symbolic link를 만들고 보통 사용자는 그렇지 않으며, 다른 system은 링크를 쓴다 |
 | `diagnostics.motion.sets-the-override-and-publishes-it` | `reduce`가 true인 `diagnostics.motion`은 창의 동작 줄이기 재정의를 true로 정하고, 마지막 이벤트로 `reduce`가 true인 `motion` 이벤트를 창에 게시하며, `reduce`가 null이면 재정의를 플랫폼 값으로 되돌린다. | all |
 | `diagnostics.motion.refuses-other-values` | `diagnostics.motion`은 불리언도 null도 아닌 `reduce`와 `reduce`가 없는 요청을 `reduce must be a boolean or null` 오류로 거부하고, 재정의를 바꾸지 않는다. | all |
 | `diagnostics.motion.override-is-the-platform-value-until-set` | 창의 reduced motion 재정의는 host가 값을 가질 때까지 platform 값이고, 읽기는 창이 가진 재정의를 답하며, 지우면 platform 값으로 돌아간다([diagnostic builds](endpoint.ko.md#진단-빌드)). | all |
