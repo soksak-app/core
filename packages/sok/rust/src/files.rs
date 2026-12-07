@@ -9,12 +9,12 @@ pub(crate) fn file_error(path: impl Display, error: &std::io::Error) -> String {
     format!("{path}: {}", os_reason(error))
 }
 
-/// The reason text of an operating system error. It starts with a lowercase letter and omits the "(os error N)" that the standard library appends.
+/// The reason text of an error. It starts with a lowercase letter; for an operating system error it is the text of its code that
+/// the platform writes, without the "(os error N)" that the standard library appends.
 pub(crate) fn os_reason(error: &std::io::Error) -> String {
-    let text = error.to_string();
-    let reason = match text.rfind(" (os error ") {
-        Some(at) if error.raw_os_error().is_some() => &text[..at],
-        _ => text.as_str(),
+    let reason = match error.raw_os_error() {
+        Some(code) => crate::platform::system_error_text(code),
+        None => error.to_string(),
     };
     let mut chars = reason.chars();
     match chars.next() {

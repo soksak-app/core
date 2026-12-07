@@ -32,6 +32,14 @@ pub fn make_readable(path: &Path) -> std::io::Result<()> {
     set_mode(path, 0o600)
 }
 
+/// The text that the system gives for an error code: the text of the C library, without the " (os error N)" that the standard
+/// library appends (contract cli.file.errors-name-the-path-and-the-reason).
+pub fn system_text(code: i32) -> String {
+    let text = std::io::Error::from_raw_os_error(code).to_string();
+    text.trim_end_matches(&format!(" (os error {code})"))
+        .to_string()
+}
+
 /// The error of the system for a read that the permissions of a file refuse: EACCES.
 pub fn denied_read() -> std::io::Error {
     std::io::Error::from_raw_os_error(libc::EACCES)

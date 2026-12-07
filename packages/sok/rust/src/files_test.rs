@@ -2,16 +2,14 @@ use super::*;
 
 use std::path::Path;
 
-/// The reason that the contract states for a system error: the text of the system without the "(os error N)" that the standard
-/// library appends, with a lowercase first letter.
+/// The reason that the contract states for a system error: the text that the contract states for its code, with a lowercase first
+/// letter.
 fn system_reason(error: &std::io::Error) -> String {
     let code = error
         .raw_os_error()
         .expect("the error of the system has a code");
-    let text = error.to_string();
-    let mut letters = text
-        .trim_end_matches(&format!(" (os error {code})"))
-        .chars();
+    let text = crate::test_system::system_text(code);
+    let mut letters = text.chars();
     let first = letters.next().expect("the reason has a first letter");
     first.to_lowercase().chain(letters).collect()
 }

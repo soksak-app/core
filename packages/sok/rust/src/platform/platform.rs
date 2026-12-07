@@ -180,6 +180,17 @@ use linux::native;
 #[cfg(windows)]
 use windows::native;
 
+// `system_error_text` is the text of an error code of the current operating system (contract
+// cli.file.errors-name-the-path-and-the-reason).
+#[cfg(target_os = "macos")]
+pub(crate) use darwin::system_error_text;
+
+#[cfg(target_os = "linux")]
+pub(crate) use linux::system_error_text;
+
+#[cfg(windows)]
+pub(crate) use windows::system_error_text;
+
 /// The named pipe of the local endpoint, which the host listens on and the sok connects to on Windows.
 #[cfg(windows)]
 pub use windows::pipe;

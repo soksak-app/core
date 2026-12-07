@@ -96,19 +96,15 @@ fn without_override(path: &Path, program: &Path) -> Command {
     command
 }
 
-/// The reason that the sok gives for a read that the file refuses: the text of the error of the system, without the code that the
-/// standard library appends and with a lowercase first letter, as a file error of the sok writes its reason (contract
+/// The reason that the sok gives for a read that the file refuses: the text that the contract states for the error code of the
+/// system, with a lowercase first letter, as a file error of the sok writes its reason (contract
 /// cli.file.errors-name-the-path-and-the-reason).
 pub fn denied_read_reason() -> String {
-    let error = crate::system::denied_read();
-    let text = error.to_string();
-    let code = format!(
-        " (os error {})",
-        error
-            .raw_os_error()
-            .expect("the error of the system has a code")
-    );
-    let mut letters = text.trim_end_matches(code.as_str()).chars();
+    let code = crate::system::denied_read()
+        .raw_os_error()
+        .expect("the error of the system has a code");
+    let text = crate::system::system_text(code);
+    let mut letters = text.chars();
     let first = letters.next().expect("the reason has a first letter");
     first.to_lowercase().chain(letters).collect()
 }

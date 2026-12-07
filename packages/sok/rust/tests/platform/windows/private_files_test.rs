@@ -8,20 +8,20 @@ mod folder;
 #[path = "access_list.rs"]
 mod access_list;
 
+#[path = "../../support/platform/windows/system.rs"]
+mod system;
+
 use std::io::Write;
 
 use access_list::{access_list, require_private};
 use folder::Folder;
 use soksak_sok::platform;
 
-/// The reason that a file error of the sok gives for the error code of the system: its text in the language of the system,
-/// without the code that the standard library appends and with a lowercase first letter (contract
-/// cli.file.errors-name-the-path-and-the-reason).
+/// The reason that a file error of the sok gives for the error code of the system: the English (United States) message of the
+/// system with a lowercase first letter (contract cli.file.errors-name-the-path-and-the-reason).
 fn reason(code: i32) -> String {
-    let text = std::io::Error::from_raw_os_error(code).to_string();
-    let mut letters = text
-        .trim_end_matches(&format!(" (os error {code})"))
-        .chars();
+    let text = system::system_text(code);
+    let mut letters = text.chars();
     let first = letters.next().expect("the reason has a first letter");
     first.to_lowercase().chain(letters).collect()
 }

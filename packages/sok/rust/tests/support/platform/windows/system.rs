@@ -24,6 +24,9 @@ use windows::Win32::Security::{
     ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetTokenInformation,
     PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, TOKEN_QUERY, TOKEN_USER, TokenUser,
 };
+use windows::Win32::System::Diagnostics::Debug::{
+    FORMAT_MESSAGE_FROM_SYSTEM, FORMAT_MESSAGE_IGNORE_INSERTS, FormatMessageW,
+};
 use windows::Win32::System::Threading::{
     GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_TERMINATE, TerminateProcess,
 };
@@ -46,6 +49,33 @@ pub fn make_unreadable(path: &Path) -> std::io::Result<()> {
 /// full access, the meaning of the mode 0600, so the folder of the test can be removed.
 pub fn make_readable(path: &Path) -> std::io::Result<()> {
     set_access_list(path, &format!("D:P(A;;FA;;;{})", user_sid()?))
+}
+
+/// The text that the contract cli.file.errors-name-the-path-and-the-reason states for a Windows error code: the English (United
+/// States) message of the system without its trailing line break. The tests need the English messages of the system.
+pub fn system_text(code: i32) -> String {
+    let mut buffer = [0u16; 512];
+    // SAFETY: the buffer holds its length in units for the whole call, and FORMAT_MESSAGE_IGNORE_INSERTS reads no arguments.
+    let length = unsafe {
+        FormatMessageW(
+            FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+            None,
+            code as u32,
+            0x0409,
+            PWSTR(buffer.as_mut_ptr()),
+            buffer.len() as u32,
+            None,
+        )
+    };
+    assert!(
+        length != 0,
+        "the system has no English (United States) message for the error code {code}: {}",
+        std::io::Error::last_os_error()
+    );
+    String::from_utf16(&buffer[..length as usize])
+        .expect("the message is UTF-16 text")
+        .trim_end_matches(['\r', '\n'])
+        .to_string()
 }
 
 /// The error of the system for a read that the access list of a file refuses: ERROR_ACCESS_DENIED.
