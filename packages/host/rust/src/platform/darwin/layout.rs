@@ -128,22 +128,40 @@ fn observe_native() {
             ended: &Block<dyn Fn(*mut c_void)>,
         );
     }
-    let started = RcBlock::new(|window: *mut c_void| {
-        let observed = observer().as_ref().map(|(started, _)| Arc::clone(started));
-        if let Some(started) = observed {
-            started(window as Handle);
-        }
-    });
-    let end = RcBlock::new(|window: *mut c_void| {
-        let observed = observer().as_ref().map(|(_, ended)| Arc::clone(ended));
-        if let Some(ended) = observed {
-            ended(window as Handle);
-        }
-        if let Some(ended) = ENDED.get() {
-            ended(window as Handle);
-        }
-    });
+    let started = RcBlock::new(|window: *mut c_void| started(window as Handle));
+    let end = RcBlock::new(|window: *mut c_void| ended(window as Handle));
     unsafe { surfaceLayoutObserve(&started, &end) }
+}
+
+/// Gives the start of a transaction of window to the observer of observe_layout.
+fn started(window: Handle) {
+    let observed = observer().as_ref().map(|(started, _)| Arc::clone(started));
+    if let Some(started) = observed {
+        started(window);
+    }
+}
+
+/// Gives the end of a transaction of window to the observer of observe_layout and to the watch of watch_ends.
+fn ended(window: Handle) {
+    let observed = observer().as_ref().map(|(_, ended)| Arc::clone(ended));
+    if let Some(ended) = observed {
+        ended(window);
+    }
+    if let Some(ended) = ENDED.get() {
+        ended(window);
+    }
+}
+
+/// Keeps started and ended as the observer, in place of the earlier one.
+fn observe(started: Box<dyn Fn(Handle) + Send + Sync>, ended: Box<dyn Fn(Handle) + Send + Sync>) {
+    *observer() = Some((started.into(), ended.into()));
+}
+
+/// Keeps ended as the one watch of the ends.
+fn watch(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+    ENDED
+        .set(ended)
+        .map_err(|_| "the ends of the layout transactions are already watched".to_string())
 }
 
 /// Calls started with the window on the main thread when a preparation of a window starts and ended when the transaction of the
@@ -153,16 +171,14 @@ pub fn observe_layout(
     started: Box<dyn Fn(Handle) + Send + Sync>,
     ended: Box<dyn Fn(Handle) + Send + Sync>,
 ) {
-    *observer() = Some((started.into(), ended.into()));
+    observe(started, ended);
     observe_native();
 }
 
 /// Calls ended with the window on the main thread each time a layout transaction of a window ends, beside the observer of
 /// observe_layout. Call it once.
 pub fn watch_ends(ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
-    ENDED
-        .set(ended)
-        .map_err(|_| "the ends of the layout transactions are already watched".to_string())?;
+    watch(ended)?;
     observe_native();
     Ok(())
 }
@@ -387,3 +403,7 @@ pub fn inject_settled_failure() {
     }
     unsafe { surfaceLayoutInjectSettledFailure() }
 }
+
+#[cfg(test)]
+#[path = "layout_test.rs"]
+mod layout_test;

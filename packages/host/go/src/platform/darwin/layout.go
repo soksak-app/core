@@ -170,7 +170,14 @@ func (implementation) AfterRefresh(window platform.Window, done func(refreshed f
 }
 
 func (implementation) FunctionPresentation(present func(func(error)) error) (unsafe.Pointer, error) {
-	return native.NativeFunctionPresentation(uintptr(handles.NewHandle(present))), nil
+	handle := handles.NewHandle(present)
+	made := native.NativeFunctionPresentation(uintptr(handle))
+	if made == nil {
+		// The library made no block, so it holds no reference to the function and never reports its end.
+		handle.Delete()
+		return nil, errors.New("the native library made no function presentation")
+	}
+	return made, nil
 }
 
 func goHost_native_settled_present(value uintptr, presented unsafe.Pointer) {
