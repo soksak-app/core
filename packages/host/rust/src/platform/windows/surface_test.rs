@@ -243,10 +243,12 @@ fn the_top_windows_of_a_window_stay_below_its_window_buttons() {
         "the dialog host is not directly below the buttons with the later host below it"
     );
     let later = TestWindow::child_of(&window);
+    // The system places a new child window at the bottom of its siblings, so the buttons stay on top and the later child window is last.
+    let order = children_from_top(window.0);
     assert_eq!(
-        &children_from_top(window.0)[..2],
-        &[buttons, later.0],
-        "the buttons are not above the later child window"
+        (order.first(), order.last()),
+        (Some(&buttons), Some(&later.0)),
+        "the buttons are not on top with the later child window last"
     );
 }
 

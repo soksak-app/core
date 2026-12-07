@@ -187,7 +187,8 @@ func TestTheTopWindowsOfAWindowStayBelowItsWindowButtons(t *testing.T) {
 		t.Fatalf("the order from the top is %#x, want the buttons %#x, the dialog host %#x and the host %#x", order, buttons, first, second)
 	}
 	later := testChild(t, window, wsChild, 0, 0, 100, 100)
-	if order := childrenFromTop(window); len(order) != 5 || order[0] != buttons || order[1] != later {
-		t.Fatalf("the order from the top is %#x, want the buttons %#x above the later child window %#x", order, buttons, later)
+	// The system places a new child window at the bottom of its siblings, so the buttons stay on top and the later child window is last.
+	if order := childrenFromTop(window); len(order) != 5 || order[0] != buttons || order[4] != later {
+		t.Fatalf("the order from the top is %#x, want the buttons %#x on top and the later child window %#x last", order, buttons, later)
 	}
 }
