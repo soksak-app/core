@@ -1,21 +1,22 @@
 // The Windows operations of the end-to-end run (docs/operations/examples.md#end-to-end-run). The process table and the lock wait of
 // window-check load the system libraries of Windows when their module loads, so each operation loads that module when it runs, and an
 // import of this module, as the selector of a test on another system makes, loads none.
-import { quitThroughEndpoint } from '../endpoint-quit.mjs';
+/** The quit paths of the run (scripts/test-app.mjs): the item of the application menu and the quit key. */
+const QUIT_PATHS = new Set(['menu', 'key']);
 
 /**
- * The quit key of Windows: Control+Q. The quit item of the application menu has the key equivalent `cmd+q`, which is Control+Q on a
- * host other than macOS (docs/spec/exposure.md).
- */
-const QUIT_KEY = Object.freeze({ key: 'q', text: 'q', modifiers: ['control'] });
-
-/**
- * Quits the application of the endpoint `client` as a person does: `menu` performs the Quit item of the application menu with
- * host.menu.select, and `key` sends Control+Q down and up to a window with input.key. Returns the name of the action for the
- * messages of the step.
+ * Quits the application of the endpoint `client` with the quit request `host.quit`, which runs the quit of the system's quit
+ * request, the saves of the windows included (docs/spec/hosts.md#process-lifecycle), and returns the name of the action for the
+ * messages of the step. The Windows hosts have no application menu (`platform/windows/unsupported.*`), and the quit key `cmd+q` is
+ * the key equivalent of its Quit item (packages/workbench/shortcuts.json), so on Windows neither the menu path nor the key path
+ * exists, and a key that input.key gives a window in the background goes to its page through the DevTools protocol
+ * (docs/spec/exposure.md), which runs no quit. Each of them therefore quits by the request.
  */
 export async function quitApplication(client, by) {
-  return quitThroughEndpoint(client, by, QUIT_KEY, 'Control+Q');
+  if (!QUIT_PATHS.has(by)) throw new Error(`unknown quit path ${JSON.stringify(by)}`);
+  const reply = await client.request('command.run', { window: 'main', name: 'host.quit', params: {} });
+  if (reply !== null) throw new Error(`host.quit returned ${JSON.stringify(reply)}, expected null`);
+  return 'the quit request host.quit';
 }
 
 /** The code of the error of the lock wait of window-check for a lock that a process still holds when the wait ends. */

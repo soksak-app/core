@@ -11,9 +11,10 @@
 # separates the folders of PATH with a semicolon.
 CARGO_HOME ?= $(subst \,/,$(USERPROFILE))/.cargo
 export PATH := $(CARGO_HOME)/bin;$(PATH)
-# where.exe of the system finds cargo with the exported PATH, which $(shell) of GNU Make 4.4 receives, and prints each match on a
-# line of its own; the recipes run the first.
-export CARGO := $(firstword $(subst \,/,$(shell where cargo.exe 2>nul)))
+# Node finds cargo.exe in the first folder of the exported PATH that holds it, which $(shell) of GNU Make 4.4 receives, and prints
+# nothing when no folder holds it. The command has no redirection, because make runs $(shell) with sh when sh is on PATH and with
+# cmd.exe otherwise, and the two read a redirection to nul differently: sh writes a file named nul.
+export CARGO := $(shell node -e "const { existsSync } = require('fs'), path = require('path'); const found = process.env.PATH.split(path.delimiter).map((folder) => path.join(folder, 'cargo.exe')).find((file) => existsSync(file)); if (found) console.log(found.split(path.sep).join('/'))")
 
 # The Windows hosts call the system through the Windows API of their languages and load no library of packages/native, so mygo
 # needs no native library (packages/native/make/platform/windows/windows.mk).

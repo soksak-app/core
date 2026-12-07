@@ -107,17 +107,20 @@ test('the Windows application artifact is the application folder of the build ou
   assert.equal(releaseKey('tauriv2', { platform: 'win32', arch: 'x64' }), 'windows-x64-tauriv2');
 });
 
-test('on Windows a quit by the key sends Control+Q, and the display session is the desktop of the logon, which starts and leaves nothing', { timeout: 10000 }, async () => {
+test('on Windows a quit by the menu or the key sends the quit request host.quit, and the display session is the desktop of the logon', { timeout: 10000 }, async () => {
   const requests = [];
+  let reply = null;
   const client = { async request(method, params) {
     requests.push([method, params]);
-    if (method === 'windows.list') return [{ window: 'main' }];
-    return null;
+    return reply;
   } };
-  assert.equal(await quitApplication(client, 'key', { platform: 'win32' }), 'Control+Q');
-  assert.deepEqual(requests.slice(1).map(([, params]) => params), [
-    { window: 'main', key: 'q', text: 'q', modifiers: ['control'], phase: 'down' },
-    { window: 'main', key: 'q', text: 'q', modifiers: ['control'], phase: 'up' }]);
+  // The Windows hosts have no application menu, whose Quit item has the key equivalent cmd+q, so both paths quit by the request.
+  for (const by of ['menu', 'key']) assert.equal(await quitApplication(client, by, { platform: 'win32' }), 'the quit request host.quit');
+  assert.deepEqual(requests, [['command.run', { window: 'main', name: 'host.quit', params: {} }],
+    ['command.run', { window: 'main', name: 'host.quit', params: {} }]]);
+  reply = { refused: true };
+  await assert.rejects(() => quitApplication(client, 'key', { platform: 'win32' }), /^Error: host\.quit returned \{"refused":true\}, expected null$/);
+  await assert.rejects(() => quitApplication(client, 'shortcut', { platform: 'win32' }), /^Error: unknown quit path "shortcut"$/);
   const session = await openDisplaySession('C:\\work\\target\\e2e\\run\\session', { platform: 'win32' });
   assert.deepEqual(session.env, {});
   await session.end();
