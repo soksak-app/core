@@ -869,12 +869,12 @@ func (l *EventLog) rotate(f *logFile) (int, bool) {
 // When the new file cannot be opened the rename is undone, so the writer keeps writing the file at its path.
 func (l *EventLog) rotateFiles(f *logFile, n int) (*os.File, error) {
 	generation := fmt.Sprintf("%s.%d", f.path, n)
-	if err := os.Rename(f.path, generation); err != nil {
+	if err := l.system.ReplaceFile(f.path, generation); err != nil {
 		return nil, fmt.Errorf("rotation could not move %s: %v", f.path, err)
 	}
 	next, err := l.system.CreateLogFile(f.path)
 	if err != nil {
-		if undo := os.Rename(generation, f.path); undo != nil {
+		if undo := l.system.ReplaceFile(generation, f.path); undo != nil {
 			fmt.Fprintf(os.Stderr, "event writer: rotation could not undo the move of %s: %v\n", f.path, undo)
 		}
 		return nil, fmt.Errorf("rotation could not open %s: %v", f.path, err)

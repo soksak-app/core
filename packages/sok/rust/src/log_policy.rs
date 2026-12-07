@@ -314,7 +314,7 @@ impl EventLog {
 /// keeps the default policy. A file that the reader refuses is stored as the error record `sok.record.error` of the place `log policy`,
 /// and the default policy stays in force; a record that the writer refuses is returned.
 pub fn apply_tool_policy(log: &EventLog, path: &std::path::Path) -> Result<(), String> {
-    let data = match std::fs::read(path) {
+    let data = match crate::platform::read_shared_file(path) {
         Ok(data) => data,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return record_refused_policy(log, format!("{}: {error}", path.display())),

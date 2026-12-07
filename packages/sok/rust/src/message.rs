@@ -352,7 +352,7 @@ fn write_named(folder: &Path, name: &str, text: &str) -> Result<String, Error> {
         .map_err(|error| Error::Failed(file_error(temporary.display(), &error)))
         .and_then(|()| {
             drop(file);
-            std::fs::rename(&temporary, folder.join(name))
+            crate::platform::replace_file(&temporary, &folder.join(name))
                 .map_err(|error| Error::Failed(file_error(folder.join(name).display(), &error)))
         });
     match result {

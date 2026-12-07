@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // messageLimit is the largest text of a message, in bytes; a larger text is refused before a file is created
@@ -262,7 +264,7 @@ func writeNamedFile(folder, name, text string) (string, error) {
 	if err := file.Close(); err != nil {
 		return fail(fileError(temporary, err))
 	}
-	if err := os.Rename(temporary, filepath.Join(folder, name)); err != nil {
+	if err := platform.ReplaceFile(temporary, filepath.Join(folder, name)); err != nil {
 		return fail(fileError(filepath.Join(folder, name), err))
 	}
 	return name, nil

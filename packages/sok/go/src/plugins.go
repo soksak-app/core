@@ -137,7 +137,7 @@ func RegistryConfigured(configDir string) (bool, error) {
 // readRegistryURL reads the index address of plugins/registry.json. When the file does not exist, exists is false.
 func readRegistryURL(configDir string) (url string, exists bool, err error) {
 	path := filepath.Join(configDir, RegistryFile)
-	data, err := os.ReadFile(path)
+	data, err := platform.ReadSharedFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", false, nil
 	}
@@ -347,7 +347,7 @@ func ValidateStarterJob(value any) (*StarterJob, error) {
 // ReadStarterJob reads the durable starter job. Absence means no pending or completed job.
 func ReadStarterJob(configDir string) (*StarterJob, error) {
 	path := filepath.Join(configDir, StarterJobFile)
-	data, err := os.ReadFile(path)
+	data, err := platform.ReadSharedFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -472,7 +472,7 @@ func ReadInstalled(configDir string) (*InstalledState, error) {
 // ReadInstalledRecord reads and checks plugins/installed.json alone. A missing file is the empty state.
 func ReadInstalledRecord(configDir string) (*InstalledState, error) {
 	path := filepath.Join(configDir, Installed)
-	data, err := os.ReadFile(path)
+	data, err := platform.ReadSharedFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return &InstalledState{Format: InstalledFormat, Plugins: map[string]InstalledPlugin{}, Sidecars: map[string]InstalledSidecar{}}, nil
 	}

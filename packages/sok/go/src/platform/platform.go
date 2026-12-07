@@ -114,6 +114,16 @@ type Platform interface {
 
 var current Platform
 
+// ReplaceFile moves the file at from over the file at to through ReplaceFile of the current platform
+// (docs/spec/cli.md#operating-systems). A failure is an *os.LinkError, as of os.Rename.
+func ReplaceFile(from, to string) error {
+	system, err := Current()
+	if err != nil {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
+	}
+	return system.ReplaceFile(from, to)
+}
+
 // ReadSharedFile reads the whole file at path through OpenSharedFile of the current platform, so a replacement of the file by another
 // process does not fail while it is read (docs/spec/cli.md#operating-systems). A failure is an *os.PathError, as of os.ReadFile.
 func ReadSharedFile(path string) ([]byte, error) {

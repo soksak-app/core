@@ -15,6 +15,8 @@ import (
 	"sort"
 	"strings"
 	"sync/atomic"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // LogPolicySchema is the schema number of the policy file.
@@ -281,7 +283,7 @@ func (p LogPolicy) Levels() [5]int8 { return p.max }
 // No file keeps the default policy. A file that the reader refuses is stored as the error record `sok.record.error` of the place
 // `log policy`, and the default policy stays in force; a record that the writer refuses is returned.
 func applyToolPolicy(log *EventLog, path string) error {
-	data, err := os.ReadFile(path)
+	data, err := platform.ReadSharedFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}

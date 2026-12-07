@@ -109,7 +109,10 @@ pub fn registry_configured(config_dir: &Path) -> Result<bool, String> {
 /// Reads the index address of plugins/registry.json. It is None when the file does not exist.
 fn read_registry_url(config_dir: &Path) -> Result<Option<String>, String> {
     let path = config_dir.join(REGISTRY_FILE);
-    let text = match std::fs::read_to_string(&path) {
+    let text = match crate::platform::read_shared_file(&path).and_then(|bytes| {
+        String::from_utf8(bytes)
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+    }) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(crate::files::file_error(path.display(), &error)),
@@ -292,7 +295,7 @@ pub fn read_plugins_state(config_dir: &Path, core: &str) -> Result<PluginsState,
 /// Reads the durable starter job. Absence means that there is no pending or completed job.
 pub fn read_starter_job(config_dir: &Path) -> Result<Option<StarterJob>, String> {
     let path = config_dir.join(STARTER_JOB_FILE);
-    let bytes = match std::fs::read(&path) {
+    let bytes = match crate::platform::read_shared_file(&path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(crate::files::file_error(path.display(), &error)),
@@ -493,7 +496,10 @@ pub fn read_installed(config_dir: &Path) -> Result<InstalledState, String> {
 /// Reads and checks plugins/installed.json alone. A missing file is the empty state.
 pub fn read_installed_record(config_dir: &Path) -> Result<InstalledState, String> {
     let path = config_dir.join(INSTALLED);
-    let text = match std::fs::read_to_string(&path) {
+    let text = match crate::platform::read_shared_file(&path).and_then(|bytes| {
+        String::from_utf8(bytes)
+            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+    }) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok(InstalledState::empty());

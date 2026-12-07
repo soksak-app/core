@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 )
 
 // SkillFile is one skill file that an install wrote (`written`) or found equal to the skill text (`current`).
@@ -201,7 +203,7 @@ func writeSkill(file string) (string, error) {
 		err = os.Chmod(temp.Name(), 0o644)
 	}
 	if err == nil {
-		err = os.Rename(temp.Name(), file)
+		err = platform.ReplaceFile(temp.Name(), file)
 	}
 	if err != nil {
 		return "", withCleanup(unwrapPath(err), temp.Name(), os.Remove)
