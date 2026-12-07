@@ -75,6 +75,7 @@ fn content_views(window: *mut c_void) -> Result<(u64, Handle), String> {
 // The host creates a shape in the content view of the window on the pixels of the backing store, places it there again, raises it
 // above the other views, styles its layer and removes it; each step is the operation of the native library that the Go host of macOS
 // calls.
+// contract: platform.darwin.shape-operations-reach-the-shape-view
 pub fn the_host_places_shapes_on_the_pixels_of_the_window() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TitledWindow::new()?;
@@ -117,6 +118,13 @@ pub fn the_host_places_shapes_on_the_pixels_of_the_window() -> Result<(), String
     platform.destroy_shape(shape)?;
     if content_views(native)?.0 != before {
         failures.push("the destroyed shape is still a view of the content view".to_string());
+    }
+    // A missing window has no content view, for which the library creates no view.
+    match platform.create_shape(0, created) {
+        Err(error) if error == "the window has no content view for a shape" => {}
+        answer => failures.push(format!(
+            "a window without a content view answered {answer:?}"
+        )),
     }
     if failures.is_empty() {
         Ok(())

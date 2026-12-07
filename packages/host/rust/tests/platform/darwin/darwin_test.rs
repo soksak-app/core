@@ -21,6 +21,9 @@ mod page_objects_test;
 #[path = "process_exit_test.rs"]
 mod process_exit_test;
 #[cfg(target_os = "macos")]
+#[path = "shapes_test.rs"]
+mod shapes_test;
+#[cfg(target_os = "macos")]
 #[path = "system_test.rs"]
 mod system_test;
 #[cfg(target_os = "macos")]
@@ -29,9 +32,6 @@ mod titled_window;
 #[cfg(target_os = "macos")]
 #[path = "ui_queue_test.rs"]
 mod ui_queue_test;
-#[cfg(target_os = "macos")]
-#[path = "webview_test.rs"]
-mod webview_test;
 #[cfg(all(target_os = "macos", feature = "diagnostics"))]
 #[path = "window_objects_test.rs"]
 mod window_objects_test;
@@ -43,7 +43,7 @@ fn tests() -> Vec<MainTest> {
     let mut tests: Vec<MainTest> = vec![
         (
             "the_host_places_shapes_on_the_pixels_of_the_window",
-            webview_test::the_host_places_shapes_on_the_pixels_of_the_window,
+            shapes_test::the_host_places_shapes_on_the_pixels_of_the_window,
         ),
         (
             "the_virtual_key_window_leaves_the_application_inactive",
