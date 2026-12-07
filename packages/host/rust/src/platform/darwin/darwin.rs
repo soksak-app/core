@@ -69,6 +69,9 @@ mod input_reference_test;
 #[cfg(feature = "diagnostics")]
 #[path = "input_source.rs"]
 mod input_source;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_source_test.rs"]
+mod input_source_test;
 #[cfg(test)]
 #[path = "input_test.rs"]
 mod input_test;
@@ -118,6 +121,9 @@ mod mouse_buttons_test;
 #[path = "native.rs"]
 mod native;
 mod notifications;
+#[cfg(test)]
+#[path = "notifications_test.rs"]
+mod notifications_test;
 #[cfg(feature = "diagnostics")]
 #[path = "page_objects.rs"]
 mod page_objects;
