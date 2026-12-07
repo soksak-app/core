@@ -59,10 +59,24 @@ fn the_first_row_of_the_page_covers_the_titlebar() {
     let frame = frame_of(window.0).expect("no frame");
     let mut client = RECT::default();
     unsafe { GetClientRect(window.0, &mut client) }.expect("no client area");
+    let mut origin = POINT::default();
+    assert!(
+        unsafe { ClientToScreen(window.0, &mut origin) }.as_bool(),
+        "no client origin"
+    );
+    // The client area reaches the top of the window and keeps the sizing border of the default window procedure at the other edges,
+    // which Windows draws invisible outside the visible frame.
+    let side = frame_thickness(window.0);
+    let bottom = metric(window.0, SM_CYFRAME) + metric(window.0, SM_CXPADDEDBORDER);
     assert_eq!(
-        (client.right, client.bottom),
-        (frame.right - frame.left, frame.bottom - frame.top),
-        "the client area is not the whole window"
+        (origin.x, origin.y, client.right, client.bottom),
+        (
+            frame.left + side,
+            frame.top,
+            frame.right - frame.left - 2 * side,
+            frame.bottom - frame.top - bottom
+        ),
+        "the client area is not the window without its sizing border at the left, the right and the bottom"
     );
     let row = (48.0 * scale(window.0).expect("no scale")).round() as i32;
     let middle = (frame.left + frame.right) / 2;

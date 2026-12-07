@@ -61,8 +61,19 @@ func TestTheFirstRowOfThePageCoversTheTitlebar(t *testing.T) {
 	}
 	var client rect
 	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
-	if client.right != frame.right-frame.left || client.bottom != frame.bottom-frame.top {
-		t.Fatalf("client %+v, want the whole window %+v", client, frame)
+	origin := [2]int32{}
+	if converted, _, err := procClientToScreen.Call(window, uintptr(unsafe.Pointer(&origin))); converted == 0 {
+		t.Fatalf("the client origin: %v", err)
+	}
+	// The client area reaches the top of the window and keeps the sizing border of the default window procedure at the other edges,
+	// which Windows draws invisible outside the visible frame.
+	side := frameThickness(window)
+	bottom := systemMetric(window, smCyFrame) + systemMetric(window, smCxPaddedBorder)
+	got := [4]int32{origin[0], origin[1], client.right, client.bottom}
+	want := [4]int32{frame.left + side, frame.top, frame.right - frame.left - 2*side, frame.bottom - frame.top - bottom}
+	if got != want {
+		t.Fatalf("the client area at x, y with width, height %v, want %v, the window %+v without its sizing border at the left, the "+
+			"right and the bottom", got, want, frame)
 	}
 	scale, err := windowScale(window)
 	if err != nil {
