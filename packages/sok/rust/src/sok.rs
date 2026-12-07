@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
+mod absolute_path;
 mod agent_window;
 pub mod agents;
 pub mod appupdate;
