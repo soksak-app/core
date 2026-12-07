@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-07
+- F1798-90-2-95: The lib tests of the Rust host compile for Windows again: the merge of main had kept two `buffered_events` in `event_record.rs`, and the case `endpoint.connection.write-after-its-close-is-its-end` made its connection with a Unix socket pair, which Windows does not have; the case now uses the endpoint transport of the platform, and the title and the body of a posted toast on Windows exist only in tests and diagnostic builds, which read them.
 - F1798-90-2-70: On Windows the Rust sok writes the reason of a file error as the Go sok does: the English (United States) message of the system for the error code, the message in the language of the system when the system has no English message, and `winapi error #<code>` when it has neither, in place of the message in the language of the user interface that the standard library of Rust gives.
 - F1798-90-2-56: On Windows a file error of the Go sok writes its reason with a lowercase first letter, as the Rust sok does, and keeps the wrapped error, so `errors.Is` still finds it.
 - F1798-90-2-55: On Windows the Go and Rust sok create the new file of a replacement beside the replaced file with a unique name and the private access list of the user of the process, so a writing command that replaces a file, such as the update of `plugins/installed.json`, no longer fails with `replacement file <path> is not implemented on windows`.

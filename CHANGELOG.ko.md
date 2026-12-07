@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-07
+- F1798-90-2-95: Rust host의 lib test가 다시 Windows용으로 compile된다. main의 merge가 `event_record.rs`에 `buffered_events` 두 개를 남겼고, case `endpoint.connection.write-after-its-close-is-its-end`가 Windows에 없는 Unix socket pair로 연결을 만들었다. 이제 case는 platform의 endpoint transport를 쓰고, Windows에서 게시한 toast의 title과 body는 그것을 읽는 test와 diagnostic build에만 있다.
 - F1798-90-2-70: Windows에서 Rust sok은 파일 오류의 이유를 Go sok처럼 쓴다. 곧 오류 code에 대한 system의 English (United States) message, system에 English message가 없으면 system 언어의 message, 둘 다 없으면 `winapi error #<code>`이며, Rust 표준 library가 주는 사용자 interface 언어의 message를 대신한다.
 - F1798-90-2-56: Windows에서 Go sok의 파일 오류는 Rust sok처럼 이유의 첫 글자를 소문자로 쓰고, 감싼 오류를 유지하므로 `errors.Is`가 여전히 찾는다.
 - F1798-90-2-55: Windows에서 Go와 Rust sok은 교체의 새 파일을 교체되는 파일 옆에 고유한 이름과 process 사용자의 private access list로 만든다. 그래서 `plugins/installed.json`의 갱신처럼 파일을 교체하는 쓰기 명령이 더 이상 `replacement file <path> is not implemented on windows`로 실패하지 않는다.
