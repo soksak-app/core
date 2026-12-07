@@ -180,7 +180,7 @@ func shownTestWindow(t *testing.T) uintptr {
 		return 0
 	}
 	// ShowWindow answers whether the window was visible before, which a new window was not, and sets no error.
-	_, _, _ = procShowWindow.Call(window, swShowNoActivate)
+	procShowWindow.Call(window, swShowNoActivate)
 	t.Cleanup(func() { onUI(t, func() { procDestroyWindow.Call(window) }) })
 	return window
 }
