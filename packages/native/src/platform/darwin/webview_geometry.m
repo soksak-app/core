@@ -488,9 +488,12 @@ void *sp_webview_window_composition(void *mainHandle) {
     }
     configureWebViewTransparency(main);
     NSView *parent = main.superview;
-    SPWindowComposition *composition = [[[SPWindowComposition alloc] initWithFrame:main.frame] autorelease];
     // The platform host can resize the app WebView directly without depending on AppKit autoresizing. The compositor wraps
-    // that WebView and must still fill its parent so that native hit testing covers the whole window content area.
+    // that WebView and must still fill its parent so that native hit testing covers the whole window content area. It takes the
+    // bounds of the parent and not the frame of the web view: a host may register a web view that it has not sized yet, such
+    // as a child web view of wry at its default frame of 200 by 200 points, and AppKit hit-tests a press only within the frame
+    // of each ancestor, so a smaller composition would hand every press outside it to the view behind it (F1798-457).
+    SPWindowComposition *composition = [[[SPWindowComposition alloc] initWithFrame:parent.bounds] autorelease];
     composition.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     composition.mainWebview = main;
     [main retain];
