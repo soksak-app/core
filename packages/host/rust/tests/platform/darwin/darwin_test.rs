@@ -41,6 +41,9 @@ mod titled_window;
 #[cfg(target_os = "macos")]
 #[path = "ui_queue_test.rs"]
 mod ui_queue_test;
+#[cfg(target_os = "macos")]
+#[path = "webview_test.rs"]
+mod webview_test;
 #[cfg(all(target_os = "macos", feature = "diagnostics"))]
 #[path = "window_objects_test.rs"]
 mod window_objects_test;
@@ -57,6 +60,10 @@ fn tests() -> Vec<MainTest> {
         (
             "an_image_region_is_a_view_of_the_surface_host",
             image_test::an_image_region_is_a_view_of_the_surface_host,
+        ),
+        (
+            "surfaces_need_a_window_composition",
+            webview_test::surfaces_need_a_window_composition,
         ),
         (
             "the_virtual_key_window_leaves_the_application_inactive",
