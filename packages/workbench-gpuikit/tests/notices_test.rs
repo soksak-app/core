@@ -493,7 +493,9 @@ fn open(app: &mut TestAppContext, stored: Result<Value, String>, model: Model) -
                         .push(argument["notices"].clone());
                     Ok(json!(1))
                 }
-                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" => Ok(Value::Null),
+                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" => {
+                    Ok(Value::Null)
+                }
                 "pluginsState" | "sidecarsOutdated" => {
                     plugin_state::answer(name).ok_or_else(|| format!("no answer of {name}"))
                 }

@@ -16,7 +16,9 @@ import (
 
 // presentationRecord is held by the function of a presentation. The test reads the release of the function as the cleanup of its
 // record, which runs once the module deleted the function and the collector ran.
-type presentationRecord struct{ answer func(presented func(error)) error }
+type presentationRecord struct {
+	answer func(presented func(error)) error
+}
 
 // A window without a main web view presents through a function: the settled wait of the window calls the function and answers once
 // the function answers, with its failure when the function answers one or returns an error, and the library releases the function
