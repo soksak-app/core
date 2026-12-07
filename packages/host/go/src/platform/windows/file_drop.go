@@ -153,9 +153,11 @@ func startFileDrop(window uintptr, bounds func() (rect, error), receive func(str
 		return fmt.Errorf("the window %#x takes no drop target: %w", window, err)
 	}
 	for _, child := range descendantWindows(window) {
-		// silent: a descendant window of another process, as a window of the WebView2 browser process, takes no target of this process;
-		// OLE then gives a drag over it to the nearest ancestor window with a target, which the window itself is.
-		_ = drop.register(window, bounds, child)
+		if err := drop.register(window, bounds, child); err != nil {
+			// silent: a descendant window of another process, as a window of the WebView2 browser process, takes no target of this
+			// process; OLE then gives a drag over it to the nearest ancestor window with a target, which the window itself is.
+			continue
+		}
 	}
 	// default: SetWindowSubclass reports its failure in its result alone and sets no error that GetLastError reads.
 	if done, _, _ := procSetWindowSubclass.Call(window, fileDropDestroyed(), fileDropSubclass, 0); done == 0 {

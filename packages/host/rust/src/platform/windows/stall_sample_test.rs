@@ -73,8 +73,9 @@ fn a_busy_ui_thread_leaves_the_heartbeat_late() {
     let (running, run) = mpsc::channel();
     super::super::ui_thread::post(Box::new(move || {
         running.send(()).expect("the test waits for the task");
-        // default: the test drops the sender to release the task, which ends the wait with an error.
-        let _ = released.recv();
+        released
+            .recv()
+            .expect_err("the test drops the sender to release the task");
     }))
     .unwrap();
     run.recv_timeout(WAIT).expect("the UI task runs");
