@@ -110,7 +110,14 @@ fn answer_start(
     );
 }
 
-/// The script that runs when each document starts: the call channel of the page runtime over the ipc entry of wry.
+/// The message of the page that asks the host to move the window from the press that the page received, which BOOTSTRAP sends.
+const WINDOW_DRAG: &str = "soksak:window-drag";
+
+/// The script that runs when each document starts: the call channel of the page runtime over the ipc entry of wry, and the drag of
+/// the title bar. The title bar is transparent and the page draws its first row under it, so the web view takes each press there,
+/// and AppKit moves the window only on a request: a press of the primary button on an element that the runtime marked with
+/// `data-soksak-drag-region` (`draggable`, docs/spec/native-host.md), and not on a child of it such as a tab or a button, sends
+/// WINDOW_DRAG, as Tauri does for `data-tauri-drag-region`.
 const BOOTSTRAP: &str = r#"
 (() => {
   const epoch = `${Date.now()}-${Math.random()}`;
@@ -160,6 +167,13 @@ const BOOTSTRAP: &str = r#"
       else reply.resolve(message.result);
     },
   };
+  window.addEventListener("mousedown", (event) => {
+    // A second press of a double click is no new drag.
+    if (event.button !== 0 || event.detail > 1) return;
+    const target = event.target;
+    if (!(target instanceof Element) || !target.hasAttribute("data-soksak-drag-region")) return;
+    window.ipc.postMessage("soksak:window-drag");
+  });
 })();
 "#;
 
@@ -209,6 +223,10 @@ pub(super) fn webview_builder<'a>(
         .with_id(label)
         .with_initialization_script(BOOTSTRAP)
         .with_ipc_handler(move |request| {
+            if request.body() == WINDOW_DRAG {
+                super::start_window_drag();
+                return;
+            }
             super::bindings::route(&app, &label_text, request.body().to_string());
         })
         .with_url(url);

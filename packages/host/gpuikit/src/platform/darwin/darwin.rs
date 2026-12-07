@@ -6,12 +6,14 @@
 //! state and no close through the closing hook (`remove_window` skips it), and the port calls these operations with the native
 //! window outside an update of GPUI. The menu (`menu.rs`) and the panels state the requirements that the GPUI interfaces miss.
 
+use std::cell::RefCell;
 use std::ffi::c_void;
+use std::ptr::NonNull;
 
 use gpui_kit as gpui;
 use objc2::msg_send;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSApp, NSWindow, NSWindowStyleMask};
+use objc2_app_kit::{NSApp, NSEvent, NSEventMask, NSWindow, NSWindowStyleMask};
 use objc2_foundation::{MainThreadMarker, NSString};
 use raw_window_handle::{AppKitWindowHandle, HasWindowHandle, RawWindowHandle};
 use soksak_host::framework::{
@@ -51,6 +53,70 @@ impl HasWindowHandle for ParentView {
         // default: the handle of a real AppKit view is always borrowable.
         Ok(unsafe { raw_window_handle::WindowHandle::borrow_raw(raw) })
     }
+}
+
+thread_local! {
+    /// The last press of the primary button that a window of the application received, from which a drag request of the page
+    /// moves its window. Only the main thread receives events, so only its value is ever set.
+    static LAST_PRESS: RefCell<Option<Retained<NSEvent>>> = const { RefCell::new(None) };
+}
+
+/// Starts to record each press of the primary button in LAST_PRESS, once for the process, before the first main web view takes a
+/// press. The message of the page that asks for a drag arrives after the press went through the event loop, when the current
+/// event of the application is another event, and AppKit starts the move of a window only from the press that began it.
+fn watch_presses() {
+    static WATCH: std::sync::Once = std::sync::Once::new();
+    WATCH.call_once(|| {
+        let record = block2::RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
+            // SAFETY: AppKit passes a live event to the monitor for the duration of the call.
+            let press = unsafe { Retained::retain(event.as_ptr()) };
+            LAST_PRESS.with(|last| *last.borrow_mut() = press);
+            event.as_ptr()
+        });
+        // SAFETY: the block returns the event that it received, which AppKit then dispatches as before.
+        let monitor = unsafe {
+            NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+                NSEventMask::LeftMouseDown,
+                &record,
+            )
+        };
+        // The monitor records presses for the life of the process, so it is never removed.
+        std::mem::forget(monitor);
+    });
+}
+
+/// Moves the window of the press of the primary button that is still held, as the title bar of AppKit does, for the request of
+/// the page (page::WINDOW_DRAG). A release before the request arrives was a click and moves nothing.
+fn start_window_drag() {
+    let Some(mtm) = MainThreadMarker::new() else {
+        soksak_host::application_log::log_error(
+            "window drag",
+            "the request of the page arrived off the main thread",
+        );
+        return;
+    };
+    if NSEvent::pressedMouseButtons() & 1 == 0 {
+        soksak_host::application_log::log_info(
+            "window drag",
+            "the press ended before the request of the page arrived",
+        );
+        return;
+    }
+    let Some(press) = LAST_PRESS.with(|last| last.borrow().clone()) else {
+        soksak_host::application_log::log_error(
+            "window drag",
+            "no press of the primary button was recorded for the request of the page",
+        );
+        return;
+    };
+    let Some(window) = press.window(mtm) else {
+        soksak_host::application_log::log_error(
+            "window drag",
+            "the press of the request of the page belongs to no window",
+        );
+        return;
+    };
+    window.performWindowDragWithEvent(&press);
 }
 
 /// The NSWindow of a raw NSWindow pointer. The record of the window holds the NSWindow for its lifetime.
@@ -144,6 +210,7 @@ fn main_webview(
     let ns_window = ns_window_of(window)?;
     let parent = ParentView(content_view(ns_window)?);
     let content = content_size(ns_window)?;
+    watch_presses();
     let view = build_webview(parent, app, label, address, background, true, None)?;
     let platform = soksak_host::platform::current()?;
     platform

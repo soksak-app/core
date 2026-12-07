@@ -35,9 +35,11 @@ url = "2"
 # The adapter calls AppKit through objc2 where the GPUI interfaces miss a requirement of the port (src/platform/darwin/darwin.rs);
 # GPUI brings these crates on macOS (docs/spec/hosts.md#host-function-sources). The main page of macOS builds its web views with
 # wry, gives wry the parent view of a web view through the raw window handle of an NSView, answers its schemes with http and
-# decodes the calls of its page runtime with serde. A child web view takes a content controller of its own through objc2-web-kit,
-# which wry brings.
+# decodes the calls of its page runtime with serde. The drag of the title bar records the presses of the application with the
+# event monitor of AppKit, whose handler is a block of block2. A child web view takes a content controller of its own through
+# objc2-web-kit, which wry brings.
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = [
     "NSApplication",
