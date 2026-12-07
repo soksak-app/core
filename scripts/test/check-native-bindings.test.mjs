@@ -10,6 +10,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ANY_FRAMEWORK, bindingFindings, cargoBindings, cfgSystems, CGO, checkedFiles, FRAMEWORKS, frameworkClosure, goBindings, linkingApplications, SYSTEMS, unbroughtBindings } from "../check-native-bindings.mjs";
+import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const OPEN = new Map([["F1", " "], ["F2", "o"], ["F3", "-"]]);
@@ -201,7 +202,7 @@ test("a library without a framework passes a binding only when the frameworks of
 });
 
 test("every application that links the Rust language host library brings block2 on macOS, and GPUI brings objc2 without its exception feature", { timeout: 60_000 }, () => {
-  const metadata = JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", SYSTEMS.macos.target],
+  const metadata = JSON.parse(execFileSync(cargoCommand(), ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", SYSTEMS.macos.target],
     { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }));
   const applications = linkingApplications(metadata, "soksak-host");
   assert.deepEqual(applications, ["sok-gpuikit", "sok-tauriv2", "sok-window-race"]);
@@ -210,7 +211,7 @@ test("every application that links the Rust language host library brings block2 
 });
 
 test("the gtk-rs crates of the Tauri adapter are crates of its framework on Linux, and those of gpuikit are none of GPUI", { timeout: 60_000 }, () => {
-  const metadata = JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", SYSTEMS.linux.target],
+  const metadata = JSON.parse(execFileSync(cargoCommand(), ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", SYSTEMS.linux.target],
     { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }));
   const tauri = frameworkClosure(metadata, "soksak-host-tauriv2", FRAMEWORKS["soksak-host-tauriv2"]);
   assert.ok(tauri.has("gtk") && tauri.has("webkit2gtk"));

@@ -14,9 +14,11 @@ const native = resolve(import.meta.dirname, '../../packages/native');
 const fixtures = fileURLToPath(new URL('./fixtures/native-repeat/', import.meta.url));
 
 // Reads the variable of the Makefile for the build folder <build>: NATIVE_TEST_FOLDER is the folder of the test executables of
-// this system and NATIVE_SUITE the entries of its unit suite, which repeat-suite runs, as `<executable>[,<argument>...]`.
+// this system and NATIVE_SUITE the entries of its unit suite, which repeat-suite runs, as `<executable>[,<argument>...]`. The rule
+// that prints it is a second make file on standard input, because GNU Make 3.81, the make of macOS, has no --eval.
 function makeVariable(build, name) {
-  const result = spawnSync('make', ['-s', '-C', native, `BUILD=${build}`, `--eval=print-variable: ; @echo $(${name})`, 'print-variable'], { encoding: 'utf8' });
+  const result = spawnSync('make', ['-s', '-C', native, '-f', 'Makefile', '-f', '-', `BUILD=${build}`, 'print-variable'],
+    { encoding: 'utf8', input: `print-variable: ; @echo $(${name})\n` });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const value = result.stdout.trim();
   assert.notEqual(value, '', `the Makefile has no ${name}`);

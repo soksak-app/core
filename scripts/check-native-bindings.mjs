@@ -23,6 +23,7 @@ import { parse as parseToml } from "smol-toml";
 import { checklist } from "@soksak/kit/checklist";
 import { checklistText } from "./checklist.mjs";
 import { urlPath } from "./url-path.mjs";
+import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 
@@ -306,7 +307,7 @@ function main() {
   const closures = {};
   const applications = {};
   for (const [system, { target }] of Object.entries(SYSTEMS)) {
-    const read = () => (metadata[system] ??= JSON.parse(execFileSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", target],
+    const read = () => (metadata[system] ??= JSON.parse(execFileSync(cargoCommand(), ["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", target],
       { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 })));
     const cache = new Map();
     closures[system] = (root, framework) => {

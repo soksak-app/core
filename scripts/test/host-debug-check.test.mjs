@@ -74,5 +74,5 @@ test("check-host-files runs the debug check", { timeout: 60000 }, () => {
 test("the debug check builds the native test library that the compiled tests link", { timeout: 60000 }, () => {
   // On macOS the Go host tests also load the callback fixtures, which exist only for macOS.
   assert.match(dryRun("Darwin", "check-host-debug", ...frontends), /build-host-test build-host-callback-abi build-host-callback-worker$/m);
-  assert.match(dryRun("Linux", "check-host-debug", ...frontends), /^make -C packages\/native \S+ build-host-test$/m);
+  assert.match(dryRun("Linux", "check-host-debug", ...frontends), /^(?:\S*\/)?make -C packages\/native \S+ build-host-test$/m);
 });

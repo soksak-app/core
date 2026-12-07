@@ -6,13 +6,12 @@
 # Xlib, XInput2, XRandR, whose monitors number the colour profiles of the monitors, the XCB extensions, json-glib, and LZ4, zlib
 # and lcms2, which encode the frames of a recording and the colour profile of its stills and read the colour profile of a monitor,
 # libsecret, which reaches the Secret Service of the secret store, and libdw of elfutils, which unwinds and names the stacks of a
-# thread sample, and its failure ends make with its message.
+# thread sample. A build whose packages pkg-config does not find stops at check-linux-packages with its message; reading this file
+# needs none of them, so make -n and make -p print the commands of Linux on any system, with GNU Make 3.81 too, which has no
+# .SHELLSTATUS.
 LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi xrandr x11-xcb xcb xcb-composite xcb-res json-glib-1.0 liblz4 zlib lcms2 libsecret-1 libdw
-LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
-ifneq ($(.SHELLSTATUS),0)
-$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XRandR, XCB, json-glib, LZ4, zlib, lcms2, libsecret and libdw)
-endif
-LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES))
+LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES) 2>/dev/null)
+LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES) 2>/dev/null)
 LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
 LINUX_BUILD     := $(BUILD)/linux
 LINUX_OBJECTS   := $(LINUX_SOURCES:src/platform/linux/%.c=$(LINUX_BUILD)/%.o)
@@ -38,11 +37,19 @@ LINUX_WEB_PROCESS_EXTENSION := $(BUILD)/web-process/libsoksak-linux-web-process.
 
 $(LINUX_WEB_PROCESS_EXTENSION): $(wildcard src/platform/linux/web_process/*.c) src/platform/linux/web_process_extension.h src/platform/linux/private/javascriptcore.h Makefile
 	@mkdir -p $(@D)
-	@$(CC) -std=gnu11 -fPIC -Wall -Werror -O2 -shared -Wl,-z,defs $(shell pkg-config --cflags $(LINUX_WEB_PROCESS_PACKAGES)) \
-	  $(wildcard src/platform/linux/web_process/*.c) $(shell pkg-config --libs $(LINUX_WEB_PROCESS_PACKAGES)) -o $@
+	@$(CC) -std=gnu11 -fPIC -Wall -Werror -O2 -shared -Wl,-z,defs $(shell pkg-config --cflags $(LINUX_WEB_PROCESS_PACKAGES) 2>/dev/null) \
+	  $(wildcard src/platform/linux/web_process/*.c) $(shell pkg-config --libs $(LINUX_WEB_PROCESS_PACKAGES) 2>/dev/null) -o $@
 
 # -z defs refuses a reference that no linked library defines, so a function that the library calls and nothing defines fails
 # the link instead of the load.
+.PHONY: check-linux-packages check-linux-test-packages
+check-linux-packages:
+	@pkg-config --exists $(LINUX_PACKAGES) $(LINUX_WEB_PROCESS_PACKAGES) || { echo "pkg-config finds no $(LINUX_PACKAGES) $(LINUX_WEB_PROCESS_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1 with its web extension, Xlib, XInput2, XRandR, XCB, json-glib, LZ4, zlib, lcms2, libsecret and libdw" >&2; exit 1; }
+check-linux-test-packages:
+	@pkg-config --exists xtst || { echo "pkg-config finds no xtst: the checks of the input of a person need the development files of XTEST" >&2; exit 1; }
+
+$(LINUX_OBJECTS) $(LINUX_WEB_PROCESS_EXTENSION): | check-linux-packages
+
 $(LINUX_LIBRARY): $(LINUX_OBJECTS) $(LINUX_WEB_PROCESS_EXTENSION)
 	@$(CC) -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux.so $(LINUX_OBJECTS) $(LINUX_LIBS) -lm -o $@
 
@@ -187,7 +194,10 @@ $(LINUX_BUILD)/host_test_api_test: tests/platform/linux/host_test_api_test.c $(L
 # library makes its own input in the process and links no XTEST.
 $(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test $(LINUX_BUILD)/mouse_watch_test $(LINUX_BUILD)/window_keyboard_test \
   $(LINUX_BUILD)/composition_window_test \
-  $(LINUX_BUILD)/webview_page_focus_test $(LINUX_BUILD)/workbench_presses_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
+  $(LINUX_BUILD)/webview_page_focus_test $(LINUX_BUILD)/workbench_presses_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst 2>/dev/null)
+$(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test $(LINUX_BUILD)/mouse_watch_test $(LINUX_BUILD)/window_keyboard_test \
+  $(LINUX_BUILD)/composition_window_test \
+  $(LINUX_BUILD)/webview_page_focus_test $(LINUX_BUILD)/workbench_presses_test: | check-linux-test-packages
 
 $(LINUX_BUILD)/document_view_import_map_test: tests/platform/linux/document_view_import_map_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(VIEW_PAGE_CASES) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
 	@$(CC) $(LINUX_CFLAGS) -DVIEW_PAGE_CASES='"$(VIEW_PAGE_CASES)"' -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
@@ -206,9 +216,11 @@ linux_display = node $(DISPLAY_RUN) sh -c '$(1)'
 # The Linux system owners of the display session start display runs of their own and end them with SIGKILL, so they run before the
 # display run of the tests and outside it.
 LINUX_SYSTEM_OWNERS := $(abspath $(dir $(firstword $(MAKEFILE_LIST)))../../scripts/test/platform/linux/system)
+# The tests of the window check that read real processes of Linux, such as the count of the CPU time on the performance cores.
+WINDOW_CHECK_LINUX_SYSTEM := $(abspath $(dir $(firstword $(MAKEFILE_LIST)))../window-check/test/platform/linux/system)
 
 test: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
-	@node --test $(LINUX_SYSTEM_OWNERS)/*.test.mjs
+	@node --test $(LINUX_SYSTEM_OWNERS)/*.test.mjs $(WINDOW_CHECK_LINUX_SYSTEM)/*.test.mjs
 	@$(call linux_display,node $(NATIVE_TEST_RUNNER) $(abspath $(LINUX_BUILD)) $(NATIVE_LINUX_TESTS))
 
 NATIVE_TEST_FOLDER = $(LINUX_BUILD)

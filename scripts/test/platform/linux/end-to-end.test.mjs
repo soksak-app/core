@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { verifyApplicationArtifact } from '../../../platform/linux/artifacts.mjs';
 import { listProcesses, waitForLockRelease } from '../../../platform/linux/end-to-end.mjs';
-import { boundToRun, busConfiguration, listedEngines, PORTALS_CONF, privilegesGained, sessionSocketFolder, sessionVariables, xauthority }
-  from '../../../platform/linux/session.mjs';
+import { boundToRun, busConfiguration, listedEngines, PORTALS_CONF, privilegesGained, removeEndedDisplaySession, sessionSocketFolder,
+  sessionVariables, xauthority } from '../../../platform/linux/session.mjs';
 import { endEndedRuns } from '../../../test-app.mjs';
 
 test('listProcesses lists this process with its parent, executable and arguments', { timeout: 10000 }, async () => {
@@ -148,11 +148,11 @@ test('a run removes the socket folder of the session of each earlier run whose r
   const current = join(base, 'current');
   await mkdir(current);
   const lines = [];
-  await endEndedRuns(base, current, (line) => lines.push(line), async () => Object.values(runs));
+  await endEndedRuns(base, current, (line) => lines.push(line), async () => Object.values(runs), removeEndedDisplaySession);
   assert.equal(existsSync(sockets.ended), false, `the socket folder ${sockets.ended} of the ended run remains`);
   assert.equal(existsSync(sockets.live), true, `the socket folder ${sockets.live} of the running run was removed`);
   assert.deepEqual(lines, [`removed ${sockets.ended}: the runner ${runs.ended.pid} of its run no longer runs`]);
   // A run whose session ended removed its socket folder, so a second removal finds none and writes nothing.
-  await endEndedRuns(base, current, (line) => lines.push(line), async () => Object.values(runs));
+  await endEndedRuns(base, current, (line) => lines.push(line), async () => Object.values(runs), removeEndedDisplaySession);
   assert.equal(lines.length, 1, lines.join('\n'));
 });

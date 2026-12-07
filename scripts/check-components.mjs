@@ -30,6 +30,7 @@ import { parse as parseHtml } from "parse5";
 import { parse as parseToml } from "smol-toml";
 import { urlPath } from "./url-path.mjs";
 import { HOSTS_SPEC, repositoryWorkbenches } from "./workbench-implementations.mjs";
+import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 
@@ -205,7 +206,7 @@ export function auditGoFile(file, facts) {
  */
 export function readRust(sources) {
   if (sources.length === 0) return [];
-  const facts = JSON.parse(execFileSync("cargo", ["run", "-q", "--locked", "-p", "soksak-rust-syntax"],
+  const facts = JSON.parse(execFileSync(cargoCommand(), ["run", "-q", "--locked", "-p", "soksak-rust-syntax"],
     { cwd: ROOT, input: JSON.stringify(sources), encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] }));
   for (const { file, error } of facts) if (error) throw new Error(`${file}:${error}`);
   return facts;

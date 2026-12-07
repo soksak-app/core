@@ -60,10 +60,10 @@ export function newConfigRoot(root) {
  * cleanup, such as SIGKILL of its group, leaves its services running with parent 1, because a service outlives its application and
  * exits when its folder is removed (docs/spec/persistent-services.md), and leaves what its display session placed outside its root;
  * this run removes the `services` folder of each configuration folder of such a run and what the display session of the `session`
- * folder of that run left (removeEndedDisplaySession of the platform), and writes each removal. A runner runs while the process table lists its pid with `scripts/test-app.mjs` in
+ * folder of that run left (removeSession, removeEndedDisplaySession of the platform by default), and writes each removal. A runner runs while the process table lists its pid with `scripts/test-app.mjs` in
  * its arguments, so a pid that another program reuses ends the run. A root without runner.json names no runner and is refused.
  */
-export async function endEndedRuns(base, current, write, processes = listProcesses) {
+export async function endEndedRuns(base, current, write, processes = listProcesses, removeSession = removeEndedDisplaySession) {
   const table = await processes();
   for (const name of readdirSync(base)) {
     const folder = join(base, name);
@@ -79,7 +79,7 @@ export async function endEndedRuns(base, current, write, processes = listProcess
       rmSync(services, { recursive: true });
       write(`removed ${services}: the runner ${pid} of its run no longer runs`);
     }
-    for (const left of await removeEndedDisplaySession(join(folder, 'session'))) write(`removed ${left}: the runner ${pid} of its run no longer runs`);
+    for (const left of await removeSession(join(folder, 'session'))) write(`removed ${left}: the runner ${pid} of its run no longer runs`);
   }
 }
 
