@@ -91,6 +91,9 @@ pub(in crate::platform) fn register_with_queue(
         reveal_pending: Cell::default(),
         notices: Default::default(),
         marked: RefCell::default(),
+        page_process: Cell::default(),
+        page_reads: Cell::default(),
+        processes: RefCell::default(),
     });
     VIEWS.with(|views| views.borrow_mut().insert(window.handle(), view));
 }

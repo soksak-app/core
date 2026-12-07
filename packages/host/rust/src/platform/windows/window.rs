@@ -408,7 +408,7 @@ fn process_of(window: HWND) -> u32 {
 }
 
 /// The facts of the main web view of a window: its frame in the client area of the window in points, whether it is hidden and holds the
-/// focus, and the alpha of its default background.
+/// focus, and the alpha of its default background. The web view is the main web view of its window, so main is true.
 fn webview_facts(
     view: &super::webview::View,
     scale: f64,
@@ -441,6 +441,7 @@ fn webview_facts(
         "focused": focused,
         "draws": color.A != 0,
         "alpha": f64::from(color.A) / 255.0,
+        "main": true,
         "document": false,
     }))
 }
@@ -528,8 +529,9 @@ fn window_order(window: HWND) -> Result<Value, String> {
 /// Reads the facts of the window but its order on the UI thread, in the form of sp_window_facts (packages/native/include/window_facts.h):
 /// the frame of the window and the pointer in the screen coordinates of Windows (pixels), the client area in points, the scale of the
 /// window, its refresh rate, its states, the window that holds the focus inside it and the main web view. Windows attaches no sheet to a
-/// window and sets no cursor for a virtual key window, keeps no counter of activation notifications, and names no render process of a
-/// web view, so sheet, cursor and pageProcess are null and the activation observation is not registered. Call it on the UI thread.
+/// window and sets no cursor for a virtual key window and keeps no counter of activation notifications, so sheet and cursor are null
+/// and the activation observation is not registered; pageProcess is the renderer process of the main frame of the main web view, 0
+/// before one runs it and in a window without a main web view. Call it on the UI thread.
 pub fn window_facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
     let facts =
         facts_begin(HWND(window as *mut c_void)).map_err(|e| format!("window state: {e}"))?;
@@ -594,7 +596,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
         "display": display,
         "children": children,
         "sheet": null,
-        "pageProcess": null,
+        "pageProcess": super::webview::page_process(window.0 as Handle),
         "pagelessProcesses": null,
         "controls": controls,
         "appDomWebviews": webviews.len(),

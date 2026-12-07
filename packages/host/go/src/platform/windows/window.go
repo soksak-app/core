@@ -431,7 +431,8 @@ func (v *nativeWebview) browserProcess() (uint32, error) {
 }
 
 // webviewFacts are the facts of the main web view of a window: its frame in the client area of the window in points, whether it is
-// hidden and holds the focus, and the alpha of its default background.
+// hidden and holds the focus, and the alpha of its default background. The web view is the main web view of its window, so main is
+// true.
 func (v *nativeWebview) facts(window uintptr, scale float64, focus uintptr) (map[string]any, error) {
 	frame, err := v.bounds()
 	if err != nil {
@@ -459,7 +460,7 @@ func (v *nativeWebview) facts(window uintptr, scale float64, focus uintptr) (map
 	return map[string]any{
 		"view": uint64(uintptr(v.controllerPointer)), "x": float64(frame.left) / scale, "y": float64(frame.top) / scale,
 		"width": float64(frame.right-frame.left) / scale, "height": float64(frame.bottom-frame.top) / scale,
-		"hidden": visible == 0, "focused": focused, "draws": color[0] != 0, "alpha": float64(color[0]) / 255, "document": false,
+		"hidden": visible == 0, "focused": focused, "draws": color[0] != 0, "alpha": float64(color[0]) / 255, "main": true, "document": false,
 	}, nil
 }
 
@@ -587,9 +588,9 @@ type windowFactsRead struct {
 // WindowFactsBegin reads the facts of the window but its order on the UI thread, in the form of sp_window_facts
 // (packages/native/include/window_facts.h): the frame of the window and the pointer in the screen coordinates of Windows (pixels), the
 // client area in points, the scale of the window, its refresh rate, its states, the window that holds the focus inside it and the main
-// web view. Windows attaches no sheet to a window and sets no cursor for a virtual key window, keeps no counter of activation
-// notifications, and names no render process of a web view, so sheet, cursor and pageProcess are null and the activation observation is
-// not registered. Call it on the UI thread.
+// web view. Windows attaches no sheet to a window, sets no cursor for a virtual key window and keeps no counter of activation
+// notifications, so sheet and cursor are null and the activation observation is not registered; pageProcess is the renderer process of
+// the main frame of the main web view, 0 before one runs it and in a window without a main web view. Call it on the UI thread.
 func (implementation) WindowFactsBegin(window platform.Window) (platform.WindowFactsRead, error) {
 	facts, err := windowFactsBegin(uintptr(window))
 	if err != nil {
@@ -656,7 +657,9 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 	}
 	webviews := []any{}
 	main := uint64(0)
+	pageProcess := uint32(0)
 	if view, err := mainWebviewOf(platform.Window(window)); err == nil {
+		pageProcess = view.currentPageProcess()
 		facts, err := view.facts(window, scale, focus)
 		if err != nil {
 			return nil, err
@@ -685,7 +688,7 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		"display":               display,
 		"children":              children,
 		"sheet":                 nil,
-		"pageProcess":           nil,
+		"pageProcess":           pageProcess,
 		"pagelessProcesses":     nil,
 		"controls":              controls,
 		"webviews":              webviews,
