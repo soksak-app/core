@@ -88,7 +88,10 @@ fn a_section_is_taken_from_its_supplier() {
 // contract: platform.windows.image.section-is-taken-from-its-supplier
 #[test]
 fn a_service_supplies_its_sections_through_its_pipe() {
-    let address = format!(r"\.\pipe\soksak-test-image-supplier-{}", std::process::id());
+    let address = format!(
+        r"\\.\pipe\soksak-test-image-supplier-{}",
+        std::process::id()
+    );
     let wide: Vec<u16> = address.encode_utf16().chain(Some(0)).collect();
     // SAFETY: wide is a NUL-terminated name.
     let server = unsafe {
@@ -129,14 +132,20 @@ fn a_section_is_refused_by_its_checks() {
         assert!(refusal.text.contains(text), "{name}: {}", refusal.text);
     };
 
-    let section = new_section(4 * 4 * 2, &[]);
+    // A section of 4 × 4 × 2 bytes holds one page, which also holds 4 × 4 × 3 bytes, so the section of another size spans two pages.
+    let section = new_section(2 * page_size() as u32, &[]);
     refused(
         "a section of another size",
         section.as_raw_handle() as u64,
         4,
         3,
         "size",
-        "holds 32 bytes, not 4 × 4 × 3 = 48",
+        &format!(
+            "holds {} bytes, not 4 × 4 × 3 = 48 rounded up to the page size {} = {}",
+            2 * page_size(),
+            page_size(),
+            page_size()
+        ),
     );
     let small = new_section(16, &[]);
     refused(
@@ -228,7 +237,8 @@ fn a_section_frame_presents_the_section_of_its_supplier() {
     };
     let supplier = std::sync::Arc::new(own_supplier());
     let section = new_section(4 * 4 * 2, &[]);
-    let wrong = new_section(4, &[]);
+    // A section of 4 × 4 × 2 bytes takes one page, so the section of another size spans two pages.
+    let wrong = new_section(2 * page_size() as u32, &[]);
     let token = |handle: &OwnedHandle| serde_json::json!({"kind": "section", "handle": handle.as_raw_handle() as u64});
 
     let line = envelope(token(&section), 1);

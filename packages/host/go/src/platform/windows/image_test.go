@@ -30,12 +30,16 @@ func newSection(t *testing.T, size int, content []byte) windows.Handle {
 	if err != nil {
 		t.Fatalf("MapViewOfFile: %v", err)
 	}
-	copy(unsafe.Slice((*byte)(unsafe.Pointer(view)), size), content)
+	copy(unsafe.Slice(viewBytes(view), size), content)
 	if err := windows.UnmapViewOfFile(view); err != nil {
 		t.Fatalf("UnmapViewOfFile: %v", err)
 	}
 	return section
 }
+
+// viewBytes gives the address of a mapped view as a pointer. MapViewOfFile answers the address as an integer, and it passes through
+// memory, because no conversion of an integer to a pointer is valid.
+func viewBytes(view uintptr) *byte { return *(**byte)(unsafe.Pointer(&view)) }
 
 // ownSupplier is this test process as the supplier of its transfer images, closed when the test ends.
 func ownSupplier(t *testing.T) platform.ImageSupplier {
@@ -60,7 +64,7 @@ func readImage(t *testing.T, image *os.File, n int) []byte {
 		t.Fatalf("MapViewOfFile of the taken section: %v", err)
 	}
 	defer windows.UnmapViewOfFile(view)
-	return append([]byte(nil), unsafe.Slice((*byte)(unsafe.Pointer(view)), n)...)
+	return append([]byte(nil), unsafe.Slice(viewBytes(view), n)...)
 }
 
 // contract: platform.windows.image.section-is-taken-from-its-supplier
@@ -86,7 +90,7 @@ func TestASectionIsTakenFromItsSupplier(t *testing.T) {
 
 // contract: platform.windows.image.section-is-taken-from-its-supplier
 func TestAServiceSuppliesItsSectionsThroughItsPipe(t *testing.T) {
-	address := fmt.Sprintf(`\.\pipe\soksak-test-image-supplier-%d`, os.Getpid())
+	address := fmt.Sprintf(`\\.\pipe\soksak-test-image-supplier-%d`, os.Getpid())
 	listener, err := winio.ListenPipe(address, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +144,9 @@ func TestASectionIsRefusedByItsChecks(t *testing.T) {
 		}
 	}
 
-	refused("a section of another size", newSection(t, 4*4*2, nil), 4, 3, "size", "holds 32 bytes, not 4 × 4 × 3 = 48")
+	// A section of 4 × 4 × 2 bytes holds one page, which also holds 4 × 4 × 3 bytes, so the section of another size spans two pages.
+	refused("a section of another size", newSection(t, int(2*pageSize), nil), 4, 3, "size",
+		fmt.Sprintf("holds %d bytes, not 4 × 4 × 3 = 48 rounded up to the page size %d = %d", 2*pageSize, pageSize, pageSize))
 	refused("a frame without a width", newSection(t, 16, nil), 0, 4, "size", "outside 1 to 32767")
 
 	path := filepath.Join(t.TempDir(), "frame")

@@ -21,6 +21,36 @@ import (
 // the Windows API reads them (docs/operations/private-native-apis.md).
 var procNtQuerySection = windows.NewLazySystemDLL("ntdll.dll").NewProc("NtQuerySection")
 
+// procGetSystemInfo is GetSystemInfo of kernel32, which reads the page size; golang.org/x/sys/windows does not declare it, and
+// syscall.Getpagesize answers a constant.
+var procGetSystemInfo = kernel32.NewProc("GetSystemInfo")
+
+// systemInfo is SYSTEM_INFO.
+type systemInfo struct {
+	processorArchitecture, reserved   uint16
+	pageSize                          uint32
+	minimumAddress, maximumAddress    uintptr
+	activeProcessorMask               uintptr
+	numberOfProcessors                uint32
+	processorType                     uint32
+	allocationGranularity             uint32
+	processorLevel, processorRevision uint16
+}
+
+// pageSize is the page size of the system, to which the memory manager rounds up the size of a section of the paging file.
+var pageSize = func() int64 {
+	var information systemInfo
+	// silent: GetSystemInfo returns no value and cannot fail.
+	procGetSystemInfo.Call(uintptr(unsafe.Pointer(&information)))
+	return int64(information.pageSize)
+}()
+
+// sectionSize is the MaximumSize that NtQuerySection reads for a section of the paging file of size bytes: the size rounded up to
+// the page size.
+func sectionSize(size int64) int64 {
+	return (size + pageSize - 1) / pageSize * pageSize
+}
+
 const (
 	// sectionQuery and sectionMapRead are the access rights SECTION_QUERY and SECTION_MAP_READ of a section.
 	sectionQuery   = 0x0001
@@ -86,7 +116,8 @@ func (implementation) ServiceImageSupplier(conn net.Conn) (platform.ImageSupplie
 
 // TakeImageSection duplicates the section handle of supplier into this process with SECTION_QUERY and SECTION_MAP_READ and checks
 // it: a handle that cannot be duplicated is notFound, an object that is not a section or a section of a file is unsupported, and a
-// size outside 1 to 32767 or a section that does not hold width × 4 × height bytes is size.
+// size outside 1 to 32767 or a section whose size is not width × 4 × height bytes rounded up to the page size is size. The host
+// reads only the first width × 4 × height bytes of the section.
 func (implementation) TakeImageSection(supplier platform.ImageSupplier, handle uint64, width, height int) (*os.File, *platform.ImageRefusal) {
 	source, ok := supplier.(*imageSupplier)
 	if !ok {
@@ -117,8 +148,9 @@ func (implementation) TakeImageSection(supplier platform.ImageSupplier, handle u
 	if width < 1 || width > imageSideLimit || height < 1 || height > imageSideLimit {
 		return refuse("size", fmt.Sprintf("the size %d × %d is outside 1 to %d", width, height, imageSideLimit))
 	}
-	if want := int64(width) * 4 * int64(height); information.maximumSize != want {
-		return refuse("size", fmt.Sprintf("the section holds %d bytes, not %d × 4 × %d = %d", information.maximumSize, width, height, want))
+	if want := int64(width) * 4 * int64(height); information.maximumSize != sectionSize(want) {
+		return refuse("size", fmt.Sprintf("the section holds %d bytes, not %d × 4 × %d = %d rounded up to the page size %d = %d",
+			information.maximumSize, width, height, want, pageSize, sectionSize(want)))
 	}
 	return image, nil
 }
