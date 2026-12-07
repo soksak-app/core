@@ -32,6 +32,10 @@ libc = "0.2"
 libc = "0.2"
 notify = { version = "9.0.0", default-features = false }
 
+# The ReadDirectoryChangesWatcher of notify 9.0.0 is the Windows backend (docs/spec/file-watch.md#backends).
+[target.'cfg(windows)'.dependencies]
+notify = { version = "9.0.0", default-features = false }
+
 # The runner of the contract cases (cases/runner.rs), which the tests of this crate and the candidate runs
 # (packages/watch/candidates) judge a backend with. It counts and limits the descriptors of the process through libc on macOS and
 # Linux, which the library depends on there.

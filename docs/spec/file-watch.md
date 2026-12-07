@@ -35,10 +35,10 @@ This contract defines the file watch library of core: one Go package (`packages/
 
 The contract cases choose the backend of each language on each platform. Each candidate, a library such as fsnotify or the current `notify`, a fork that core uses, or code of core, runs the same cases with real file operations, and the result of each case is recorded. A library is used for what it passes, and code of core covers only the cases that no candidate passes, each named by the case that the libraries failed. A fork stays only with the defect of its upstream that a case shows. No code assumes the semantics of one backend: a case states the event that the contract promises, and each backend meets it or is not chosen. No backend polls, and no backend uses C.
 
-| Language | macOS | Linux |
-| --- | --- | --- |
-| Go | fsnotify of the fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.2, kqueue | fsnotify, inotify (the inotify code of the fork is that of 1.10.1) |
-| Rust | kqueue code of core (`src/platform/darwin/kqueue.rs`) | the INotifyWatcher of `notify` 9.0.0 (`src/platform/linux/inotify.rs`) |
+| Language | macOS | Linux | Windows |
+| --- | --- | --- | --- |
+| Go | fsnotify of the fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.2, kqueue | fsnotify, inotify (the inotify code of the fork is that of 1.10.1) | fsnotify, ReadDirectoryChangesW (the Windows code of the fork is that of 1.10.1) |
+| Rust | kqueue code of core (`src/platform/darwin/kqueue.rs`) | the INotifyWatcher of `notify` 9.0.0 (`src/platform/linux/inotify.rs`) | the ReadDirectoryChangesWatcher of `notify` 9.0.0 (`src/platform/windows/read_directory_changes.rs`) |
 
 The cases chose them as follows on macOS:
 
@@ -53,6 +53,8 @@ The cases chose them as follows on Linux, where each candidate ran alone as the 
 - Rust: the INotifyWatcher of `notify` 9.0.0 passes every case of a folder watched alone that fsnotify passes, and the appends in a subfolder, the renames and the write right after the answer through its own recursion. 8.2.1 passes the same cases but one: the unwatch of a recursive watch also removes the watch of a folder below it that another watch holds (`two-watches-that-share-a-path-then-one-unwatch`). The crate watches through 9.0.0 and has no inotify code of its own, because no case is left that the library fails. It asks `notify` for no open of a file: both versions report each open by default, and the reader of the runner, which reads the case folder at each event, made an event with each read; in the first run the INotifyWatcher of 8.2.1 read such events without end in `a-new-watch-keeps-the-events-of-a-watch-that-exists` and never answered the next watch, so the candidate runs ignore every access that writes nothing, as the library does.
 - Both libraries watch a file through its folder on Linux as on macOS: an inotify watch of a file follows its inode, so an atomic replace and a delete and create again of the file leave it on a file that is gone (`atomic-replace-of-a-watched-file`, `delete-and-create-again-of-a-watched-file`, failed by every candidate).
 - Inotify holds no descriptor for a watched folder, so the descriptor limit does not bound a recursive watch on Linux; the candidates fail `a-recursive-watch-of-a-large-tree` by the missing recursion (fsnotify) and by fewer descriptors after the unwatch than before the first watch (`notify`), and both libraries pass it.
+
+On Windows both libraries watch through ReadDirectoryChangesW, the watcher of each language that the Rust host used on Windows before the libraries; the cases have not yet judged a candidate there. ReadDirectoryChangesW holds a handle for each watched folder, and Windows has no soft limit of open handles, so the libraries raise no limit and the runner of the cases counts the handles of the process (`GetProcessHandleCount`) and sets no limit.
 
 ## Cases
 

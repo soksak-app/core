@@ -35,10 +35,10 @@
 
 각 언어의 각 platform backend 는 contract case 가 고른다. fsnotify 나 현재의 `notify` 같은 library, core 가 쓰는 fork, core 의 code 등 각 후보는 실제 file 조작으로 같은 case 를 돌리고, case 마다 결과를 기록한다. library 는 통과하는 부분에 쓰고, core 의 code 는 어떤 후보도 통과하지 못한 case 만 맡으며, 각각 library 가 실패한 case 이름으로 밝힌다. fork 는 case 가 보여 준 upstream 결함이 있을 때만 남는다. 어떤 code 도 한 backend 의 의미를 가정하지 않는다. case 는 계약이 약속하는 event 를 적고, 각 backend 는 그것을 지키거나 선택되지 않는다. 어떤 backend 도 polling 하지 않고, 어떤 backend 도 C 를 쓰지 않는다.
 
-| 언어 | macOS | Linux |
-| --- | --- | --- |
-| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.2 의 fsnotify, kqueue | fsnotify, inotify(fork 의 inotify code 는 1.10.1 의 것과 같다) |
-| Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) | `notify` 9.0.0 의 INotifyWatcher(`src/platform/linux/inotify.rs`) |
+| 언어 | macOS | Linux | Windows |
+| --- | --- | --- | --- |
+| Go | fork `github.com/min-0-max/fsnotify` v1.10.1-soksak.2 의 fsnotify, kqueue | fsnotify, inotify(fork 의 inotify code 는 1.10.1 의 것과 같다) | fsnotify, ReadDirectoryChangesW(fork 의 Windows code 는 1.10.1 의 것과 같다) |
+| Rust | core 의 kqueue code(`src/platform/darwin/kqueue.rs`) | `notify` 9.0.0 의 INotifyWatcher(`src/platform/linux/inotify.rs`) | `notify` 9.0.0 의 ReadDirectoryChangesWatcher(`src/platform/windows/read_directory_changes.rs`) |
 
 macOS 에서 case 는 다음과 같이 골랐다.
 
@@ -54,6 +54,8 @@ Linux 에서 case 는 다음과 같이 골랐다. 각 후보는 홀로 library �
 - Rust: `notify` 9.0.0 의 INotifyWatcher 는 fsnotify 가 통과하는 홀로 감시하는 folder 의 case 를 모두 통과하고, 자기 recursion 으로 하위 folder 의 덧붙이기, rename, 답 직후의 쓰기도 통과한다. 8.2.1 은 하나만 빼고 같은 case 를 통과한다. recursive watch 의 unwatch 가 다른 watch 가 잡은 그 아래 folder 의 watch 까지 지운다(`two-watches-that-share-a-path-then-one-unwatch`). crate 는 9.0.0 으로 감시하고 자체 inotify code 를 두지 않는다. library 가 실패하는 case 가 남지 않았기 때문이다. crate 는 `notify` 에 file 의 open 을 요청하지 않는다. 두 version 모두 기본으로 open 마다 알리고, event 마다 case folder 를 읽는 runner 의 reader 는 읽을 때마다 event 를 만들었다. 첫 실행에서 8.2.1 의 INotifyWatcher 는 `a-new-watch-keeps-the-events-of-a-watch-that-exists` 에서 그런 event 를 끝없이 읽고 다음 watch 에 답하지 않았으므로, 후보 실행은 library 처럼 아무것도 쓰지 않는 access 를 모두 무시한다.
 - 두 library 는 Linux 에서도 macOS 처럼 file 을 그 folder 를 통해 감시한다. file 의 inotify watch 는 inode 를 따르므로, atomic replace 나 file 을 지우고 다시 만들면 이미 없는 file 에 남는다(`atomic-replace-of-a-watched-file`, `delete-and-create-again-of-a-watched-file`, 모든 후보가 실패).
 - inotify 는 감시하는 folder 마다 descriptor 를 잡지 않으므로, Linux 에서 descriptor limit 은 recursive watch 를 막지 않는다. 후보는 `a-recursive-watch-of-a-large-tree` 를 recursion 이 없어서(fsnotify), 그리고 unwatch 뒤의 descriptor 가 첫 watch 전보다 적어서(`notify`) 실패하고, 두 library 는 통과한다.
+
+Windows에서 두 library는 ReadDirectoryChangesW로 감시한다. 이것은 library 이전에 Rust host가 Windows에서 쓰던 각 언어의 watcher이며, case는 아직 그곳의 candidate를 판단하지 않았다. ReadDirectoryChangesW는 감시하는 각 folder마다 handle을 쥐고 Windows에는 열린 handle의 soft limit이 없으므로, library는 한도를 올리지 않고 case의 runner는 process의 handle을 세며(`GetProcessHandleCount`) 한도를 정하지 않는다.
 
 ## Cases
 
