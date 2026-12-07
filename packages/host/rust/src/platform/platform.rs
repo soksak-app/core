@@ -1626,7 +1626,7 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Makes path, the sok of a configuration directory, start target, the sok of the application
     /// (docs/spec/sidecars.md#processes-of-a-surface): path becomes a symbolic link to target, replacing what path held. The
     /// link is made under a temporary name in the folder of path and renamed over path, so a reader finds the earlier entry or
-    /// the new link and never no entry.
+    /// the new link and never no entry. Windows writes no link and leaves path as it is.
     fn link_sok(&self, path: &Path, target: &Path) -> Result<(), String>;
     /// Opens the file at path for appending. If it does not exist, it is created as a file that only the current user
     /// reads and writes. The permissions of an existing file are not changed.

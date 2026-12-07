@@ -1045,7 +1045,7 @@ type Platform interface {
 	// LinkSok makes path, the sok of a configuration directory, start target, the sok of the application
 	// (docs/spec/sidecars.md#processes-of-a-surface): path becomes a symbolic link to target, replacing what path held. The link is made
 	// under a temporary name in the folder of path and renamed over path, so a reader finds the earlier entry or the new link and never
-	// no entry.
+	// no entry. Windows writes no link and leaves path as it is.
 	LinkSok(path, target string) error
 	// AppendPrivateFile opens the file at path for appending. When it does not exist, it creates a file that only the current user reads and writes. It does not change the permissions of an existing
 	// file.

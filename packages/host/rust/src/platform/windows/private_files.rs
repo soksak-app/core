@@ -265,6 +265,14 @@ fn open_private(
     .map_err(std::io::Error::other)?
 }
 
+/// Writes no link of the sok of a configuration directory: Windows creates a symbolic link only for a user who holds the
+/// privilege to create symbolic links or in Developer Mode, which an ordinary user has neither of, so the Windows host
+/// leaves path as it is and records nothing, and the session restart hook, which finds no executable at path, runs the sok
+/// that the PATH of the sidecar names first (docs/spec/sidecars.md#processes-of-a-surface).
+pub fn link_sok(_path: &Path, _target: &Path) -> Result<(), String> {
+    Ok(())
+}
+
 /// Creates the missing directories of path with the private access list. The access of an existing directory is not
 /// changed.
 pub fn create_private_directories(path: &Path) -> Result<(), String> {

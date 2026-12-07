@@ -1119,7 +1119,7 @@ impl Platform for Windows {
         private_files::create_private_directories(path)
     }
     fn link_sok(&self, path: &Path, target: &Path) -> Result<(), String> {
-        unsupported::link_sok(path, target)
+        private_files::link_sok(path, target)
     }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
         private_files::append_private_file(path)

@@ -332,10 +332,6 @@ func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
 }
 
-func (implementation) LinkSok(string, string) error {
-	return unsupported("symbolic link replacement")
-}
-
 func (implementation) PresentImage(unsafe.Pointer, uint32, [16]byte, float64, float64, float64, uint64, uint64, int) error {
 	return unsupported("image presentation")
 }
