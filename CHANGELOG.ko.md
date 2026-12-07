@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-07
+- F1798-90-2-70: Windows에서 Rust sok은 파일 오류의 이유를 Go sok처럼 쓴다. 곧 오류 code에 대한 system의 English (United States) message, system에 English message가 없으면 system 언어의 message, 둘 다 없으면 `winapi error #<code>`이며, Rust 표준 library가 주는 사용자 interface 언어의 message를 대신한다.
+- F1798-90-2-56: Windows에서 Go sok의 파일 오류는 Rust sok처럼 이유의 첫 글자를 소문자로 쓰고, 감싼 오류를 유지하므로 `errors.Is`가 여전히 찾는다.
+- F1798-90-2-55: Windows에서 Go와 Rust sok은 교체의 새 파일을 교체되는 파일 옆에 고유한 이름과 process 사용자의 private access list로 만든다. 그래서 `plugins/installed.json`의 갱신처럼 파일을 교체하는 쓰기 명령이 더 이상 `replacement file <path> is not implemented on windows`로 실패하지 않는다.
 - F1798-90-2-93: Windows에서 Go와 Rust host의 녹화가 더 이상 deadlock에 빠지지 않는다. still은 source state의 lock 없이 frame을 복사하는데, frame pool의 `FrameArrived` handler는 pool이 Direct3D device의 lock을 쥔 채 그 lock을 잡는다. handler와 source의 release는 그 lock 밖에서 pool, frame, device를 호출하고, 더 새 frame이 대신한 frame은 그것을 읽는 마지막 still이 끝날 때까지 열려 있으며, 녹화하는 창의 close 함수는 sources의 lock을 푼 뒤에 준다.
 - F1798-90-9-21: Windows에서 Go와 Rust host의 capture와 녹화 test는 각 capture 호출을 30초의 test 시간 뒤에 끝내고, capture하는 각 Rust test는 무엇이 막든 90초 뒤에 process minidump와 test의 capture record를 남기고 실패한다. 그래서 답하지 않는 capture는 desktop lock을 쥐지 않고 test를 실패시킨다.
 - F1798-90-2-69: Windows에서 Rust host가 page가 정하는 theme의 dark나 light 색으로 창의 caption을 caption 버튼과 함께 그린다(`set_main_appearance`의 `DWMWA_USE_IMMERSIVE_DARK_MODE`). Go host와 같다. 전에는 Tauri와 gpuikit 창이 light caption을 유지해서, system 버튼이 dark인 첫 줄 위 흰 띠에 놓였다.
