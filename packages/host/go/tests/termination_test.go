@@ -280,6 +280,8 @@ func (quitFramework) MainPage() bool          { return true }
 func (quitFramework) DisplayName() string     { return "Test" }
 func (quitFramework) Step(func())             {}
 
+func (quitFramework) WindowButtons() host.WindowButtons { return nil }
+
 func (quitFramework) RecordSteps(func(host.StepRecord), func(uint64)) (func(), func(), error) {
 	return nil, nil, nil
 }

@@ -465,6 +465,9 @@ func (frameworkRecord) DisplayName() string { return "Test" }
 
 func (frameworkRecord) MainPage() bool { return true }
 
+// WindowButtons is nil: the operating system layer gives the title bar of the windows of a test.
+func (frameworkRecord) WindowButtons() WindowButtons { return nil }
+
 // frontendRecord is the window of a test: it has no native window, and a call that needs one panics.
 type frontendRecord struct{ Frontend }
 
