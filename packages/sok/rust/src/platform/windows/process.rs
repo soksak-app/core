@@ -17,13 +17,14 @@ use windows::Win32::Security::{
     TOKEN_USER, TokenUser,
 };
 use windows::Win32::Storage::FileSystem::{
-    BY_HANDLE_FILE_INFORMATION, CREATE_NEW, CreateDirectoryW, CreateFileW, FILE_APPEND_DATA,
-    FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_REPARSE_POINT, FILE_CREATION_DISPOSITION,
-    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAGS_AND_ATTRIBUTES,
-    FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    FILE_WRITE_ATTRIBUTES, FILE_WRITE_EA, GetFileInformationByHandle, GetVolumeInformationW,
-    GetVolumePathNameW, LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx,
-    OPEN_ALWAYS, OPEN_EXISTING, READ_CONTROL, SYNCHRONIZE,
+    BY_HANDLE_FILE_INFORMATION, CREATE_NEW, CreateDirectoryW, CreateFileW, DELETE,
+    FILE_APPEND_DATA, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_REPARSE_POINT,
+    FILE_CREATION_DISPOSITION, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+    FILE_FLAGS_AND_ATTRIBUTES, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_RENAME_INFO,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES, FILE_WRITE_EA,
+    FileRenameInfoEx, GetFileInformationByHandle, GetVolumeInformationW, GetVolumePathNameW,
+    LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx, OPEN_ALWAYS, OPEN_EXISTING,
+    READ_CONTROL, SYNCHRONIZE, SetFileInformationByHandle,
 };
 use windows::Win32::System::IO::OVERLAPPED;
 use windows::Win32::System::SystemServices::FILE_READ_ONLY_VOLUME;
@@ -305,6 +306,11 @@ fn open_with_descriptor(
     // SAFETY: the handle was just opened and nothing else owns it.
     Ok(unsafe { std::fs::File::from_raw_handle(handle.0) })
 }
+
+/// The flags of FILE_RENAME_INFO for `FileRenameInfoEx`: FILE_RENAME_FLAG_REPLACE_IF_EXISTS and FILE_RENAME_FLAG_POSIX_SEMANTICS,
+/// which the bindings do not define.
+const FILE_RENAME_FLAG_REPLACE_IF_EXISTS: u32 = 0x1;
+const FILE_RENAME_FLAG_POSIX_SEMANTICS: u32 = 0x2;
 
 /// The access of a file that is written only at its end: every right of writing except FILE_WRITE_DATA, as the append mode of the
 /// standard library asks for.
@@ -591,12 +597,66 @@ impl Platform for Windows {
             .map_err(|error| crate::files::file_error(path.display(), &error))
     }
 
+    /// Moves the file at from over the file at to through `SetFileInformationByHandle` with `FileRenameInfoEx` and the flags
+    /// REPLACE_IF_EXISTS and POSIX_SEMANTICS: the name to is given to the new file in one step also while another open of the
+    /// earlier file that shares deletion holds it, and that open keeps reading the earlier file. `std::fs::rename` falls back to
+    /// `MoveFileExW`, which fails while such an open holds the file, so it is not used, and a volume without POSIX semantics fails
+    /// the replace.
     fn replace_file(&self, from: &Path, to: &Path) -> std::io::Result<()> {
-        std::fs::rename(from, to)
+        let target = std::path::absolute(to)?;
+        let name: Vec<u16> = target.as_os_str().encode_wide().collect();
+        let source = wide(from);
+        // SAFETY: source is a NUL-terminated path.
+        let handle = unsafe {
+            CreateFileW(
+                PCWSTR(source.as_ptr()),
+                DELETE.0 | SYNCHRONIZE.0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_OPEN_REPARSE_POINT,
+                None,
+            )
+        }
+        .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))?;
+        // SAFETY: the handle was just opened and nothing else owns it; it is closed when the value is dropped.
+        let file = unsafe { OwnedHandle::from_raw_handle(handle.0) };
+        // The buffer is of 8-byte words, so the handle in the structure is aligned; it holds the name with a terminating NUL.
+        let offset = std::mem::offset_of!(FILE_RENAME_INFO, FileName);
+        let size = offset + (name.len() + 1) * 2;
+        let mut buffer = vec![0u64; size.div_ceil(8)];
+        let information = buffer.as_mut_ptr().cast::<FILE_RENAME_INFO>();
+        // SAFETY: the buffer is zeroed, aligned for FILE_RENAME_INFO and holds the structure and the name after its offset.
+        unsafe {
+            (*information).Anonymous.Flags =
+                FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+            (*information).FileNameLength = (name.len() * 2) as u32;
+            std::ptr::copy_nonoverlapping(
+                name.as_ptr(),
+                buffer.as_mut_ptr().cast::<u8>().add(offset).cast::<u16>(),
+                name.len(),
+            );
+        }
+        // SAFETY: the handle is open with DELETE, and the buffer holds a FILE_RENAME_INFO of size bytes.
+        unsafe {
+            SetFileInformationByHandle(
+                HANDLE(file.as_raw_handle()),
+                FileRenameInfoEx,
+                buffer.as_ptr().cast(),
+                size as u32,
+            )
+        }
+        .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))
     }
 
+    /// Opens the file at path for reading and shares reading, writing and deletion, so another process may replace or remove the
+    /// file while it is open.
     fn open_shared_file(&self, path: &Path) -> std::io::Result<std::fs::File> {
-        std::fs::File::open(path)
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0)
+            .open(path)
     }
 
     fn open_process_lock_file(&self, path: &Path) -> Result<std::fs::File, String> {

@@ -367,14 +367,69 @@ func (windows) CreateReplacementFile(path string) (*os.File, error) {
 	return nil, fmt.Errorf("%s: %w after %d unique names", path, os.ErrExist, replacementAttempts)
 }
 
-// ReplaceFile moves the file at from over the file at to.
-func (windows) ReplaceFile(from, to string) error {
-	return os.Rename(from, to)
+// fileRenameInfo is FILE_RENAME_INFO with the flags of FileRenameInfoEx and the first character of the new name; the name goes on
+// past the end of the structure.
+type fileRenameInfo struct {
+	flags          uint32
+	rootDirectory  sys.Handle
+	fileNameLength uint32
+	fileName       [1]uint16
 }
 
-// OpenSharedFile opens the file at path for reading.
+// ReplaceFile moves the file at from over the file at to through SetFileInformationByHandle with FileRenameInfoEx and the flags
+// REPLACE_IF_EXISTS and POSIX_SEMANTICS: the name to is given to the new file in one step also while another open of the earlier
+// file that shares deletion holds it, and that open keeps reading the earlier file. os.Rename is MoveFileExW, which fails while such an
+// open holds the file, so there is no fallback to it; a volume without POSIX semantics fails the replace.
+func (windows) ReplaceFile(from, to string) error {
+	fail := func(err error) error { return &os.LinkError{Op: "rename", Old: from, New: to, Err: err} }
+	target, err := filepath.Abs(to)
+	if err != nil {
+		return fail(err)
+	}
+	name, err := sys.UTF16FromString(target)
+	if err != nil {
+		return fail(err)
+	}
+	source, err := sys.UTF16PtrFromString(from)
+	if err != nil {
+		return fail(err)
+	}
+	handle, err := sys.CreateFile(source, sys.DELETE|sys.SYNCHRONIZE, sys.FILE_SHARE_READ|sys.FILE_SHARE_WRITE|sys.FILE_SHARE_DELETE, nil,
+		sys.OPEN_EXISTING, sys.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return fail(err)
+	}
+	// The buffer is of 8-byte words, so the handle in the structure is aligned; it holds the name with its terminating NUL.
+	size := unsafe.Offsetof(fileRenameInfo{}.fileName) + uintptr(len(name))*2
+	buffer := make([]uint64, (size+7)/8)
+	information := (*fileRenameInfo)(unsafe.Pointer(&buffer[0]))
+	information.flags = sys.FILE_RENAME_REPLACE_IF_EXISTS | sys.FILE_RENAME_POSIX_SEMANTICS
+	information.fileNameLength = uint32(len(name)-1) * 2
+	copy(unsafe.Slice(&information.fileName[0], len(name)), name)
+	renameErr := sys.SetFileInformationByHandle(handle, sys.FileRenameInfoEx, (*byte)(unsafe.Pointer(information)), uint32(size))
+	closeErr := sys.CloseHandle(handle)
+	if renameErr != nil {
+		return fail(renameErr)
+	}
+	if closeErr != nil {
+		return fail(closeErr)
+	}
+	return nil
+}
+
+// OpenSharedFile opens the file at path for reading and shares reading, writing and deletion, so another process may replace or
+// remove the file while it is open; os.Open shares no deletion, and a replace of the file then fails with a sharing violation.
 func (windows) OpenSharedFile(path string) (*os.File, error) {
-	return os.Open(path)
+	name, err := sys.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, &os.PathError{Op: "open", Path: path, Err: err}
+	}
+	handle, err := sys.CreateFile(name, sys.GENERIC_READ, sys.FILE_SHARE_READ|sys.FILE_SHARE_WRITE|sys.FILE_SHARE_DELETE, nil,
+		sys.OPEN_EXISTING, sys.FILE_ATTRIBUTE_NORMAL, 0)
+	if err != nil {
+		return nil, &os.PathError{Op: "open", Path: path, Err: err}
+	}
+	return os.NewFile(uintptr(handle), path), nil
 }
 
 // OpenProcessLockFile opens or creates the configuration ownership lock with private access.
