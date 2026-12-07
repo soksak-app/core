@@ -125,7 +125,7 @@ fn children_from_top(parent: HWND) -> Vec<HWND> {
 }
 
 /// Runs the messages of the test thread for duration, in which a change of the web view that its browser process makes arrives.
-fn run_messages_for(duration: Duration) {
+pub(in crate::platform::windows) fn run_messages_for(duration: Duration) {
     let start = Instant::now();
     while start.elapsed() < duration {
         let rest = duration.saturating_sub(start.elapsed()).as_millis() as u32;
@@ -653,7 +653,7 @@ fn the_window_overlays_of_no_window_are_refused() {
 }
 
 /// The color of the screen at the point x, y of the screen, as red, green and blue.
-fn screen_color(x: i32, y: i32) -> [u8; 3] {
+pub(in crate::platform::windows) fn screen_color(x: i32, y: i32) -> [u8; 3] {
     use ::windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};
     let screen = unsafe { GetDC(None) };
     assert!(!screen.is_invalid(), "the screen has no device context");
@@ -663,7 +663,7 @@ fn screen_color(x: i32, y: i32) -> [u8; 3] {
 }
 
 /// Whether each channel of got lies within 8 of want.
-fn near(got: [u8; 3], want: [u8; 3]) -> bool {
+pub(in crate::platform::windows) fn near(got: [u8; 3], want: [u8; 3]) -> bool {
     got.iter()
         .zip(want)
         .all(|(got, want)| got.abs_diff(want) <= 8)
@@ -671,7 +671,7 @@ fn near(got: [u8; 3], want: [u8; 3]) -> bool {
 
 /// Raises window above every window of the desktop without activating it and requires that the point at of the screen shows window,
 /// so a color that a probe reads there is the color of the test window and not of a window in front of it.
-fn expose(window: HWND, at: POINT) {
+pub(in crate::platform::windows) fn expose(window: HWND, at: POINT) {
     use ::windows::Win32::UI::WindowsAndMessaging::{
         GA_ROOT, GetAncestor, HWND_TOPMOST, WindowFromPoint,
     };

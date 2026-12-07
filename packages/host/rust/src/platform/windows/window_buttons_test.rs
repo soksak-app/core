@@ -3,7 +3,7 @@ use super::*;
 use ::windows::Win32::Graphics::Gdi::ClientToScreen;
 use ::windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, GW_CHILD, GW_HWNDNEXT, GetWindow, GetWindowRect, SetWindowLongPtrW,
-    WS_OVERLAPPEDWINDOW,
+    WINDOW_EX_STYLE, WINDOW_STYLE, WS_OVERLAPPEDWINDOW,
 };
 
 use super::super::titlebar::{set_titlebar_height, window_controls};
@@ -192,6 +192,142 @@ fn the_window_buttons_take_the_scheme_of_the_page() {
         assert!(
             glyph > 0,
             "the minimize button of the scheme dark {dark} holds no glyph pixel"
+        );
+    }
+}
+
+/// SS_NOTIFY (winuser.h), with which a static control answers the hit test of its client area instead of HTTRANSPARENT.
+const NOTIFY: WINDOW_STYLE = WINDOW_STYLE(0x100);
+
+/// A shown top-level window of the extended style extended at frame, in screen pixels, that answers the hit test of its client area, so
+/// a probe finds it at its points.
+fn shown_window(extended: WINDOW_EX_STYLE, frame: RECT) -> TestWindow {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, SW_SHOWNOACTIVATE, ShowWindow, WS_POPUP,
+    };
+    let window = unsafe {
+        CreateWindowExW(
+            extended,
+            ::windows::core::w!("STATIC"),
+            ::windows::core::w!("soksak test window"),
+            WS_POPUP | NOTIFY,
+            frame.left,
+            frame.top,
+            frame.right - frame.left,
+            frame.bottom - frame.top,
+            None,
+            None,
+            None,
+            None,
+        )
+    }
+    .expect("the test window was not created");
+    let window = TestWindow(window);
+    let _was_shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
+    window
+}
+
+// The measurement that decides how the window buttons show in a window without a redirection bitmap, as GPUI creates its windows
+// (docs/spec/hosts.md#window-buttons): a layered child window that UpdateLayeredWindow gives opaque red pixels shows them on the screen
+// over a top-level window with WS_EX_NOREDIRECTIONBITMAP as it does over a window with a redirection bitmap. GPUI draws its window
+// through a DirectComposition target below the child windows (CreateTargetForHwnd with topmost false), so a child that shows here
+// shows over the drawing of GPUI. When the red does not show over the window without a redirection bitmap, the Rust layer draws the
+// buttons through DirectComposition instead.
+#[test]
+fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bitmap() {
+    use ::windows::Win32::Foundation::{COLORREF, SIZE};
+    use ::windows::Win32::Graphics::Gdi::{AC_SRC_ALPHA, AC_SRC_OVER, BLENDFUNCTION};
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, ULW_ALPHA, UpdateLayeredWindow, WS_CHILD, WS_EX_LAYERED,
+        WS_EX_NOREDIRECTIONBITMAP, WS_VISIBLE,
+    };
+    use std::time::{Duration, Instant};
+
+    use super::super::surface::tests::{expose, near, run_messages_for, screen_color};
+
+    const RED: [u8; 3] = [255, 0, 0];
+    const WIDTH: i32 = 138;
+    const HEIGHT: i32 = 40;
+    let _desktop = hold_desktop();
+    let frame = RECT {
+        left: 100,
+        top: 100,
+        right: 400,
+        bottom: 300,
+    };
+    let mut shown = Vec::new();
+    for (extended, what) in [
+        (WINDOW_EX_STYLE(0), "with a redirection bitmap"),
+        (WS_EX_NOREDIRECTIONBITMAP, "without a redirection bitmap"),
+    ] {
+        let window = shown_window(extended, frame);
+        let centre = POINT {
+            x: frame.left + 100 + WIDTH / 2,
+            y: frame.top + 20 + HEIGHT / 2,
+        };
+        expose(window.0, centre);
+        let before = screen_color(centre.x, centre.y);
+        let child = unsafe {
+            CreateWindowExW(
+                WS_EX_LAYERED,
+                ::windows::core::w!("STATIC"),
+                None,
+                WS_CHILD | WS_VISIBLE | NOTIFY,
+                100,
+                20,
+                WIDTH,
+                HEIGHT,
+                Some(window.0),
+                None,
+                None,
+                None,
+            )
+        }
+        .expect("the layered child window was not created; it needs the declaration of Windows 8 or later in the manifest");
+        let mut section = Section::new(WIDTH, HEIGHT).expect("no pixels");
+        // Opaque red in premultiplied B, G, R, A.
+        section.pixels().fill(0xFFFF_0000);
+        let size = SIZE {
+            cx: WIDTH,
+            cy: HEIGHT,
+        };
+        let origin = POINT::default();
+        let blend = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+        };
+        unsafe {
+            UpdateLayeredWindow(
+                child,
+                None,
+                None,
+                Some(&raw const size),
+                Some(section.context),
+                Some(&raw const origin),
+                COLORREF(0),
+                Some(&raw const blend),
+                ULW_ALPHA,
+            )
+        }
+        .expect("the layered child window took no pixels");
+        let start = Instant::now();
+        let mut color = screen_color(centre.x, centre.y);
+        while !near(color, RED) && start.elapsed() < Duration::from_secs(5) {
+            run_messages_for(Duration::from_millis(100));
+            color = screen_color(centre.x, centre.y);
+        }
+        shown.push(format!(
+            "{what}: {before:?} before the child, {color:?} with it"
+        ));
+        assert!(
+            !near(before, RED),
+            "the screen showed red before the child: {shown:?}"
+        );
+        assert!(
+            near(color, RED),
+            "the red of the layered child window does not show: {shown:?}"
         );
     }
 }

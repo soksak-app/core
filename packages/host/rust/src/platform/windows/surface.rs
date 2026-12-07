@@ -661,7 +661,7 @@ pub fn set_surface_hidden_handle(surface: Handle, hidden: bool) -> Result<(), St
 
 #[cfg(test)]
 #[path = "surface_test.rs"]
-mod tests;
+pub(super) mod tests;
 
 #[path = "image_region.rs"]
 pub(super) mod image_region;
