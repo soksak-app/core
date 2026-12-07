@@ -444,6 +444,12 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     ("documentQuery", |window, argument| {
         documents::workbench_query(window, take("request", &argument)?).map(|report| json!(report))
     }),
+    ("filesWatch", |window, argument| {
+        documents::files_watch(window, take("request", &argument)?).map(|reply| json!(reply))
+    }),
+    ("filesUnwatch", |window, argument| {
+        documents::files_unwatch(window, take("request", &argument)?).map(|()| Value::Null)
+    }),
     ("documentBoxes", |window, argument| {
         documents::workbench_boxes(window, take("request", &argument)?).map(|boxes| json!(boxes))
     }),

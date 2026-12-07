@@ -113,6 +113,8 @@ fn the_window_calls_of_the_page_runtime_reach_their_handlers() {
         "documentGo",
         "documentQuery",
         "documentBoxes",
+        "filesWatch",
+        "filesUnwatch",
         "documentInteractionState",
         "documentPost",
         "documentCapture",

@@ -585,6 +585,11 @@ repeat_arguments = case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat requires TEST=
 	case "$(PARALLEL)" in ''|*[!0-9]*|0) echo "repeat requires a positive PARALLEL" >&2; exit 2;; esac
 repeat_suite_arguments = case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-suite requires a positive COUNT" >&2; exit 2;; esac
 
+# test runs the native unit tests of the system and repeat runs one of them COUNT times. The make file of each system gives their
+# prerequisites and recipes (make/platform/<os>/<os>.mk); these lines declare them in this file, which the workflows call.
+test:
+repeat:
+
 clean:
 	@rm -rf $(BUILD)
 

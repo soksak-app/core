@@ -355,6 +355,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Darwin webview dialogs", "objective-c", ["packages/native/src/platform/darwin/webview_dialogs.m"], ["packages/native/tests/platform/darwin/webview_dialogs_test.m"], { sharedTests: true }),
   lane("Darwin capture", "objective-c", ["packages/native/src/platform/darwin/capture.m"], ["packages/native/tests/platform/darwin/capture_test.m", "packages/native/tests/platform/darwin/capture_covered_test.m", "packages/native/tests/platform/darwin/capture_pressure_test.m", "packages/native/tests/platform/darwin/capture_metadata_test.m", "packages/native/tests/platform/darwin/capture_resize_test.m", "packages/native/tests/platform/darwin/capture_checker_test.m", "packages/native/tests/platform/darwin/capture_file_checker_test.m", "packages/native/tests/platform/darwin/capture_storage_test.m", "packages/native/tests/platform/darwin/capture_frame_test.m", "packages/native/tests/platform/darwin/capture_preparation_test.m", "packages/native/tests/platform/darwin/capture_cleanup_test.m"], { sharedTests: true }),
   lane("Darwin dock menu", "objective-c", ["packages/native/src/platform/darwin/dock_menu.m"], ["packages/native/tests/platform/darwin/dock_menu_test.m"], { sharedTests: true }),
+  lane("Darwin webview configuration", "objective-c", ["packages/native/src/platform/darwin/webview_configuration.m"], ["packages/native/tests/platform/darwin/webview_configuration_test.m"], { sharedTests: true }),
   lane("Darwin appearance", "objective-c", ["packages/native/src/platform/darwin/appearance.m"], ["packages/native/tests/platform/darwin/appearance_test.m"], { sharedTests: true }),
   lane("Darwin host appearance bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_appearance.m"], ["packages/native/tests/platform/darwin/appearance_test.m"], { sharedTests: true }),
   lane("Darwin native interfaces", "native-interface", ["packages/native/include/*.h", "packages/native/src/platform/darwin/**/*.h", "packages/process-identity/**/*.h"], ["packages/native/tests/platform/darwin/**/*.m", "packages/native/tests/platform/darwin/support/*.h", "packages/native/tests/platform/darwin/fixtures/*.html"], { testLanguage: "objective-c", sharedTests: true, testExtensions: new Set([".m", ".mm", ".h", ".html"]) }),
@@ -713,7 +714,7 @@ const FEATURE_LINKS = [
     id: "F1931",
     implementation: [
       { file: "packages/window-check/test-app.mjs", symbol: "const releasesApi = await startGithubStub(folder);" },
-      { file: "packages/window-check/package.json", symbol: "\"@soksak/kit\": \"https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz\"" },
+      { file: "packages/window-check/package.json", symbol: "\"@soksak/kit\": \"https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz\"" },
     ],
     tests: [
       { file: "packages/window-check/test/test-app.test.mjs", id: "the check registry build reads the installs of its releases from a local releases API, so plugins without a GitHub release build" },

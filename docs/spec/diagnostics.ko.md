@@ -107,6 +107,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Linux에서 gpuikit host의 GLib main context의 기다림이 실패하거나 그 dispatch가 실패하거나 끝나서 GTK가 더 이상 callback을 실행하지 않는다 | 실패한 기다림은 `sp_log_error`의 `error native glib main context: poll: <error>`, 거부된 dispatch나 끝난 dispatch task는 `error host glib main context: <error>` |
 | GPUI host가 page에 전달하는 script를 evaluate할 수 없다 | `error host page delivery: <error>` |
 | GPUI host가 window에 추가하는 web view를 만들 수 없다 | `error host add child webview: <error>` |
+| native library가 macOS GPUI host의 child web view configuration에 자기 content controller를 주지 못한다. configuration이 없거나 `WKWebViewConfiguration`이 아니다 | `error native web view configuration: <reason>`. host는 web view를 만들지 않는다 |
 | macOS의 GPUI host가 page의 창 drag 요청을 main thread 밖에서 받거나, 기록된 primary button 누름 없이 받거나, 어느 창에도 속하지 않는 누름으로 받는다 | `error host window drag: <reason>`. 요청은 아무것도 옮기지 않는다 |
 | Windows에서 host가 presentation을 기다리는 창의 main web view를 읽지 못하거나, presentation 대기가 실패한다 | `error host native presentation: <error>`. 실패한 대기도 page 준비의 끝으로 대기를 끝낸다 |
 | Windows에서 host가 시스템 알림의 event를 UI thread로 전달하지 못한다 | `error host notifications: the event <event> is not delivered to the UI thread: <error>` |
