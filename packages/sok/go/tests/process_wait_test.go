@@ -12,6 +12,7 @@ import (
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
+	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
 

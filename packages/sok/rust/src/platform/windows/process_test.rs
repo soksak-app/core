@@ -84,3 +84,44 @@ fn a_declared_executable_does_not_start_a_batch_file_of_its_name() {
         ),
     }
 }
+
+// contract: platform.windows.file-url.drive-path
+#[test]
+fn the_file_url_of_windows_names_a_path_on_a_drive_letter() {
+    use crate::platform::Platform;
+    let system = super::Windows;
+    for (path, want) in [
+        (r"C:\a b\x", "/C:/a b/x"),
+        (r"d:\", "/d:/"),
+        ("C:/a/x", "/C:/a/x"),
+    ] {
+        assert_eq!(
+            system.url_path(Path::new(path)).as_deref(),
+            Ok(want),
+            "{path}"
+        );
+    }
+    for (url_path, want) in [("/C:/a b/x", r"C:\a b\x"), ("/d:/", r"d:\")] {
+        assert_eq!(
+            system.local_path(url_path).as_deref(),
+            Ok(want),
+            "{url_path}"
+        );
+    }
+    for url_path in ["/srv/a", "/C:", "/C:a", "//server/share/a", "/1:/a", "C:/a"] {
+        assert_eq!(
+            system.local_path(url_path),
+            Err("url names no path on a drive letter".to_string()),
+            "{url_path}"
+        );
+    }
+    for path in [r"\server\share\a", r"\?\C:\a", "C:a", r"a\b"] {
+        assert_eq!(
+            system.url_path(Path::new(path)),
+            Err(format!(
+                "{path}: a file: URL names only a path on a drive letter"
+            )),
+            "{path}"
+        );
+    }
+}

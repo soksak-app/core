@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 use soksak_sok::install::{self, InstalledPlugin, InstalledSidecar, InstalledState, Selection};
+use soksak_sok::platform;
 
 const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
@@ -307,10 +308,32 @@ fn registry_entries_reject_unknown_fields_bad_releases_and_repeated_versions() {
             &format!("registry plugin probe 0.1.0 release: {want}"),
         );
     }
-    assert_eq!(
-        install::file_path("file:///Users/a%20b/probe.tgz").as_deref(),
-        Ok("/Users/a b/probe.tgz")
-    );
+    // The path of a file: URL, with its escapes read, names a file through the platform (docs/spec/installation.md#file-urls), and
+    // the check of a location takes every absolute file: URL on every system.
+    let system = platform::current().expect("the platform");
+    for (url, unescaped) in [
+        ("file:///srv/a%20b/probe.tgz", "/srv/a b/probe.tgz"),
+        ("file:///C:/a%20b/probe.tgz", "/C:/a b/probe.tgz"),
+    ] {
+        assert_eq!(
+            install::file_path(url),
+            system.local_path(unescaped),
+            "{url}"
+        );
+        assert_eq!(soksak_sok::fetch::check_location(url), Ok(()), "{url}");
+    }
+    // A location is a URL with a scheme of at least two characters, so a path on a drive letter of Windows is a path.
+    for (location, want) in [
+        ("https://example.invalid/index.json", true),
+        ("file:///srv/index.json", true),
+        ("ftp://example.invalid/x", true),
+        (r"C:\registry\index.json", false),
+        ("c:index.json", false),
+        ("index.json", false),
+        ("/srv/index.json", false),
+    ] {
+        assert_eq!(soksak_sok::fetch::is_url(location), want, "{location}");
+    }
     let mut hash = plugin();
     hash["versions"][0]["release"]["sha256"] = json!("ABC");
     rejects(

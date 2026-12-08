@@ -81,3 +81,29 @@ func TestADeclaredExecutableDoesNotStartABatchFileOfItsName(t *testing.T) {
 		t.Fatalf("the start failed with %v, want a missing declared.exe", err)
 	}
 }
+
+// contract: platform.windows.file-url.drive-path
+func TestTheFileURLOfWindowsNamesAPathOnADriveLetter(t *testing.T) {
+	system := windows{}
+	for path, want := range map[string]string{`C:\a b\x`: "/C:/a b/x", `d:\`: "/d:/", `C:/a/x`: "/C:/a/x"} {
+		if got, err := system.URLPath(path); err != nil || got != want {
+			t.Fatalf("URLPath(%q) = %q, %v; want %q", path, got, err, want)
+		}
+	}
+	for urlPath, want := range map[string]string{"/C:/a b/x": `C:\a b\x`, "/d:/": `d:\`} {
+		if got, err := system.LocalPath(urlPath); err != nil || got != want {
+			t.Fatalf("LocalPath(%q) = %q, %v; want %q", urlPath, got, err, want)
+		}
+	}
+	for _, urlPath := range []string{"/srv/a", "/C:", "/C:a", "//server/share/a", "/1:/a", "C:/a"} {
+		if got, err := system.LocalPath(urlPath); err == nil || err.Error() != "url names no path on a drive letter" {
+			t.Fatalf("LocalPath(%q) = %q, %v; want the refusal of a path without a drive letter", urlPath, got, err)
+		}
+	}
+	for _, path := range []string{`\server\share\a`, `\?\C:\a`, `C:a`, `a\b`} {
+		want := path + ": a file: URL names only a path on a drive letter"
+		if got, err := system.URLPath(path); err == nil || err.Error() != want {
+			t.Fatalf("URLPath(%q) = %q, %v; want %q", path, got, err, want)
+		}
+	}
+}
