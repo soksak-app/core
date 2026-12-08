@@ -700,3 +700,250 @@ func TestThePlaneOfTheLayoutPlanLeavesTheBottomRowItsHeight(t *testing.T) {
 		t.Fatalf("the plan with the bottom row is feasible %v with the reason %v, want %q", plan.Feasible, plan.Reason, want)
 	}
 }
+
+// describedGroup is a group card of the description with its frame and members.
+type describedGroup struct {
+	Card    string   `json:"card"`
+	Name    string   `json:"name"`
+	Leading bool     `json:"leading"`
+	Members []string `json:"members"`
+	Frame   struct {
+		X      float64 `json:"x"`
+		Y      float64 `json:"y"`
+		Width  float64 `json:"width"`
+		Height float64 `json:"height"`
+	} `json:"frame"`
+}
+
+// describedGroups is the group cards of the description of the window.
+func (f *tabShell) describedGroups() []describedGroup {
+	f.t.Helper()
+	var out struct {
+		Groups []describedGroup `json:"groups"`
+	}
+	if err := json.Unmarshal([]byte(f.described()), &out); err != nil {
+		f.t.Fatal(err)
+	}
+	return out.Groups
+}
+
+// cardFrame is the frame of the content card id in the description, as text.
+func (f *tabShell) cardFrame(id string) string {
+	f.t.Helper()
+	node, ok := f.layout().card(id)
+	if !ok || node.Frame == nil {
+		f.t.Fatalf("the layout has no card %s", id)
+	}
+	return fmt.Sprintf("%v", *node.Frame)
+}
+
+// groupWithMember is the group card of the description that holds the card id as a member.
+func (f *tabShell) groupWithMember(id string) describedGroup {
+	f.t.Helper()
+	for _, group := range f.describedGroups() {
+		if slices.Contains(group.Members, id) {
+			return group
+		}
+	}
+	f.t.Fatalf("no group card holds %s: %s", id, f.described())
+	return describedGroup{}
+}
+
+// twoCardSpace is the space of the cards a, of 0.3 of the plane, and b, of 0.7, side by side; b holds two tabs.
+func twoCardSpace() map[string]any {
+	return treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
+		kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"), tab("tab-cccccc", "plain")))))
+}
+
+// contract: layout.apply.group-scope
+func TestALayoutApplyWithAGroupReplacesOnlyTheMembersOfThatGroupCard(t *testing.T) {
+	f := layoutShell(t, twoCardSpace())
+	if _, err := f.apply("core.group.create", `{"card":"b","side":"right","plugin":"notes"}`); err != nil {
+		t.Fatal(err)
+	}
+	group := f.groupWithMember("b")
+	outside := f.cardFrame("a")
+	tree := `{"direction":"row","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	request := `{"group":"` + group.Card + `","tree":` + tree + `}`
+	before := f.described()
+	plan := f.mustPlan(request)
+	if f.described() != before {
+		t.Fatal("the plan changed the layout")
+	}
+	var answered struct {
+		Group *string `json:"group"`
+	}
+	text, err := f.apply("core.layout.plan", request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(text), &answered); err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Feasible || plan.Reason != nil || answered.Group == nil || *answered.Group != group.Card {
+		t.Fatalf("the plan of the group is %s", text)
+	}
+	// The plane of a group is the rectangle of its group card, and its cards are those of the group, kept or new.
+	if *plan.Plane != (plannedSize{group.Frame.Width, group.Frame.Height}) {
+		t.Fatalf("the plane is %v, want the group card %v", *plan.Plane, group.Frame)
+	}
+	if len(plan.Cards) != 3 || plan.Cards[0].Card == nil || *plan.Cards[0].Card != "b" {
+		t.Fatalf("the plan holds the cards %v", planned(plan.Cards))
+	}
+	for k, card := range plan.Cards {
+		if card.Group == nil || *card.Group != group.Card {
+			t.Fatalf("card %d of the plan is in the group %v, not %s", k+1, card.Group, group.Card)
+		}
+	}
+	// The tab of b that the tree does not name stays at the end of the first card; the tab of card a is no tab of the group.
+	if !slices.Equal(plan.Kept, []string{"tab-cccccc"}) || len(plan.Closed) != 0 {
+		t.Fatalf("the plan keeps %v and closes %v", plan.Kept, plan.Closed)
+	}
+	answer, layout := f.twice("core.layout.apply", request)
+	if answer["group"] != group.Card {
+		t.Fatalf("the apply answered the group %v", answer["group"])
+	}
+	// Card a and the group card keep their frames; the group keeps its identifier and name and holds the three cards in one row.
+	if got := f.cardFrame("a"); got != outside {
+		t.Fatalf("card a moved from %s to %s", outside, got)
+	}
+	after := f.groupWithMember("b")
+	if after.Card != group.Card || after.Name != group.Name || len(after.Members) != 3 || after.Frame != group.Frame {
+		t.Fatalf("the group card is %+v, was %+v", after, group)
+	}
+	width := -1.0
+	for _, id := range after.Members {
+		node, _ := layout.card(id)
+		if width >= 0 && math.Abs(node.Frame.Width-width) > 1e-6 {
+			t.Fatalf("the members of the group are drawn at other widths: %s", f.described())
+		}
+		width = node.Frame.Width
+	}
+	if layout.focusedCard() != "b" {
+		t.Fatalf("the focus is on %s", layout.focusedCard())
+	}
+	// A tab outside the group card and a tree of one card are reasons of the plan, and the apply changes nothing.
+	described := f.described()
+	for _, refusal := range []struct{ tree, reason string }{
+		{`{"direction":"row","children":[{"tabs":[{"tab":"tab-aaaaaa"}]},{"tabs":[{"plugin":"notes"}]}]}`, "tab tab-aaaaaa is not a tab of the group " + group.Card},
+		{`{"tabs":[{"tab":"tab-bbbbbb"}]}`, "a group of the tree holds at least two cards"},
+	} {
+		asked := `{"group":"` + group.Card + `","tree":` + refusal.tree + `}`
+		if plan := f.mustPlan(asked); plan.Feasible || plan.Reason == nil || *plan.Reason != refusal.reason {
+			t.Fatalf("the plan of %s answered %v, want %q", refusal.tree, plan.Reason, refusal.reason)
+		}
+		if _, err := f.apply("core.layout.apply", asked); err == nil || err.Error() != refusal.reason {
+			t.Fatalf("the apply of %s answered %v", refusal.tree, err)
+		}
+	}
+	// A group that names no group card of the active space, and a group of another form, fail the request.
+	for _, refusal := range []struct{ group, error string }{
+		{`"card-zzz"`, "group card-zzz is not a group card of the active space"},
+		{`"a"`, "group a is not a group card of the active space"},
+		{`{"card":"a"}`, "group must be a group card identifier or {name, card}"},
+		{`{"name":"Room","card":"a","owner":true}`, "group has the unknown member owner"},
+		{`{"name":"Room","card":"` + group.Card + `"}`,
+			"card " + group.Card + " is a group card; a new group card takes the place of a content card"},
+	} {
+		for _, name := range []string{"core.layout.plan", "core.layout.apply"} {
+			if _, err := f.apply(name, `{"group":`+refusal.group+`,"tree":`+tree+`}`); err == nil || err.Error() != refusal.error {
+				t.Fatalf("%s of the group %s answered %v, want %q", name, refusal.group, err, refusal.error)
+			}
+		}
+	}
+	if _, err := f.apply("core.layout.plan", `{"group":"`+group.Card+`","count":2,"plugin":"notes"}`); err == nil ||
+		err.Error() != "core.layout.plan takes group with tree, not count" {
+		t.Fatalf("a plan of a group and a count answered %v", err)
+	}
+	if f.described() != described {
+		t.Fatal("a refused plan or apply changed the layout")
+	}
+}
+
+// contract: layout.apply.group-create
+func TestALayoutApplyWithANewGroupMakesAGroupCardInThePlaceOfTheCard(t *testing.T) {
+	// A group card drawn in the place of card a or card b has the frame of the group card that core.group.create makes there, and the
+	// other card the frame that it has beside that group card: a group card draws its own frame, and the shares stay.
+	reference := func(cards ...string) (*tabShell, []describedGroup) {
+		f := layoutShell(t, twoCardSpace())
+		var out []describedGroup
+		for _, card := range cards {
+			if _, err := f.apply("core.group.create", `{"card":"`+card+`","side":"bottom","plugin":"notes"}`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, card := range cards {
+			out = append(out, f.groupWithMember(card))
+		}
+		return f, out
+	}
+	one, placeB := reference("b")
+	outside := one.cardFrame("a")
+	_, both := reference("a", "b")
+	f := layoutShell(t, twoCardSpace())
+	place := f.layout()
+	b, _ := place.card("b")
+	tree := `{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	request := `{"group":{"name":"Room","card":"b"},"tree":` + tree + `}`
+	text, err := f.apply("core.layout.plan", request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var plan struct {
+		plannedLayout
+		Group json.RawMessage `json:"group"`
+	}
+	if err := json.Unmarshal([]byte(text), &plan); err != nil {
+		t.Fatal(err)
+	}
+	if !plan.Feasible || plan.Reason != nil || string(plan.Group) != "null" {
+		t.Fatalf("the plan of a new group is %s", text)
+	}
+	if *plan.Plane != (plannedSize{b.Frame.Width, b.Frame.Height}) {
+		t.Fatalf("the plane is %v, want card b %v", *plan.Plane, *b.Frame)
+	}
+	// The tab of card b that the tree does not name stays at the end of the first card; a new group card has no identifier in the plan.
+	if got := planned(plan.Cards); !slices.Equal(got, []string{"b:tab-bbbbbb,tab-cccccc", "-:-"}) || !slices.Equal(plan.Kept, []string{"tab-cccccc"}) {
+		t.Fatalf("the plan holds %v and keeps %v", got, plan.Kept)
+	}
+	for k, card := range plan.Cards {
+		if card.Group != nil {
+			t.Fatalf("card %d of the plan names the group %s", k+1, *card.Group)
+		}
+	}
+	answer, _ := f.twice("core.layout.apply", request)
+	groups := f.describedGroups()
+	if len(groups) != 1 || groups[0].Name != "Room" || len(groups[0].Members) != 2 || answer["group"] != groups[0].Card {
+		t.Fatalf("the apply answered %v with the group cards %+v", answer["group"], groups)
+	}
+	for k, card := range answer["cards"].([]any) {
+		if got := card.(map[string]any)["group"]; got != groups[0].Card {
+			t.Fatalf("card %d of the apply is in the group %v", k+1, got)
+		}
+	}
+	// The group card takes the place of card b, and card a keeps its frame.
+	if groups[0].Frame != placeB[0].Frame || f.cardFrame("a") != outside {
+		t.Fatalf("the group card is drawn at %v and card a at %s, want %v and %s", groups[0].Frame, f.cardFrame("a"), placeB[0].Frame, outside)
+	}
+	// A tab outside the card is a reason of the plan, and a card that is not in the layout fails the request.
+	foreign := `{"direction":"column","children":[{"tabs":[{"tab":"tab-aaaaaa"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	refused := f.mustPlan(`{"group":{"name":"Other","card":"a"},"tree":{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}}`)
+	if refused.Feasible || refused.Reason == nil || *refused.Reason != "tab tab-bbbbbb is not a tab of card a" {
+		t.Fatalf("the plan of a tab outside the card answered %v", refused.Reason)
+	}
+	if _, err := f.apply("core.layout.plan", `{"group":{"name":"Other","card":"card-zzz"},"tree":`+foreign+`}`); err == nil {
+		t.Fatal("a plan of a card that is not in the layout answered")
+	}
+	// A new group card in the place of the leader of the root level leads that level.
+	leading, err := f.apply("core.layout.apply", `{"group":{"name":"Left","card":"a"},"tree":`+foreign+`}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := f.groupWithMember("a")
+	if left.Name != "Left" || !left.Leading || len(left.Members) != 2 || !strings.Contains(leading, `"group":"`+left.Card+`"`) {
+		t.Fatalf("the group card Left is %+v after the apply %s", left, leading)
+	}
+	if left.Frame != both[0].Frame || f.groupWithMember("b").Frame != both[1].Frame {
+		t.Fatalf("the group cards are drawn at %v and %v, want %v and %v", left.Frame, f.groupWithMember("b").Frame, both[0].Frame, both[1].Frame)
+	}
+}

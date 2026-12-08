@@ -877,6 +877,134 @@ test("a group whose tree is one card or whose name is not 1 to 40 characters is 
   }
 });
 
+/** The frame of the content card or group card id in the layout of the description. */
+const frameOf = (id) => {
+  const { root, groups } = layout();
+  const group = groups.find(({ card }) => card === id);
+  if (group) return group.frame;
+  const walk = (node) => {
+    if (node.card === id && node.tabs) return node.frame;
+    for (const child of [...(node.children ?? []), ...(node.group ? [node.group.root] : [])]) {
+      const found = walk(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(root);
+};
+
+// contract: layout.apply.group-scope
+test("core.layout.apply with a group replaces only the members of that group card and keeps the rest of the plane", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  await run("core.group.create", { card: "b", side: "right", plugin: SESSION });
+  const [{ card: group, name }] = layout().groups;
+  const outside = frameOf("a");
+  const box = frameOf(group);
+  const tree = { direction: "row", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(2)] };
+  const before = layout();
+  const plan = await run("core.layout.plan", { group, tree });
+  assert.deepEqual(layout(), before, "the plan changed the layout");
+  assert.deepEqual([plan.feasible, plan.reason, plan.group], [true, null, group]);
+  // The plane of a group is the rectangle of its group card, and its cards are those of the group, kept or new.
+  assert.deepEqual(plan.plane, { width: box.width, height: box.height });
+  assert.equal(plan.cards.length, 3);
+  assert.equal(plan.cards[0].card, "b");
+  assert.ok(plan.cards.every((card) => card.group === group), JSON.stringify(plan.cards.map((card) => card.group)));
+  // The tab that core.group.create opened is taken by the first entry {plugin}; the tab of card a is no tab of the group.
+  assert.deepEqual([plan.kept, plan.closed], [[], []]);
+  assert.equal(plan.cards.filter(({ tabs }) => tabs[0].tab !== null).length, 2);
+  const applied = await twice("core.layout.apply", { group, tree });
+  assert.equal(applied.group, group);
+  assert.deepEqual(applied.cards.map(({ frame }) => frame), plan.cards.map(({ frame }) => frame));
+  // Card a and the group card keep their frames; the group keeps its identifier and name and holds the three cards in one row.
+  assert.deepEqual(frameOf("a"), outside);
+  assert.deepEqual(frameOf(group), box);
+  const after = layout();
+  assert.deepEqual(after.groups.map(({ card, name: n, members }) => [card, n, members.length]), [[group, name, 3]]);
+  const widths = applied.cards.map(({ frame }) => frame.width);
+  assert.ok(widths.every((width) => Math.abs(width - widths[0]) < 1e-6), JSON.stringify(widths));
+  assert.equal(after.focused, "b");
+  // An apply of the answered tree changes nothing.
+  await twice("core.layout.apply", { group, tree: applied.tree });
+  assert.deepEqual(layout(), after);
+  // A tab outside the group card and a tree of one card are reasons of the plan, and the apply changes nothing.
+  for (const [asked, reason] of [
+    [{ direction: "row", children: [{ tabs: [{ tab: "tab-aaaaa1" }] }, ...terminals(1)] }, `tab tab-aaaaa1 is not a tab of the group ${group}`],
+    [{ tabs: [{ tab: "tab-aaaaa2" }] }, "a group of the tree holds at least two cards"],
+  ]) {
+    const refused = await run("core.layout.plan", { group, tree: asked });
+    assert.deepEqual([refused.feasible, refused.reason], [false, reason]);
+    await refuses(run("core.layout.apply", { group, tree: asked }), reason);
+    assert.deepEqual(layout(), after, reason);
+  }
+  // A group that names no group card of the active space, and a group of another form, fail the request.
+  for (const [asked, error] of [
+    ["card-zzz", "group card-zzz is not a group card of the active space"],
+    ["a", "group a is not a group card of the active space"],
+    [{ card: "a" }, "group must be a group card identifier or {name, card}"],
+    [{ name: "Room", card: "a", owner: true }, "group has the unknown member owner"],
+    [{ name: "Room", card: group }, `card ${group} is a group card; a new group card takes the place of a content card`],
+  ]) {
+    await refuses(run("core.layout.plan", { group: asked, tree }), error);
+    await refuses(run("core.layout.apply", { group: asked, tree }), error);
+  }
+  await refuses(run("core.layout.plan", { group, count: 2, plugin: SESSION }), "core.layout.plan takes group with tree, not count");
+  assert.deepEqual(layout(), after);
+});
+
+// contract: layout.apply.group-create
+test("core.layout.apply with a new group {name, card} makes a group card in the place of the card and keeps the rest", { timeout: 5000 }, async () => {
+  const two = () => arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN), view("tab-aaaaa3", PLAIN)] } },
+  ] }, "a");
+  // A group card drawn in the place of card a or card b has the frame of the group card that core.group.create makes there, and the
+  // other card the frame that it has beside that group card: a group card draws its own frame, and the shares stay.
+  const groupFrames = async (cards, other) => {
+    two();
+    for (const card of cards) await run("core.group.create", { card, side: "bottom", plugin: SESSION });
+    return [...cards.map((card) => layout().groups.find(({ members }) => members.includes(card)).frame), frameOf(other)];
+  };
+  const [placeB, outside] = await groupFrames(["b"], "a");
+  const [bothA, bothB] = await groupFrames(["a", "b"], "a");
+  two();
+  const place = frameOf("b");
+  const tree = { direction: "column", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] };
+  const request = { group: { name: "Room", card: "b" }, tree };
+  const plan = await run("core.layout.plan", request);
+  assert.deepEqual([plan.feasible, plan.reason, plan.group], [true, null, null]);
+  assert.deepEqual(plan.plane, { width: place.width, height: place.height });
+  // The tab of card b that the tree does not name stays at the end of the first card; a new group card has no identifier in the plan.
+  assert.deepEqual(planned(plan.cards), [["b", ["tab-aaaaa2", "tab-aaaaa3"]], [null, [null]]]);
+  assert.deepEqual(plan.kept, ["tab-aaaaa3"]);
+  assert.deepEqual(plan.cards.map(({ group }) => group), [null, null]);
+  const applied = await twice("core.layout.apply", request);
+  const { groups } = layout();
+  assert.deepEqual(groups.map(({ name, members }) => [name, members.length]), [["Room", 2]]);
+  assert.equal(applied.group, groups[0].card);
+  assert.ok(applied.cards.every(({ group }) => group === groups[0].card));
+  // The group card takes the place of card b, and card a keeps its frame.
+  assert.deepEqual(frameOf(groups[0].card), placeB);
+  assert.deepEqual(frameOf("a"), outside);
+  // The request of the group by its identifier with the answered tree, which names the kept tab, answers the same group and cards.
+  const again = await run("core.layout.apply", { group: groups[0].card, tree: applied.tree });
+  assert.deepEqual(again, { ...applied, kept: [] });
+  // A tab outside the card is a reason of the plan, and a card that is not in the layout fails the request.
+  const foreign = { direction: "row", children: [{ tabs: [{ tab: "tab-aaaaa1" }] }, ...terminals(1)] };
+  const refused = await run("core.layout.plan", { group: { name: "Other", card: "a" }, tree: { direction: "row", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] } });
+  assert.deepEqual([refused.feasible, refused.reason], [false, "tab tab-aaaaa2 is not a tab of card a"]);
+  await refuses(run("core.layout.plan", { group: { name: "Other", card: "card-zzz" }, tree: foreign }), `card card-zzz is not in the layout of window ${WINDOW}`);
+  // A new group card in the place of the leader of the root level leads that level.
+  const leading = await run("core.layout.apply", { group: { name: "Left", card: "a" }, tree: foreign });
+  const left = layout().groups.find(({ name }) => name === "Left");
+  assert.deepEqual([left.card, left.leading, left.members.length], [leading.group, true, 2]);
+  assert.deepEqual(frameOf(left.card), bothA);
+  assert.deepEqual(frameOf(groups[0].card), bothB);
+});
+
 // contract: exposure.keyboard.closing-the-focused-card-clears-the-ring
 test("closing the focused card clears the ring, and closing another card or tab keeps it", { timeout: 5000 }, async () => {
   const three = () => arrange({ cut: "x", kids: [
