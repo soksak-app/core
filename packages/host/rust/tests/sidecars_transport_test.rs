@@ -1969,17 +1969,14 @@ fn send_open(sidecars: &Sidecars<SidecarRecorder>, window: &SidecarRecorder) -> 
     sidecars.send_as(window, ECHO, "surface", &raw(r#"{"operation":"open"}"#))
 }
 
-/// Makes the FIFO path and holds its write end until the returned file is dropped. A fixture process that reads it ends
-/// at the end of the check, also when the check is killed, because the kernel then closes the write end.
-fn hold_pipe(path: &Path) -> std::fs::File {
-    test_system::make_fifo(path, 0o600)
-        .unwrap_or_else(|error| panic!("mkfifo {}: {error}", path.display()));
-    // A read-write open does not wait for a reader, and the check holds the only writer.
-    std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(path)
-        .unwrap()
+/// Makes the FIFO name of the check in folder and holds a writer of it until the FIFO ends. A fixture process that reads it ends
+/// at the end of the check, also when the check fails, because the end of the FIFO ends its reads.
+fn hold_pipe(folder: &Path, name: &str) -> test_system::Fifo {
+    let mut fifo = test_system::fifo(folder, name)
+        .unwrap_or_else(|error| panic!("make the FIFO {name}: {error}"));
+    fifo.hold()
+        .unwrap_or_else(|error| panic!("hold the FIFO {name}: {error}"));
+    fifo
 }
 
 /// A service endpoint whose one connection reads the hello and does not answer it.
@@ -2091,16 +2088,14 @@ fn a_stop_ends_a_start_whose_hello_is_not_answered() {
 #[test]
 fn a_stop_ends_a_start_whose_service_prints_no_endpoint() {
     let executable_directory = folder::Folder::new();
-    let started = executable_directory.path().join("started");
-    test_system::make_fifo(&started, 0o600).unwrap();
-    let hold = executable_directory.path().join("hold");
-    let _hold = hold_pipe(&hold);
+    let started = test_system::fifo(executable_directory.path(), "started").unwrap();
+    let hold = hold_pipe(executable_directory.path(), "hold");
     executable_directory.fixture(
         "echo",
         &format!(
             "record-pid {}\nhold {}\n",
-            started.display(),
-            hold.display()
+            started.path().display(),
+            hold.path().display()
         ),
     );
     let config_directory = folder::Folder::new();
@@ -2116,7 +2111,7 @@ fn a_stop_ends_a_start_whose_service_prints_no_endpoint() {
     let (error, pid) = thread::scope(|scope| {
         let sent = scope.spawn(|| send_open(&sidecars, &window));
         // The read ends when the service wrote its pid.
-        let pid: i32 = std::fs::read_to_string(&started)
+        let pid: i32 = String::from_utf8(started.read_all().unwrap())
             .unwrap()
             .trim()
             .parse()
