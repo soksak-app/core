@@ -24,6 +24,11 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+	// The layer of each system registers itself in the init of its package.
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/darwin"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/linux"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/windows"
 )
 
 // Main runs the application of the framework on the main thread and the tests in it, as TestMain of a test package. The native
@@ -442,7 +447,12 @@ func Bundled(t *testing.T) (executable, home string) {
 	if err := os.WriteFile(filepath.Join(contents, "Info.plist"), []byte(plist), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	inside := filepath.Join(contents, "MacOS", "soksak-test")
+	system, err := sokplatform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The program file of the executable carries the extension that Windows starts a program by.
+	inside := system.ExecutablePath(filepath.Join(contents, "MacOS", "soksak-test"))
 	// A copy, a file of its own, not a hard link of the test binary: Gatekeeper looks an executable up by a path of its inode at each
 	// start, and a hard link whose other path another test removed is ended by SIGKILL before its first instruction (F1774-108).
 	if err := CopyExecutable(executable, inside); err != nil {

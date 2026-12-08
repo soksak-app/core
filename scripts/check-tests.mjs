@@ -20184,7 +20184,7 @@ const FEATURE_LINKS = [
       { file: "packages/native/Makefile", symbol: "ACTIVATION_REPEAT_EVIDENCE ?= $(abspath $(CURDIR)/../../target/activation-repeat)" },
       { file: "packages/soksak/scripts/mutation-runner.mjs", symbol: "export function evidenceFolder(root, prefix, env = process.env) {" },
       { file: "scripts/platform/darwin/darwin.mjs", symbol: "export function processFolderRoot()" },
-      { file: "packages/host/mygo/tests/support/support.go", symbol: "func ChildTemporary(t *testing.T) string" },
+      { file: "packages/host/mygo/tests/support/support.go", symbol: "func ChildTemporary(t *testing.T) []string" },
       { file: "packages/host/mygo/tests/support/support.go", symbol: "func HostTemporary() (end func() error, err error)" },
       { file: "packages/native/src/platform/darwin/webview_geometry.m", symbol: "sp_window_focus_workbench" },
       { file: "packages/native/src/platform/darwin/window_reveal.m", symbol: "sp_window_after_reveal" },

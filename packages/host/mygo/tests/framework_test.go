@@ -28,6 +28,7 @@ import (
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"
 	"github.com/soksak-app/core/packages/host/mygo/tests/support"
+	sokprocess "github.com/soksak-app/core/packages/sok/go/tests/platform"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -183,6 +184,13 @@ func TestQuitEndsTheApplicationThroughItsQuitListeners(t *testing.T) {
 
 // contract: application.framework.names-the-application
 func TestARunPublishesTheEndpointWritesItsLogAndQuitsOnASignal(t *testing.T) {
+	// The sok of the bundle answers the setup of the start with the fixture program, a script of sh, and the test ends the application
+	// with SIGTERM.
+	for _, reason := range []error{sokprocess.ScriptFixtures(), sokprocess.Signals()} {
+		if reason != nil {
+			t.Skip(reason)
+		}
+	}
 	config := t.TempDir()
 	executable, home := support.Bundled(t)
 	child := exec.Command(executable)
@@ -713,7 +721,15 @@ func TestABundledExecutableIsAFileOfItsOwn(t *testing.T) {
 	if os.SameFile(placed, built) {
 		t.Fatalf("%s is a hard link of the test binary %s", executable, running)
 	}
-	if placed.Size() != built.Size() || placed.Mode().Perm()&0o100 == 0 {
-		t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of the test binary as an executable", executable, placed.Size(), placed.Mode(), built.Size())
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runnable, err := system.ExecutableFile(executable, placed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if placed.Size() != built.Size() || !runnable {
+		t.Fatalf("%s holds %d bytes with mode %v, not the %d bytes of the test binary as a program of the system", executable, placed.Size(), placed.Mode(), built.Size())
 	}
 }
