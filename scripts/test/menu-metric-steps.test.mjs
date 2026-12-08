@@ -25,7 +25,7 @@ function sources(dir, suffix) {
 function named(files, names) {
   const out = [];
   for (const [file, text] of files) {
-    for (const name of names) if (new RegExp(`${name}(?![\\w-])`).test(text)) out.push(`${file}: ${name}`);
+    for (const name of names) if (new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text)) out.push(`${file}: ${name}`);
   }
   return out;
 }

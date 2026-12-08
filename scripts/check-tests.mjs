@@ -1510,8 +1510,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1692",
-    expected: "The add button of the web space tab row keeps the padding bar-tab-add-pad of the add button.",
-    implementation: [{ file: "packages/workbench/app.css", symbol: ".tabs--space .bar-tab--add{padding:0 var(--bar-tab-add-pad)}" }],
+    expected: "The add button of the web space tab row keeps the padding u-4 of the add button.",
+    implementation: [{ file: "packages/workbench/app.css", symbol: ".tabs--space .bar-tab--add{padding:0 var(--u-4)}" }],
     tests: [{ file: "packages/workbench/test/space-add-pad.test.mjs", id: "the add button of the space tab row keeps the padding of the add button" }],
     levels: ["unit"],
   },

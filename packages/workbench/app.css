@@ -112,7 +112,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome-bar .tabs > *{pointer-events:auto}
 /* This text does not receive presses. A press reaches the drag area below. */
 /* The letters of the soksak logo are light in dark mode and dark in light mode. The color of the icon tile is fixed to the logo. */
-.brand{flex:0 0 auto;color:var(--brand-text-dark);margin-right:var(--brand-gap);display:flex;align-items:center}
+.brand{flex:0 0 auto;color:var(--brand-text-dark);margin-right:var(--u-1);display:flex;align-items:center}
 :root[data-mode=light] .brand{color:var(--brand-text-light)}
 .brand__logo{display:block;height:calc(var(--size) * var(--brand-logo-at-base) / var(--text-base));width:auto}
 
@@ -134,7 +134,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);
   align-items:center;background:var(--bg1);border-bottom:var(--bw) solid var(--line)}
 .tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}
-.tabs--space .bar-tab--add{padding:0 var(--bar-tab-add-pad)}
+.tabs--space .bar-tab--add{padding:0 var(--u-4)}
 .tabs--space .bar-tab[data-on=true]{background:var(--acc-soft)}
 
 .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;
@@ -146,7 +146,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .bar-tab__name{overflow:hidden;text-overflow:ellipsis}
 .bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
 .bar-tab__x:hover{opacity:var(--opaque)}
-.bar-tab--add{background:transparent;color:var(--muted);font-size:var(--bar-tab-add-text);line-height:var(--line-height-tight);padding:0 var(--bar-tab-add-pad)}
+.bar-tab--add{background:transparent;color:var(--muted);font-size:var(--size-title);line-height:var(--line-height-tight);padding:0 var(--u-4)}
 .bar-tab--add:hover{background:var(--chip-hover)}
 .bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-xs);
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
