@@ -35,7 +35,7 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 		plugin := support.PackRelease(t, dir, releases)
 		files["plugins/"+id+".json"] = `{"id": "` + id + `", "package": "@scope/plugin-` + id + `", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/` + id + `", "versions": [{"version": "1.0.0",
-			"release": {"url": "file://` + plugin["release"] + `", "sha256": "` + plugin["sha256"] + `"}, "engines": {"soksak": "^0.0.2"},
+			"release": {"url": "` + support.FileURL(plugin["release"]) + `", "sha256": "` + plugin["sha256"] + `"}, "engines": {"soksak": "^0.0.2"},
 			"sidecars": {"` + sidecar + `": "^0.1.0"}}]}`
 		transport := ""
 		if transports[id] != "" {
@@ -49,7 +49,7 @@ func serviceFolderRegistry(t *testing.T, transports map[string]string) string {
 		})
 		release := support.PackRelease(t, dir, releases)
 		files["sidecars/scope-sidecar-"+id+".json"] = `{"name": "` + sidecar + `", "repository": "https://github.com/soksak-app/` + id + `", "versions": [{"version": "0.1.0",
-			"protocol": 1, "releases": {"` + platform + `": {"url": "file://` + release["release"] + `", "sha256": "` + release["sha256"] + `"}}}]}`
+			"protocol": 1, "releases": {"` + platform + `": {"url": "` + support.FileURL(release["release"]) + `", "sha256": "` + release["sha256"] + `"}}}]}`
 	}
 	writeTree(t, registry, files)
 	runJSON(t, "registry", "build", registry)

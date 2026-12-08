@@ -20,6 +20,7 @@ import (
 	"github.com/soksak-app/core/packages/sok/go/src"
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
 	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // requireBundles skips a test of an operation on applications when the platform does not implement it.
@@ -123,7 +124,7 @@ func TestStagingChecksTheHashExtractsTheBundleAndChecksItsVersion(t *testing.T) 
 	requireBundles(t)
 	config := t.TempDir()
 	path, sum := bundleZip(t, "0.0.9")
-	update := &sok.AppUpdate{Version: "0.0.9", Release: sok.Release{URL: "file://" + path, SHA256: sum}}
+	update := &sok.AppUpdate{Version: "0.0.9", Release: sok.Release{URL: support.FileURL(path), SHA256: sum}}
 	bundle, err := sok.StageAppUpdate(config, update)
 	if err != nil {
 		t.Fatal(err)
@@ -151,19 +152,19 @@ func TestStagingRejectsAWrongHashAndAWrongBundleVersion(t *testing.T) {
 	requireBundles(t)
 	config := t.TempDir()
 	path, sum := bundleZip(t, "0.0.9")
-	wrongHash := &sok.AppUpdate{Version: "0.0.9", Release: sok.Release{URL: "file://" + path, SHA256: strings.Repeat("0", 64)}}
+	wrongHash := &sok.AppUpdate{Version: "0.0.9", Release: sok.Release{URL: support.FileURL(path), SHA256: strings.Repeat("0", 64)}}
 	if _, err := sok.StageAppUpdate(config, wrongHash); err == nil || !strings.Contains(err.Error(), "has sha256 "+sum) {
 		t.Fatalf("a wrong hash: %v", err)
 	}
 	other, otherSum := bundleZip(t, "0.0.8")
-	wrongVersion := &sok.AppUpdate{Version: "0.0.9", Release: sok.Release{URL: "file://" + other, SHA256: otherSum}}
+	wrongVersion := &sok.AppUpdate{Version: "0.0.9", Release: sok.Release{URL: support.FileURL(other), SHA256: otherSum}}
 	if _, err := sok.StageAppUpdate(config, wrongVersion); err == nil || !strings.Contains(err.Error(), "version is 0.0.8, not 0.0.9") {
 		t.Fatalf("a wrong bundle version: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(config, "updates", "0.0.9")); !os.IsNotExist(err) {
 		t.Fatalf("a rejected release left a staged folder: %v", err)
 	}
-	missing := &sok.AppUpdate{Version: "0.0.9", Release: sok.Release{URL: "file://" + filepath.Join(t.TempDir(), "none.zip"), SHA256: sum}}
+	missing := &sok.AppUpdate{Version: "0.0.9", Release: sok.Release{URL: support.FileURL(filepath.Join(t.TempDir(), "none.zip")), SHA256: sum}}
 	if _, err := sok.StageAppUpdate(config, missing); err == nil {
 		t.Fatal("a missing release was staged")
 	}

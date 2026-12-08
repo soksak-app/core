@@ -34,11 +34,11 @@ func registryTree(t *testing.T) (dir, pluginSum, sidecarSum string) {
 	writeTree(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [{"version": "0.2.0",
-			"release": {"url": "file://` + results["plugin"]["release"] + `", "sha256": "` + results["plugin"]["sha256"] + `"},
+			"release": {"url": "` + support.FileURL(results["plugin"]["release"]) + `", "sha256": "` + results["plugin"]["sha256"] + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}]}`,
 		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker",
 			"versions": [{"version": "0.1.0", "protocol": 1, "releases": {"` + platform + `":
-			{"url": "file://` + results["sidecar"]["release"] + `", "sha256": "` + results["sidecar"]["sha256"] + `"}}}]}`,
+			{"url": "` + support.FileURL(results["sidecar"]["release"]) + `", "sha256": "` + results["sidecar"]["sha256"] + `"}}}]}`,
 		"packs/starter.json": `{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}`,
 		"revoked.json":       `{"plugins": [], "sidecars": []}`,
 	})
@@ -82,7 +82,7 @@ func TestRegistryBuildWritesTheIndexAfterCheckingEveryRelease(t *testing.T) {
         {
           "version": "0.2.0",
           "release": {
-            "url": "file://` + pluginRelease + `",
+            "url": "` + support.FileURL(pluginRelease) + `",
             "sha256": "` + pluginHash + `"
           },
           "engines": {
@@ -106,7 +106,7 @@ func TestRegistryBuildWritesTheIndexAfterCheckingEveryRelease(t *testing.T) {
           "protocol": 1,
           "releases": {
             "` + platform + `": {
-              "url": "file://` + sidecarRelease + `",
+              "url": "` + support.FileURL(sidecarRelease) + `",
               "sha256": "` + sidecarHash + `"
             }
           }
@@ -277,7 +277,7 @@ func coreTree(t *testing.T) (dir, release, sum string) {
 	hash := sha256.Sum256([]byte("the zip of an application bundle"))
 	sum = hex.EncodeToString(hash[:])
 	writeTree(t, dir, map[string]string{
-		"core.json": `{"versions": [{"version": "0.0.9", "releases": {"darwin-arm64-wailsv3": {"url": "file://` + release + `", "sha256": "` + sum + `"}}}]}`,
+		"core.json": `{"versions": [{"version": "0.0.9", "releases": {"darwin-arm64-wailsv3": {"url": "` + support.FileURL(release) + `", "sha256": "` + sum + `"}}}]}`,
 	})
 	return dir, release, sum
 }
@@ -302,7 +302,7 @@ func TestRegistryBuildListsTheCoreReleasesAfterCheckingTheirHashes(t *testing.T)
         "version": "0.0.9",
         "releases": {
           "darwin-arm64-wailsv3": {
-            "url": "file://` + release + `",
+            "url": "` + support.FileURL(release) + `",
             "sha256": "` + sum + `"
           }
         }
@@ -356,7 +356,7 @@ func TestRegistryBuildRejectsMalformedCoreReleasesWithoutWritingTheIndex(t *test
 			replaceIn(t, filepath.Join(dir, "core.json"), `darwin-arm64-wailsv3`, `plan9-arm64-wailsv3`, 1)
 		}, "registry core 0.0.9: unknown platform plan9-arm64"},
 		{func(dir, release string) {
-			replaceIn(t, filepath.Join(dir, "core.json"), `"versions": [`, `"versions": [{"version": "0.0.9", "releases": {"darwin-arm64-tauriv2": {"url": "file://`+release+`", "sha256": "`+strings.Repeat("a", 64)+`"}}}, `, 1)
+			replaceIn(t, filepath.Join(dir, "core.json"), `"versions": [`, `"versions": [{"version": "0.0.9", "releases": {"darwin-arm64-tauriv2": {"url": "`+support.FileURL(release)+`", "sha256": "`+strings.Repeat("a", 64)+`"}}}, `, 1)
 		}, "registry core: version 0.0.9 appears twice"},
 		{func(dir, release string) {
 			replaceIn(t, filepath.Join(dir, "core.json"), `{"versions"`, `{"extra": 1, "versions"`, 1)
@@ -526,7 +526,7 @@ func TestRegistryBuildJudgesCarriedPluginVersionsByTheirRecordedDependencies(t *
 	if err := os.Remove(index); err != nil {
 		t.Fatal(err)
 	}
-	code, _, stderr := run("registry", "build", dir, "--previous", "file://"+previous)
+	code, _, stderr := run("registry", "build", dir, "--previous", support.FileURL(previous))
 	if want := "sok: ext 1.0.0: plugin dependency @scope/plugin-base ^1.0.0 is satisfied by no listed version\n"; code != 1 || stderr != want {
 		t.Fatalf("code %d stderr %q, want %q", code, stderr, want)
 	}
@@ -616,11 +616,11 @@ func registryWithPluginJSON(t *testing.T, plugin string) string {
 	writeTree(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [{"version": "0.2.0",
-			"release": {"url": "file://` + results["plugin"]["release"] + `", "sha256": "` + results["plugin"]["sha256"] + `"},
+			"release": {"url": "` + support.FileURL(results["plugin"]["release"]) + `", "sha256": "` + results["plugin"]["sha256"] + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}]}`,
 		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker",
 			"versions": [{"version": "0.1.0", "protocol": 1, "releases": {"` + platform + `":
-			{"url": "file://` + results["sidecar"]["release"] + `", "sha256": "` + results["sidecar"]["sha256"] + `"}}}]}`,
+			{"url": "` + support.FileURL(results["sidecar"]["release"]) + `", "sha256": "` + results["sidecar"]["sha256"] + `"}}}]}`,
 		"packs/starter.json": `{"name": "starter", "description": "처음 설치하는 plugin.", "plugins": ["probe"]}`,
 		"revoked.json":       `{"plugins": [], "sidecars": []}`,
 	})
@@ -704,7 +704,7 @@ func TestRegistryBuildKeepsTheUpdatedDateOfAListedVersionWhoseReleaseIsGone(t *t
 	if err := os.Remove(release); err != nil {
 		t.Fatal(err)
 	}
-	if code, _, stderr := run("registry", "build", dir, "--previous", "file://"+previousPath); code != 0 {
+	if code, _, stderr := run("registry", "build", dir, "--previous", support.FileURL(previousPath)); code != 0 {
 		t.Fatalf("code %d stderr %q", code, stderr)
 	}
 	raw, err = os.ReadFile(index)
@@ -741,10 +741,9 @@ func releaseOfProbe(t *testing.T, entry string) string {
 	if err := json.Unmarshal(raw, &document); err != nil {
 		t.Fatal(err)
 	}
-	const prefix = "file://"
-	url := document.Versions[0].Release.URL
-	if len(url) <= len(prefix) || url[:len(prefix)] != prefix {
-		t.Fatalf("release %q is not a file address", url)
+	path, err := sok.FilePath(document.Versions[0].Release.URL)
+	if err != nil {
+		t.Fatalf("release %q is not a file address: %v", document.Versions[0].Release.URL, err)
 	}
-	return url[len(prefix):]
+	return path
 }

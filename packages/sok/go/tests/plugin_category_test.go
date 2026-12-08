@@ -204,7 +204,7 @@ func categoryRegistry(t *testing.T, plugins ...categoryPlugin) string {
 				"license": "MIT", "repository": "https://github.com/soksak-app/" + item.id, "versions": []any{}}
 		}
 		entries[item.id]["versions"] = append(entries[item.id]["versions"].([]any), entry{"version": item.version,
-			"release": entry{"url": "file://" + result["release"], "sha256": result["sha256"]}, "engines": entry{"soksak": "^0.0.2"},
+			"release": entry{"url": support.FileURL(result["release"]), "sha256": result["sha256"]}, "engines": entry{"soksak": "^0.0.2"},
 			"sidecars": entry{}, "plugins": entry{}})
 	}
 	list := []any{}

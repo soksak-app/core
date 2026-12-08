@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // tlsFetcher is a Fetcher that trusts the certificate of the server and uses small limits.
@@ -121,7 +122,7 @@ func TestOtherSchemesAreRejected(t *testing.T) {
 	if err := os.WriteFile(file, []byte("{}"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if data, err := sok.DefaultFetcher.Read("file://"+file, sok.DefaultFetcher.Index); err != nil || string(data) != "{}" {
+	if data, err := sok.DefaultFetcher.Read(support.FileURL(file), sok.DefaultFetcher.Index); err != nil || string(data) != "{}" {
 		t.Fatalf("file: %q %v", data, err)
 	}
 }

@@ -37,7 +37,7 @@ func heldRegistry(t *testing.T, versions ...string) string {
 			"ui/b.js": "b " + version,
 		})
 		result := support.PackRelease(t, dir, releases)
-		entries = append(entries, `{"version": "`+version+`", "release": {"url": "file://`+result["release"]+`", "sha256": "`+result["sha256"]+`"},
+		entries = append(entries, `{"version": "`+version+`", "release": {"url": "`+support.FileURL(result["release"])+`", "sha256": "`+result["sha256"]+`"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {"`+heldSidecar+`": "`+ranges[version]+`"}}`)
 	}
 	var sidecars []string
@@ -49,7 +49,7 @@ func heldRegistry(t *testing.T, versions ...string) string {
 			"build/worker*": "binary " + version,
 		})
 		release := support.PackRelease(t, dir, releases)
-		sidecars = append(sidecars, `{"version": "`+version+`", "protocol": 1, "releases": {"`+platform+`": {"url": "file://`+release["release"]+`", "sha256": "`+release["sha256"]+`"}}}`)
+		sidecars = append(sidecars, `{"version": "`+version+`", "protocol": 1, "releases": {"`+platform+`": {"url": "`+support.FileURL(release["release"])+`", "sha256": "`+release["sha256"]+`"}}}`)
 	}
 	registry := t.TempDir()
 	support.ServeGitHubReleases(t, registry)

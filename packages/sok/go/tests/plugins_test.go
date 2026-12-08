@@ -85,7 +85,7 @@ func pluginVersionsFor(t *testing.T, core string, versions ...string) string {
 			"ui/b.js":     "b " + version,
 		})
 		result := support.PackRelease(t, dir, releases)
-		entries = append(entries, `{"version": "`+version+`", "release": {"url": "file://`+result["release"]+`", "sha256": "`+result["sha256"]+`"},
+		entries = append(entries, `{"version": "`+version+`", "release": {"url": "`+support.FileURL(result["release"])+`", "sha256": "`+result["sha256"]+`"},
 			"engines": {"soksak": "^`+core+`"}, "sidecars": {"@scope/sidecar-worker": "^0.1.0"}}`)
 	}
 	sidecar := support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
@@ -96,7 +96,7 @@ func pluginVersionsFor(t *testing.T, core string, versions ...string) string {
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
 		"sidecars/scope-sidecar-worker.json": `{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker",
 			"versions": [{"version": "0.1.0", "protocol": 1, "releases": {"` + platform + `":
-			{"url": "file://` + sidecar["release"] + `", "sha256": "` + sidecar["sha256"] + `"}}}]}`,
+			{"url": "` + support.FileURL(sidecar["release"]) + `", "sha256": "` + sidecar["sha256"] + `"}}}]}`,
 		"revoked.json": `{"plugins": [], "sidecars": []}`,
 	})
 	runJSON(t, "registry", "build", registry)
@@ -142,10 +142,10 @@ func TestPluginInstallExtractsCheckedReleasesAndRecordsTheState(t *testing.T) {
 	}
 	index := pluginVersionsFor(t, "0.0.2", "0.2.0")
 	config := t.TempDir()
-	if result := runJSON(t, "registry", "use", index, "--config-dir", config); result["index"] != "file://"+index {
+	if result := runJSON(t, "registry", "use", index, "--config-dir", config); result["index"] != support.FileURL(index) {
 		t.Fatalf("registry use %v", result)
 	}
-	if text := readText(t, filepath.Join(config, "plugins/registry.json")); text != `{"format":1,"index":"file://`+index+`"}`+"\n" {
+	if text := readText(t, filepath.Join(config, "plugins/registry.json")); text != `{"format":1,"index":"`+support.FileURL(index)+`"}`+"\n" {
 		t.Fatalf("registry.json %q", text)
 	}
 	code, stdout, stderr := run("plugin", "install", "probe", "--config-dir", config)
@@ -213,7 +213,10 @@ func TestPluginInstallFailureKeepsThePreviousState(t *testing.T) {
 		t.Fatal(err)
 	}
 	url := registry["plugins"].([]any)[0].(map[string]any)["versions"].([]any)[0].(map[string]any)["release"].(map[string]any)["url"].(string)
-	release := strings.TrimPrefix(url, "file://")
+	release, err := sok.FilePath(url)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(release, []byte("changed"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -252,8 +255,8 @@ func installRelease(t *testing.T, entries []support.ReleaseEntry) (string, int, 
 	entry := filepath.Join(registryDir, "plugins/probe.json")
 	replaceIn(t, entry, `"sidecars": {"@scope/sidecar-worker": "^0.1.0"}}]`, `"sidecars": {}}]`, 1)
 	text := readText(t, entry)
-	url := strings.Split(strings.Split(text, `"url": "file://`)[1], `"`)[0]
-	replaceIn(t, entry, url, release, 1)
+	url := strings.Split(strings.Split(text, `"url": "`)[1], `"`)[0]
+	replaceIn(t, entry, url, support.FileURL(release), 1)
 	old := strings.Split(strings.Split(text, `"sha256": "`)[1], `"`)[0]
 	replaceIn(t, entry, old, sum, 1)
 	runJSON(t, "registry", "build", registryDir)
@@ -344,7 +347,7 @@ func TestPluginInstallRefusesASidecarReleaseWithoutItsExecutable(t *testing.T) {
 	})
 	entry := filepath.Join(registryDir, "sidecars/scope-sidecar-worker.json")
 	text := readText(t, entry)
-	replaceIn(t, entry, strings.Split(strings.Split(text, `"url": "file://`)[1], `"`)[0], release, 1)
+	replaceIn(t, entry, strings.Split(strings.Split(text, `"url": "`)[1], `"`)[0], support.FileURL(release), 1)
 	replaceIn(t, entry, strings.Split(strings.Split(text, `"sha256": "`)[1], `"`)[0], sum, 1)
 	runJSON(t, "registry", "build", registryDir)
 	config := t.TempDir()
@@ -457,7 +460,7 @@ func TestPluginsStateReportsTheRegistryAndTheInstallation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.Registry == nil || *state.Registry != "file://"+index {
+	if state.Registry == nil || *state.Registry != support.FileURL(index) {
 		t.Fatalf("registry = %v", state.Registry)
 	}
 	if checked, ok := state.Index.(*sok.Index); !ok || len(checked.Plugins) != 1 || checked.Plugins[0].ID != "probe" {
@@ -519,13 +522,13 @@ func TestStarterJobTransitionsAreDurableAndBoundToTheSnapshot(t *testing.T) {
 	config := t.TempDir()
 	index := pluginVersionsFor(t, sok.CoreVersion, "0.2.0")
 	runJSON(t, "registry", "use", index, "--config-dir", config)
-	request := sok.StarterJobRequest{State: "pending", Pack: "starter", Registry: "file://" + index, Plugins: []string{"probe"}}
+	request := sok.StarterJobRequest{State: "pending", Pack: "starter", Registry: support.FileURL(index), Plugins: []string{"probe"}}
 	job, err := sok.WriteStarterJob(config, request)
 	if err != nil {
 		t.Fatal(err)
 	}
 	state, err := sok.ReadPluginsState(config, sok.CoreVersion)
-	if err != nil || job.State != "pending" || state.Starter == nil || state.Starter.State != "pending" || state.Starter.Pack != "starter" || state.Starter.Registry != "file://"+index || !reflect.DeepEqual(state.Starter.Plugins, []string{"probe"}) {
+	if err != nil || job.State != "pending" || state.Starter == nil || state.Starter.State != "pending" || state.Starter.Pack != "starter" || state.Starter.Registry != support.FileURL(index) || !reflect.DeepEqual(state.Starter.Plugins, []string{"probe"}) {
 		t.Fatalf("pending starter job = %#v, state %#v, error %v", job, state, err)
 	}
 	path := filepath.Join(config, sok.StarterJobFile)
@@ -546,7 +549,7 @@ func TestStarterJobTransitionsAreDurableAndBoundToTheSnapshot(t *testing.T) {
 		t.Fatalf("pending job after an earlier successful install = %#v, %v", state, err)
 	}
 	otherIndex := pluginVersions(t, "0.2.0")
-	if _, err := sok.UseRegistry(config, "file://"+otherIndex, sok.DefaultFetcher); err != nil {
+	if _, err := sok.UseRegistry(config, support.FileURL(otherIndex), sok.DefaultFetcher); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := sok.WriteStarterJob(config, sok.StarterJobRequest{State: "complete", Pack: request.Pack, Registry: request.Registry, Plugins: request.Plugins}); err == nil {
@@ -733,7 +736,7 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 				"license": "MIT", "repository": "https://github.com/soksak-app/" + item.id, "versions": []any{}}
 		}
 		plugins[item.id]["versions"] = append(plugins[item.id]["versions"].([]any), entry{"version": item.version,
-			"release": entry{"url": "file://" + result["release"], "sha256": result["sha256"]}, "engines": entry{"soksak": "^0.0.2"}, "sidecars": sidecars})
+			"release": entry{"url": support.FileURL(result["release"]), "sha256": result["sha256"]}, "engines": entry{"soksak": "^0.0.2"}, "sidecars": sidecars})
 		deps := map[string]string{}
 		for name, rng := range item.dependencies {
 			if strings.HasPrefix(name, "@scope/plugin-") {
@@ -744,7 +747,7 @@ func dependencyRegistry(t *testing.T, versions ...dependent) string {
 	}
 	sidecar := support.PackRelease(t, sidecarTree(t, "0.1.0"), releases)
 	worker := entry{"name": "@scope/sidecar-worker", "repository": "https://github.com/soksak-app/worker", "versions": []any{entry{"version": "0.1.0",
-		"protocol": 1, "releases": entry{platform: entry{"url": "file://" + sidecar["release"], "sha256": sidecar["sha256"]}}}}}
+		"protocol": 1, "releases": entry{platform: entry{"url": support.FileURL(sidecar["release"]), "sha256": sidecar["sha256"]}}}}}
 	revoked := entry{"plugins": []any{}, "sidecars": []any{}}
 	files := map[string]string{"sidecars/scope-sidecar-worker.json": jsonText(t, worker), "revoked.json": jsonText(t, revoked)}
 	slices.Sort(ids)
@@ -1053,7 +1056,7 @@ func mismatchedIndex(t *testing.T) string {
 	writeTree(t, index, map[string]string{
 		"index.json": `{"format": 4, "plugins": [{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7, "versions": [{"version": "0.2.0",
-			"release": {"url": "file://` + result["release"] + `", "sha256": "` + result["sha256"] + `"},
+			"release": {"url": "` + support.FileURL(result["release"]) + `", "sha256": "` + result["sha256"] + `"},
 			"engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]}], "sidecars": [], "packs": [],
 			"revoked": {"plugins": [], "sidecars": []}}`,
 	})
@@ -1180,7 +1183,7 @@ func TestPluginsStateHoldsTheFormatErrorOfAnIndexOfAnotherFormat(t *testing.T) {
 	index := filepath.Join(config, "index.json")
 	writeTree(t, config, map[string]string{
 		"index.json":            `{"format":2,"plugins":[],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]}}`,
-		"plugins/registry.json": `{"format":1,"index":"file://` + index + `"}`,
+		"plugins/registry.json": `{"format":1,"index":"` + support.FileURL(index) + `"}`,
 	})
 	if text := stateJSON(t, config); !strings.Contains(text, `"index":{"error":"`+index+`: registry index: format must be 4, found 2"}`) {
 		t.Fatalf("state with a format 2 index = %s", text)

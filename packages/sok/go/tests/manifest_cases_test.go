@@ -51,7 +51,7 @@ func indexForRelease(t *testing.T, path, sum string) string {
 				"description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe",
 				"maker": "soksak", "categories": []any{}, "updated": "2026-11-28", "installs": 7,
 				"versions": []any{map[string]any{"version": "0.2.0",
-					"release": map[string]any{"url": "file://" + path, "sha256": sum},
+					"release": map[string]any{"url": support.FileURL(path), "sha256": sum},
 					"engines": map[string]any{"soksak": "^0.0.2"}, "sidecars": map[string]any{}, "plugins": map[string]any{}}}}}}),
 	})
 	return filepath.Join(dir, "index.json")
