@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2018: mygo keeps the folded tabs of a card head in the order of its tabs, so a request by the index of a tab names that tab.
 - F2026 (registered first as F2025 in this branch): A tab dropped after the drawn tabs of a strip that folds tabs into +N joins at the end of the tab list and shows as the selected tab.
 - F2024: A split without a new line lands on a line only within its snap distance of the middle of the card, and cuts at the middle beside a line further off.
 - F2023: A split on a new line cuts at the middle of the card in mygo as well, also where a line of the cards below meets it.

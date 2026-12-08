@@ -178,6 +178,12 @@ func tabRow(c *ui.Context, gap float32, children func()) {
 	ui.Row(c).FillHeight().AlignItems(ui.Center).Gap(gap).Children(children)
 }
 
+// tabGap draws the gap between two things that a tab row shows, the tabs and the chip +N, which the row does not draw between the tabs
+// that it folds.
+func tabGap(c *ui.Context, gap float32) {
+	ui.Box(c).Size(gap, 0).Shrink(0)
+}
+
 // nameSlot draws the zero-size element of a card part, such as its header or status, that names it in the element tree at no size.
 func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)

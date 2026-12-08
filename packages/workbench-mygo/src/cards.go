@@ -344,18 +344,25 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			// The strip never scrolls: the tabs that do not fit fold into the chip +N after the kept ones
 			// (docs/spec/example-model.md#card-tabs).
 			tabStrip(c, id, strip, height, func() {
-				// The tabs that the head does not show stand out of the flow, where the gap of the row does not reach them, and keep their
-				// order among the tabs of the card.
-				tabRow(c, m.cardTabsGap, func() {
+				// The tabs that the head does not show stand in the flow at no size, so the tree keeps them in the order of the tabs of the
+				// card, which gives each element its index; the row draws the gap only between what it shows.
+				tabRow(c, 0, func() {
+					drawn := false
 					for _, tab := range tabs {
-						on := active != nil && tab.ID == active.ID
-						if shown[tab.ID] {
-							s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
-						} else {
-							absentSlots(c, func() { s.drawAbsentTabs(c, []layout.Tab{tab}) })
+						if !shown[tab.ID] {
+							s.drawAbsentTabs(c, []layout.Tab{tab})
+							continue
 						}
+						if drawn {
+							tabGap(c, m.cardTabsGap)
+						}
+						drawn = true
+						s.drawTab(c, id, tab, active != nil && tab.ID == active.ID, size, min(m.tabMaxW, strip)-chrome)
 					}
 					if row.More != nil {
+						if drawn {
+							tabGap(c, m.cardTabsGap)
+						}
 						s.drawMoreTabs(c, id, *row.More, size)
 					}
 				})
