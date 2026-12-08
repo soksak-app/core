@@ -38,7 +38,7 @@
 
 ## 하나의 spec에서 만드는 component
 
-모든 workbench가 그리는 component는 그 묶음의 spec file `docs/spec/components/<family>.json`(`{family, components}`, 각 component는 그 묶음을 이름한다)에 한 번 선언되고, `scripts/generate-components.mjs`가 그것을 각 workbench의 component file에 쓴다. 그래서 그 모양은 손으로 workbench마다 달라질 수 없다. spec은 workbench들이 나누는 것을 담는다: 이름, element name, role, part, `workbench.json`의 chrome metric과 theme token으로 쓴 모양, state마다의 모양. workbench가 자기 방식으로 그리는 것(text input과 IME, selection과 clipboard, pointer drag, popover의 자리, custom paint, scrolling)은 behavior로 이름하고, 각 writer가 자기 workbench에 대해 한 번 대응시킨다. component는 family 단위로 spec에 옮긴다. spec이 이름하지 않는 component는 손으로 쓴 채 남고, layer component는 자기 item이 옮길 때까지 손으로 쓴 채 남는다.
+모든 workbench가 그리는 component는 그 묶음의 spec file `docs/spec/components/<family>.json`(`{family, components}`, 각 component는 그 묶음을 이름한다. 묶음과 각 writer가 채우는 file은 생성기의 `FAMILIES`이고, `@soksak/plugin-api`의 plugin kit은 묶음 `controls`의 page file을 복사한다)에 한 번 선언되고, `scripts/generate-components.mjs`가 그것을 각 workbench의 component file에 쓴다. 그래서 그 모양은 손으로 workbench마다 달라질 수 없다. spec은 workbench들이 나누는 것을 담는다: 이름, element name, role, part, `workbench.json`의 chrome metric과 theme token으로 쓴 모양, state마다의 모양. workbench가 자기 방식으로 그리는 것(text input과 IME, selection과 clipboard, pointer drag, popover의 자리, custom paint, scrolling)은 behavior로 이름하고, 각 writer가 자기 workbench에 대해 한 번 대응시킨다. component는 family 단위로 spec에 옮긴다. spec이 이름하지 않는 component는 손으로 쓴 채 남고, layer component는 자기 item이 옮길 때까지 손으로 쓴 채 남는다.
 
 spec의 component는 아래 field를 가진다. reader는 다른 field, 모르는 값, declaration에 없는 참조를 거부한다:
 

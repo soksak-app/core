@@ -1,9 +1,9 @@
 {
-  "family": "bars",
+  "family": "status",
   "components": [
     {
       "name": "statusBar",
-      "family": "bars",
+      "family": "status",
       "summary": "the status bar of a window",
       "element": "name",
       "role": "group",
@@ -57,7 +57,7 @@
     },
     {
       "name": "statusText",
-      "family": "bars",
+      "family": "status",
       "summary": "one text item of a status bar in one line of the size statusbar-text",
       "element": "name",
       "role": null,
@@ -104,7 +104,7 @@
     },
     {
       "name": "statusButton",
-      "family": "bars",
+      "family": "status",
       "summary": "a button item of a status bar: its label in one line of the size statusbar-text",
       "element": "name",
       "role": "button",
@@ -161,7 +161,7 @@
     },
     {
       "name": "statusSpacer",
-      "family": "bars",
+      "family": "status",
       "summary": "the flexible space that moves the items after it to the end of a status bar",
       "element": null,
       "role": null,

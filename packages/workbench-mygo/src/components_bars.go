@@ -4,7 +4,7 @@ package workbench
 
 import "github.com/egoist/mygo/ui"
 
-// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
 // statusBar draws the status bar of a window as the element name, which is also its label: a row of the size width by height whose top line
 // has the width topLine, and children draws its items.
@@ -14,7 +14,7 @@ func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine flo
 
 // generated:end statusBar
 
-// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
+// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
 // statusText draws one text item of a status bar in one line of the size statusbar-text, showing text in the color color. A nonempty name
 // exposes the item as the element of that name, whose text the commands read.
@@ -28,7 +28,7 @@ func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 
 // generated:end statusText
 
-// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
+// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
 // statusButton draws a button item of a status bar: its label in one line of the size statusbar-text, showing label in the color color. It
 // presses the command command under the element name name.
@@ -49,7 +49,7 @@ func (s *Shell) statusButton(c *ui.Context, name, command, label string, color u
 
 // generated:end statusButton
 
-// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 
 // statusSpacer draws the flexible space that moves the items after it to the end of a status bar.
 func statusSpacer(c *ui.Context) {

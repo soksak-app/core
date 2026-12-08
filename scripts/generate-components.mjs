@@ -5,10 +5,12 @@
 // packages/workbench/workbench.json, the look of each state and the behaviors that each target maps once. Each writer turns a component
 // into the source of its target, and the source stands in a generated block of the component file of its family:
 //
-//   page   packages/workbench/components-<family>.js   the factory <name>Element
-//          packages/workbench/app.css                  the rules of its class
-//   mygo   packages/workbench-mygo/src/components_<family>.go   the draw method <name> of the Shell
-//   gpuikit packages/workbench-gpuikit/src/components_<family>.rs the component <Name>, a struct that renders once
+//   page    the factory <name>Element in the page file of the family and the rules of its class in the CSS file of the family
+//   mygo    the draw method <name> of the Shell in the mygo file of the family
+//   gpuikit the component <Name>, a struct that renders once, in the gpuikit file of the family
+//   plugin  the plugin kit of @soksak/plugin-api, copied from the page files of the family controls by scripts/generate-view-ui.mjs
+//
+// FAMILIES names the files of each family.
 //
 // A block starts with a line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file. The
 // text outside the blocks stays hand-written. scripts/check-generated-copies.mjs compares each block with what the writer gives now and
@@ -30,6 +32,32 @@ export const SPEC_DIR = "docs/spec/components";
 const SPEC = SPEC_DIR;
 /** The spec file of a family. */
 export const specFile = (family) => `${SPEC_DIR}/${family}.json`;
+
+/**
+ * The families of the components, the families of docs/spec/component-inventory.json, and the file of each family that each writer
+ * fills: the page factories (page) and rules (css), the draw methods of mygo and the components of gpuikit. A new family adds its row
+ * here and its spec file. The plugin kit of @soksak/plugin-api is no writer of its own: scripts/generate-view-ui.mjs copies the page files
+ * of the family controls into ui-shapes.js (components-form.js, byte for byte) and ui-style.js (the kit rules of settings.css), and this
+ * script writes them after the blocks, so a view draws the controls that core draws.
+ */
+const workbench = (page, css, go, rust) => Object.freeze({
+  page: `packages/workbench/${page}`,
+  css: `packages/workbench/${css}`,
+  mygo: `packages/workbench-mygo/src/${go}`,
+  gpuikit: `packages/workbench-gpuikit/src/${rust}`,
+});
+export const FAMILIES = Object.freeze({
+  status: workbench("components-bars.js", "app.css", "components_bars.go", "components_bars.rs"),
+  notice: workbench("components-notice.js", "app.css", "components_notice.go", "components_notice.rs"),
+  toast: workbench("components-notice.js", "app.css", "components_errors.go", "components_errors.rs"),
+  card: workbench("components-card.js", "app.css", "components_cards.go", "components_cards.rs"),
+  sidebar: workbench("components-sidebar.js", "app.css", "components_sidebar.go", "components_sidebar.rs"),
+  menu: workbench("components-shell.js", "app.css", "components_chrome.go", "components_chrome.rs"),
+  controls: workbench("components-form.js", "settings.css", "components_controls.go", "components_controls.rs"),
+  settings: workbench("settings-components.js", "settings.css", "components_settings.go", "components_settings.rs"),
+  home: workbench("components-home.js", "home.css", "components_home.go", "components_home.rs"),
+  debug: workbench("components-debug.js", "app.css", "components_debug.go", "components_debug.rs"),
+});
 export const DECLARATION = "packages/workbench/workbench.json";
 
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children"]);
@@ -80,7 +108,7 @@ export function readSpec(spec, declaration) {
     if (seen.has(name)) refuse(name, "is declared twice");
     seen.add(name);
     onlyKeys(name, "the component", component, COMPONENT_KEYS);
-    if (!/^[a-z]+$/.test(component.family ?? "")) refuse(name, `has the family ${component.family}`);
+    if (!Object.hasOwn(FAMILIES, component.family ?? "")) refuse(name, `has the family ${component.family}, which is no family of FAMILIES in scripts/generate-components.mjs`);
     if (!ROLES.includes(component.role)) refuse(name, `has the role ${component.role}`);
     const params = new Map();
     for (const param of component.params) {
@@ -700,10 +728,10 @@ const commentLine = (style, text) => (style === "css" ? `/* ${text} */` : `// ${
  * the order in which the findings name them.
  */
 export const TARGETS = Object.freeze([
-  { target: "page", file: (family) => `packages/workbench/components-${family}.js`, comment: "js", write: pageFactory },
-  { target: "page", file: () => "packages/workbench/app.css", comment: "css", write: pageRules },
-  { target: "mygo", file: (family) => `packages/workbench-mygo/src/components_${family}.go`, comment: "go", pad: true, write: goMethod },
-  { target: "gpuikit", file: (family) => `packages/workbench-gpuikit/src/components_${family}.rs`, comment: "rust", pad: true, write: rustComponent },
+  { target: "page", file: (family) => FAMILIES[family].page, comment: "js", write: pageFactory },
+  { target: "page", file: (family) => FAMILIES[family].css, comment: "css", write: pageRules },
+  { target: "mygo", file: (family) => FAMILIES[family].mygo, comment: "go", pad: true, write: goMethod },
+  { target: "gpuikit", file: (family) => FAMILIES[family].gpuikit, comment: "rust", pad: true, write: rustComponent },
 ]);
 
 const BEGIN = "generated:begin";
@@ -824,4 +852,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   for (const [path, text] of Object.entries(files)) writeFileSync(join(ROOT, path), text);
   console.log(`Wrote the generated blocks of ${Object.keys(files).join(", ")}.`);
+  // The plugin kit copies the page files of the controls, so it follows the blocks just written.
+  const { viewUiFiles } = await import("./generate-view-ui.mjs");
+  for (const [path, text] of Object.entries(await viewUiFiles(ROOT))) writeFileSync(join(ROOT, path), text);
 }

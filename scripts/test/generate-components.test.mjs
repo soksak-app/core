@@ -163,7 +163,7 @@ test("a block that differs from the spec, a missing block and a block of no comp
     assert.ok(findings.some((finding) => /generated block statusText differs from docs\/spec\/components\/status.json/.test(finding)), findings.join("\n"));
     assert.deepEqual(written, files, "a write does not restore the blocks");
   });
-  const [path, text] = Object.entries(files)[0];
+  const [path, text] = [page, files[page]];
   const lines = text.split("\n");
   const { start, end } = blocksOf(text, path).get("statusText");
   const without = [...lines.slice(0, start), ...lines.slice(end + 1)].join("\n");

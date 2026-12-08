@@ -1,7 +1,7 @@
 // The bar components of the web workbench (F1290-11): the status bar and its items. The drawing module statusbar.js composes them and
 // creates no element itself, so the items of a bar keep one structure in every screen that shows them.
 
-// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Sets the class of root to the status bar of a window and returns root. */
 export function statusBarElement(root) {
   root.className = "statusbar";
@@ -9,7 +9,7 @@ export function statusBarElement(root) {
 }
 // generated:end statusBar
 
-// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
+// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates one text item of a status bar in one line of the size statusbar-text in the document doc, showing text, exposed when name is a string. */
 export function statusTextElement(doc, text = "", name = null) {
   const el = doc.createElement("span");
@@ -20,7 +20,7 @@ export function statusTextElement(doc, text = "", name = null) {
 }
 // generated:end statusText
 
-// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
+// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates a button item of a status bar: its label in one line of the size statusbar-text in the document doc, showing label, exposed as the element name. */
 export function statusButtonElement(doc, label, name) {
   const el = doc.createElement("button");
@@ -48,7 +48,7 @@ export function statusKeyElement(doc, text) {
   return el;
 }
 
-// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/bars.json; edit the spec, not this block
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates the flexible space that moves the items after it to the end of a status bar in the document doc. */
 export function statusSpacerElement(doc) {
   const el = doc.createElement("span");
