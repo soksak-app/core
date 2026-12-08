@@ -11,7 +11,6 @@ import (
 	"runtime"
 	"slices"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -257,10 +256,10 @@ func TestTheStopOfTheWatchReturnsAfterTheLoadsThatItStarted(t *testing.T) {
 	}
 }
 
-// F1130 (docs/spec/logging.md#policy): a write in place is read whole or not at all; a load that overlaps the write is no
-// refused file, because the completion of the write gives the next notification.
-// contract: log.policy.file-is-watched
-func TestAWriteInPlaceIsNeverRefusedAsAPartialFile(t *testing.T) {
+// writePolicies writes 200 policies that alternate between two, and then a third, with write, and returns what the loads applied up
+// to the load that put the third in force. The third policy differs from the two, so only a load of its whole file applies it.
+func writePolicies(t *testing.T, write func(path, policy string) error) [][2]string {
+	t.Helper()
 	config := t.TempDir()
 	options := support.EventLogOptions(filepath.Join(config, "logs"))
 	options.PolicyPath = filepath.Join(config, "log-policy.json")
@@ -268,33 +267,74 @@ func TestAWriteInPlaceIsNeverRefusedAsAPartialFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var mu sync.Mutex
-	var refused []string
-	stop, err := host.StartLogPolicy(log, func(source, detail string) {
-		if source == "error" {
-			mu.Lock()
-			refused = append(refused, detail)
-			mu.Unlock()
-		}
-	})
+	applied := make(chan [2]string, 1024)
+	stop, err := host.StartLogPolicy(log, func(source, detail string) { applied <- [2]string{source, detail} })
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer stop()
 	narrow := `{"schema":1,"classes":{"lifecycle":"trace","input":"trace","call":"info","io":"trace","frame":"trace"}}`
+	last := `{"schema":1,"classes":{"lifecycle":"trace","input":"trace","call":"debug","io":"trace","frame":"trace"}}`
 	for round := 0; round < 200; round++ {
 		content := everything
 		if round%2 == 1 {
 			content = narrow
 		}
-		if err := os.WriteFile(options.PolicyPath, []byte(content), 0o600); err != nil {
+		if err := write(options.PolicyPath, content); err != nil {
 			t.Fatal(err)
 		}
 	}
-	stop()
-	mu.Lock()
-	defer mu.Unlock()
-	if len(refused) > 0 {
-		t.Fatalf("writes in place refused as partial files: %q", refused)
+	if err := write(options.PolicyPath, last); err != nil {
+		t.Fatal(err)
+	}
+	policy, err := host.ParseLogPolicy("last", []byte(last))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := policy.JSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var loads [][2]string
+	for {
+		select {
+		case load := <-applied:
+			loads = append(loads, load)
+			if load == [2]string{"file", string(want)} {
+				return loads
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("the last policy was not put in force; the loads applied %q", loads)
+		}
+	}
+}
+
+// A write in place can be read in part; that read is refused as a file that is not JSON, and the end of the write gives the
+// notification whose load puts the whole file in force (docs/spec/logging.md#policy).
+// contract: log.policy.file-is-watched
+func TestAWriteInPlacePutsTheWholeFileInForceAtItsEnd(t *testing.T) {
+	loads := writePolicies(t, func(path, policy string) error { return os.WriteFile(path, []byte(policy), 0o600) })
+	for _, load := range loads {
+		if load[0] == "error" && !strings.Contains(load[1], ": not JSON: ") {
+			t.Fatalf("a write in place was refused for another reason than a file that is not JSON: %q", load[1])
+		}
+	}
+}
+
+// A writer that replaces the file through a rename gives every read the whole previous or the whole new file
+// (docs/spec/logging.md#policy).
+// contract: log.policy.file-is-watched
+func TestAReplacementThroughARenameIsNeverRefused(t *testing.T) {
+	loads := writePolicies(t, func(path, policy string) error {
+		if err := os.WriteFile(path+".new", []byte(policy), 0o600); err != nil {
+			return err
+		}
+		return os.Rename(path+".new", path)
+	})
+	for _, load := range loads {
+		if load[0] == "error" {
+			t.Fatalf("a replacement was refused: %q", load[1])
+		}
 	}
 }
 

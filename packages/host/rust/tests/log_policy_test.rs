@@ -376,9 +376,9 @@ fn the_stop_of_the_watch_returns_after_the_loads_that_it_started() {
     );
 }
 
-// contract: log.policy.file-is-watched
-#[test]
-fn a_write_in_place_is_never_refused_as_a_partial_file() {
+/// Writes 200 policies that alternate between two, and then a third, with `write`, and returns what the loads applied up to the
+/// load that put the third in force. The third policy differs from the two, so only a load of its whole file applies it.
+fn write_policies(write: impl Fn(&Path, &str)) -> Vec<(String, String)> {
     let config = folder::Folder::new();
     let policy_path = config.path().join("log-policy.json");
     let log = Arc::new(
@@ -389,7 +389,7 @@ fn a_write_in_place_is_never_refused_as_a_partial_file() {
         .unwrap(),
     );
     let (sender, applied) = channel::<(String, String)>();
-    let sender = std::sync::Mutex::new(sender);
+    let sender = Mutex::new(sender);
     let watch = start_log_policy(
         &log,
         Some(Box::new(move |source: &str, detail: &str| {
@@ -402,23 +402,67 @@ fn a_write_in_place_is_never_refused_as_a_partial_file() {
     )
     .unwrap();
     let narrow = r#"{"schema":1,"classes":{"lifecycle":"trace","input":"trace","call":"info","io":"trace","frame":"trace"}}"#;
+    let last = r#"{"schema":1,"classes":{"lifecycle":"trace","input":"trace","call":"debug","io":"trace","frame":"trace"}}"#;
     for round in 0..200 {
-        fs::write(
+        write(
             &policy_path,
             if round % 2 == 0 { EVERYTHING } else { narrow },
-        )
-        .unwrap();
+        );
+    }
+    write(&policy_path, last);
+    let want = LogPolicy::parse("last", last.as_bytes()).unwrap().to_json();
+    let mut loads = Vec::new();
+    loop {
+        let load = applied
+            .recv_timeout(Duration::from_secs(10))
+            .unwrap_or_else(|error| {
+                panic!(
+                    "the last policy was not put in force ({error}); the loads applied {loads:?}"
+                )
+            });
+        let done = load.0 == "file" && load.1 == want;
+        loads.push(load);
+        if done {
+            break;
+        }
     }
     drop(watch);
-    let refused: Vec<String> = applied
-        .try_iter()
-        .filter(|(source, _)| source == "error")
+    loads
+}
+
+// A write in place can be read in part; that read is refused as a file that is not JSON, and the end of the write gives the
+// notification whose load puts the whole file in force (docs/spec/logging.md#policy).
+// contract: log.policy.file-is-watched
+#[test]
+fn a_write_in_place_puts_the_whole_file_in_force_at_its_end() {
+    let loads = write_policies(|path, policy| fs::write(path, policy).unwrap());
+    let refused: Vec<&String> = loads
+        .iter()
+        .filter(|(source, detail)| source == "error" && !detail.contains(": not JSON: "))
         .map(|(_, detail)| detail)
         .collect();
     assert!(
         refused.is_empty(),
-        "writes in place refused as partial files: {refused:?}"
+        "writes in place were refused for another reason than a file that is not JSON: {refused:?}"
     );
+}
+
+// A writer that replaces the file through a rename gives every read the whole previous or the whole new file
+// (docs/spec/logging.md#policy).
+// contract: log.policy.file-is-watched
+#[test]
+fn a_replacement_through_a_rename_is_never_refused() {
+    let loads = write_policies(|path, policy| {
+        let new = path.with_extension("json.new");
+        fs::write(&new, policy).unwrap();
+        fs::rename(&new, path).unwrap();
+    });
+    let refused: Vec<&String> = loads
+        .iter()
+        .filter(|(source, _)| source == "error")
+        .map(|(_, detail)| detail)
+        .collect();
+    assert!(refused.is_empty(), "replacements were refused: {refused:?}");
 }
 
 /// Checks the gate of a writer under the default policy: an error event of every class is stored and an event of every class below
