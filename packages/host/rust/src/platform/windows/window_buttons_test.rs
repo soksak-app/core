@@ -230,6 +230,7 @@ fn shown_window(extended: WINDOW_EX_STYLE, frame: RECT) -> TestWindow {
 /// The color of the pixel at, a point of the screen, in the picture of window that Windows.Graphics.Capture takes on device: the
 /// picture that the desktop window manager composes for the window with its child windows. Unlike a read of the screen, it needs no
 /// input desktop, so a screen saver that takes the input changes nothing in it.
+#[cfg(feature = "diagnostics")]
 fn captured_color(
     device: &std::sync::Arc<super::super::capture::CaptureDevice>,
     window: HWND,
@@ -272,6 +273,8 @@ fn captured_color(
 // that shows here shows over the drawing of GPUI. When the red does not show over the window without a redirection bitmap, the Rust
 // layer draws the buttons through DirectComposition instead. The test reads the picture of the window through Windows.Graphics.Capture,
 // as a still does, and not the screen, which shows no window of the test while a screen saver takes the input.
+// The capture of a window exists only in diagnostic builds, so the measurement runs with the feature diagnostics.
+#[cfg(feature = "diagnostics")]
 #[test]
 fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bitmap() {
     use ::windows::Win32::Foundation::{COLORREF, SIZE};
