@@ -1744,7 +1744,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `cli.session.diagnostic-methods-only-in-diagnostic-builds` | 진단 build의 sok은 `sok session`과 `sok diagnostics <method> [--params <json>]`에서 `diagnostics.` method를 보낸다. 일반 build의 sok은 그런 session 줄에 오류 -32601 `<method> needs a diagnostic build of sok`을 직접 답하고 frame을 보내지 않으며, `sok diagnostics`는 같은 사용법 오류로 거부한다. | all |
 | `cli.status.watch-prints-value-and-changes` | `status --watch`는 현재 값과 그 뒤 같은 status의 각 변경을 compact JSON 한 줄씩 출력하고, 다른 status의 변경은 무시한다. | all |
 | `cli.status.watch-until-ends-at-the-value` | `status --watch --until <json>`은 `<json>`과 같은 값까지 값을 출력하고, `status.unwatch`를 보내며, 그 답 뒤에 연결을 닫고 0으로 끝난다. `--watch` 없는 `--until`이나 JSON이 아닌 값은 2로 끝난다. | all |
-| `cli.status.signal-ends-a-watch-that-waits-in-a-write` | `sok`이 받은 SIGINT나 SIGTERM은 아무도 읽지 않는 표준 출력의 write에서 command가 기다리는 동안에도 `sok status --watch`를 끝내고, command는 exit 0으로 끝난다([command](cli.ko.md)). | all |
+| `cli.status.signal-ends-a-watch-that-waits-in-a-write` | `sok`이 받은 SIGINT나 SIGTERM은 아무도 읽지 않는 표준 출력의 write에서 command가 기다리는 동안에도 `sok status --watch`를 끝내고, command는 exit 0으로 끝난다([command](cli.ko.md)). Windows에서 interrupt는 console의 Ctrl+C 또는 Ctrl+Break event이고, Windows에는 한 program이 다른 process에 보내는 SIGTERM이 없다([commands](cli.ko.md)). | all |
 | `cli.config-dir.default-uses-application-identifier` | `--config-dir`이 없으면 명령은 `<사용자 설정 폴더>/<application identifier>`를 쓴다. | all |
 | `debug.files.lists-the-logs-folder` | 디버그 파일은 `<config-dir>/logs/` 아래 모든 파일이고, 설정 폴더에 대한 상대 경로, 크기, 수정 시각을 담아 경로 순으로 나열된다. | all |
 | `debug.save.copies-a-file-of-the-logs-folder-only` | 저장은 `logs/` 아래 파일을 복사한다. `logs/` 밖, `..`가 든 경로, 폴더, 없는 파일은 `debug: <path> is not a file under logs/`로 거부한다. | all |
@@ -1999,7 +1999,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `cli.process-wait.requires-an-action` | 하위 command가 없는 `sok process`는 exit 2로 끝나며 process command에 action이 필요하다고 보고한다. | all |
 | `cli.process-wait.takes-no-time-limit` | `sok process wait`에는 시간 제한이 없다. operation은 PID만 받고, 기다림은 process의 종료 event로 끝난다. | all |
 | `cli.process-wait.repeated-help-is-idempotent` | help flag를 반복해도 같은 process-wait 사용법을 성공적으로 출력한다. | all |
-| `cli.process-wait.signal-ends-the-wait` | process가 도는 동안 `sok`이 받은 SIGINT나 SIGTERM은 `sok process wait`를 exit 1로 끝내고 표준 출력을 쓰지 않으며 `process <pid> wait was interrupted by <signal>`을 보고하게 한다. | all |
+| `cli.process-wait.signal-ends-the-wait` | process가 도는 동안 `sok`이 받은 SIGINT나 SIGTERM은 `sok process wait`를 exit 1로 끝내고 표준 출력을 쓰지 않으며 `process <pid> wait was interrupted by <signal>`을 보고하게 한다. Windows에서 interrupt는 console의 Ctrl+C 또는 Ctrl+Break event이고, Windows에는 한 program이 다른 process에 보내는 SIGTERM이 없다([commands](cli.ko.md)). | all |
 | `cli.process-wait.reports-pid-absent` | PID가 이미 없으면 `sok process wait`는 exit 0으로 끝나고 `{pid, ended: true}`를 출력한다. | all |
 | `cli.process-wait.platform-error-is-reported` | 운영체제의 process-wait operation이 실패하면 `sok process wait`는 exit 1로 끝나고 표준 출력을 쓰지 않으며 platform 오류를 보고한다. | all |
 | `cli.process-wait.platform-answers-by-its-implementation` | 각 플랫폼에서 `sok process wait`는 플랫폼이 대기를 구현하면 프로세스 종료로 끝나고 `{pid, ended: true}`를 보고한다. 구현하지 않으면 `sok process wait`는 exit 1로 끝나고 표준 출력을 쓰지 않으며, 텍스트가 `is not implemented on <os>`로 끝나고 플랫폼 이름을 담은 오류를 보고한다. | all |
