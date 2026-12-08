@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-8-1-7: On Windows the Go and the Rust host store a failure of a surface host that has no caller, from an operation without a result or from the window procedure of a host or of its child windows, as `native.record.error` with `where` `surface host`, so the event log holds it. Before, both wrote it to standard error.
 - F1798-90-8-1-6: A Windows test of the Wails adapter checks that a surface host of the Go host library stays above the WebView2 of a Wails window after a resize, a dark appearance, a focus of the window and a move of the keyboard to the workbench, each read after the next presentation of the main page. Before, only the gpuikit adapter had such a test.
 - F1798-90-8-10-3: On Windows the Go and the Rust host read the color space of a window as the description and the SHA-256 of the ICC profile that Windows associates with the monitor of the window, the profile that the recordings already embed; the description is the `desc` tag of ICC version 2 or 4. Before, both answered `window color space is not implemented on windows`.
 - F1798-90-8-10-2: On Windows the refresh wait of the Go and the Rust host answers on the UI thread after the next vertical blank of the DXGI output that shows the window, with the time of the blank on the clock of the capture plus the refresh period of the rate of its monitor, and answers `the window is on no screen` for a window that is not shown or on no monitor. Before, both answered `display refresh wait is not implemented on windows`.

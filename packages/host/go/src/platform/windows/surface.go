@@ -13,7 +13,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -120,9 +119,10 @@ func surfaceOf(surface unsafe.Pointer, what string) (*surfaceHost, error) {
 	return nil, fmt.Errorf("%s: %#x is no surface host", what, window)
 }
 
-// reportSurface writes the failure of a surface operation without an error result to standard error.
+// reportSurface stores the failure of a surface operation without an error result, which has no caller to answer, in the records of
+// the native layer.
 func reportSurface(err error) {
-	fmt.Fprintf(os.Stderr, "surface host: %v\n", err)
+	logError("surface host", err.Error())
 }
 
 // registerSurfaceHostClass registers the class of the surface hosts once.
@@ -230,7 +230,7 @@ var surfaceContentProc = sync.OnceValue(func() uintptr {
 
 // setSurfaceRegion sets the window region of the surface host window: the union of its shown child windows, cut to its clip. changed is a
 // child window whose state the message that calls this function gives, because the window may not show it yet: shown, hidden or gone,
-// or unchanged. A failure is written to standard error.
+// or unchanged. A failure is stored in the records of the native layer.
 func setSurfaceRegion(window, changed uintptr, state int) {
 	surfaceHosts.Lock()
 	host := surfaceHosts.of[window]
