@@ -1082,6 +1082,7 @@ function rustTextComponent(component) {
     // A paragraph is a text of the element tree, which records no role for it.
     if (component.role !== null && component.role !== "paragraph") lines.push(`            .role(${JSON.stringify(component.role)})`);
     if (component.role === "heading") lines.push(`            .level(${component.level})`);
+    if (component.role === "radio") lines.push("            .checked(self.checked)");
     lines.push(`            .text(self.${text.name})${press ? "" : ";"}`);
     if (press) {
       if (disabled) {
