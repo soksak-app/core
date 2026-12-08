@@ -163,3 +163,32 @@ test("a radius of a row that is no radius step is outside the scale", () => {
   assert.deepEqual(outsideScale([row({ radius: "set-box-r", border: { sides: ["top"], color: "rule" } })]),
     ["settings sampleRow: the look radius set-box-r"]);
 });
+
+// ---- widths of a role ----------------------------------------------------------------------------------------------------------------
+
+// width, minWidth and maxWidth name a width step w-<role> of the scale, which the declaration gives each role (docs/spec/settings.md
+// #widths-of-the-settings-tab); a row and a text take them alike. A row with a size parameter has its width from the caller.
+test("the widths take a width step w- of the scale only, and a row with a size parameter refuses its own width", () => {
+  assert.deepEqual(read(text({ maxWidth: "w-reading" })).look.maxWidth, "w-reading");
+  refused(text({ width: "u-4" }), /the look width u-4 is no width step w- of the scale/);
+  refused(row({ minWidth: "set-menu-w" }), /the look minWidth set-menu-w is no width step w- of the scale/);
+  refused(text({ maxWidth: 600 }), /the look maxWidth 600 is no width step w- of the scale/);
+  const sized = row({ width: "w-menu" });
+  sized.params = [...sized.params, { name: "size", kind: "size" }];
+  refused(sized, /the look has both width and a size parameter/);
+});
+
+test("the writers draw each width from its step", () => {
+  const menu = row({ width: "w-menu", minWidth: "w-search-min", maxWidth: "w-control" });
+  assert.match(css(menu), /width:var\(--w-menu\);min-width:var\(--w-search-min\);max-width:var\(--w-control\)/);
+  assert.match(go(menu), /\.Width\(s\.step\("w-menu"\)\)\.MinWidth\(s\.step\("w-search-min"\)\)\.MaxWidth\(s\.step\("w-control"\)\)/);
+  assert.match(rust(menu), /\.w\(self\.look\.step\("w-menu"\)\)\s*\.min_w\(self\.look\.step\("w-search-min"\)\)\s*\.max_w\(self\.look\.step\("w-control"\)\)/);
+  const reading = text({ maxWidth: "w-reading", wrap: "wrap" });
+  assert.match(css(reading), /max-width:var\(--w-reading\)/);
+  assert.match(go(reading), /\.MaxWidth\(s\.step\("w-reading"\)\)/);
+  assert.match(rust(reading), /\.max_w\(self\.look\.step\("w-reading"\)\)/);
+});
+
+test("a width that is no width step is outside the scale", () => {
+  assert.deepEqual(outsideScale([text({ width: "set-label-w", maxWidth: "w-reading" })]), ["settings sampleText: the look width set-label-w"]);
+});
