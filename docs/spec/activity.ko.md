@@ -34,7 +34,7 @@ status 항목은 그 대신 멤버 `note: true`로 surface의 note를 주는 sta
 | `true`가 아닌 `note` | `<at>: note must be true` |
 | 한 항목의 `note`와 `activity` | `<at>: a status is an activity or a note, not both` |
 
-tab의 note는 그 plugin의 status 중 선언 순서로 `note`를 선언하고 tab의 surface가 등록한 첫 status의 값이다. workbench는 activity status처럼 이것을 따르며([tab의 activity](#tab의-activity)), 1자에서 16자의 text도 `null`도 아닌 값은 note를 주지 않고 error display path로 source `note <tab>`과 함께 `<plugin> exposes <status> on tab <tab>: note value <value> is not a text of 1 to 16 characters`를 보인다. `core.layers`는 각 layer의 tab의 note를 `note`(text 또는 `null`)로 나열하고, 상태줄이 이것을 그린다([레이어 아이콘](external-sidebars.ko.md#레이어-아이콘)).
+tab의 note는 그 plugin의 status 중 선언 순서로 `note`를 선언하고 tab의 surface가 등록한 첫 status의 값이다. workbench는 activity status처럼 이것을 따르며([tab의 activity](#tab의-activity)), 1자에서 16자의 text도 `null`도 아닌 값은 note를 주지 않고 error display path로 source `note <tab>`과 함께 `<plugin> exposes <status> on tab <tab>: note value <value> is not a text of 1 to 16 characters`를 보인다. 값이 `null`인 status는 surface가 등록하지 않은 status처럼 note를 주지 않으므로 뒤의 status가 note를 준다. 다른 형태의 첫 값은 note를 주지 않으며 뒤의 status가 그것을 대신하지 않는다. `docs/spec/cases/tab-notes.json`의 공유 case가 tab의 note를 정하고, page, mygo, gpuikit workbench가 그것을 지킨다. `core.layers`는 각 layer의 tab의 note를 `note`(text 또는 `null`)로 나열하고, 상태줄이 이것을 그린다([레이어 아이콘](external-sidebars.ko.md#레이어-아이콘)).
 
 ## Tab의 activity
 
