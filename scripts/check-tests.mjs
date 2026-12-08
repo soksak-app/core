@@ -476,7 +476,8 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F2025",
+    // Registered as F2025 in this branch; the group card build of gpuikit took F2025 first on another branch.
+    id: "F2026",
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function stripIndex(tabs, tab, x) {" },
       { file: "packages/workbench-mygo/src/layout/head.go", symbol: "func StripIndex(tabs []StripTab, tab string, x float64) int {" },
