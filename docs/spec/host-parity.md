@@ -45,7 +45,7 @@ A component of the spec has these fields, and the reader refuses any other field
 | Field | Value |
 | --- | --- |
 | `name` | the name of the component, lower camel case: `statusText` |
-| `family` | the component file of each workbench: `bars` is `components-bars.js` of the page, `components_bars.go` of mygo and `components_bars.rs` of gpuikit |
+| `family` | the family of the component, a key of `FAMILIES` of `scripts/generate-components.mjs`, which names the file of each target: `status` is `components-bars.js` and `app.css` of the page, `components_bars.go` of mygo and `components_bars.rs` of gpuikit |
 | `summary` | what one instance is, the text of the documentation comment of each target |
 | `element` | the parameter that gives the element name; an `optional` one records an element only when it is given; `null` for a space, which is no element |
 | `role` | `null`, `button` or `group`, the role of the element; a row is a group |
@@ -63,3 +63,33 @@ Each writer maps the spec to its workbench:
 - **gpuikit.** A component `<Name>` in `components_<family>.rs`, a struct that renders once: `new` takes the binder and the element name, the texts, the colors and the frame look, an optional element name is the builder `named`, and a press is the builder `on_press`. It renders a `div` that `Bound` records with the role, the text and, for a press, the disabled state while it has no press; a press gives the div an id of the element name and the text and a click. The look is the style chain: `wrap: none` is `flex_none` and `whitespace_nowrap`, `size` the declared length, `line` the line of the frame look, and a token a color of its palette; `weight` is `font_weight`, `scale` the text of the frame look at `text-<scale>-at-base`, `wrap: wrap` no call (a div wraps), `mono` the font stack of `mono-system`, and a box a padded `div` with the radius and the fill around the text. A hover is the `hover` style of the div. A row keeps its children, which a page adds through `part` or `ParentElement`, and a space is a unit struct whose div grows (`flex_1`). A font that the spec gives and the target does not inherit is refused until the writer draws it.
 
 A generated block starts with a comment line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file, so the text outside the blocks stays hand-written. A new component marks the place of its block by these two lines once; `node scripts/generate-components.mjs` writes every block. `make check-generated-copies` compares each block with what the writers give now and fails on a block that differs, a missing block and a block that names no component of the spec.
+
+### Targets of the generator
+
+A target is a drawing engine. Core has three: the page (the DOM and CSS that the Wails v3, Tauri v2 and Windows web view hosts share), mygo and gpuikit. The fourth target is the plugin: a plugin draws its views with plain JavaScript or TypeScript, React, Vue, Svelte or another view framework, so the generator writes a binding that no framework owns, from the same spec:
+
+- the design tokens as CSS custom properties, whose values the host sets on the root of each view at run time through the path of the theme tokens of a view (F1867), with the shape and metric tokens that a component reads;
+- each component as a custom element, with the TypeScript declarations of its attributes, properties and events, so every framework uses the same element;
+- a thin wrapper for one framework only where the element cannot carry its types, such as the props and event types of React, written from the same spec.
+
+A sidebar section that a plugin draws uses the plugin binding; the frame of the sidebar that core draws is a core target. The family `room`, which the views of the clubhouse plugin draw, has the plugin target only.
+
+### Values are tokens
+
+Every value of a look names a token: a theme color, a chrome metric of `workbench.json`, or a token that the person sets. The spec holds no number and no color; a value without a token gets a chrome metric first. Names of a kind (`center`, `none`, `caption`) are no values. The generation runs at build time and gives the same text for the same spec; each target reads the value of a token at run time (the page through `var()`, mygo through its metrics and palette, gpuikit through its declarations and look, the plugin binding through the custom properties of the view), and no writer writes a value into the code. When the person changes a token, every component of every target follows it by the same rule.
+
+The radius and the spacing inside a part derive from the tokens that the person sets, by a rule that the spec writes: the radius of a part inside a card is the corner `r` less the inset of the part, and never below zero. The gutter is no padding: a part never takes its padding from the distance between cards, because a gutter of 0 makes the cards share one line and would collapse the part.
+
+| Token | Set by | Changes the look of |
+| --- | --- | --- |
+| `--r` | 모양 › 형태 › 모서리 | the corner of a card, and every radius that a rule derives from it inside the card |
+| `--half-gap` | 모양 › 형태 › 통로 | the distance between cards and the seam between them; no padding of a part |
+| `--bw` | the shape of the theme | the width of every line |
+| `--font` | 모양 › 형태 › 폰트 | the text of every part whose look names the font token |
+| `--size` | 모양 › 형태 › 글자 크기 and the text size step | every text size metric `*-at-base`, scaled by the size over `text-base` |
+| theme colors (`--bg` to `--acc-soft`) | 모양 › 테마 and the mode | every color of every part |
+
+A derived token is declared once in `derived` of `workbench.json`, as `{"<name>": {"op": <op>, "of": <token or tokens>, "by": <factor or token>}}`, and every target computes it at run time from the tokens it reads, so it follows them: `scale` is `of` times the factor `by` (`r-xs` is `r` × .5, `r-sm` is `r` × .75); `inset` is `of` less the token `by`, never below zero (the radius of a part inside a card); `sum` adds the tokens of `of`; `mix` is the color `color-mix` of the two colors of `of` at the percent token `by`; `foreground` is the readable text color on the color `of` (`no-fg` is the foreground of `no`, as `acc-fg` of `rail`). The factor of a rule is part of the rule, not a value of a part; a component names the derived token like any other token.
+
+`scripts/component-coverage.mjs` holds the rules: the spec files hold no literal value, and every part that a plugin draws (the families `controls` and `room`) has its custom element in the plugin binding.
+
