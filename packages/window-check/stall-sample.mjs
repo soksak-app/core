@@ -1,6 +1,9 @@
 // Keeps the thread stacks of a host that does not answer, at that moment. What the main thread did while a request did
 // not answer within the limit can be seen only then, so the check records every thread of the host process at that
-// moment with sample of macOS. A process of the same user can be sampled without privilege.
+// moment with sample of macOS. A process of the same user can be sampled without privilege. The stacks are recorded on macOS only
+// (threadSample and launchdServices of the platform): Windows ships no program that records the thread stacks of another process,
+// and the pages of a Windows host run in WebView2 processes, which no launchd domain lists. On another system the stall line names
+// `threadSample is not implemented on <platform>` as the reason that it holds no stacks, and the request goes on.
 import { execFile } from "node:child_process";
 import { readFile, statfs } from "node:fs/promises";
 import { loadavg } from "node:os";
