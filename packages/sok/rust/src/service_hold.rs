@@ -133,7 +133,7 @@ pub(crate) fn end_held(held: Option<&Held>, running: &Running<'_>) -> Result<(),
 pub fn live_services(config_dir: &Path, state: &InstalledState) -> Result<Services, String> {
     let mut services = Services::new();
     for (name, sidecar) in &state.sidecars {
-        let file = config_dir.join(&sidecar.path).join("sidecar.json");
+        let file = crate::install::join_stored_path(config_dir, &sidecar.path).join("sidecar.json");
         let data = std::fs::read(&file).map_err(|error| file_error(file.display(), &error))?;
         #[derive(serde::Deserialize)]
         struct Declaration {

@@ -465,7 +465,7 @@ fn replay_executable(
         kinds: BTreeMap::new(),
     };
     for (name, sidecar) in &installed.sidecars {
-        let folder = config_dir.join(&sidecar.path);
+        let folder = crate::install::join_stored_path(config_dir, &sidecar.path);
         let file = folder.join("sidecar.json");
         let data = std::fs::read(&file)
             .map_err(|error| ReplayFailure::Failed(file_error(file.display(), &error)))?;
@@ -543,13 +543,16 @@ fn run_replay_executable(
 ) -> Result<BTreeMap<i64, String>, ReplayFailure> {
     let system = crate::platform::current()
         .map_err(|error| replay_error(session, format!("{executable}: {error}")))?;
-    let mut child = Command::new(system.program_file(&folder.join(executable)))
-        .current_dir(folder)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| replay_error(session, format!("{executable}: {}", os_reason(&error))))?;
+    let mut child =
+        Command::new(system.program_file(&crate::install::join_stored_path(folder, executable)))
+            .current_dir(folder)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|error| {
+                replay_error(session, format!("{executable}: {}", os_reason(&error)))
+            })?;
     let mut stdin = child.stdin.take().expect("the standard input is piped");
     let mut stdout = child.stdout.take().expect("the standard output is piped");
     let mut stderr = child.stderr.take().expect("the standard error is piped");

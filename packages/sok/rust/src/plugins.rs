@@ -537,7 +537,7 @@ fn check_service_folders(config_dir: &Path, state: &InstalledState) -> Result<()
     }
     let mut holders: HashMap<String, &str> = HashMap::new();
     for (name, sidecar) in &state.sidecars {
-        let file = config_dir.join(&sidecar.path).join("sidecar.json");
+        let file = crate::install::join_stored_path(config_dir, &sidecar.path).join("sidecar.json");
         let data = std::fs::read(&file).map_err(|error| format!("{}: {error}", file.display()))?;
         let declaration: Declaration = serde_json::from_slice(&data)
             .map_err(|error| format!("{}: {error}", file.display()))?;
@@ -588,7 +588,10 @@ fn check_program_files(
             let Some(path) = program.strip_prefix(crate::manifest::PROGRAM_PLUGIN_PREFIX) else {
                 continue;
             };
-            let file = config_dir.join(&plugin.path).join(path);
+            let file = crate::install::join_stored_path(
+                &crate::install::join_stored_path(config_dir, &plugin.path),
+                path,
+            );
             match std::fs::metadata(&file) {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                     return Err(format!(
@@ -639,7 +642,7 @@ pub fn read_installed_manifest(
 
 /// The plugin.json in the recorded folder of an installed plugin.
 fn manifest_file(config_dir: &Path, plugin: &InstalledPlugin) -> PathBuf {
-    config_dir.join(&plugin.path).join("plugin.json")
+    crate::install::join_stored_path(config_dir, &plugin.path).join("plugin.json")
 }
 
 /// Removes the whitespace outside strings from JSON text. The key order and the strings stay as they are.
@@ -738,7 +741,7 @@ fn extract_into(data: &[u8], temp: &Path) -> Result<(), String> {
         let name = name
             .strip_prefix(PACKAGE_ROOT)
             .ok_or_else(|| format!("entry {raw} is outside {PACKAGE_ROOT}"))?;
-        let path = temp.join(name);
+        let path = crate::install::join_stored_path(temp, name);
         if kind.is_dir() {
             std::fs::create_dir_all(&path)
                 .map_err(|error| crate::files::file_error(path.display(), &error))?;
@@ -905,7 +908,7 @@ fn install_plugin_unless(
                 continue;
             };
             let plugin = &state.plugins[changed];
-            let folder = config_dir.join(&plugin.path);
+            let folder = crate::install::join_stored_path(config_dir, &plugin.path);
             extract(data, &folder)
                 .map_err(|error| format!("plugin {changed} {} package: {error}", plugin.version))?;
             extracted.push(folder);
@@ -923,7 +926,7 @@ fn install_plugin_unless(
             else {
                 continue;
             };
-            let folder = config_dir.join(&installed.path);
+            let folder = crate::install::join_stored_path(config_dir, &installed.path);
             let absent = !folder.exists();
             install_release(
                 &format!("sidecar {} {} {platform}", sidecar.name, sidecar.version),
@@ -999,7 +1002,7 @@ fn manifest_dependencies_of(file: &str, value: &Value) -> Result<BTreeMap<String
 
 /// Reads the name of the package.json in the recorded folder of an installed plugin.
 pub fn installed_name(config_dir: &Path, plugin: &InstalledPlugin) -> Result<String, String> {
-    let file = config_dir.join(&plugin.path).join("package.json");
+    let file = crate::install::join_stored_path(config_dir, &plugin.path).join("package.json");
     let data =
         std::fs::read(&file).map_err(|error| crate::files::file_error(file.display(), &error))?;
     after_plugin_file_read(&file);
@@ -1284,7 +1287,7 @@ impl DependencyPlan<'_> {
         let version = selection.version.version.clone();
         let at = format!("plugin {id} {version} package");
         let plugin_path = install::plugin_install_path(id, &version)?;
-        let folder = self.config_dir.join(&plugin_path);
+        let folder = crate::install::join_stored_path(self.config_dir, &plugin_path);
         let manifest = folder.join("plugin.json");
         let (file, data) = match std::fs::metadata(&folder) {
             Ok(_) => (
