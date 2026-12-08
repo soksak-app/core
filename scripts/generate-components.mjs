@@ -78,7 +78,10 @@ const STRUCTURE_KEYS = Object.freeze(["padding"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
 // (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
-const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns"]);
+const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns", "border", "radius"]);
+
+// The sides a border names, in the order of the CSS shorthand; its line has the width bw of the theme, and its style is solid or dashed.
+const BORDER_SIDES = Object.freeze(["top", "right", "bottom", "left"]);
 /** Whether track is a track of a grid of the scale steps steps. */
 const isTrack = (steps, track) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"));
 
@@ -224,6 +227,19 @@ export function readSpec(spec, declaration) {
           if (!isTrack(steps, track)) refuse(name, `the look columns track ${track} is not fr, auto or a width w- of the scale`);
         }
         if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
+      }
+      if (value.border !== undefined) {
+        onlyKeys(name, "the look border", value.border, ["sides", "color", "style"]);
+        if (!Array.isArray(value.border.sides) || value.border.sides.length === 0) refuse(name, "the look border names no side");
+        for (const [at, side] of value.border.sides.entries()) {
+          if (!BORDER_SIDES.includes(side)) refuse(name, `the look border side ${side} is not top, right, bottom or left`);
+          if (value.border.sides.indexOf(side) !== at) refuse(name, `the look border names the side ${side} twice`);
+        }
+        color("the look border", value.border.color);
+        if (value.border.style !== undefined && value.border.style !== "dashed") refuse(name, `the look border style ${value.border.style} is not dashed`);
+      }
+      if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-"))) {
+        refuse(name, `the look radius ${value.radius} is no step r- of the scale`);
       }
       for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
@@ -396,6 +412,12 @@ function pageRules(component) {
       const width = component.params.find((param) => param.name === look.borderTop.width);
       out.push(`border-top:var(--${width.default}) solid var(--${look.borderTop.color})`);
     }
+    if (look.border !== undefined) {
+      const line = `var(--bw) ${look.border.style ?? "solid"} ${pageColor(component, look.border.color)}`;
+      if (look.border.sides.length === BORDER_SIDES.length) out.push(`border:${line}`);
+      else for (const side of BORDER_SIDES.filter((each) => look.border.sides.includes(each))) out.push(`border-${side}:${line}`);
+    }
+    if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
     if (look.background !== undefined) out.push(`background:var(--${look.background})`);
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
@@ -522,6 +544,12 @@ function goRow(component) {
   if (look.gap !== undefined) chain += `.Gap(${goLength(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
+  if (look.border !== undefined) {
+    const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? "s.palette.BorderWidth" : "0"));
+    chain += `.BorderWidth(${widths.join(", ")}).BorderColor(${goColor(component, look.border.color)})`;
+    if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
+  }
+  if (look.radius !== undefined) chain += `.Radius(${goLength(look.radius)})`;
   chain += `.Role(ui.RoleGroup).Label(${component.element}).Children(${component.parts.children})`;
   return [
     ...commentLines("//", `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`),
@@ -686,6 +714,16 @@ function rustRow(component) {
   calls.push(...rustStructure(look));
   if (look.background !== undefined) calls.push(`.bg(p.${rustField(look.background)})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(p.${rustField(look.borderTop.color)})`);
+  if (look.border !== undefined) {
+    // The line of each named side has the width bw of the palette of the frame look.
+    BORDER_SIDES.forEach((side, at) => {
+      if (look.border.sides.includes(side)) calls.push(`.${["border_t", "border_r", "border_b", "border_l"][at]}(p.bw)`);
+    });
+    const param = component.params.some((each) => each.name === look.border.color && each.kind === "color");
+    calls.push(`.border_color(${param ? `self.${look.border.color}` : `p.${rustField(look.border.color)}`})`);
+    if (look.border.style === "dashed") calls.push(".border_dashed()");
+  }
+  if (look.radius !== undefined) calls.push(`.rounded(self.look.step(${JSON.stringify(look.radius)}))`);
   if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
