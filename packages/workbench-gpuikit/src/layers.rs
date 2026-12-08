@@ -176,7 +176,7 @@ impl Model {
             ));
         }
         let (project, space) = self
-            .shown_space_id()
+            .shown_project_and_space()
             .ok_or_else(|| "no project is shown".to_string())?;
         let layout = self.shown_layout_mut()?;
         let node = card_node_mut(&mut layout["state"]["root"], &card)
@@ -196,8 +196,8 @@ impl Model {
         Ok(json!({"tab": tab, "frame": frame.value()}))
     }
 
-    /// shown_space_id returns the id of the shown project and of its active space, or None while the window shows no project.
-    pub(crate) fn shown_space_id(&self) -> Option<(String, String)> {
+    /// shown_project_and_space returns the id of the shown project and of its active space, or None while the window shows no project.
+    pub(crate) fn shown_project_and_space(&self) -> Option<(String, String)> {
         let project = self.opened()?;
         let space = project.active_space()?["id"].as_str()?;
         Some((project.id.clone(), space.to_string()))
@@ -206,7 +206,7 @@ impl Model {
     /// shown_layer returns the position of the layer tab of the shown space among the layers of the window, or refuses a tab that is
     /// no layer of it.
     fn shown_layer(&self, tab: &str) -> Result<usize, String> {
-        let shown = self.shown_space_id();
+        let shown = self.shown_project_and_space();
         self.layers
             .iter()
             .position(|layer| {
@@ -221,7 +221,7 @@ impl Model {
     /// layers_status returns the value of `core.layers`: the layers of the shown space in the order of their places, each with the
     /// title of its tab, its home while that card is a content card of the space and else null, and the activity of its tab.
     pub fn layers_status(&self) -> Value {
-        let Some((project, space)) = self.shown_space_id() else {
+        let Some((project, space)) = self.shown_project_and_space() else {
             return json!([]);
         };
         let state = self
