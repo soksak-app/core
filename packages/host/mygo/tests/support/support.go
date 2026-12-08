@@ -410,6 +410,11 @@ const (
 	setupAnswer = "setup-environment.json"
 )
 
+// UpdateArguments is the file beside a copy of the sok of the setup in which that copy records the arguments of `sok app update`,
+// one per line: the update runs the sok of the application from a copy in the updates folder of the configuration directory
+// (docs/spec/installation.md#application-forms), and a test reads there the command that replaces the application.
+const UpdateArguments = "update-arguments"
+
 // InstallSetupSok puts a copy of this test binary beside folder as the sok of folder, the program file of the system, and writes
 // the answer of `sok setup environment` with home beside it. The copy answers that command with the file (Main), so the fixture is
 // a program of the system and needs no shell: a plain Windows has none (docs/spec/hosts.md#windows-state). A sok or an answer
@@ -458,7 +463,8 @@ func removeSetupSok(folder string) error {
 
 // answerSetup answers `sok setup environment` when this process is the sok of the setup (InstallSetupSok): it writes the answer
 // beside its executable to standard output and ends with status 0, as the setup contract states (docs/spec/cli.md#agents-in-the-application).
-// It reports false for every other process.
+// It answers `sok app update` by recording its arguments beside its executable (UpdateArguments) and ends with status 0. It
+// reports false for every other process.
 func answerSetup() bool {
 	executable, err := os.Executable()
 	if err != nil {
@@ -468,8 +474,15 @@ func answerSetup() bool {
 	if strings.TrimSuffix(name, filepath.Ext(name)) != setupSok {
 		return false
 	}
+	if len(os.Args) > 2 && os.Args[1] == "app" && os.Args[2] == "update" {
+		if err := recordUpdate(filepath.Join(filepath.Dir(executable), UpdateArguments), os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, "the sok of the setup:", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	if len(os.Args) != 3 || os.Args[1] != "setup" || os.Args[2] != "environment" {
-		fmt.Fprintf(os.Stderr, "the sok of the setup answers only setup environment, not %q\n", os.Args[1:])
+		fmt.Fprintf(os.Stderr, "the sok of the setup answers only setup environment and app update, not %q\n", os.Args[1:])
 		os.Exit(2)
 	}
 	answer, err := os.ReadFile(filepath.Join(filepath.Dir(executable), setupAnswer))
@@ -482,6 +495,16 @@ func answerSetup() bool {
 	}
 	os.Exit(0)
 	return true
+}
+
+// recordUpdate writes arguments to path, one per line. It writes a file of another name in the same folder and renames it to path,
+// so a reader that finds path reads every argument.
+func recordUpdate(path string, arguments []string) error {
+	partial := path + ".partial"
+	if err := os.WriteFile(partial, []byte(strings.Join(arguments, "\n")+"\n"), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(partial, path)
 }
 
 // CopyExecutable writes the bytes of the executable source to a new file path, executable by its owner.

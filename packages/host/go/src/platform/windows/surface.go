@@ -82,6 +82,10 @@ type surfaceHost struct {
 	// overlays are the DOM overlays of the page of the surface, as insets of the frame in device-independent pixels; the region leaves
 	// out each visible one.
 	overlays []platform.DOMOverlay
+	// retains counts the RetainView calls that no ReleaseView ended, and closed tells that CloseSurface came while retains was not 0:
+	// the host then stays a hidden window until the last release.
+	retains int
+	closed  bool
 }
 
 // surfaceHosts holds each surface host that exists, by its window.
@@ -549,8 +553,48 @@ func (implementation) CloseSurface(surface unsafe.Pointer) {
 		reportSurface(err)
 		return
 	}
-	if destroyed, _, err := procDestroyWindow.Call(host.window); destroyed == 0 {
-		reportSurface(fmt.Errorf("the close of %#x: %w", host.window, err))
+	if host.retains > 0 {
+		host.closed = true
+		// default: ShowWindow answers the earlier visibility, not a failure, and sets no error that GetLastError reads.
+		procShowWindow.Call(host.window, swHide)
+		return
+	}
+	host.destroy()
+}
+
+// RetainView keeps the surface host view through its close until ReleaseView. A host is a child window, which the destruction of its
+// window destroys, so that destruction ends its retains. A handle that names no surface host is refused with its reason on standard
+// error.
+func (implementation) RetainView(view unsafe.Pointer) {
+	host, err := surfaceOf(view, "the retention")
+	if err != nil {
+		reportSurface(err)
+		return
+	}
+	host.retains++
+}
+
+// ReleaseView ends a RetainView of the surface host view, and destroys a closed host at its last release.
+func (implementation) ReleaseView(view unsafe.Pointer) {
+	host, err := surfaceOf(view, "the release")
+	if err != nil {
+		reportSurface(err)
+		return
+	}
+	if host.retains == 0 {
+		reportSurface(fmt.Errorf("the release of %#x: the host is not retained", host.window))
+		return
+	}
+	host.retains--
+	if host.retains == 0 && host.closed {
+		host.destroy()
+	}
+}
+
+// destroy destroys the window of the host, which forgets the host.
+func (h *surfaceHost) destroy() {
+	if destroyed, _, err := procDestroyWindow.Call(h.window); destroyed == 0 {
+		reportSurface(fmt.Errorf("the close of %#x: %w", h.window, err))
 	}
 }
 

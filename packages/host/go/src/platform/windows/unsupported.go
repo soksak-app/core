@@ -216,14 +216,6 @@ func (implementation) CloseDocument(unsafe.Pointer) {
 	unreachable("document removal")
 }
 
-func (implementation) RetainView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
-func (implementation) ReleaseView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
 func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }

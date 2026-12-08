@@ -346,6 +346,24 @@ test("fixture payload manifests of a package's tests do not create independent c
   ]);
 });
 
+// A contract case program of the specification is a Go program with platform packages, so its folder holds a go.mod, and the
+// published copy of the cases in plugin-api holds the same file. Neither folder is a package of its own: the cases belong to the
+// specification, which every test may read, and the copy is a folder that plugin-api publishes in the files of its package.json.
+test("the module manifests of the contract cases and of their published copy create no core test owner", { timeout: 1000 }, () => {
+  const owners = corePackageFolders();
+  assert.deepEqual(owners.filter((owner) => owner.dir.startsWith("docs/") || owner.dir.startsWith("packages/plugin-api/contract/")), []);
+  const setup = "packages/sok/go/tests/support/setup_fixture.go";
+  const cases = 'source := filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "..", "docs", "spec", "cases", "setup")\n';
+  assert.deepEqual(checkTestPathReads(owners, [setup], () => cases), []);
+  const published = "packages/plugin-api/test/published-cases.test.mjs";
+  const copy = 'readFileSync(new URL("../contract/sidecars/fixture.go", import.meta.url));\n';
+  assert.deepEqual(checkTestPathReads(owners, [published], () => copy), []);
+  const other = 'readFileSync(new URL("../../sok/go/go.mod", import.meta.url));\n';
+  assert.deepEqual(checkTestPathReads(owners, [published], () => other), [
+    `${published}:1: test of packages/plugin-api reads a path of packages/sok/go: ../../sok/go/go.mod`,
+  ]);
+});
+
 test("the boundary rule covers the specification cases and leaves out the design document", { timeout: 1000 }, () => {
   assert.deepEqual(boundarySources([
     "docs/design/settings-projects-plugins.html", "docs/spec/cases/activity.json", "packages/workbench/index.html", "",

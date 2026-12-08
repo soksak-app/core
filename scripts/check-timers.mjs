@@ -67,15 +67,20 @@ function commentOf(line) {
 /** The code of a line without its `//` comment; a `//` inside a string literal of the line is rare in these calls and not separated. */
 const codeOf = (line) => (COMMENT_LINE.test(line) ? "" : line.replace(/\/\/.*$/, ""));
 
-/** The reason of the call on line index: on the line itself or in the comment lines directly above it. */
-function reasonAt(lines, index) {
-  const own = commentOf(lines[index]);
-  if (own !== null && REASON.test(own)) return true;
+/**
+ * The kind of the reason of the call on line index (`after`, `bound`, `clock` or `port`), on the line itself or in the comment
+ * lines directly above it, or null when none is stated. The window-source audit (scripts/check-app-tests.mjs) reads the reason of a
+ * sleep with it, so both checks accept the same form.
+ */
+export function timerReasonAt(lines, index) {
+  const kind = (text) => (text !== null && REASON.test(text) ? /^timer (\w+)/.exec(text)[1] : null);
+  const own = kind(commentOf(lines[index]));
+  if (own !== null) return own;
   for (let i = index - 1; i >= 0 && COMMENT_LINE.test(lines[i]); i -= 1) {
-    const text = commentOf(lines[i]);
-    if (text !== null && REASON.test(text)) return true;
+    const above = kind(commentOf(lines[i]));
+    if (above !== null) return above;
   }
-  return false;
+  return null;
 }
 
 /** Finds the timers without a reason and the malformed markers of the files. read(file) returns the text of a file. */
@@ -95,7 +100,7 @@ export function findTimers(files, read) {
       const code = codeOf(line);
       const timer = TIMERS[kind].test(code);
       const port = ports.find((candidate) => candidate.call.test(code));
-      if ((timer || port) && !reasonAt(lines, index)) {
+      if ((timer || port) && timerReasonAt(lines, index) === null) {
         found.push(`${file}:${index + 1}: ${timer ? "timer" : `call of the ${port.name}`} without a stated reason: ${line.trim()}`);
       }
     });

@@ -18,6 +18,7 @@ import { join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { parse } from "acorn";
+import { timerReasonAt } from "./check-timers.mjs";
 import { urlPath } from "./url-path.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
@@ -42,7 +43,9 @@ const RULES = [
   { what: "a repeating timer", pattern: /\bsetInterval\s*\(/ },
   // A skipped test ends as a pass of its file, so a check whose precondition fails reports nothing.
   { what: "a skipped test; assert its precondition", pattern: /\bt\.skip\s*\(/, skippedTest: true },
-  { what: "a fixed sleep", pattern: /\b(sleep|delay|pause)\s*\(|timers\/promises/ },
+  // A wait for which no event exists is bounded and states its bound in the marker of docs/spec/logging.md#timers (`timer bound
+  // <event>: <reason>`), which scripts/check-timers.mjs reads; any other sleep paces the check by time.
+  { what: "a fixed sleep", pattern: /\b(sleep|delay|pause)\s*\(|timers\/promises/, boundedWait: true },
   // The cleanup of a window check goes into session.cleanup. When the cleanup of open fails, a t.after registered after it does not run,
   // so a server or process remains and the check process does not end. The cleanup of a session runs every step even when one fails.
   { what: "t.after for cleanup; register it with session.cleanup", pattern: /\bt\.after\s*\(/, sessionCleanup: true },
@@ -433,8 +436,10 @@ export function auditE2ESource(text, file) {
   }
   const allowedPathRanges = source ? expectedPathLiteralRanges(source, file) : [];
   let lineStart = 0;
-  text.split("\n").forEach((line, index) => {
+  const lines = text.split("\n");
+  lines.forEach((line, index) => {
     for (const rule of RULES) {
+      if (rule.boundedWait && timerReasonAt(lines, index) === "bound") continue;
       if (rule.realState && REAL_STATE_EXEMPT.some((exempt) => file === exempt || file.startsWith(exempt))) continue;
       if (rule.skippedTest && file === NOT_RUN_REPORTER) continue;
       if (rule.sessionCleanup && SESSION_CLEANUP_EXEMPT.some((exempt) => file === exempt || file.startsWith(exempt))) continue;
