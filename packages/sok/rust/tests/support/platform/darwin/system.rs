@@ -147,6 +147,18 @@ pub fn program_file(
     Ok(path)
 }
 
+/// An operating system text of prefix, the bytes invalid and suffix, which is not UTF-8: a value of the environment is bytes.
+pub fn not_utf8_text(prefix: &str, invalid: &[u16], suffix: &str) -> std::ffi::OsString {
+    let mut bytes = prefix.as_bytes().to_vec();
+    bytes.extend(
+        invalid
+            .iter()
+            .map(|byte| u8::try_from(*byte).expect("a byte")),
+    );
+    bytes.extend_from_slice(suffix.as_bytes());
+    os_text(&bytes)
+}
+
 /// An operating system text of the bytes, which need not be UTF-8.
 pub fn os_text(bytes: &[u8]) -> std::ffi::OsString {
     use std::os::unix::ffi::OsStrExt;

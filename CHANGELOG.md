@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-121: The Go and the Rust `sok` checks of a home that is not UTF-8 read one shared case and run on Windows with a `USERPROFILE` that holds an unpaired surrogate, which both refuse with the same escaped bytes `\xed\xa0\x80`.
 - F1798-90-2-121: On Windows a `sok` in a tab hands its command to `sok.exe` of the application of `SOKSAK_CONFIG_DIR`: it starts that `sok` as a child with its arguments, environment and standard handles, waits through a Ctrl+C or a Ctrl+Break, which the child receives, and exits with the exit code of the child, where it ran the command itself or answered that process replacement is not implemented on windows.
 - F1798-90-2-121: On Windows `sok setup install hook` writes a Claude Code hook entry that PowerShell runs (`"shell": "powershell"`) and a Codex hook entry with `commandWindows`, which Codex runs through `cmd.exe`, where it wrote a line of `sh`, which a plain Windows cannot run; `sok setup check` reports an entry of another system as `differs`. The Go and the Rust `sok` hook checks run each entry as its agent runs it, also on Windows, where they skipped it.
 - F1798-90-2-121: The Go `sok` checks of an interrupt that ends the process wait and the status watch run on Windows, where they send the Ctrl+Break event of the console to the process group of `sok`, as the specification now states for Windows; before, they skipped Windows.
