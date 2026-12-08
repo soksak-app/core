@@ -472,6 +472,7 @@ func personPlace(gesture uintptr, x, y int32) (string, [2]float64, error) {
 		// default: MonitorFromPoint with MONITOR_DEFAULTTONEAREST answers a monitor for every point and sets no error.
 		monitor, _, _ := procMonitorFromPoint.Call(uintptr(uint32(x))|uintptr(uint32(y))<<32, monitorDefaultToNearest)
 		var dpiX, dpiY uint32
+		// silent: GetDpiForMonitor answers its failure in its HRESULT, the first result; the other two carry nothing.
 		if result, _, _ := procGetDpiForMonitor.Call(monitor, mdtEffectiveDPI, uintptr(unsafe.Pointer(&dpiX)), uintptr(unsafe.Pointer(&dpiY))); failedResult(result) {
 			return "", [2]float64{}, resultError("the DPI of the monitor", result)
 		}

@@ -310,7 +310,3 @@ pub fn text_image(_image: Handle, _utf8: &str) -> Result<(), String> {
 pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
 }
-
-pub fn file_index() -> Result<u64, String> {
-    missing("file index")
-}

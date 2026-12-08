@@ -444,8 +444,9 @@ func TestASeenLineOfAnotherFormIsAnErrorAndAPathWithASpaceIsKept(t *testing.T) {
 	if err := os.WriteFile(seen, []byte(path+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	// The error quotes the line, so a Windows path is named with its backslashes escaped.
 	err := host.AnnounceCrashReports(reports, seen, runs, "soksak")
-	if err == nil || !strings.Contains(err.Error(), seen) || !strings.Contains(err.Error(), path) {
+	if err == nil || !strings.Contains(err.Error(), seen) || !strings.Contains(err.Error(), fmt.Sprintf("%q", path)) {
 		t.Fatalf("the lookup gave %v, want an error that names %s and the line %q", err, seen, path)
 	}
 }

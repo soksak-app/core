@@ -1,6 +1,7 @@
 //! Checks the update of installed plugins at start (docs/spec/installation.md#update-at-start). The registries are real index
 //! files with real releases, read through the file: location that the registry contract accepts.
 
+use soksak_host_test_support::file_url::file_url;
 use soksak_host_test_support::folder;
 use soksak_sok::release_server;
 
@@ -96,7 +97,7 @@ fn write_start_registry(dir: &Path, releases: &[Release]) -> String {
         let sum = pack_release(&path, release);
         versions.push(json!({
             "version": release.version,
-            "release": {"url": format!("file://{}", path.display()), "sha256": sum},
+            "release": {"url": file_url(&path), "sha256": sum},
             "engines": {"soksak": release.engines},
             "sidecars": {},
         }));

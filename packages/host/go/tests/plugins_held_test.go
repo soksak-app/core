@@ -144,7 +144,14 @@ func serveHeldService(t *testing.T, config, socket, pidPath string) *heldService
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { listener.Close() })
-	process := exec.Command("cat")
+	// The old service is the sidecar fixture program with an empty control, which reads its standard input until its end.
+	system, err := sokplatform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := t.TempDir()
+	support.Fixture(t, folder, "old-service", "")
+	process := exec.Command(system.ProgramFile(filepath.Join(folder, "old-service")))
 	if _, err := process.StdinPipe(); err != nil {
 		t.Fatal(err)
 	}

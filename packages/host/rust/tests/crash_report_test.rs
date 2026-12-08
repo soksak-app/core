@@ -552,9 +552,11 @@ fn a_seen_line_of_another_form_is_an_error_and_a_path_with_a_space_is_kept() {
         assert_eq!(fs::read_to_string(seen).unwrap(), seen_line(&path));
         // A line of the earlier form, the path alone, is not a line of the seen state.
         fs::write(seen, format!("{}\n", path.display())).unwrap();
+        // The error quotes the line, so a Windows path is named with its backslashes escaped.
         let error = announce_crash_reports(&reports, seen, &runs, "soksak").unwrap_err();
         assert!(
-            error.contains(seen.to_str().unwrap()) && error.contains(path.to_str().unwrap()),
+            error.contains(seen.to_str().unwrap())
+                && error.contains(&format!("{:?}", path.to_str().unwrap())),
             "{error}"
         );
     });

@@ -369,3 +369,36 @@ fn the_sok_link_writes_nothing_on_windows() {
         "the sok link left {left:?} in the configuration directory"
     );
 }
+
+// The index of a file is its file index in its volume, which a hard link of the file shares, and a new file at the path has another.
+// contract: diagnostics.crash.file-index-is-the-number-of-the-file
+#[test]
+fn the_index_of_a_file_is_its_file_index() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("report");
+    std::fs::write(&path, b"one").unwrap();
+    // A second name keeps the file of the first in use, so the file written after the removal gets another index.
+    let kept_directory = tempfile::tempdir().unwrap();
+    let kept = kept_directory.path().join("kept");
+    std::fs::hard_link(&path, &kept).unwrap();
+    let index = |path: &Path| {
+        let metadata = std::fs::metadata(path).unwrap();
+        file_index(path, &metadata).unwrap()
+    };
+    let first = index(&path);
+    assert_eq!(
+        index(&kept),
+        first,
+        "the index of {} is not the index of its other name {}",
+        kept.display(),
+        path.display()
+    );
+    std::fs::remove_file(&path).unwrap();
+    std::fs::write(&path, b"two").unwrap();
+    assert_ne!(
+        index(&path),
+        first,
+        "a new file at {} has the index of the removed one",
+        path.display()
+    );
+}

@@ -1,12 +1,15 @@
 //! Tests of the program runs of plugin pages (docs/spec/native-surfaces.md#program-runs). Each test starts real programs
-//! without a shell and carries the contract row that it checks.
+//! without a shell and carries the contract row that it checks. The program of a run is this test binary in a program child role
+//! (program_child_test.rs), which runs on every system.
 
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::Duration;
 
+use crate::program_child_test::{
+    child_environment, child_program, place_child_program, program_file, start_group_run,
+};
 use crate::program_run::{
     Declaration, Declarations, End, Finished, ProgramRuns, RUNS_PER_SURFACE, Request, Slot,
 };
@@ -16,14 +19,49 @@ use crate::test_folder as folder;
 const SURFACE: &str = "surface-a";
 const PLUGIN: &str = "plugin-a";
 
+/// The environment of a run of a test: a PATH that names no folder, so each program is a path or a folder that the test names,
+/// and the configuration folder of the project.
 fn environment(project: &Path) -> Vec<(OsString, OsString)> {
-    vec![
-        ("PATH".into(), "/usr/bin:/bin".into()),
-        (
-            "SOKSAK_CONFIG_DIR".into(),
-            project.join("config").into_os_string(),
-        ),
-    ]
+    let mut environment = path_of(&[]);
+    environment.push((
+        "SOKSAK_CONFIG_DIR".into(),
+        project.join("config").into_os_string(),
+    ));
+    environment
+}
+
+/// The text of the path of this test binary, which a declaration names as an absolute program.
+fn child_program_text() -> String {
+    child_program()
+        .to_str()
+        .expect("a test binary path of UTF-8")
+        .to_string()
+}
+
+/// The request of a run of the test binary in the role: the environment of the project with the variable of the role.
+fn child_request(id: u64, role: &str, args: &[&str], project: &Path) -> Request {
+    let mut run = request(id, "run", args, project);
+    run.environment = child_environment(role, environment(project));
+    run
+}
+
+/// The program `bin/tool` of the project, the test binary under the program file name of the system, as a relative path of the
+/// declaration.
+fn project_tool(project: &Path) -> String {
+    let name = format!("bin/{}", program_file("tool"));
+    place_child_program(project, &name);
+    name
+}
+
+/// Writes a file at the relative path of folder with the text and the Unix mode, as a program file that a test does not start.
+fn write_program_file(folder: &Path, relative: &str, text: &str, mode: u32) {
+    let path = folder.join(relative);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, text).unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&path, mode)
+        .unwrap();
 }
 
 fn declared(program: &str, slots: Vec<Slot>) -> Declarations {
@@ -56,69 +94,39 @@ fn request(id: u64, name: &str, args: &[&str], project: &Path) -> Request {
     }
 }
 
-fn script(project: &Path, relative: &str, body: &str) {
-    let path = project.join(relative);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    crate::platform::current()
-        .unwrap()
-        .set_file_mode(&path, 0o755)
-        .unwrap();
-}
-
-/// A program that starts a child in the background, writes the identifier of the child to its first argument and waits. The child
-/// sleeps longer than the limit of a test, so a child that no group kill ended outlives the test and fails it at its limit.
-const HOLDING_BODY: &str = "sleep 600 & echo $! > \"$1\"\nwait";
-
-/// Starts a run of the holding program and waits until the program writes the identifier of its child to marker. It fails the
-/// test with the answer of the run when the run ends before that, so a run that fails before its start ends the test at once.
-fn start_holding(
+/// Starts a run of `bin/tool` of the project, declared with one pattern slot, in the role group, and returns after the role
+/// started its sleeper (start_group_run). Each start uses the socket `started-<id>-<n>` of the project.
+fn start_group(
     runs: &Arc<ProgramRuns>,
     project: &Path,
     id: u64,
-    marker: &Path,
-) -> (JoinHandle<Result<Finished, String>>, u32) {
-    let runs = Arc::clone(runs);
-    let request = request(id, "run", &[marker.to_str().unwrap()], project);
-    let handle = std::thread::spawn(move || runs.run(request));
-    // The start of the program is judged by its marker and by nothing else: no timer judges it, and the limit of the test bounds the
-    // wait (docs/spec/verification.md#agent-verification-rules). A new program file can take seconds to start on a loaded machine.
-    loop {
-        if let Ok(text) = std::fs::read_to_string(marker)
-            && let Some(pid) = text.strip_suffix('\n')
-        {
-            return (handle, pid.parse().unwrap());
-        }
-        if handle.is_finished() {
-            panic!(
-                "the run ended before its start: {:?}",
-                handle.join().unwrap()
-            );
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
+) -> JoinHandle<Result<Finished, String>> {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let socket = project.join(format!(
+        "started-{id}-{}",
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    start_group_run(runs, &socket, |role| {
+        child_request(id, &role, &["group"], project)
+    })
 }
 
-/// Whether a process of this identifier exists, which signal 0 checks without sending a signal.
-fn process_alive(pid: u32) -> bool {
-    crate::test_system::process_exists(pid as i32)
-}
-
-fn assert_ends_with_group_kill(pid: u32) {
-    // The end of the child is judged by its process and by nothing else; the limit of the test bounds the wait, which the child of
-    // HOLDING_BODY outlives unless a group kill ends it.
-    while process_alive(pid) {
-        std::thread::sleep(Duration::from_millis(20));
-    }
+/// The programs of a project whose run of `run` is the group role: `bin/tool` with one pattern slot.
+fn group_runs(project: &Path) -> Arc<ProgramRuns> {
+    runs_with(declared(
+        &project_tool(project),
+        vec![Slot::Pattern(".*".to_string())],
+    ))
 }
 
 // contract: program.run.exit-reply
 #[test]
 fn a_program_that_exits_replies_with_its_status_and_output() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", "echo ok\necho warn >&2\nexit 3");
-    let runs = runs_with(declared("bin/tool", vec![]));
-    let finished = runs.run(request(1, "run", &[], project.path())).unwrap();
+    let runs = runs_with(declared(&child_program_text(), vec![]));
+    let finished = runs
+        .run(child_request(1, "exit-reply", &[], project.path()))
+        .unwrap();
     assert_eq!(finished.end, None);
     assert_eq!(finished.code, Some(3));
     assert_eq!(finished.signal, None);
@@ -131,30 +139,27 @@ fn a_program_that_exits_replies_with_its_status_and_output() {
 #[test]
 fn arguments_reach_the_program_unchanged_without_a_shell() {
     let project = folder::Folder::new();
-    let slots = vec![
-        Slot::Text("%s\n".to_string()),
-        Slot::Pattern(".*".to_string()),
-        Slot::Pattern(".*".to_string()),
-        Slot::Pattern(".*".to_string()),
-    ];
-    let runs = runs_with(declared("/usr/bin/printf", slots));
+    let slots = vec![Slot::Pattern(".*".to_string()); 4];
+    let runs = runs_with(declared(&child_program_text(), slots));
     let finished = runs
-        .run(request(
+        .run(child_request(
             1,
-            "run",
-            &["%s\n", "$HOME", ";", "a b"],
+            "arguments",
+            &["$HOME", ";", "a b", "\"%PATH%\""],
             project.path(),
         ))
         .unwrap();
-    assert_eq!(finished.stdout.text, "$HOME\n;\na b\n");
+    assert_eq!(finished.stdout.text, "$HOME\n;\na b\n\"%PATH%\"\n");
 }
 
 // contract: program.run.working-directory-is-project
 #[test]
 fn the_working_directory_of_a_run_is_the_project_folder() {
     let project = folder::Folder::new();
-    let runs = runs_with(declared("/bin/pwd", vec![]));
-    let finished = runs.run(request(1, "run", &[], project.path())).unwrap();
+    let runs = runs_with(declared(&child_program_text(), vec![]));
+    let finished = runs
+        .run(child_request(1, "directory", &[], project.path()))
+        .unwrap();
     let printed = dunce::canonicalize(finished.stdout.text.trim_end()).unwrap();
     assert_eq!(printed, dunce::canonicalize(project.path()).unwrap());
 }
@@ -163,18 +168,23 @@ fn the_working_directory_of_a_run_is_the_project_folder() {
 #[test]
 fn a_bare_name_is_found_through_the_path_of_the_run_environment() {
     let project = folder::Folder::new();
-    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let tools = project.path().join("tools");
+    place_child_program(&tools, &program_file("soksak-run-tool"));
     let runs = runs_with(declared("soksak-run-tool", vec![]));
     let mut found = request(1, "run", &[], project.path());
-    let tools = project.path().join("tools");
-    found.environment[0].1 = format!("{}:/usr/bin:/bin", tools.display()).into();
+    found.environment = child_environment(
+        "say:found",
+        path_of(&[&project.path().join("missing"), &tools]),
+    );
     assert_eq!(runs.run(found).unwrap().stdout.text, "found\n");
 
     let runs = runs_with(declared("soksak-no-such-tool", vec![]));
-    let error = runs
-        .run(request(2, "run", &[], project.path()))
-        .unwrap_err();
-    assert_eq!(error, "program not found: soksak-no-such-tool");
+    let mut missing = request(2, "run", &[], project.path());
+    missing.environment = path_of(&[&tools]);
+    assert_eq!(
+        runs.run(missing).unwrap_err(),
+        "program not found: soksak-no-such-tool"
+    );
 }
 
 // contract: program.run.path-lookup-reports-platform-error
@@ -260,39 +270,34 @@ fn a_path_with_a_slash_is_a_path_on_every_system() {
 #[test]
 fn a_missing_or_denied_candidate_passes_to_the_next_folder_of_the_path() {
     let project = folder::Folder::new();
-    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let name = program_file("soksak-run-tool");
     let tools = project.path().join("tools");
-    // A file as a folder of the PATH makes its candidate fail with ENOTDIR.
+    place_child_program(&tools, &name);
+    // A file as a folder of the PATH makes its candidate fail with ENOTDIR, or on Windows with ERROR_PATH_NOT_FOUND.
     let file = project.path().join("file");
     std::fs::write(&file, "").unwrap();
-    // A regular file without an execute bit and a folder are candidates that execve refuses with EACCES.
-    let plain = project.path().join("plain");
-    std::fs::create_dir_all(&plain).unwrap();
-    std::fs::write(plain.join("soksak-run-tool"), "#!/bin/sh\necho plain\n").unwrap();
-    crate::platform::current()
-        .unwrap()
-        .set_file_mode(&plain.join("soksak-run-tool"), 0o644)
-        .unwrap();
+    // A folder under the file name of the program is a candidate that is not a regular file, which execve refuses with EACCES. A
+    // regular file without an execute bit is checked on macOS and Linux (tests/platform/unix/program_run_test.rs).
     let folders = project.path().join("folders");
-    std::fs::create_dir_all(folders.join("soksak-run-tool")).unwrap();
+    std::fs::create_dir_all(folders.join(&name)).unwrap();
 
     assert_eq!(
         super::resolve(
             "soksak-run-tool",
             project.path(),
-            &path_of(&[&file, &plain, &folders, &tools])
+            &path_of(&[&file, &folders, &tools])
         ),
-        Ok(Some(tools.join("soksak-run-tool")))
+        Ok(Some(tools.join(&name)))
     );
     assert_eq!(
         super::resolve(
             "soksak-run-tool",
             project.path(),
-            &path_of(&[&file, &plain, &folders])
+            &path_of(&[&file, &folders])
         ),
         Err(format!(
             "program soksak-run-tool: permission denied: {}",
-            plain.join("soksak-run-tool").display()
+            folders.join(&name).display()
         ))
     );
     assert_eq!(
@@ -305,12 +310,16 @@ fn a_missing_or_denied_candidate_passes_to_the_next_folder_of_the_path() {
 #[test]
 fn a_folder_that_the_user_cannot_search_passes_and_is_reported_when_no_candidate_runs() {
     let project = folder::Folder::new();
-    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let name = program_file("soksak-run-tool");
     let tools = project.path().join("tools");
+    place_child_program(&tools, &name);
+    // The locked folder holds the program, and the user has no access to the folder: on macOS and Linux its mode is 0000, and on
+    // Windows its access list holds no entry of the user, which the program in it takes as well.
     let locked = project.path().join("locked");
-    std::fs::create_dir_all(&locked).unwrap();
+    place_child_program(&locked, &name);
     let platform = crate::platform::current().unwrap();
     platform.set_file_mode(&locked, 0o000).unwrap();
+    let relative_name = format!("locked/{name}");
     // A process of uid 0 passes the mode, so the lookup runs bound by the file permission bits.
     let (passed, denied, relative) = crate::test_system::with_file_permissions(|| {
         (
@@ -320,16 +329,12 @@ fn a_folder_that_the_user_cannot_search_passes_and_is_reported_when_no_candidate
                 &path_of(&[&locked, &tools]),
             ),
             super::resolve("soksak-run-tool", project.path(), &path_of(&[&locked])),
-            super::resolve(
-                "locked/soksak-run-tool",
-                project.path(),
-                &path_of(&[&tools]),
-            ),
+            super::resolve(&relative_name, project.path(), &path_of(&[&tools])),
         )
     });
     platform.set_file_mode(&locked, 0o755).unwrap();
-    let candidate = locked.join("soksak-run-tool");
-    assert_eq!(passed, Ok(Some(tools.join("soksak-run-tool"))));
+    let candidate = locked.join(&name);
+    assert_eq!(passed, Ok(Some(tools.join(&name))));
     assert_eq!(
         denied,
         Err(format!(
@@ -337,7 +342,7 @@ fn a_folder_that_the_user_cannot_search_passes_and_is_reported_when_no_candidate
             candidate.display()
         ))
     );
-    let want = format!("program locked/soksak-run-tool: {}: ", candidate.display());
+    let want = format!("program {relative_name}: {}: ", candidate.display());
     match relative {
         Err(error) => assert!(
             error.starts_with(&want),
@@ -351,12 +356,13 @@ fn a_folder_that_the_user_cannot_search_passes_and_is_reported_when_no_candidate
 #[test]
 fn an_error_of_a_candidate_other_than_a_missing_or_denied_file_fails_the_lookup() {
     let project = folder::Folder::new();
-    script(project.path(), "tools/soksak-run-tool", "echo found");
+    let name = program_file("soksak-run-tool");
     let tools = project.path().join("tools");
-    // A symbolic link to itself makes its candidate fail with ELOOP.
+    place_child_program(&tools, &name);
+    // A symbolic link to itself makes its candidate fail with ELOOP, or on Windows with ERROR_CANT_RESOLVE_FILENAME.
     let looped = project.path().join("looped");
     std::fs::create_dir_all(&looped).unwrap();
-    let candidate = looped.join("soksak-run-tool");
+    let candidate = looped.join(&name);
     crate::test_system::link(&candidate, &candidate).unwrap();
     let want = format!("program soksak-run-tool: {}: ", candidate.display());
     match super::resolve(
@@ -376,21 +382,18 @@ fn an_error_of_a_candidate_other_than_a_missing_or_denied_file_fails_the_lookup(
 #[test]
 fn a_path_with_a_separator_resolves_from_the_project_folder() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", "echo relative");
-    let runs = runs_with(declared("bin/tool", vec![]));
+    let name = project_tool(project.path());
+    let runs = runs_with(declared(&name, vec![]));
     assert_eq!(
-        runs.run(request(1, "run", &[], project.path()))
+        runs.run(child_request(1, "say:relative", &[], project.path()))
             .unwrap()
             .stdout
             .text,
         "relative\n"
     );
-    let runs = runs_with(declared(
-        "/usr/bin/printf",
-        vec![Slot::Text("absolute\n".to_string())],
-    ));
+    let runs = runs_with(declared(&child_program_text(), vec![]));
     assert_eq!(
-        runs.run(request(2, "run", &["absolute\n"], project.path()))
+        runs.run(child_request(2, "say:absolute", &[], project.path()))
             .unwrap()
             .stdout
             .text,
@@ -403,7 +406,7 @@ fn a_path_with_a_separator_resolves_from_the_project_folder() {
 fn a_path_with_a_separator_reports_an_error_other_than_a_missing_file() {
     let project = folder::Folder::new();
     std::fs::create_dir_all(project.path().join("bin")).unwrap();
-    let looped = project.path().join("bin/loop");
+    let looped = project.path().join("bin").join("loop");
     crate::test_system::link(&looped, &looped).unwrap();
     let want = format!("program bin/loop: {}: ", looped.display());
     match super::resolve("bin/loop", project.path(), &path_of(&[])) {
@@ -430,16 +433,26 @@ fn a_path_with_a_separator_reports_an_error_other_than_a_missing_file() {
 #[test]
 fn the_program_receives_exactly_the_environment_of_the_run() {
     let project = folder::Folder::new();
-    let runs = runs_with(declared("/usr/bin/env", vec![]));
+    let runs = runs_with(declared(&child_program_text(), vec![]));
     let mut run = request(1, "run", &[], project.path());
-    run.environment = vec![
-        ("PATH".into(), "/usr/bin:/bin".into()),
-        ("SOKSAK_CONFIG_DIR".into(), "/cfg".into()),
-    ];
+    run.environment = child_environment(
+        "environment",
+        vec![
+            ("PATH".into(), project.path().as_os_str().to_owned()),
+            ("SOKSAK_CONFIG_DIR".into(), "/cfg".into()),
+        ],
+    );
     let finished = runs.run(run).unwrap();
+    // Windows keeps the variables of a process sorted by name, so the lines are compared as a sorted list.
+    let mut lines: Vec<&str> = finished.stdout.text.lines().collect();
+    lines.sort_unstable();
     assert_eq!(
-        finished.stdout.text,
-        "PATH=/usr/bin:/bin\nSOKSAK_CONFIG_DIR=/cfg\n"
+        lines,
+        vec![
+            format!("PATH={}", project.path().display()),
+            "SOKSAK_CONFIG_DIR=/cfg".to_string(),
+            "SOKSAK_TEST_PROGRAM_CHILD=environment".to_string(),
+        ]
     );
 }
 
@@ -447,8 +460,10 @@ fn the_program_receives_exactly_the_environment_of_the_run() {
 #[test]
 fn a_program_that_reads_standard_input_receives_end_of_file() {
     let project = folder::Folder::new();
-    let runs = runs_with(declared("/bin/cat", vec![]));
-    let finished = runs.run(request(1, "run", &[], project.path())).unwrap();
+    let runs = runs_with(declared(&child_program_text(), vec![]));
+    let finished = runs
+        .run(child_request(1, "copy", &[], project.path()))
+        .unwrap();
     assert_eq!(finished.code, Some(0));
     assert_eq!(finished.stdout.text, "");
     assert_eq!(finished.stdout.bytes, 0);
@@ -458,19 +473,9 @@ fn a_program_that_reads_standard_input_receives_end_of_file() {
 #[test]
 fn output_beyond_the_bound_is_discarded_and_marked() {
     let project = folder::Folder::new();
-    let slots = vec![
-        Slot::Text("-c".to_string()),
-        Slot::Text("1048577".to_string()),
-        Slot::Text("/dev/zero".to_string()),
-    ];
-    let runs = runs_with(declared("/usr/bin/head", slots));
+    let runs = runs_with(declared(&child_program_text(), vec![]));
     let finished = runs
-        .run(request(
-            1,
-            "run",
-            &["-c", "1048577", "/dev/zero"],
-            project.path(),
-        ))
+        .run(child_request(1, "zeros", &[], project.path()))
         .unwrap();
     assert_eq!(finished.end, None);
     assert_eq!(finished.stdout.text.len(), 1 << 20);
@@ -483,10 +488,9 @@ fn output_beyond_the_bound_is_discarded_and_marked() {
 #[test]
 fn a_kept_stderr_that_is_not_utf8_fails_the_run() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", "printf '\\377' >&2");
-    let runs = runs_with(declared("bin/tool", vec![]));
+    let runs = runs_with(declared(&child_program_text(), vec![]));
     let error = runs
-        .run(request(1, "run", &[], project.path()))
+        .run(child_request(1, "not-utf8", &[], project.path()))
         .unwrap_err();
     assert_eq!(error, "program run: stderr is not UTF-8");
 }
@@ -516,20 +520,24 @@ fn a_program_file_that_the_system_refuses_to_start_fails_the_run() {
 #[test]
 fn a_plugin_path_runs_the_file_of_the_installed_plugin_folder() {
     let project = folder::Folder::new();
-    script(&project.path().join("plugin"), "bin/tool", "echo ok");
-    let runs = runs_with(declared("plugin:bin/tool", vec![]));
+    // The installed file is a program of the system: on Windows its name has the program extension .exe.
+    let name = project_tool(&project.path().join("plugin"));
+    let runs = runs_with(declared(
+        &format!("plugin:{name}"),
+        vec![Slot::Pattern(".*".to_string())],
+    ));
     let finished = runs
-        .run(request(1, "run", &[], project.path()))
+        .run(child_request(1, "arguments", &["$HOME"], project.path()))
         .expect("the run of the plugin file");
     assert_eq!(finished.code, Some(0));
-    assert_eq!(finished.stdout.text, "ok\n");
+    assert_eq!(finished.stdout.text, "$HOME\n");
 }
 
 // contract: program.run.plugin-path-not-found
 #[test]
 fn a_plugin_path_is_not_found_in_the_project_folder() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", "echo ran");
+    write_program_file(project.path(), "bin/tool", "#!/bin/sh\necho ran\n", 0o755);
     let runs = runs_with(declared("plugin:bin/tool", vec![]));
     let error = runs
         .run(request(1, "run", &[], project.path()))
@@ -541,13 +549,12 @@ fn a_plugin_path_is_not_found_in_the_project_folder() {
 #[test]
 fn a_plugin_path_without_an_execute_bit_fails_the_run() {
     let project = folder::Folder::new();
-    let path = project.path().join("plugin/bin/tool");
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(&path, "#!/bin/sh\necho ran\n").unwrap();
-    crate::platform::current()
-        .unwrap()
-        .set_file_mode(&path, 0o644)
-        .unwrap();
+    write_program_file(
+        &project.path().join("plugin"),
+        "bin/tool",
+        "#!/bin/sh\necho ran\n",
+        0o644,
+    );
     let runs = runs_with(declared("plugin:bin/tool", vec![]));
     let error = runs
         .run(request(1, "run", &[], project.path()))
@@ -659,23 +666,12 @@ fn a_run_from_a_window_without_a_project_is_refused() {
 fn the_fifth_open_run_of_a_surface_is_refused_and_the_first_four_continue() {
     assert_eq!(RUNS_PER_SURFACE, 4);
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", HOLDING_BODY);
-    let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
-    let markers: Vec<PathBuf> = (1..=4)
-        .map(|id| project.path().join(format!("marker-{id}")))
-        .collect();
-    let handles: Vec<_> = markers
-        .iter()
-        .enumerate()
-        .map(|(index, marker)| start_holding(&runs, project.path(), index as u64 + 1, marker).0)
+    let runs = group_runs(project.path());
+    let handles: Vec<_> = (1..=4)
+        .map(|id| start_group(&runs, project.path(), id))
         .collect();
     let fifth = runs
-        .run(request(
-            5,
-            "run",
-            &[markers[0].to_str().unwrap()],
-            project.path(),
-        ))
+        .run(request(5, "run", &["group"], project.path()))
         .unwrap_err();
     assert_eq!(fifth, "program run: 4 runs are open on surface surface-a");
     assert!(handles.iter().all(|handle| !handle.is_finished()));
@@ -701,17 +697,10 @@ fn a_literal_argument_that_differs_from_its_text_is_refused() {
 #[test]
 fn a_view_call_identifier_that_names_an_open_run_is_refused() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", HOLDING_BODY);
-    let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
-    let marker = project.path().join("marker-open");
-    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
+    let runs = group_runs(project.path());
+    let handle = start_group(&runs, project.path(), 1);
     let again = runs
-        .run(request(
-            1,
-            "run",
-            &[marker.to_str().unwrap()],
-            project.path(),
-        ))
+        .run(request(1, "run", &["group"], project.path()))
         .unwrap_err();
     assert_eq!(
         again,
@@ -726,51 +715,40 @@ fn a_view_call_identifier_that_names_an_open_run_is_refused() {
 #[test]
 fn a_cancel_sends_the_kill_to_the_group_and_sends_no_reply() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", HOLDING_BODY);
-    let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
-    let marker = project.path().join("child");
-    let (handle, child) = start_holding(&runs, project.path(), 1, &marker);
+    let runs = group_runs(project.path());
+    let handle = start_group(&runs, project.path(), 1);
     runs.cancel(SURFACE, 1);
+    // The sleeper of the group holds the standard output of the run, so the run ends only when the kill ends the whole group.
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::Cancelled));
     assert_eq!(finished.code, None);
     assert_eq!(finished.signal.as_deref(), Some("SIGKILL"));
-    assert_ends_with_group_kill(child);
 }
 
 // contract: program.run.view-end-ends-the-run
 #[test]
 fn the_end_of_the_view_ends_its_open_runs_with_process_ended() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", HOLDING_BODY);
-    let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
-    let marker = project.path().join("child");
-    let (handle, child) = start_holding(&runs, project.path(), 1, &marker);
+    let runs = group_runs(project.path());
+    let handle = start_group(&runs, project.path(), 1);
     runs.end_view(SURFACE);
+    // The sleeper of the group holds the standard output of the run, so the run ends only when the kill ends the whole group.
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::ProcessEnded));
     assert_eq!(finished.signal.as_deref(), Some("SIGKILL"));
-    assert_ends_with_group_kill(child);
 }
 
 // contract: program.run.surface-close-ends-the-run
 #[test]
 fn the_close_of_a_surface_ends_its_open_runs_with_surface_closed() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", HOLDING_BODY);
-    let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
-    let marker = project.path().join("child");
-    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
+    let runs = group_runs(project.path());
+    let handle = start_group(&runs, project.path(), 1);
     runs.end_surface(SURFACE);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::SurfaceClosed));
     let refused = runs
-        .run(request(
-            2,
-            "run",
-            &[marker.to_str().unwrap()],
-            project.path(),
-        ))
+        .run(request(2, "run", &["group"], project.path()))
         .unwrap_err();
     assert_eq!(refused, "program run: surface surface-a has no view");
 }
@@ -779,10 +757,8 @@ fn the_close_of_a_surface_ends_its_open_runs_with_surface_closed() {
 #[test]
 fn the_end_of_a_window_ends_its_open_runs_with_window_closed() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", HOLDING_BODY);
-    let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
-    let marker = project.path().join("child");
-    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
+    let runs = group_runs(project.path());
+    let handle = start_group(&runs, project.path(), 1);
     runs.end_window();
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::WindowClosed));
@@ -832,20 +808,13 @@ fn a_declaration_is_read_with_its_slots_and_refuses_an_invalid_member() {
 #[test]
 fn a_placement_that_leaves_out_a_surface_ends_its_open_runs() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", HOLDING_BODY);
-    let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
-    let marker = project.path().join("child");
-    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
+    let runs = group_runs(project.path());
+    let handle = start_group(&runs, project.path(), 1);
     runs.retain(&["another-surface"]);
     let finished = handle.join().unwrap().unwrap();
     assert_eq!(finished.end, Some(End::SurfaceClosed));
     let refused = runs
-        .run(request(
-            2,
-            "run",
-            &[marker.to_str().unwrap()],
-            project.path(),
-        ))
+        .run(request(2, "run", &["group"], project.path()))
         .unwrap_err();
     assert_eq!(refused, "program run: surface surface-a has no view");
 }
@@ -854,13 +823,10 @@ fn a_placement_that_leaves_out_a_surface_ends_its_open_runs() {
 #[test]
 fn a_bound_inside_a_character_keeps_the_part_before_that_character() {
     let project = folder::Folder::new();
-    script(
-        project.path(),
-        "bin/tool",
-        "head -c 1048575 /dev/zero | tr '\\000' a; printf '\\303\\251'",
-    );
-    let runs = runs_with(declared("bin/tool", vec![]));
-    let finished = runs.run(request(1, "run", &[], project.path())).unwrap();
+    let runs = runs_with(declared(&child_program_text(), vec![]));
+    let finished = runs
+        .run(child_request(1, "cut-character", &[], project.path()))
+        .unwrap();
     assert_eq!(finished.stdout.text.len(), (1 << 20) - 1);
     assert!(finished.stdout.truncated);
 }
@@ -869,30 +835,28 @@ fn a_bound_inside_a_character_keeps_the_part_before_that_character() {
 #[test]
 fn a_run_whose_arguments_match_its_slots_starts_the_program_with_them() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", "echo \"$1 $2\"; pwd -P");
     let slots = vec![
         Slot::Text("status".to_string()),
         Slot::Pattern("-[a-z]+".to_string()),
     ];
-    let runs = runs_with(declared("bin/tool", slots));
+    let runs = runs_with(declared(&project_tool(project.path()), slots));
     let finished = runs
-        .run(request(1, "run", &["status", "-s"], project.path()))
+        .run(child_request(
+            1,
+            "arguments",
+            &["status", "-s"],
+            project.path(),
+        ))
         .unwrap();
-    let root = dunce::canonicalize(project.path()).unwrap();
-    assert_eq!(
-        finished.stdout.text,
-        format!("status -s\n{}\n", root.display())
-    );
+    assert_eq!(finished.stdout.text, "status\n-s\n");
 }
 
 // contract: program.run.cancel-is-idempotent
 #[test]
 fn a_repeated_cancel_ends_the_run_once_and_a_cancel_of_another_id_changes_nothing() {
     let project = folder::Folder::new();
-    script(project.path(), "bin/tool", HOLDING_BODY);
-    let runs = runs_with(declared("bin/tool", vec![Slot::Pattern(".*".to_string())]));
-    let marker = project.path().join("child");
-    let (handle, _) = start_holding(&runs, project.path(), 1, &marker);
+    let runs = group_runs(project.path());
+    let handle = start_group(&runs, project.path(), 1);
     runs.cancel(SURFACE, 2);
     runs.cancel(SURFACE, 1);
     runs.cancel(SURFACE, 1);

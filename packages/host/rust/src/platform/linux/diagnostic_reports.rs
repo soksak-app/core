@@ -41,6 +41,8 @@ const SYSTEM_BOOT_PATH: &str = "/proc/sys/kernel/random/boot_id";
 pub fn crash_run_marks() -> Result<Vec<String>, String> {
     let text = std::fs::read_to_string(SYSTEM_BOOT_PATH)
         .map_err(|error| format!("crash run marks: {SYSTEM_BOOT_PATH}: {error}"))?;
+    // default: a text without the line feed is kept whole, as the Go host keeps it, and the check below rejects any text that is
+    // not the identifier.
     let boot = text.strip_suffix('\n').unwrap_or(&text).replace('-', "");
     if boot.len() != 32
         || !boot

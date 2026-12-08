@@ -280,3 +280,12 @@ func checkPrivateAccess(path string, descriptor *sys.SECURITY_DESCRIPTOR, user *
 	}
 	return nil
 }
+
+// FileIndex is the file index of the file in its volume, which GetFileInformationByHandle reads from the path again.
+func (implementation) FileIndex(path string, _ os.FileInfo) (uint64, error) {
+	info, err := fileInformation(path)
+	if err != nil {
+		return 0, fmt.Errorf("file index of %s: %w", path, err)
+	}
+	return fileIndex(info), nil
+}
