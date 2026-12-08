@@ -63,9 +63,27 @@ test("the bell count is the design pill in rail, or in no while an unread proble
   assert.equal(count.background, "var(--rail)");
   assert.equal(count.color, "var(--acc-fg)");
   assert.equal(declarations('.notice-bell[data-tone="problem"] .notice-bell__count').background, "var(--no)");
+});
+
+// The values of the count are steps of the scale (docs/spec/host-parity.md#the-scale), each the step nearest to the .tb-n of the
+// design, a tie going to the larger step: the height 14 is u-8 (16), the offset -3 is less u-2 (-4), the padding 3 is u-2 (4), the
+// radius 7 is r-1 (8 at the radius 10), the text 9.5 is size-caption (10.5 at the size 13), and the weight 600 is the heavier of the
+// two weights.
+test("the values of the bell count are steps of the scale", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { scaleOf, nearestStep } = await import("../scale.js");
   const { chrome } = JSON.parse(await readFile(new URL("../workbench.json", import.meta.url), "utf8"));
-  assert.deepEqual(
-    ["bell-count-h", "bell-count-offset", "bell-count-pad", "bell-count-r", "bell-count-text", "bell-count-weight"].map((name) => chrome[name]),
-    ["14px", "-3px", "3px", "7px", "9.5px", "600"],
-  );
+  const steps = scaleOf({ size: 13, radius: 10 });
+  const wanted = [
+    ["bell-count-h", "u", 14, "u-8", 1],
+    ["bell-count-offset", "u", 3, "u-2", -1],
+    ["bell-count-pad", "u", 3, "u-2", 1],
+    ["bell-count-r", "r", 7, "r-1", 1],
+    ["bell-count-text", "size", 9.5, "size-caption", 1],
+  ];
+  for (const [metric, kind, design, step, sign] of wanted) {
+    assert.equal(nearestStep(steps, kind, design), step, `${metric}: the design value ${design} goes to ${step}`);
+    assert.equal(chrome[metric], `${sign * steps[step]}px`, `${metric} is ${step}`);
+  }
+  assert.equal(chrome["bell-count-weight"], "600");
 });
