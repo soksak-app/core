@@ -76,6 +76,10 @@ name = "operations_windows"
 path = "tests/platform/windows/operations_test.rs"
 
 [[test]]
+name = "user_path_unix"
+path = "tests/platform/unix/user_path_test.rs"
+
+[[test]]
 name = "user_path_windows"
 path = "tests/platform/windows/user_path_test.rs"
 
