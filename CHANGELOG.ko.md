@@ -5,6 +5,9 @@
 
 ## 2026-12-08
 - F1967-1: 버전 0.0.77을 선언한다.
+- F1136-3-1: release가 macOS gpuikit application을 `soksak-<version>-darwin-arm64-gpuikit.zip`으로 게시한다. `make check-release-gpuikit`이 빌드하고 audit하며, audit은 bundle의 folder `frontend`를 staging한 view root와 파일마다 비교한다. Linux gpuikit application은 아직 release하지 않는다(F1798-1-25).
+- Native test: 시간 한계를 넘긴 native test에서 프로세스가 flock(2)을 기다리면, 그 파일과 lock을 쥔 프로세스와 그 상태를 기록하고, 그 프로세스의 stack도 sample한다.
+- Linux test support: stall watch 시나리오가 `moment` 옵션을 지정하므로 Rust host test가 Linux에서 다시 컴파일된다.
 - F1798-1-7: window check가 gpuikit application에서 돈다. `make test-app`이 wailsv3, tauriv2, mygo, gpuikit을 빌드하고 확인하며, macOS의 네 application에서 133개 window check 파일이 통과한다. Linux run은 F1798-1-25다.
 - F1964: layout transaction 밖에서 요청한 mygo presentation notice는 그 frame이 present되기 전에 시작된 다른 창의 transaction이 commit될 때까지 기다린다. 그래서 project 창이 닫히는 동안 창의 끝 capture가 더는 `held`로 실패하지 않는다.
 - F1965: mygo system test는 host가 요구하는 dialog와 view process로 view를 시작하고, Dock menu test는 mygo application이 main thread에서 도는 동안 실행된다.

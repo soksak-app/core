@@ -5,6 +5,9 @@
 
 ## 2026-12-08
 - F1967-1: Declare version 0.0.77.
+- F1136-3-1: A release publishes the macOS gpuikit application as `soksak-<version>-darwin-arm64-gpuikit.zip`, built and audited by `make check-release-gpuikit`; the audit compares the folder `frontend` of the bundle with the staged view root file by file. The Linux gpuikit application is not released yet (F1798-1-25).
+- Native tests: a native test that exceeds its time limit while a process waits in flock(2) names the file, the process that holds its lock and its state, and that holder is sampled too.
+- Linux test support: the stall watch scenarios set the `moment` option, so the Rust host tests compile on Linux again.
 - F1798-1-7: The window checks run on the gpuikit application: `make test-app` builds and checks wailsv3, tauriv2, mygo and gpuikit, and the 133 window check files pass on the four applications on macOS. The Linux run is F1798-1-25.
 - F1964: A mygo presentation notice asked outside a layout transaction waits for the commit of a transaction of another window that starts before its frame presents, so the end capture of a window no longer fails with `held` while a project window closes.
 - F1965: The mygo system tests start their views with the dialog and the view process that the hosts require, and the Dock menu test runs while the mygo application runs on the main thread.
