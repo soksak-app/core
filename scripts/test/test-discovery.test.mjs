@@ -257,10 +257,13 @@ test("each Rust list step reports its start and elapsed time, and a list that ex
 
 const fixtureRust = join(import.meta.dirname, "fixtures", "repeat-rust");
 
-/** The names of the files that cargo wrote for the debug profile of the target, in `debug/build/<package>/<16 hex digits>/out`. */
+/**
+ * The names of the files that cargo wrote for the debug profile of the target, in `debug/build/<package>/<16 hex digits>/out`. A
+ * recursive readdirSync separates the folders of each path with the separator of the system, "\" on Windows.
+ */
 function buildOutputs(target) {
   return readdirSync(join(target, "debug", "build"), { recursive: true })
-    .map((path) => path.split("/"))
+    .map((path) => path.split(sep))
     .filter((parts) => parts.length === 4 && parts[2] === "out")
     .map((parts) => parts[3]);
 }
@@ -289,7 +292,7 @@ test("a Rust discovery that only lists removes the executables of each run from 
   }
   // Each run removed its test executables; the libraries that the builds produced stay in the folder.
   const outputs = buildOutputs(target);
-  assert.deepEqual(outputs.filter((name) => /^[a-z]+-[0-9a-f]{16}$/.test(name)), []);
+  assert.deepEqual(outputs.filter((name) => /^[a-z]+-[0-9a-f]{16}(?:\.exe)?$/.test(name)), []);
   assert.ok(outputs.some((name) => /^libfixture-[0-9a-f]{16}\.rlib$/.test(name)), JSON.stringify(outputs));
 });
 
@@ -301,10 +304,10 @@ test("a Rust discovery that only lists fails and removes nothing when an executa
   const { tests, failures } = await discoverRust({ packageName: "fixture", cwd: fixtureRust, env: { CARGO_TARGET_DIR: target, SOKSAK_FAULT_TARGET_DIRECTORY: reported }, id: "outside", write() {}, timeoutMs: 1000, listOnly: true });
   assert.deepEqual(tests, []);
   assert.ok(failures.length > 0, "no failure for the executables outside the target folder");
-  for (const failure of failures) assert.match(failure, new RegExp(`^outside: the executable .* is not in the target folder ${reported}$`), failure);
+  for (const failure of failures) assert.match(failure, new RegExp(`^outside: the executable .* is not in the target folder ${escapeRegExp(reported)}$`), failure);
   // Nothing was removed: the executables of the build stay in the folder of the build.
   const outputs = buildOutputs(target);
-  assert.ok(outputs.some((name) => /^fixture-[0-9a-f]{16}$/.test(name)), JSON.stringify(outputs));
+  assert.ok(outputs.some((name) => /^fixture-[0-9a-f]{16}(?:\.exe)?$/.test(name)), JSON.stringify(outputs));
 });
 
 // cargo on Windows reports the executable of a test in its build folder with "/" between the package and the hash of the unit

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2017: The two tests of the Rust discovery that only lists read the build folder with the separator of the system, match an executable with `.exe`, and escape the target folder in their pattern, so they pass on Windows; before, one found no file of the build folder and the other read the "\" of the folder as escapes.
 - F2016: The Rust discovery names each test executable by its path in the form of the system: cargo on Windows reports it as `target\debug\build\<package>/<hash>\out\...`, and `cargoTestExecutables` now normalizes that path. The list step test of `scripts/test/test-discovery.test.mjs` builds its patterns with `join` and `sep` and takes `.exe`, so it passes on Windows.
 - F2015: The Rust tests of `scripts/test/test-discovery.test.mjs` copy `rust-toolchain.toml` of the repository into the temporary folder of their Cargo package, so rustup builds it with the declared toolchain; before, a default toolchain older than the declared one failed their builds on the lock file of version 4.
 - F2014: `scripts/node-tests.mjs` reads the running system through `runPlatform` of the window-check platform, so `make check-platform-files` passes; F2011 had read `process.platform` outside a platform folder.

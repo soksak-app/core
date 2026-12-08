@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2017: 목록만 내는 Rust discovery의 두 test는 build folder를 system의 separator로 읽고, `.exe`가 붙은 executable을 맞추며, pattern 안의 target folder를 escape하므로 Windows에서 통과한다. 전에는 하나가 build folder의 file을 찾지 못했고, 다른 하나는 folder의 "\"를 escape로 읽었다.
 - F2016: Rust discovery는 각 test executable을 system 형식의 경로로 이름한다. Windows의 cargo는 그것을 `target\debug\build\<package>/<hash>\out\...`로 보고하고, 이제 `cargoTestExecutables`가 그 경로를 normalize한다. `scripts/test/test-discovery.test.mjs`의 list step test는 pattern을 `join`과 `sep`으로 만들고 `.exe`를 받으므로 Windows에서 통과한다.
 - F2015: `scripts/test/test-discovery.test.mjs`의 Rust test는 repository의 `rust-toolchain.toml`을 Cargo package의 임시 folder에 복사하므로 rustup이 선언된 toolchain으로 build한다. 전에는 선언된 것보다 오래된 기본 toolchain이 lock file version 4에서 그 build를 실패시켰다.
 - F2014: `scripts/node-tests.mjs`는 실행 중인 system을 window-check platform의 `runPlatform`으로 읽으므로 `make check-platform-files`가 통과한다. F2011은 platform folder 밖에서 `process.platform`을 읽었다.
