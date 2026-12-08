@@ -1,6 +1,7 @@
 // Checks the record of the section surfaces of the shown space and the rule that keeps stored entries at a load
 // (docs/spec/plugins.md#sections, docs/spec/projects.md).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { spaceSectionSurfaces, shownSectionSurfaces, showSectionSurface, hideSectionSurface, storedSurfaceKept } from "../section-surfaces.js";
 
@@ -14,29 +15,14 @@ test("the shown section surfaces are the ones that a drawn sidebar holds", () =>
   assert.deepEqual(shownSectionSurfaces(), []);
 });
 
-test("a load keeps the entries of layout tabs and of the sections of a space of a layout, keyed by that space", () => {
+test("a load keeps the stored entries of the cases of stored-surface-kept.json (docs/spec/projects.md#persistence)", () => {
   // A section surface id is <space>/<sidebar>/<section> (docs/spec/plugins.md#sections): window sidebars repeat in every window and
-  // card ids restart in each space, so the space makes the id name one surface.
-  const kept = storedSurfaceKept(new Set(["tab-a"]), new Map([["spc-aaaaaa", new Set(["card-1", "card-2"])], ["spc-bbbbbb", new Set(["card-1"])]]));
-  assert.equal(kept("tab-a"), true);
-  assert.equal(kept("tab-gone"), false);
-  assert.equal(kept("spc-aaaaaa/left/probe.tree"), true);
-  assert.equal(kept("spc-bbbbbb/right/probe.dom"), true);
-  assert.equal(kept("spc-aaaaaa/top/probe.tree"), true, "the top window sidebar keeps its section");
-  assert.equal(kept("spc-bbbbbb/bottom/probe.dom"), true, "the bottom window sidebar keeps its section");
-  assert.equal(kept("spc-aaaaaa/card-2:top/probe.marks"), true);
-  assert.equal(kept("spc-bbbbbb/card-2:top/probe.marks"), false, "a card of another space does not keep the section");
-  assert.equal(kept("spc-cccccc/left/probe.tree"), false, "a section of a removed space is dropped");
-  assert.equal(kept("spc-aaaaaa/middle/probe.tree"), false, "a sidebar that is neither a window sidebar nor a card sidebar is dropped");
-  assert.equal(kept("left/probe.tree"), false, "an id without a space is dropped");
-});
-
-test("a load keeps the entry of a tab overlay while its tab is a layout tab (docs/spec/plugins.md#overlay-state)", () => {
-  const kept = storedSurfaceKept(new Set(["tab-a"]), new Map([["spc-aaaaaa", new Set(["card-1"])]]));
-  assert.equal(kept("overlay/tab-a/probe.gui"), true);
-  assert.equal(kept("overlay/tab-gone/probe.gui"), false, "the overlay of a tab that no layout holds is dropped");
-  assert.equal(kept("overlay/tab-a"), false, "an overlay id without an overlay name is dropped");
-  assert.equal(kept("overlay/tab-a/probe.gui/x"), false, "an overlay id of more parts is dropped");
+  // card ids restart in each space, so the space makes the id name one surface. The gpuikit workbench runs the same cases.
+  const file = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/stored-surface-kept.json", import.meta.url), "utf8"));
+  const spaces = new Map(Object.entries(file.spaces).map(([space, cards]) => [space, new Set(cards)]));
+  const kept = storedSurfaceKept(new Set(file.tabs), spaces);
+  assert.ok(file.cases.some((item) => /\/(top|bottom)\//.test(item.id) && item.kept), "a case keeps a section of the top or bottom window sidebar");
+  for (const item of file.cases) assert.equal(kept(item.id), item.kept, `${item.id}: ${item.reason}`);
 });
 
 test("a space holds the sections of the top and bottom window sidebars (docs/spec/external-sidebars.md)", () => {

@@ -2,7 +2,12 @@
 //! of an entry when it sets its state, and writes each changed entry once ([projects](../../../docs/spec/projects.md#persistence)).
 
 use serde_json::{Value, json};
-use soksak_workbench_gpuikit::{shell::Model, tab_state::TabStates};
+use std::collections::{HashMap, HashSet};
+
+use soksak_workbench_gpuikit::{
+    shell::Model,
+    tab_state::{TabStates, stored_surface_kept},
+};
 
 /// model returns a window whose plugin notes declares `surface.unload` with the format 2 and 64 bytes, and whose plugin plain
 /// declares none, with the open store stored.
@@ -161,4 +166,49 @@ fn a_state_keeps_the_other_fields_of_its_entry_and_is_written_once() {
     );
     assert!(!store.has_pending());
     assert_eq!(store.take_pending(), []);
+}
+
+/// The reconciliation at a load keeps the stored entries of the cases of `docs/spec/cases/stored-surface-kept.json`, which the page
+/// runs too: the entries of the tabs of the layouts, of the tab overlays of those tabs, and of the sections of a space whose sidebar is
+/// one of the four window sidebars or a card sidebar of a card of that space ([persistence](../../../docs/spec/projects.md#persistence)).
+#[test]
+fn the_reconcile_keeps_the_entries_of_the_shared_cases() {
+    let path = format!(
+        "{}/../../docs/spec/cases/stored-surface-kept.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let text = std::fs::read_to_string(&path).expect("stored-surface-kept.json");
+    let file: Value = serde_json::from_str(&text).expect("the cases");
+    let texts = |value: &Value| -> HashSet<String> {
+        value
+            .as_array()
+            .expect("a list of ids")
+            .iter()
+            .map(|id| id.as_str().expect("a text id").to_string())
+            .collect()
+    };
+    let tabs = texts(&file["tabs"]);
+    let spaces: HashMap<String, HashSet<String>> = file["spaces"]
+        .as_object()
+        .expect("the spaces")
+        .iter()
+        .map(|(space, cards)| (space.clone(), texts(cards)))
+        .collect();
+    let cases = file["cases"].as_array().expect("the cases");
+    assert!(
+        cases.iter().any(|case| {
+            let id = case["id"].as_str().expect("a text id");
+            (id.contains("/top/") || id.contains("/bottom/")) && case["kept"] == true
+        }),
+        "a case keeps a section of the top or bottom window sidebar"
+    );
+    for case in cases {
+        let id = case["id"].as_str().expect("a text id");
+        assert_eq!(
+            Value::Bool(stored_surface_kept(&tabs, &spaces, id)),
+            case["kept"],
+            "{id}: {}",
+            case["reason"]
+        );
+    }
 }

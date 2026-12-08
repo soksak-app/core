@@ -19792,7 +19792,8 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/workbench/test/sidebar-section-surfaces.test.mjs", id: "the same window sidebar section of two spaces gives two section surfaces with their own ids" },
-      { file: "packages/workbench/test/section-surfaces.test.mjs", id: "a load keeps the entries of layout tabs and of the sections of a space of a layout, keyed by that space" },
+      { file: "packages/workbench/test/section-surfaces.test.mjs", id: "a load keeps the stored entries of the cases of stored-surface-kept.json (docs/spec/projects.md#persistence)" },
+      { file: "packages/workbench-gpuikit/tests/tab_state_test.rs", id: "the_reconcile_keeps_the_entries_of_the_shared_cases" },
       { file: "packages/host/go/tests/workspace_test.go", id: "TestTabSessionListRefusesAFileOfAnotherName" },
       { file: "packages/host/rust/tests/workspace_test.rs", id: "tab_session_list_refuses_a_file_of_another_name" },
     ],
@@ -22540,7 +22541,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state.write stores the params as the entry of the overlay surface and overlay.state.read returns them" },
       { file: "packages/workbench/test/view-calls.test.mjs", id: "overlay.state calls are refused for a tab overlay without state and for a tab" },
       { file: "packages/workbench/test/tab-state.test.mjs", id: "the removal of a tab removes the entries of its tab overlays after the layout write is confirmed" },
-      { file: "packages/workbench/test/section-surfaces.test.mjs", id: "a load keeps the entry of a tab overlay while its tab is a layout tab (docs/spec/plugins.md#overlay-state)" },
+      { file: "packages/workbench/test/section-surfaces.test.mjs", id: "a load keeps the stored entries of the cases of stored-surface-kept.json (docs/spec/projects.md#persistence)" },
     ],
     expected: "The main page serves the overlay state of a tab overlay from the tab state store, refuses it for an overlay without state and for another surface kind, and removes the entries of the overlays of a tab with the tab.",
     levels: ["unit"],

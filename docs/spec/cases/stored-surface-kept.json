@@ -1,0 +1,92 @@
+{
+  "description": "The rule that keeps a stored entry of the tab state store at the reconciliation of a load (docs/spec/projects.md#persistence): with the tab ids `tabs` of the layouts and the card ids of the layout of each space of `spaces`, each case names a stored id and whether the reconciliation keeps it. The page (storedSurfaceKept of packages/workbench/section-surfaces.js) and the gpuikit workbench (stored_surface_kept of packages/workbench-gpuikit/src/tab_state.rs) run these cases.",
+  "tabs": [
+    "tab-a"
+  ],
+  "spaces": {
+    "spc-aaaaaa": [
+      "card-1",
+      "card-2"
+    ],
+    "spc-bbbbbb": [
+      "card-1"
+    ]
+  },
+  "cases": [
+    {
+      "id": "tab-a",
+      "kept": true,
+      "reason": "a tab of a layout"
+    },
+    {
+      "id": "tab-gone",
+      "kept": false,
+      "reason": "a tab that no layout holds"
+    },
+    {
+      "id": "spc-aaaaaa/left/probe.tree",
+      "kept": true,
+      "reason": "the left window sidebar keeps its section"
+    },
+    {
+      "id": "spc-bbbbbb/right/probe.dom",
+      "kept": true,
+      "reason": "the right window sidebar keeps its section"
+    },
+    {
+      "id": "spc-aaaaaa/top/probe.tree",
+      "kept": true,
+      "reason": "the top window sidebar keeps its section"
+    },
+    {
+      "id": "spc-bbbbbb/bottom/probe.dom",
+      "kept": true,
+      "reason": "the bottom window sidebar keeps its section"
+    },
+    {
+      "id": "spc-aaaaaa/card-2:top/probe.marks",
+      "kept": true,
+      "reason": "a card sidebar of a card of the space keeps its section"
+    },
+    {
+      "id": "spc-bbbbbb/card-2:top/probe.marks",
+      "kept": false,
+      "reason": "a card of another space does not keep the section"
+    },
+    {
+      "id": "spc-cccccc/left/probe.tree",
+      "kept": false,
+      "reason": "a section of a removed space is dropped"
+    },
+    {
+      "id": "spc-aaaaaa/middle/probe.tree",
+      "kept": false,
+      "reason": "a sidebar that is neither a window sidebar nor a card sidebar is dropped"
+    },
+    {
+      "id": "left/probe.tree",
+      "kept": false,
+      "reason": "an id without a space is dropped"
+    },
+    {
+      "id": "overlay/tab-a/probe.gui",
+      "kept": true,
+      "reason": "the overlay of a tab of a layout keeps its entry"
+    },
+    {
+      "id": "overlay/tab-gone/probe.gui",
+      "kept": false,
+      "reason": "the overlay of a tab that no layout holds is dropped"
+    },
+    {
+      "id": "overlay/tab-a",
+      "kept": false,
+      "reason": "an overlay id without an overlay name is dropped"
+    },
+    {
+      "id": "overlay/tab-a/probe.gui/x",
+      "kept": false,
+      "reason": "an overlay id of more parts is dropped"
+    }
+  ]
+}
