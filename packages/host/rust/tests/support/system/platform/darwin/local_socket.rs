@@ -18,6 +18,11 @@ pub fn endpoint_address_exists(address: &str) -> bool {
     Path::new(address).exists()
 }
 
+/// Connects to the local socket at address, the path of its socket.
+pub fn connect_local(address: &str) -> std::io::Result<std::os::unix::net::UnixStream> {
+    std::os::unix::net::UnixStream::connect(address)
+}
+
 /// Binds a listener at path.
 pub fn bind_listener(path: &Path) -> std::io::Result<Listener> {
     Listener::bind(path)
