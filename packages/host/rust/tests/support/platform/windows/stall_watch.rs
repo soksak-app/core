@@ -14,6 +14,8 @@ use soksak_host::event_log::EventLog;
 use soksak_host::event_record::{emit_host, use_host_event_log};
 use soksak_host::platform;
 use soksak_host::stall_watch::{StallWatchOptions, start_stall_watch};
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
+use windows::Win32::System::Threading::{CreateEventW, INFINITE, SetEvent};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
     TranslateMessage,
@@ -26,11 +28,21 @@ use crate::{folder, records};
 const SCENARIO: &str = "SOKSAK_STALL_SCENARIO";
 /// The environment variable that names the configuration folder of the scenario.
 const CONFIG: &str = "SOKSAK_STALL_CONFIG";
-/// The time after which a scenario that still waits for a record ends with an error.
-const DEADLINE: Duration = Duration::from_secs(30);
+/// Dispatches each message of the calling thread that waits, the heartbeat of the watch to the task window included.
+fn dispatch() {
+    let mut message = MSG::default();
+    // SAFETY: message receives each message of the thread, which the loop dispatches to its window.
+    while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
+        // default: the answer of TranslateMessage tells only whether the message was a key that gave a character.
+        let _translated = unsafe { TranslateMessage(&message) };
+        // SAFETY: the message came from PeekMessageW of this thread.
+        unsafe { DispatchMessageW(&message) };
+    }
+}
 
 /// Runs the message loop of the calling thread, which must be the main thread, for `duration`: the loop waits for a message of the
-/// thread while it has none, and dispatches each message, the heartbeat of the watch to the task window included.
+/// thread while it has none, and dispatches each message. The run is timed, because what it shows is that no stall is recorded while
+/// the loop waits, an absence that no event signals.
 fn pump(duration: Duration) -> Result<(), String> {
     let end = Instant::now() + duration;
     while let Some(rest) = end.checked_duration_since(Instant::now()) {
@@ -38,22 +50,33 @@ fn pump(duration: Duration) -> Result<(), String> {
             .map_err(|_| format!("the run of the message loop of {duration:?} is too long"))?;
         // SAFETY: the wait returns at the next message of the thread or after the rest of the time.
         unsafe { MsgWaitForMultipleObjects(None, false, wait, QS_ALLINPUT) };
-        let mut message = MSG::default();
-        // SAFETY: message receives each message of the thread, which the loop dispatches to its window.
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            // default: the answer of TranslateMessage tells only whether the message was a key that gave a character.
-            let _translated = unsafe { TranslateMessage(&message) };
-            // SAFETY: the message came from PeekMessageW of this thread.
-            unsafe { DispatchMessageW(&message) };
-        }
+        dispatch();
     }
     Ok(())
 }
 
-/// The names of the records that the watch stored, and a notice of each record.
+/// The names of the records that the watch stored, and a notice of each record: the condition variable for a thread that holds the
+/// main thread, and the event for the message loop, which waits for it beside the messages of the thread.
 struct Names {
     stored: Mutex<Vec<String>>,
     changed: Condvar,
+    noticed: OwnedEvent,
+}
+
+/// An auto-reset event, which the drop closes.
+struct OwnedEvent(HANDLE);
+
+// SAFETY: an event handle is valid on every thread of the process until it is closed.
+unsafe impl Send for OwnedEvent {}
+// SAFETY: SetEvent and the waits on the handle may run on several threads at once.
+unsafe impl Sync for OwnedEvent {}
+
+impl Drop for OwnedEvent {
+    fn drop(&mut self) {
+        // default: a close that fails leaves only a handle that the process ends with.
+        // SAFETY: the handle is the event that CreateEventW made, and nothing uses it after the drop.
+        let _closed = unsafe { CloseHandle(self.0) };
+    }
 }
 
 impl Names {
@@ -68,7 +91,6 @@ struct Run {
     log: Arc<EventLog>,
     stop: Option<Box<dyn FnOnce() + Send>>,
     names: Arc<Names>,
-    deadline: Instant,
 }
 
 impl Run {
@@ -79,9 +101,13 @@ impl Run {
         // The first work that the main thread queues starts the task window on the main thread, which the heartbeat posts to.
         system.enqueue_ui(Box::new(|| {}))?;
         let log = records::start_writer(config);
+        // SAFETY: the event has no name and no security attributes.
+        let noticed = unsafe { CreateEventW(None, false, false, None) }
+            .map_err(|e| format!("the event of the records: {e}"))?;
         let names = Arc::new(Names {
             stored: Mutex::new(Vec::new()),
             changed: Condvar::new(),
+            noticed: OwnedEvent(noticed),
         });
         let emitted = Arc::clone(&names);
         let stop = start_stall_watch(StallWatchOptions {
@@ -98,6 +124,9 @@ impl Run {
                 emit_host(level, name, fields);
                 emitted.stored.lock().unwrap().push(name.to_string());
                 emitted.changed.notify_all();
+                // default: a set that fails leaves the message loop waiting, which the limit of the runner ends.
+                // SAFETY: the event lives as long as the names.
+                let _set = unsafe { SetEvent(emitted.noticed.0) };
             }),
             stop_waits: None,
         });
@@ -105,7 +134,6 @@ impl Run {
             log,
             stop: Some(Box::new(stop)),
             names,
-            deadline: Instant::now() + DEADLINE,
         })
     }
 
@@ -118,16 +146,7 @@ impl Run {
     fn hold_until(&self, name: &str, count: usize) -> Result<(), String> {
         let mut stored = self.names.stored.lock().unwrap();
         while Names::counted(&stored, name) < count {
-            let left = self
-                .deadline
-                .checked_duration_since(Instant::now())
-                .ok_or_else(|| {
-                    format!(
-                        "the watch stored {:?}, want {count} of {name}",
-                        stored.join(",")
-                    )
-                })?;
-            stored = self.names.changed.wait_timeout(stored, left).unwrap().0;
+            stored = self.names.changed.wait(stored).unwrap();
         }
         Ok(())
     }
@@ -135,13 +154,16 @@ impl Run {
     /// Runs the message loop until the watch stored `count` records of `name`.
     fn pump_until(&self, name: &str, count: usize) -> Result<(), String> {
         while Names::counted(&self.names.stored.lock().unwrap(), name) < count {
-            if Instant::now() >= self.deadline {
-                return Err(format!(
-                    "the watch stored {:?}, want {count} of {name}",
-                    self.joined()
-                ));
-            }
-            pump(Duration::from_millis(100))?;
+            // SAFETY: the wait returns at the next record of the watch or at the next message of the thread.
+            unsafe {
+                MsgWaitForMultipleObjects(
+                    Some(&[self.names.noticed.0]),
+                    false,
+                    INFINITE,
+                    QS_ALLINPUT,
+                )
+            };
+            dispatch();
         }
         Ok(())
     }
