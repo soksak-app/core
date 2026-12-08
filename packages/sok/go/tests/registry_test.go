@@ -58,7 +58,7 @@ func TestRegistryBuildWritesTheIndexAfterCheckingEveryRelease(t *testing.T) {
 		t.Fatalf("code %d stderr %q", code, stderr)
 	}
 	index := filepath.Join(dir, "index.json")
-	if want := "{\n  \"carried\": 0,\n  \"core\": 0,\n  \"index\": \"" + index + "\",\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 2,\n  \"sidecars\": 1\n}\n"; stdout != want {
+	if want := "{\n  \"carried\": 0,\n  \"core\": 0,\n  \"index\": " + jsonText(t, index) + ",\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 2,\n  \"sidecars\": 1\n}\n"; stdout != want {
 		t.Fatalf("stdout %q, want %q", stdout, want)
 	}
 	pluginRelease, pluginHash, _ := strings.Cut(plugin, " ")
@@ -471,7 +471,7 @@ func TestRegistryBuildCarriesUnchangedReleasesWithTheHashOfThePreviousIndex(t *t
 	if requests["/plugin-0.2.0.tgz"] != 0 || requests["/sidecar-0.1.0.tgz"] != 0 || requests["/sidecar-0.1.0-moved.tgz"] != 1 {
 		t.Fatalf("release requests %v, want only the changed sidecar release once", requests)
 	}
-	if want := "{\n  \"carried\": 1,\n  \"core\": 0,\n  \"index\": \"" + filepath.Join(dir, "index.json") + "\",\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 1,\n  \"sidecars\": 1\n}\n"; stdout != want {
+	if want := "{\n  \"carried\": 1,\n  \"core\": 0,\n  \"index\": " + jsonText(t, filepath.Join(dir, "index.json")) + ",\n  \"packs\": 1,\n  \"plugins\": 1,\n  \"read\": 1,\n  \"sidecars\": 1\n}\n"; stdout != want {
 		t.Fatalf("stdout %q, want %q", stdout, want)
 	}
 }

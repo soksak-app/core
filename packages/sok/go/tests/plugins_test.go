@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/soksak-app/core/packages/sok/go/src"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
 	"os"
 	"os/exec"
@@ -477,7 +478,8 @@ func TestPluginsStateReportsTheRegistryAndTheInstallation(t *testing.T) {
 	if err := os.Remove(index); err != nil {
 		t.Fatal(err)
 	}
-	if text := stateJSON(t, config); !strings.Contains(text, `"index":{"error":"`+index+`: no such file or directory"}`) || !strings.Contains(text, `"probe":{`) {
+	_, missing := os.Stat(index)
+	if text := stateJSON(t, config); !strings.Contains(text, `"index":{"error":`+jsonText(t, index+": "+sokplatform.Reason(missing))+`}`) || !strings.Contains(text, `"probe":{`) {
 		t.Fatalf("state with a missing index = %s", text)
 	}
 	if err := os.WriteFile(filepath.Join(config, "plugins/installed.json"), []byte("{"), 0o644); err != nil {
@@ -631,7 +633,8 @@ func mustPlatform(t *testing.T) string {
 func TestFileErrorsNameThePathAndTheReason(t *testing.T) {
 	config := t.TempDir()
 	missing := filepath.Join(config, "missing.json")
-	if _, err := sok.UseRegistry(config, missing, sok.DefaultFetcher); err == nil || err.Error() != missing+": no such file or directory" {
+	_, absent := os.Stat(missing)
+	if _, err := sok.UseRegistry(config, missing, sok.DefaultFetcher); err == nil || err.Error() != missing+": "+sokplatform.Reason(absent) {
 		t.Fatalf("missing index error = %v", err)
 	}
 	installed := filepath.Join(config, "plugins", "installed.json")
@@ -655,7 +658,11 @@ func TestFileErrorsNameThePathAndTheReason(t *testing.T) {
 	if err := support.UnlockFile(installed); err != nil {
 		t.Fatal(err)
 	}
-	if code != 1 || stdout != "" || stderr != "sok: "+installed+": permission denied\n" {
+	denied, err := support.DeniedReadReason()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code != 1 || stdout != "" || stderr != "sok: "+installed+": "+denied+"\n" {
 		t.Fatalf("unreadable installed state: status %d stdout %q stderr %q", code, stdout, stderr)
 	}
 }
@@ -1189,7 +1196,7 @@ func TestPluginsStateHoldsTheFormatErrorOfAnIndexOfAnotherFormat(t *testing.T) {
 		"index.json":            `{"format":2,"plugins":[],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]}}`,
 		"plugins/registry.json": `{"format":1,"index":"` + support.FileURL(index) + `"}`,
 	})
-	if text := stateJSON(t, config); !strings.Contains(text, `"index":{"error":"`+index+`: registry index: format must be 4, found 2"}`) {
+	if text := stateJSON(t, config); !strings.Contains(text, `"index":{"error":`+jsonText(t, index+": registry index: format must be 4, found 2")+`}`) {
 		t.Fatalf("state with a format 2 index = %s", text)
 	}
 }
