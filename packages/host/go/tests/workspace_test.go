@@ -974,6 +974,30 @@ func TestProjectsWriterWritesFormat5(t *testing.T) {
 	}
 }
 
+// A projects.json of a later format is refused as a whole and stays unchanged, the path on which a reader of format 4 refuses format 5
+// (docs/spec/installation.md#stored-data-formats).
+// contract: workspace.projects.refuses-a-later-format
+func TestAProjectsFileOfALaterFormatIsRefusedAndStaysUnchanged(t *testing.T) {
+	config := t.TempDir()
+	store := host.NewWorkspace(config)
+	projects := filepath.Join(config, "projects.json")
+	const later = `{"format":6,"projects":[{"id":"prj-a","root":"/x","identity":"6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:1"}]}`
+	if err := os.WriteFile(projects, []byte(later), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	refusal := projects + ": projects: format must be 5, found 6"
+	snapshot, err := store.Apply(host.WorkspaceRequest{Kind: "snapshot"})
+	if want := (host.Record{"projects": []host.Record{}, "common": host.Record{}, "pluginData": host.Record{}, "projectsError": refusal}); err != nil || !reflect.DeepEqual(snapshot, want) {
+		t.Fatalf("a projects.json of format 6 returned %#v, %v; want %#v", snapshot, err, want)
+	}
+	if _, err := store.Apply(host.WorkspaceRequest{Kind: "add", Project: host.Record{"id": "prj-b", "root": "/y", "identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}); err == nil || err.Error() != refusal {
+		t.Fatalf("an add to a projects.json of format 6 returned %v", err)
+	}
+	if data, _ := os.ReadFile(projects); string(data) != later {
+		t.Fatalf("a refused projects.json of format 6 changed: %s", data)
+	}
+}
+
 // A projects.json of format 4 is read as format 5 with every project and member it holds, a read leaves it unchanged, and the next
 // write stores format 5 with every project (docs/spec/installation.md#stored-data-formats).
 // contract: workspace.projects.reads-format-4-as-5

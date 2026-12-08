@@ -997,6 +997,30 @@ fn projects_writer_writes_format_5() {
     );
 }
 
+// A projects.json of a later format is refused as a whole and stays unchanged, the path on which a reader of format 4 refuses
+// format 5 (docs/spec/installation.md#stored-data-formats).
+// contract: workspace.projects.refuses-a-later-format
+#[test]
+fn a_projects_file_of_a_later_format_is_refused_and_stays_unchanged() {
+    let config = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    let apply = |request: Value| store.apply(serde_json::from_value(request).unwrap());
+    let projects = config.path().join("projects.json");
+    let later = r#"{"format":6,"projects":[{"id":"prj-a","root":"/x","identity":"6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:1"}]}"#;
+    fs::write(&projects, later).unwrap();
+    let refusal = format!(
+        "{}: projects: format must be 5, found 6",
+        projects.display()
+    );
+    assert_eq!(
+        apply(json!({"kind":"snapshot"})).unwrap(),
+        json!({"projects": [], "common": {}, "pluginData": {}, "projectsError": refusal})
+    );
+    let add = json!({"kind":"add","project":{"id":"prj-b","root":"/y","identity":"6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}});
+    assert_eq!(apply(add).unwrap_err(), refusal);
+    assert_eq!(fs::read_to_string(&projects).unwrap(), later);
+}
+
 // A projects.json of format 4 is read as format 5 with every project and member it holds, a read leaves it unchanged, and the next
 // write stores format 5 with every project (docs/spec/installation.md#stored-data-formats).
 // contract: workspace.projects.reads-format-4-as-5

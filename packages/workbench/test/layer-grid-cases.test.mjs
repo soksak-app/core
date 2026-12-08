@@ -32,16 +32,17 @@ const CASES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/layers.j
 const WINDOW = "main";
 // The plugins of the cases, each a fixture plugin whose surface declares the presentations of the case.
 const PLUGINS = Object.fromEntries(Object.keys(CASES.plugins).map((name) => [name, `fixture-${name}`]));
-const manifest = (id, presentations) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f", icon: "<path/>",
-  surface: { composition: { kind: "view", page: "ui/index.html" }, presentations } });
+const manifest = (id, { presentations, unload }) => ({ id, name: id, description: "검사용 표면.", maker: "soksak fixtures", mark: "f",
+  icon: "<path/>", surface: { composition: { kind: "view", page: "ui/index.html" }, presentations,
+    ...(unload ? { unload: { format: 1, maxBytes: 4096 } } : {}) } });
 
 const { installEnvironment } = await import("../environment.js");
 assert.deepEqual(installEnvironment({
   runtime: "runtime",
   workspace: { focus: "main", grid: { root: { card: "main", tabs: [{ plugin: PLUGINS.plain, title: "t" }] } } },
   sidebars: { sets: [], links: [] },
-}, { plugins: Object.entries(CASES.plugins).map(([name, presentations]) => ({ id: PLUGINS[name], package: `@fixture/${name}`,
-  version: "0.0.1", folder: "/installed/plugin", manifest: manifest(PLUGINS[name], presentations) })) }), [],
+}, { plugins: Object.entries(CASES.plugins).map(([name, declared]) => ({ id: PLUGINS[name], package: `@fixture/${name}`,
+  version: "0.0.1", folder: "/installed/plugin", manifest: manifest(PLUGINS[name], declared) })) }), [],
 "the fixture environment refused a plugin");
 const { registry } = await import("../exposure.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
@@ -53,14 +54,28 @@ await installCoreExposure({ home: { state: () => null }, renames: { state: () =>
   memorySaver: await pageMemorySaver() });
 plane.nameWindow(WINDOW);
 
-const SPACE = "spc-aaaaaa";
+const SPACE = CASES.spaces[0].space;
 const view = (id, plugin) => ({ id, plugin, title: id, origin: { directory: null }, role: null });
-begin({ common: {}, open: [], projects: [{ id: "prj-aaaaaa", root: "/work/project", spaces: [
-  { id: SPACE, title: "SPACE1", layout: { focusedId: "main", named: 0, windowSidebars: {}, sidebars: {}, leader: "main", lastCard: 1, state: {
-    root: { card: "main", data: { tabs: [view("tab-start1", PLUGINS.plain)], activeId: "tab-start1" } } } } },
-], activeSpaceId: SPACE, named: 1 }] });
+// A later space holds one card other with the tab of its letter, the same in every case.
+const laterTab = (letter) => `tab-${letter}0000`;
+const one = (id) => ({ focusedId: "other", named: 0, windowSidebars: {}, sidebars: {}, leader: "other", lastCard: 1, state: {
+  root: { card: "other", data: { tabs: [view(id, PLUGINS.plain)], activeId: id } } } });
+begin({ common: {}, open: [], projects: [{ id: "prj-aaaaaa", root: "/work/project", spaces: CASES.spaces.map(({ space, tab }, index) => (
+  { id: space, title: `SPACE${index + 1}`, layout: one(index === 0 ? "tab-start1" : laterTab(tab)) })),
+activeSpaceId: SPACE, named: 1 }] });
 
-const run = (name, params) => registry.run(name, params);
+// The stored layouts of the spaces of the project in this window. The page switches a space in projects.js, whose keep and restore need the
+// workspace store of the host, which this window has not; the runner does the two steps of the plane that they call, plane.capture of the
+// shown space into its stored layout and plane.adopt of the stored layout of the next space (projects.js, onSwitch save and load).
+const spaceLayouts = new Map(CASES.spaces.slice(1).map(({ space, tab }) => [space, one(laterTab(tab))]));
+let shownSpace = SPACE;
+const run = async (name, params) => {
+  if (name !== "core.space.activate") return registry.run(name, params);
+  spaceLayouts.set(shownSpace, structuredClone(plane.capture()));
+  plane.adopt(structuredClone(spaceLayouts.get(params.id)), params.id);
+  shownSpace = params.id;
+  return null;
+};
 const status = async (name) => (await registry.handle({ id: 1, method: "status.get", params: { name } })).result;
 
 // Each case runs on tabs of its own, so a tab of an earlier case is never one of a later case; the case names a tab by its letter.
@@ -69,6 +84,7 @@ async function arrange() {
   // default: a page without the status core.layers has no layer to end.
   for (const { tab } of (await status("core.layers")) ?? []) {
     reports.reportModified(tab, false);
+    await run("core.layer.show", { tab });
     await run("core.layer.off", { tab });
   }
   issued += 1;
@@ -86,26 +102,42 @@ async function arrange() {
   }
   const share = 1 / nodes.length;
   const state = { root: { cut: "x", kids: nodes.map((node) => ({ share, node })) } };
+  shownSpace = SPACE;
   plane.adopt({ focusedId: CASES.start[0].card, named: 0, windowSidebars: {}, sidebars: {}, leader: CASES.start[0].card,
-    lastCard: nodes.length, state }, SPACE);
+    lastCard: CASES.lastCard, state }, SPACE);
   return ids;
 }
 
 for (const kase of CASES.cases) {
   test(`layers case: ${kase.name}`, { timeout: 5000 }, async () => {
     const ids = await arrange();
-    const letter = Object.fromEntries(Object.entries(ids).map(([name, id]) => [id, name]));
+    for (const { tab } of CASES.spaces.slice(1)) ids[tab] = laterTab(tab);
+    // A tab that the case opened is named new.
+    const letters = Object.fromEntries(Object.entries(ids).map(([name, id]) => [id, name]));
+    const letter = new Proxy(letters, { get: (target, id) => target[id] ?? (typeof id === "string" && id.startsWith("tab-") ? "new" : undefined) });
     const named = (value) => (typeof value === "string" && ids[value] !== undefined ? ids[value] : value);
     for (const step of kase.steps) {
-      const params = Object.fromEntries(Object.entries(step.params).map(([key, value]) => [key, key === "tab" ? named(value) : value]));
-      await run(step.command, params);
+      if (step.modified !== undefined) {
+        reports.reportModified(named(step.modified), true);
+        continue;
+      }
+      const params = Object.fromEntries(Object.entries(step.params).map(([key, value]) => [key,
+        key === "tab" ? named(value) : key === "plugin" ? PLUGINS[value] : value]));
+      const answer = await run(step.command, params);
+      if (step.answer !== undefined) assert.deepEqual(answer, step.answer, `the answer of ${step.command}`);
     }
     const grid = Object.fromEntries((await status("core.grid")).cards
       .filter((card) => !["left", "right", "top", "bottom"].includes(card.id))
-      .map((card) => [card.id, card.tabs.map((tab) => ({ tab: letter[tab.tab] ?? tab.tab, active: tab.active, layer: tab.layer }))]));
+      .map((card) => [card.id, card.tabs.map((tab) => ({ tab: letter[tab.tab] ?? tab.tab, active: tab.active, layer: tab.layer, visible: tab.visible }))]));
     assert.deepEqual(grid, kase.grid, "the tabs of core.grid");
     const layers = (await status("core.layers")).map((layer) => ({ tab: letter[layer.tab] ?? layer.tab, home: layer.home }));
     assert.deepEqual(layers, kase.layers, "the layers of core.layers");
+    if (kase.memory !== undefined) {
+      const entries = (await status("core.tab.memory")).tabs;
+      const memory = Object.fromEntries(Object.keys(kase.memory).map((name) => [name,
+        entries.find((entry) => entry.tab === ids[name])?.reasons.includes("shown") ?? false]));
+      assert.deepEqual(memory, kase.memory, "the reason shown of core.tab.memory");
+    }
     if (kase.stored === undefined) return;
     // The content cards of the stored form of core.layout, wherever they sit in the tree.
     const stored = {};

@@ -24,9 +24,9 @@ fn main() {
     let path = "layers.json";
     let lists = [List {
         name: "cases",
-        fields: &["steps", "grid", "layers", "stored"],
+        fields: &["steps", "grid", "layers", "stored", "memory"],
     }];
-    let trials = match load(path, &lists, &["plugins", "start"]) {
+    let trials = match load(path, &lists, &["plugins", "spaces", "lastCard", "start"]) {
         Ok(file) => {
             let file = Arc::new(file);
             (0..file.cases.len())
@@ -60,10 +60,14 @@ fn model(file: &CaseFile) -> Result<Model, String> {
         .ok_or("layers.json: plugins is not an object")?;
     let manifests: Vec<Value> = plugins
         .iter()
-        .map(|(id, presentations)| {
-            json!({"id": id, "name": id, "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {
-                "composition": {"kind": "view", "page": "index.html"}, "presentations": presentations,
-            }})
+        .map(|(id, plugin)| {
+            let mut surface = json!({
+                "composition": {"kind": "view", "page": "index.html"}, "presentations": plugin["presentations"],
+            });
+            if plugin["unload"] == json!(true) {
+                surface["unload"] = json!({"format": 1, "maxBytes": 4096});
+            }
+            json!({"id": id, "name": id, "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": surface})
         })
         .collect();
     let start = file.shared["start"]
@@ -89,6 +93,24 @@ fn model(file: &CaseFile) -> Result<Model, String> {
         .first()
         .map(|card| card["card"].clone())
         .unwrap_or(Value::Null);
+    let spaces = file.shared["spaces"]
+        .as_array()
+        .ok_or("layers.json: spaces is not a list")?;
+    let first_space = spaces
+        .first()
+        .map(|space| space["space"].clone())
+        .ok_or("layers.json: spaces is empty")?;
+    let mut stored = vec![json!({"id": first_space, "title": "space 1", "layout": {
+        "state": {"root": {"cut": "x", "kids": kids}},
+        "leader": first, "lastCard": file.shared["lastCard"], "focusedId": first,
+    }})];
+    for space in &spaces[1..] {
+        let tab = json!({"id": space["tab"], "plugin": "plain", "title": space["tab"], "role": null, "origin": {"directory": null}});
+        stored.push(json!({"id": space["space"], "title": space["space"], "layout": {
+            "state": {"root": {"card": "other", "data": {"activeId": space["tab"], "tabs": [tab]}}},
+            "leader": "other", "lastCard": 1, "focusedId": "other",
+        }}));
+    }
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "plain", "title": "Plain"}]},
     }}});
@@ -99,13 +121,7 @@ fn model(file: &CaseFile) -> Result<Model, String> {
         root: "/projects/p".into(),
         pinned: false,
         settings: Map::new(),
-        record: json!({
-            "activeSpaceId": "s1",
-            "spaces": [{"id": "s1", "title": "space 1", "layout": {
-                "state": {"root": {"cut": "x", "kids": kids}},
-                "leader": first, "lastCard": start.len(), "focusedId": first,
-            }}],
-        }),
+        record: json!({"activeSpaceId": first_space, "spaces": stored}),
     }];
     model.open = vec!["p".into()];
     model.shown = Some("p".into());
@@ -131,6 +147,33 @@ fn status(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str) -> Resu
         })
     })
     .map_err(|refusal| format!("the status {name}: {refusal:?}"))
+}
+
+/// letter names the tab id as the cases do: a tab of the case file by its letter, which is its id, and a tab that the case opened new.
+fn letter(file: &CaseFile, tab: &Value) -> Value {
+    let known = file.shared["start"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|card| {
+            card["tabs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|entry| &entry["tab"])
+        })
+        .chain(
+            file.shared["spaces"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|space| &space["tab"]),
+        )
+        .any(|known| known == tab);
+    match known {
+        true => tab.clone(),
+        false => json!("new"),
+    }
 }
 
 /// stored records each content card of the stored tree node as `{active, tabs}`, wherever it sits.
@@ -171,7 +214,30 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
         app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     redraw(cx);
-    for step in case.fields["steps"].as_array().into_iter().flatten() {
+    let plugin_of = |tab: &Value| -> Value {
+        file.shared["start"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|card| card["tabs"].as_array().into_iter().flatten())
+            .find(|entry| &entry["tab"] == tab)
+            .map(|entry| entry["plugin"].clone())
+            .unwrap_or(Value::Null)
+    };
+    for (index, step) in case.fields["steps"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        if let Some(tab) = step.get("modified") {
+            // The view of the tab reports its changes that are not saved, as the page of its plugin does.
+            let call = json!({"surface": tab, "plugin": plugin_of(tab), "generation": 1, "id": 100 + index,
+                "command": "tab.modified", "params": true});
+            cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+            redraw(cx);
+            continue;
+        }
         let command = step["command"]
             .as_str()
             .ok_or_else(|| format!("{}: a step has no command", case.name))?;
@@ -179,7 +245,15 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
         let answered =
             cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, params, cx)));
         redraw(cx);
-        answered.map_err(|refusal| format!("{command} {params} was refused: {refusal}"))?;
+        let answer =
+            answered.map_err(|refusal| format!("{command} {params} was refused: {refusal}"))?;
+        if let Some(expected) = step.get("answer")
+            && &answer != expected
+        {
+            return Err(format!(
+                "{command} {params} answered {answer}, not {expected}"
+            ));
+        }
     }
     let grid = status(&shell, cx, "core.grid")?;
     let mut cards = Map::new();
@@ -192,7 +266,10 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|tab| json!({"tab": tab["tab"], "active": tab["active"], "layer": tab["layer"]}))
+            .map(|tab| {
+                json!({"tab": letter(file, &tab["tab"]), "active": tab["active"], "layer": tab["layer"],
+                    "visible": tab["visible"]})
+            })
             .collect();
         cards.insert(id.into(), Value::Array(tabs));
     }
@@ -215,6 +292,31 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
             "the layers of core.layers are {actual}, not {}",
             case.fields["layers"]
         ));
+    }
+    if let Some(expected) = case.fields.get("memory") {
+        let memory = status(&shell, cx, "core.tab.memory")?;
+        let mut shown = Map::new();
+        for tab in expected
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(tab, _)| tab)
+        {
+            let holds = memory["tabs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|entry| entry["tab"] == json!(tab))
+                .and_then(|entry| entry["reasons"].as_array())
+                .is_some_and(|reasons| reasons.contains(&json!("shown")));
+            shown.insert(tab.clone(), json!(holds));
+        }
+        let actual = Value::Object(shown);
+        if &actual != expected {
+            return Err(format!(
+                "the reason shown of core.tab.memory is {actual}, not {expected}"
+            ));
+        }
     }
     let Some(expected) = case.fields.get("stored") else {
         return Ok(());

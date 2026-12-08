@@ -8,15 +8,24 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
 
 // layerCases is the file of the shared cases of layers.
 type layerCases struct {
-	Description string              `json:"description"`
-	Plugins     map[string][]string `json:"plugins"`
-	Start       []struct {
+	Description string `json:"description"`
+	Plugins     map[string]struct {
+		Presentations []string `json:"presentations"`
+		Unload        bool     `json:"unload"`
+	} `json:"plugins"`
+	Spaces []struct {
+		Space string `json:"space"`
+		Tab   string `json:"tab"`
+	} `json:"spaces"`
+	LastCard int `json:"lastCard"`
+	Start    []struct {
 		Card string `json:"card"`
 		Tabs []struct {
 			Tab    string `json:"tab"`
@@ -27,30 +36,36 @@ type layerCases struct {
 	Cases []struct {
 		Name  string `json:"name"`
 		Steps []struct {
-			Command string         `json:"command"`
-			Params  map[string]any `json:"params"`
+			Command  string         `json:"command"`
+			Params   map[string]any `json:"params"`
+			Answer   any            `json:"answer"`
+			Modified string         `json:"modified"`
 		} `json:"steps"`
 		Grid   map[string][]layerGridTab `json:"grid"`
 		Layers []layerHome               `json:"layers"`
 		Stored map[string]layerStored    `json:"stored"`
+		Memory map[string]bool           `json:"memory"`
 	} `json:"cases"`
 }
 
 // layerGridTab is a tab of a content card of core.grid as the cases compare it.
 type layerGridTab struct {
-	Tab    string `json:"tab"`
-	Active bool   `json:"active"`
-	Layer  bool   `json:"layer"`
+	Tab     string `json:"tab"`
+	Active  bool   `json:"active"`
+	Layer   bool   `json:"layer"`
+	Visible bool   `json:"visible"`
 }
 
-// layerStored is a content card of the stored form of core.layout as the cases compare it: its active tab or nil and its tabs, each with
-// whether it carries the mark of a layer.
+// layerStoredTab is a stored tab as the cases compare it: whether it carries the mark of a layer.
+type layerStoredTab struct {
+	Tab   string `json:"tab"`
+	Layer bool   `json:"layer"`
+}
+
+// layerStored is a content card of the stored form of core.layout as the cases compare it: its active tab or nil and its tabs.
 type layerStored struct {
-	Active *string `json:"active"`
-	Tabs   []struct {
-		Tab   string `json:"tab"`
-		Layer bool   `json:"layer"`
-	} `json:"tabs"`
+	Active *string          `json:"active"`
+	Tabs   []layerStoredTab `json:"tabs"`
 }
 
 // layerHome is a layer of core.layers as the cases compare it.
@@ -58,6 +73,9 @@ type layerHome struct {
 	Tab  string `json:"tab"`
 	Home string `json:"home"`
 }
+
+// sides are the window sidebars, which are no content cards of the cases.
+var sides = []string{"left", "right", "top", "bottom"}
 
 func TestLayerGridCases(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/layers.json")
@@ -70,38 +88,72 @@ func TestLayerGridCases(t *testing.T) {
 	if err := decoder.Decode(&file); err != nil {
 		t.Fatal(err)
 	}
-	// A tab of a case is named by its letter, and the window names it tab-<letter six times>.
+	// A tab of a case is named by its letter, and the window names it tab-<letter six times>; a tab that the case opened is new.
 	id := func(letter string) string { return "tab-" + strings.Repeat(letter, 6) }
-	letterOf := func(tab string) string { return strings.TrimPrefix(tab, "tab-")[:1] }
+	known, pluginOf := map[string]string{}, map[string]string{}
+	for _, card := range file.Start {
+		for _, tab := range card.Tabs {
+			known[id(tab.Tab)] = tab.Tab
+			pluginOf[tab.Tab] = tab.Plugin
+		}
+	}
+	for _, space := range file.Spaces[1:] {
+		known[id(space.Tab)] = space.Tab
+	}
+	letterOf := func(tab string) string {
+		if letter, ok := known[tab]; ok {
+			return letter
+		}
+		return "new"
+	}
 	var plugins []string
-	for name, presentations := range file.Plugins {
-		declared, _ := json.Marshal(presentations)
+	for name, plugin := range file.Plugins {
+		declared, _ := json.Marshal(plugin.Presentations)
+		surface := fmt.Sprintf(`{"presentations": %s, "composition": {"kind": "view", "page": "ui/index.html"}}`, declared)
+		if plugin.Unload {
+			surface = fmt.Sprintf(`{"presentations": %s, "composition": {"kind": "view", "page": "ui/index.html"}, "unload": {"format": 1, "maxBytes": 4096}}`, declared)
+		}
 		plugins = append(plugins, fmt.Sprintf(`{"id": %q, "package": "@scope/plugin-%s", "version": "1.0.0", "folder": "/installed/plugin",
 			"manifest": {"maker": "acme", "id": %q, "name": %q, "description": %q, "mark": "p", "icon": "<path d=\"M1 1h14\"/>",
-			"surface": {"presentations": %s, "composition": {"kind": "view", "page": "ui/index.html"}}}}`, name, name, name, name, name, declared))
+			"surface": %s}}`, name, name, name, name, name, surface))
 	}
 	document := `{"plugins": [` + strings.Join(plugins, ",") + `]}`
+	stored := func(tab, plugin string) map[string]any {
+		return map[string]any{"id": id(tab), "plugin": plugin, "title": tab, "role": nil, "origin": map[string]any{"directory": nil}}
+	}
 	for _, kase := range file.Cases {
 		t.Run(kase.Name, func(t *testing.T) {
 			var kids []map[string]any
 			for _, card := range file.Start {
 				var tabs []map[string]any
 				for _, tab := range card.Tabs {
-					tabs = append(tabs, map[string]any{"id": id(tab.Tab), "plugin": tab.Plugin, "title": tab.Tab, "role": nil,
-						"origin": map[string]any{"directory": nil}})
+					tabs = append(tabs, stored(tab.Tab, tab.Plugin))
 				}
 				node := cardNode(card.Card, tabs...)
 				node["data"].(map[string]any)["activeId"] = id(card.Active)
 				kids = append(kids, kidNode(1/float64(len(file.Start)), node))
 			}
+			first := treeSpace(file.Spaces[0].Space, cutNode("x", kids...))
+			first["layout"].(map[string]any)["lastCard"] = file.LastCard
+			spaces := []map[string]any{first}
+			for _, space := range file.Spaces[1:] {
+				spaces = append(spaces, treeSpace(space.Space, cardNode("other", stored(space.Tab, "plain"))))
+			}
 			project := map[string]any{"id": "prj-a", "named": 1, "title": "a", "root": "/a", "identity": "identity of /a", "color": "#ffb36b",
-				"activeSpaceId": "spc-aaaaaa", "spaces": []map[string]any{treeSpace("spc-aaaaaa", cutNode("x", kids...))}}
-			stored := &surfaceHost{}
-			stored.installed = document
-			stored.projects = []map[string]any{project}
-			f := newTabApp(t, stored, document)
+				"activeSpaceId": file.Spaces[0].Space, "spaces": spaces}
+			host := &surfaceHost{}
+			host.installed = document
+			host.projects = []map[string]any{project}
+			f := newTabApp(t, host, document)
 			f.command("core.project.activate", map[string]string{"id": "prj-a"})
-			for _, step := range kase.Steps {
+			for index, step := range kase.Steps {
+				if step.Modified != "" {
+					// The view of the tab reports its changes that are not saved, as the page of its plugin does.
+					f.app.Emit(f.window, "view-call", map[string]any{"surface": id(step.Modified), "plugin": pluginOf[step.Modified], "generation": 1,
+						"id": 100 + index, "command": "tab.modified", "params": true})
+					f.settle()
+					continue
+				}
 				params := map[string]any{}
 				for key, value := range step.Params {
 					if key == "tab" {
@@ -109,8 +161,12 @@ func TestLayerGridCases(t *testing.T) {
 					}
 					params[key] = value
 				}
-				if _, failure := f.run(outside, step.Command, params); failure != "" {
+				answer, failure := f.run(outside, step.Command, params)
+				if failure != "" {
 					t.Fatalf("%s %v was refused: %s", step.Command, params, failure)
+				}
+				if step.Answer != nil && !reflect.DeepEqual(answer, step.Answer) {
+					t.Fatalf("%s %v answered %v, want %v", step.Command, params, answer, step.Answer)
 				}
 			}
 			var grid struct {
@@ -124,7 +180,7 @@ func TestLayerGridCases(t *testing.T) {
 			}
 			got := map[string][]layerGridTab{}
 			for _, card := range grid.Cards {
-				if card.ID == "left" || card.ID == "right" || card.ID == "top" || card.ID == "bottom" {
+				if slices.Contains(sides, card.ID) {
 					continue
 				}
 				tabs := []layerGridTab{}
@@ -145,6 +201,29 @@ func TestLayerGridCases(t *testing.T) {
 			if want := append([]layerHome{}, kase.Layers...); !reflect.DeepEqual(layers, want) {
 				t.Fatalf("the layers of core.layers are %+v, want %+v", layers, want)
 			}
+			if kase.Memory != nil {
+				var memory struct {
+					Tabs []struct {
+						Tab     string   `json:"tab"`
+						Reasons []string `json:"reasons"`
+					} `json:"tabs"`
+				}
+				if err := json.Unmarshal([]byte(f.statusOf("core.tab.memory")), &memory); err != nil {
+					t.Fatal(err)
+				}
+				shown := map[string]bool{}
+				for letter := range kase.Memory {
+					shown[letter] = false
+					for _, entry := range memory.Tabs {
+						if entry.Tab == id(letter) {
+							shown[letter] = slices.Contains(entry.Reasons, "shown")
+						}
+					}
+				}
+				if !reflect.DeepEqual(shown, kase.Memory) {
+					t.Fatalf("the reason shown of core.tab.memory is %v, want %v", shown, kase.Memory)
+				}
+			}
 			if kase.Stored == nil {
 				return
 			}
@@ -156,31 +235,28 @@ func TestLayerGridCases(t *testing.T) {
 			if err := json.Unmarshal([]byte(f.statusOf("core.layout")), &layout); err != nil {
 				t.Fatal(err)
 			}
-			stored := map[string]layerStored{}
+			cards := map[string]layerStored{}
 			// visit records each content card of the stored tree, wherever it sits.
 			var visit func(node map[string]any)
 			visit = func(node map[string]any) {
 				switch {
 				case node["card"] != nil:
-					id := node["card"].(string)
+					card := node["card"].(string)
 					data, _ := node["data"].(map[string]any)
-					if data == nil || id == "left" || id == "right" || id == "top" || id == "bottom" {
+					if data == nil || slices.Contains(sides, card) {
 						return
 					}
-					var card layerStored
+					var entry layerStored
 					if active, ok := data["activeId"].(string); ok {
 						letter := letterOf(active)
-						card.Active = &letter
+						entry.Active = &letter
 					}
-					for _, entry := range data["tabs"].([]any) {
-						tab := entry.(map[string]any)
+					for _, item := range data["tabs"].([]any) {
+						tab := item.(map[string]any)
 						_, layer := tab["layer"]
-						card.Tabs = append(card.Tabs, struct {
-							Tab   string `json:"tab"`
-							Layer bool   `json:"layer"`
-						}{letterOf(tab["id"].(string)), layer})
+						entry.Tabs = append(entry.Tabs, layerStoredTab{Tab: letterOf(tab["id"].(string)), Layer: layer})
 					}
-					stored[id] = card
+					cards[card] = entry
 				case node["cut"] != nil:
 					for _, kid := range node["kids"].([]any) {
 						visit(kid.(map[string]any)["node"].(map[string]any))
@@ -190,8 +266,8 @@ func TestLayerGridCases(t *testing.T) {
 				}
 			}
 			visit(layout.State.Root)
-			if !reflect.DeepEqual(stored, kase.Stored) {
-				t.Fatalf("the cards of the stored layout are %+v, want %+v", stored, kase.Stored)
+			if !reflect.DeepEqual(cards, kase.Stored) {
+				t.Fatalf("the cards of the stored layout are %+v, want %+v", cards, kase.Stored)
 			}
 		})
 	}
