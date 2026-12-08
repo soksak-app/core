@@ -243,11 +243,11 @@ test('a test process gets its temporary folder in the variables that the librari
   // Node reads TMPDIR on macOS and Linux; on Windows Node reads TEMP and then TMP, and GetTempPath2W, which Go and Rust call, reads TMP
   // and then TEMP (docs/operations/examples.md#temporary-folders).
   for (const platform of ['darwin', 'linux']) {
-    assert.deepEqual(await temporaryFolderVariables('/tmp/soksak-a/1', { platform }), { TMPDIR: '/tmp/soksak-a/1/' }, platform);
+    assert.deepEqual((await temporaryFolderVariables({ platform }))('/tmp/soksak-a/1'), { TMPDIR: '/tmp/soksak-a/1/' }, platform);
   }
   const windows = 'C:\\Temp\\soksak-a\\1';
-  assert.deepEqual(await temporaryFolderVariables(windows, { platform: 'win32' }), { TMPDIR: `${windows}\\`, TEMP: windows, TMP: windows });
-  await assert.rejects(() => temporaryFolderVariables('/tmp/a', { platform: 'unknown' }), notImplemented('temporaryFolderVariables', 'unknown'));
+  assert.deepEqual((await temporaryFolderVariables({ platform: 'win32' }))(windows), { TMPDIR: `${windows}\\`, TEMP: windows, TMP: windows });
+  await assert.rejects(() => temporaryFolderVariables({ platform: 'unknown' }), notImplemented('temporaryFolderVariables', 'unknown'));
 });
 
 test('the common platform modules name no macOS mechanism', { timeout: 10000 }, () => {

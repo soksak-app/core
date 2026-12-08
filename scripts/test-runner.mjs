@@ -23,6 +23,9 @@ import { temporaryFolder } from './temporary-folder.mjs';
 // The folder of the temporary folders of the processes of a run, which the platform chooses (scripts/platform/platform.js). It is
 // read when the module loads, so a run starts its first processes in the turn that calls runTests.
 const PROCESS_FOLDER_ROOT = await processFolderRoot();
+// The function that gives the variables of the temporary folder of a process on the platform (scripts/platform/platform.js), read when
+// the module loads for the same reason: a run takes the variables of each process in the turn that starts it.
+const PROCESS_FOLDER_VARIABLES = await temporaryFolderVariables();
 
 /** The longest limit a test may have. A test that needs more is reported with its reason first. */
 export const MAX_TEST_TIMEOUT_MS = 600_000;
@@ -683,11 +686,11 @@ export async function runTests(options) {
   // the platform (temporaryFolderVariables) and which is removed when its group ended (endTemporary). Both have mode 0700.
   const temporary = temporaryFolder('soksak-', PROCESS_FOLDER_ROOT);
   let processes = 0;
-  const processFolder = async () => {
+  const processFolder = () => {
     processes += 1;
     const folder = join(temporary.path, String(processes));
     mkdirSync(folder, { mode: 0o700 });
-    return { path: folder, variables: await temporaryFolderVariables(folder) };
+    return { path: folder, variables: PROCESS_FOLDER_VARIABLES(folder) };
   };
   const beat = setInterval(() => {
     if (running.size === 0) return;
@@ -714,7 +717,7 @@ export async function runTests(options) {
       if (item.build) {
         write(`BUILD ${item.name} (limit ${seconds(item.build.timeoutMs)}s)`);
         const built = await runOne({ name: item.name, command: item.build.command, args: item.build.args, cwd: item.cwd, env: item.env },
-          item.build.timeoutMs, env, outputPath, recorders, await processFolder());
+          item.build.timeoutMs, env, outputPath, recorders, processFolder());
         const ended = `${seconds(built.elapsedMs)}s${built.detail ? ` ${built.detail}` : ''}`;
         if (entry) {
           entry.build = { status: built.status, elapsed_ms: Math.round(built.elapsedMs), detail: built.detail };
@@ -729,7 +732,7 @@ export async function runTests(options) {
       }
       if (result === null) {
         write(`RUN  ${item.name} (${running.size} running, ${limit === undefined ? 'no runner limit' : `limit ${seconds(limit)}s`})`);
-        result = await runOne(item, limit, env, outputPath, recorders, await processFolder());
+        result = await runOne(item, limit, env, outputPath, recorders, processFolder());
       }
       running.delete(item.name);
       if (entry) {
