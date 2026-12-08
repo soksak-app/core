@@ -934,7 +934,7 @@ func skillFailures(err error) []error {
 func skillFailure(err error) map[string]any {
 	var write *SkillWriteError
 	if errors.As(err, &write) {
-		return map[string]any{"file": write.File, "reason": write.Err.Error()}
+		return map[string]any{"file": write.File, "reason": osReason(write.Err)}
 	}
 	return map[string]any{"reason": err.Error()}
 }

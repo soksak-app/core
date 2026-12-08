@@ -35,7 +35,9 @@ type SkillWriteError struct {
 	Err  error
 }
 
-func (e *SkillWriteError) Error() string { return e.File + ": " + e.Err.Error() }
+// Error is the file and the reason of the operating system with a lowercase first letter, as every file error of the sok writes it
+// (contract cli.file.errors-name-the-path-and-the-reason); the text of Windows starts with a capital letter.
+func (e *SkillWriteError) Error() string { return e.File + ": " + osReason(e.Err) }
 
 func (e *SkillWriteError) Unwrap() error { return e.Err }
 
