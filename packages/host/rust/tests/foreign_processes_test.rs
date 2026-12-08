@@ -1,7 +1,7 @@
 //! The start of a host ends no process of another application.
 
 use soksak_host_test_support::folder;
-use soksak_host_test_support::test_system::{ended_by_kill, local_time};
+use soksak_host_test_support::test_system::ended_by_kill;
 
 /// The start of a host ends no process: a WebKit process of another application, listed in the record file that an
 /// earlier run of the host wrote with the host of that run ended, stays alive after the configuration directory is
@@ -10,8 +10,10 @@ use soksak_host_test_support::test_system::{ended_by_kill, local_time};
 // contract: startup.ends-no-process
 #[test]
 fn the_start_ends_no_process_of_another_application() {
-    // The record of an earlier run named each child with its start time in the form of ps lstart.
-    let lstart = local_time("%a %b %e %H:%M:%S %Y");
+    // The record of an earlier run named each child with its start time in the form of ps lstart, in the local time of the system.
+    let lstart = jiff::ZonedDateTime::now()
+        .strftime("%a %b %e %H:%M:%S %Y")
+        .to_string();
     let platform = soksak_host::platform::current().unwrap();
     let directory = folder::Folder::new();
     let foreign = platform

@@ -8,11 +8,6 @@ pub fn make_fifo(_path: &Path, _mode: u32) -> std::io::Result<()> {
     Err(std::io::Error::other("fifo is not implemented on windows"))
 }
 
-/// Fails the test: the local time of the tests is not implemented on Windows.
-pub fn local_time(_format: &str) -> String {
-    panic!("local time is not implemented on windows")
-}
-
 /// Fails the test: an inherited descriptor is not implemented on Windows.
 ///
 /// # Safety
