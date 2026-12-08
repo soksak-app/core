@@ -485,7 +485,7 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 	if err := json.Unmarshal([]byte(reported.Title), &view); err != nil || len(view) != 3 {
 		t.Fatalf("the view page reported %q: %v", reported.Title, err)
 	}
-	if held := string(view[0]); held != strconvQuote(importMap) {
+	if held := string(view[0]); held != jsonString(importMap) {
 		t.Errorf("the view page holds the import map %s, want %s", held, importMap)
 	}
 	var module, refused requestAnswer
@@ -506,13 +506,6 @@ func TestARegionAndAViewAnswerTheRequestsOfTheirLocalHosts(t *testing.T) {
 	if got := notFoundRecords(from); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("the region recorded %q, want %q", got, want)
 	}
-}
-
-// strconvQuote is the JSON text of a string.
-func strconvQuote(text string) string {
-	// silent: a string always has a JSON text, so Marshal returns no error for it.
-	quoted, _ := json.Marshal(text)
-	return string(quoted)
 }
 
 // regionReport is the query reply of a region.
@@ -635,7 +628,7 @@ func TestARegionAnswersItsQueryItsBoxesAndItsInteractionState(t *testing.T) {
 		{"#field", `["no-such-property"]`, "unknown style property no-such-property"},
 		{"#field", `[1]`, "property must be a string"},
 	} {
-		if reply := boxRegion(t, document, refused.selector, refused.properties); reply != `{"error":`+strconvQuote(refused.error)+`}` {
+		if reply := boxRegion(t, document, refused.selector, refused.properties); reply != `{"error":`+jsonString(refused.error)+`}` {
 			t.Errorf("the boxes of %q with %s are %s, want the refusal %q", refused.selector, refused.properties, reply, refused.error)
 		}
 	}

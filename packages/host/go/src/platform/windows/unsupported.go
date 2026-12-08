@@ -129,10 +129,6 @@ func (implementation) SetDocumentEvent(unsafe.Pointer, func(string)) error {
 	return unsupported("document events")
 }
 
-func (implementation) SetDocumentMessage(unsafe.Pointer, func(string)) error {
-	return unsupported("document messages")
-}
-
 func (implementation) SetDocumentStream(unsafe.Pointer, func(string)) error {
 	return unsupported("document streams")
 }
@@ -144,11 +140,6 @@ func (implementation) SetDocumentStreamOn(unsafe.Pointer, string, bool) bool {
 
 func (implementation) AckDocumentStream(unsafe.Pointer, uint64) bool {
 	unreachable("document streams")
-	return false
-}
-
-func (implementation) PostDocument(unsafe.Pointer, string) bool {
-	unreachable("document messages")
 	return false
 }
 

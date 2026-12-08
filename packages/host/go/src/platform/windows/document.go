@@ -194,7 +194,9 @@ const (
 // regionScript is the script of a region in its isolated world of each frame document. In every frame it generates an identifier for
 // its frame document and reports the form flag: set at the first trusted input event on a form field or a contenteditable element,
 // and cleared at a form submit and at pagehide. The identifier comes from crypto.getRandomValues, because crypto.randomUUID exists only
-// in a secure context and a region loads http addresses too. In the main frame it also reports the scroll position of the document at
+// in a secure context and a region loads http addresses too. In the main frame document of a plugin address it reports each message
+// event of its window with the checks of the message script of the other systems: the JSON text of a value that is plain JSON, or the
+// reason that it is not. In the main frame it also reports the scroll position of the document at
 // each scroll event, which the document of a hidden region also receives, and the address of the link under the pointer at mouseover
 // and mouseout.
 const regionScript = `(() => {
@@ -216,6 +218,33 @@ const regionScript = `(() => {
   addEventListener("submit", clear, true);
   addEventListener("pagehide", clear);
   if (window.top !== window) return;
+  if (location.protocol === "http:" && /^soksak\.[^.]+\.localhost$/.test(location.hostname)) {
+    const refusal = (value, ancestors) => {
+      if (value === null || typeof value === "string" || typeof value === "boolean") return "";
+      if (typeof value === "number") return Number.isFinite(value) ? "" : "the message holds a number that is not finite, which is not JSON";
+      if (typeof value !== "object") return "the message holds " + (value === undefined ? "undefined" : "a " + typeof value) + ", which is not JSON";
+      const array = Array.isArray(value);
+      const proto = Object.getPrototypeOf(value);
+      if (proto !== null && proto !== (array ? Array.prototype : Object.prototype)) {
+        const type = proto.constructor?.name || "object";
+        return "the message holds " + (/^[AEIO]/.test(type) ? "an " : "a ") + type + ", which is not JSON";
+      }
+      if (ancestors.includes(value)) return "the message holds a cycle, which is not JSON";
+      const keys = Reflect.ownKeys(value).filter((key) => !(array && key === "length"));
+      if (keys.length !== Object.keys(value).length) return "the message holds a property that JSON does not keep, which is not JSON";
+      for (const item of array ? value : Object.values(value)) {
+        const reason = refusal(item, [...ancestors, value]);
+        if (reason) return reason;
+      }
+      return "";
+    };
+    addEventListener("message", (event) => {
+      if (event.source !== window) return;
+      let reason = "";
+      try { reason = refusal(event.data, []); } catch (error) { reason = "the message could not be read: " + String(error); }
+      report(reason ? { refusal: reason } : { message: JSON.stringify(event.data) });
+    });
+  }
   addEventListener("scroll", () => report({ scroll: { x: window.scrollX, y: window.scrollY } }), { passive: true, capture: true });
   const linkOf = (target) => target instanceof Element ? target.closest("a[href]") : null;
   addEventListener("mouseover", (event) => {
@@ -294,6 +323,10 @@ type documentRegion struct {
 	// form flag.
 	committed bool
 	forms     map[string]bool
+	// committedAddress is the address of the committed main frame document, which decides whether a post goes to it, and message
+	// is the receiver of the messages of the plugin document, nil until the host sets it.
+	committedAddress string
+	message          func(string)
 	// boxReplies holds the reply of each box query that has not answered, by its number, which the close answers as closed.
 	boxReplies map[int]func(string)
 	boxCount   int
@@ -850,9 +883,20 @@ func (r *documentRegion) bindingCalled(args uintptr) {
 			Frame  string `json:"frame"`
 			Edited bool   `json:"edited"`
 		} `json:"form"`
+		Message *string `json:"message"`
+		Refusal *string `json:"refusal"`
 	}
 	if err := json.Unmarshal([]byte(call.Payload), &report); err != nil {
 		reportRegion(fmt.Errorf("the report of the region script is not JSON: %w", err))
+		return
+	}
+	if report.Message != nil {
+		r.sendMessage(`{"message":` + *report.Message + `}`)
+		return
+	}
+	if report.Refusal != nil {
+		logInfo("document view", fmt.Sprintf("message without data: %s (%s)", *report.Refusal, r.committedOrNone()))
+		r.sendMessage(refusalReply(*report.Refusal))
 		return
 	}
 	if report.Form != nil {
@@ -880,6 +924,93 @@ func (r *documentRegion) bindingCalled(args uintptr) {
 func (r *documentRegion) contentLoading() {
 	r.committed = true
 	clear(r.forms)
+	source, err := r.readText("get_Source", webviewGetSource)
+	if err != nil {
+		reportRegion(err)
+		source = ""
+	}
+	r.committedAddress = source
+}
+
+// committedOrNone returns the address of the committed document, or (no document) before the first commit.
+func (r *documentRegion) committedOrNone() string {
+	if r.committedAddress == "" {
+		return "(no document)"
+	}
+	return r.committedAddress
+}
+
+// sendMessage gives text to the message receiver of an open region; a region without a receiver drops it, as on the other systems.
+func (r *documentRegion) sendMessage(text string) {
+	if !r.closed && r.message != nil {
+		r.message(text)
+	}
+}
+
+// SetDocumentMessage receives the messages of plugin documents as {"message": value} or {"error": reason}.
+func (implementation) SetDocumentMessage(document unsafe.Pointer, message func(value string)) error {
+	region := documentRegionOf(document)
+	if region == nil {
+		return errors.New("the message receiver names no document region")
+	}
+	region.message = message
+	return nil
+}
+
+// PostDocument posts the JSON value text to the committed plugin document of the plugin of the region: the document parses the text
+// in its page world, and the message receiver gets an exception of the post as {"error": "post failed: <exception>"}. It returns
+// false for a text that is not UTF-8, a closed region and a committed document that is not at the local host of the plugin.
+func (implementation) PostDocument(document unsafe.Pointer, text string) bool {
+	region := documentRegionOf(document)
+	if region == nil || region.core == 0 || region.options.Plugin == "" || !utf8.ValidString(text) {
+		return false
+	}
+	// silent: the owner alone decides the post, and the path of the committed document does not.
+	if owner, _ := ownerOfRequest(region.committedAddress); owner != region.options.Plugin {
+		return false
+	}
+	// The JSON text of a string is a JavaScript string literal, and the script returns the text of a thrown value.
+	expression := `(() => { try { window.postMessage(JSON.parse(` + jsonString(text) +
+		`), location.origin); return ""; } catch (error) { return String(error); } })()`
+	params, err := json.Marshal(map[string]any{"expression": expression, "returnByValue": true})
+	if err != nil {
+		reportRegion(err)
+		return false
+	}
+	failed := func(reason string) { region.sendMessage(refusalReply("post failed: " + reason)) }
+	if err := region.callDevTools("", "Runtime.evaluate", string(params), func(answer string, err error) {
+		if err != nil {
+			failed(err.Error())
+			return
+		}
+		var evaluated struct {
+			Result struct {
+				Value any `json:"value"`
+			} `json:"result"`
+			ExceptionDetails *struct {
+				Text string `json:"text"`
+			} `json:"exceptionDetails"`
+		}
+		switch err := json.Unmarshal([]byte(answer), &evaluated); {
+		case err != nil:
+			failed(fmt.Sprintf("Runtime.evaluate answered no result: %s", answer))
+		case evaluated.ExceptionDetails != nil:
+			failed(evaluated.ExceptionDetails.Text)
+		case evaluated.Result.Value != "":
+			failed(fmt.Sprint(evaluated.Result.Value))
+		}
+	}); err != nil {
+		reportRegion(err)
+		return false
+	}
+	return true
+}
+
+// jsonString is the JSON text of a string.
+func jsonString(text string) string {
+	// silent: a string always has a JSON text, so Marshal returns no error for it.
+	quoted, _ := json.Marshal(text)
+	return string(quoted)
 }
 
 // LoadDocument opens an http, https, file or soksak address; it returns false for another address and for a closed region.
