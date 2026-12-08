@@ -1,12 +1,13 @@
 // The core window check finds the application executable in the build output folder that cargo sets and declares it to the harness (F25.1).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { cargoCommand } from "@soksak/window-check/cargo.mjs";
+import { executableName } from "@soksak/window-check/platform/platform.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SETUP = JSON.stringify(new URL("../setup.mjs", import.meta.url).href);
@@ -22,13 +23,18 @@ test("the target directory is the one cargo metadata reports", { timeout: 60000 
 });
 
 test("the target directory comes from the cargo of the toolchain when the PATH holds no cargo folder", { timeout: 60000 }, (t) => {
-  // The PATH of a shell that did not read the profile, which adds the cargo folder of rustup. The toolchain folder of a temporary
-  // CARGO_HOME holds the cargo that this process resolves, linked as rustup links the cargo of a toolchain, so that folder's cargo runs.
+  // The PATH of a shell that did not read the profile, which adds the cargo folder of rustup: the folders of this PATH that hold no
+  // cargo, and no CARGO of the Makefile. The toolchain folder of a temporary CARGO_HOME holds a copy of the cargo that this process
+  // resolves, the program of the system (`cargo.exe` on Windows), as rustup installs the proxy of each tool, so that folder's cargo runs.
   const cargoHome = mkdtempSync(join(tmpdir(), "setup-cargo-home-"));
   t.after(() => rmSync(cargoHome, { recursive: true, force: true }));
   mkdirSync(join(cargoHome, "bin"));
-  symlinkSync(cargoCommand(), join(cargoHome, "bin", "cargo"));
-  const env = { HOME: homedir(), PATH: "/usr/bin:/bin", CARGO_HOME: cargoHome };
+  const cargo = executableName("cargo");
+  copyFileSync(cargoCommand(), join(cargoHome, "bin", cargo));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(path|cargo)$/i.test(name)));
+  env.HOME = homedir();
+  env.PATH = (process.env.PATH ?? "").split(delimiter).filter((folder) => folder && !existsSync(join(folder, cargo))).join(delimiter);
+  env.CARGO_HOME = cargoHome;
   const result = spawnSync(process.execPath, ["--input-type=module", "-e",
     `import { targetDirectory } from ${SETUP}; process.stdout.write(targetDirectory());`,
   ], { cwd: ROOT, env, encoding: "utf8", timeout: 60000 });
@@ -44,7 +50,9 @@ test("a failed cargo metadata names its exit and output", { timeout: 60000 }, (t
     `import { targetDirectory } from ${SETUP}; targetDirectory();`,
   ], { cwd: empty, env: process.env, encoding: "utf8", timeout: 60000 });
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /Error: cargo metadata exited with 101: error: could not find `Cargo.toml` in `\/.+ or any parent directory/);
+  // cargo names the folder of the run by its real path.
+  const message = `Error: cargo metadata exited with 101: error: could not find \`Cargo.toml\` in \`${realpathSync(empty)}\` or any parent directory`;
+  assert.ok(result.stderr.includes(message), result.stderr);
 });
 
 for (const platform of ["linux", "win32"]) {

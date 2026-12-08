@@ -1,6 +1,6 @@
-// A stand-in cargo of the tests of cargoCommand on Windows (packages/window-check/test/cargo.test.mjs), where a program is an
-// executable and no shell program of packages/window-check/fixtures/cargo-command starts. It prints the folder of its executable relative to the folder
-// that CARGO_FIXTURE_ROOT names, with / between its segments, as each shell program of that folder prints its folder.
+// A stand-in cargo of the tests of cargoCommand (packages/window-check/test/cargo.test.mjs), built on every system under the
+// executable name of cargo. It prints the folder of its executable relative to the folder that CARGO_FIXTURE_ROOT names, with /
+// between its segments, so a case knows which cargo ran.
 package main
 
 import (

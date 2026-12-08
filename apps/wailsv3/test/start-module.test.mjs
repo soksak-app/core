@@ -19,9 +19,12 @@ test("Wails start module imports the start document from the asset path", { time
     const { default: start } = await import(`../runtime/start.js?test=${Date.now()}`);
     assert.deepEqual(start, { window: "main" });
     assert.equal(requested.length, 1, "the module did not request its start document once");
+    // The importing module is a file URL with the query of the import; its path is the path of the module on every system.
+    const parent = new URL(requested[0]);
+    parent.search = "";
     assert.equal(
-      new URL(requested[0]).pathname,
-      fileURLToPath(new URL("../runtime/start.js", import.meta.url)).replaceAll("\\", "/"),
+      fileURLToPath(parent),
+      fileURLToPath(new URL("../runtime/start.js", import.meta.url)),
       "another module requested the Wails start asset",
     );
   } finally {

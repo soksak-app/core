@@ -21,5 +21,7 @@ test("a replaced file is a new file with the source content and mode", (t) => {
   const after = statSync(target);
   assert.equal(readFileSync(target, "utf8"), "second");
   assert.notEqual(after.ino, before.ino, "the staged file was overwritten in place");
-  assert.equal(after.mode & 0o777, 0o755);
+  // The mode of the source: the execute bits of the fixture on macOS and Linux, and the read and write bits that Node gives every file on
+  // Windows, which keeps no execute bit.
+  assert.equal(after.mode & 0o777, statSync(source).mode & 0o777);
 });

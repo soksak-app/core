@@ -22,6 +22,19 @@ import { B3_MEASUREMENTS, B3_SETTINGS } from "../../e2e/benchmark/measurements.m
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const FIXTURES = join(ROOT, "scripts", "test", "fixtures", "b3");
+/**
+ * The fixture sok (fixtures/b3/sok/main.go), built once for the test process into a program of the system, which the run starts by its
+ * path as it starts a built sok: `.exe` on Windows, which starts no file with an interpreter line. The build folder is removed at the
+ * exit of the process; the file builds outside the modules of the workspace, from the standard library alone.
+ */
+const FIXTURE_SOK = (() => {
+  const folder = mkdtempSync(join(tmpdir(), "b3-fixture-sok-"));
+  process.on("exit", () => rmSync(folder, { recursive: true, force: true }));
+  const env = { ...process.env, GOWORK: "off", CGO_ENABLED: "0" };
+  const program = join(folder, `sok${execFileSync("go", ["env", "GOEXE"], { encoding: "utf8", env }).trim()}`);
+  execFileSync("go", ["build", "-o", program, "main.go"], { cwd: join(FIXTURES, "sok"), env, stdio: ["ignore", "ignore", "inherit"] });
+  return program;
+})();
 const hex = (digit, length = 40) => digit.repeat(length);
 const baselineRecord = () => readBaselineRecord(readFileSync(join(FIXTURES, "baseline.json"), "utf8"), "baseline.json");
 const fixtureGoals = () => readGoals(readFileSync(join(FIXTURES, "goals.json"), "utf8"), "goals.json");
@@ -430,7 +443,7 @@ function fixtureContext(t, { refreshRate = 120, backingScale = 2, exit = false, 
   const goals = fixtureGoals();
   const application = {
     name: "mygo", host: "mygo", build: "current", checkout: ROOT, bundle: join(FIXTURES, "application.mjs"),
-    executable: join(FIXTURES, "application.mjs"), sok: join(FIXTURES, "sok.mjs"), index: join(session, "index.json"),
+    executable: join(FIXTURES, "application.mjs"), sok: FIXTURE_SOK, index: join(session, "index.json"),
   };
   writeFileSync(application.index, JSON.stringify({ plugins: [], sidecars: [] }));
   createSession(session, { phase: "final", runs: goals.runs, applications: [application], builds: {}, toolchains: {}, baseline: baselineRecord() });
