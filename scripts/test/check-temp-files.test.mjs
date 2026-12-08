@@ -4,7 +4,13 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { audit, leftovers } from '../check-temp-files.mjs';
+
+// The command under the audit: the tracked fixture program that creates, removes or leaves folders in the temporary folder of the
+// system as Node reads it, or ends with a status.
+const ENTRIES = fileURLToPath(new URL('./fixtures/check-temp-files/temp-entries.mjs', import.meta.url));
+const node = process.execPath;
 
 function parent(t) {
   const folder = mkdtempSync(join(tmpdir(), 'temp-check-test-'));
@@ -19,17 +25,18 @@ test('the leftovers are the soksak- entries except the window-check configuratio
 
 test('a command that leaves a soksak- folder fails the audit and the folder is named', { timeout: 10000 }, (t) => {
   const lines = [];
-  const status = audit('/bin/sh', ['-c', 'mkdir "$TMPDIR/soksak-left-1" "$TMPDIR/soksak-check-kept"'], { write: (line) => lines.push(line), parent: parent(t) });
+  const where = parent(t);
+  const status = audit(node, [ENTRIES, 'leave', 'soksak-left-1', 'soksak-check-kept'], { write: (line) => lines.push(line), parent: where });
   assert.equal(status, 1);
   assert.equal(lines.filter((line) => line.startsWith('TEMP LEFT ')).length, 1);
-  assert.match(lines[0], /^TEMP LEFT .*\/temp-check-[^/]+\/soksak-left-1$/);
-  assert.match(lines.at(-1), /^TEMP FAIL \/bin\/sh .* left 1 soksak- entries/);
+  assert.match(lines[0], new RegExp(`^TEMP LEFT ${RegExp.escape(join(where, 'temp-check-'))}[^/\\\\]+${RegExp.escape(join('/', 'soksak-left-1'))}$`));
+  assert.match(lines.at(-1), new RegExp(`^TEMP FAIL ${RegExp.escape(node)} .* left 1 soksak- entries`));
 });
 
 test('a command that removes its folders passes and the audit removes its own folder', { timeout: 10000 }, (t) => {
   const lines = [];
   const where = parent(t);
-  const status = audit('/bin/sh', ['-c', 'mkdir "$TMPDIR/soksak-done-1" && rmdir "$TMPDIR/soksak-done-1"'], { write: (line) => lines.push(line), parent: where });
+  const status = audit(node, [ENTRIES, 'remove', 'soksak-done-1'], { write: (line) => lines.push(line), parent: where });
   assert.equal(status, 0);
   assert.match(lines.at(-1), /^TEMP PASS /);
   assert.deepEqual(readdirSync(where), []);
@@ -37,8 +44,8 @@ test('a command that removes its folders passes and the audit removes its own fo
 
 test('a command that fails fails the audit with its status', { timeout: 10000 }, (t) => {
   const lines = [];
-  assert.equal(audit('/bin/sh', ['-c', 'exit 3'], { write: (line) => lines.push(line), parent: parent(t) }), 1);
-  assert.equal(lines.at(-1), 'TEMP /bin/sh -c exit 3 exited with 3');
+  assert.equal(audit(node, [ENTRIES, 'exit', '3'], { write: (line) => lines.push(line), parent: parent(t) }), 1);
+  assert.equal(lines.at(-1), `TEMP ${node} ${ENTRIES} exit 3 exited with 3`);
 });
 
 test('a command that cannot start is an error that names it', { timeout: 10000 }, (t) => {
