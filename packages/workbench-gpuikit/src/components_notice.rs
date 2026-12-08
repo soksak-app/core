@@ -7,9 +7,9 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, Axis, BoxShadow, Edges, ElementId, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Rgba, SharedString, StatefulInteractiveElement, Styled,
-    Transformation,
+    Animation, AnimationExt, AnyElement, Axis, BoxShadow, Edges, ElementId, FontWeight,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Transformation,
     base::{Button, Radio, RadioGroup},
     div, percentage, point,
     prelude::FluentBuilder,
@@ -18,7 +18,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, mix, transparent},
+    components::{Icon, Look, StackFont, mix, mono_font, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -167,31 +167,102 @@ pub fn notice_spacer() -> impl IntoElement {
     div().flex_1()
 }
 
-/// notice_heading draws the title of the center in fg on one line, in the size `notice-title-size`.
+/// NoticeText is a text piece of the center, each with its own look ([notice center](../../../docs/spec/notifications.md#notice-center)).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NoticeText {
+    /// The title of the head.
+    Heading,
+    /// The label of a group.
+    Group,
+    /// The title of an entry, which wraps.
+    Title,
+    /// The text of an entry, which wraps.
+    Body,
+    /// The time of an entry.
+    Time,
+    /// The text of the source chip of an entry.
+    Source,
+    /// The rule of the lifetime of the entries in the foot, which wraps.
+    Foot,
+    /// The text of the empty state.
+    Empty,
+    /// The label of the quiet switch.
+    Quiet,
+}
+
+/// NoticeTextLook is the look of a text piece of the center: its size, or none for the size of the center around it, its weight, or
+/// none for the regular weight, its color, whether it draws in the UI mono font, and the fill of the box around it, if it has one.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct NoticeTextLook {
+    pub size: Option<Pixels>,
+    pub weight: Option<f32>,
+    pub color: Rgba,
+    pub mono: bool,
+    pub fill: Option<Rgba>,
+}
+
+/// notice_text_look returns the look of the text piece part of the center in look.
+pub fn notice_text_look(look: &Look, part: NoticeText) -> NoticeTextLook {
+    let declared = declarations();
+    let p = &look.palette;
+    let plain = |color| NoticeTextLook {
+        size: None,
+        weight: None,
+        color,
+        mono: false,
+        fill: None,
+    };
+    match part {
+        NoticeText::Heading => NoticeTextLook {
+            size: Some(declared.length("notice-title-size")),
+            ..plain(p.fg)
+        },
+        NoticeText::Title => plain(p.fg),
+        NoticeText::Group
+        | NoticeText::Time
+        | NoticeText::Empty
+        | NoticeText::Quiet
+        | NoticeText::Body
+        | NoticeText::Foot => plain(p.muted),
+        NoticeText::Source => NoticeTextLook {
+            size: Some(declared.length("notice-src-size")),
+            fill: Some(p.bg),
+            ..plain(p.muted)
+        },
+    }
+}
+
+/// notice_text draws the text piece part of the center in its look: the title, the text and the foot wrap, the other pieces stay on
+/// one line.
+pub fn notice_text(
+    look: &Look,
+    part: NoticeText,
+    text: impl Into<SharedString>,
+) -> impl IntoElement {
+    let drawn = notice_text_look(look, part);
+    let wraps = matches!(
+        part,
+        NoticeText::Title | NoticeText::Body | NoticeText::Foot
+    );
+    div()
+        .when(!wraps, |text| text.whitespace_nowrap())
+        .when_some(drawn.size, |text, size| text.text_size(size))
+        .when_some(drawn.weight, |text, weight| {
+            text.font_weight(FontWeight(weight))
+        })
+        .when(drawn.mono, |text| text.stack_font(&mono_font()))
+        .text_color(drawn.color)
+        .child(text.into())
+}
+
+/// notice_heading draws the title of the center, the text piece Heading.
 pub fn notice_heading(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_size(declarations().length("notice-title-size"))
-        .text_color(look.palette.fg)
-        .child(text.into())
+    notice_text(look, NoticeText::Heading, text)
 }
 
-/// notice_muted_line draws one line of muted text, such as a group label, a source or a time.
-pub fn notice_muted_line(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_color(look.palette.muted)
-        .child(text.into())
-}
-
-/// notice_body_text draws a wrapped muted text, the text of an entry or the rule of the lifetime of the entries.
-pub fn notice_body_text(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(look.palette.muted).child(text.into())
-}
-
-/// notice_title_text draws the title of an entry, wrapped, in fg.
+/// notice_title_text draws the title of an entry, the text piece Title.
 pub fn notice_title_text(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(look.palette.fg).child(text.into())
+    notice_text(look, NoticeText::Title, text)
 }
 
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
@@ -275,7 +346,7 @@ pub fn notice_empty(look: &Look, text: impl Into<SharedString>) -> impl IntoElem
         declared.length("notice-glyph"),
         look.palette.muted,
     ))
-    .child(notice_muted_line(look, text))
+    .child(notice_text(look, NoticeText::Empty, text))
 }
 
 /// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
@@ -543,18 +614,15 @@ pub fn notice_ring(binder: &Rc<Binder>, look: &Look, id: &str) -> impl IntoEleme
     .role("img")
 }
 
-/// notice_chip draws the source chip of an entry: its text in the size `notice-src-size` and the muted color on the bg fill, with the
-/// padding `notice-chip-pad` and the radius `notice-radius-xs`.
+/// notice_chip draws the source chip of an entry: the text piece Source on its fill, with the padding `notice-chip-pad` and the radius
+/// `notice-radius-xs`.
 pub fn notice_chip(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    let declared = declarations();
+    let drawn = notice_text_look(look, NoticeText::Source);
     padded(div(), edges("notice-chip-pad"))
         .flex_none()
-        .whitespace_nowrap()
-        .rounded(declared.length("notice-radius-xs"))
-        .bg(look.palette.bg)
-        .text_size(declared.length("notice-src-size"))
-        .text_color(look.palette.muted)
-        .child(text.into())
+        .rounded(declarations().length("notice-radius-xs"))
+        .when_some(drawn.fill, |chip, fill| chip.bg(fill))
+        .child(notice_text(look, NoticeText::Source, text))
 }
 
 /// notice_meta_row draws a row of the parts of an entry under its text, its source chip and its actions, with the gap

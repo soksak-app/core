@@ -22,10 +22,10 @@ use crate::{
         toast_more, toast_popup, toast_stack, toast_text, toast_title,
     },
     components_notice::{
-        FilterChoice, HeadButton, Section, notice_action, notice_bar, notice_body_text,
-        notice_chip, notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
-        notice_head_button, notice_heading, notice_icon, notice_meta_row, notice_muted_line,
-        notice_panel, notice_progress, notice_ring, notice_scroll, notice_spacer,
+        FilterChoice, HeadButton, NoticeText, Section, notice_action, notice_bar, notice_chip,
+        notice_column, notice_empty, notice_entry, notice_entry_parts, notice_filters,
+        notice_head_button, notice_heading, notice_icon, notice_meta_row, notice_panel,
+        notice_progress, notice_ring, notice_scroll, notice_spacer, notice_text,
         notice_text_button, notice_title_text,
     },
     debug::{Content, megabytes, size_text},
@@ -255,7 +255,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             notice_filters(draw.binder, &draw.look, choices, center.filter.name())
                 .into_any_element(),
             notice_spacer().into_any_element(),
-            notice_muted_line(&draw.look, "조용히").into_any_element(),
+            notice_text(&draw.look, NoticeText::Quiet, "조용히").into_any_element(),
             Toggle::new(
                 draw.binder,
                 "core.notices.quiet",
@@ -288,7 +288,8 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 notice_bar(
                     Section::Group,
                     [
-                        notice_muted_line(&draw.look, label.to_string()).into_any_element(),
+                        notice_text(&draw.look, NoticeText::Group, label.to_string())
+                            .into_any_element(),
                         notice_spacer().into_any_element(),
                         notice_text_button(
                             draw.binder,
@@ -318,8 +319,12 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         notice_bar(
             Section::Foot,
             [
-                notice_body_text(&draw.look, "오류는 지울 때까지, 나머지는 7일 동안 남는다")
-                    .into_any_element(),
+                notice_text(
+                    &draw.look,
+                    NoticeText::Foot,
+                    "오류는 지울 때까지, 나머지는 7일 동안 남는다",
+                )
+                .into_any_element(),
                 notice_spacer().into_any_element(),
                 notice_text_button(
                     draw.binder,
@@ -370,7 +375,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     };
     let mut body = vec![notice_title_text(&draw.look, title).into_any_element()];
     if !entry.text.is_empty() {
-        body.push(notice_body_text(&draw.look, entry.text.clone()).into_any_element());
+        body.push(notice_text(&draw.look, NoticeText::Body, entry.text.clone()).into_any_element());
     }
     if entry.kind == "progress"
         && let Some(progress) = entry.progress
@@ -400,7 +405,8 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
         );
     }
     body.push(notice_meta_row(meta).into_any_element());
-    let mut side = vec![notice_muted_line(&draw.look, entry.time(now)).into_any_element()];
+    let mut side =
+        vec![notice_text(&draw.look, NoticeText::Time, entry.time(now)).into_any_element()];
     // core.notices.close closes a shown notice only, so the close control shows while the window shows the notice.
     if entry.kind != "progress" && draw.model.notice_shown(&entry.id) {
         side.push(
