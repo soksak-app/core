@@ -5,16 +5,16 @@ use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND,
     ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, ERROR_LOCK_VIOLATION, ERROR_PATH_NOT_FOUND,
-    FILETIME, HANDLE, HLOCAL, LocalFree, WAIT_OBJECT_0, WAIT_TIMEOUT,
+    ERROR_SUCCESS, FILETIME, HANDLE, HLOCAL, LocalFree, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use windows::Win32::Security::Authorization::{
-    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
-    SE_FILE_OBJECT, SetNamedSecurityInfoW,
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo,
+    SDDL_REVISION_1, SE_FILE_OBJECT, SetNamedSecurityInfoW,
 };
 use windows::Win32::Security::{
     ACL, DACL_SECURITY_INFORMATION, EqualSid, GetSecurityDescriptorDacl, GetTokenInformation,
-    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
-    TOKEN_USER, TokenUser,
+    OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID,
+    SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER, TokenUser,
 };
 use windows::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, CREATE_NEW, CreateDirectoryW, CreateFileW, DELETE,
@@ -703,16 +703,35 @@ impl Platform for Windows {
         })
     }
 
+    /// The user PATH registration of Windows is the user variable Path (user_path_variable).
     fn user_path(&self) -> Result<(), String> {
-        unsupported::user_path()
+        Ok(())
     }
 
+    /// USERPROFILE, the folder of the profile of the user, which Windows sets in every logon and which the programs of Windows and
+    /// claude take as the home; HOME is no variable of Windows.
+    fn home_variable(&self) -> &'static str {
+        "USERPROFILE"
+    }
+
+    /// The value Path of HKCU\Environment.
+    fn user_path_variable(&self) -> Option<Box<dyn super::super::UserPathVariable>> {
+        Some(Box::new(super::user_path::UserPath))
+    }
+
+    /// APPDATA of the environment when it is an absolute path, else AppData\Roaming of the home, the folder that
+    /// os.UserConfigDir of Go names.
     fn user_config_folder(
         &self,
         home: &Path,
         variables: &std::collections::BTreeMap<String, String>,
     ) -> Result<PathBuf, String> {
-        unsupported::user_config_folder(home, variables)
+        Ok(variables
+            .get("APPDATA")
+            .map(PathBuf::from)
+            .filter(|folder| folder.is_absolute())
+            // default: a missing, empty or relative APPDATA selects the roaming folder of the profile.
+            .unwrap_or_else(|| home.join("AppData").join("Roaming")))
     }
 
     /// Opens or creates the user setup lock with private access and refuses a symbolic link: the open names the link itself
@@ -751,8 +770,61 @@ impl Platform for Windows {
         unsupported::create_symlink(target, link)
     }
 
+    /// Whether the owner of the folder at path, read without following a reparse point at path, is the user of the token of this
+    /// process.
     fn owns_folder(&self, path: &Path) -> Result<bool, String> {
-        unsupported::owns_folder(path)
+        let name = wide(path);
+        let fail = |error: windows::core::Error| {
+            crate::files::file_error(
+                path.display(),
+                &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
+            )
+        };
+        // SAFETY: name ends with a NUL; READ_CONTROL reads the security descriptor of the folder.
+        let handle = unsafe {
+            CreateFileW(
+                PCWSTR(name.as_ptr()),
+                READ_CONTROL.0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                None,
+            )
+        }
+        .map_err(fail)?;
+        // SAFETY: the handle was just opened and nothing else owns it.
+        let handle = unsafe { OwnedHandle::from_raw_handle(handle.0) };
+        let mut owner = PSID::default();
+        let mut descriptor = PSECURITY_DESCRIPTOR::default();
+        // SAFETY: the handle is open, owner points into descriptor, and LocalFree releases descriptor.
+        let code = unsafe {
+            GetSecurityInfo(
+                HANDLE(handle.as_raw_handle()),
+                SE_FILE_OBJECT,
+                OWNER_SECURITY_INFORMATION,
+                Some(&mut owner),
+                None,
+                None,
+                None,
+                Some(&mut descriptor),
+            )
+        };
+        if code != ERROR_SUCCESS {
+            return Err(crate::files::file_error(
+                path.display(),
+                &std::io::Error::from_raw_os_error(code.0 as i32),
+            ));
+        }
+        // SAFETY: GetCurrentProcess returns the pseudo handle of this process, which needs no close.
+        let current = token_user(unsafe { GetCurrentProcess() }).and_then(|user| {
+            user.ok_or_else(|| "the user of this process: the token cannot be opened".to_string())
+        });
+        // SAFETY: both SIDs lie in their live buffers; EqualSid fails without an error when they differ.
+        let owned = current.map(|current| unsafe { EqualSid(owner, sid_of(&current)) }.is_ok());
+        // SAFETY: descriptor was allocated by GetSecurityInfo and is released once; LocalFree returns no error to report.
+        unsafe { LocalFree(Some(HLOCAL(descriptor.0))) };
+        owned
     }
 
     fn extract_bundle(&self, zip: &Path, folder: &Path) -> Result<(), String> {
@@ -887,8 +959,10 @@ impl Platform for Windows {
         Ok(flags & FILE_READ_ONLY_VOLUME != 0)
     }
 
-    fn registrable_sok(&self, sok: &Path) -> Result<bool, String> {
-        unsupported::registrable_sok(sok)
+    /// Every sok: Windows has no application bundle, and the application folder is a folder of the person, so the running sok is
+    /// registered as it is.
+    fn registrable_sok(&self, _sok: &Path) -> Result<bool, String> {
+        Ok(true)
     }
 
     fn exec(&self, program: &Path, arguments: &[String]) -> String {

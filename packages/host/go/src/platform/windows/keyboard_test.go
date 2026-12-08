@@ -294,3 +294,32 @@ func TestTheKeyboardOfASurfaceHostGoesToTheWorkbenchOfItsWindow(t *testing.T) {
 		t.Fatalf("the move to a closed surface host gave the focus to %#x, want it to stay with the edit control %#x", focus, child)
 	}
 }
+
+// contract: platform.windows.keyboard.key-wait-state-reads-each-wait
+func TestKeysWaitStateReadsEachWait(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	read := func(want [3]bool) {
+		t.Helper()
+		waiting, decision, modal, err := KeysWaitState(platform.Window(window))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := [3]bool{waiting, decision, modal}; got != want {
+			t.Fatalf("the key wait is waiting, decision, modal %v, want %v", got, want)
+		}
+	}
+	read([3]bool{false, false, false})
+	(implementation{}).ModalHold(platform.Window(window))
+	read([3]bool{true, false, true})
+	waitForDecision(t, window)
+	read([3]bool{true, true, true})
+	(implementation{}).ModalHoldEnd(platform.Window(window))
+	read([3]bool{true, true, false})
+	(implementation{}).KeysDecided(platform.Window(window))
+	read([3]bool{false, false, false})
+	destroyTestWindow(t, window)
+	if _, _, _, err := KeysWaitState(platform.Window(window)); err == nil {
+		t.Fatal("the key wait of a window that is gone was read")
+	}
+}

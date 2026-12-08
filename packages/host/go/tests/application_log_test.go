@@ -117,7 +117,12 @@ func TestStartStandardErrorWritesTheRunRecordAsAnEventAndTakesTheStandardErrorOf
 			os.Exit(2)
 		}
 		os.Stderr.WriteString("host line\n")
-		child := exec.Command("/bin/sh", "-c", "echo child line >&2")
+		// The child is the test binary in the child role stderr-line, which writes "child line" to its standard error.
+		child, err := processChild("stderr-line")
+		if err != nil {
+			os.Stdout.WriteString(err.Error() + "\n")
+			os.Exit(2)
+		}
 		child.Stderr = os.Stderr
 		if err := child.Run(); err != nil {
 			os.Stdout.WriteString(err.Error() + "\n")

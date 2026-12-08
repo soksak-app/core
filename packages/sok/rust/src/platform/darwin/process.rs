@@ -252,6 +252,16 @@ impl Platform for Darwin {
         Ok(())
     }
 
+    /// HOME, the home of the person on this system.
+    fn home_variable(&self) -> &'static str {
+        "HOME"
+    }
+
+    /// None: the login shells read the user PATH registration from startup files.
+    fn user_path_variable(&self) -> Option<Box<dyn super::super::UserPathVariable>> {
+        None
+    }
+
     /// The folder of the user configuration of macOS, `~/Library/Application Support`.
     fn user_config_folder(
         &self,

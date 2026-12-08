@@ -457,7 +457,7 @@ func (implementation) SetMainWebview(window platform.Window) error {
 	defer webviewsMu.Unlock()
 	view := webviews[uintptr(window)]
 	if view == nil {
-		return fmt.Errorf("the main web view was not registered: the framework set no web view of the window %#x", uintptr(window))
+		return errors.New("the main web view was not registered: the framework set no web view of the window")
 	}
 	view.main = true
 	return nil

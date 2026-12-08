@@ -334,19 +334,14 @@ func TestFolderMessages(t *testing.T) {
 	if _, err := host.ResolveProjectFolder(file); err == nil || err.Error() != "not a project directory: "+resolved {
 		t.Fatalf("file error: %v", err)
 	}
+	// The folder that cannot be read holds the requested folder: Windows does not check the search of the folders above a path, so
+	// there an access to a name that the folder does not hold fails as missing.
 	closed := filepath.Join(root, "closed")
-	if err := os.Mkdir(closed, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(closed, 0); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := os.Chmod(closed, 0700); err != nil {
-			t.Error(err)
-		}
-	})
 	inside := filepath.Join(closed, "child")
+	if err := os.MkdirAll(inside, 0700); err != nil {
+		t.Fatal(err)
+	}
+	support.UnreadableFolder(t, closed)
 	// A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
 	var readError error
 	if err := testplatform.WithFilePermissions(func() { _, readError = host.ResolveProjectFolder(inside) }); err != nil {

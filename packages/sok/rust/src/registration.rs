@@ -191,7 +191,7 @@ fn codex_entry(codex: &Path, environment: &Environment) -> Result<Option<String>
     command
         .args(["mcp", "get", "soksak", "--json"])
         .stdin(std::process::Stdio::null());
-    environment.apply(&mut command);
+    environment.apply(&mut command)?;
     let output = command
         .output()
         .map_err(|error| format!("codex mcp get soksak: {}", crate::files::os_reason(&error)))?;
@@ -268,7 +268,7 @@ fn run_codex(
         .arg(action)
         .args(args)
         .stdin(std::process::Stdio::null());
-    environment.apply(&mut command);
+    environment.apply(&mut command)?;
     let output = command
         .output()
         .map_err(|error| format!("codex mcp {action}: {}", crate::files::os_reason(&error)))?;
@@ -336,7 +336,7 @@ fn run_claude(
         .arg(action)
         .args(args)
         .stdin(std::process::Stdio::null());
-    environment.apply(&mut command);
+    environment.apply(&mut command)?;
     let output = command
         .output()
         .map_err(|error| format!("claude mcp {action}: {}", crate::files::os_reason(&error)))?;

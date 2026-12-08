@@ -5,6 +5,7 @@ package platform
 import (
 	"errors"
 	"fmt"
+	"os"
 	"syscall"
 )
 
@@ -26,4 +27,24 @@ func EndChildProcess(pid int) error {
 		}
 		return nil
 	}
+}
+
+// StartEnded starts executable with args and the environment env and reaps it. The system hands out process IDs in increasing
+// order and takes an ID again only after it has used the others, so the ID of the reaped process stays free while the test runs;
+// release has nothing to give back.
+func StartEnded(executable string, args, env []string) (pid int, release func() error, err error) {
+	process, err := os.StartProcess(executable, append([]string{executable}, args...), &os.ProcAttr{Env: env})
+	if err != nil {
+		return 0, nil, err
+	}
+	if _, err := process.Wait(); err != nil {
+		return 0, nil, err
+	}
+	return process.Pid, func() error { return nil }, nil
+}
+
+// EndedByKill answers whether the ended process of state ended by SIGKILL, the end that os.Process.Kill sends.
+func EndedByKill(state *os.ProcessState) bool {
+	status, ok := state.Sys().(syscall.WaitStatus)
+	return ok && status.Signaled() && status.Signal() == syscall.SIGKILL
 }

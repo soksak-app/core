@@ -85,3 +85,45 @@ func (system) UserPath(t testing.TB) string {
 	}
 	return value
 }
+
+// MakeUnreadable gives the folder at path a protected access list whose one entry gives the user of this process no right but to
+// read and change the list, and which passes no entry on to what the folder holds. Windows does not check the
+// search of the folders above a path (the right to bypass the traverse check), so an access to a path in the folder fails as
+// denied for a file or folder that it holds and as missing for a name that it does not hold.
+func (system) MakeUnreadable(path string) error { return setAccessList(path, "D:P(A;;RCWD;;;%[1]s)") }
+
+// MakeUnwritable gives the folder at path a protected access list whose first entry denies the user of this process
+// FILE_ADD_FILE and FILE_ADD_SUBDIRECTORY and whose second gives that user full access to the folder and to what it holds. The
+// read-only attribute that os.Chmod sets on Windows stops no file from being created in a folder.
+func (system) MakeUnwritable(path string) error {
+	return setAccessList(path, "D:P(D;;0x6;;;%[1]s)(A;OICI;FA;;;%[1]s)")
+}
+
+// MakeAccessible gives the folder at path a protected access list that gives the user of this process alone full access to the
+// folder and to what it holds.
+func (system) MakeAccessible(path string) error { return setAccessList(path, "D:P(A;OICI;FA;;;%[1]s)") }
+
+// DeniedReason is ERROR_ACCESS_DENIED.
+func (system) DeniedReason() error { return sys.ERROR_ACCESS_DENIED }
+
+// setAccessList sets on the file at path the protected access list of the security descriptor text, in which %[1]s names the
+// user of this process; the entries that the list lets the folder pass on replace the inherited entries of what it holds.
+func setAccessList(path, text string) error {
+	user, err := sys.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		return fmt.Errorf("the user of this process: %w", err)
+	}
+	descriptor, err := sys.SecurityDescriptorFromString(fmt.Sprintf(text, user.User.Sid.String()))
+	if err != nil {
+		return fmt.Errorf("the security descriptor %s: %w", text, err)
+	}
+	dacl, _, err := descriptor.DACL()
+	if err != nil {
+		return fmt.Errorf("the access list of %s: %w", text, err)
+	}
+	information := sys.SECURITY_INFORMATION(sys.DACL_SECURITY_INFORMATION | sys.PROTECTED_DACL_SECURITY_INFORMATION)
+	if err := sys.SetNamedSecurityInfo(path, sys.SE_FILE_OBJECT, information, nil, nil, dacl, nil); err != nil {
+		return fmt.Errorf("set the access list of %s: %w", path, err)
+	}
+	return nil
+}

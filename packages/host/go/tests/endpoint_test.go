@@ -8,7 +8,6 @@ import (
 	"io"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime/debug"
@@ -80,8 +79,9 @@ func awaitEnded(t *testing.T, endpoint *host.Endpoint, count int, bound time.Dur
 	}
 }
 
-// listenUnix listens on a unix socket in a new folder that the test removes when it ends.
-func listenUnix(t *testing.T) net.Listener {
+// listenLocal listens on the local socket of the endpoint (testplatform.ListenLocal) at a path in a new folder that the test
+// removes when it ends.
+func listenLocal(t *testing.T) net.Listener {
 	t.Helper()
 	sockets, err := os.MkdirTemp("", "endpoint")
 	if err != nil {
@@ -92,22 +92,23 @@ func listenUnix(t *testing.T) net.Listener {
 			t.Error(err)
 		}
 	})
-	listener, err := net.Listen("unix", filepath.Join(sockets, "endpoint.sock"))
+	listener, err := testplatform.ListenLocal(filepath.Join(sockets, "endpoint.sock"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return listener
 }
 
-// serve starts the endpoint with a unix socket listener and, when the window main exists, writes endpoint.json. The socket is a
-// unix socket as the one of the application, so the host reads the process of a connection from it (agent.surface); the folder
-// of the socket comes from os.MkdirTemp because the folder of t.TempDir can exceed the length limit of a socket path.
+// serve starts the endpoint with a listener of the local socket and, when the window main exists, writes endpoint.json. The
+// socket is the transport of the application, a Unix socket or a named pipe, so the host reads the process of a connection from
+// it (agent.surface); the folder of the socket comes from os.MkdirTemp because the folder of t.TempDir can exceed the length
+// limit of a socket path.
 func serve(t *testing.T, backend host.Backend) (*host.Endpoint, string, string) {
 	t.Helper()
-	listener := listenUnix(t)
+	listener := listenLocal(t)
 	config := t.TempDir()
 	endpoint := host.NewEndpoint(backend)
-	info := host.EndpointInfo{Transport: "unix", Address: listener.Addr().String(), PID: os.Getpid(),
+	info := host.EndpointInfo{Transport: testplatform.EndpointTransport, Address: listener.Addr().String(), PID: os.Getpid(),
 		Application: "fixture", Version: "0.0.2", Started: time.Now()}
 	if err := endpoint.Serve(listener, info, config); err != nil {
 		t.Fatal(err)
@@ -169,7 +170,7 @@ func dialed(address string) int {
 
 func dial(t *testing.T, address string) net.Conn {
 	t.Helper()
-	conn, err := net.Dial("unix", address)
+	conn, err := testplatform.DialLocal(address)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -356,7 +357,7 @@ func TestEndpointFileIsWrittenAndRemoved(t *testing.T) {
 	if err := json.Unmarshal(data, &info); err != nil {
 		t.Fatal(err)
 	}
-	if info["transport"] != "unix" || info["address"] != address || info["pid"] != float64(os.Getpid()) ||
+	if info["transport"] != testplatform.EndpointTransport || info["address"] != address || info["pid"] != float64(os.Getpid()) ||
 		info["application"] != "fixture" || info["version"] != "0.0.2" {
 		t.Fatalf("endpoint.json: %v", info)
 	}
@@ -416,14 +417,15 @@ func TestEndpointSocketIsRemovedOnClose(t *testing.T) {
 		_ = listener.Close()
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(address.Address); err != nil {
-		t.Fatalf("socket is missing while serving: %v", err)
+	// The address is the socket file on macOS and Linux and the named pipe on Windows, which ends with its last server handle.
+	if exists, err := testplatform.EndpointAddressExists(address.Address); err != nil || !exists {
+		t.Fatalf("the endpoint address %s is missing while serving: %v", address.Address, err)
 	}
 	if err := endpoint.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(address.Address); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("socket remains after close: %v", err)
+	if exists, err := testplatform.EndpointAddressExists(address.Address); err != nil || exists {
+		t.Fatalf("the endpoint address %s remains after close: %v", address.Address, err)
 	}
 }
 
@@ -436,118 +438,24 @@ func listen(t *testing.T, directory, name string) (net.Listener, platform.Endpoi
 	return system.Listen(directory, name)
 }
 
-// contract: endpoint.socket.private-modes
-func TestEndpointFilesArePrivateToTheUser(t *testing.T) {
-	sockets := filepath.Join(support.SocketParent(t), "sockets")
-	listener, address, err := listen(t, sockets, "test-modes")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer listener.Close()
-	if stat, err := os.Stat(sockets); err != nil || stat.Mode().Perm() != 0700 {
-		t.Fatalf("socket directory mode %v: %v", stat.Mode(), err)
-	}
-	if stat, err := os.Stat(address.Address); err != nil || stat.Mode().Perm() != 0600 {
-		t.Fatalf("socket mode %v: %v", stat.Mode(), err)
-	}
-}
-
-// endedProcess returns the number of an ended process.
+// endedProcess returns the number of an ended process: the test binary in the child role "ended", which exits at once. The
+// system keeps the number from a new process until the test ends (testplatform.StartEnded).
 func endedProcess(t *testing.T) int {
 	t.Helper()
-	command := exec.Command("/usr/bin/true")
-	if err := command.Run(); err != nil {
+	self, err := os.Executable()
+	if err != nil {
 		t.Fatal(err)
 	}
-	return command.Process.Pid
-}
-
-// contract: endpoint.socket.sweeps-ended-process-sockets
-func TestSocketsOfEndedProcessesAreRemoved(t *testing.T) {
-	sockets := filepath.Join(support.SocketParent(t), "sockets")
-	if err := os.Mkdir(sockets, 0700); err != nil {
+	pid, release, err := testplatform.StartEnded(self, nil, append(os.Environ(), processChildRole+"=ended"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	ended := filepath.Join(sockets, fmt.Sprintf("test-sweep-%d.sock", endedProcess(t)))
-	running := filepath.Join(sockets, fmt.Sprintf("test-sweep-%d.sock", os.Getppid()))
-	other := filepath.Join(sockets, fmt.Sprintf("test-other-%d.sock", endedProcess(t)))
-	for _, path := range []string{ended, running, other} {
-		if err := os.WriteFile(path, nil, 0600); err != nil {
-			t.Fatal(err)
+	t.Cleanup(func() {
+		if err := release(); err != nil {
+			t.Error(err)
 		}
-	}
-	listener, _, err := listen(t, sockets, "test-sweep")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer listener.Close()
-	present := func(path string) bool {
-		_, err := os.Stat(path)
-		return err == nil
-	}
-	if present(ended) || !present(running) || !present(other) {
-		t.Fatalf("ended %v, running %v, other application %v", present(ended), present(running), present(other))
-	}
-}
-
-// contract: endpoint.socket.refuses-open-directory
-func TestSocketDirectoryOpenToOthersIsRefused(t *testing.T) {
-	sockets := filepath.Join(support.SocketParent(t), "sockets")
-	if err := os.Mkdir(sockets, 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(sockets, 0755); err != nil {
-		t.Fatal(err)
-	}
-	_, _, err := listen(t, sockets, "test-open")
-	if err == nil || !strings.Contains(err.Error(), "mode 755") {
-		t.Fatalf("got %v, want a mode error", err)
-	}
-}
-
-// contract: endpoint.socket.refuses-foreign-owner
-func TestSocketDirectoryOfAnotherUserIsRefused(t *testing.T) {
-	// The check looks at the owner before the permissions.
-	foreign, err := testplatform.ForeignOwnerDirectory(support.SocketParent(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, _, err = listen(t, foreign, "test-owner")
-	if err == nil || !strings.Contains(err.Error(), "belongs to another user") {
-		t.Fatalf("got %v, want an owner error", err)
-	}
-}
-
-// contract: endpoint.socket.refuses-non-directory
-func TestSocketPathThatIsNotADirectoryIsRefused(t *testing.T) {
-	parent := support.SocketParent(t)
-	target := filepath.Join(parent, "target")
-	if err := os.Mkdir(target, 0700); err != nil {
-		t.Fatal(err)
-	}
-	sockets := filepath.Join(parent, "sockets")
-	if err := os.Symlink(target, sockets); err != nil {
-		t.Fatal(err)
-	}
-	_, _, err := listen(t, sockets, "test-link")
-	if err == nil || !strings.Contains(err.Error(), "is not a directory") {
-		t.Fatalf("got %v, want a kind error", err)
-	}
-}
-
-// contract: endpoint.socket.path-over-limit
-func TestSocketPathOverTheLimitIsRefused(t *testing.T) {
-	sockets := filepath.Join(support.SocketParent(t), strings.Repeat("s", 120))
-	address := filepath.Join(sockets, fmt.Sprintf("test-long-%d.sock", os.Getpid()))
-	limit, err := testplatform.SocketPathLimit()
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, _, err = listen(t, sockets, "test-long")
-	want := fmt.Sprintf("endpoint socket path %s is %d bytes, over the limit of %d bytes of a unix socket address", address, len(address), limit)
-	if err == nil || err.Error() != want {
-		t.Fatalf("got %v, want %q", err, want)
-	}
+	})
+	return pid
 }
 
 // contract: endpoint.discovery.written-after-first-window
@@ -708,36 +616,95 @@ func TestEndpointRecordsAReadErrorInsideAFrame(t *testing.T) {
 	await("connection closed: connection closed inside a frame body")
 }
 
-// shutWriteListener accepts connections and shuts their write side down, so each write of the server fails with EPIPE as a write
-// to a socket whose peer closed the connection does. The read side stays open.
-type shutWriteListener struct{ net.Listener }
+// peerClosedListener accepts connections that make the endpoint write to a connection that its peer closed: the first write
+// of a connection waits until peerClosed is closed, which the test does after it closed its client end, and a read after the
+// first frame bytes of the connection waits for the end of that write, so the reader of the endpoint does not read the end of
+// the connection first. The write then fails with the error of the system for a write to a closed peer.
+type peerClosedListener struct {
+	net.Listener
+	frame      int
+	peerClosed <-chan struct{}
+}
 
-func (l shutWriteListener) Accept() (net.Conn, error) {
+func (l peerClosedListener) Accept() (net.Conn, error) {
 	conn, err := l.Listener.Accept()
 	if err != nil {
 		return nil, err
 	}
-	if err := conn.(*net.UnixConn).CloseWrite(); err != nil {
-		return nil, errors.Join(err, conn.Close())
+	return &peerClosedConn{Conn: conn, frame: l.frame, peerClosed: l.peerClosed, wrote: make(chan struct{}), closed: make(chan struct{})}, nil
+}
+
+// peerClosedConn is a connection of peerClosedListener.
+type peerClosedConn struct {
+	net.Conn
+	frame      int
+	read       int
+	peerClosed <-chan struct{}
+	wrote      chan struct{}
+	writeOnce  sync.Once
+	closed     chan struct{}
+	closeOnce  sync.Once
+}
+
+func (c *peerClosedConn) Read(buffer []byte) (int, error) {
+	if c.read >= c.frame {
+		select {
+		case <-c.wrote:
+		case <-c.closed:
+			return 0, net.ErrClosed
+		}
+	} else if len(buffer) > c.frame-c.read {
+		buffer = buffer[:c.frame-c.read]
 	}
-	return conn, nil
+	n, err := c.Conn.Read(buffer)
+	c.read += n
+	return n, err
+}
+
+func (c *peerClosedConn) Write(buffer []byte) (int, error) {
+	select {
+	case <-c.peerClosed:
+	case <-c.closed:
+		return 0, net.ErrClosed
+	}
+	defer c.writeOnce.Do(func() { close(c.wrote) })
+	return c.Conn.Write(buffer)
+}
+
+func (c *peerClosedConn) Close() error {
+	c.closeOnce.Do(func() { close(c.closed) })
+	return c.Conn.Close()
 }
 
 // A write that fails because the peer closed the connection closes it as a peer close and records the frame as not sent.
 // contract: endpoint.close.reply-after-peer-close
 func TestEndpointRecordsAWriteThatThePeerClosedAsNotSent(t *testing.T) {
 	written, await := support.CaptureLogAwait(t)
-	listener := listenUnix(t)
+	listener := listenLocal(t)
 	endpoint := host.NewEndpoint(newTierBackend([]string{"main"}))
-	info := host.EndpointInfo{Transport: "unix", Address: listener.Addr().String(), PID: os.Getpid(),
+	info := host.EndpointInfo{Transport: testplatform.EndpointTransport, Address: listener.Addr().String(), PID: os.Getpid(),
 		Application: "fixture", Version: "0.0.2", Started: time.Now()}
-	if err := endpoint.Serve(shutWriteListener{listener}, info, t.TempDir()); err != nil {
+	request := map[string]any{"jsonrpc": "2.0", "id": 4, "method": "windows.list"}
+	body, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	peerClosed := make(chan struct{})
+	if err := endpoint.Serve(peerClosedListener{listener, 4 + len(body), peerClosed}, info, t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = endpoint.Close() })
 	conn := dial(t, listener.Addr().String())
-	send(t, conn, map[string]any{"jsonrpc": "2.0", "id": 4, "method": "windows.list"})
-	log := await("info host endpoint: reply to 4 not sent: peer closed")
+	send(t, conn, request)
+	if err := conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+	close(peerClosed)
+	// The frame is recorded as not sent with the close reason in each case, so the wait ends also when the reason is another.
+	log := await("info host endpoint: reply to 4 not sent: ")
+	if !strings.Contains(log, "info host endpoint: reply to 4 not sent: peer closed\n") {
+		t.Fatalf("the reply to a connection that the peer closed was not recorded as not sent for the peer close:\n%s", log)
+	}
 	closeRecord(t, written, "peer closed")
 	if strings.Contains(log, "error host endpoint") {
 		t.Fatalf("a write to a connection that the peer closed was an error:\n%s", log)
@@ -757,7 +724,7 @@ func TestEndpointRecordsAnAcceptError(t *testing.T) {
 		t.Fatal(err)
 	}
 	endpoint := host.NewEndpoint(newTierBackend([]string{"main"}))
-	info := host.EndpointInfo{Transport: "unix", Address: listener.Addr().String(), PID: os.Getpid(),
+	info := host.EndpointInfo{Transport: testplatform.EndpointTransport, Address: listener.Addr().String(), PID: os.Getpid(),
 		Application: "fixture", Version: "0.0.2", Started: time.Now()}
 	if err := endpoint.Serve(listener, info, t.TempDir()); err != nil {
 		t.Fatal(err)

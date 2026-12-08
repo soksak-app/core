@@ -260,6 +260,16 @@ impl Platform for Linux {
         Ok(())
     }
 
+    /// HOME, the home of the person on this system.
+    fn home_variable(&self) -> &'static str {
+        "HOME"
+    }
+
+    /// None: the login shells read the user PATH registration from startup files.
+    fn user_path_variable(&self) -> Option<Box<dyn super::super::UserPathVariable>> {
+        None
+    }
+
     /// The folder of the user configuration of the XDG Base Directory Specification: `XDG_CONFIG_HOME` of the login shell when
     /// it is an absolute path, else `~/.config`.
     fn user_config_folder(

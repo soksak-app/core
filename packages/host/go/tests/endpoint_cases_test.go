@@ -29,6 +29,7 @@ import (
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -449,7 +450,7 @@ func (r *caseRun) connection(step caseStep) (net.Conn, error) {
 	if conn, open := r.conns[name]; open {
 		return conn, nil
 	}
-	conn, err := net.Dial("unix", r.address)
+	conn, err := testplatform.DialLocal(r.address)
 	if err != nil {
 		return nil, err
 	}
