@@ -1,37 +1,16 @@
 use super::*;
 
+use ::windows::Win32::Foundation::RECT;
+use ::windows::Win32::UI::WindowsAndMessaging::{SW_SHOWNOACTIVATE, ShowWindow};
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
-
-use ::windows::Win32::Foundation::RECT;
-use ::windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-    SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage,
-};
 use webview2_com::ExecuteScriptCompletedHandler;
 
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::window::set_cloaked;
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop, load_page};
-
-/// Runs the messages of the test thread until ended holds or the test waited ten seconds, and tells whether ended holds.
-fn run_until(ended: impl Fn() -> bool) -> bool {
-    let wait = Duration::from_secs(10);
-    let start = Instant::now();
-    while !ended() && start.elapsed() < wait {
-        // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
-        let rest = wait.saturating_sub(start.elapsed()).as_millis() as u32;
-        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
-        let mut message = MSG::default();
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            let _translated = unsafe { TranslateMessage(&message) };
-            unsafe { DispatchMessageW(&message) };
-        }
-    }
-    ended()
-}
+use soksak_host_test_support::platform::messages::run_messages_until;
 
 /// A window shown cloaked with a main web view that loaded a page: the web view draws its frames while the test puts nothing on the
 /// screen.
@@ -95,22 +74,13 @@ fn the_drawing_wait_ends_at_the_presentation_after_the_notice() {
     // The notice of another ticket ends no wait; the page has run its script once the notice of ticket 2 is recorded.
     let view =
         crate::platform::windows::webview::view_of(window.handle()).expect("no main web view");
-    assert!(
-        run_until(|| view.notices.drawn.borrow().contains(&2)),
-        "the notice of ticket 2 did not arrive"
-    );
+    run_messages_until(|| view.notices.drawn.borrow().contains(&2));
     assert_eq!(answered.get(), 0);
     post_notice(&main, 3);
-    assert!(
-        run_until(|| answered.get() == 1),
-        "the wait did not end after its notice"
-    );
+    run_messages_until(|| answered.get() == 1);
     // A notice that arrives before its wait ends the wait at the next presentation.
     post_notice(&main, 4);
-    assert!(
-        run_until(|| view.notices.drawn.borrow().contains(&4)),
-        "the notice of ticket 4 did not arrive"
-    );
+    run_messages_until(|| view.notices.drawn.borrow().contains(&4));
     let early = Rc::new(Cell::new(false));
     let noting = early.clone();
     after_drawn(
@@ -122,10 +92,7 @@ fn the_drawing_wait_ends_at_the_presentation_after_the_notice() {
         }),
     )
     .expect("the wait did not start");
-    assert!(
-        run_until(|| early.get()),
-        "the wait of a noticed ticket did not end"
-    );
+    run_messages_until(|| early.get());
 }
 
 // contract: platform.windows.presentation.drawing-wait-follows-the-notice

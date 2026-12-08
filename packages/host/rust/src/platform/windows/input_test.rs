@@ -3,12 +3,10 @@ use super::*;
 use std::cell::Cell;
 use std::sync::mpsc;
 
-use ::windows::Win32::Foundation::{POINT, WAIT_OBJECT_0};
+use ::windows::Win32::Foundation::POINT;
 use ::windows::Win32::Graphics::Gdi::ScreenToClient;
-use ::windows::Win32::System::Threading::INFINITE;
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetCursorPos, HWND_TOPMOST, MSG, MsgWaitForMultipleObjects, PM_REMOVE,
-    PeekMessageW, QS_ALLINPUT, SW_SHOWNOACTIVATE, ShowWindow, TranslateMessage,
+    GetCursorPos, HWND_TOPMOST, SW_SHOWNOACTIVATE, ShowWindow,
 };
 
 use crate::event_record::buffered_events;
@@ -17,6 +15,7 @@ use crate::platform::devtools_input::{PHASE_DRAG, PHASE_RELEASE};
 use crate::platform::windows::activity_observers::tests::{raise, send_person, window_center};
 use crate::platform::windows::webview::tests::{TestWebview, register_with_queue};
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+use soksak_host_test_support::platform::messages::run_messages_until;
 
 // Activation asks the system for the foreground, which the system refuses a process that is not in front; the refusal is recorded,
 // and a foreground that the system gave is not.
@@ -32,28 +31,6 @@ fn a_refused_foreground_is_recorded_and_a_given_one_is_not() {
         .map(|(_, fields)| fields["text"].clone())
         .collect();
     assert_eq!(texts, ["the system refused the foreground"]);
-}
-
-/// Runs the messages of the test thread until ended holds. The wait returns at each message of the thread, such as the task that the
-/// hook of a person posts, and has no bound of its own: the runner limits the test.
-fn run_messages_until(ended: impl Fn() -> bool) {
-    while !ended() {
-        let waited = unsafe { MsgWaitForMultipleObjects(None, false, INFINITE, QS_ALLINPUT) };
-        assert_eq!(
-            waited,
-            WAIT_OBJECT_0,
-            "the wait for a message of the test thread answered {:#x}: {}",
-            waited.0,
-            ::windows::core::Error::from_thread()
-        );
-        let mut message = MSG::default();
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            // default: the answer of TranslateMessage tells only whether the message was a key that gave a character.
-            let _translated = unsafe { TranslateMessage(&message) };
-            // default: the answer of DispatchMessageW is the answer of the window procedure, which the test does not read.
-            unsafe { DispatchMessageW(&message) };
-        }
-    }
 }
 
 /// Moves the pointer of the system back to the point at its drop, so the test leaves the desktop as it found it.

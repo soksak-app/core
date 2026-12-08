@@ -247,8 +247,9 @@ fn captured_color(
 
     let handle = window.0 as Handle;
     let mut source = WindowSource::open(device, handle).expect("the capture of the test window");
-    let deadline = Instant::now() + Duration::from_secs(10);
-    let picture = source.picture(&|| (Instant::now() >= deadline).then(|| "10 s".to_string()));
+    // The picture waits for the next frame of the window, which the capture delivers, with no end of its own: the runner of the
+    // tests ends a test beyond its limit.
+    let picture = source.picture(&|| None);
     let bounds = frame_bounds(handle);
     source
         .release()
@@ -363,9 +364,10 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
             )
         }
         .expect("the layered child window took no pixels");
-        let start = Instant::now();
         let mut color = captured_color(&device, window.0, centre);
-        while !near(color, RED) && start.elapsed() < Duration::from_secs(5) {
+        while !near(color, RED) {
+            // timer after capture: the window announces no change of its pixels, so the test captures it again after the
+            // messages of this pause; the wait has no bound of its own, and the runner of the tests ends a test beyond its limit
             run_messages_for(Duration::from_millis(100));
             color = captured_color(&device, window.0, centre);
         }

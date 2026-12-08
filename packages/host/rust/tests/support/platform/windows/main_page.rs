@@ -19,13 +19,12 @@ use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
     NavigationCompletedEventHandler,
 };
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, RECT, WAIT_EVENT, WAIT_OBJECT_0};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, RECT};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-use windows::Win32::System::Threading::{INFINITE, OpenProcess, PROCESS_SYNCHRONIZE};
-use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, GetClientRect, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW,
-    QS_ALLINPUT, TranslateMessage, WS_POPUP,
-};
+use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
+use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, WS_POPUP};
+
+use crate::platform::messages::{run_messages_until_signaled, wait_and_dispatch};
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR};
 
 use soksak_host::platform;
@@ -67,35 +66,8 @@ fn wait_for<T>(slot: &Rc<RefCell<Option<T>>>) -> T {
         if let Some(answer) = slot.borrow_mut().take() {
             return answer;
         }
-        wait_and_dispatch(&[], INFINITE);
+        wait_and_dispatch(&[]);
     }
-}
-
-/// Waits until handle is signaled or a message comes to the main thread, and dispatches every message that the thread holds.
-pub(super) fn pump_until(handle: HANDLE) {
-    wait_and_dispatch(&[handle], INFINITE);
-}
-
-/// Waits until a message comes to the main thread and dispatches every message that the thread holds.
-pub(super) fn pump_messages() {
-    wait_and_dispatch(&[], INFINITE);
-}
-
-/// Waits until one of handles is signaled or a message comes to the main thread, for at most milliseconds, and dispatches every
-/// message that the thread holds. It answers the event of the wait.
-fn wait_and_dispatch(handles: &[HANDLE], milliseconds: u32) -> WAIT_EVENT {
-    let handles = (!handles.is_empty()).then_some(handles);
-    // SAFETY: the wait returns at a signaled handle, at the next message of the thread or after the time.
-    let event = unsafe { MsgWaitForMultipleObjects(handles, false, milliseconds, QS_ALLINPUT) };
-    let mut message = MSG::default();
-    // SAFETY: message receives each message of the thread, which the loop dispatches to its window.
-    while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-        // default: the answer of TranslateMessage tells only whether the message was a key that gave a character.
-        let _translated = unsafe { TranslateMessage(&message) };
-        // SAFETY: the message came from PeekMessageW of this thread.
-        unsafe { DispatchMessageW(&message) };
-    }
-    event
 }
 
 /// The shared environment, created at the first call with the holder of its browser process.
@@ -377,7 +349,7 @@ pub fn end() -> Result<(), String> {
     // its own; the messages of the main thread run meanwhile, so the close of the controllers completes.
     for (browser, process) in browsers {
         eprintln!("the end of the native tests waits for the WebView2 browser process {browser}");
-        while wait_and_dispatch(&[process], INFINITE) != WAIT_OBJECT_0 {}
+        run_messages_until_signaled(process);
         // SAFETY: the handle was opened by create_page and is closed once.
         if let Err(error) = unsafe { CloseHandle(process) } {
             failures.push(format!(
