@@ -53,3 +53,21 @@ func TestScaleStepsAreComputedOnceForATextSizeAndARadius(t *testing.T) {
 		t.Fatal("a new text size kept the old steps")
 	}
 }
+
+// A space step of the scale does not follow the text size or the radius, so the declarations read it by its name wherever a chrome
+// length is read, and the chrome metrics hold no second name of it.
+func TestTheDeclarationsReadASpaceStepAsAChromeLength(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value, ok := declared.Metric("u-2"); !ok || value != 4 {
+		t.Fatalf("Metric(u-2) = %v, %v; want 4", value, ok)
+	}
+	if value := declared.ChromeNumber("u-6", "px"); value != 12 {
+		t.Fatalf("ChromeNumber(u-6) = %v; want 12", value)
+	}
+	if _, ok := declared.Metric("space-1"); ok {
+		t.Fatal("the chrome metrics still name space-1")
+	}
+}

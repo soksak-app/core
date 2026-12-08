@@ -676,6 +676,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-1-7",
+    implementation: [
+      { file: "packages/workbench/workbench.json", symbol: "\"scale\": {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "the chrome metrics name no space step of the scale again, and no stylesheet reads the old names" },
+      { file: "packages/workbench-mygo/src/scale_test.go", id: "TestTheDeclarationsReadASpaceStepAsAChromeLength" },
+      { file: "packages/workbench-gpuikit/tests/scale_test.rs", id: "the_declarations_read_a_space_step_as_a_chrome_length" },
+    ],
+    expected: "The chrome metrics hold no space-1 to space-4, every reader names u-2, u-4, u-6 and u-8 of the scale, and mygo and gpuikit read a space step wherever they read a chrome length.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1",
     implementation: [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },

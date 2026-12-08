@@ -90,3 +90,11 @@ fn the_frame_look_reads_a_step_at_its_frame_factor_and_a_weight_of_the_scale() {
     assert_eq!(twice.step("u-2"), px(8.));
     assert_eq!(twice.step("line-small"), px(32.));
 }
+
+/// A space step of the scale does not follow the text size or the radius, so the declarations read it by its name wherever a chrome
+/// length is read.
+#[test]
+fn the_declarations_read_a_space_step_as_a_chrome_length() {
+    assert_eq!(declarations().length("u-2"), px(4.));
+    assert_eq!(declarations().number("u-6"), 12.);
+}
