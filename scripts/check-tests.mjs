@@ -43,7 +43,7 @@ const lane = (capability, language, implementation, tests, options = {}) => ({
 
 // The connections of existing components are also kept as a file list. They are not interpreted as behavior evidence.
 const MATRIX = [
-  lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/platform/unix/macos-minimum-commands.test.mjs", "scripts/test/support/macos-minimum-commands.mjs", "scripts/test/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("macOS application bundle preparation", "js-ts", ["scripts/platform/darwin/prepare-app-bundle.mjs"], ["scripts/test/platform/darwin/bundle-preparation.test.mjs", "scripts/test/platform/darwin/system/bundle-installation.test.mjs", "scripts/test/platform/darwin/system/app-icon.test.mjs"], { sharedTests: true }),
   lane("Linux application folder preparation", "js-ts", ["scripts/platform/linux/prepare-app-folder.mjs"], ["scripts/test/platform/linux/folder-preparation.test.mjs"]),
   lane("Windows application folder preparation", "js-ts", ["scripts/platform/windows/prepare-app-folder.mjs"], ["scripts/test/platform/windows/folder-preparation.test.mjs"]),
@@ -59,7 +59,7 @@ const MATRIX = [
   // frame_clock_presentation_test measures the after-paint signal of GTK 3 and WebKitGTK 4.1 and tests no source of this
   // repository: the Makefile of the package builds it and runs it with the Linux tests under Xvfb, and its result decides how the
   // presentation wait of the Linux host ends.
-  lane("native library build and pkg-config", "build", ["packages/native/Makefile"], ["scripts/test/native-pkgconfig.test.mjs", "scripts/test/native-architecture.test.mjs", "scripts/test/platform/linux/system/native-host-api-names.test.mjs", "packages/native/tests/platform/linux/frame_clock_presentation_test.c"], { testLanguage: "js-ts", testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
+  lane("native library build and pkg-config", "build", ["packages/native/Makefile"], ["scripts/test/native-pkgconfig.test.mjs", "scripts/test/platform/unix/native-pkgconfig.test.mjs", "scripts/test/support/native-make.mjs", "scripts/test/native-architecture.test.mjs", "scripts/test/platform/linux/system/native-host-api-names.test.mjs", "packages/native/tests/platform/linux/frame_clock_presentation_test.c"], { testLanguage: "js-ts", testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
   lane("workspace audit scripts", "js-ts", [
     "scripts/check-app-tests.mjs",
     "scripts/check-e2e-host-parity.mjs",
@@ -1763,7 +1763,7 @@ const FEATURE_LINKS = [
   {
     id: "F1543",
     implementation: [{ file: "Makefile", symbol: "repeat-go-package:" }],
-    tests: [{ file: "scripts/test/macos-minimum-commands.test.mjs", id: "every Go and Rust command of a make target compiles and links for the declared macOS minimum" }],
+    tests: [{ file: "scripts/test/platform/unix/macos-minimum-commands.test.mjs", id: "every Go and Rust command of a make target compiles and links for the declared macOS minimum" }],
     expected: "The repeat of a Go package and the cgo-free mygo run of the debug check pass the declared macOS minimum to the linker.",
     levels: ["unit"],
   },
@@ -7593,7 +7593,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/repeat-go.test.mjs", id: "Go test runner preserves the selected native environment through graph, build, listing and execution without cgo-only flags in CGO0" },
       { file: "scripts/test/platform/darwin/system/repeat-go.test.mjs", id: "Go test runner keeps generic linker flags and applies cgo linker flags to a CGO1 build" },
       { file: "scripts/test/repeat-go.test.mjs", id: "Go test runner links the static library that pkg-config names now, also when another location held the same content earlier" },
-      { file: "scripts/test/native-pkgconfig.test.mjs", id: "native artifact variables follow relocation and preserve unchanged pkg-config files" },
+      { file: "scripts/test/platform/unix/native-pkgconfig.test.mjs", id: "native artifact variables follow relocation and preserve unchanged pkg-config files" },
       { file: "scripts/test/workflows.test.mjs", id: "make test-mygo runs the contract run of the mygo host and the unit tests of the mygo application" },
     ],
     expected: "Maintained mygo test profiles retain shared coverage with CGO0 while Wails uses CGO1. Native inputs come from selected binding identities and declared pkg-config artifacts or validated explicit paths; unrelated graphs need no native discovery and invalid explicit inputs cannot fall back. Selected environments reach discovery, build, listing and execution; generic flags are preserved and cgo-only flags reach only CGO1. These owner links do not claim that the full host suites ran.",
@@ -9164,7 +9164,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test-runner.mjs", symbol: "const linkerFailures = linkerWarnings(output).failures;" },
     ],
     tests: [
-      { file: "scripts/test/macos-minimum-commands.test.mjs", id: "every Go and Rust command of a make target compiles and links for the declared macOS minimum" },
+      { file: "scripts/test/platform/unix/macos-minimum-commands.test.mjs", id: "every Go and Rust command of a make target compiles and links for the declared macOS minimum" },
       { file: "scripts/test/macos-minimum-commands.test.mjs", id: "the native library compiles and declares in its pkg-config file the macOS minimum of the Makefile" },
       { file: "scripts/test/macos-minimum.test.mjs", id: "a linker warning of an object built for a newer macOS version than the link is a failure that names the object and both versions" },
       { file: "scripts/test/macos-minimum.test.mjs", id: "the duplicate library warning of the link of two Objective-C packages is recognized and held, not a failure" },
@@ -23784,7 +23784,7 @@ const FEATURE_LINKS = [
   {
     id: "F239-264",
     implementation: [{ file: "make/platform/darwin/darwin.mk", symbol: "sok-tauriv2 = $(CARGO) build --locked" }],
-    tests: [{ file: "scripts/test/native-pkgconfig.test.mjs", id: "Tauri app and bundled CLI Cargo commands use the declared deployment target" }],
+    tests: [{ file: "scripts/test/platform/unix/native-pkgconfig.test.mjs", id: "Tauri app and bundled CLI Cargo commands use the declared deployment target" }],
     expected: "Application and bundled CLI Cargo commands use the same declared macOS deployment target in debug and release builds.",
     levels: ["unit"],
   },
