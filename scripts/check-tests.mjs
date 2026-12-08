@@ -450,6 +450,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2011-3",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/components_notice.rs", symbol: "pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/components_notice_test.rs", id: "the_notice_filters_draw_the_look_of_the_page" },
+    ],
+    expected: "The filters of the gpuikit notice center draw no group box and no fill, muted labels and the checked one in fg at weight 600.",
+    levels: ["unit"],
+  },
+  {
     id: "F2011-2",
     implementation: [
       { file: "packages/workbench-mygo/src/components_notice.go", symbol: "func noticeFilterChoice(c *ui.Context, s *Shell, button ui.Element, label string, on bool) {" },

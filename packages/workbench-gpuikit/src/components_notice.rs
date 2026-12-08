@@ -840,23 +840,23 @@ pub struct NoticeFilterLook {
     pub weight: Option<f32>,
 }
 
-/// notice_filter_look returns the look of the filter segment in look for a choice that is checked when on: the group on bg with an
-/// inset of the border width, and the checked choice in fg on the card fill, the others in muted.
+/// notice_filter_look returns the look of the filter segment in look for a choice that is checked when on, the look of
+/// `.notice-center__filters button` of the page: no group fill and no inset, no fill of a choice, the checked choice in fg at weight
+/// 600 and the others in muted.
 pub fn notice_filter_look(look: &Look, on: bool) -> NoticeFilterLook {
     let p = &look.palette;
     NoticeFilterLook {
-        group_fill: Some(p.bg),
-        group_inset: p.bw,
-        fill: on.then_some(p.card),
+        group_fill: None,
+        group_inset: px(0.),
+        fill: None,
         ink: if on { p.fg } else { p.muted },
-        weight: None,
+        weight: on.then_some(600.),
     }
 }
 
-/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high on the bg fill with the radius
-/// `notice-radius-sm` and an inset of the border width: each choice is a radio named `core.notices.filter` with the parameter
-/// `filter`, the side padding `notice-filter-pad` and the radius `notice-radius-xs` in the caption size, the checked one in fg on the
-/// card fill and the others in muted, which runs its press when a person or the binder presses it.
+/// notice_filters draws the filter segment of the center, a radio group `notice-seg-h` high in the look of `notice_filter_look`: each
+/// choice is a radio named `core.notices.filter` with the parameter `filter` and the side padding `notice-filter-pad` in the caption
+/// size, which runs its press when a person or the binder presses it.
 pub fn notice_filters(
     binder: &Rc<Binder>,
     look: &Look,
@@ -874,7 +874,6 @@ pub fn notice_filters(
         .items_center()
         .h(declared.length("notice-seg-h"))
         .p(outer.group_inset)
-        .rounded(declared.length("notice-radius-sm"))
         .when_some(outer.group_fill, |segment, fill| segment.bg(fill))
         .aria_label(SharedString::from("알림 필터"));
     for (index, choice) in choices.into_iter().enumerate() {
@@ -892,7 +891,6 @@ pub fn notice_filters(
         .items_center()
         .pl(pad.left)
         .pr(pad.right)
-        .rounded(declared.length("notice-radius-xs"))
         .whitespace_nowrap()
         .cursor_pointer()
         .text_size(look.text("text-caption-at-base"))
