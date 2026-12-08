@@ -19,7 +19,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -28,6 +27,7 @@ import (
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	sokplatform "github.com/soksak-app/core/packages/sok/go/src/platform"
 	soksupport "github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
@@ -65,11 +65,11 @@ func packHeldRelease(t *testing.T, path string, files map[string]string) string 
 	return hex.EncodeToString(sum[:])
 }
 
-// fixtureProgram is the text of the sidecar fixture program, which a release carries as the executable of the sidecar.
+// fixtureProgram is the sidecar fixture program (support.FixtureProgram), which a release carries as the executable of the sidecar
+// under the program file name of the platform.
 func fixtureProgram(t *testing.T) string {
 	t.Helper()
-	_, here, _, _ := runtime.Caller(0)
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(here), "..", "..", "..", "..", "docs", "spec", "cases", "sidecars", "fixture.sh"))
+	data, err := os.ReadFile(support.FixtureProgram(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,6 +82,10 @@ func fixtureProgram(t *testing.T) string {
 func writeHeldRegistry(t *testing.T, dir, socket, pidPath string, versions ...string) string {
 	t.Helper()
 	platform, err := sok.CurrentPlatform()
+	if err != nil {
+		t.Fatal(err)
+	}
+	system, err := sokplatform.Current()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,10 +109,10 @@ func writeHeldRegistry(t *testing.T, dir, socket, pidPath string, versions ...st
 	for _, version := range []string{"0.1.0", "0.2.0"} {
 		path := filepath.Join(dir, "releases", "worker-"+version+".tgz")
 		sum := packHeldRelease(t, path, map[string]string{
-			"package.json":  `{"name": "` + heldWorker + `", "version": "` + version + `", "files": ["sidecar.json", "build"]}`,
-			"sidecar.json":  `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}`,
-			"build/worker*": fixtureProgram(t),
-			"build/control": "record-pid " + pidPath + "\nendpoint " + socket + " harness-token\nsleep 20\n",
+			"package.json":                           `{"name": "` + heldWorker + `", "version": "` + version + `", "files": ["sidecar.json", "build"]}`,
+			"sidecar.json":                           `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}`,
+			system.ProgramFile("build/worker") + "*": fixtureProgram(t),
+			"build/control":                          "record-pid " + pidPath + "\nendpoint " + socket + " harness-token\nsleep 20\n",
 		})
 		sidecars = append(sidecars, fmt.Sprintf(`{"version": %q, "protocol": 1, "releases": {%q: {"url": "file://%s", "sha256": %q}}}`, version, platform, path, sum))
 	}

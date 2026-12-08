@@ -33,23 +33,18 @@ func sendUntilFull(t *testing.T, sidecars *host.Sidecars, owner *support.Sidecar
 	t.Fatal("the queue never filled")
 }
 
-// readFIFO reads the FIFO at path until its writer closes it, so it ends by that event.
-func readFIFO(t *testing.T, path string) {
+// readFIFO reads the FIFO until its writer closes it, so it ends by that event.
+func readFIFO(t *testing.T, fifo *testplatform.Fifo) {
 	t.Helper()
-	if _, err := os.ReadFile(path); err != nil {
+	if _, err := fifo.ReadAll(); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// writeFIFO writes one line to the FIFO at path, which ends a `read _ < path` of the sidecar.
-func writeFIFO(t *testing.T, path string) {
+// writeFIFO writes one line to the FIFO, which ends a wait of the sidecar on it.
+func writeFIFO(t *testing.T, fifo *testplatform.Fifo) {
 	t.Helper()
-	file, err := os.OpenFile(path, os.O_WRONLY, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer file.Close()
-	if _, err := file.Write([]byte("go\n")); err != nil {
+	if err := fifo.Write("go\n"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -62,23 +57,18 @@ func writeFIFO(t *testing.T, path string) {
 func TestAReplyHeldForTheQueueIsWrittenBeforeALaterLine(t *testing.T) {
 	written := support.CaptureLog(t)
 	directory := t.TempDir()
-	taken, room, release := filepath.Join(directory, "taken"), filepath.Join(directory, "room"), filepath.Join(directory, "go")
-	for _, fifo := range []string{taken, room, release} {
-		if err := testplatform.MakeFifo(fifo); err != nil {
-			t.Fatal(err)
-		}
-	}
+	taken, room, release := childFIFO(t, directory, "taken"), childFIFO(t, directory, "room"), childFIFO(t, directory, "go")
 	received := filepath.Join(directory, "received")
 	// The sidecar writes on its way out, so it ignores the terminate signal of the stop and ends with its input.
 	support.Fixture(t, directory, "echo", "ignore-term\n"+
 		"read-byte "+received+"\n"+
-		"append "+taken+"\n"+
-		"wait "+release+"\n"+
+		"append "+taken.Path()+"\n"+
+		"wait "+release.Path()+"\n"+
 		"keep-line "+received+"\n"+
 		"keep-line "+received+"\n"+
 		"read-byte "+received+"\n"+
-		"append "+room+"\n"+
-		"wait "+release+"\n"+
+		"append "+room.Path()+"\n"+
+		"wait "+release.Path()+"\n"+
 		"drain "+received+"\n")
 	sidecars, err := host.NewSidecars(support.Declare(directory, `{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1}`), directory)
 	if err != nil {
@@ -131,21 +121,16 @@ func TestAReplyHeldForTheQueueIsWrittenBeforeALaterLine(t *testing.T) {
 func TestEveryPendingReplyIsFlushedAfterTheQueueDrains(t *testing.T) {
 	written := support.CaptureLog(t)
 	directory := t.TempDir()
-	fifo := filepath.Join(directory, "go")
-	taken := filepath.Join(directory, "taken")
-	for _, path := range []string{fifo, taken} {
-		if err := testplatform.MakeFifo(path); err != nil {
-			t.Fatal(err)
-		}
-	}
+	fifo := childFIFO(t, directory, "go")
+	taken := childFIFO(t, directory, "taken")
 	received := filepath.Join(directory, "received")
 	// The first line is larger than any pipe of the sidecar. The sidecar reads one byte of it and then waits for the release, so
 	// the writer is inside that line and takes no line out of the queue until the release: the queue stays full for every reply
 	// and close that follows. After the release the sidecar drops the rest of that line and keeps every line after it.
 	support.Fixture(t, directory, "echo", "ignore-term\n"+
-		"read-byte /dev/null\n"+
-		"append "+taken+"\n"+
-		"wait "+fifo+"\n"+
+		"read-byte "+os.DevNull+"\n"+
+		"append "+taken.Path()+"\n"+
+		"wait "+fifo.Path()+"\n"+
 		"skip-line\n"+
 		"drain "+received+"\n")
 	sidecars, err := host.NewSidecars(support.Declare(directory, `{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1}`), directory)
@@ -190,12 +175,7 @@ func TestEveryPendingReplyIsFlushedAfterTheQueueDrains(t *testing.T) {
 		}
 	}
 	// Releases the sidecar. Nothing more is sent after that.
-	f, err := os.OpenFile(fifo, os.O_WRONLY, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.Write([]byte("go\n"))
-	f.Close()
+	writeFIFO(t, fifo)
 	sidecars.Stop() // Writes the queue and all held messages and then closes stdin. cat ends.
 	data, err := os.ReadFile(received)
 	if err != nil {
@@ -247,11 +227,8 @@ func TestEveryPendingReplyIsFlushedAfterTheQueueDrains(t *testing.T) {
 func TestACloseThatFindsRoomWritesNoBufferedRecord(t *testing.T) {
 	written := support.CaptureLog(t)
 	directory := t.TempDir()
-	fifo := filepath.Join(directory, "go")
-	if err := testplatform.MakeFifo(fifo); err != nil {
-		t.Fatal(err)
-	}
-	support.Fixture(t, directory, "echo", "wait "+fifo+"\n"+
+	fifo := childFIFO(t, directory, "go")
+	support.Fixture(t, directory, "echo", "wait "+fifo.Path()+"\n"+
 		"on any reply {\"surface\":\"s1\",\"body\":\"received\"}\n")
 	sidecars, err := host.NewSidecars(support.Declare(directory, `{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1}`), directory)
 	if err != nil {
@@ -276,12 +253,7 @@ func TestACloseThatFindsRoomWritesNoBufferedRecord(t *testing.T) {
 	if !full {
 		t.Fatal("the queue never filled")
 	}
-	f, err := os.OpenFile(fifo, os.O_WRONLY, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.Write([]byte("go\n"))
-	f.Close()
+	writeFIFO(t, fifo)
 	// The receipts of the sidecar show that the writer has taken lines out of the queue.
 	for range 10 {
 		owner.Next(t)
@@ -298,13 +270,10 @@ func TestACloseThatFindsRoomWritesNoBufferedRecord(t *testing.T) {
 // contract: flush.queue.rejects-send-when-full, flush.queue.full-error-says-not-keeping-up, flush.buffer.replies-delivered-after-drain, flush.buffer.closes-delivered-after-drain
 func TestOrderIsCorrectWhenStopFlushesBufferedMessages(t *testing.T) {
 	directory := t.TempDir()
-	fifo := filepath.Join(directory, "go")
-	if err := testplatform.MakeFifo(fifo); err != nil {
-		t.Fatal(err)
-	}
+	fifo := childFIFO(t, directory, "go")
 	received := filepath.Join(directory, "received")
 	support.Fixture(t, directory, "echo", "ignore-term\n"+
-		"wait "+fifo+"\n"+
+		"wait "+fifo.Path()+"\n"+
 		"drain "+received+"\n")
 	sidecars, err := host.NewSidecars(support.Declare(directory, `{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1}`), directory)
 	if err != nil {
@@ -345,12 +314,7 @@ func TestOrderIsCorrectWhenStopFlushesBufferedMessages(t *testing.T) {
 	sidecars.Close("s2")
 
 	// Releases the sidecar.
-	f, err := os.OpenFile(fifo, os.O_WRONLY, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.Write([]byte("go\n"))
-	f.Close()
+	writeFIFO(t, fifo)
 
 	// Calling Stop() must write all held messages and then close stdin.
 	sidecars.Stop()
