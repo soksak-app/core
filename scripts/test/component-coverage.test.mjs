@@ -120,7 +120,7 @@ test("the spec files hold no literal value", async () => {
 // rules of scale in workbench.json (docs/spec/host-parity.md#the-scale). A chrome metric of a fixed value is outside the scale (F1987-1-2).
 test("a value of a look that is no step of the scale is a finding by its component, its place and its field", () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
-  const look = { size: "size-small", line: "line-small", weight: "weight-strong", color: "fg", font: "ui-mono-font", pad: "u-2", radius: "r-1", fill: "bg4" };
+  const look = { size: "size-small", line: "line-small", weight: "weight-strong", color: "fg", font: "ui-mono-font", padding: ["u-2"], radius: "r-1", fill: "bg4" };
   const text = { name: "sampleText", family: "notice", parts: { kind: "text" }, look, states: [{ state: "hover", look: { color: "fg2" } }] };
   const row = { name: "sampleRow", family: "status", parts: { kind: "row" }, states: [],
     look: { height: { text: "small", space: "u-2" }, padX: "statusbar-pad", gap: "u-4", text: { size: "statusbar-text", weight: 650 } } };

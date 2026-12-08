@@ -173,10 +173,9 @@ type metrics struct {
 	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
 	// notice-item-pad, notice-foot-pad, notice-empty-pad and notice-filter-pad).
 	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad, noticeFilterPad [4]float32
-	// The texts of the center: the size of its title and of the time and source of an entry, and the padding and radius of the source chip
-	// (notice-title-size, notice-src-size, notice-chip-pad and notice-radius-xs).
+	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
+	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
-	noticeChipPad                                  [4]float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -443,7 +442,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-title-size", &m.noticeTitleSize)
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)
-	read("notice-chip-pad", &m.noticeChipPad)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-xs-ratio", &m.radiusSmallRatio)
