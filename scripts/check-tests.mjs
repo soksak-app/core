@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -652,6 +652,17 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-text.test.mjs", id: "the reader takes the wrap elide-start of a text and refuses it on a box" },
     ],
     expected: "A text of the look wrap elide-start is one line that takes no width of its own and shows the end of its text after an ellipsis: on the page the box runs right to left with its text left aligned in a run of its own left to right and the whole text as its title, EllipsisStart of the mygo fork in mygo, and text_ellipsis_start in gpuikit; the reader refuses it on a box.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.8",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-dot.test.mjs", id: "the reader takes a dot of a diameter step filled with a token or a tone, and refuses the rest" },
+    ],
+    expected: "A dot is a round mark of state of one diameter, a space step, filled with a theme token, a color parameter or a tone parameter whose values and default each name a theme token; the four dots of state, of a member, an unread notice, a plugin of the settings menu and a card head, are drawn from the spec at u-3 in the three hosts.",
     levels: ["unit"],
   },
   {
