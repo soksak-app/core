@@ -67,8 +67,9 @@ const MATRIX = [
     "scripts/check-generated-copies.mjs",
     "scripts/generate-view-ui.mjs",
     "scripts/generate-components.mjs",
+    "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -583,6 +584,20 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws statusText and statusButton with the builder chains of the hand-written components" },
     ],
     expected: "statusText and statusButton of the mygo workbench are generated blocks of components_bars.go with the builder chains of the hand-written components.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-1",
+    implementation: [
+      { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
+      { file: "scripts/component-coverage.mjs", symbol: "export function families(states) {" },
+    ],
+    tests: [
+      { file: "scripts/test/component-coverage.test.mjs", id: "a symbol is found by the kind of its file" },
+      { file: "scripts/test/component-coverage.test.mjs", id: "a part is from the spec only when every workbench draws it inside its generated block" },
+      { file: "scripts/test/component-coverage.test.mjs", id: "every part of the inventory is written from the components spec in the three workbenches" },
+    ],
+    expected: "Every design part of docs/spec/component-inventory.json is drawn by the page, mygo and gpuikit only inside the generated block of its component of docs/spec/components.json.",
     levels: ["unit"],
   },
   {

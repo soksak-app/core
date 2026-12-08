@@ -1,0 +1,69 @@
+// The coverage of the components spec (F1987, docs/spec/host-parity.md#components-from-one-spec): every design part that a workbench
+// draws is written from docs/spec/components.json in the three workbenches. scripts/component-coverage.mjs reads the inventory of the parts
+// and the places where each workbench draws them.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { coverage, families, repositoryCoverage, symbolLength, symbolLine } from "../component-coverage.mjs";
+
+const GO = [
+  "package x",
+  "",
+  "// generated:begin chip by scripts/generate-components.mjs from docs/spec/components.json; edit the spec, not this block",
+  "func (s *Shell) chip(c *ui.Context) {",
+  "\tui.Text(c, \"\")",
+  "}",
+  "// generated:end chip",
+  "",
+  "func row(c *ui.Context) {",
+  "\tui.Row(c)",
+  "}",
+].join("\n");
+const RS = ["pub struct Chip {", "    text: String,", "}", "", "pub fn row(look: &Look) -> Div {", "    div()", "}"].join("\n");
+const CSS = [".a, .b { color: red; }", ".row {", "  display: grid;", "}"].join("\n");
+const JS = ["export function chip(document) {", "  return null;", "}", "const row = (x) => x;"].join("\n");
+
+test("a symbol is found by the kind of its file", () => {
+  assert.equal(symbolLine(GO, "x.go", "chip"), 3);
+  assert.equal(symbolLine(GO, "x.go", "row"), 8);
+  assert.equal(symbolLine(RS, "x.rs", "Chip"), 0);
+  assert.equal(symbolLine(RS, "x.rs", "row"), 4);
+  assert.equal(symbolLine(CSS, "x.css", ".a"), 0);
+  assert.equal(symbolLine(CSS, "x.css", ".row"), 1);
+  assert.equal(symbolLine(JS, "x.js", "chip"), 0);
+  assert.equal(symbolLine(JS, "x.js", "row"), 3);
+  assert.equal(symbolLine(GO, "x.go", "missing"), -1);
+  assert.equal(symbolLength(GO, "x.go", 8), 3);
+  assert.equal(symbolLength(CSS, "x.css", 1), 3);
+  assert.equal(symbolLength(CSS, "x.css", 0), 1);
+});
+
+test("a part is from the spec only when every workbench draws it inside its generated block", () => {
+  const files = { "a.go": GO, "a.rs": RS, "a.css": CSS };
+  const read = (path) => files[path];
+  const states = coverage({
+    parts: [
+      { name: "chip", family: "controls", spec: "chip", page: [{ file: "a.css", symbol: ".a" }], mygo: [{ file: "a.go", symbol: "chip" }],
+        gpuikit: [{ file: "a.rs", symbol: "Chip" }] },
+      { name: "row", family: "settings", spec: null, page: [], mygo: [{ file: "a.go", symbol: "row" }], gpuikit: [] },
+    ],
+  }, read);
+  assert.deepEqual(states, [
+    { name: "chip", family: "controls", hosts: { page: "hand", mygo: "spec", gpuikit: "hand" },
+      hand: [{ file: "a.css", symbol: ".a", lines: 1 }, { file: "a.rs", symbol: "Chip", lines: 3 }], fromSpec: false },
+    { name: "row", family: "settings", hosts: { page: "none", mygo: "hand", gpuikit: "none" }, hand: [{ file: "a.go", symbol: "row", lines: 3 }],
+      fromSpec: false },
+  ]);
+  assert.deepEqual(families(states), [
+    { family: "controls", parts: 1, hand: 1, lines: 4 },
+    { family: "settings", parts: 1, hand: 1, lines: 3 },
+  ]);
+  // A definition that draws two parts of one family counts once.
+  assert.deepEqual(families([...states, { ...states[1], name: "row2" }])[1], { family: "settings", parts: 2, hand: 2, lines: 3 });
+  assert.throws(() => coverage({ parts: [{ name: "x", family: "f", spec: null, page: [], mygo: [{ file: "a.go", symbol: "gone" }], gpuikit: [] }] },
+    read), /names gone in a\.go, which does not define it/);
+});
+
+test("every part of the inventory is written from the components spec in the three workbenches", () => {
+  const hand = repositoryCoverage().filter((state) => !state.fromSpec);
+  assert.deepEqual(hand.map(({ name, family, hosts }) => `${family} ${name} ${hosts.page}/${hosts.mygo}/${hosts.gpuikit}`), []);
+});
