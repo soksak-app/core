@@ -126,6 +126,21 @@ test('a module test of another system that runs here declares no case of this pl
   assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', windows)], 'windows').declared.get('mygo')], ['a.windows']);
 });
 
+test('a Go test of a platform folder declares a case of every platform only on the platforms of its folder', { timeout: 1000 }, () => {
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n| \`a.every\` | Every host does this. | all |\n`);
+  // A Go test carries no platforms of its own, so the folder platform/darwin/ of its file states where it runs.
+  const darwin = parseDeclarations('// contract: a.every\nfunc TestDarwin(t *testing.T) {}\n', 'go', 'packages/host/go/src/platform/darwin/a_test.go');
+  const onWindows = auditDeclarations(cases, [staticHost('mygo', 'go', darwin)], 'windows');
+  assert.deepEqual(onWindows.errors, []);
+  assert.deepEqual([...onWindows.declared.get('mygo')], [], 'a test of platform/darwin/ counts as declared on Windows');
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', darwin)], 'darwin').declared.get('mygo')], ['a.every']);
+  const unix = parseDeclarations('// contract: a.every\nfunc TestUnix(t *testing.T) {}\n', 'go', 'packages/host/go/tests/platform/unix/a_test.go');
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', unix)], 'windows').declared.get('mygo')], []);
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', unix)], 'linux').declared.get('mygo')], ['a.every']);
+  const shared = parseDeclarations('// contract: a.every\nfunc TestShared(t *testing.T) {}\n', 'go', 'packages/host/go/tests/a_test.go');
+  assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', shared)], 'windows').declared.get('mygo')], ['a.every']);
+});
+
 test('a test outside a platform folder runs on every platform and declares only cases of every platform', { timeout: 1000 }, () => {
   const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n${[
     '| `a.darwin` | Two hosts do this on macOS. | wailsv3, mygo only on darwin: a reason |',
