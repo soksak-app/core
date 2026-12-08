@@ -1,4 +1,4 @@
-use super::private_files::{file_mode, set_file_mode};
+use super::private_files::{file_mode, path_variable, set_file_mode};
 
 // The file mode is the Unix mode of a file, and a set mode changes an existing file and directory.
 // contract: platform.files.mode-is-the-unix-mode
@@ -25,4 +25,19 @@ fn the_file_mode_is_the_unix_mode_that_set_file_mode_gives() {
         set_file_mode(&directory.path().join("missing"), 0o600).is_err(),
         "missing"
     );
+}
+
+// The names of the environment of Unix are case sensitive, so only PATH names the PATH
+// (docs/spec/sidecars.md#processes-of-a-surface).
+// contract: sidecars.environment.sok-folder-first-on-path
+#[test]
+fn the_path_variable_is_named_exactly() {
+    for (name, want) in [
+        ("PATH", true),
+        ("Path", false),
+        ("path", false),
+        ("PATHEXT", false),
+    ] {
+        assert_eq!(path_variable(name), want, "path_variable({name:?})");
+    }
 }

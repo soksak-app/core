@@ -118,3 +118,9 @@ pub fn link_sok(path: &Path, target: &Path) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// Whether name is the name of the PATH of an environment: the exact name PATH, as the names of an environment of Unix are case
+/// sensitive.
+pub fn path_variable(name: &str) -> bool {
+    name == "PATH"
+}

@@ -6,8 +6,10 @@
 ## 2026-12-09
 - F1798-90-2-117: Windows에서 Rust input reference는 macOS와 Linux처럼 action이나 document의 NUL을 "input reference action and document cannot contain NUL"로 거부한다. 전에는 action을 action 목록으로 거부했고 NUL이 있는 document를 끝나지 않는 wait로 받았다.
 - F1798-90-2-117: process의 exit signal, group signal의 errno와 범위, native layout 기록과 그 commit 경로 code, resize edge 거부는 macOS와 Linux의 계약 케이스다. Windows에는 signal이 없고, group을 job object로 끝내며, layout transaction을 host에서 기록하고, 합성 press를 DevTools protocol로 page에 보내기 때문이다. 이제 Windows에서 Rust host는 일반 process 케이스, 연결이 끊긴 pipe 연결의 close, 파일의 watch, 열린 layout이 있는 window의 close를, gpuikit adapter는 window를 여는 main thread 단계를 테스트한다.
+- F1798-90-10: Windows에서 Rust `sok`은 `sok app update`와 `sok app relaunch`를 위해 folder의 애플리케이션 `sok-<host>.exe`를 console 없는 새 process group에서 인자와 함께, 표준 입력과 출력을 `NUL`로, 표준 stream만 상속하게, 활성화하지 않는 시작에서는 활성화 없는 첫 show로 시작한다. 전에는 `application bundles are not implemented on windows`로 답했다.
 
 ## 2026-12-08
+- F1798-90-2-121: Go `sok`의 파일 교체 write 실패 check는 새 파일을 읽기 전용으로 열어 돌려주는 등록된 platform으로 write를 실패시키므로 모든 system에서 돈다. 전에는 `sh`로 file size limit을 두고 Windows를 건너뛰었다.
 - F1798-90-2-128: Windows에서 Go host는 endpoint의 connection activity를 쥐고 놓을 때 macOS와 Linux처럼 `held`와 함께 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-128: Windows에서 파일인 Go host의 crash report 경로는 macOS와 Linux처럼 그 경로를 밝힌 오류다. 전에는 Windows가 그 나열을 없는 folder로 보고하여 lookup이 아무것도 알리지 않았다.
 - F1798-90-2-128: Windows debug build는 각 application folder에 checkout의 core version을 담은 파일 `version`을 쓰고, version 파일이 다른 형태인 folder의 설치를 거부하므로, `sok`은 빌드한 Windows 애플리케이션의 version을 읽는다. 전에는 folder에 `version`이 없어 `sok`에게 애플리케이션이 아니었다.

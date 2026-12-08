@@ -196,3 +196,9 @@ pub fn set_file_mode(path: &Path, mode: u32) -> Result<(), String> {
 #[cfg(test)]
 #[path = "file_mode_test.rs"]
 mod tests;
+
+/// Whether name is the name of the PATH of an environment: PATH in any letter case, as the names of an environment of Windows are
+/// not case sensitive and its logon environment names it Path.
+pub fn path_variable(name: &str) -> bool {
+    name.eq_ignore_ascii_case("PATH")
+}

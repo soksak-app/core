@@ -5,18 +5,18 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
+
 	// The command registers the implementation of the operating system that runs it, as cmd/sok does.
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
-	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 )
 
 // The platform key is the operating system and the architecture of the running sok.
@@ -80,28 +80,54 @@ func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 	}
 }
 
-// A write of a replacement that fails names the file and leaves no new file. The file size limit 0 of a process makes each write
-// of a file fail with EFBIG, so the test runs itself again in a shell that sets that limit and ignores SIGXFSZ, and that run
-// replaces the file that SOK_LIMITED_REPLACEMENT names.
+// readOnlyReplacementPlatform creates the replacement file through the registered platform and hands it back open for reading
+// only, so the write of a replacement fails with the error that the system gives for a write to such a file.
+type readOnlyReplacementPlatform struct {
+	platform.Platform
+}
+
+func (system readOnlyReplacementPlatform) CreateReplacementFile(path string) (*os.File, error) {
+	created, err := system.Platform.CreateReplacementFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if err := created.Close(); err != nil {
+		return nil, err
+	}
+	return os.Open(created.Name())
+}
+
+// A write of a replacement that fails names the file and leaves no new file. The registered platform hands back the new file open
+// for reading only, which makes the write fail on every system, and the reason is the text of the error that the system gives for
+// a write to a file open for reading.
 // contract: cli.output.replacement-write-failure-names-the-file
 func TestAFailedWriteOfAReplacementNamesTheFile(t *testing.T) {
-	if reason := testplatform.FileSizeLimit(); reason != nil {
-		t.Skip(reason)
-	}
-	if path, ok := os.LookupEnv("SOK_LIMITED_REPLACEMENT"); ok {
-		err := replaceFile(path, []byte("{}"))
-		if err == nil || err.Error() != path+": file too large" {
-			t.Fatalf("replaceFile with the size limit = %v; want %s: file too large", err, path)
-		}
-		return
-	}
 	folder := t.TempDir()
+	probe := filepath.Join(t.TempDir(), "probe")
+	if err := os.WriteFile(probe, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := os.Open(probe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, writeErr := reader.Write([]byte("{}"))
+	if err := reader.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if writeErr == nil {
+		t.Fatalf("a write to %s open for reading succeeded", probe)
+	}
+	previous, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	platform.Register(readOnlyReplacementPlatform{Platform: previous})
+	t.Cleanup(func() { platform.Register(previous) })
 	path := filepath.Join(folder, "state.json")
-	run := exec.Command("sh", "-c", `trap "" XFSZ; ulimit -f 0; exec "$0" "$@"`, os.Args[0], "-test.run", "^TestAFailedWriteOfAReplacementNamesTheFile$", "-test.v")
-	run.Env = append(os.Environ(), "SOK_LIMITED_REPLACEMENT="+path)
-	output, err := run.CombinedOutput()
-	if err != nil || !strings.Contains(string(output), "--- PASS: TestAFailedWriteOfAReplacementNamesTheFile") {
-		t.Fatalf("the run with the size limit ended with %v: %s", err, output)
+	want := path + ": " + osReason(writeErr)
+	if err := replaceFile(path, []byte("{}")); err == nil || err.Error() != want {
+		t.Fatalf("replaceFile with a failed write = %v; want %s", err, want)
 	}
 	entries, err := os.ReadDir(folder)
 	if err != nil || len(entries) != 0 {

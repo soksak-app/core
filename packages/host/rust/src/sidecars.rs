@@ -9,6 +9,7 @@
 //! The message body is not interpreted. The format is defined in docs/spec/sidecars.md.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -2202,23 +2203,51 @@ fn sidecar_environment(
     base: Option<std::collections::BTreeMap<String, String>>,
 ) -> Result<(), String> {
     let folder = sok_folder()?;
-    let folder = folder.as_path();
-    let inherited = match base {
-        Some(base) => {
-            command.env_clear().envs(&base);
-            // silent: a login shell without PATH has no folder to keep after the folder of sok.
-            base.get("PATH").cloned().unwrap_or_default().into()
-        }
-        // silent: a test process without PATH has no folder to keep after the folder of sok.
-        None => std::env::var_os("PATH").unwrap_or_default(),
+    let system = crate::platform::current()?;
+    let environment: Vec<(OsString, OsString)> = match base {
+        Some(base) => base
+            .into_iter()
+            .map(|(name, value)| (name.into(), value.into()))
+            .collect(),
+        None => std::env::vars_os().collect(),
     };
-    let folders = std::iter::once(folder.to_path_buf())
-        .chain(std::env::split_paths(&inherited).filter(|entry| entry != folder));
-    let path = std::env::join_paths(folders).map_err(|error| format!("sidecar PATH: {error}"))?;
+    let environment = sidecar_path(environment, &folder, &|name| system.path_variable(name))?;
     command
-        .env(soksak_sok::CONFIG_DIR_VARIABLE, config_directory)
-        .env("PATH", path);
+        .env_clear()
+        .envs(environment)
+        .env(soksak_sok::CONFIG_DIR_VARIABLE, config_directory);
     Ok(())
+}
+
+/// The environment with the folder of sok first on the one PATH entry, followed by the folders of that entry without it: the first
+/// entry whose name the name rule of the platform takes for PATH keeps its name and its place, every later such entry is dropped,
+/// and an environment without one gains PATH at its end (docs/spec/sidecars.md#processes-of-a-surface).
+fn sidecar_path(
+    environment: Vec<(OsString, OsString)>,
+    sok_folder: &Path,
+    is_path: &dyn Fn(&str) -> bool,
+) -> Result<Vec<(OsString, OsString)>, String> {
+    let mut merged = Vec::with_capacity(environment.len() + 1);
+    let mut found = false;
+    for (name, value) in environment {
+        if !name.to_str().is_some_and(is_path) {
+            merged.push((name, value));
+            continue;
+        }
+        if found {
+            continue;
+        }
+        found = true;
+        let folders = std::iter::once(sok_folder.to_path_buf())
+            .chain(std::env::split_paths(&value).filter(|entry| entry != sok_folder));
+        let path =
+            std::env::join_paths(folders).map_err(|error| format!("sidecar PATH: {error}"))?;
+        merged.push((name, path));
+    }
+    if !found {
+        merged.push((OsString::from("PATH"), sok_folder.as_os_str().to_owned()));
+    }
+    Ok(merged)
 }
 
 #[cfg(feature = "diagnostics")]
