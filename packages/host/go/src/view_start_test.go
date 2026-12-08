@@ -502,7 +502,12 @@ func TestSurfaceStartScriptCarriesTheDataFolderOfThePlugin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("start values script: %v", err)
 	}
-	want := `,"dataFolder":"` + folder + `"});`
+	// The folder is a JSON text, which escapes each separator of a path of Windows.
+	quoted, err := json.Marshal(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `,"dataFolder":` + string(quoted) + `});`
 	if !strings.HasSuffix(got, want) {
 		t.Fatalf("start values script %q, want the suffix %q", got, want)
 	}
