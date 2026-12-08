@@ -1111,8 +1111,8 @@ impl Platform for Windows {
     fn crash_run_marks(&self) -> Result<Vec<String>, String> {
         diagnostic_reports::crash_run_marks()
     }
-    fn file_index(&self, _path: &Path, _metadata: &Metadata) -> Result<u64, String> {
-        unsupported::file_index()
+    fn file_index(&self, path: &Path, metadata: &Metadata) -> Result<u64, String> {
+        private_files::file_index(path, metadata)
     }
     fn watch_buttons(&self, changed: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
         mouse_watch_windows::watch_buttons(changed)
