@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-128: Windows의 Go host test는 처리된 crash child를 그 debugger로 실행하여 Go runtime의 fail-fast exception에서 child를 끝내므로 Windows Error Reporting은 crash를 받지 않고, runtime crash의 끝을 exit status 2로 판단한다. 전에는 child가 `handled crash child is not implemented on windows`로 답했다.
 - F1798-90-2-128: Windows debug build는 각 application folder에 checkout의 core version을 담은 파일 `version`을 쓰고, version 파일이 다른 형태인 folder의 설치를 거부하므로, `sok`은 빌드한 Windows 애플리케이션의 version을 읽는다. 전에는 folder에 `version`이 없어 `sok`에게 애플리케이션이 아니었다.
 - F1798-90-10-1: Windows에서 Go `sok`은 `sok app update`와 `sok app relaunch`를 위해 folder의 애플리케이션 `sok-<host>.exe`를 console 없는 새 process group에서 인자와 함께, 표준 입력과 출력을 `NUL`로, 활성화하지 않는 시작에서는 활성화 없는 첫 show로 시작한다. 전에는 `application bundles are not implemented on windows`로 답했다.
 - F1798-90-2-128: Windows에서 Go host의 activity observer는 다른 thread가 요청해도 설치된 뒤에 돌아오므로, host의 시작은 적용한 policy 아래 그 등록을 저장한다. 전에는 설치가 UI thread에 queue되기만 해서 그 기록이 시작의 flush 뒤에 올 수 있었다.

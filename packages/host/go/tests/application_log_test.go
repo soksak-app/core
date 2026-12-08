@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
@@ -306,8 +305,8 @@ func TestStartStandardErrorWritesAFatalErrorToTheCrashFileAndEndsTheProcessWithT
 	if handled != 1 {
 		t.Fatalf("the child answered %d handled crashes, expected 1; output %q", handled, childOutput)
 	}
-	if !wait.Signaled() || wait.Signal() != syscall.SIGABRT {
-		t.Fatalf("child ended with wait status %#x, expected the signal SIGABRT; output %q", wait, childOutput)
+	if !testplatform.EndedByTheRuntimeCrash(wait) {
+		t.Fatalf("child ended with wait status %#x, expected the end of a runtime crash; output %q", wait, childOutput)
 	}
 	crash, err := filepath.Glob(filepath.Join(config, "logs", "host-*.crash"))
 	if err != nil || len(crash) != 1 {
