@@ -48,10 +48,11 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 	// In front the chip and its close control stand in one group with the surface bg4 and the border line2 (the design group .tgroup.on).
 	// The chip keeps the transparent border bw of .settings-chip__open in front and behind, so its size does not change.
 	gap := s.frameLength(m.chromeGap)
-	chipH := s.frameLength(m.titleChipH)
+	// The chip is a line of the base text with u-1 above and below it (heightOf of scale.js).
+	chipH := s.frameLength(s.step("line-base") + 2*s.step("u-1"))
 	chips := func() {
 		open := s.binder.Press(c, "core.settings-tab.chip", "core.settings.open", "", nil)
-		chip := open.Height(chipH).PaddingX(s.frameLength(m.titleChipPad)).AlignItems(ui.Center).Radius(s.radiusSmall()).Gap(s.frameLength(m.titleChipGap)).
+		chip := open.Height(chipH).PaddingX(s.frameLength(s.step("u-6"))).AlignItems(ui.Center).Radius(s.radiusSmall()).Gap(s.frameLength(s.step("u-3"))).
 			Border(s.palette.BorderWidth, ui.Transparent)
 		chip.Label("설정").Children(func() {
 			// The gear is the settings icon of the title bar gear, at its size and stroke.
@@ -59,12 +60,12 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 			ui.Icon(c, s.settingsGearIcon()).Size(icon, icon).TextColor(s.settingsChipColor(front))
 			ui.Text(c, "설정").SingleLine().Font(settingsChipFont(s.settingsMono())).FontSize(size).TextColor(s.settingsChipColor(front))
 		})
-		// The close control is the design .tchip-x: a square of title-bar-chip-x with the radius set-r-in, title-bar-chip-x-end before the
-		// end of the group, and the icon settings-close in fg3; hovered, it fills with line2 and the icon takes fg.
+		// The close control is the design .tchip-x: a square of the icon box of size-control and twice u-2 (iconBoxOf of scale.js) with
+		// the radius set-r-in, u-1 before the end of the group, and the icon settings-close in fg3; hovered, it fills with line2 and the icon takes fg.
 		closing := s.binder.Press(c, "core.settings-tab.close", "core.settings.close", "", nil)
-		side := s.frameLength(m.titleChipX)
+		side := s.frameLength(s.step("size-control") + 2*s.step("u-2"))
 		closing.Size(side, side).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Radius(s.frameLength(m.titleChipXRadius)).
-			Margin(0, s.frameLength(m.titleChipXEnd), 0, 0).Label("설정 탭 닫기").Tooltip("설정 탭 닫기")
+			Margin(0, s.frameLength(s.step("u-1")), 0, 0).Label("설정 탭 닫기").Tooltip("설정 탭 닫기")
 		ink := s.palette.Fg3
 		if closing.Hovered() {
 			closing.Background(s.palette.Line2)
@@ -169,7 +170,7 @@ func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 // switches. The project home has no layout, so its bar leaves out the project list and the balance.
 func (s *Shell) drawChrome(c *ui.Context, width float32) {
 	browsing := s.browsing || s.opened() == nil
-	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.metrics.titlePadR, 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.metrics.titleGap).
+	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.step("u-4"), 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.step("u-6")).
 		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).DragWindow().
 		ObserveInput(s.placeInput(FrameScope())).Role(ui.RoleGroup).Label("core.chrome.bar").Children(func() {
 		s.drawBrand(c)
@@ -203,8 +204,8 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 			s.chromeAct(c, "core.chrome."+side, "core.settings.change", sideNames[side]+" 사이드바 보이기", "panel-"+side, on,
 				settingChange{Key: side, Value: !on, Scope: s.settings.Source(side)})
 		}
-		// The separator is the design .tb-sep: 1 point wide, titleSepH high, line2, with titleSepMx on both sides.
-		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.metrics.titleSepH)).Margin(0, s.frameLength(s.metrics.titleSepMx), 0, s.frameLength(s.metrics.titleSepMx)).Shrink(0).Background(s.palette.Line2)
+		// The separator is the design .tb-sep: 1 point wide, u-8 high, line2, with u-2 on both sides.
+		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.step("u-8"))).Margin(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).Shrink(0).Background(s.palette.Line2)
 	}
 	s.chromeAct(c, "core.chrome.settings", "core.settings.open", "설정", "settings", false, nil)
 	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell).
