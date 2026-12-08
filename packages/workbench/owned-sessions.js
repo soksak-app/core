@@ -564,9 +564,10 @@ onTabsClosed(tabsClosed);
  * group card: a room keeps its cards in a group, and a reload that missed them ended the sessions of their tabs with owner-absent (F2003).
  */
 function restoredTabList() {
-  // default: a project without spaces, or a space without a layout state, holds no tabs to restore; a card without a tab list holds none.
-  return allProjects().flatMap((project) => (project.spaces ?? []).flatMap((space) => (space.layout?.state?.root
-    ? stateCards(space.layout.state).flatMap((card) => card.data?.tabs ?? []) : [])));
+  // default: a project without spaces, or a space without a layout state, holds no tabs to restore.
+  const spaces = allProjects().flatMap((project) => (project.spaces ?? []).filter((space) => space.layout?.state?.root));
+  // default: a card without a tab list holds no tabs.
+  return spaces.flatMap((space) => stateCards(space.layout.state).flatMap((card) => card.data?.tabs ?? []));
 }
 
 /** The tabs of the stored layouts of every project and space, each with its plugin, as the map of tab identifier to plugin. */

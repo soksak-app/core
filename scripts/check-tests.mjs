@@ -435,7 +435,7 @@ const FEATURE_LINKS = [
   {
     id: "F2003",
     implementation: [
-      { file: "packages/workbench/owned-sessions.js", symbol: "stateCards(space.layout.state).flatMap((card) => card.data?.tabs ?? []) : [])));" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "return spaces.flatMap((space) => stateCards(space.layout.state).flatMap((card) => card.data?.tabs ?? []));" },
     ],
     tests: [
       { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, also in the box of a group card, or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
