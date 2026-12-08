@@ -93,3 +93,24 @@ A derived token is declared once in `derived` of `workbench.json`, as `{"<name>"
 
 `scripts/component-coverage.mjs` holds the rules: the spec files hold no literal value, and every part that a plugin draws (the families `controls` and `room`) has its custom element in the plugin binding.
 
+### The scale
+
+The reference of every value of a component is one regular and idempotent scale, not the canvas, a design file or the page: those show what a part means, and its value is the step of the scale nearest to that meaning, even where the step changes a value that a target draws now. The scale is ranked by performance, then idempotence, then regularity, and a value that many parts use gets no step of its own when it breaks the rule.
+
+The person sets five tokens: the gutter, the radius `r`, the text size, the font and the theme colors. `scale` of `packages/workbench/workbench.json` holds the rules as data, and `scaleOf` of `packages/workbench/scale.js` derives every step from the text size and the radius:
+
+| Steps | Rule | At text size 13 and radius 10 |
+| --- | --- | --- |
+| space `u-1` … `u-16` | `k` units of 2px for `k` of 1, 2, 3, 4, 6, 8, 12 and 16; it does not follow the text size | 2, 4, 6, 8, 12, 16, 24, 32 |
+| radius `r-0` … `r-4` | the radius less `k` units, never below zero; a part inside a part takes the outer radius less its inset | 10, 8, 6, 4, 2 |
+| text `size-caption` … `size-heading` | the text size times 1.08 to the power -3, -2, -1, 0, 1, 2 and 4 (caption, small, control, base, lead, title, heading), rounded to the half pixel | 10.5, 11, 12, 13, 14, 15, 17.5 |
+| line `line-<text>` | the text step times the line ratio 1.45 (`line-height` of the chrome metrics), rounded up to the unit | 16, 16, 18, 20, 22, 22, 26 |
+| height | `heightOf`: the line of a text step and twice a space step | the status bar and a small button 24 (`small`, `u-2`), a field 28 (`base`, `u-2`), a settings row 36 (`base`, `u-4`) |
+| mix `mix-1` … `mix-5` | the percent of a `color-mix` of two theme colors | 8, 15, 25, 40, 55 |
+| alpha `alpha-1` … `alpha-3` | the alpha of a theme color over what is below it | .25, .45, .7 |
+
+A color is a theme color, a mix of theme colors at a mix step, or a theme color at an alpha step; the scrim is the color of the theme and the mode at an alpha step, never a fixed black. The gutter is only the distance between cards. A look names a step (`u-4`, `r-1`, `size-small`, `line-base`), and the size of a text is a text step at every target, so every text follows the text size at the page, mygo and gpuikit alike. A value that a target draws between two steps is normalized to the nearest step by the role of the part, and the table of the normalization (part, old value, step) records each change; `scripts/component-coverage.mjs` finds every value of a component outside the scale.
+
+Performance. The generation runs once at build time. The page draws a part with the static classes that the generator writes and the custom properties that core sets on the root when a token changes, and sets no style of its own while it draws. mygo and gpuikit compute the steps once when a token changes and keep them, not in each frame. The custom elements of the plugin binding share one adopted stylesheet. A family that moves onto the scale is measured before and after on the same machine with `make benchmark-input-latency`, `make benchmark-layout-redraw`, `make benchmark-idle-tab` and `make benchmark-split-load` (each with `B3_OUT`) for each application, and a figure that grows is a defect of the change.
+
+Idempotence. The same spec and the same scale give the same generated text, and `make check-generated-copies` fails on any difference. The same tokens give the same steps at every target. A token change applies at run time without a new generation or build.

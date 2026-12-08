@@ -93,3 +93,24 @@ look의 모든 값은 token을 이름한다: theme 색, `workbench.json`의 chro
 
 `scripts/component-coverage.mjs`가 규칙을 지킨다: spec file에는 literal 값이 없고, plugin이 그리는 모든 부품(묶음 `controls`와 `room`)은 plugin binding에 custom element를 갖는다.
 
+### The scale
+
+component의 모든 값의 기준은 canvas, design 파일, page가 아니라 규칙적이고 멱등한 scale 하나다. 그것들은 부품의 뜻을 보여 주고, 부품의 값은 그 뜻에 가장 가까운 scale 단계다. 그 단계가 지금 target이 그리는 값을 바꾸어도 그렇다. scale의 우선순위는 성능, 멱등성, 규칙성 순이고, 많은 부품이 쓰는 값이라도 규칙을 깨면 단계를 따로 받지 않는다.
+
+사람이 정하는 token은 다섯이다: 통로, 모서리 `r`, 글자 크기, 글꼴, 테마 색. `packages/workbench/workbench.json`의 `scale`이 규칙을 data로 갖고, `packages/workbench/scale.js`의 `scaleOf`가 글자 크기와 모서리에서 모든 단계를 만든다:
+
+| 단계 | 규칙 | 글자 크기 13, 모서리 10에서 |
+| --- | --- | --- |
+| 간격 `u-1` … `u-16` | 2px 단위의 `k`배(`k`는 1, 2, 3, 4, 6, 8, 12, 16). 글자 크기를 따르지 않는다 | 2, 4, 6, 8, 12, 16, 24, 32 |
+| 모서리 `r-0` … `r-4` | 모서리에서 `k`단위를 뺀 값이고 0 아래로 가지 않는다. 부품 안의 부품은 바깥 모서리에서 inset을 뺀다 | 10, 8, 6, 4, 2 |
+| 글자 `size-caption` … `size-heading` | 글자 크기 × 1.08의 -3, -2, -1, 0, 1, 2, 4제곱(caption, small, control, base, lead, title, heading)을 반 픽셀로 반올림 | 10.5, 11, 12, 13, 14, 15, 17.5 |
+| 줄 `line-<글자>` | 글자 단계 × 줄 비율 1.45(chrome metric `line-height`)를 단위로 올림 | 16, 16, 18, 20, 22, 22, 26 |
+| 높이 | `heightOf`: 글자 단계의 줄 + 간격 단계 두 배 | status bar와 작은 button 24(`small`, `u-2`), field 28(`base`, `u-2`), settings row 36(`base`, `u-4`) |
+| mix `mix-1` … `mix-5` | 테마 색 둘의 `color-mix` 퍼센트 | 8, 15, 25, 40, 55 |
+| alpha `alpha-1` … `alpha-3` | 아래에 겹치는 테마 색의 alpha | .25, .45, .7 |
+
+색은 테마 색, mix 단계로 섞은 테마 색, alpha 단계의 테마 색 중 하나다. scrim은 테마와 mode의 색에 alpha 단계를 쓰고, 고정된 검정을 쓰지 않는다. 통로는 card 사이의 거리일 뿐이다. look은 단계 이름(`u-4`, `r-1`, `size-small`, `line-base`)을 쓰고, 글자 크기는 모든 target에서 글자 단계라서 page, mygo, gpuikit의 모든 글자가 똑같이 글자 크기를 따른다. target이 두 단계 사이 값을 그리면 부품의 역할에 따라 가장 가까운 단계로 정규화하고, 정규화 표(부품, 이전 값, 단계)가 바뀐 값마다 남는다. `scripts/component-coverage.mjs`는 component 값 중 scale 밖 값을 모두 찾는다.
+
+성능. 생성은 build 때 한 번 돈다. page는 생성기가 쓴 정적 class와 token이 바뀔 때 core가 root에 두는 custom property로 부품을 그리고, 그리는 동안 따로 style을 쓰지 않는다. mygo와 gpuikit은 token이 바뀔 때 단계를 한 번 계산해 두고, frame마다 계산하지 않는다. plugin binding의 custom element는 adopted stylesheet 하나를 함께 쓴다. scale로 옮기는 묶음마다 같은 기계에서 application별로 `make benchmark-input-latency`, `make benchmark-layout-redraw`, `make benchmark-idle-tab`, `make benchmark-split-load`(각각 `B3_OUT`과 함께)를 전후로 재고, 커진 수치는 그 변경의 결함이다.
+
+멱등성. 같은 spec과 같은 scale은 같은 생성 결과를 주고, `make check-generated-copies`가 다른 곳마다 실패한다. 같은 token은 모든 target에서 같은 단계를 준다. token이 바뀌면 다시 생성하거나 build하지 않고 run time에 적용된다.

@@ -587,6 +587,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-1-1",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },
+      { file: "packages/workbench/scale.js", symbol: "export function heightOf(steps, text, space) {" },
+      { file: "packages/workbench/workbench.json", symbol: "\"scale\": {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "the scale gives the steps of space, radius, text, line, mix and alpha at the default text size and radius" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "the text, line and radius steps follow the text size and the radius, and an inner radius stops at zero" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "a height is the line of a text step and twice a space step" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "workbench.json declares the scale once, and its line ratio is the line height of the chrome metrics" },
+    ],
+    expected: "scaleOf derives the space, radius, text, line, mix and alpha steps from the text size and the radius by the rules of scale in workbench.json, and heightOf gives a line and twice a space step.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1",
     implementation: [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
