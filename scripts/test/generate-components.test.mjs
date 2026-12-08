@@ -790,3 +790,12 @@ test("the mygo writer keeps a fixed row from shrinking, as flex:0 0 auto keeps i
 	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.metrics.titleBarToolsGap).Children(children)
 }`));
 });
+
+// A row of the title bar follows the frame text factor (docs/spec/text-size.md): the page zooms it by --frame-text while the root
+// has data-frame-text, and mygo and gpuikit read its lengths at the frame factor.
+test("a row of the look frame zooms by the frame text factor on the page", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", fixed: true, frame: true })] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(row), [".sample-tools{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}",
+    ":root[data-frame-text] .sample-tools{zoom:var(--frame-text)}"].join("\n"));
+  assert.throws(() => readSpec({ components: [bareRow({ gap: "title-bar-tools-gap", frame: false })] }, DECLARATION), /the look frame is not true/);
+});
