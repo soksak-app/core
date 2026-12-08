@@ -175,6 +175,8 @@ struct OldService {
     process: Arc<Mutex<std::process::Child>>,
     installed: Receiver<()>,
     pid_path: PathBuf,
+    /// The folder of the program of the process, which drop removes after it ended the process.
+    _folder: folder::Folder,
 }
 
 impl Drop for OldService {
@@ -200,7 +202,13 @@ impl Drop for OldService {
 
 fn serve_held_service(config: &Path, socket: &Path, pid_path: &Path) -> OldService {
     let listener = soksak_host_test_support::test_system::bind_listener(socket).unwrap();
-    let process = std::process::Command::new("cat")
+    // The old service is the sidecar fixture program with an empty control, which reads its standard input until its end.
+    let folder = folder::Folder::new();
+    folder::install_fixture(folder.path(), "old-service", "");
+    let program = soksak_sok::platform::current()
+        .unwrap()
+        .program_file(&folder.path().join("old-service"));
+    let process = std::process::Command::new(program)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -260,6 +268,7 @@ fn serve_held_service(config: &Path, socket: &Path, pid_path: &Path) -> OldServi
         process,
         installed,
         pid_path: pid_path.to_path_buf(),
+        _folder: folder,
     }
 }
 

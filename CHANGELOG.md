@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117: The old service of the held update tests of the Go and Rust hosts is the built sidecar fixture program with an empty control, which reads its standard input until its end, where it was `cat`, which a plain Windows does not have.
 - F1798-90-2-117: The Rust host tests of the real native ring sit under `tests/platform/unix/` and the test support records into the ring only on macOS and Linux, since the ring of the Windows platform is always empty; the Windows form of the record, which answered "not implemented", is removed.
 - F1798-90-2-117: The Rust host plugin update tests write the release of their registry as a file URL, as the plugin operation test does, so sok takes the index that they build on Windows; the held update test packs the built sidecar fixture program as the program file of its worker, and its installation ends the services before it removes their folders.
 - F1798-90-2-117: The Rust host setup tests run on Windows as the Go tests do: each test names the steps of the start of the environment, which are the start files of /bin/zsh where the system holds no logon environment and on Windows the control of a stand-in sok that prints the line of a logon block of the home; the tests build the sok of the workspace and use the Go setup fixture program, a gate is the FIFO of the test support, and on Windows the test support keeps the user variables in a registry key of the test and makes a folder unwritable through its access list. The sh `sok` fixture of the Rust host tests is removed.
