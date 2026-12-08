@@ -371,3 +371,77 @@ fn the_title_of_a_layer_is_the_title_that_its_view_reported(app: &mut TestAppCon
         "a title removed by null"
     );
 }
+
+#[gpui_kit::test]
+fn a_move_takes_the_tab_of_a_layer_into_a_card_and_a_repeat_changes_nothing(
+    app: &mut TestAppContext,
+) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    for _ in 0..2 {
+        assert_eq!(
+            answer(
+                &shell,
+                cx,
+                "core.layout.move",
+                json!({"tab": "a1", "card": "b"})
+            ),
+            Ok(json!({"card": "b", "tab": "a1"})),
+            "the move answers the card that holds the tab"
+        );
+    }
+    assert_eq!(layers(&shell, cx), json!([]), "the move ended the layer");
+    let (shown, stored) = card(&shell, cx, "b");
+    assert_eq!(
+        ids(&shown),
+        vec!["b1", "a1"],
+        "the tab joined b as its last tab"
+    );
+    assert_eq!(shown["activeId"], "a1", "the moved tab is selected");
+    assert_eq!(
+        ids(&stored),
+        vec!["b1", "a1"],
+        "the layout write holds it once"
+    );
+    let (home, _) = card(&shell, cx, "a");
+    assert_eq!(
+        ids(&home),
+        vec!["a2"],
+        "the home card does not take the tab back"
+    );
+}
+
+#[gpui_kit::test]
+fn a_move_with_a_side_splits_the_card_for_the_tab_of_a_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    let params = json!({"tab": "a1", "card": "b", "side": "bottom"});
+    let moved = answer(&shell, cx, "core.layout.move", params.clone()).expect("the move");
+    assert_eq!(moved["tab"], "a1");
+    assert!(
+        moved["card"].is_string() && moved["card"] != "b",
+        "the tab is in a new card: {moved}"
+    );
+    assert_eq!(
+        answer(&shell, cx, "core.layout.move", params),
+        Ok(moved),
+        "a repeat answers the same card"
+    );
+    assert_eq!(layers(&shell, cx), json!([]), "the move ended the layer");
+}
+
+#[gpui_kit::test]
+fn a_refused_move_keeps_the_layer(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.layout.move",
+            json!({"tab": "a1", "card": "c9"})
+        ),
+        Err("card c9 is not in the layout of window main".to_string())
+    );
+    assert_eq!(layers(&shell, cx).as_array().map(Vec::len), Some(1));
+}

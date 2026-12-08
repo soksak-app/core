@@ -244,3 +244,55 @@ func TestAPlaceRefusesAShownThatIsNoBooleanByItsDeclaredParams(t *testing.T) {
 		t.Fatalf("a refused place made a layer: %v", f.layers())
 	}
 }
+
+func TestAMoveTakesTheTabOfALayerIntoACardWithItsSurface(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	for range 2 {
+		result, failure := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "main"})
+		if failure != "" || !sameJSON(t, mustJSON(t, result), `{"card":"main","tab":"tab-aaaaaa"}`) {
+			t.Fatalf("the move answered %v %q", result, failure)
+		}
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("the layer stays after the move: %v", f.layers())
+	}
+	data := f.storedMain()
+	if ids := tabIDs(data); len(ids) != 2 || ids[0] != "tab-bbbbbb" || ids[1] != "tab-aaaaaa" || data["activeId"] != "tab-aaaaaa" {
+		t.Fatalf("the card main holds %v and selects %v, want the moved tab last and selected", ids, data["activeId"])
+	}
+	// The surface of the tab stays and is seated in the card again.
+	if seat := f.stored.lastSurfaces(t)["tab-aaaaaa"]; seat == nil || seat["visible"] != true {
+		t.Fatalf("the moved tab is seated at %v", seat)
+	}
+}
+
+func TestAMoveWithASideSplitsTheCardForTheTabOfALayer(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	result, failure := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "main", "side": "bottom"})
+	answer, _ := result.(map[string]any)
+	if failure != "" || answer["tab"] != "tab-aaaaaa" || answer["card"] == "main" || answer["card"] == nil {
+		t.Fatalf("the move with a side answered %v %q", result, failure)
+	}
+	if again, _ := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "main", "side": "bottom"}); !sameJSON(t, mustJSON(t, again), mustJSON(t, answer)) {
+		t.Fatalf("the second move answered %v, want %v", again, answer)
+	}
+	if len(f.layers()) != 0 {
+		t.Fatalf("the layer stays after the move: %v", f.layers())
+	}
+	if ids := tabIDs(f.storedMain()); len(ids) != 1 || ids[0] != "tab-bbbbbb" {
+		t.Fatalf("the card main holds %v, want tab-bbbbbb only", ids)
+	}
+}
+
+func TestARefusedMoveKeepsTheLayer(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
+	if _, failure := f.run(outside, "core.layout.move", map[string]any{"tab": "tab-aaaaaa", "card": "card-9"}); !strings.HasPrefix(failure, "card card-9 is not in the layout of window ") {
+		t.Fatalf("the move to an unknown card failed with %q", failure)
+	}
+	if len(f.layers()) != 1 {
+		t.Fatalf("a refused move ended the layer: %v", f.layers())
+	}
+}

@@ -251,3 +251,43 @@ test("a hidden layer is not shown for the memory saver, and a shown layer is", {
   assert.equal(plane.hiddenLayer(ids.layered), true);
   assert.equal(plane.hiddenLayer(ids.other), false, "a tab of a card is no hidden layer");
 });
+
+test("core.layout.move takes the tab of a layer into a card as its last tab with the same tab record, and a repeat changes nothing", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  const record = plane.tabsOf(plane.currentGrid().card("main")).find((tab) => tab.id === ids.layered);
+  await run("core.layer.place", { tab: ids.layered });
+  const answer = await run("core.layout.move", { tab: ids.layered, card: "card-2" });
+  assert.deepEqual(answer, { card: "card-2", tab: ids.layered });
+  assert.deepEqual(await layers(), []);
+  assert.equal(seatOf(ids.layered), null);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side, ids.layered]);
+  assert.equal(plane.currentGrid().card("card-2").data.activeId, ids.layered);
+  assert.equal(plane.focused(), "card-2");
+  // The tab keeps its record, the record of its surface, so the surface and its view stay.
+  assert.equal(plane.tabsOf(plane.currentGrid().card("card-2")).find((tab) => tab.id === ids.layered), record);
+  assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "card-2" }), answer);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side, ids.layered]);
+});
+
+test("core.layout.move with a side splits the card into a new card that holds the tab of a layer", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  const answer = await run("core.layout.move", { tab: ids.layered, card: "card-2", side: "bottom" });
+  assert.equal(answer.tab, ids.layered);
+  assert.notEqual(answer.card, "card-2");
+  assert.deepEqual(tabsOfCard(answer.card), [ids.layered]);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side]);
+  assert.deepEqual(await layers(), []);
+  assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "card-2", side: "bottom" }), answer);
+});
+
+test("core.layout.move of the tab of a layer into its home returns it, and a refused move keeps the layer", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  await refuses(run("core.layout.move", { tab: ids.layered, card: "card-9" }), `card card-9 is not in the layout of window ${WINDOW}`);
+  await refuses(run("core.layout.move", { tab: ids.layered, card: "main", side: "middle" }), "unknown side middle; use left, right, top or bottom");
+  assert.equal((await layers()).length, 1);
+  assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "main" }), { card: "main", tab: ids.layered });
+  assert.deepEqual(tabsOfCard("main"), [ids.other, ids.layered]);
+  assert.deepEqual(await layers(), []);
+});
