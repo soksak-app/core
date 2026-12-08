@@ -122,6 +122,20 @@ Registry index와 release는 위치에서 읽는다. 위치는 `https:` URL, 절
 - 같은 URL의 읽기가 진행 중일 때 시작한 index URL 읽기는 그 읽기의 결과를 받으며 요청을 보내지 않는다. 그래서 창이 활성화될 때 읽는 plugin 상태와 애플리케이션 업데이트 상태는 요청 하나를 나눈다.
 - Release는 두지 않는다. Release는 설치마다 한 번 읽고 `sha256`과 비교하기 때문이다.
 
+### File URL
+
+절대 `file:` URL 은 `file://` 뒤에 `/` 로 시작하는 path 가 오며 host, query, fragment 가 없다. `%XX` 는 그 byte 로 읽고, escape 를 푼 path 는 UTF-8 text 여야 한다. `file://server/share/a` 처럼 host 가 있는 URL 은 절대 `file:` URL 이 아니다. Registry index 와 location 검사는 모든 system 에서 모든 절대 `file:` URL 을 받으므로 index 는 어디서나 똑같이 유효하거나 유효하지 않다. URL 은 command 가 그것을 읽을 때만 컴퓨터의 file 을 이름 짓고, `sok` 는 `sok registry use <path>` 에서만 path 의 URL 을 쓴다. 두 구현은 RFC 8089 가 각 system 의 file 을 쓰듯 URL 의 path 를 자기 platform(`sok` Go platform 의 `URLPath` 와 `LocalPath`, Rust platform 의 `url_path` 와 `local_path`)으로 옮긴다.
+
+- macOS 와 Linux 에서 URL 의 path 는 file 의 path 다. `file:///srv/a%20b/index.json` 은 `/srv/a b/index.json` 을 이름 짓는다.
+- Windows 에서 URL 의 path 는 `/` 와, 각 separator 를 `/` 로 쓴 drive letter 위의 path 다. `file:///C:/a%20b/index.json` 은 `C:\a b\index.json` 을 이름 짓고, `sok registry use` 는 그 path 에 그 URL 을 쓴다. Path 가 `/`, drive letter, `:`, `/` 로 시작하지 않는 URL 은 그곳에서 file 을 이름 짓지 않으며 그 읽기는 `<url>: url names no path on a drive letter` 로 실패한다. Share 의 path `\\server\share\a` 나 확장 path `\\?\C:\a` 처럼 drive letter 위에 있지 않은 path 는 `file:` URL 이 없고, `sok registry use` 는 그것에 `<path>: a file: URL names only a path on a drive letter` 로 실패한다.
+
+Location 은 두 글자 이상의 scheme 과 `:` 로 시작하면 URL 이고 그렇지 않으면 path 다. 따라서 drive letter 가 한 글자인 Windows path `C:\registry\index.json` 은 path 다.
+
+이유:
+
+- Windows 에서 share 는 그것을 연결한 drive letter 로 닿으며, host 가 있는 URL 은 한 system 에서만 `file:` 에 두 번째 형태를 줄 것이다. 다른 system 도 host 로 file 을 이름 짓지 않는다.
+- `file://C:\a` 처럼 `file://` 뒤에 쓴 Windows path 는 RFC 8089 의 URL 이 아니며, browser, Node 의 `fileURLToPath`, index 의 다른 reader 는 `file:///C:/a` 를 읽는다.
+
 ## Version 선택
 
 Core version과 플랫폼에 맞춰 plugin을 설치하면, `engines.soksak`이 core version을 포함하고 revoked가 아닌 가장 새 plugin version을 고른다. 한 설치에서 sidecar는 version 하나이며, 그 sidecar를 지정한 설치된 plugin이 모두 함께 쓴다. 고른 plugin version의 sidecar마다 범위는 그 version의 범위와, 그 sidecar를 지정한 다른 설치된 plugin의 범위다. 쓰고 있는 version이 모든 범위를 채우고 revoked가 아니며 그 플랫폼 release가 있으면 그대로 둔다. 아니면 모든 범위를 채우고 revoked가 아니며 그 플랫폼 release가 있는 가장 새 sidecar version을 고른다. 고를 것이 없으면 설치는 plugin, version이나 범위, core version이나 플랫폼을 밝혀 실패한다. Sidecar의 경우에는 각 plugin과 범위를 밝힌다.

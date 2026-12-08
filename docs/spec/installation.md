@@ -122,6 +122,20 @@ A process reads every `https:` location through one HTTP client, which keeps its
 - A read of an index URL that starts while a read of the same URL runs receives the result of that read and sends no request, so the plugin state and the application update state that a window reads when it becomes active share one request.
 - A release is never kept, because it is read once for an installation and checked against its `sha256`.
 
+### File URLs
+
+An absolute `file:` URL is `file://` followed by a path that begins with `/`, without a host, a query or a fragment; `%XX` reads as that byte, and the path that the escapes give must be UTF-8 text. A URL with a host, such as `file://server/share/a`, is no absolute `file:` URL. A registry index and the check of a location take every absolute `file:` URL on every system, so an index is valid or invalid alike everywhere; the URL names a file of the computer only when a command reads it, and `sok` writes a URL for a path only for `sok registry use <path>`. Both implementations map the path of the URL through their platform (`URLPath` and `LocalPath` of the Go platform of `sok`, `url_path` and `local_path` of the Rust platform), as RFC 8089 writes a file of each system:
+
+- On macOS and Linux the path of the URL is the path of the file: `file:///srv/a%20b/index.json` names `/srv/a b/index.json`.
+- On Windows the path of the URL is `/` and a path on a drive letter with `/` for each separator: `file:///C:/a%20b/index.json` names `C:\a b\index.json`, and `sok registry use` writes that URL for that path. A URL whose path does not begin with `/`, a drive letter, `:` and `/` names no file there and its read fails with `<url>: url names no path on a drive letter`. A path that is not on a drive letter, such as a path of a share `\\server\share\a` or an extended path `\\?\C:\a`, has no `file:` URL, and `sok registry use` fails for it with `<path>: a file: URL names only a path on a drive letter`.
+
+A location is a URL when it begins with a scheme of at least two characters and `:`, and otherwise a path, so the Windows path `C:\registry\index.json`, whose drive letter is one character, is a path.
+
+Reasons:
+
+- A share is reached on Windows through a drive letter that maps it, and a URL with a host would give `file:` a second form on one system only; the other systems name no file by a host either.
+- A Windows path written after `file://`, such as `file://C:\a`, is no URL of RFC 8089, and a browser, Node's `fileURLToPath` and the other readers of an index read `file:///C:/a`.
+
 ## Version selection
 
 Installing a plugin for a core version and platform selects the newest plugin version whose `engines.soksak` contains the core version and that is not revoked. Each installation has one version of a sidecar, shared by every installed plugin that names it. For each sidecar of the selected plugin version, the ranges are the range of that version and the ranges of the other installed plugins that name the sidecar. The version in use is kept when it satisfies every range, is not revoked and has a release for the platform; otherwise the newest sidecar version that satisfies every range, is not revoked and has a release for the platform is selected. When a selection is empty, installation fails with the plugin, the version or ranges and the core version or platform; for a sidecar it names each plugin and range.
