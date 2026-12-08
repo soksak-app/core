@@ -329,20 +329,38 @@ pub fn defaults(
     let (sets, links) = match environment.get("sidebars") {
         None => (sets, links),
         Some(declared) => {
-            let Value::Object(members) = declared else {
+            // The environment lists are checked for their form before they stand beside the defaults, with the texts of validateSidebars.
+            let (Some(Value::Array(own_sets)), Some(Value::Array(own_links))) =
+                (declared.get("sets"), declared.get("links"))
+            else {
                 return Err("environment.json: sidebars requires sets and links".into());
             };
-            // default: a member that the declaration lacks is no list, which validate_sidebars refuses.
-            let member = |key: &str| members.get(key).cloned().unwrap_or(Value::Null);
-            (member("sets"), member("links"))
+            if let Value::Object(members) = declared {
+                only("environment.json sidebars", members, &["sets", "links"])?;
+            }
+            (
+                beside_defaults(own_sets, &sets, |set| set.get("id").cloned()),
+                beside_defaults(own_links, &links, |link| {
+                    Some(json!([link.get("place"), link.get("plugin")]))
+                }),
+            )
         }
     };
     validate_sidebars(&sets, &links, "environment.json", None)?;
-    if let Some(Value::Object(members)) = environment.get("sidebars") {
-        only("environment.json sidebars", members, &["sets", "links"])?;
-    }
     check_sidebar_references(&sets, &links, plugins, "environment.json")?;
     Ok((sets, links))
+}
+
+/// beside_defaults returns the entries of the environment in their order, then each default whose key no entry of the environment
+/// has: a set is keyed by its id and a link by its place and its plugin ([default sidebar sets](../../../docs/spec/plugins.md#default-sidebar-sets)).
+fn beside_defaults(environment: &[Value], defaults: &Value, key: impl Fn(&Value) -> Option<Value>) -> Value {
+    let named: Vec<Option<Value>> = environment.iter().map(&key).collect();
+    let kept = defaults
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| !named.contains(&key(entry)));
+    Value::Array(environment.iter().chain(kept).cloned().collect())
 }
 
 /// side_name returns the name that the usage line of a set gives side, a side of the window.

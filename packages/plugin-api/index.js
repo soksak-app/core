@@ -1881,7 +1881,22 @@ function validatePluginSidebarDefaults(manifest) {
   }
 }
 
-/** Normalizes the plugin defaults and replaces them with the explicit environment list. */
+/**
+ * Puts the sidebars of the environment beside the normalized plugin defaults (docs/spec/plugins.md#default-sidebar-sets): the
+ * environment entries in their order, then each default set whose id and each default link whose {place, plugin} no environment entry
+ * names, in their order.
+ */
+function besideDefaults(environment, defaults) {
+  const linkKey = (link) => JSON.stringify([link?.place, link?.plugin]);
+  const setIds = new Set(environment.sets.map((set) => set?.id));
+  const linkKeys = new Set(environment.links.map(linkKey));
+  return {
+    sets: [...environment.sets, ...defaults.sets.filter((set) => !setIds.has(set.id))],
+    links: [...environment.links, ...defaults.links.filter((link) => !linkKeys.has(linkKey(link)))],
+  };
+}
+
+/** Normalizes the plugin defaults and puts the explicit environment lists beside them. */
 export function normalizeSidebarDefaults(environment, manifests) {
   const defaults = { sets: [], links: [] };
   for (const manifest of manifests) {
@@ -1899,7 +1914,14 @@ export function normalizeSidebarDefaults(environment, manifests) {
   }
   validateSidebars(defaults, "plugin defaults");
   checkSidebarReferences(defaults, manifests, "plugin defaults");
-  const result = environment.sidebars === undefined ? defaults : structuredClone(environment.sidebars);
+  if (environment.sidebars === undefined) return defaults;
+  // The environment lists are checked for their form before they are put beside the defaults, with the texts of validateSidebars.
+  const declared = environment.sidebars;
+  if (!isObject(declared) || !Array.isArray(declared.sets) || !Array.isArray(declared.links)) {
+    throw new Error("environment.json: sidebars requires sets and links");
+  }
+  only("environment.json sidebars", declared, ["sets", "links"]);
+  const result = besideDefaults(structuredClone(declared), defaults);
   validateSidebars(result, "environment.json");
   checkSidebarReferences(result, manifests, "environment.json");
   return result;
