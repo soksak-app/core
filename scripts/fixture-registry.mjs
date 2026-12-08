@@ -13,7 +13,7 @@
 //   node scripts/fixture-registry.mjs --sok <sok executable> --out <registry folder> [--root <fixtures folder>]
 import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
-import { constants, accessSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer as createHttpsServer } from "node:https";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { startGithubStub } from "@soksak/kit/github-stub";
 
-import { releasePlatform } from "./platform/platform.js";
+import { executableFile, programFile, releasePlatform } from "./platform/platform.js";
 import { combineFailures, runCommand } from "./test-command.mjs";
 import { nodeProgramCommand } from "@soksak/window-check/platform/platform.mjs";
 
@@ -235,7 +235,8 @@ export async function pnpmPack(dir, out, { signal, timeoutMs } = {}) {
  */
 export async function npmSidecarRelease(dir, out, { platform = releasePlatform(), signal, timeoutMs } = {}) {
   const { executable } = read(join(dir, "sidecar.json"));
-  if (!isExecutableFile(join(dir, executable))) {
+  // The release holds the program file of the declared executable (docs/spec/sidecars.md#executable-file).
+  if (!await executableFile(await programFile(join(dir, executable)))) {
     throw new Error(`pack sidecar ${dir}: sidecar.json executable ${executable} is not an executable file; build the sidecar first`);
   }
   mkdirSync(out, { recursive: true });
@@ -245,16 +246,6 @@ export async function npmSidecarRelease(dir, out, { platform = releasePlatform()
   const release = join(resolve(out), `${sidecarFileName(pkg.name)}-${pkg.version}-${platform}.tgz`);
   renameSync(join(resolve(out), filename), release);
   return { release, sha256: sha256(release), platform };
-}
-
-/** Whether path is a regular file that the current user may execute. */
-function isExecutableFile(path) {
-  try {
-    accessSync(path, constants.X_OK);
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
 }
 
 /** Runs `sok registry build` of the folder under signal and timeoutMs and resolves with its JSON result. */

@@ -1,7 +1,8 @@
 // The commands of the tools of macOS that the verification scripts run: each function returns the program and the arguments of one
 // tool, `[program, args]`, and runs nothing. scripts/platform/platform.js selects this table for the platform `darwin`
 // (systemCommand).
-import { join } from 'node:path';
+// The paths of a macOS application are POSIX paths on every computer that builds the command.
+import { join } from 'node:path/posix';
 
 /** Prints the password of the generic keychain item of the service `service` with security. */
 export function keychainSecret(service) {

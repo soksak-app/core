@@ -81,6 +81,22 @@ export async function temporaryFolderVariables({ platform = process.platform } =
   return implementation('temporaryFolderVariables', platform);
 }
 
+/**
+ * The program file of the declared executable `path`, which names the program without the extension of Windows
+ * (docs/spec/sidecars.md#executable-file): the path itself on macOS and Linux and the path with `.exe` on Windows.
+ */
+export async function programFile(path, { platform = process.platform } = {}) {
+  return (await implementation('programFile', platform))(path);
+}
+
+/**
+ * Whether `path` is a regular file that the platform runs as a program: one with an execute bit for the user on macOS and Linux, and
+ * one whose extension `PATHEXT` names on Windows, as `ExecutableFile` of the Go platform of sok judges it.
+ */
+export async function executableFile(path, { platform = process.platform } = {}) {
+  return (await implementation('executableFile', platform))(path);
+}
+
 /** The path of the declared application artifact of `app` in the build output `folder` (for example `<target>/debug`). */
 export async function applicationArtifact(folder, app, { platform = process.platform } = {}) {
   return (await implementation('applicationArtifact', platform))(folder, app);

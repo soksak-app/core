@@ -5,6 +5,8 @@ import { realpathSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { macosMinimum } from '../../macos-minimum.mjs';
 
+export { executableFile, programFile } from '../unix/program-file.mjs';
+
 export { applicationArtifact, applicationExecutables, verifyApplicationArtifact } from './artifacts.mjs';
 export { crashReports, listProcesses, openApplication, openDisplaySession, quitApplication, removeEndedDisplaySession, runNativeTests, waitForLockRelease }
   from './end-to-end.mjs';
