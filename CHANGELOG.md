@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-128: The Go host tests create their native test windows on Windows through the Windows API and read the image regions and the key wait of a window from the platform, where every window of the native test interface failed with `the native test interface is not implemented on windows`; `make build-native-tests` builds nothing on Windows, and the cause of a failed registration of the main web view on Windows is the same text for each window.
 - F1798-90-2-126: The job `build-native` of CI runs the Node tests of `packages/process-identity` through the test runner, so the native tests of macOS run on its macOS runner and those of Linux do not.
 - F1798-90-2-125: The step tests of the mygo framework adapter are in the folders of the systems that hold their contract: the recording, naming and drag cases on macOS, where mygo records the steps of its main thread, and a case on Linux and Windows that requires no recording; none of them skips.
 - F1798-90-2-122: The Node tests of the root scripts pass on Windows: tests of macOS and Linux behavior run from `scripts/test/platform/unix/`, paths are compared in the form of the system, the native test fixtures and the standalone pnpm are Go programs, and the cargo cases use the names that cargo gives on each system.

@@ -114,6 +114,23 @@ func keysWait(window uintptr) bool {
 	return keyboard != nil && keyboard.waiting()
 }
 
+// KeysWaitState reads the key wait of window: whether its keys wait, whether they wait for the decision of the workbench and whether
+// they wait for a modal. A window without a keyboard state has no wait, and a handle that names no window is refused. The native test
+// interface of the Go host tests reads it, as the tests of the other systems read the key wait from their native library
+// (docs/spec/hosts.md#windows-state). Call it on the UI thread.
+func KeysWaitState(window platform.Window) (waiting, decision, modal bool, err error) {
+	if !windowExists(uintptr(window)) {
+		return false, false, false, fmt.Errorf("the key wait names no window: %#x", uintptr(window))
+	}
+	keyboards.Lock()
+	defer keyboards.Unlock()
+	keyboard := keyboards.of[uintptr(window)]
+	if keyboard == nil {
+		return false, false, false, nil
+	}
+	return keyboard.waiting(), keyboard.decision, keyboard.modal, nil
+}
+
 // waitKey lets the key that deliver gives wait in the key wait of window, which keysWait found open.
 func waitKey(window uintptr, deliver func()) {
 	keyboards.Lock()
