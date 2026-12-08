@@ -475,9 +475,29 @@ fn resolve(
     environment: &[(OsString, OsString)],
 ) -> Result<Option<PathBuf>, String> {
     let platform = current().map_err(|error| format!("program {program}: {error}"))?;
-    resolve_with(program, directory, environment, &|path| {
-        platform.file_mode(path)
-    })
+    let names = soksak_sok::platform::current()
+        .and_then(|sok| sok.program_file_names(program))
+        .map_err(|error| format!("program {program}: {error}"))?;
+    resolve_with(
+        program,
+        directory,
+        environment,
+        &Lookup {
+            names: &names,
+            path_variable: &|name| platform.path_variable(name),
+            file_mode: &|path| platform.file_mode(path),
+        },
+    )
+}
+
+/// The rules of the platform that the lookup of a program follows.
+struct Lookup<'a> {
+    /// The file names under which a folder of the PATH holds the program (program_file_names of the platform of sok).
+    names: &'a [String],
+    /// Whether a name of the environment is the name of its PATH.
+    path_variable: &'a dyn Fn(&str) -> bool,
+    /// The permission bits of a candidate.
+    file_mode: &'a dyn Fn(&Path) -> Result<u32, String>,
 }
 
 /// Whether an error of the file status of a candidate names a file that does not exist: ENOENT, or ENOTDIR of a component of the
@@ -489,14 +509,14 @@ fn missing(error: &std::io::Error) -> bool {
     )
 }
 
-/// resolve with the permission bits that file_mode reads.
+/// resolve with the rules of the platform that lookup gives. A path holds "/" or a separator of the system.
 fn resolve_with(
     program: &str,
     directory: &Path,
     environment: &[(OsString, OsString)],
-    file_mode: &dyn Fn(&Path) -> Result<u32, String>,
+    lookup: &Lookup,
 ) -> Result<Option<PathBuf>, String> {
-    if program.contains('/') {
+    if program.contains('/') || program.chars().any(std::path::is_separator) {
         let path = Path::new(program);
         let resolved = if path.is_absolute() {
             path.to_path_buf()
@@ -515,7 +535,7 @@ fn resolve_with(
     let value = environment
         .iter()
         .rev()
-        .find(|(key, _)| key == "PATH")
+        .find(|(key, _)| key.to_str().is_some_and(lookup.path_variable))
         .map(|(_, value)| value.clone());
     let Some(value) = value else {
         return Ok(None);
@@ -530,29 +550,31 @@ fn resolve_with(
         } else {
             folder
         };
-        let candidate = folder.join(program);
-        let metadata = match std::fs::metadata(&candidate) {
-            Ok(metadata) => metadata,
-            Err(error) if missing(&error) => continue,
-            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
-                denied.get_or_insert(candidate);
-                continue;
+        for name in lookup.names {
+            let candidate = folder.join(name);
+            let metadata = match std::fs::metadata(&candidate) {
+                Ok(metadata) => metadata,
+                Err(error) if missing(&error) => continue,
+                Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                    denied.get_or_insert(candidate);
+                    continue;
+                }
+                Err(error) => {
+                    return Err(format!(
+                        "program {program}: {}: {error}",
+                        candidate.display()
+                    ));
+                }
+            };
+            if metadata.is_file() {
+                let mode = (lookup.file_mode)(&candidate)
+                    .map_err(|error| format!("program {program}: {error}"))?;
+                if mode & 0o111 != 0 {
+                    return Ok(Some(candidate));
+                }
             }
-            Err(error) => {
-                return Err(format!(
-                    "program {program}: {}: {error}",
-                    candidate.display()
-                ));
-            }
-        };
-        if metadata.is_file() {
-            let mode =
-                file_mode(&candidate).map_err(|error| format!("program {program}: {error}"))?;
-            if mode & 0o111 != 0 {
-                return Ok(Some(candidate));
-            }
+            denied.get_or_insert(candidate);
         }
-        denied.get_or_insert(candidate);
     }
     match denied {
         Some(candidate) => Err(format!(
