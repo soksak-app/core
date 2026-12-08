@@ -383,3 +383,12 @@ impl Write for LocalStream {
 pub fn agent_fixtures() -> Result<(), String> {
     Err("the fixture agents are scripts of sh and the registration of the running sok is not implemented on windows".to_string())
 }
+
+/// The reason that the tests do not run the command of the hook: it is a command of sh (docs/spec/cases/setup/hook-files.json),
+/// and a plain Windows has no /bin/sh.
+pub fn hook_shell() -> Result<(), String> {
+    Err(
+        "the command of the hook is a command of sh, and a plain windows has no /bin/sh"
+            .to_string(),
+    )
+}

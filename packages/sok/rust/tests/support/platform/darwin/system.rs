@@ -142,3 +142,8 @@ pub fn request_termination(pid: u32) -> std::io::Result<()> {
 pub fn agent_fixtures() -> Result<(), String> {
     Ok(())
 }
+
+/// Whether the tests run the command of the hook: it is a command of sh, which this system runs as /bin/sh.
+pub fn hook_shell() -> Result<(), String> {
+    Ok(())
+}

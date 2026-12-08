@@ -187,6 +187,9 @@ func TestSetupRemoveHookRemovesOnlySoksakEntries(t *testing.T) {
 
 // contract: cli.role.identity-outside-a-tab-prints-nothing
 func TestHookCommandOutsideATabExitsZeroWithoutSok(t *testing.T) {
+	if reason := support.HookShell(); reason != nil {
+		t.Skip(reason)
+	}
 	f := hookFixture(t)
 	mkdirs(t, filepath.Join(f.home, ".claude"))
 	if code, stdout, stderr := f.run(t, "setup", "install", "hook"); code != 0 {
@@ -384,6 +387,9 @@ func runHookCommand(t *testing.T, env []string) (string, string, error) {
 
 // contract: cli.role.hook-runs-the-sok-of-the-configuration-directory
 func TestHookCommandRunsTheSokOfTheConfigurationDirectory(t *testing.T) {
+	if reason := support.HookShell(); reason != nil {
+		t.Skip(reason)
+	}
 	config := filepath.Join(t.TempDir(), "Application Support", "app")
 	onPath := filepath.Join(t.TempDir(), "bin")
 	recordingSok(t, filepath.Join(onPath, "sok"), "path")

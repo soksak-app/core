@@ -168,6 +168,9 @@ fn hook_remove_restores_the_canonical_file() {
 // contract: cli.role.identity-outside-a-tab-prints-nothing
 #[test]
 fn hook_command_outside_a_tab_exits_zero_without_sok() {
+    if !agents::hook_shell_runs() {
+        return;
+    }
     let machine = Machine::new("hook-guard");
     let sok = machine.bundle_sok("Test.app");
     std::fs::create_dir_all(machine.home.join(".claude")).expect("claude folder");
@@ -428,10 +431,9 @@ fn hook_install_writes_the_same_command_for_every_sok() {
 
 /// Writes an executable at path that prints its name and its arguments, standing in for the sok that the hook runs.
 fn recording_sok(path: &Path, name: &str) {
-    use std::os::unix::fs::PermissionsExt;
     std::fs::create_dir_all(path.parent().expect("folder")).expect("folder");
     std::fs::write(path, format!("#!/bin/sh\necho {name} \"$@\"\n")).expect("sok");
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).expect("mode");
+    agents::set_mode(path, 0o755);
 }
 
 /// Runs the command of the hook through /bin/sh with the variables, and returns its status, standard output and standard error.
@@ -457,6 +459,9 @@ fn run_hook_command(variables: &[(&str, String)]) -> (bool, String, String) {
 // contract: cli.role.hook-runs-the-sok-of-the-configuration-directory
 #[test]
 fn hook_command_runs_the_sok_of_the_configuration_directory() {
+    if !agents::hook_shell_runs() {
+        return;
+    }
     let machine = Machine::new("hook-config-sok");
     let config = machine.home.join("Application Support").join("app");
     let on_path = machine.home.join("bin");
