@@ -419,14 +419,15 @@ impl Ids {
     }
 
     /// kept returns the ids of an apply of resolved: each kept card and group card keeps its id, the new cards take the ids after
-    /// the `lastCard` of layout in reading order, and then the new group cards in the order of the tree.
+    /// the `lastCard` of layout in the order of the tree, as page and mygo issue them (docs/spec/cases/group-apply.json), and then
+    /// the new group cards in the order of the tree.
     fn kept(layout: &Value, resolved: &Resolved) -> Self {
         let mut ids = Self {
             cards: resolved.cards.clone(),
             groups: resolved.groups.clone(),
             last: last_card(layout),
         };
-        for &at in &resolved.order {
+        for at in 0..ids.cards.len() {
             if ids.cards[at].is_none() {
                 ids.cards[at] = Some(ids.issue());
             }
