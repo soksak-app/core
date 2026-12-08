@@ -3,11 +3,12 @@ package host
 import (
 	"context"
 	"encoding/json"
-	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // nullOriginStart is the start values of a view whose tab recorded no directory: its origin is {"directory": null}, and it
@@ -481,7 +482,7 @@ func TestASyncRequestKeepsTheProcessOfAViewStart(t *testing.T) {
 	}
 }
 
-// The start value dataFolder is the data folder of the plugin of the view, which the host creates with mode 0700 before the view
+// The start value dataFolder is the data folder of the plugin of the view, which the host creates private to the user before the view
 // starts (docs/spec/native-surfaces.md#view-surfaces).
 // contract: view.start-values.data-folder
 func TestSurfaceStartScriptCarriesTheDataFolderOfThePlugin(t *testing.T) {
@@ -493,12 +494,9 @@ func TestSurfaceStartScriptCarriesTheDataFolderOfThePlugin(t *testing.T) {
 	if want := filepath.Join(configDir, "plugin-data", "probe"); folder != want {
 		t.Fatalf("plugin data folder %q, want %q", folder, want)
 	}
-	info, err := os.Stat(folder)
-	if err != nil {
+	// A private folder of the user: mode 0700 on macOS and Linux, and on Windows the protected access list of the user alone.
+	if err := testplatform.PrivateDirectory(folder); err != nil {
 		t.Fatalf("plugin data folder: %v", err)
-	}
-	if !info.IsDir() || info.Mode().Perm() != 0o700 {
-		t.Fatalf("plugin data folder mode %v, want a folder with mode 0700", info.Mode())
 	}
 	got, err := surfaceStartScript("probe-surface", nullOriginStart(), defaultLevels(), folder)
 	if err != nil {
