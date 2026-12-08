@@ -5,6 +5,10 @@
 // default: the fixed left and right sidebar cards have null data, so they have no surface tab.
 export const tabsOf = (card) => card?.data?.tabs ?? [];
 export const activeTab = (card) => tabsOf(card).find((t) => t.id === card.data.activeId);
+/** Whether the tab is the tab of a layer, which its card holds but neither selects nor draws (docs/spec/plugins.md#layers). */
+export const isLayerTab = (tab) => tab?.layer !== undefined;
+/** The tabs that the card draws: its tabs without the tabs of its layers, in their order (docs/spec/plugins.md#layers). */
+export const drawnTabsOf = (card) => tabsOf(card).filter((t) => !isLayerTab(t));
 /** The notice target {card, tab, plugin, label} of a tab id among the cards, or null when no card holds the tab; the label is the title of the tab's layout entry (docs/spec/notifications.md#card-status-line). */
 export function noticeTargetIn(cards, tabId) {
   const card = cards.find((c) => tabsOf(c).some((t) => t.id === tabId));
@@ -25,11 +29,11 @@ export function appendTab(card, tab) {
   card.data.activeId = tab.id;
 }
 
-/** Selects the first tab when the active tab has left the card. */
+/** Selects the first tab that the card draws when the active tab has left the card or became the tab of a layer. */
 export function settleActiveTab(card) {
-  if (tabsOf(card).some((t) => t.id === card.data?.activeId)) return;
-  // default: a card with no tabs left has no active tab (null).
-  if (card.data) card.data.activeId = tabsOf(card)[0]?.id ?? null;
+  if (drawnTabsOf(card).some((t) => t.id === card.data?.activeId)) return;
+  // default: a card with no drawn tab left has no active tab (null).
+  if (card.data) card.data.activeId = drawnTabsOf(card)[0]?.id ?? null;
 }
 
 /** The name on a tab: the title that its surface reported, or the title of its layout entry, with a dot before a modified tab. */

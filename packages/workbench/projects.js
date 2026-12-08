@@ -2,7 +2,7 @@
 import { issueId } from "./ids.js";
 import { appendSpace, closingSpace, removeSpace, renameSpace as renameSpaceOf, spaceIn, spaceTabIds } from "./spaces.js";
 import { forgetTabsLeft } from "./tab-reports.js";
-import { checkStoredLayers, recordStoredOrigins } from "./stored-layout.js";
+import { recordStoredOrigins } from "./stored-layout.js";
 import { beginOperation } from "./operations.js";
 import { beginSettings, projectSidebars, selectProject, value, flushSettings } from "./settings.js";
 import { flushEvents } from "./page-log.js";
@@ -705,10 +705,7 @@ export function previewError(project) {
 /** Checks that the plane can open the stored layout of a space; the error names projects.json and the space. */
 function checkSpace(project, id) {
   try {
-    const space = spaceIn(project, id);
-    listener.check(space.layout);
-    // The layers of a space are an owned member of format 5 (docs/spec/projects.md#owned-members).
-    if (Object.hasOwn(space, "layers")) checkStoredLayers(space.layers, space.layout);
+    listener.check(spaceIn(project, id).layout);
   } catch (error) {
     throw new Error(`projects.json: project ${project.root} space ${id}: ${error.message}`);
   }

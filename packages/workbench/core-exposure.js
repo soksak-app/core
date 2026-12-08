@@ -430,14 +430,18 @@ function gridState() {
       fixed: Boolean(card.fixed), width: card.width ?? null, focused: card.id === focused(),
       pane: drawn ? pane++ : null,
       // The members of a tab are those of the layout tabs (docs/spec/groups.md#status-and-queries), beside its presentation members.
-      tabs: tabs.map(({ id, plugin: kind }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
-        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), overlays: tabOverlaysOn(id, kind) })),
+      // The tab of a layer stays among the tabs of its home card with layer true; visible tells whether the person sees the tab now, the
+      // tab of a shown layer or the active tab of a drawn card (docs/spec/plugins.md#layers).
+      tabs: tabs.map(({ id, plugin: kind, layer }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
+        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), overlays: tabOverlaysOn(id, kind),
+        layer: layer !== undefined, visible: layer !== undefined ? shown && layer.shown : drawn && card.data.activeId === id })),
       // The newest shown notice of the card, and the text of its content footer, which is null while a notice shows (docs/spec/notifications.md#card-status-line).
       notice: cardNotice(card.id),
       // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).
       // default: a content card that is not drawn yet has no footer text element, so the text is empty.
       status: windowSidebar(card.id) !== null || cardNotice(card.id) !== null ? null : el.querySelector(":scope > .status .status__text")?.textContent ?? "",
-      active: tabs.length ? activeTab(card).id : null,
+      // default: a card that draws no tab has no active tab.
+      active: activeTab(card)?.id ?? null,
       acts: drawn ? cardActs(card.id) : null,
       sidebars: cardSidebars(card, presentedCardRect(card.id)),
       ...levelMembers(tree, card.id),

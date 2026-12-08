@@ -50,8 +50,11 @@ const { begin } = await import("../projects.js");
 const reports = await import("../tab-reports.js");
 const plane = await import("../plane.js");
 const { installCoreExposure } = await import("../core-exposure.js");
+const memorySaver = await pageMemorySaver();
 await installCoreExposure({ home: { state: () => null }, renames: { state: () => null }, chrome: () => null, drawn: async () => {},
-  memorySaver: await pageMemorySaver() });
+  memorySaver });
+const compositor = await import("../compositor.js");
+const { memoryShownTabs } = await import("../surface-listing.js");
 plane.nameWindow(WINDOW);
 
 const SPACE = CASES.spaces[0].space;
@@ -63,6 +66,9 @@ const one = (id) => ({ focusedId: "other", named: 0, windowSidebars: {}, sidebar
 begin({ common: {}, open: [], projects: [{ id: "prj-aaaaaa", root: "/work/project", spaces: CASES.spaces.map(({ space, tab }, index) => (
   { id: space, title: `SPACE${index + 1}`, layout: one(index === 0 ? "tab-start1" : laterTab(tab)) })),
 activeSpaceId: SPACE, named: 1 }] });
+// The page markup starts on the project home, and the window shows the work screen once a project shows, which this window has not
+// asked of the host (test/support/group-page.mjs alike).
+document.body.dataset.screen = "workspace";
 
 // The stored layouts of the spaces of the project in this window. The page switches a space in projects.js, whose keep and restore need the
 // workspace store of the host, which this window has not; the runner does the two steps of the plane that they call, plane.capture of the
@@ -133,7 +139,26 @@ for (const kase of CASES.cases) {
     const layers = (await status("core.layers")).map((layer) => ({ tab: letter[layer.tab] ?? layer.tab, home: layer.home }));
     assert.deepEqual(layers, kase.layers, "the layers of core.layers");
     if (kase.memory !== undefined) {
-      const entries = (await status("core.tab.memory")).tabs;
+      // The page gives the memory saver each commit record in index.html (observeMemory), and this window has no host that draws a
+      // commit: the runner publishes the plane as the layout run does (test/layer-commands.test.mjs alike) and gives the memory saver the
+      // shown tabs of that record by the rule of the page, memoryShownTabs, and every tab of the plane.
+      let record = null;
+      compositor.onCommit((made) => { record = made; });
+      try {
+        compositor.publishAhead(new Map(), new Map(), 0, []);
+      } finally {
+        compositor.onCommit(null);
+      }
+      const tabs = plane.currentGrid().cards.flatMap((card) => plane.tabsOf(card)).map(({ id, plugin }) => ({ id, plugin, kind: "tab",
+        unload: CASES.plugins[Object.keys(PLUGINS).find((name) => PLUGINS[name] === plugin)].unload }));
+      memorySaver.observe(memoryShownTabs(record.surfaces, plane.hiddenLayer), tabs);
+      let entries;
+      try {
+        entries = (await status("core.tab.memory")).tabs;
+      } finally {
+        // The memory saver forgets the tabs of the case, so no unload of a hidden tab is due after the case.
+        memorySaver.observe(new Set(), []);
+      }
       const memory = Object.fromEntries(Object.keys(kase.memory).map((name) => [name,
         entries.find((entry) => entry.tab === ids[name])?.reasons.includes("shown") ?? false]));
       assert.deepEqual(memory, kase.memory, "the reason shown of core.tab.memory");

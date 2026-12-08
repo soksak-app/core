@@ -57,7 +57,25 @@ function checkTabOwned(tab) {
   if (Object.hasOwn(tab, "home") && !(typeof tab.home === "string" && tab.home.length > 0)) throw new Error(`tab ${tab.id} member home is invalid`);
 }
 
-/** Checks a stored tab, of a content card or of a layer, against the loaded plugins units. */
+/** The least size of the frame of a layer, the size that core.layer.place accepts (docs/spec/plugins.md#layers). */
+const LAYER_LEAST = { width: 200, height: 120 };
+
+/**
+ * Checks the member layer of a stored tab, the mark of the tab of a layer in its home card (docs/spec/projects.md#owned-members):
+ * absent, or {frame, shown} with frame {x, y, width, height} of finite numbers of at least 200 by 120 and shown a boolean.
+ */
+function checkTabLayer(tab) {
+  if (!Object.hasOwn(tab, "layer")) return;
+  const { layer } = tab;
+  const frame = isRecord(layer) ? layer.frame : undefined;
+  const valid = isRecord(layer) && Object.keys(layer).sort().join() === "frame,shown" && typeof layer.shown === "boolean"
+    && isRecord(frame) && Object.keys(frame).sort().join() === "height,width,x,y"
+    && Object.values(frame).every((value) => typeof value === "number" && Number.isFinite(value))
+    && frame.width >= LAYER_LEAST.width && frame.height >= LAYER_LEAST.height;
+  if (!valid) throw new Error(`tab ${tab.id} member layer is invalid`);
+}
+
+/** Checks a stored tab of a content card against the loaded plugins units. */
 function checkStoredTab(tab, units) {
   // A tab of a plugin that is not loaded opens as a placeholder, and a loaded plugin must have a surface (docs/spec/plugins.md).
   const unit = units.find(item => item.id === tab.plugin);
@@ -65,40 +83,10 @@ function checkStoredTab(tab, units) {
   checkTabRole(tab);
   checkTabOverlay(tab);
   checkTabOwned(tab);
+  checkTabLayer(tab);
 }
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-
-/** Whether frame is {x, y, width, height} of finite numbers with a width and a height above 0. */
-function layerFrame(frame) {
-  return isRecord(frame) && Object.keys(frame).sort().join() === "height,width,x,y"
-    && Object.values(frame).every((value) => typeof value === "number" && Number.isFinite(value)) && frame.width > 0 && frame.height > 0;
-}
-
-/**
- * Checks the layers of a space against its stored layout (docs/spec/projects.md#owned-members): a list of {tab, frame}, each tab read
- * as a tab of a content card, each frame a rectangle of a positive size, and each tab identifier once in the space.
- */
-export function checkStoredLayers(layers, layout) {
-  if (!Array.isArray(layers)) throw new Error(`layers ${JSON.stringify(layers)} is not a list of layers`);
-  const units = pluginUnits();
-  // default: a seat card has null data, so it has no tabs.
-  const seen = new Set(stateCards(layout.state).flatMap((card) => (card.data?.tabs ?? []).map((tab) => tab.id)));
-  layers.forEach((layer, index) => {
-    if (!isRecord(layer) || Object.keys(layer).sort().join() !== "frame,tab" || !isRecord(layer.tab) || typeof layer.tab.id !== "string") {
-      throw new Error(`layer ${index} is not {tab, frame}`);
-    }
-    const { tab, frame } = layer;
-    if (!layerFrame(frame)) {
-      // The members of a frame are named in the order of their names, so the text is the same in the three workbenches.
-      const text = isRecord(frame) ? JSON.stringify(Object.fromEntries(Object.entries(frame).sort(([a], [b]) => (a < b ? -1 : 1)))) : JSON.stringify(frame);
-      throw new Error(`layer ${tab.id} stores the frame ${text}, which is not {x, y, width, height} with a width and a height above 0`);
-    }
-    if (seen.has(tab.id)) throw new Error(`tab ${tab.id} is stored twice`);
-    seen.add(tab.id);
-    checkStoredTab(tab, units);
-  });
-}
 
 /**
  * Restores the origin of each tab of a stored layout, before any tab is created (docs/spec/projects.md#tab-origin). A refused view tab shows
@@ -149,8 +137,10 @@ export function checkStoredLayout(kept) {
       if (!Array.isArray(tabs)) throw new Error(`invalid stored content card ${card.id}`);
       // A tab of a plugin that is not loaded opens as a placeholder, and a loaded plugin must have a surface (docs/spec/plugins.md).
       for (const tab of tabs) checkStoredTab(tab, units);
-      // An empty card stores the active id null, and a card with tabs the id of one of them (docs/spec/projects.md#persistence).
-      const active = tabs.length === 0 ? card.data.activeId === null : tabs.some(tab => tab.id === card.data.activeId);
+      // A card without a tab that it draws, an empty card or a card whose every tab is a layer tab, stores the active id null, and a card
+      // with a drawn tab the id of one drawn tab (docs/spec/projects.md#persistence).
+      const drawn = tabs.filter((tab) => !Object.hasOwn(tab, "layer"));
+      const active = drawn.length === 0 ? card.data.activeId === null : drawn.some(tab => tab.id === card.data.activeId);
       if (!active) throw new Error(`invalid stored active tab ${card.id}`);
     }
   }

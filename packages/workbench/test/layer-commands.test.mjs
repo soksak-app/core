@@ -93,8 +93,8 @@ test("core.layer.place turns a tab into a shown layer at the default frame whose
   const ids = await arrange();
   const answer = await run("core.layer.place", { tab: ids.layered });
   assert.deepEqual(answer, { tab: ids.layered, frame: DEFAULT_FRAME });
-  // The tab left its card, which selects the tab that a close would select.
-  assert.deepEqual(tabsOfCard("main"), [ids.other]);
+  // The tab stays at its place in its card as a layer tab, and the card selects the tab that a close would select.
+  assert.deepEqual(tabsOfCard("main"), [ids.layered, ids.other]);
   assert.equal(plane.currentGrid().card("main").data.activeId, ids.other);
   assert.deepEqual(await layers(), [{ tab: ids.layered, plugin: LAYERED, title: null, frame: DEFAULT_FRAME, shown: true, home: "main",
     activity: null, note: null }]);
@@ -167,28 +167,29 @@ test("the plane seats a shown layer at its frame above the cards and a hidden la
   await run("core.layer.off", { tab: ids.layered });
 });
 
-test("the stored layout keeps the tab of a layer in its home card, and a space shown again takes it out", { timeout: 5000 }, async () => {
+test("the stored layout keeps the tab of a layer at its place in its home card with its mark, and a space shown again shows the layer", { timeout: 5000 }, async () => {
   const ids = await arrange();
   await run("core.layer.place", { tab: ids.layered });
   const stored = plane.capture();
   const main = stored.state.root.kids[0].node;
-  assert.deepEqual(main.data.tabs.map((tab) => tab.id), [ids.other, ids.layered]);
+  assert.deepEqual(main.data.tabs.map((tab) => ({ tab: tab.id, layer: tab.layer })),
+    [{ tab: ids.layered, layer: { frame: DEFAULT_FRAME, shown: true } }, { tab: ids.other, layer: undefined }]);
   assert.equal(main.data.activeId, ids.other);
-  // The space is shown again from its stored layout: the tab is a layer again and no card holds it.
+  // The space is shown again from its stored layout: the tab is a layer tab of its home card again.
   plane.adopt(stored, SPACE);
-  assert.deepEqual(tabsOfCard("main"), [ids.other]);
+  assert.deepEqual(tabsOfCard("main"), [ids.layered, ids.other]);
   assert.deepEqual((await layers()).map(({ tab, home }) => ({ tab, home })), [{ tab: ids.layered, home: "main" }]);
   await run("core.layer.off", { tab: ids.layered });
 });
 
-test("the stored layout selects the tab of a layer whose home card holds no other tab", { timeout: 5000 }, async () => {
+test("the stored layout of a home card whose every tab is a layer tab has no active tab", { timeout: 5000 }, async () => {
   const ids = await arrange();
   await run("core.tab.move", { tab: ids.other, card: "card-2", zone: "strip", index: 1 });
   await run("core.layer.place", { tab: ids.layered });
-  // The home card stays as an empty card.
-  assert.deepEqual(tabsOfCard("main"), []);
+  // The home card holds the layer tab and selects no tab.
+  assert.deepEqual(tabsOfCard("main"), [ids.layered]);
   const main = plane.capture().state.root.kids[0].node;
-  assert.deepEqual({ tabs: main.data.tabs.map((tab) => tab.id), active: main.data.activeId }, { tabs: [ids.layered], active: ids.layered });
+  assert.deepEqual({ tabs: main.data.tabs.map((tab) => tab.id), active: main.data.activeId }, { tabs: [ids.layered], active: null });
   await run("core.layer.off", { tab: ids.layered });
 });
 
@@ -228,7 +229,7 @@ test("the activities read the tab of a layer in its home card, so core.layers re
   const ids = await arrange();
   await run("core.layer.place", { tab: ids.layered });
   const main = plane.activityLayout().state.root.kids[0].node;
-  assert.deepEqual(main.data.tabs.map((tab) => tab.id), [ids.other, ids.layered]);
+  assert.deepEqual(main.data.tabs.map((tab) => tab.id), [ids.layered, ids.other]);
 });
 
 test("a window that hides its surfaces keeps the seat of a layer, not visible, so the host keeps its view", { timeout: 5000 }, async () => {
@@ -288,7 +289,8 @@ test("core.layout.move of the tab of a layer into its home returns it, and a ref
   await refuses(run("core.layout.move", { tab: ids.layered, card: "main", side: "middle" }), "invalid params for core.layout.move");
   assert.equal((await layers()).length, 1);
   assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "main" }), { card: "main", tab: ids.layered });
-  assert.deepEqual(tabsOfCard("main"), [ids.other, ids.layered]);
+  // The tab returns at its place.
+  assert.deepEqual(tabsOfCard("main"), [ids.layered, ids.other]);
   assert.deepEqual(await layers(), []);
 });
 
@@ -296,7 +298,7 @@ test("core.layout.move with a side splits the empty card that a layer left, whic
   const ids = await arrange();
   await run("core.layout.move", { tab: ids.other, card: "card-2" });
   await run("core.layer.place", { tab: ids.layered });
-  assert.deepEqual(tabsOfCard("main"), []);
+  assert.deepEqual(tabsOfCard("main"), [ids.layered]);
   const answer = await run("core.layout.move", { tab: ids.layered, card: "main", side: "right" });
   assert.equal(answer.tab, ids.layered);
   assert.notEqual(answer.card, "main");
