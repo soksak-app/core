@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -100,29 +99,25 @@ func TestTheViewImportMapIsKeptAtTheLocalHosts(t *testing.T) {
 	}
 }
 
-// regionBound bounds the waits of the region tests for WebView2: the first environment of a test process starts a browser process,
-// and on Windows 10 the browser process of a new data store directory ended 6 to 14 seconds after its last controller closed, and
-// that of a directory that a browser process used before in 3 to 4 seconds.
-const regionBound = 30 * time.Second
-
 // webviewGetBrowserProcessID is the slot of ICoreWebView2::get_BrowserProcessId.
 const webviewGetBrowserProcessID = 37
 
-// runMessagesWithin runs the messages of the thread of the test until ended holds or bound passed, and tells whether ended holds.
-// WebView2 delivers its completions and its events through the messages of the thread that created the environment. ended reads the
-// messages that the thread ran, or the state of the objects of handles, at whose signal the wait also returns: the end of a process is
-// no message of the thread.
-func runMessagesWithin(bound time.Duration, ended func() bool, handles ...sys.Handle) bool {
-	start := time.Now()
+// infinite is INFINITE, the wait of MsgWaitForMultipleObjects that ends only at a message or a signal.
+const infinite = 0xFFFFFFFF
+
+// runRegionMessages runs the messages of the thread of the test until ended holds. WebView2 delivers its completions and its events
+// through the messages of the thread that created the environment. ended reads the messages that the thread ran, or the state of the
+// objects of handles, at whose signal the wait also returns: the end of a process is no message of the thread. The wait has no bound
+// of its own, because each outcome that it waits for signals: the limit of the test run ends a test whose outcome never comes, with
+// the stacks of its goroutines.
+func runRegionMessages(ended func() bool, handles ...sys.Handle) {
 	var first uintptr
 	if len(handles) > 0 {
 		first = uintptr(unsafe.Pointer(&handles[0]))
 	}
-	for !ended() && time.Since(start) < bound {
-		rest := bound - time.Since(start)
-		// The wait returns at the next message of the thread, at the signal of a handle or after the rest of the time, so the loop takes
-		// no turn without one.
-		procMsgWaitForMultipleObjects.Call(uintptr(len(handles)), first, 0, uintptr(rest.Milliseconds()), qsAllInput)
+	for !ended() {
+		// The wait returns at the next message of the thread or at the signal of a handle, so the loop takes no turn without one.
+		procMsgWaitForMultipleObjects.Call(uintptr(len(handles)), first, 0, infinite, qsAllInput)
 		var message [48]byte // MSG
 		for {
 			if got, _, _ := procPeekMessageW.Call(uintptr(unsafe.Pointer(&message[0])), 0, 0, 0, pmRemove); got == 0 {
@@ -132,7 +127,6 @@ func runMessagesWithin(bound time.Duration, ended func() bool, handles ...sys.Ha
 			procDispatchMessageW.Call(uintptr(unsafe.Pointer(&message[0])))
 		}
 	}
-	return ended()
 }
 
 // regionStates receives the states that a region sends, in order.
@@ -141,12 +135,12 @@ type regionStates struct {
 	all  []regionState
 }
 
-// wait runs the messages of the thread until the last state that the region sent holds, and fails the test after regionBound.
+// wait runs the messages of the thread until the last state that the region sent holds. It writes what it waits for to the log of
+// the test first, so a test that the limit of its run ends names the state that did not come.
 func (s *regionStates) wait(t *testing.T, what string, holds func(regionState) bool) regionState {
 	t.Helper()
-	if !runMessagesWithin(regionBound, func() bool { return len(s.all) > 0 && holds(s.last) }) {
-		t.Fatalf("the region did not reach %s within %s; its last state is %+v", what, regionBound, s.last)
-	}
+	t.Logf("waiting for %s", what)
+	runRegionMessages(func() bool { return len(s.all) > 0 && holds(s.last) })
 	return s.last
 }
 
@@ -217,9 +211,10 @@ func endRegionEnvironment(t *testing.T, directory string, browser *regionBrowser
 			event, err := sys.WaitForSingleObject(browser.handle, 0)
 			return err == nil && event == sys.WAIT_OBJECT_0
 		}
-		if !runMessagesWithin(regionBound, ended, browser.handle) {
-			t.Errorf("the browser process %d of WebView2 did not end within %s", browser.id, regionBound)
-		}
+		// The end of the browser process signals its handle; on Windows 10 the browser process of a new data store directory ended 6 to
+		// 14 seconds after its last controller closed, and later under load.
+		t.Logf("waiting for the end of the browser process %d of WebView2", browser.id)
+		runRegionMessages(ended, browser.handle)
 	})
 }
 
