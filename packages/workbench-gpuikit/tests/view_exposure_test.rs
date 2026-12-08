@@ -6,6 +6,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     placement::Held,
     registry::{FAILED, Refusal, UNREGISTERED},
+    requests::{change, reply},
     shell::{Model, Project},
     view_calls::Registration,
     view_exposure::{applied_origin, forward, forwarded, in_window, kind_of, surfaces_status},
@@ -455,5 +456,22 @@ fn a_forward_answers_the_result_or_the_refusal_of_the_view() {
             code: FAILED,
             message: "the window closed".to_string()
         })
+    );
+}
+
+// contract: exposure.relay.number-text
+#[test]
+fn the_reply_and_the_changed_value_write_each_number_as_the_page_writes_it() {
+    let value =
+        json!({"size": 190.0, "share": 0.5, "zero": -0.0, "large": 1e21, "list": [240.0, 1]});
+    assert_eq!(
+        reply(7, &Ok(value.clone())),
+        json!(
+            r#"{"id":7,"result":{"size":190,"share":0.5,"zero":0,"large":1e+21,"list":[240,1]}}"#
+        )
+    );
+    assert_eq!(
+        change("core.grid", &value),
+        json!({"name": "core.grid", "value": r#"{"size":190,"share":0.5,"zero":0,"large":1e+21,"list":[240,1]}"#})
     );
 }
