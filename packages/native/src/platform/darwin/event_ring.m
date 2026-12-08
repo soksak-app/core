@@ -317,8 +317,10 @@ static bool passesEveryGate(const char *name) {
     return strcmp(name, "native.app.activated") == 0 || strcmp(name, "native.app.deactivated") == 0;
 }
 
-// Stores an event. gated is false for the events that the library reports about itself, which pass every gate.
-static bool pushEvent(uint8_t eventClass, uint8_t level, const char *name, const char *cids, const char *fields_json, bool gated) {
+// Stores an event. gated is false for the events that the library reports about itself, which pass every gate. wake is false for
+// the report of the drain (reportGated): the drain takes that record itself, so a wake would only make the writer pull an empty ring.
+static bool pushEvent(uint8_t eventClass, uint8_t level, const char *name, const char *cids, const char *fields_json, bool gated,
+    bool wake) {
     sp_event_ring *ring = processRing();
     if (!ring) return false;
     uint8_t channel = channelOfLevel(level);
@@ -327,7 +329,7 @@ static bool pushEvent(uint8_t eventClass, uint8_t level, const char *name, const
     if (nameLength == 0 || nameLength > 255 || level > SP_EVENT_TRACE || eventClass >= SP_CLASS_COUNT || !fields_json || !cids ||
         !validCids(cids, &cidsLength)) {
         countLoss(ring, channel, nameLength);
-        wakeWriter();
+        if (wake) wakeWriter();
         return false;
     }
     // A closed gate stores nothing and counts the event.
@@ -339,7 +341,7 @@ static bool pushEvent(uint8_t eventClass, uint8_t level, const char *name, const
     uint8_t *record = length <= sizeof stack ? stack : malloc(length);
     if (!record) {
         countLoss(ring, channel, length);
-        wakeWriter();
+        if (wake) wakeWriter();
         return false;
     }
     struct timespec now;
@@ -358,13 +360,13 @@ static bool pushEvent(uint8_t eventClass, uint8_t level, const char *name, const
     memcpy(record + SP_EVENT_HEADER_BYTES + nameLength + cidsLength, fields_json, fieldsLength);
     bool stored = sp_event_ring_push(ring, channel, record, length);
     if (record != stack) free(record);
-    wakeWriter();
+    if (wake) wakeWriter();
     return stored;
 }
 
 bool sp_event_cids(uint8_t eventClass, uint8_t level, const char *name, const char *cids, const char *fields_json) {
     // events: forwarded
-    return pushEvent(eventClass, level, name, cids, fields_json, true);
+    return pushEvent(eventClass, level, name, cids, fields_json, true, true);
 }
 
 bool sp_event(uint8_t eventClass, uint8_t level, const char *name, const char *fields_json) {
@@ -432,7 +434,7 @@ static void reportGated(void) {
             if (count == 0) continue;
             char fields[96];
             snprintf(fields, sizeof fields, "{\"class\":\"%s\",\"level\":\"%s\",\"count\":%llu}", classNames[eventClass], levelNames[level], (unsigned long long)count);
-            pushEvent(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, "native.log.gated", "", fields, false);
+            pushEvent(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, "native.log.gated", "", fields, false, false);
             reported = YES;
         }
     }

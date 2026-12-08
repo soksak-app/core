@@ -221,6 +221,19 @@ static void checkWake(void) {
     while (sp_event_drain(pulled, sizeof pulled) > 0) {}
     check(read(wake, bytes, sizeof bytes) == -1 && errno == EAGAIN, "a drain that takes everything leaves the pipe quiet");
 
+    // The drain stores the count of a closed gate as a record that it takes itself, so that record wakes no writer either.
+    const int8_t lifecycleClosed[SP_CLASS_COUNT] = {-1, SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE};
+    sp_event_test_set_gated_schedule(keepWake);
+    check(sp_event_set_policy(lifecycleClosed), "a policy that closes the class lifecycle is accepted");
+    (void)sp_event_gate(SP_CLASS_LIFECYCLE, SP_EVENT_INFO);
+    scheduledWake = NULL;
+    reportNow += oneSecond;
+    size_t reported = sp_event_drain(pulled, sizeof pulled);
+    while (sp_event_drain(pulled, sizeof pulled) > 0) {}
+    check(reported > 0 && read(wake, bytes, sizeof bytes) == -1 && errno == EAGAIN,
+        "a drain that stores the count of a closed gate leaves the pipe quiet");
+    sp_event_test_set_gated_schedule(NULL);
+
     // A count of the gate waits for a drain and wakes the writer once its wait has passed; the wait is a time of the rule.
     const int8_t lifecycleOff[SP_CLASS_COUNT] = {-1, SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE};
     sp_event_set_gated_wait_ms(200);

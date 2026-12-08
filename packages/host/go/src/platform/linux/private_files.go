@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
@@ -125,4 +126,13 @@ func (implementation) LinkSok(path, target string) error {
 		return errors.Join(fmt.Errorf("%s: %w", path, err), os.Remove(temporary))
 	}
 	return nil
+}
+
+// FileIndex is the inode number of the file, from its stat record.
+func (implementation) FileIndex(path string, info os.FileInfo) (uint64, error) {
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return 0, fmt.Errorf("file index of %s: the stat record is %T, not syscall.Stat_t", path, info.Sys())
+	}
+	return stat.Ino, nil
 }

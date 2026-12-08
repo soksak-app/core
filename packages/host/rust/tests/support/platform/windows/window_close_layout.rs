@@ -73,7 +73,9 @@ fn drain_ui_queue(platform: &dyn Platform) -> Result<(), String> {
     let start = Instant::now();
     while !ran.load(Ordering::SeqCst) {
         let Some(rest) = WAIT.checked_sub(start.elapsed()) else {
-            return Err(format!("the UI queue did not run its works within {WAIT:?}"));
+            return Err(format!(
+                "the UI queue did not run its works within {WAIT:?}"
+            ));
         };
         // SAFETY: the wait returns at the next message of the thread or after the rest of the time.
         unsafe { MsgWaitForMultipleObjects(None, false, rest.as_millis() as u32, QS_ALLINPUT) };

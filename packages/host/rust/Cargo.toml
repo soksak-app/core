@@ -362,6 +362,10 @@ core-foundation = "0.10"
 # capability sets of a thread through caps.
 caps = "0.5"
 
+[target.'cfg(windows)'.dev-dependencies]
+# The holder of the desktop lock of the Windows tests requires the display and the system with SetThreadExecutionState
+# (src/platform/windows/window_test.rs).
+windows = { version = "0.62", features = ["Win32_System_Power"] }
 
 [lints]
 workspace = true

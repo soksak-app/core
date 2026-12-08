@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"os"
 	"runtime"
 	"sync"
 	"syscall"
@@ -24,7 +25,9 @@ type nativeWebview struct {
 	controllerPointer unsafe.Pointer
 	main              bool
 	presses           pressState
-	queue             inputQueue
+	// pressView is the container of the native web view that received the open presses of the window, 0 for this web view.
+	pressView uintptr
+	queue     inputQueue
 	// marked is the marked text that the last step of input.text left in the page, empty without a composition.
 	marked string
 	// failed is the handler of ProcessFailed, and failedToken its subscription.
@@ -585,6 +588,11 @@ func (v *nativeWebview) setColorScheme(scheme uintptr) error {
 
 // callDevTools starts a call of the DevTools protocol. complete runs on the UI thread.
 func (v *nativeWebview) callDevTools(call devToolsCall, complete func(error)) error {
+	return callDevToolsOn(v.core, call, complete)
+}
+
+// callDevToolsOn starts a call of the DevTools protocol in the ICoreWebView2 core. complete runs on the UI thread.
+func callDevToolsOn(core uintptr, call devToolsCall, complete func(error)) error {
 	method, err := sys.UTF16PtrFromString(call.method)
 	if err != nil {
 		return err
@@ -601,7 +609,7 @@ func (v *nativeWebview) callDevTools(call devToolsCall, complete func(error)) er
 		complete(nil)
 	})
 	defer comCall(handler, slotRelease)
-	if result := comCall(v.core, webviewCallDevToolsProtocolMethod, uintptr(unsafe.Pointer(method)), uintptr(unsafe.Pointer(params)), handler); failedResult(result) {
+	if result := comCall(core, webviewCallDevToolsProtocolMethod, uintptr(unsafe.Pointer(method)), uintptr(unsafe.Pointer(params)), handler); failedResult(result) {
 		return resultError(call.method, result)
 	}
 	return nil
@@ -768,8 +776,10 @@ type addedWebview struct {
 	base                            *url.URL
 	script                          string
 	transparent, hidden, background bool
-	receive, committed              func(uint64, string)
-	terminated                      func(uint64)
+	// radius is the corner radius of a modal in device-independent pixels, 0 for square corners.
+	radius             float64
+	receive, committed func(uint64, string)
+	terminated         func(uint64)
 	// controller and core are the WebView2 of the view, and core2 its ICoreWebView2_2, 0 until WebView2 gave the controller. refused
 	// tells that WebView2 refused it, so the view stays empty.
 	controller, core, core2 uintptr
@@ -781,6 +791,10 @@ type addedWebview struct {
 	// The handlers of the events of the view and their subscriptions.
 	messages, loading, loaded, failed                     uintptr
 	messagesToken, loadingToken, loadedToken, failedToken int64
+	// queue sends the injected input of the view through its DevTools protocol, and marked is the marked text that the last step of
+	// input.text left in its page.
+	queue  inputQueue
+	marked string
 }
 
 // controllers counts the creations of the controllers of native web views that WebView2 has not answered and the controllers that
@@ -861,6 +875,7 @@ func addedWebviewProc(window, message, wParam, lParam uintptr) uintptr {
 	case wmSize:
 		if view := addedWebviewAt(window); view != nil {
 			view.fill()
+			view.round()
 		}
 	case wmDestroy:
 		if view := addedWebviewAt(window); view != nil {
@@ -1028,6 +1043,7 @@ func (implementation) CreateWebview(window platform.Window, options platform.Web
 	view := &addedWebview{container: container, top: top, identifier: options.Identifier, name: options.Name, base: base,
 		script: options.Script, transparent: options.Transparent, hidden: options.Hidden, receive: options.Receive,
 		committed: options.Committed, terminated: options.Terminated}
+	view.queue = inputQueue{send: view.callDevTools, after: afterOnUIThread}
 	addedWebviews.Lock()
 	addedWebviews.of[container] = view
 	addedWebviews.Unlock()
@@ -1360,14 +1376,51 @@ func (v *addedWebview) release() {
 	}
 }
 
-// end forgets the view at the destruction of its container and releases its controller; a controller that comes later is closed.
+// end forgets the view at the destruction of its container and releases its controller; a controller that comes later is closed. The
+// open presses of its window in the view end, and the view leaves the virtual key window.
 func (v *addedWebview) end() {
 	addedWebviews.Lock()
 	delete(addedWebviews.of, v.container)
 	addedWebviews.Unlock()
 	v.closed = true
 	v.pending = nil
+	forgetVirtualKey(&v.queue)
+	if main, err := webviewOf(v.top); err == nil && main.presses.holder != "" && main.pressView == v.container {
+		logInfo("input inject", fmt.Sprintf("the close of the native web view %d ended the presses of pointer %s in it", v.identifier,
+			main.presses.holder))
+		main.presses.open, main.presses.holder, main.pressView = [2]bool{}, "", 0
+	}
 	v.release()
+}
+
+// callDevTools starts a call of the DevTools protocol of the view, which needs its controller.
+func (v *addedWebview) callDevTools(call devToolsCall, complete func(error)) error {
+	if v.core == 0 {
+		return fmt.Errorf("the native web view %d has no controller", v.identifier)
+	}
+	return callDevToolsOn(v.core, call, complete)
+}
+
+// focusedAddedWebview returns the open native web view of window other than the container except whose container holds the focus of
+// the thread, nil when the focus is in none.
+func focusedAddedWebview(window, except uintptr) *addedWebview {
+	// default: GetFocus answers 0 when the thread holds no focus and sets no error.
+	focus, _, _ := procGetFocus.Call()
+	if focus == 0 {
+		return nil
+	}
+	addedWebviews.Lock()
+	defer addedWebviews.Unlock()
+	for container, view := range addedWebviews.of {
+		if view.top != window || container == except || view.closed {
+			continue
+		}
+		// default: IsChild answers whether the focus window is inside the container and sets no error.
+		if inside, _, _ := procIsChild.Call(container, focus); focus == container || inside != 0 {
+			return view
+		}
+	}
+	return nil
 }
 
 // NavigateWebview opens address relative to the address of the main page at the creation of view. An address that does not resolve
@@ -1467,4 +1520,206 @@ func (implementation) CloseWebview(view unsafe.Pointer) {
 	added.release()
 	// default: the destruction of an existing container does not fail, and its window procedure ends the view.
 	procDestroyWindow.Call(added.container)
+}
+
+var (
+	procCreateRoundRectRgn = gdi32.NewProc("CreateRoundRectRgn")
+	procIsChild            = user32.NewProc("IsChild")
+)
+
+// ConfigureModal names the pane of view with title through the window text of its container and rounds its corners with radius in
+// device-independent pixels.
+func (implementation) ConfigureModal(view unsafe.Pointer, title string, radius float64) {
+	added, err := addedWebviewOf(view, "the modal configuration")
+	if err != nil {
+		logError("modal", err.Error())
+		return
+	}
+	if math.IsNaN(radius) || math.IsInf(radius, 0) || radius < 0 {
+		logError("modal", fmt.Sprintf("the corner radius %v of a modal is no length", radius))
+		return
+	}
+	text, err := sys.UTF16PtrFromString(title)
+	if err != nil {
+		logError("modal", fmt.Sprintf("the title of the modal: %v", err))
+		return
+	}
+	if done, _, err := procSetWindowTextW.Call(added.container, uintptr(unsafe.Pointer(text))); done == 0 {
+		logError("modal", fmt.Sprintf("the title of the modal: %v", err))
+	}
+	added.radius = radius
+	added.round()
+}
+
+// round sets the window region of the container to a rounded rectangle of the radius at the DPI of the window, or removes the region
+// for the radius 0.
+func (v *addedWebview) round() {
+	if v.radius == 0 {
+		// default: SetWindowRgn with no region answers whether the region was removed, and the drawing follows either way.
+		procSetWindowRgn.Call(v.container, 0, 1)
+		return
+	}
+	var client rect
+	if got, _, err := procGetClientRect.Call(v.container, uintptr(unsafe.Pointer(&client))); got == 0 {
+		logError("modal", fmt.Sprintf("the client area of %#x: %v", v.container, err))
+		return
+	}
+	// default: GetDpiForWindow answers 0 for a handle that names no window and sets no error that GetLastError reads.
+	dpi, _, _ := procGetDpiForWindow.Call(v.top)
+	if dpi == 0 {
+		logError("modal", fmt.Sprintf("the window %#x has no DPI", v.top))
+		return
+	}
+	// CreateRoundRectRgn takes the width and the height of the ellipse of the corners and leaves out the right and the bottom edge.
+	diameter := uintptr(math.Round(2 * v.radius * float64(dpi) / 96))
+	region, _, err := procCreateRoundRectRgn.Call(0, 0, uintptr(client.right+1), uintptr(client.bottom+1), diameter, diameter)
+	if region == 0 {
+		logError("modal", fmt.Sprintf("the region of the corners: %v", err))
+		return
+	}
+	// The system owns the region after SetWindowRgn took it.
+	if done, _, err := procSetWindowRgn.Call(v.container, region, 1); done == 0 {
+		// default: DeleteObject of a region that the system did not take frees it.
+		procDeleteObject.Call(region)
+		logError("modal", fmt.Sprintf("the region of the corners: %v", err))
+	}
+}
+
+// FocusModal raises view directly below the window buttons and moves the keyboard into it, or gives the keyboard back to the workbench
+// of its window unless a modal keeps it (docs/spec/native-surfaces.md#native-web-views-on-windows).
+func (implementation) FocusModal(view unsafe.Pointer, take bool) {
+	added, err := addedWebviewOf(view, "the keyboard move")
+	if err != nil {
+		logError("modal", err.Error())
+		return
+	}
+	if !take {
+		if !modalKeepsKeyboard(added.top, added.container) {
+			focusWorkbenchNow(added.top)
+		}
+		return
+	}
+	if placed, _, err := procSetWindowPos.Call(added.container, topPlace(added.top), 0, 0, 0, 0, swpNoMove|swpNoSize|swpNoActivate); placed == 0 {
+		logError("modal", fmt.Sprintf("the order of the modal: %v", err))
+	}
+	added.whenReady("the keyboard move", func() {
+		if result := comCall(added.controller, controllerMoveFocus, 0); failedResult(result) { // COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC
+			logError("modal", fmt.Sprintf("the native web view %d: %v", added.identifier, resultError("MoveFocus", result)))
+		}
+	})
+}
+
+// modalKeepsKeyboard tells whether a modal keeps the keyboard of window: its keys wait for a modal, or the focus is in a native web
+// view of the window other than closing, a container that closes and keeps the keyboard no longer.
+func modalKeepsKeyboard(window, closing uintptr) bool {
+	keyboards.Lock()
+	keyboard := keyboards.of[window]
+	waiting := keyboard != nil && keyboard.modal
+	keyboards.Unlock()
+	if waiting {
+		return true
+	}
+	return focusedAddedWebview(window, closing) != nil
+}
+
+// The fault point SOKSAK_FAULT_VIEW_PRESENTATION=hold of the presentation waits of the native web views, as on Linux
+// (view_presentation_fault.h of the native library): the answer of a wait goes only after the presentation of the view and a release
+// that came after the wait began, so a first paint that the system does not delay on demand arrives when the check releases it.
+var heldPresentations struct {
+	sync.Mutex
+	releases uint64
+	held     []func()
+}
+
+// presentationHeld tells whether the fault point holds the presentation waits, and records a value that names no fault.
+func presentationHeld() bool {
+	fault := os.Getenv("SOKSAK_FAULT_VIEW_PRESENTATION")
+	if fault == "" {
+		return false
+	}
+	if fault != "hold" {
+		logError("view presentation fault", "SOKSAK_FAULT_VIEW_PRESENTATION names no fault")
+		return false
+	}
+	return true
+}
+
+// ReleaseHeldPresentations delivers each answer that the fault point holds, and a wait that began before the call and presents after it
+// goes at once. The native test interface of the Go host tests calls it, as the tests of Linux call the release of the native library.
+// Call it on any thread.
+func ReleaseHeldPresentations() {
+	heldPresentations.Lock()
+	heldPresentations.releases++
+	held := heldPresentations.held
+	heldPresentations.held = nil
+	heldPresentations.Unlock()
+	for _, answer := range held {
+		deliver(answer)
+	}
+}
+
+// AfterViewPresentation calls presented outside the UI thread after the presentation update of view (framesCall), which a view without
+// its controller asks when the controller comes; a failed wait is recorded and still answers. It answers false for a handle that names
+// no open native web view. Call it on any thread.
+func (implementation) AfterViewPresentation(view unsafe.Pointer, presented func()) bool {
+	if onUIThread() {
+		return afterViewPresentation(view, presented)
+	}
+	var started bool
+	asked := make(chan struct{})
+	if err := post(func() { defer close(asked); started = afterViewPresentation(view, presented) }); err != nil {
+		logError(addedWebviewLog, fmt.Sprintf("the presentation wait: %v", err))
+		return false
+	}
+	// The message loop of the UI thread runs the task; the host runs that loop for its whole life.
+	<-asked
+	return started
+}
+
+func afterViewPresentation(view unsafe.Pointer, presented func()) bool {
+	added, err := addedWebviewOf(view, "the presentation wait")
+	if err != nil || added.refused {
+		return false
+	}
+	held := presentationHeld()
+	heldPresentations.Lock()
+	releasesAtStart := heldPresentations.releases
+	heldPresentations.Unlock()
+	answer := func(err error) {
+		if err != nil {
+			logError("surface presentation", fmt.Sprintf("the native web view %d: %v", added.identifier, err))
+		}
+		heldPresentations.Lock()
+		if held && heldPresentations.releases == releasesAtStart {
+			heldPresentations.held = append(heldPresentations.held, presented)
+			heldPresentations.Unlock()
+			return
+		}
+		heldPresentations.Unlock()
+		deliver(presented)
+	}
+	added.whenReady("the presentation wait", func() {
+		if err := callDevToolsOn(added.core, framesCall, answer); err != nil {
+			answer(err)
+		}
+	})
+	return true
+}
+
+// shownAddedWebviews returns the native web views of window that are shown and have their controller.
+func shownAddedWebviews(window uintptr) []*addedWebview {
+	addedWebviews.Lock()
+	defer addedWebviews.Unlock()
+	var shown []*addedWebview
+	for _, view := range addedWebviews.of {
+		if view.top == window && view.controller != 0 && !view.closed && !view.hidden {
+			shown = append(shown, view)
+		}
+	}
+	return shown
+}
+
+// showing tells whether the view is still open and shown.
+func (v *addedWebview) showing() bool {
+	return addedWebviewAt(v.container) == v && !v.closed && !v.hidden
 }
