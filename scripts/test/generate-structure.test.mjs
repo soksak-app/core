@@ -98,3 +98,32 @@ test("direction column stacks the items of a row, and the reader refuses another
   assert.doesNotMatch(go(stack), /ui\.Row\(/);
   assert.match(rust(stack), /div\(\)\s*\.flex\(\)\s*\.flex_col\(\)\s*\.gap\(self\.look\.step\("u-2"\)\)/);
 });
+
+// ---- grid columns --------------------------------------------------------------------------------------------------------------------
+
+// columns lays the items of a row in one track each: fr takes the rest of the room and may shrink below its content (minmax(0,1fr)),
+// auto fits its content, and w-<role> is the width of a role of the scale. A settings row is a label of fr and a control of w-control.
+test("columns takes the tracks fr, auto and the widths of the scale, and refuses another track and a column stack", () => {
+  assert.deepEqual(read(row({ columns: ["fr", "w-control"] })).look.columns, ["fr", "w-control"]);
+  refused(row({ columns: ["u-4"] }), /the look columns track u-4 is not fr, auto or a width w- of the scale/);
+  refused(row({ columns: ["w-nothing"] }), /the look columns track w-nothing is not fr, auto or a width w- of the scale/);
+  refused(row({ columns: [] }), /the look columns holds no track/);
+  refused(row({ columns: ["fr"], direction: "column" }), /the look has both columns and direction column/);
+});
+
+test("the writers lay the items of a row in the tracks of its columns", () => {
+  const grid = row({ columns: ["fr", "w-control", "auto"], align: "center", gap: "u-8" });
+  assert.match(css(grid), /^\.sample-row\{display:grid;grid-template-columns:minmax\(0,1fr\) var\(--w-control\) auto;align-items:center;gap:var\(--u-8\)\}$/);
+  assert.match(go(grid), /ui\.Grid\(s\.binder\.Name\(c, name, ""\)\)\.ColumnTracks\(ui\.Fr\(1\), ui\.Fixed\(s\.step\("w-control"\)\), ui\.FitContent\(\)\)/);
+  // gpuikit lays one item in each track of a flex row: fr grows and shrinks to no width, a width is fixed and auto fits its content.
+  const drawn = rust(grid);
+  assert.match(drawn, /0 => div\(\)\.flex_1\(\)\.min_w_0\(\),/);
+  assert.match(drawn, /1 => div\(\)\.flex_none\(\)\.w\(self\.look\.step\("w-control"\)\),/);
+  assert.match(drawn, /_ => div\(\)\.flex_none\(\),/);
+  assert.match(drawn, /\.children\(self\.children\.into_iter\(\)\.enumerate\(\)\.map\(/);
+});
+
+test("a track that is no width of the scale is outside the scale", () => {
+  assert.deepEqual(outsideScale([row({ columns: ["fr", "set-control-w", "auto", "w-control"] })]),
+    ["settings sampleRow: the look columns set-control-w"]);
+});
