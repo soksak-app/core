@@ -403,6 +403,18 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2007",
+    implementation: [
+      { file: "scripts/test-hosts.mjs", symbol: "const runsHere = (test.platforms ?? filePlatforms ?? PLATFORMS).includes(platform);" },
+    ],
+    tests: [
+      { file: "scripts/test/test-hosts.test.mjs", id: "a Go test of a platform folder declares a case of every platform only on the platforms of its folder" },
+      { file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the Go test sources of the darwin target on any system and counts each on the platforms of its file" },
+    ],
+    expected: "A Go test declares its cases only on the platforms of its file: the system of its folder platform/<os>/, else the systems of its Go build constraint, else every platform, so a Go test of src/platform/darwin/ read on Windows declares nothing there.",
+    levels: ["unit"],
+  },
+  {
     id: "F1998",
     implementation: [
       { file: "scripts/test-hosts.mjs", symbol: "const PLATFORM_FOLDERS = { darwin: ['darwin'], linux: ['linux'], windows: ['windows'], unix: ['darwin', 'linux'] };" },
