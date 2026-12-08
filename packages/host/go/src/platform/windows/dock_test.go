@@ -176,7 +176,7 @@ var menuCommands []uintptr
 
 // menuWindowProcedure records the WM_COMMAND of each item that the window of menuWindow receives.
 var menuWindowProcedure = syscall.NewCallback(func(window, message, wParam, lParam uintptr) uintptr {
-	if message == 0x111 { // WM_COMMAND
+	if message == wmCommand {
 		menuCommands = append(menuCommands, wParam&0xFFFF)
 		return 0
 	}
@@ -228,7 +228,7 @@ func menuWindow(t *testing.T) uintptr {
 			t.Fatalf("the menu item %q: %v", item.text, err)
 		}
 	}
-	name := text("soksak.menu")
+	name := text(WindowMenuProperty)
 	if ok, _, err := procSetPropW.Call(window, name, root); ok == 0 {
 		t.Fatalf("the property of the menu: %v", err)
 	}
@@ -262,6 +262,20 @@ func TestTheMenuListsTheSubmenusItemsAndKeysOfTheWindowMenu(t *testing.T) {
 	}
 	if want := `[{"title":"File","items":[{"title":"Settings","key":"cmd+,"},{"title":"Text Larger","key":"shift+cmd+="},{"title":"Off","key":""}]}]`; items != want {
 		t.Fatalf("the menu is %s, want %s", items, want)
+	}
+}
+
+// The key text of a Windows menu becomes the host.menu format: the control key is the command key, the modifiers stand in the
+// order opt, shift, cmd, and a modifier that host.menu does not name gives no key.
+// contract: platform.windows.menu.reads-the-menu-that-the-window-holds
+func TestTheKeyTextOfAWindowsMenuBecomesTheHostMenuFormat(t *testing.T) {
+	for text, want := range map[string]string{"Ctrl+,": "cmd+,", "Ctrl+Shift+Z": "shift+cmd+z", "Alt+F4": "opt+F4", "Delete": "Delete", "": "", "Win+K": ""} {
+		if got := hostMenuKey(text, "item"); got != want {
+			t.Errorf("the key %q is %q, want %q", text, got, want)
+		}
+	}
+	if got := withoutMnemonics("Save && &Quit"); got != "Save & Quit" {
+		t.Errorf("the title is %q", got)
 	}
 }
 

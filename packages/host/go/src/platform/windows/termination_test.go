@@ -75,7 +75,6 @@ func TestTheEndOfTheSessionBeforeTheAnswerEndsTheProcessWithAFailure(t *testing.
 	}
 }
 
-var procSendMessageW = user32.NewProc("SendMessageW")
 var procShutdownBlockReasonQuery = user32.NewProc("ShutdownBlockReasonQuery")
 var procGetDesktopWindow = user32.NewProc("GetDesktopWindow")
 
