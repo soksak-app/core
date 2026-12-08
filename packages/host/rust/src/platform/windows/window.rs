@@ -568,7 +568,11 @@ fn desktop_name(desktop: HDESK) -> Result<String, String> {
 
 /// The name of the desktop that holds window: the desktop of its thread, which the system gives the thread with its first window.
 fn window_desktop(window: HWND) -> Result<String, String> {
-    let thread = unsafe { GetWindowThreadProcessId(window, None) };
+    thread_desktop(unsafe { GetWindowThreadProcessId(window, None) })
+}
+
+/// The name of the desktop of thread, which holds the windows of the thread.
+pub(super) fn thread_desktop(thread: u32) -> Result<String, String> {
     // The handle of GetThreadDesktop belongs to the thread, so no caller closes it.
     let desktop =
         unsafe { GetThreadDesktop(thread) }.map_err(|e| format!("GetThreadDesktop: {e}"))?;
@@ -604,10 +608,35 @@ fn pointer_facts(window: HWND) -> Result<Value, String> {
 /// the failure of its read, and input, the name of the input desktop or the failure of its read.
 pub(super) fn refused_pointer(
     failure: &str,
-    _own: &Result<String, String>,
-    _input: &Result<String, String>,
+    own: &Result<String, String>,
+    input: &Result<String, String>,
 ) -> Result<Value, String> {
-    Err(format!("pointer: {failure}"))
+    match other_input_desktop(own, input) {
+        Ok(Some(unknown)) => Ok(json!({"unknown": unknown})),
+        Ok(None) => Err(format!("pointer: {failure}")),
+        Err(desktop) => Err(format!("pointer: {failure}; {desktop}")),
+    }
+}
+
+/// The text that names input, the input desktop or the failure of its read, while it is not own, the desktop of a window, or None
+/// while own takes the input. A screen saver, the lock screen and a secure desktop take the input on desktops of their own, and while
+/// they do Windows gives the threads of own no pointer position and the screen shows no window of own.
+pub(super) fn other_input_desktop(
+    own: &Result<String, String>,
+    input: &Result<String, String>,
+) -> Result<Option<String>, String> {
+    let own = own
+        .as_ref()
+        .map_err(|e| format!("the desktop of the window: {e}"))?;
+    Ok(match input {
+        Ok(name) if name == own => None,
+        Ok(name) => Some(format!(
+            "the input desktop is \"{name}\", not \"{own}\", the desktop of the window"
+        )),
+        Err(failure) => Some(format!(
+            "the input desktop is one that this user cannot open ({failure}), not \"{own}\", the desktop of the window"
+        )),
+    })
 }
 
 fn facts_begin(window: HWND) -> Result<Value, String> {

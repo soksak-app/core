@@ -661,8 +661,20 @@ type desktopName struct {
 }
 
 // refusedPointer is the pointer of the facts after GetCursorPos refused the position with failure, from own, the desktop of the
-// window, and input, the input desktop.
+// window, and input, the input desktop. A screen saver, the lock screen and a secure desktop take the input on desktops of their own,
+// and while they do Windows gives the threads of own no pointer position, so the pointer is unknown and names the input desktop; a
+// refusal while own takes the input is an error.
 func refusedPointer(failure error, own, input desktopName) (map[string]any, error) {
+	if own.err != nil {
+		return nil, fmt.Errorf("pointer: %w; the desktop of the window: %w", failure, own.err)
+	}
+	switch {
+	case input.err != nil:
+		return map[string]any{"unknown": fmt.Sprintf("the input desktop is one that this user cannot open (%v), not %q, the desktop of the window",
+			input.err, own.name)}, nil
+	case input.name != own.name:
+		return map[string]any{"unknown": fmt.Sprintf("the input desktop is %q, not %q, the desktop of the window", input.name, own.name)}, nil
+	}
 	return nil, fmt.Errorf("pointer: %w", failure)
 }
 

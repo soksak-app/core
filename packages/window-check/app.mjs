@@ -1310,6 +1310,8 @@ export class Session {
   async keepPointerOutside() {
     const window = await this.get("host.window");
     const { pointer } = window;
+    // Windows gives no pointer position while another desktop, such as that of a screen saver, takes the input.
+    if (pointer.unknown !== undefined) throw new Error(`${this.app.name}: the host knows no pointer position: ${pointer.unknown}`);
     const inside = (rect) => pointer.x >= rect.x && pointer.x < rect.x + rect.width &&
       pointer.y >= rect.y && pointer.y < rect.y + rect.height;
     if (!inside(window.frame)) return;

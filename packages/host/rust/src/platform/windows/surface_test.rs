@@ -652,9 +652,20 @@ fn the_window_overlays_of_no_window_are_refused() {
     );
 }
 
-/// The color of the screen at the point x, y of the screen, as red, green and blue.
+/// The color of the screen at the point x, y of the screen, as red, green and blue. While another desktop than the desktop of the test
+/// thread takes the input, such as the desktop of a screen saver, the screen shows no window of the test, so the read fails at once
+/// with the input desktop that it found instead of with the color of that desktop.
 pub(in crate::platform::windows) fn screen_color(x: i32, y: i32) -> [u8; 3] {
     use ::windows::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};
+    use ::windows::Win32::System::Threading::GetCurrentThreadId;
+
+    use super::super::window::{input_desktop, other_input_desktop, thread_desktop};
+    let own = thread_desktop(unsafe { GetCurrentThreadId() });
+    match other_input_desktop(&own, &input_desktop()) {
+        Ok(None) => {}
+        Ok(Some(other)) => panic!("the screen shows no window of the test: {other}"),
+        Err(failure) => panic!("the screen read: {failure}"),
+    }
     let screen = unsafe { GetDC(None) };
     assert!(!screen.is_invalid(), "the screen has no device context");
     let color = unsafe { GetPixel(screen, x, y) }.0;

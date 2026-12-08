@@ -45,10 +45,10 @@ var presentedSchema = map[string]any{"type": "object", "properties": map[string]
 
 var hostStatus = map[string]hostEntry{
 	"host.window": {
-		Description: "Window frame and system pointer location in screen coordinates, content size, backing scale, the maximum refresh rate of its screen (null when the window is on no screen), maximized, key and application active state, whether other windows cover the whole window, child window count, the sheet attached to the window with its kind and frame (null without one), the WebContent process of the app page (0 before it starts), the WebContent processes that held a page of the application and hold none while they live, with whether WebKit ends each (null on a platform that does not report them), whether the application is quitting, window buttons, webview frames, native surfaces, document regions, image regions with the number of frames that the host marked presented for each, the open native modal, and the frames and command buffers of the workbench and whether it settled after its last frame, null on a host whose workbench WebKit draws.",
+		Description: "Window frame and system pointer location in screen coordinates, or why the system gives none, content size, backing scale, the maximum refresh rate of its screen (null when the window is on no screen), maximized, key and application active state, whether other windows cover the whole window, child window count, the sheet attached to the window with its kind and frame (null without one), the WebContent process of the app page (0 before it starts), the WebContent processes that held a page of the application and hold none while they live, with whether WebKit ends each (null on a platform that does not report them), whether the application is quitting, window buttons, webview frames, native surfaces, document regions, image regions with the number of frames that the host marked presented for each, the open native modal, and the frames and command buffers of the workbench and whether it settled after its last frame, null on a host whose workbench WebKit draws.",
 		Schema: map[string]any{"type": "object", "properties": map[string]any{
 			"frame":       rectSchema,
-			"pointer":     map[string]any{"type": "object", "properties": map[string]any{"x": map[string]any{"type": "number"}, "y": map[string]any{"type": "number"}}},
+			"pointer":     map[string]any{"type": "object", "properties": map[string]any{"x": map[string]any{"type": "number"}, "y": map[string]any{"type": "number"}, "unknown": map[string]any{"type": "string"}}},
 			"content":     rectSchema,
 			"scale":       map[string]any{"type": "number"},
 			"refreshRate": map[string]any{"type": []string{"integer", "null"}},
@@ -1713,6 +1713,14 @@ type point struct {
 	Y float64 `json:"y"`
 }
 
+// pointerPlace is the pointer of host.window: its position {x, y} in screen coordinates, or {unknown}, the text that names why the
+// system gives no position, as Windows gives none while another desktop than the desktop of the window takes the input.
+type pointerPlace struct {
+	X       *float64 `json:"x,omitempty"`
+	Y       *float64 `json:"y,omitempty"`
+	Unknown string   `json:"unknown,omitempty"`
+}
+
 // validateActivationObservation refuses missing evidence rather than inventing
 // a zero counter. Keep the native object intact in the public status.
 func validateActivationObservation(raw json.RawMessage) error {
@@ -1746,9 +1754,9 @@ type windowFacts struct {
 		// Reference tells that the responder is in the diagnostic input reference, a view of the host outside the workbench.
 		Reference bool `json:"reference"`
 	} `json:"responder"`
-	Main    uint64 `json:"main"`
-	Frame   frame  `json:"frame"`
-	Pointer point  `json:"pointer"`
+	Main    uint64       `json:"main"`
+	Frame   frame        `json:"frame"`
+	Pointer pointerPlace `json:"pointer"`
 	Content struct {
 		Width  float64 `json:"width"`
 		Height float64 `json:"height"`
@@ -2020,7 +2028,7 @@ type WindowStatus struct {
 	WindowFrameCounters
 	Responder         WindowResponder   `json:"responder"`
 	Frame             frame             `json:"frame"`
-	Pointer           point             `json:"pointer"`
+	Pointer           pointerPlace      `json:"pointer"`
 	Content           frame             `json:"content"`
 	Scale             float64           `json:"scale"`
 	RefreshRate       *int              `json:"refreshRate"`

@@ -227,12 +227,51 @@ fn shown_window(extended: WINDOW_EX_STYLE, frame: RECT) -> TestWindow {
     window
 }
 
+/// The color of the pixel at, a point of the screen, in the picture of window that Windows.Graphics.Capture takes on device: the
+/// picture that the desktop window manager composes for the window with its child windows. Unlike a read of the screen, it needs no
+/// input desktop, so a screen saver that takes the input changes nothing in it.
+fn captured_color(
+    device: &std::sync::Arc<super::super::capture::CaptureDevice>,
+    window: HWND,
+    at: POINT,
+) -> [u8; 3] {
+    use super::super::capture::{WindowSource, frame_bounds};
+    use std::time::{Duration, Instant};
+
+    let handle = window.0 as Handle;
+    let mut source = WindowSource::open(device, handle).expect("the capture of the test window");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let picture = source.picture(&|| (Instant::now() >= deadline).then(|| "10 s".to_string()));
+    let bounds = frame_bounds(handle);
+    source
+        .release()
+        .expect("the capture of the test window was not released");
+    let picture = picture.expect("the picture of the test window");
+    // The picture starts at the frame bounds of the window, as a still places it on the screen.
+    let bounds = bounds.expect("the frame bounds of the test window");
+    let (x, y) = (at.x - bounds.left, at.y - bounds.top);
+    assert!(
+        x >= 0 && y >= 0 && (x as usize) < picture.width && (y as usize) < picture.height,
+        "the point {at:?} lies outside the picture of {}×{} pixels at {bounds:?}",
+        picture.width,
+        picture.height
+    );
+    // B, G, R and A, premultiplied, so an opaque pixel holds its color.
+    let pixel = (y as usize * picture.width + x as usize) * 4;
+    [
+        picture.pixels[pixel + 2],
+        picture.pixels[pixel + 1],
+        picture.pixels[pixel],
+    ]
+}
+
 // The measurement that decides how the window buttons show in a window without a redirection bitmap, as GPUI creates its windows
-// (docs/spec/hosts.md#window-buttons): a layered child window that UpdateLayeredWindow gives opaque red pixels shows them on the screen
-// over a top-level window with WS_EX_NOREDIRECTIONBITMAP as it does over a window with a redirection bitmap. GPUI draws its window
-// through a DirectComposition target below the child windows (CreateTargetForHwnd with topmost false), so a child that shows here
-// shows over the drawing of GPUI. When the red does not show over the window without a redirection bitmap, the Rust layer draws the
-// buttons through DirectComposition instead.
+// (docs/spec/hosts.md#window-buttons): a layered child window that UpdateLayeredWindow gives opaque red pixels shows them in the
+// composed picture of a top-level window with WS_EX_NOREDIRECTIONBITMAP as it does in that of a window with a redirection bitmap. GPUI
+// draws its window through a DirectComposition target below the child windows (CreateTargetForHwnd with topmost false), so a child
+// that shows here shows over the drawing of GPUI. When the red does not show over the window without a redirection bitmap, the Rust
+// layer draws the buttons through DirectComposition instead. The test reads the picture of the window through Windows.Graphics.Capture,
+// as a still does, and not the screen, which shows no window of the test while a screen saver takes the input.
 #[test]
 fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bitmap() {
     use ::windows::Win32::Foundation::{COLORREF, SIZE};
@@ -243,12 +282,14 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
     };
     use std::time::{Duration, Instant};
 
-    use super::super::surface::tests::{expose, near, run_messages_for, screen_color};
+    use super::super::capture::CaptureDevice;
+    use super::super::surface::tests::{near, run_messages_for};
 
     const RED: [u8; 3] = [255, 0, 0];
     const WIDTH: i32 = 138;
     const HEIGHT: i32 = 40;
     let _desktop = hold_desktop();
+    let device = std::sync::Arc::new(CaptureDevice::new().expect("the device of the capture"));
     let frame = RECT {
         left: 100,
         top: 100,
@@ -265,8 +306,8 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
             x: frame.left + 100 + WIDTH / 2,
             y: frame.top + 20 + HEIGHT / 2,
         };
-        expose(window.0, centre);
-        let before = screen_color(centre.x, centre.y);
+        run_messages_for(Duration::from_millis(100));
+        let before = captured_color(&device, window.0, centre);
         let child = unsafe {
             CreateWindowExW(
                 WS_EX_LAYERED,
@@ -313,17 +354,17 @@ fn a_layered_child_window_shows_its_pixels_in_a_window_without_a_redirection_bit
         }
         .expect("the layered child window took no pixels");
         let start = Instant::now();
-        let mut color = screen_color(centre.x, centre.y);
+        let mut color = captured_color(&device, window.0, centre);
         while !near(color, RED) && start.elapsed() < Duration::from_secs(5) {
             run_messages_for(Duration::from_millis(100));
-            color = screen_color(centre.x, centre.y);
+            color = captured_color(&device, window.0, centre);
         }
         shown.push(format!(
             "{what}: {before:?} before the child, {color:?} with it"
         ));
         assert!(
             !near(before, RED),
-            "the screen showed red before the child: {shown:?}"
+            "the window showed red before the child: {shown:?}"
         );
         assert!(
             near(color, RED),
