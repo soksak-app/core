@@ -126,6 +126,11 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "log" | "performance" => {
             decode::<serde_json::Map<String, Value>>("request", argument).map(drop)
         }
+        // The data file calls take the params of the view call with the surface of the view
+        // ([data files](../../../docs/spec/native-surfaces.md#data-files)), which the replay of the shared case compares member by member.
+        "dataFileAppend" | "dataFileRead" | "dataFileRemove" => {
+            decode::<serde_json::Map<String, Value>>("request", argument).map(drop)
+        }
         "sidecarsRetain" => match argument.as_object() {
             Some(members) if members.len() == 1 => {
                 decode::<Vec<sidecars::RetainedSurface>>("surfaces", &members["surfaces"]).map(drop)
@@ -5576,4 +5581,116 @@ fn a_file_drop_runs_the_drop_command_of_the_view_under_the_point() {
         json!({"urls": urls, "x": x, "y": y, "surface": "a1", "command": "notes.take",
                "error": "notes.take: the disk is full"})
     );
+}
+
+/// Each view call of the shared case of the data files (`docs/spec/cases/page-wire/view-calls-data-file.json`) reaches the host as
+/// its host call with the request of the case and the surface of the view, and the view gets the answer of the host, or the refusal
+/// of the workbench before any host call, as the page and the mygo workbench answer it
+/// ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+#[test]
+fn each_shared_data_file_call_reaches_the_host() {
+    let path = format!(
+        "{}/../../docs/spec/cases/page-wire/view-calls-data-file.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let shared: Value =
+        serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let steps = shared["steps"].as_array().expect("the steps of the case");
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let mut replayed = 0;
+    let mut index = 0;
+    while index < steps.len() {
+        let notice = &steps[index]["notice"];
+        index += 1;
+        if notice["event"] != "view-call" {
+            continue;
+        }
+        let case_surface = notice["payload"]["surface"].clone();
+        let id = notice["payload"]["id"].clone();
+        let command = notice["payload"]["command"].as_str().expect("the command");
+        // The host calls of the view call, each with its answer, up to the reply of the view.
+        let mut wanted = Vec::new();
+        let reply = loop {
+            let call = &steps[index]["call"];
+            index += 1;
+            if call["name"] == "viewReply" {
+                index += 1;
+                break call["payload"].clone();
+            }
+            let answer = steps[index]["reply"].clone();
+            index += 1;
+            let mut request = call["payload"].clone();
+            if request["surface"] == case_surface {
+                request["surface"] = json!("a1");
+            }
+            wanted.push((
+                call["name"].as_str().expect("the name").to_string(),
+                request,
+                answer,
+            ));
+        };
+        for (name, _, answer) in &wanted {
+            host.refused.lock().expect("the refusals").remove(name);
+            match answer["error"].as_str() {
+                Some(error) => host.refuse(name, error),
+                None => host.answer(name, answer["result"].clone()),
+            }
+        }
+        let before = host.made().len();
+        let call = json!({"surface": "a1", "plugin": "notes", "generation": 2, "id": id,
+            "command": command, "params": notice["payload"]["params"]});
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+        redraw(cx);
+        cx.run_until_parked();
+        redraw(cx);
+        let made: Vec<(String, Value)> = host.made().into_iter().skip(before).collect();
+        let calls: Vec<(String, Value)> = made
+            .iter()
+            .filter(|(name, _)| name.starts_with("dataFile"))
+            .map(|(name, argument)| (name.clone(), argument.clone()))
+            .collect();
+        let wanted_calls: Vec<(String, Value)> = wanted
+            .iter()
+            .map(|(name, request, _)| (name.clone(), request.clone()))
+            .collect();
+        assert_eq!(
+            calls, wanted_calls,
+            "the host calls of the view call {id} {command}"
+        );
+        let replies: Vec<&Value> = made
+            .iter()
+            .filter(|(name, argument)| name == "viewReply" && argument["id"] == id)
+            .map(|(_, argument)| argument)
+            .collect();
+        assert_eq!(
+            replies.len(),
+            1,
+            "the replies of the view call {id} {command}: {made:?}"
+        );
+        let got = replies[0];
+        assert_eq!(got["surface"], json!("a1"), "{got}");
+        match reply.get("error") {
+            Some(error) => assert_eq!(
+                (&got["error"]["code"], &got["error"]["message"]),
+                (&error["code"], &error["message"]),
+                "the reply of the view call {id} {command}"
+            ),
+            None => {
+                assert_eq!(
+                    got.get("error"),
+                    None,
+                    "the reply of the view call {id} {command}"
+                );
+                assert_eq!(
+                    got["result"], reply["result"],
+                    "the reply of the view call {id} {command}"
+                );
+            }
+        }
+        replayed += 1;
+    }
+    assert_eq!(replayed, 6, "the view calls of the case");
 }
