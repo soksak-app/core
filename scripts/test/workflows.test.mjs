@@ -256,7 +256,8 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
   const packages = listedPackages()
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
-  const { tests } = discoverNodeTests({ root: ROOT, packages });
+  // The jobs that this case reads run on macOS, so the discovery is the one of macOS on every system that runs the case.
+  const { tests } = discoverNodeTests({ root: ROOT, packages, system: 'darwin' });
   const system = tests.filter(({ name }) => name.includes('/platform/darwin/system/')).map(({ name }) => name).sort();
   assert.ok(system.length > 0, 'no discovered test file is a system owner under platform/darwin/system');
   // The scopes of the macOS jobs core-node and equivalence, and the selection of linux-node, as ci.yml and the Makefile state them.
@@ -289,7 +290,8 @@ test('the linux-node job checks the Linux build after it installs the system lib
 });
 
 test('make check-linux-build builds the shared native library before the Rust host library reads soksak-linux.pc', { timeout: 10_000 }, () => {
-  const output = execFileSync('make', ['-n', 'check-linux-build'], { cwd: ROOT, encoding: 'utf8' });
+  // SYSTEM=Linux selects the commands of the Linux build on every system that runs the case.
+  const output = execFileSync('make', ['-n', 'SYSTEM=Linux', 'check-linux-build'], { cwd: ROOT, encoding: 'utf8' });
   const native = output.search(/make[^\n]* -C packages\/native( |$)/m);
   const cargo = output.search(/ check --locked --all-targets -p soksak-host /);
   assert.ok(native >= 0, `check-linux-build does not build packages/native:\n${output}`);
@@ -327,7 +329,8 @@ test('make test-mygo runs the unit tests of the Go packages of the mygo host', {
 });
 
 test('make test-mygo runs the contract run of the mygo host and the unit tests of the mygo application', { timeout: 10_000 }, () => {
-  const output = execFileSync('make', ['-n', '-o', 'build-native', '-o', 'build', 'test-mygo'], { cwd: ROOT, encoding: 'utf8' });
+  // The native test libraries are taken as built, because the make file of Windows does not build them.
+  const output = execFileSync('make', ['-n', '-o', 'build-native', '-o', 'build-native-tests', '-o', 'build', 'test-mygo'], { cwd: ROOT, encoding: 'utf8' });
   assert.match(output, /pnpm -F @soksak\/mygo test/, output);
   assert.match(output, /test-hosts\.mjs --host mygo/, output);
 });
