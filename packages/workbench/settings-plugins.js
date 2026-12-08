@@ -4,7 +4,7 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, toggle } from "./settings-components.js";
+import { accountsBlock, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, toggle } from "./settings-components.js";
 import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
@@ -575,8 +575,8 @@ function settingsGroups(unit) {
   return pages.flatMap((page) => declaredPage(page, { plugin: unit.id }));
 }
 
-/** The rows of the group Account of one plugin: a row for each account, and the row of the new account (docs/spec/settings.md#plugin-page). */
-function accountRows(plugin, listed, commands) {
+/** The AccountList of one plugin: the list of its accounts over the new account line (docs/spec/settings.md#plugin-page). */
+function accountBlock(plugin, listed, commands) {
   // default: a plugin without an account draft starts with an empty draft (docs/spec/plugins.md#accounts).
   const draft = state.accounts[plugin] ?? { id: "", kind: null };
   const declared = pluginAccounts(plugin).accounts;
@@ -592,20 +592,24 @@ function accountRows(plugin, listed, commands) {
   // The error of the identifier goes through the error display path, which records it once when it appears (docs/spec/settings.md#controls).
   if (error !== null) showTabError(`settings account-id:${plugin}`, error);
   else hideTabError(`settings account-id:${plugin}`);
-  return [...rows, row({ label: "새 계정", control: fresh, extras: [help], key: "account-new", wide: true })];
+  return accountsBlock({ rows, fresh, help });
 }
 
 /** The row of one plugin's AccountList in the agent page, named by the plugin, with the accounts it lists (docs/spec/settings.md#agents). */
 export function accountPluginRow(plugin, listed, commands) {
-  const list = accountsList(accountRows(plugin, listed, commands));
+  const list = accountBlock(plugin, listed, commands);
   // default: a plugin that is not loaded in this window is named by its id (docs/spec/settings.md#agents).
   const name = pluginUnits().find((unit) => unit.id === plugin)?.name ?? plugin;
   return row({ label: name, control: list, wide: true, key: `account-list:${plugin}` });
 }
 
-/** The groups Account of the plugin page, one per plugin, each with its AccountList and the new account row (docs/spec/settings.md#plugin-page). */
+/**
+ * The groups Account of the plugin page, one per plugin, each one wide row without a label whose control is the AccountList of the plugin,
+ * as the design draws the accounts (wide:['accounts'], noLabel) (docs/spec/settings.md#plugin-page).
+ */
 export function accountsGroup(plugins) {
-  return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION, rows: accountRows(plugin, accounts.list(plugin), ACCOUNT_COMMANDS) }));
+  return plugins.map((plugin) => section({ label: "계정", description: ACCOUNTS_DESCRIPTION,
+    rows: [row({ label: "", control: accountBlock(plugin, accounts.list(plugin), ACCOUNT_COMMANDS), wide: true, key: `account-list:${plugin}` })] }));
 }
 
 /** The items of the group Plugins with settings: every installed plugin by id, whether or not it declares settings (docs/spec/settings.md#menu). */

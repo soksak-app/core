@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-09
+- F2007: 모든 작업대(web, mygo, gpuikit)의 설정 페이지가 `계정` 그룹을 디자인대로 그린다. 계정 목록은 넓은 행 하나이고, 각 계정은 식별자, CLI, 로그인 상태, 버튼의 격자 한 줄이며, 그 아래 새 계정 줄의 입력란은 110 px 선택 상자와 `추가` 버튼이 남긴 폭을 차지하므로 placeholder가 더는 잘리지 않는다.
+
 ## 2026-12-08
 - F2002-2: view의 시작 값이 자기 plugin의 계정 home folder `<shared root>/<plugin>`인 `accountsFolder`를 담으므로, plugin은 host와 같은 경로로 계정의 home을 부른다.
 - F2002: plugin 계정의 home은 모든 soksak 애플리케이션과 test instance가 쓰는 folder 하나 `<shared root>/<plugin>/<id>`이므로, 한 애플리케이션에서 한 login이 다른 애플리케이션에서도 유효하다. shared root는 시스템 user data folder의 `soksak/accounts` 또는 `SOKSAK_ACCOUNTS_DIR`이다. 추가는 같은 종류의 home을 다시 쓰고 다른 종류의 home은 그 종류와 함께 거부하며, 삭제는 home을 남기고, 창에서 plugin의 home을 처음 읽을 때 기록이 가리키는 data folder의 home을 shared root로 옮긴다.

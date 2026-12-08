@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-09
+- F2007: The settings page of every workbench (web, mygo and gpuikit) draws the group `계정` as the design does: one wide row with the account list, each account one line of the grid of identifier, CLI, login state and buttons, and under it the new account line, whose field takes the width that the 110 px select and the button `추가` leave, so its placeholder is no longer cut.
+
 ## 2026-12-08
 - F2002-2: The start values of a view carry `accountsFolder`, the folder `<shared root>/<plugin>` of the account homes of its plugin, so a plugin names the home of an account as the host does.
 - F2002: The home of an account of a plugin is `<shared root>/<plugin>/<id>`, one folder that every soksak application and test instance uses, so a login made in one application holds in the others: the shared root is `soksak/accounts` of the user data folder of the system, or `SOKSAK_ACCOUNTS_DIR`; an add reuses a home of the same kind and refuses a home of another kind with that kind; a removal keeps the home; and the first read of the homes of a plugin in a window moves the homes of the data folder that the records name into the shared root.

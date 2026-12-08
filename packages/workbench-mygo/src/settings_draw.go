@@ -80,6 +80,10 @@ type settingsPane struct {
 	orderSelectW float32
 	// accountKindW is the width of the kind select of the new account (.set-account__kind), the token set-account-kind-w.
 	accountKindW float32
+	// The account list (.acct-list and .acct-row of the design): the identifier and the CLI columns of the grid, the vertical and the end
+	// padding of a row, and the gap of the new-account line (.acct-add), the tokens set-account-id-w, set-account-cli-w,
+	// set-account-pad-y, set-account-pad-end and set-account-add-gap.
+	accountIDW, accountCLIW, accountPadY, accountPadEnd, accountAddGap float32
 	// browseSortW is the width of the select sort of Browse, the token set-browse-sort-w of the design.
 	browseSortW float32
 	// chipCountSize is the font size of the count of a category chip, the token set-cat-count-size.
@@ -159,7 +163,8 @@ func (s *Shell) readSettingsPane() settingsPane {
 		sliderGap: metric("set-slider-gap"), rangeMinW: metric("set-range-min-w"), rangeH: metric("set-range-h"), rangeR: metric("set-range-r"),
 		thumb: metric("set-range-thumb"), thumbRing: metric("set-range-thumb-ring"), numBoxW: metric("set-num-w"), numBoxPadStart: metric("set-num-box-pad-start"),
 		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
-		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
+		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), accountIDW: metric("set-account-id-w"), accountCLIW: metric("set-account-cli-w"),
+		accountPadY: metric("set-account-pad-y"), accountPadEnd: metric("set-account-pad-end"), accountAddGap: metric("set-account-add-gap"), browseSortW: metric("set-browse-sort-w"),
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
 		subPad: metric("set-row-sub-pad"), subBranchX: metric("set-row-sub-branch-x"), subBranchW: metric("set-row-sub-branch-w"), subBranchR: metric("set-row-sub-branch-r"),

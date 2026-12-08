@@ -235,6 +235,10 @@ type settingsRow struct {
 	lines         [][]*SettingsControl
 	// status says that the row is a Status, whose controls are its rows in the list of the design's .integ-list under the label.
 	status bool
+	// accounts says that the row is the AccountList of the group Accounts, a wide row as the design's .acct: its controls are the account
+	// rows (controlAccount) in the list .acct-list, then the field, the kind select and the add button of the line .acct-add under it
+	// (docs/spec/settings.md#plugin-page).
+	accounts bool
 	// browse says that the row is the browse card of the page nav:installed: its title, its text and its button in a dashed box
 	// (docs/spec/settings.md#installed).
 	browse bool
@@ -1065,14 +1069,15 @@ func iconControl(control *SettingsControl, icon string) *SettingsControl {
 	return control
 }
 
-// buildAccounts adds the group Accounts of a plugin page: the account rows of the plugin and the row of core.settings-tab.account-add.
+// buildAccounts adds the group Accounts of a plugin page: one wide row without a label, whose control is the account list of the plugin
+// with its new-account line, as the design draws the accounts (wide:['accounts'], noLabel) (docs/spec/settings.md#plugin-page).
 func (s *Shell) buildAccounts(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) {
-	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, s.accountRows(b, plugin, declared)...)
+	b.group("계정", s.settings.Catalog.Rows.Accounts.Description, s.accountList(b, plugin, declared, ""))
 }
 
-// accountRows returns the rows of the group Accounts of a plugin that declares accounts: a row per account and the row of
-// core.settings-tab.account-add. The caller adds them to a group.
-func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration) []settingsRow {
+// accountList returns the wide row named name of the AccountList of a plugin that declares accounts: a row per account in the list, and
+// the field, the kind select and core.settings-tab.account-add of the new-account line. The caller adds it to a group.
+func (s *Shell) accountList(b *settingsBuilder, plugin *LoadedPlugin, declared *accountsDeclaration, name string) settingsRow {
 	draft := s.accountDraftOf(plugin.ID)
 	// default: docs/spec/settings.md#plugins, the new account form selects the first declared kind until the person chooses one.
 	newKind := draft.kind
@@ -1085,7 +1090,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		s.accounts.fail(plugin.ID, err)
 		accounts = []AccountView{}
 	}
-	rows := make([]settingsRow, 0, len(accounts)+1)
+	controls := make([]*SettingsControl, 0, len(accounts)+3)
 	for _, account := range accounts {
 		kind := ""
 		for _, item := range declared.Kinds {
@@ -1135,7 +1140,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 				row.Label += control.Label
 			}
 		}
-		rows = append(rows, settingsRow{controls: []*SettingsControl{row}})
+		controls = append(controls, row)
 	}
 	options := make([][2]string, len(declared.Kinds))
 	values := make([]string, len(declared.Kinds))
@@ -1162,8 +1167,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	} else {
 		s.errors.ClearRecord(where)
 	}
-	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
-	return rows
+	return settingsRow{name: name, wide: true, accounts: true, controls: append(controls, field, kind, add), help: line, helpKey: "account-id:" + plugin.ID}
 }
 
 // registeredSections are the section ids in the order of the plugins and their declarations.

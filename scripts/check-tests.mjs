@@ -403,6 +403,31 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2007",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawAccountList(c *ui.Context, row settingsRow, pane settingsPane) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {" },
+      { file: "packages/workbench/settings-components.js", symbol: "export function accountsBlock({ rows, fresh, help }) {" },
+      { file: "packages/workbench-gpuikit/src/components_settings.rs", symbol: "pub fn account_new(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_account_grid_test.go", id: "TestTheAccountGroupDrawsTheDesignGridAcrossTheRow" },
+      { file: "packages/workbench/test/settings-account-grid-design.test.mjs", id: "an account row is one line of the grid .acct-row on the background under a rule line" },
+      { file: "packages/workbench-gpuikit/tests/components_settings_test.rs", id: "an_account_is_one_line_of_the_design_grid_and_the_new_account_line_is_one_row" },
+    ],
+    expected: "The group 계정 of the plugin page of each workbench is one wide row: each account is one line of the design grid 110 / 70 / rest / end, and the new account field takes the width that the 110 px select and the button 추가 leave.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2006",
+    implementation: [
+      { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func (m SidebarMetrics) captionH(section SidebarSection) float32 {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/section-caption.test.mjs", id: "a list section draws its caption row only when it declares caption" },
+      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestAListSectionWithoutCaptionHasNoCaptionRow" },
+    ],
+    expected: "A section of a list set draws its caption row only when its manifest declares caption true; without it the section has no caption row and no caption height.",
     id: "F2002-2",
     implementation: [
       { file: "packages/host/go/src/documents.go", symbol: "func PluginAccountsFolder(plugin string) (string, error) {" },

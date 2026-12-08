@@ -442,12 +442,18 @@
 .set-chip-group,
 .set-actions,
 .set-plugin-row__actions,
-/* The head of an account row: the name and the kind value in the UI mono font, then the login badge (docs/spec/settings.md#plugin-page). */
-.set-account__head {
+/* The state cell of an account row, the .acct-st of the design: the login badge, its captions and the button Log in in one wrapping line
+   (docs/spec/settings.md#plugin-page). */
+.set-account__state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
+}
+
+.set-account__state {
+  min-width: 0;
+  gap: var(--set-account-add-gap);
 }
 
 /* The actions of a plugin row stand in one line at the start of the action column, space-2 apart, as the design's .pl-go
@@ -466,6 +472,24 @@
 /* The kind select of the new account is 110 px wide (docs/spec/settings.md#plugin-page). */
 .set-account__kind {
   width: var(--set-account-kind-w);
+}
+
+/* The kind value of an account row fills its column of the grid, set-account-cli-w, in the .c-desc of the design. */
+.set-account > .set-account__kind {
+  width: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--set-text-help);
+  color: var(--muted);
+}
+
+.set-account > .set-account__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .set-account__buttons {
@@ -578,9 +602,44 @@
   gap: var(--space-2);
 }
 
+/* The AccountList of a plugin, the .acct of the design: the list over the new account line (docs/spec/settings.md#plugin-page). */
+.set-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The list of the accounts, the .acct-list of the design: a box of the rule border and the status corner. */
 .set-accounts-list {
   display: flex;
   flex-direction: column;
+  border: var(--bw) solid var(--rule);
+  border-radius: var(--set-status-r);
+  overflow: hidden;
+}
+
+/* The new account line, the .acct-add of the design: the field takes the width that the kind select and the button Add leave. */
+.set-account-add {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--set-account-add-gap);
+}
+
+.set-account-add > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The AccountList item of the agent page holds the row of each plugin one under another (docs/spec/settings.md#agents). */
+.set-account-plugins {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A wide row without a label, such as the group Accounts of a plugin page, shows no empty label area over its control. */
+.set-row--wide > .set-row__label:has(> .set-row__name:empty:only-child) {
+  display: none;
 }
 
 .set-setups {
@@ -594,11 +653,21 @@
   flex-direction: column;
 }
 
-/* An account row stacks its head, its captions and its buttons (docs/spec/settings.md#plugin-page). */
+/* An account row is one line of the grid .acct-row of the design: the identifier, the kind value, the state cell and the buttons, on the
+   background under a rule line (docs/spec/settings.md#plugin-page). */
 .set-account {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: var(--set-account-id-w) var(--set-account-cli-w) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--set-slider-gap);
+  padding: var(--set-account-pad-y) var(--set-account-pad-end) var(--set-account-pad-y) var(--set-input-pad);
+  border-top: var(--bw) solid var(--rule);
+  background: var(--bg);
+  font-size: var(--set-text);
+}
+
+.set-account:first-child {
+  border-top: 0;
 }
 
 .set-browse-card {

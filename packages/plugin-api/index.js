@@ -1530,7 +1530,7 @@ export function validateManifest(manifest, options = {}) {
       for (const field of ["fill", "module", "status", "actions"]) {
         if (section[field] !== undefined) throw new Error(`${where}: section ${section.id} ${field} is removed; a section takes composition and height`);
       }
-      only(`${where} section`, section, ["id", "name", "composition", "height", "unload"]);
+      only(`${where} section`, section, ["id", "name", "composition", "height", "unload", "caption"]);
       if (typeof section.id !== "string" || !section.id.startsWith(`${id}.`) || !ID.test(section.id.slice(id.length + 1))) {
         throw new Error(`${where}: section id ${section.id} must be ${id}.<name>`);
       }
@@ -1542,6 +1542,10 @@ export function validateManifest(manifest, options = {}) {
       if (section.height === undefined) throw new Error(`${where}: section ${section.id} requires height`);
       if (section.height !== "fill" && !(Number.isInteger(section.height) && section.height > 0)) {
         throw new Error(`${where}: section ${section.id} height must be "fill" or a positive integer`);
+      }
+      // default: caption is optional; a section without it has no caption row in a list set.
+      if (section.caption !== undefined && typeof section.caption !== "boolean") {
+        throw new Error(`${where}: section ${section.id} caption must be a boolean`);
       }
       // default: unload is optional; a section without it is never unloaded.
       if (section.unload !== undefined) checkUnload(where, `section ${section.id}`, section.unload);

@@ -60,3 +60,18 @@ test("the account group description is declared in the rows section of workbench
   const { default: declaration } = await import("../workbench.json", { with: { type: "json" } });
   assert.equal(declaration.rows.accounts.description, "에이전트 CLI 계정.");
 });
+
+// The group holds one wide row without a label, as the design draws the accounts (wide:['accounts'], noLabel): its control is the
+// account list over the new account line, and no row of its own names the new account (docs/spec/settings.md#plugin-page).
+test("the account group of a plugin page is one wide row whose control holds the list and the new account line", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.plugin", { plugin: "gamma" });
+  const group = [...document.querySelectorAll(".set-group")].find((el) => el.querySelector(".set-group__name")?.textContent === "계정");
+  const rows = [...group.querySelectorAll(".set-row")];
+  assert.equal(rows.length, 1, "the account group holds more than one row");
+  assert.ok(rows[0].classList.contains("set-row--wide"), "the account row is not wide");
+  assert.equal(rows[0].querySelector(".set-row__name").textContent, "", "the account row has a label");
+  const accounts = rows[0].querySelector(":scope > .set-row__control > .set-accounts");
+  assert.ok(accounts, "the control of the row is not the account list");
+  assert.ok(accounts.querySelector(":scope > .set-account-add"), "the new account line is not in the account list");
+});

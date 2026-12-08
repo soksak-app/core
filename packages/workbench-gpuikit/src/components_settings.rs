@@ -3379,15 +3379,23 @@ impl Account {
     }
 }
 
-/// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
-/// lines space-2 apart. The head holds, space-1 apart, in the UI mono font the identifier at set-text and the kind value in
-/// set-account-kind-w at set-text-help in fg3 with the label of the kind as its Tooltip, and the login badge core.settings-tab.account-state: Logging in (acc) while a login runs,
-/// Logged in (ok), Not logged in (neutral) or `-` (neutral) while unknown. The lines under it are until <until> while logged in, the source
-/// core.settings-tab.account-source, the error and the usage lines; the buttons, space-1 apart, are Cancel
-/// (core.settings-tab.account-login-cancel) while a login runs, Log in (sm, core.settings-tab.account-login) while logged out or Log out
-/// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove Remove account <id>
-/// with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
+/// account_row draws one account as one line of the grid of the design's .acct-row: the element core.settings-tab.account with the role
+/// group on the background, under a rule line after the first row, padded by set-account-pad-y above and below, set-input-pad at its
+/// start and set-account-pad-end at its end, whose columns, set-slider-gap apart, are the identifier in set-account-id-w at set-text in
+/// the UI mono font, the kind value in set-account-cli-w at set-text-help in fg3 in the UI mono font with the label of the kind as its
+/// Tooltip, the state cell, which takes the rest, and the buttons. The state cell is the design's .acct-st, one wrapping line
+/// set-account-add-gap apart: the login badge core.settings-tab.account-state, Logging in (acc) while a login runs, Logged in (ok), Not
+/// logged in (neutral) or `-` (neutral) while unknown, the caption until <until> while logged in, the source
+/// core.settings-tab.account-source, the error, the usage lines and the button Log in (sm, core.settings-tab.account-login) while logged
+/// out. The buttons, space-1 apart, are Cancel (core.settings-tab.account-login-cancel) while a login runs or Log out
+/// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove Remove account
+/// <id> with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn account_row(
+    binder: &Rc<Binder>,
+    look: &Look,
+    account: Account,
+    first: bool,
+) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
     let id = account.id;
@@ -3402,87 +3410,101 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
             .key(id.clone())
             .on_press(press)
     };
+    let login = (!account.running && account.login == Some(false)).then(|| {
+        button(
+            "core.settings-tab.account-login",
+            "로그인",
+            account.on_login,
+        )
+        .small()
+    });
     let session = match (account.running, account.login) {
         (true, _) => Some(button(
             "core.settings-tab.account-login-cancel",
             "취소",
             account.on_cancel,
         )),
-        (false, Some(false)) => Some(
-            button(
-                "core.settings-tab.account-login",
-                "로그인",
-                account.on_login,
-            )
-            .small(),
-        ),
         (false, Some(true)) => Some(button(
             "core.settings-tab.account-logout",
             "로그아웃",
             account.on_logout,
         )),
-        (false, None) => None,
+        _ => None,
     };
     let until = account
         .until
         .filter(|_| account.login == Some(true) && !account.running);
     let row = div()
         .flex()
-        .flex_col()
+        .flex_row()
+        .items_center()
         .w_full()
-        .gap(d.length("space-2"))
+        .gap(d.length("set-slider-gap"))
+        .pt(d.length("set-account-pad-y"))
+        .pb(d.length("set-account-pad-y"))
+        .pl(d.length("set-input-pad"))
+        .pr(d.length("set-account-pad-end"))
+        .bg(p.bg)
+        .when(!first, |row| row.border_t(p.bw).border_color(p.rule))
+        .child(special_text(
+            div()
+                .w(d.length("set-account-id-w"))
+                .flex_shrink_0()
+                .stack_font(&mono_font()),
+            id.clone(),
+            d.length("set-text"),
+            p.fg,
+        ))
+        .child(
+            div()
+                .id(ElementId::Name(format!("account/{id}/kind").into()))
+                .w(d.length("set-account-cli-w"))
+                .flex_shrink_0()
+                .tipped(account.kind_label, *look)
+                .child(special_text(
+                    div().w_full().stack_font(&mono_font()),
+                    account.kind,
+                    d.length("set-text-help"),
+                    p.fg3,
+                )),
+        )
         .child(
             div()
                 .flex()
                 .flex_row()
                 .flex_wrap()
                 .items_center()
-                .gap(d.length("space-1"))
-                .child(special_text(
-                    div().stack_font(&mono_font()),
-                    id.clone(),
-                    d.length("set-text"),
-                    p.fg,
-                ))
-                .child(
-                    div()
-                        .id(ElementId::Name(format!("account/{id}/kind").into()))
-                        .tipped(account.kind_label, *look)
-                        .child(special_text(
-                            div()
-                                .w(d.length("set-account-kind-w"))
-                                .stack_font(&mono_font()),
-                            account.kind,
-                            d.length("set-text-help"),
-                            p.fg3,
-                        )),
-                )
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .gap(d.length("set-account-add-gap"))
                 .child(
                     controls::Badge::new(state, tone, *look)
                         .named(binder, "core.settings-tab.account-state"),
-                ),
-        )
-        .when_some(until, |row, until| {
-            row.child(controls::Caption::new(format!("{until}까지"), *look))
-        })
-        .when_some(account.source, |row, source| {
-            row.child(
-                controls::Caption::new(source, *look)
-                    .bound(binder, "core.settings-tab.account-source"),
-            )
-        })
-        .children(account.error)
-        .children(
-            account
-                .usage
-                .into_iter()
-                .map(|line| controls::Caption::new(line, *look)),
+                )
+                .when_some(until, |cell, until| {
+                    cell.child(controls::Caption::new(format!("{until}까지"), *look))
+                })
+                .when_some(account.source, |cell, source| {
+                    cell.child(
+                        controls::Caption::new(source, *look)
+                            .bound(binder, "core.settings-tab.account-source"),
+                    )
+                })
+                .children(account.error)
+                .children(
+                    account
+                        .usage
+                        .into_iter()
+                        .map(|line| controls::Caption::new(line, *look)),
+                )
+                .children(login),
         )
         .child(
             div()
                 .flex()
                 .flex_row()
-                .flex_wrap()
+                .flex_shrink_0()
                 .items_center()
                 .gap(d.length("space-1"))
                 .children(session)
@@ -3504,23 +3526,41 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
     Bound::new(binder.clone(), "core.settings-tab.account", row).role("group")
 }
 
-/// account_list draws AccountList, the design's .set-accounts-list: the row of each account one under another, and under them its
-/// last row new, the row New account that account_new draws ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+/// account_list draws AccountList, the design's .acct, space-2 apart: the list .acct-list, one box with the rule edge and the
+/// set-status-r corner that holds the row of each account, and under it the new account line new, which account_new draws. A list
+/// without accounts draws no box, since an empty box is a line that the design does not show
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 pub fn account_list(
     binder: &Rc<Binder>,
     look: &Look,
     accounts: Vec<Account>,
     new: impl IntoElement,
 ) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let empty = accounts.is_empty();
+    let rows = accounts
+        .into_iter()
+        .enumerate()
+        .map(|(index, account)| account_row(binder, look, account, index == 0));
     div()
         .flex()
         .flex_col()
         .w_full()
-        .children(
-            accounts
-                .into_iter()
-                .map(|account| account_row(binder, look, account)),
-        )
+        .gap(d.length("space-2"))
+        .when(!empty, |list| {
+            list.child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .w_full()
+                    .border(p.bw)
+                    .border_color(p.rule)
+                    .rounded(d.length("set-status-r"))
+                    .overflow_hidden()
+                    .children(rows),
+            )
+        })
         .child(new)
 }
 
@@ -3534,10 +3574,10 @@ pub struct NewAccount {
     pub add: Option<Press>,
 }
 
-/// account_new draws the form of a new account, the design's .set-account--new: space-2 apart, the identifier field, which the page
-/// owns with its input state, the Select core.settings-tab.account-kind in set-account-kind-w and the primary button
-/// core.settings-tab.account-add Add with the icon settings-plus, disabled without its handler; then the error line of the
-/// identifier ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+/// account_new draws the new account line, the design's .acct-add: in one line set-account-add-gap apart, the identifier field, which
+/// the page owns with its input state and which takes the width that the others leave, the Select core.settings-tab.account-kind in
+/// set-account-kind-w and the primary button core.settings-tab.account-add Add with the icon settings-plus, disabled without its
+/// handler; then the error line of the identifier ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 pub fn account_new(
     binder: &Rc<Binder>,
     look: &Look,
@@ -3553,17 +3593,28 @@ pub fn account_new(
         .flex()
         .flex_col()
         .w_full()
+        .gap(d.length("space-2"))
         .child(
             div()
                 .flex()
-                .flex_col()
+                .flex_row()
                 .items_start()
-                .gap(d.length("space-2"))
-                .child(div().flex().flex_col().w_full().child(id))
+                .w_full()
+                .gap(d.length("set-account-add-gap"))
                 .child(
                     div()
                         .flex()
                         .flex_col()
+                        .flex_grow(1.)
+                        .flex_basis(px(0.))
+                        .min_w(px(0.))
+                        .child(id),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_shrink_0()
                         .w(d.length("set-account-kind-w"))
                         .child(
                             controls::Select::new(
@@ -3577,10 +3628,10 @@ pub fn account_new(
                             .on_choose(form.on_kind),
                         ),
                 )
-                .child(match form.add {
+                .child(div().flex_shrink_0().child(match form.add {
                     Some(press) => add.on_press(press),
                     None => add,
-                }),
+                })),
         )
         .when_some(form.error, |form, message| {
             form.child(field_error(binder, look, message))

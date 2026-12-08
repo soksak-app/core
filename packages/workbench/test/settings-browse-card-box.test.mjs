@@ -43,14 +43,14 @@ test("the installed list stacks its plugin rows in a column without the box of t
   assert.match(rule, /flex-direction:\s*column\s*;/, "the plugin rows do not stand one under another");
 });
 
-// Only the browse card is a dashed box (docs/spec/settings.md#installed). An account row stacks its head, captions and buttons, and the
-// control of a setup part stacks its state and its file, as the native workbench draws them, without a box.
-test("only the browse card takes the dashed box; an account row and a setup control are columns without it", () => {
+// Only the browse card is a dashed box (docs/spec/settings.md#installed). The control of a setup part stacks its state and its file, as
+// the native workbench draws it, without a box; an account row is a line of the grid of the design (settings-account-grid-design.test.mjs).
+test("only the browse card takes the dashed box; a setup control is a column without it", () => {
   const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = [...plain.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, list, body]) => ({ list: list.split(",").map((s) => s.trim()), body }));
   const dashed = rules.filter((rule) => /dashed/.test(rule.body) && rule.list.includes(".set-browse-card"));
   assert.deepEqual(dashed.map((rule) => rule.list), [[".set-browse-card"]], "the dashed box of the browse card is shared");
-  for (const [selector, gap] of [[".set-account", "var(--space-2)"], [".set-setup", "var(--set-caption-gap)"]]) {
+  for (const [selector, gap] of [[".set-setup", "var(--set-caption-gap)"]]) {
     const own = rules.filter((rule) => rule.list.includes(selector)).map((rule) => rule.body).join(";");
     assert.match(own, /flex-direction:\s*column/, `${selector} does not stack its parts`);
     assert.ok(own.includes(`gap: ${gap}`), `${selector} does not take the gap ${gap}`);

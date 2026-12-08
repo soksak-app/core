@@ -41,6 +41,8 @@ type PluginSection struct {
 	Height      json.RawMessage `json:"height"`
 	// Unload holds the declaration that lets the memory saver unload the section surface.
 	Unload *surfaceUnload `json:"unload"`
+	// Caption asks for the caption row with the name of the section in a list set; without it the section has none.
+	Caption bool `json:"caption"`
 }
 
 // PluginSidebars are the default sidebar sets of a plugin (docs/spec/plugins.md#default-sidebar-sets).
@@ -644,7 +646,7 @@ func (s *Sidebars) fill(frame *SidebarFrame, set *SidebarSet) {
 			frame.Missing = append(frame.Missing, MissingSection{ID: id, Plugin: plugin})
 			continue
 		}
-		drawn := SidebarSection{ID: id, Name: loaded.Name, Plugin: loaded.plugin, Height: loaded.height, Fill: loaded.fill, Unload: loaded.Unload,
+		drawn := SidebarSection{ID: id, Name: loaded.Name, Plugin: loaded.plugin, Height: loaded.height, Fill: loaded.fill, Unload: loaded.Unload, Caption: loaded.Caption,
 			Composition: loaded.Composition}
 		frame.Sections = append(frame.Sections, drawn)
 	}
