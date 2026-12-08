@@ -38,6 +38,7 @@ use windows::core::{PCWSTR, PWSTR};
 
 use super::super::{Connection, Platform};
 use super::Windows;
+use super::application;
 use super::unsupported;
 
 /// The one byte of the process lock that the hosts lock (docs/spec/endpoint.md#discovery): a lock of LockFileEx refuses the reads
@@ -828,7 +829,7 @@ impl Platform for Windows {
     }
 
     fn extract_bundle(&self, zip: &Path, folder: &Path) -> Result<(), String> {
-        unsupported::extract_bundle(zip, folder)
+        application::extract_bundle(zip, folder)
     }
 
     /// Checks whether pid is the live process that published the persistent service endpoint whose modification time is
@@ -899,7 +900,7 @@ impl Platform for Windows {
     }
 
     fn copy_bundle(&self, source: &Path, destination: &Path) -> Result<(), String> {
-        unsupported::copy_bundle(source, destination)
+        application::copy_bundle(source, destination)
     }
 
     fn open_application(
@@ -912,15 +913,15 @@ impl Platform for Windows {
     }
 
     fn bundle_version(&self, bundle: &Path) -> Result<String, String> {
-        unsupported::bundle_version(bundle)
+        application::bundle_version(bundle)
     }
 
     fn is_bundle(&self, path: &Path) -> Result<bool, String> {
-        unsupported::is_bundle(path)
+        application::is_bundle(path)
     }
 
     fn executable_bundle(&self, executable: &Path) -> Result<Option<PathBuf>, String> {
-        unsupported::executable_bundle(executable)
+        application::executable_bundle(executable)
     }
 
     fn key(&self) -> Result<String, String> {

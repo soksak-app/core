@@ -68,6 +68,11 @@ mod application_appearance;
 mod application_identifier;
 #[path = "application_log.rs"]
 mod application_log;
+#[path = "bundle_location.rs"]
+mod bundle_location;
+#[cfg(test)]
+#[path = "bundle_location_test.rs"]
+mod bundle_location_test;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
@@ -329,7 +334,7 @@ impl Platform for Windows {
         process_footprint::process_footprint(pid)
     }
     fn bundle_original_path(&self, path: &std::path::Path) -> Result<std::path::PathBuf, String> {
-        unsupported::bundle_original_path(path)
+        bundle_location::original_path(path)
     }
     fn processor_time(&self) -> Result<std::time::Duration, String> {
         unsupported::processor_time()

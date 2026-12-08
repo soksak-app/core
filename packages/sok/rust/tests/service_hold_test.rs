@@ -101,7 +101,7 @@ fn held_registry(versions: &[&str]) -> Registry {
         entries.push(format!(
             r#"{{"version": "{version}", "release": {{"url": "{}", "sha256": "{}"}},
             "engines": {{"soksak": "^0.0.2"}}, "sidecars": {{"{SIDECAR}": "{range}"}}}}"#,
-            file_url(&result["release"].as_str().unwrap()),
+            file_url(result["release"].as_str().unwrap()),
             result["sha256"].as_str().unwrap()
         ));
         work.push(dir);
@@ -131,7 +131,7 @@ fn held_registry(versions: &[&str]) -> Registry {
         let released = package_release::pack(sidecar.path(), releases.path());
         sidecars.push(format!(
             r#"{{"version": "{version}", "protocol": 1, "releases": {{"{platform}": {{"url": "{}", "sha256": "{}"}}}}}}"#,
-            file_url(&released["release"].as_str().unwrap()),
+            file_url(released["release"].as_str().unwrap()),
             released["sha256"].as_str().unwrap()
         ));
         work.push(sidecar);

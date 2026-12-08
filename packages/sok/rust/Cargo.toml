@@ -139,6 +139,8 @@ windows = { version = "0.62", features = [
   "Win32_System_WindowsProgramming",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# The Windows module extracts the zip release of an application folder (docs/spec/installation.md#application-forms).
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 # The registry tests use the release server of this crate, which the release-server-fixture feature builds.

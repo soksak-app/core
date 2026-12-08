@@ -175,7 +175,7 @@ fn update(zip: &Path, version: &str, sha256: &str) -> AppUpdate {
     AppUpdate {
         version: version.into(),
         release: Release {
-            url: file_url(&zip),
+            url: file_url(zip),
             sha256: sha256.into(),
         },
     }

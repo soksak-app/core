@@ -74,7 +74,7 @@ fn index_for_release(path: &Path, sum: &str) -> Folder {
     let plugin = json!({"id": "probe", "package": "@scope/plugin-probe", "name": "Probe",
         "description": "검사용 plugin.", "license": "MIT", "repository": "https://example.invalid/probe", "maker": "soksak", "categories": [], "updated": "2026-11-28", "installs": 7,
         "versions": [{"version": "0.2.0",
-            "release": {"url": file_url(&path), "sha256": sum},
+            "release": {"url": file_url(path), "sha256": sum},
             "engines": {"soksak": "^0.0.2"}, "sidecars": {}, "plugins": {}}]});
     let index = json!({"format": 4, "plugins": [plugin], "sidecars": [], "packs": [],
         "revoked": {"plugins": [], "sidecars": []}});

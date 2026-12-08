@@ -51,6 +51,8 @@ windows = { version = "0.62", features = [
   "Win32_System_Pipes",
   "Win32_System_Threading",
 ] }
+# The zip release of the Windows application form (docs/spec/installation.md#application-forms).
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 [lints]
 workspace = true

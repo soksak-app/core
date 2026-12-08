@@ -136,9 +136,9 @@ pub fn prepare_start(
             )
         })?;
     // sok is beside the executable of the application on every platform: in Contents/MacOS of a bundle and in the application
-    // folder of Linux.
-    let sok = executable.with_file_name("sok");
-    let copied = updates.join("sok");
+    // folder of Linux and Windows, with the name of a program of the platform (sok.exe on Windows).
+    let sok = applications.program_file(&executable.with_file_name("sok"));
+    let copied = applications.program_file(&updates.join("sok"));
     std::fs::copy(&sok, &copied).map_err(|error| format!("application update: {error}"))?;
     applications
         .set_executable(&copied, true)
@@ -212,8 +212,8 @@ pub fn prepare_relaunch(
                 executable.display()
             )
         })?;
-    // sok is beside the executable of the application on every platform.
-    let mut command = Command::new(executable.with_file_name("sok"));
+    // sok is beside the executable of the application on every platform, with the name of a program of the platform.
+    let mut command = Command::new(applications.program_file(&executable.with_file_name("sok")));
     command
         .args(["app", "relaunch", "--wait"])
         .arg(pid.to_string())
