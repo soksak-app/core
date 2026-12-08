@@ -1171,6 +1171,17 @@ pub(crate) fn field_frame(look: &Look, focused: bool, invalid: bool, disabled: b
         })
 }
 
+/// slider_focus_ring returns the focus of a focused slider as the rings of its track, each a color and the width that it spreads
+/// around the track, the outer first: the acc-soft ring set-focus-ring wide outside the rail line bw wide, as
+/// `.set-range:focus-visible` of the page ([controls](../../../docs/spec/settings.md#controls)).
+pub fn slider_focus_ring(look: &Look) -> [(Rgba, Pixels); 2] {
+    let p = &look.palette;
+    [
+        (p.acc_soft, p.bw + declarations().length("set-focus-ring")),
+        (p.rail, p.bw),
+    ]
+}
+
 /// ring_shadow returns the ring of a focused field: a shadow of the color color that spreads width around the box.
 fn ring_shadow(color: Rgba, width: Pixels) -> BoxShadow {
     BoxShadow {
@@ -2113,6 +2124,16 @@ impl RenderOnce for Slider {
             .flex_1()
             .min_w(d.length("set-range-min-w"))
             .h(range_h)
+            .rounded(range_r)
+            // The rings paint in order, so the rail line, the last, stands over the inner part of the acc-soft ring.
+            .when(!disabled && focus.is_focused(window), |slider| {
+                slider.shadow(
+                    slider_focus_ring(&look)
+                        .into_iter()
+                        .map(|(color, width)| ring_shadow(color, width))
+                        .collect(),
+                )
+            })
             .when(disabled, |slider| {
                 slider.opacity(d.number("set-disabled-opacity"))
             })
