@@ -148,7 +148,11 @@ func TestTheUpdateStartsSokFromACopyBesideTheUpdatesAndChecksTheStagedBundle(t *
 	if command.Path != copied || !slices.Equal(command.Args[1:], want[1:]) {
 		t.Fatalf("the command is %v, want %v", command.Args, want)
 	}
-	if info, err := os.Stat(copied); err != nil || info.Mode().Perm()&0o111 == 0 {
+	info, err := os.Stat(copied)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if executable, err := sokSystem(t).ExecutableFile(copied, info); err != nil || !executable {
 		t.Fatalf("the copy of sok is not executable: %v %v", info, err)
 	}
 	// An application outside the updates folder, a staged folder that is no application and an executable outside an application
