@@ -154,13 +154,6 @@ pub fn set_document_event(
     missing("document events")
 }
 
-pub fn query_document(
-    _document: Handle,
-    _reply: Box<dyn FnOnce(String) + Send>,
-) -> Result<(), String> {
-    missing("document query")
-}
-
 pub fn capture_document(
     _document: Handle,
     _options: &str,
@@ -168,19 +161,6 @@ pub fn capture_document(
     _reply: Box<dyn FnOnce(String) + Send>,
 ) -> Result<(), String> {
     missing("document capture")
-}
-
-pub fn box_document(
-    _document: Handle,
-    _selector: &str,
-    _properties: &str,
-    _reply: Box<dyn FnOnce(String) + Send>,
-) -> Result<(), String> {
-    missing("document boxes")
-}
-
-pub fn document_interaction_state(_document: Handle) -> Result<Option<String>, String> {
-    missing("document interaction state")
 }
 
 pub fn restore_document(_document: Handle, _state: &str) -> Result<(), String> {

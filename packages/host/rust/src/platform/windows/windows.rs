@@ -580,7 +580,7 @@ impl Platform for Windows {
         document: Handle,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::query_document(document, reply)
+        document::query_document(document, reply)
     }
     fn capture_document(
         &self,
@@ -598,10 +598,10 @@ impl Platform for Windows {
         properties: &str,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::box_document(document, selector, properties, reply)
+        document::box_document(document, selector, properties, reply)
     }
     fn document_interaction_state(&self, document: Handle) -> Result<Option<String>, String> {
-        unsupported::document_interaction_state(document)
+        document::document_interaction_state(document)
     }
     fn restore_document(&self, document: Handle, state: &str) -> Result<(), String> {
         unsupported::restore_document(document, state)

@@ -12,7 +12,7 @@
 //! function of a region on the UI thread, which owns the surface hosts and the objects of WebView2.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{LazyLock, Mutex, OnceLock, PoisonError};
@@ -29,17 +29,18 @@ use sha2::{Digest, Sha256};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
     COREWEBVIEW2_WEB_ERROR_STATUS, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
-    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2_11, ICoreWebView2_13,
-    ICoreWebView2Controller, ICoreWebView2DevToolsProtocolEventReceivedEventArgs,
+    CreateCoreWebView2EnvironmentWithOptions, ICoreWebView2, ICoreWebView2_8, ICoreWebView2_11,
+    ICoreWebView2_13, ICoreWebView2Controller, ICoreWebView2DevToolsProtocolEventReceivedEventArgs,
     ICoreWebView2DevToolsProtocolEventReceiver, ICoreWebView2Environment,
     ICoreWebView2NavigationCompletedEventArgs, ICoreWebView2NavigationStartingEventArgs,
     ICoreWebView2WebResourceRequestedEventArgs,
 };
 use webview2_com::{
-    CallDevToolsProtocolMethodCompletedHandler, CreateCoreWebView2ControllerCompletedHandler,
-    CreateCoreWebView2EnvironmentCompletedHandler, DevToolsProtocolEventReceivedEventHandler,
-    DocumentTitleChangedEventHandler, HistoryChangedEventHandler, NavigationCompletedEventHandler,
-    NavigationStartingEventHandler, SourceChangedEventHandler, WebResourceRequestedEventHandler,
+    CallDevToolsProtocolMethodCompletedHandler, ContentLoadingEventHandler,
+    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
+    DevToolsProtocolEventReceivedEventHandler, DocumentTitleChangedEventHandler,
+    HistoryChangedEventHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
+    SourceChangedEventHandler, WebResourceRequestedEventHandler,
 };
 
 use super::super::{CoreRootResolver, DocumentOptions, Handle, Insets};
@@ -149,15 +150,39 @@ const WEB_ERROR_STATUS_NAMES: [&str; 19] = [
 /// the region.
 const WEB_ERROR_STATUS_OPERATION_CANCELED: i32 = 14;
 
-/// The name of the isolated world of the script of a region, and the name of the binding through which that script reports.
+/// The name of the isolated world of the script of a region, and the name of the binding through which that script reports the form
+/// flag of its frame document, the press of the left button, the scroll position and the link under the pointer.
 const REGION_WORLD: &str = "soksak-region";
 const REGION_BINDING: &str = "soksakRegion";
 
-/// The script of a region in its isolated world of each frame document. In the main frame it reports the scroll position of the
-/// document at each scroll event, which the document of a hidden region also receives, and the address of the link under the
-/// pointer at mouseover and mouseout.
+/// The script of a region in its isolated world of each frame document. In every frame it generates an identifier for its frame
+/// document and reports the form flag: set at the first trusted input event on a form field or a contenteditable element, and
+/// cleared at a form submit and at pagehide. The identifier comes from crypto.getRandomValues, because crypto.randomUUID exists only
+/// in a secure context and a region loads http addresses too. In every frame it reports a trusted pointerdown of the primary
+/// button, the press of the left button on the region. In the main frame it reports the scroll position of the document at each
+/// scroll event, which the document of a hidden region also receives, and the address of the link under the pointer at mouseover
+/// and mouseout.
 const REGION_SCRIPT: &str = r#"(() => {
   const report = (value) => globalThis.soksakRegion(JSON.stringify(value));
+  const frame = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  let edited = false;
+  addEventListener("input", (event) => {
+    if (edited || !event.isTrusted) return;
+    const target = event.composedPath()[0];
+    if (!(target instanceof Element) || !(target.matches("input, textarea, select") || target.isContentEditable)) return;
+    edited = true;
+    report({ form: { frame, edited: true } });
+  }, true);
+  const clear = () => {
+    if (!edited) return;
+    edited = false;
+    report({ form: { frame, edited: false } });
+  };
+  addEventListener("submit", clear, true);
+  addEventListener("pagehide", clear);
+  addEventListener("pointerdown", (event) => {
+    if (event.isTrusted && event.button === 0) report({ press: true });
+  }, true);
   if (window.top !== window) return;
   addEventListener("scroll", () => report({ scroll: { x: window.scrollX, y: window.scrollY } }), { passive: true, capture: true });
   const linkOf = (target) => target instanceof Element ? target.closest("a[href]") : null;
@@ -230,12 +255,16 @@ struct RegionOptions {
 #[derive(Clone, Copy)]
 enum RegionEvent {
     NavigationStarting,
+    ContentLoading,
     SourceChanged,
     DocumentTitleChanged,
     HistoryChanged,
     NavigationCompleted,
     WebResourceRequested,
 }
+
+/// The reply of a box query of a region, which the region answers once.
+type BoxReply = Box<dyn FnOnce(String) + Send>;
 
 /// The changing part of a region, which belongs to the UI thread.
 #[derive(Default)]
@@ -259,6 +288,14 @@ struct RegionInner {
     state: Option<RegionState>,
     /// The address of the main frame navigation that started and has not completed.
     navigating: String,
+    /// Whether the main frame committed a document, and the identifiers of the frame documents that hold a form flag.
+    committed: bool,
+    forms: HashSet<String>,
+    /// The receiver of the events of the region, none until the host sets it.
+    event: Option<Rc<dyn Fn(String)>>,
+    /// The reply of each box query that has not answered, by its number, which the close answers as closed.
+    box_replies: BTreeMap<u64, BoxReply>,
+    box_count: u64,
     /// The event subscriptions of the web view and the DevTools event receivers with their tokens, which the close ends.
     events: Vec<(RegionEvent, i64)>,
     receivers: Vec<(ICoreWebView2DevToolsProtocolEventReceiver, i64)>,
@@ -632,6 +669,14 @@ impl Region {
         unsafe { core.add_NavigationStarting(&started, &mut token) }
             .map_err(|e| result_error("add_NavigationStarting", &e))?;
         events.push((RegionEvent::NavigationStarting, token));
+        let loading = on(|region| region.content_loading());
+        let handler = ContentLoadingEventHandler::create(Box::new(move |_, _| {
+            loading();
+            Ok(())
+        }));
+        unsafe { core.add_ContentLoading(&handler, &mut token) }
+            .map_err(|e| result_error("add_ContentLoading", &e))?;
+        events.push((RegionEvent::ContentLoading, token));
         let source = on(|region| region.source_changed());
         let handler = SourceChangedEventHandler::create(Box::new(move |_, _| {
             source();
@@ -1030,7 +1075,14 @@ impl Region {
         });
     }
 
-    /// Takes a report of the script of the region, {scroll: {x, y}} or {link}.
+    /// Marks the commit of a main frame document, which replaces every frame document, so every form flag is cleared.
+    fn content_loading(&self) {
+        let mut inner = self.inner.borrow_mut();
+        inner.committed = true;
+        inner.forms.clear();
+    }
+
+    /// Takes a report of the script of the region: {form: {frame, edited}}, {press}, {scroll: {x, y}} or {link}.
     fn binding_called(&self, parameters: &str) {
         #[derive(serde::Deserialize)]
         struct Call {
@@ -1038,9 +1090,19 @@ impl Region {
             payload: String,
         }
         #[derive(serde::Deserialize)]
+        struct Form {
+            #[serde(default)]
+            frame: String,
+            #[serde(default)]
+            edited: bool,
+        }
+        #[derive(serde::Deserialize)]
         struct Report {
             scroll: Option<RegionScroll>,
             link: Option<String>,
+            form: Option<Form>,
+            #[serde(default)]
+            press: bool,
         }
         let call = match serde_json::from_str::<Call>(parameters) {
             Ok(call) => call,
@@ -1060,6 +1122,26 @@ impl Region {
                 ));
             }
         };
+        if report.press {
+            let event = self.inner.borrow().event.clone();
+            // silent: a region without an event receiver drops the press, as on the other systems.
+            if let Some(event) = event {
+                event(r#"{"type":"click"}"#.to_string());
+            }
+            return;
+        }
+        if let Some(form) = report.form {
+            if form.frame.is_empty() {
+                return report_region("the form report of the region script names no frame");
+            }
+            let mut inner = self.inner.borrow_mut();
+            if form.edited {
+                inner.forms.insert(form.frame);
+            } else {
+                inner.forms.remove(&form.frame);
+            }
+            return;
+        }
         self.change(|state| {
             if let Some(scroll) = report.scroll {
                 state.scroll = scroll;
@@ -1141,7 +1223,7 @@ impl Region {
 
     /// Ends the subscriptions of the region and closes its controller; a controller that comes later is closed at once.
     fn close(&self) {
-        let (core, controller, events, receivers) = {
+        let (core, controller, events, receivers, box_replies) = {
             let mut inner = self.inner.borrow_mut();
             inner.closed = true;
             (
@@ -1149,8 +1231,13 @@ impl Region {
                 inner.controller.take(),
                 std::mem::take(&mut inner.events),
                 std::mem::take(&mut inner.receivers),
+                std::mem::take(&mut inner.box_replies),
             )
         };
+        // A box query answers once: the close answers each one that waits, and an answer of WebView2 after the close finds no reply.
+        for reply in box_replies.into_values() {
+            reply(REGION_CLOSED_REPLY.to_string());
+        }
         for (receiver, token) in receivers {
             if let Err(failure) = unsafe { receiver.remove_DevToolsProtocolEventReceived(token) } {
                 report_region(result_error(
@@ -1164,6 +1251,7 @@ impl Region {
                 let removed = unsafe {
                     match event {
                         RegionEvent::NavigationStarting => core.remove_NavigationStarting(token),
+                        RegionEvent::ContentLoading => core.remove_ContentLoading(token),
                         RegionEvent::SourceChanged => core.remove_SourceChanged(token),
                         RegionEvent::DocumentTitleChanged => {
                             core.remove_DocumentTitleChanged(token)
@@ -1426,6 +1514,274 @@ pub fn close_document(document: Handle) -> Result<(), String> {
     };
     region.close();
     Ok(())
+}
+
+/// The reply of a query and a box query of a region that is closed.
+const REGION_CLOSED_REPLY: &str = r#"{"error":"the document region is closed"}"#;
+
+/// The JSON reply {error} of a refusal.
+fn refusal_reply(text: &str) -> String {
+    serde_json::json!({ "error": text }).to_string()
+}
+
+/// Answers the media, capture and form state of the region (docs/spec/native-surfaces.md#document-regions-on-windows): media is
+/// the audible audio of the web view while it is not muted, capture is false because WebView2 reports no capture state, and form
+/// is whether a frame document holds a form flag. The reply comes during the call.
+pub fn query_document(
+    document: Handle,
+    reply: Box<dyn FnOnce(String) + Send>,
+) -> Result<(), String> {
+    let Some(region) = region_of(document) else {
+        reply(REGION_CLOSED_REPLY.to_string());
+        return Ok(());
+    };
+    let media = match region.audible() {
+        Ok(media) => media,
+        Err(failure) => {
+            reply(refusal_reply(&failure));
+            return Ok(());
+        }
+    };
+    let form = !region.inner.borrow().forms.is_empty();
+    reply(serde_json::json!({ "media": media, "capture": false, "form": form }).to_string());
+    Ok(())
+}
+
+/// The fixed script of the box query (docs/spec/native-surfaces.md#box-query), a function of the selector and the JSON text of the
+/// property names that returns the JSON text of its reply. Each refusal is an error object.
+const BOXES_FUNCTION: &str = r#"function (selector, properties) {
+  const measure = () => {
+    let names;
+    try { names = JSON.parse(properties); } catch (error) { return { error: "properties must be a JSON array" }; }
+    if (!Array.isArray(names)) return { error: "properties must be an array" };
+    for (const name of names) {
+      if (typeof name !== "string") return { error: "property must be a string" };
+      if (!/^[a-z][a-z0-9-]*$/.test(name) || !CSS.supports(name, "inherit")) return { error: "unknown style property " + name };
+    }
+    let found;
+    try { found = document.querySelectorAll(selector); } catch (error) { return { error: "invalid selector " + selector + ": " + error.message }; }
+    const boxes = [];
+    for (const element of Array.prototype.slice.call(found, 0, 500)) {
+      const rect = element.getBoundingClientRect();
+      const computed = getComputedStyle(element);
+      const style = {};
+      for (const name of names) style[name] = computed.getPropertyValue(name);
+      boxes.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height, style });
+    }
+    return { total: found.length, truncated: found.length > 500, boxes };
+  };
+  return JSON.stringify(measure());
+}"#;
+
+/// Measures the elements of the main frame document of the region that match selector, in the isolated world of the script of the
+/// region (docs/spec/native-surfaces.md#document-regions-on-windows). A refusal before the script replies during the call, and the
+/// reply of the script comes later on the UI thread.
+pub fn box_document(
+    document: Handle,
+    selector: &str,
+    properties: &str,
+    reply: Box<dyn FnOnce(String) + Send>,
+) -> Result<(), String> {
+    let Some(region) = region_of(document) else {
+        reply(REGION_CLOSED_REPLY.to_string());
+        return Ok(());
+    };
+    if selector.is_empty() {
+        reply(refusal_reply("selector must not be empty"));
+        return Ok(());
+    }
+    let number = {
+        let mut inner = region.inner.borrow_mut();
+        if !inner.committed {
+            drop(inner);
+            reply(refusal_reply("the document region shows no page"));
+            return Ok(());
+        }
+        inner.box_count += 1;
+        let number = inner.box_count;
+        inner.box_replies.insert(number, reply);
+        number
+    };
+    region.measure(number, selector, properties);
+    Ok(())
+}
+
+/// Answers an empty interaction state for an open region, because WebView2 serializes no session history
+/// (docs/spec/native-surfaces.md#document-regions-on-windows), and none for a closed region.
+pub fn document_interaction_state(document: Handle) -> Result<Option<String>, String> {
+    Ok(region_of(document).map(|_| String::new()))
+}
+
+/// The end of a call in the isolated world of the script of a region: the value of the function or the refusal.
+type WorldDone = Box<dyn FnOnce(Result<serde_json::Value, String>)>;
+
+impl Region {
+    /// Tells whether the web view of the region plays audible audio and is not muted. A region whose controller has not come has
+    /// played nothing.
+    fn audible(&self) -> Result<bool, String> {
+        let Some(core) = self.core() else {
+            return Ok(false);
+        };
+        let core = core
+            .cast::<ICoreWebView2_8>()
+            .map_err(|e| result_error("ICoreWebView2_8", &e))?;
+        let mut playing = BOOL::default();
+        unsafe { core.IsDocumentPlayingAudio(&mut playing) }
+            .map_err(|e| result_error("get_IsDocumentPlayingAudio", &e))?;
+        let mut muted = BOOL::default();
+        unsafe { core.IsMuted(&mut muted) }.map_err(|e| result_error("get_IsMuted", &e))?;
+        Ok(playing.as_bool() && !muted.as_bool())
+    }
+
+    /// Runs the box query number with the fixed script in the isolated world of the main frame.
+    fn measure(self: &Rc<Self>, number: u64, selector: &str, properties: &str) {
+        let weak = Rc::downgrade(self);
+        let answer = move |text: String| {
+            // silent: the close answered the query already.
+            let Some(reply) = weak
+                .upgrade()
+                .and_then(|region| region.inner.borrow_mut().box_replies.remove(&number))
+            else {
+                return;
+            };
+            reply(text);
+        };
+        self.call_in_world(
+            BOXES_FUNCTION,
+            vec![selector.into(), properties.into()],
+            Box::new(move |value| match value {
+                Err(failure) => answer(refusal_reply(&failure)),
+                Ok(serde_json::Value::String(text)) => answer(text),
+                Ok(_) => answer(refusal_reply(
+                    "box query returned a value that is not JSON text",
+                )),
+            }),
+        );
+    }
+
+    /// Calls the function declaration with arguments in the isolated world of the script of the region in the main frame, and gives
+    /// done its value or its refusal: Page.getFrameTree names the main frame, Page.createIsolatedWorld answers the execution context
+    /// of the world of the script in it, which Chromium creates once for each frame and name, and Runtime.callFunctionOn calls the
+    /// function there.
+    fn call_in_world(
+        self: &Rc<Self>,
+        function: &'static str,
+        arguments: Vec<serde_json::Value>,
+        done: WorldDone,
+    ) {
+        let weak = Rc::downgrade(self);
+        self.call_for_world(
+            "Page.getFrameTree",
+            serde_json::json!({}),
+            done,
+            move |result, done| {
+                let frame = serde_json::from_str::<serde_json::Value>(&result)
+                    .ok()
+                    .and_then(|tree| {
+                        tree["frameTree"]["frame"]["id"]
+                            .as_str()
+                            .map(str::to_string)
+                    })
+                    .filter(|id| !id.is_empty());
+                let Some(frame) = frame else {
+                    return done(Err(format!(
+                        "Page.getFrameTree answered no main frame: {result}"
+                    )));
+                };
+                let Some(region) = weak.upgrade() else {
+                    return done(Err("the document region is closed".into()));
+                };
+                let weak = Rc::downgrade(&region);
+                region.call_for_world(
+                    "Page.createIsolatedWorld",
+                    serde_json::json!({ "frameId": frame, "worldName": REGION_WORLD }),
+                    done,
+                    move |result, done| {
+                        let context = serde_json::from_str::<serde_json::Value>(&result)
+                            .ok()
+                            .and_then(|world| world["executionContextId"].as_i64());
+                        let Some(context) = context else {
+                            return done(Err(format!(
+                                "Page.createIsolatedWorld answered no execution context: {result}"
+                            )));
+                        };
+                        let Some(region) = weak.upgrade() else {
+                            return done(Err("the document region is closed".into()));
+                        };
+                        let values: Vec<serde_json::Value> = arguments
+                            .into_iter()
+                            .map(|argument| serde_json::json!({ "value": argument }))
+                            .collect();
+                        region.call_for_world(
+                            "Runtime.callFunctionOn",
+                            serde_json::json!({
+                                "functionDeclaration": function,
+                                "executionContextId": context,
+                                "arguments": values,
+                                "returnByValue": true,
+                                "awaitPromise": true,
+                            }),
+                            done,
+                            |result, done| done(function_value(&result)),
+                        );
+                    },
+                );
+            },
+        );
+    }
+
+    /// Calls method of the DevTools Protocol of the page with params for a call in the isolated world, and gives answered its answer
+    /// with done; a refusal of the call, during it or later, goes to done.
+    fn call_for_world(
+        &self,
+        method: &str,
+        params: serde_json::Value,
+        done: WorldDone,
+        answered: impl FnOnce(String, WorldDone) + 'static,
+    ) {
+        // The completion of WebView2 receives done, and a call that WebView2 refuses drops its completion uncalled, so done waits in a
+        // slot that the refusal takes it from.
+        let slot = Rc::new(RefCell::new(Some(done)));
+        let given = slot.clone();
+        let called = self.call_devtools(
+            "",
+            method,
+            &params.to_string(),
+            Box::new(move |answer| {
+                let Some(done) = given.borrow_mut().take() else {
+                    return;
+                };
+                match answer {
+                    Ok(answer) => answered(answer, done),
+                    Err(failure) => done(Err(failure)),
+                }
+            }),
+        );
+        if let Err(failure) = called
+            && let Some(done) = slot.borrow_mut().take()
+        {
+            done(Err(failure));
+        }
+    }
+}
+
+/// The value of an answer of Runtime.callFunctionOn, or the description of its exception.
+fn function_value(result: &str) -> Result<serde_json::Value, String> {
+    let Ok(called) = serde_json::from_str::<serde_json::Value>(result) else {
+        return Err(format!(
+            "Runtime.callFunctionOn answered no result: {result}"
+        ));
+    };
+    let details = &called["exceptionDetails"];
+    if !details.is_null() {
+        let description = details["exception"]["description"]
+            .as_str()
+            .filter(|text| !text.is_empty());
+        let text = description.or_else(|| details["text"].as_str());
+        // default: an exception with neither a description nor a text is refused with the empty text, as the Go region reads it.
+        return Err(text.unwrap_or_default().to_string());
+    }
+    Ok(called["result"]["value"].clone())
 }
 
 // The requests of the web views of the regions and the views at their local hosts
