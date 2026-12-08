@@ -1215,6 +1215,7 @@ func (s *Shell) debugStyle() DebugStyle {
 		return float32(s.options.Declared.ChromeNumber(name, "px"))
 	}
 	pane := s.readSettingsPane()
+	track, done := NoticeProgressLook(s.palette)
 	return DebugStyle{Scrim: s.dialogScrim(), Card: s.palette.Card, Background: s.palette.Bg, Edge: s.palette.Edge, Rail: s.palette.Rail, Fg: s.palette.Fg, Muted: s.palette.Muted,
 		Border: s.palette.BorderWidth, Radius: s.radiusMiddle(), ButtonRadius: s.radiusSmall(), Top: metric("set-card-top"),
 		HeadH: pane.headH, HeadGap: pane.headGap, HeadPadStart: pane.headPadStart, HeadPadEnd: pane.headPadEnd,
@@ -1223,6 +1224,7 @@ func (s *Shell) debugStyle() DebugStyle {
 		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), ActW: metric("dbg-act-w"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
 		ActionsGap: metric("set-actions-gap"), ActionsMargin: metric("set-actions-margin"), FieldPadY: metric("field-pad-y"),
 		Space1: metric("space-1"), Space2: metric("space-2"), Space3: metric("space-3"),
+		ProgressTrack: track, ProgressDone: done, ProgressH: s.metrics.noticeProgH, ProgressRadius: s.metrics.noticeProgRadius,
 		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls(),
 		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }}
 }
