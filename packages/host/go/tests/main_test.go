@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
+	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
 // An init function runs on the main thread, and the lock keeps the main goroutine there, so a child that runs the start of the
@@ -56,5 +57,11 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
-	os.Exit(m.Run())
+	code := m.Run()
+	// The sidecar fixture program that the tests built is removed with its folder.
+	if err := support.RemoveFixtureProgram(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		code = 1
+	}
+	os.Exit(code)
 }

@@ -1559,25 +1559,6 @@ func TestTheStopDoesNotWaitForAStart(t *testing.T) {
 	<-ended
 }
 
-// holdPipe makes the FIFO path and holds its write end until the check ends. A fixture process that reads it ends at the end
-// of the check, also when the check is killed, because the kernel then closes the write end.
-func holdPipe(t *testing.T, path string) {
-	t.Helper()
-	if err := testplatform.MakeFifo(path); err != nil {
-		t.Fatal(err)
-	}
-	// A read-write open does not wait for a reader, and the check holds the only writer.
-	hold, err := os.OpenFile(path, os.O_RDWR, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := hold.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-}
-
 // unansweredHelloService serves one connection whose hello it reads and does not answer: it signals read after the hello and
 // closes the connection when end closes.
 func unansweredHelloService(t *testing.T, root string) (read, end chan struct{}) {
@@ -1660,13 +1641,9 @@ func TestAStopEndsAStartWhoseHelloIsNotAnswered(t *testing.T) {
 // contract: sidecars-transport.startup.ends-by-the-line-the-exit-or-the-stop
 func TestAStopEndsAStartWhoseServicePrintsNoEndpoint(t *testing.T) {
 	folder := t.TempDir()
-	started := filepath.Join(folder, "started")
-	if err := testplatform.MakeFifo(started); err != nil {
-		t.Fatal(err)
-	}
-	hold := filepath.Join(folder, "hold")
-	holdPipe(t, hold)
-	support.Fixture(t, folder, "service", "record-pid "+started+"\nhold "+hold+"\n")
+	started := childFIFO(t, folder, "started")
+	hold := holdFIFO(t, folder, "hold")
+	support.Fixture(t, folder, "service", "record-pid "+started.Path()+"\nhold "+hold.Path()+"\n")
 	root := t.TempDir()
 	sidecars, err := NewSidecars(support.HarnessDeclarations(folder), root)
 	if err != nil {
@@ -1678,7 +1655,7 @@ func TestAStopEndsAStartWhoseServicePrintsNoEndpoint(t *testing.T) {
 		sent <- owner.Send(sidecars, "fixture-service", "surface", json.RawMessage(`{"operation":"open"}`))
 	}()
 	// The read ends when the service wrote its pid.
-	data, err := os.ReadFile(started)
+	data, err := started.ReadAll()
 	if err != nil {
 		t.Fatal(err)
 	}

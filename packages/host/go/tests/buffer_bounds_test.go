@@ -5,16 +5,13 @@ package host_test
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
-	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 )
 
@@ -125,28 +122,13 @@ func TestALineThatIsWrittenAtOnceStoresNoWriteWait(t *testing.T) {
 func blockedSidecar(t *testing.T, log *host.EventLog, root string, surfaces int, now func() time.Time) (*host.Sidecars, func()) {
 	t.Helper()
 	directory := t.TempDir()
-	fifo := filepath.Join(directory, "go")
-	if err := testplatform.MakeFifo(fifo); err != nil {
-		t.Fatal(err)
-	}
-	// Keep both ends open so cleanup can send the release even before the fixture opens the FIFO or after it exits.
-	gate, err := os.OpenFile(fifo, os.O_RDWR|syscall.O_NONBLOCK, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := gate.Close(); err != nil {
-			t.Errorf("close fixture release pipe: %v", err)
-		}
-	})
+	// The check holds a writer of the FIFO, so cleanup can send the release even before the fixture opens the FIFO or after it exits.
+	gate := holdFIFO(t, directory, "go")
 	received := filepath.Join(directory, "received")
 	// The fixture appends a line to the ready FIFO after it ignores TERM, and the check reads that line before it sends: a stop
 	// that came before the trap would end the fixture by TERM before the writer wrote the queued lines.
-	ready := filepath.Join(directory, "ready")
-	if err := testplatform.MakeFifo(ready); err != nil {
-		t.Fatal(err)
-	}
-	support.Fixture(t, directory, "echo", "ignore-term\nappend "+ready+" ready\nwait "+fifo+"\ndrain "+received+"\n")
+	ready := childFIFO(t, directory, "ready")
+	support.Fixture(t, directory, "echo", "ignore-term\nappend "+ready.Path()+" ready\nwait "+gate.Path()+"\ndrain "+received+"\n")
 	sidecars, err := host.NewSidecars(support.Declare(directory, `{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1}`), directory)
 	if err != nil {
 		t.Fatal(err)
@@ -154,7 +136,7 @@ func blockedSidecar(t *testing.T, log *host.EventLog, root string, surfaces int,
 	var once sync.Once
 	release := func() {
 		once.Do(func() {
-			if _, err := gate.WriteString("go\n"); err != nil {
+			if err := gate.Write("go\n"); err != nil {
 				t.Errorf("release the fixture: %v", err)
 			}
 			sidecars.Stop()
@@ -182,7 +164,7 @@ func blockedSidecar(t *testing.T, log *host.EventLog, root string, surfaces int,
 		}
 	}
 	// The first send started the fixture; the open of the ready FIFO waits for the fixture to open it, and the read for its line.
-	line, err := os.ReadFile(ready)
+	line, err := ready.ReadAll()
 	if err != nil || string(line) != "ready\n" {
 		t.Fatalf("the fixture is not ready: %q, %v", line, err)
 	}

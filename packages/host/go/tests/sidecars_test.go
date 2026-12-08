@@ -748,8 +748,8 @@ func TestAStopTerminatesASidecarThatIgnoresItsInput(t *testing.T) {
 	// The sidecar does not read stdin, so it keeps running after stdin EOF; it reads the pipe that the check holds, so it ends
 	// with the check also when the check is killed.
 	directory := t.TempDir()
-	holdPipe(t, filepath.Join(directory, "hold"))
-	sidecars := fixtureSidecars(t, directory, "hold "+filepath.Join(directory, "hold")+"\n")
+	hold := holdFIFO(t, directory, "hold")
+	sidecars := fixtureSidecars(t, directory, "hold "+hold.Path()+"\n")
 	owner := support.NewSidecarRecorder(t, "/projects/test")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"test":"data"}`)); err != nil {
 		t.Fatalf("send: %v", err)
@@ -1898,29 +1898,16 @@ func TestCloseDuringStopSendsNothing(t *testing.T) {
 	directory := t.TempDir()
 	// The sidecar: it echoes the lines it received. When its input ends it writes one line to ended, then stays alive until one line
 	// arrives on release. It ignores the terminate signal of the stop, so it ends with its input and its release.
-	ended := filepath.Join(directory, "ended")
-	release := filepath.Join(directory, "release")
-	for _, fifo := range []string{ended, release} {
-		if err := testplatform.MakeFifo(fifo); err != nil {
-			t.Fatal(err)
-		}
-	}
-	support.Fixture(t, directory, "lingering", "ignore-term\non any echo\nat-eof append "+ended+" ended\nat-eof wait "+release+"\n")
-	// The check holds the write end of release until the check ends, so the line that releaseSidecar writes stays in the FIFO until the sidecar reads it.
-	holdRelease, err := os.OpenFile(release, os.O_RDWR, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := holdRelease.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	ended := childFIFO(t, directory, "ended")
+	// The check holds a writer of release until the check ends, so the line that releaseSidecar writes stays in the FIFO until the
+	// sidecar reads it.
+	release := holdFIFO(t, directory, "release")
+	support.Fixture(t, directory, "lingering", "ignore-term\non any echo\nat-eof append "+ended.Path()+" ended\nat-eof wait "+release.Path()+"\n")
 	// Writes one line to release so that no sidecar remains even if the check ends midway.
 	var released sync.Once
 	releaseSidecar := func() {
 		released.Do(func() {
-			if _, err := holdRelease.Write([]byte("x\n")); err != nil {
+			if err := release.Write("x\n"); err != nil {
 				t.Errorf("write release: %v", err)
 			}
 		})
@@ -1946,15 +1933,8 @@ func TestCloseDuringStopSendsNothing(t *testing.T) {
 		close(stopped)
 	}()
 	// When the sidecar writes to ended, Stop has ended the input and the process is still running.
-	signal, err := os.Open(ended)
-	if err != nil {
-		t.Fatal(err)
-	}
-	line, err := bufio.NewReader(signal).ReadString('\n')
-	if closeErr := signal.Close(); closeErr != nil {
-		t.Errorf("close ended: %v", closeErr)
-	}
-	if err != nil || line != "ended\n" {
+	line, err := ended.ReadAll()
+	if err != nil || string(line) != "ended\n" {
 		t.Fatalf("end of input signal = %q, %v", line, err)
 	}
 	sidecars.Close("s1")
@@ -2033,7 +2013,7 @@ func TestAMessageAfterTheCloseAnswerIsDroppedAtWarn(t *testing.T) {
 		"write "+`{"surface":"s2","closed":true}`+"\n"+
 		"write "+`{"surface":"s2","body":"late"}`+"\n"+
 		"write "+`{"surface":"s1","body":"after"}`+"\n"+
-		"drain /dev/null\n")
+		"drain "+os.DevNull+"\n")
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	for _, surface := range []string{"s1", "s2"} {
 		if err := owner.Send(sidecars, support.EchoSidecar, surface, json.RawMessage(`{"operation":"open"}`)); err != nil {
@@ -2081,44 +2061,44 @@ func TestStopCancelsAnImageEmittedAfterStdioSidecarInputCloses(t *testing.T) {
 	}
 }
 
-// childFIFO makes the FIFO DIR/<name> to which a script writes the process id of a process that it started.
-func childFIFO(t *testing.T, directory, name string) string {
+// childFIFO makes the FIFO name of the check in directory, which a fixture reads or to which it writes the process id of a
+// process; the FIFO ends with the check.
+func childFIFO(t *testing.T, directory, name string) *testplatform.Fifo {
 	t.Helper()
-	path := filepath.Join(directory, name)
-	if err := testplatform.MakeFifo(path); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
-
-// holdFIFO makes the FIFO DIR/<name> and holds its write end until the check ends. A fixture process that reads it ends at
-// the end of the check, also when the check is killed, because the kernel then closes the write end.
-func holdFIFO(t *testing.T, directory, name string) *os.File {
-	t.Helper()
-	path := childFIFO(t, directory, name)
-	// A read-write open does not wait for a reader, and the check holds the only writer.
-	hold, err := os.OpenFile(path, os.O_RDWR, 0)
+	fifo, err := testplatform.NewFifo(directory, name)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := hold.Close(); err != nil {
+		if err := fifo.Close(); err != nil {
 			t.Error(err)
 		}
 	})
-	return hold
+	return fifo
 }
 
-// childPID reads the process id that a script writes to the FIFO path; the read ends when the script closes its write.
-func childPID(t *testing.T, path string) int {
+// holdFIFO makes the FIFO name of the check in directory and holds a writer of it until the check ends. A fixture process that
+// reads it waits for a line that the check writes, and ends at the end of the check, also when the check is killed, because the
+// system then closes the writer.
+func holdFIFO(t *testing.T, directory, name string) *testplatform.Fifo {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	fifo := childFIFO(t, directory, name)
+	if err := fifo.Hold(); err != nil {
+		t.Fatal(err)
+	}
+	return fifo
+}
+
+// childPID reads the process id that a fixture writes to the FIFO; the read ends when the fixture closes its write.
+func childPID(t *testing.T, fifo *testplatform.Fifo) int {
+	t.Helper()
+	data, err := fifo.ReadAll()
 	if err != nil {
 		t.Fatal(err)
 	}
 	pid, err := strconv.Atoi(strings.TrimSpace(string(data)))
 	if err != nil || pid <= 0 {
-		t.Fatalf("the script wrote %q as a process id: %v", data, err)
+		t.Fatalf("the fixture wrote %q as a process id: %v", data, err)
 	}
 	return pid
 }
@@ -2137,9 +2117,9 @@ func requireGone(t *testing.T, pid int) {
 // contract: sidecars.end.is-the-process-exit
 func TestASidecarThatExitsFailsWhileItsChildKeepsTheOutput(t *testing.T) {
 	directory := t.TempDir()
-	sidecars := support.FixtureSidecars(t, directory, "record-pid "+filepath.Join(directory, "pid")+"\nholder "+filepath.Join(directory, "hold")+" "+filepath.Join(directory, "child")+"\nskip-line\nexit 3\n")
-	holdFIFO(t, directory, "hold")
+	hold := holdFIFO(t, directory, "hold")
 	fifo := childFIFO(t, directory, "child")
+	sidecars := support.FixtureSidecars(t, directory, "record-pid "+filepath.Join(directory, "pid")+"\nholder "+hold.Path()+" "+fifo.Path()+"\nskip-line\nexit 3\n")
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
 		t.Fatal(err)
@@ -2166,9 +2146,9 @@ func TestASidecarThatExitsFailsWhileItsChildKeepsTheOutput(t *testing.T) {
 // contract: sidecars.end.is-the-process-exit
 func TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *testing.T) {
 	directory := t.TempDir()
-	sidecars := support.FixtureSidecars(t, directory, "record-pid "+filepath.Join(directory, "pid")+"\ndetached "+filepath.Join(directory, "hold")+" "+filepath.Join(directory, "child")+"\nskip-line\nexit 3\n")
-	holdFIFO(t, directory, "hold")
+	hold := holdFIFO(t, directory, "hold")
 	fifo := childFIFO(t, directory, "child")
+	sidecars := support.FixtureSidecars(t, directory, "record-pid "+filepath.Join(directory, "pid")+"\ndetached "+hold.Path()+" "+fifo.Path()+"\nskip-line\nexit 3\n")
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
 		t.Fatal(err)
@@ -2190,9 +2170,9 @@ func TestASidecarThatExitsFailsWhileAProcessOutsideItsGroupKeepsTheOutput(t *tes
 // contract: sidecars.end.is-the-process-exit
 func TestAStopEndsBySidecarExitWhileItsChildKeepsTheOutput(t *testing.T) {
 	directory := t.TempDir()
-	sidecars := support.FixtureSidecars(t, directory, "record-pid "+filepath.Join(directory, "pid")+"\nholder "+filepath.Join(directory, "hold")+" "+filepath.Join(directory, "child")+"\non any drop\n")
-	holdFIFO(t, directory, "hold")
+	hold := holdFIFO(t, directory, "hold")
 	fifo := childFIFO(t, directory, "child")
+	sidecars := support.FixtureSidecars(t, directory, "record-pid "+filepath.Join(directory, "pid")+"\nholder "+hold.Path()+" "+fifo.Path()+"\non any drop\n")
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
 		t.Fatal(err)
@@ -2214,9 +2194,9 @@ func TestAStopEndsBySidecarExitWhileItsChildKeepsTheOutput(t *testing.T) {
 // contract: sidecars.stop.returns-at-once-outside-the-quit
 func TestAStopOutsideTheQuitReturnsBeforeTheExit(t *testing.T) {
 	directory := t.TempDir()
-	sidecars := support.FixtureSidecars(t, directory, "ignore-term\nrecord-pid "+filepath.Join(directory, "started")+"\nskip-line\nwait "+filepath.Join(directory, "gate")+"\nexit 3\n")
 	started := childFIFO(t, directory, "started")
 	gate := holdFIFO(t, directory, "gate")
+	sidecars := support.FixtureSidecars(t, directory, "ignore-term\nrecord-pid "+started.Path()+"\nskip-line\nwait "+gate.Path()+"\nexit 3\n")
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
 		t.Fatal(err)
@@ -2234,7 +2214,7 @@ func TestAStopOutsideTheQuitReturnsBeforeTheExit(t *testing.T) {
 	if err := testplatform.ProcessPresent(pid); err != nil {
 		t.Fatalf("the declaration returned after the stopping sidecar %d ended: %v", pid, err)
 	}
-	if _, err := gate.WriteString("open\n"); err != nil {
+	if err := gate.Write("open\n"); err != nil {
 		t.Fatal(err)
 	}
 	requireGone(t, pid)
@@ -2245,8 +2225,8 @@ func TestAStopOutsideTheQuitReturnsBeforeTheExit(t *testing.T) {
 func TestTheQuitRecordsTheProcessesThatItWaitsFor(t *testing.T) {
 	written := support.CaptureLog(t)
 	directory := t.TempDir()
-	sidecars := support.FixtureSidecars(t, directory, "record-pid "+filepath.Join(directory, "started")+"\non any echo\n")
 	started := childFIFO(t, directory, "started")
+	sidecars := support.FixtureSidecars(t, directory, "record-pid "+started.Path()+"\non any echo\n")
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
 		t.Fatal(err)
@@ -2266,9 +2246,9 @@ func TestTheQuitStopExitsAfterItsSidecars(t *testing.T) {
 	written := support.CaptureLog(t)
 	// The sidecar ignores the terminate signal and the end of its input and exits when the check opens its gate.
 	directory := t.TempDir()
-	sidecars := support.FixtureSidecars(t, directory, "ignore-term\nrecord-pid "+filepath.Join(directory, "started")+"\nskip-line\nwait "+filepath.Join(directory, "gate")+"\nexit 0\n")
 	started := childFIFO(t, directory, "started")
 	gate := holdFIFO(t, directory, "gate")
+	sidecars := support.FixtureSidecars(t, directory, "ignore-term\nrecord-pid "+started.Path()+"\nskip-line\nwait "+gate.Path()+"\nexit 0\n")
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
 		t.Fatal(err)
@@ -2292,7 +2272,7 @@ func TestTheQuitStopExitsAfterItsSidecars(t *testing.T) {
 	if err := testplatform.ProcessPresent(pid); err != nil {
 		t.Fatalf("the quit stop ended the sidecar %d that it waits for: %v", pid, err)
 	}
-	if _, err := gate.WriteString("open\n"); err != nil {
+	if err := gate.Write("open\n"); err != nil {
 		t.Fatal(err)
 	}
 	<-ended
@@ -2317,9 +2297,9 @@ func TestASecondQuitKillsTheSidecarsThatTheQuitStopWaitsFor(t *testing.T) {
 	written := support.CaptureLog(t)
 	// The sidecar ignores the terminate signal and the end of its input, and the check never opens its gate.
 	directory := t.TempDir()
-	sidecars := support.FixtureSidecars(t, directory, "ignore-term\nrecord-pid "+filepath.Join(directory, "started")+"\nskip-line\nwait "+filepath.Join(directory, "gate")+"\nexit 0\n")
 	started := childFIFO(t, directory, "started")
-	holdFIFO(t, directory, "gate")
+	gate := holdFIFO(t, directory, "gate")
+	sidecars := support.FixtureSidecars(t, directory, "ignore-term\nrecord-pid "+started.Path()+"\nskip-line\nwait "+gate.Path()+"\nexit 0\n")
 	owner := support.NewSidecarRecorder(t, "/projects/a")
 	if err := owner.Send(sidecars, support.EchoSidecar, "s1", json.RawMessage(`{"operation":"open"}`)); err != nil {
 		t.Fatal(err)
