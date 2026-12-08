@@ -14,7 +14,6 @@ import (
 	"sync"
 	"testing"
 
-	testplatform "github.com/soksak-app/core/packages/sok/go/tests/platform"
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
@@ -125,7 +124,7 @@ func copyExecutable(t *testing.T, source, path string) string {
 // setupFixture copies the fixture program of the external commands into a new folder under each name and returns the folder.
 func setupFixture(t *testing.T, names ...string) string {
 	t.Helper()
-	if reason := testplatform.AgentFixtures(); reason != nil {
+	if reason := support.AgentFixtures(); reason != nil {
 		t.Skip(reason)
 	}
 	dir := t.TempDir()

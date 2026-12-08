@@ -19,5 +19,8 @@ func SessionCwd(path string) string { return system().SessionCwd(path) }
 // SessionFolder is the encoded cwd of Claude Code for the working directory of SessionCwd whose Unix form encodes to folder.
 func SessionFolder(folder string) string { return system().SessionFolder(folder) }
 
+// AgentFixtures is nil where the tests of the agent setup run, and otherwise the reason that they do not.
+func AgentFixtures() error { return system().AgentFixtures() }
+
 // FolderCaseForm is the member of a folder-name case that holds the pair of this system, or "" for the pair of the case itself.
 func FolderCaseForm() string { return system().FolderCaseForm() }

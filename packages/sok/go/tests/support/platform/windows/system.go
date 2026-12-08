@@ -51,6 +51,12 @@ func (windows) SessionFolder(folder string) string { return "C-" + folder }
 // FolderCaseForm is the member windows, the pair of the same path on the volume C:.
 func (windows) FolderCaseForm() string { return "windows" }
 
+// AgentFixtures is the reason that the tests of the agent setup do not run: Windows starts no script of sh, and the registration of
+// the running sok of an application is not implemented on Windows (docs/spec/cli.md#mcp-registration).
+func (windows) AgentFixtures() error {
+	return errors.New("the fixture agents are scripts of sh and the registration of the running sok is not implemented on windows")
+}
+
 // DeniedRead is ERROR_ACCESS_DENIED.
 func (windows) DeniedRead() error { return sys.ERROR_ACCESS_DENIED }
 

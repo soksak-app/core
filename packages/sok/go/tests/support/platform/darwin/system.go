@@ -32,6 +32,9 @@ func (darwin) SessionFolder(folder string) string { return folder }
 // FolderCaseForm is the pair of the case itself.
 func (darwin) FolderCaseForm() string { return "" }
 
+// AgentFixtures is nil: the system starts the scripts of sh and registers the running sok of an application.
+func (darwin) AgentFixtures() error { return nil }
+
 // ListenEndpoint listens on the Unix socket at path.
 func (darwin) ListenEndpoint(path string) (net.Listener, string, error) {
 	listener, err := net.Listen("unix", path)
