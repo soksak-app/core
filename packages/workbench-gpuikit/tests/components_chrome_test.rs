@@ -14,7 +14,7 @@ use soksak_workbench_gpuikit::{
     components::logo_shape,
     components_chrome::{
         Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, TextAct, ToolSeparator, act_color,
-        chrome_height,
+        bell_count_colors, chrome_height,
     },
     components_tabs::{BarTab, TabKind},
     declarations::declarations,
@@ -29,6 +29,16 @@ fn the_bar_grows_with_the_frame_factor_from_its_least_height() {
     let look = frame_look(1.);
     assert_eq!(act_color(&look, false), look.palette.fg2);
     assert_eq!(act_color(&look, true), look.palette.fg);
+}
+
+#[test]
+fn the_bell_count_is_in_rail_or_in_no_while_a_problem_is_unread() {
+    // The count is in the accent rail with the text acc-fg, and in no while an unread warning or error exists
+    // ([bell](../../../docs/spec/notifications.md#bell)); focus is no accent.
+    let look = frame_look(1.);
+    let p = look.palette;
+    assert_eq!(bell_count_colors(&look, false), (p.rail, p.acc_fg));
+    assert_eq!(bell_count_colors(&look, true), (p.no, p.acc_fg));
 }
 
 #[gpui_kit::test]
