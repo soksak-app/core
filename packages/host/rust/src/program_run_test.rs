@@ -188,7 +188,16 @@ fn an_error_of_the_platform_while_a_candidate_is_tested_fails_the_lookup() {
     let refused =
         |_: &std::path::Path| Err("file mode is not implemented on this system".to_string());
     assert_eq!(
-        super::resolve_with("soksak-run-tool", project.path(), &environment, &refused),
+        super::resolve_with(
+            "soksak-run-tool",
+            project.path(),
+            &environment,
+            &super::Lookup {
+                names: &["soksak-run-tool".to_string()],
+                path_variable: &|name| name == "PATH",
+                file_mode: &refused,
+            }
+        ),
         Err("program soksak-run-tool: file mode is not implemented on this system".to_string())
     );
 }
@@ -199,6 +208,52 @@ fn path_of(folders: &[&Path]) -> Vec<(OsString, OsString)> {
         OsString::from("PATH"),
         std::env::join_paths(folders).unwrap(),
     )]
+}
+
+// A folder of the PATH holds a bare name under each program file name of the platform: the name on macOS and Linux, and on
+// Windows the name with each extension of PATHEXT, so the lookup finds tool.exe for tool there. The PATH is the entry that the
+// name rule of the platform names PATH, which on Windows is Path as well (docs/spec/native-surfaces.md#program-runs).
+// contract: program.run.path-lookup-as-terminal
+#[test]
+fn a_bare_name_is_found_under_the_program_file_names_of_the_platform() {
+    let project = folder::Folder::new();
+    let tools = project.path().join("tools");
+    std::fs::create_dir_all(&tools).unwrap();
+    let sok = soksak_sok::platform::current().unwrap();
+    let program = sok.program_file(&tools.join("soksak-run-tool"));
+    std::fs::copy(std::env::current_exe().unwrap(), &program).unwrap();
+    let path_name = if crate::platform::current().unwrap().path_variable("Path") {
+        "Path"
+    } else {
+        "PATH"
+    };
+    let environment = vec![(OsString::from(path_name), tools.clone().into_os_string())];
+    let found = super::resolve("soksak-run-tool", project.path(), &environment)
+        .unwrap()
+        .expect("the program is found");
+    assert_eq!(
+        std::fs::canonicalize(found).unwrap(),
+        std::fs::canonicalize(&program).unwrap()
+    );
+}
+
+// A path with "/" or the separator of the system resolves from the project folder.
+// contract: program.run.relative-path-from-project
+#[test]
+fn a_path_with_a_slash_is_a_path_on_every_system() {
+    let project = folder::Folder::new();
+    std::fs::create_dir_all(project.path().join("bin")).unwrap();
+    std::fs::write(project.path().join("bin").join("tool"), "").unwrap();
+    for program in [
+        "bin/tool".to_string(),
+        format!("bin{}tool", std::path::MAIN_SEPARATOR),
+    ] {
+        assert_eq!(
+            super::resolve(&program, project.path(), &path_of(&[])),
+            Ok(Some(project.path().join(&program))),
+            "{program}"
+        );
+    }
 }
 
 // contract: program.run.path-lookup-passes-as-exec

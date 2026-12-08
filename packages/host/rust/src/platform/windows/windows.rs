@@ -1159,6 +1159,9 @@ impl Platform for Windows {
     fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
         file_mode::set_file_mode(path, mode)
     }
+    fn path_variable(&self, name: &str) -> bool {
+        file_mode::path_variable(name)
+    }
     fn directory_identity(&self, path: &Path, _metadata: &Metadata) -> Result<String, String> {
         identity::identity(path)
     }

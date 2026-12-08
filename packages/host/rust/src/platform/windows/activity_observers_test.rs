@@ -80,9 +80,8 @@ fn on_ui<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> T {
 /// Starts the UI thread of the test and installs the activity observers on it.
 fn observe_on_test_thread() {
     start_test_ui_thread();
+    // The installation returns after the observers are installed, also from a thread other than the UI thread.
     observe_activity().expect("the observers are installed");
-    // The installation is a task of the UI thread, so a later task runs after it.
-    on_ui(|| ());
 }
 
 /// The number of records of the start buffer so far.
@@ -337,16 +336,17 @@ fn every_observer_of_the_activity_records_its_registration() {
             "ITfInputProcessorProfileActivationSink",
         ),
     ] {
-        wait_record(
-            0,
-            &format!("registered {source} {target}"),
-            |name, fields| {
+        // The installation returned after the observers were installed, so the registrations are recorded without a wait.
+        let records = buffered_events();
+        assert!(
+            records.iter().any(|(name, fields)| {
                 name == "native.observe.registered"
                     && fields["source"] == source
                     && fields["kind"] == kind
                     && fields["target"] == target
                     && fields["mode"] == "stored"
-            },
+            }),
+            "no registration {source} {target} when the installation returned; records: {records:?}"
         );
     }
     let before = record_count();
