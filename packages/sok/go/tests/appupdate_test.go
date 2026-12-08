@@ -132,7 +132,7 @@ func TestStagingChecksTheHashExtractsTheBundleAndChecksItsVersion(t *testing.T) 
 	if want := filepath.Join(config, "updates", "0.0.9", testplatform.Application); bundle != want {
 		t.Fatalf("bundle %s, want %s", bundle, want)
 	}
-	if _, err := os.Stat(filepath.Join(testplatform.ExecutableFolder(bundle), "sok-wailsv3")); err != nil {
+	if _, err := os.Stat(filepath.Join(bundle, filepath.FromSlash(testplatform.ExecutablePath("wailsv3")))); err != nil {
 		t.Fatal(err)
 	}
 	// A staged folder that exists is replaced, so staging twice leaves one bundle.

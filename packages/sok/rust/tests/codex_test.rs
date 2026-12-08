@@ -1,6 +1,6 @@
 //! Checks the Codex agent (docs/spec/cli.md#agent-skill, docs/spec/cli.md#mcp-registration): the skill is written to the agents
 //! folder of Codex when `<home>/.codex` is a directory, and `sok mcp install` registers the sok with the codex command when it is
-//! on `PATH`. The fixture program docs/spec/cases/setup/fixture.sh is copied as the codex command.
+//! on `PATH`. The fixture program docs/spec/cases/setup/fixture.go is built and copied as the codex command.
 
 #[path = "support/agents.rs"]
 mod agents;
@@ -18,9 +18,6 @@ use agents::{Machine, calls, path_of, run_sok, skill_text};
 // contract: cli.skill.installs-the-codex-folder
 #[test]
 fn skill_install_creates_the_codex_agent_folder_when_codex_is_present() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("codex-skill");
     let sok = machine.bundle_sok("Test.app");
     std::fs::create_dir_all(machine.home.join(".codex")).expect("codex folder");
@@ -42,9 +39,6 @@ fn skill_install_creates_the_codex_agent_folder_when_codex_is_present() {
 // contract: cli.mcp.registers-with-codex
 #[test]
 fn mcp_install_registers_the_sok_with_codex_when_codex_is_on_path() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("codex-mcp");
     let sok = machine.bundle_sok("Test.app");
     let running = dunce::canonicalize(&sok).expect("canonical sok");
@@ -88,9 +82,6 @@ fn mcp_install_registers_the_sok_with_codex_when_codex_is_on_path() {
 // contract: cli.setup.install-writes-the-skill-of-the-folder-that-the-registration-creates
 #[test]
 fn setup_install_writes_the_skill_of_the_codex_folder_that_the_registration_creates() {
-    if !agents::agent_fixtures_run() {
-        return;
-    }
     let machine = Machine::new("codex-setup");
     let sok = machine.bundle_sok("Test.app");
     machine.folder(".claude");
@@ -119,7 +110,9 @@ fn setup_install_writes_the_skill_of_the_codex_folder_that_the_registration_crea
         machine
             .home
             .join(folder)
-            .join("skills/soksak/SKILL.md")
+            .join("skills")
+            .join("soksak")
+            .join("SKILL.md")
             .display()
             .to_string()
     };

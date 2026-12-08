@@ -444,13 +444,6 @@ impl Write for LocalStream {
     }
 }
 
-/// The reason that the tests of the agent setup do not run: they start the fixture agents of docs/spec/cases/setup/fixture.sh,
-/// scripts of sh, which Windows does not start, and the registration of the running sok of an application is not implemented on
-/// Windows (docs/spec/cli.md#mcp-registration).
-pub fn agent_fixtures() -> Result<(), String> {
-    Err("the fixture agents are scripts of sh and the registration of the running sok is not implemented on windows".to_string())
-}
-
 /// The reason that the tests do not run the command of the hook: it is a command of sh (docs/spec/cases/setup/hook-files.json),
 /// and a plain Windows has no /bin/sh.
 pub fn hook_shell() -> Result<(), String> {

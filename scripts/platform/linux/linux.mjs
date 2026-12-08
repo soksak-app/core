@@ -71,6 +71,11 @@ function systemHeaders(file, { cwd, defines, includes }, flags) {
   return precompiled.get(key);
 }
 
+/** The native layer of the main-thread audit: the Linux layer, whose C code GTK 3 and WebKitGTK 4.1 compile. */
+export function mainThreadLayer() {
+  return 'linux';
+}
+
 /**
  * The JSON AST of clang for the C translation unit `file`, compiled as the Makefile of packages/native compiles the Linux library:
  * GNU C11 with the flags of soksak-linux.pc, without warnings. The system headers come from a precompiled header, so the dump holds

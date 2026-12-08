@@ -202,26 +202,16 @@ check-events:
 check-agent-layout-runs:
 	@CLAUDE_BIN="$(or $(CLAUDE_BIN),claude)" node scripts/agent-layout-run.mjs
 
-# The TLS certificates of the registry window check (docs/operations/examples.md). Creates a certificate authority owned by the check and a server certificate for 127.0.0.1.
-# openssl reads only the configuration file that the target writes, so no machine configuration adds an extension.
-# The check application of a diagnostic build starts with --registry-ca <folder>/ca.pem. An existing certificate is not replaced. Each certificate,
-# also an existing one, is parsed before the target ends, and a folder whose certificate does not parse is removed and the target fails, so a
-# later run creates it again.
-E2E_REGISTRY_TLS = $(or $(SOKSAK_CONFIG_ROOT),$(TMPDIR))/soksak-check-registry-tls
-E2E_REGISTRY_TLS_PARSE = node -e 'const { X509Certificate } = require("node:crypto"); for (const file of process.argv.slice(1)) { try { new X509Certificate(require("node:fs").readFileSync(file)); } catch (error) { console.error(`$${file} holds no certificate: $${error.message}`); process.exit(1); } }'
+# The TLS certificates of the registry window check (docs/operations/examples.md#end-to-end-run): a certificate authority owned by the
+# check and a server certificate for 127.0.0.1 in the folder soksak-check-registry-tls of SOKSAK_CONFIG_ROOT, or else of TMPDIR. The
+# Go program of scripts/create-test-certificates writes them with the standard library alone and prints the folder, so the recipe
+# needs no shell and no openssl; it is a module of its own outside go.work. The check application of a diagnostic build starts with
+# --registry-ca <folder>/ca.pem.
+create-test-certificates: export GOWORK = off
+create-test-certificates: export CGO_ENABLED = 0
 create-test-certificates:
-	@test -n "$(or $(SOKSAK_CONFIG_ROOT),$(TMPDIR))" || { echo "create-test-certificates needs TMPDIR or SOKSAK_CONFIG_ROOT" >&2; exit 2; }
-	@if [ ! -f "$(E2E_REGISTRY_TLS)/ca.pem" ]; then \
-	  set -e; mkdir -p "$(E2E_REGISTRY_TLS)"; cd "$(E2E_REGISTRY_TLS)"; \
-	  printf '[req]\ndistinguished_name=name\nx509_extensions=authority\n[name]\n[authority]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n' > tls.cnf; \
-	  printf 'basicConstraints=CA:FALSE\nsubjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n' > server.ext; \
-	  openssl version; \
-	  openssl req -config tls.cnf -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=soksak check registry authority" -keyout ca-key.pem -out ca.pem; \
-	  openssl req -config tls.cnf -newkey rsa:2048 -nodes -subj "/CN=127.0.0.1" -keyout server-key.pem -out server.csr; \
-	  openssl x509 -req -in server.csr -CA ca.pem -CAkey ca-key.pem -CAcreateserial -days 3650 -extfile server.ext -out server.pem; \
-	  rm -f server.csr ca.srl server.ext tls.cnf; fi
-	@$(E2E_REGISTRY_TLS_PARSE) "$(E2E_REGISTRY_TLS)/ca.pem" "$(E2E_REGISTRY_TLS)/server.pem" || { rm -rf "$(E2E_REGISTRY_TLS)"; exit 1; }
-	@echo "$(E2E_REGISTRY_TLS)"
+	@$(if $(or $(SOKSAK_CONFIG_ROOT),$(TMPDIR)),,$(error create-test-certificates needs TMPDIR or SOKSAK_CONFIG_ROOT))
+	@go run -C scripts/create-test-certificates . "$(or $(SOKSAK_CONFIG_ROOT),$(TMPDIR))"
 
 # Checks that window checks use only the declared entries of the endpoint and native input.
 # Opens a project in the staged browser example and checks with headless Chrome that no page error occurs.

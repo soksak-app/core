@@ -9,6 +9,11 @@ export { listProcesses, quitApplication, waitForLockRelease } from './end-to-end
 export { openDisplaySession, removeEndedDisplaySession } from './session.mjs';
 
 /** The program file of the declared executable `path`: the path with `.exe`, the name that go build and cargo write for Windows. */
+/** The native layer of the main-thread audit: none, since the hosts of Windows call Win32 from their Go and Rust code. */
+export function mainThreadLayer() {
+  return null;
+}
+
 export function programFile(path) {
   return `${path}.exe`;
 }

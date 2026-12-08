@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse as parseToml } from "smol-toml";
-import { currentSystem, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
+import { currentSystem, mainThreadLayer, nativeSyntaxTree, PlatformOperationNotImplemented } from "./platform/platform.js";
 import { HOST_API, hostApiFunctions } from "./host-api-declaration.mjs";
 import { readRust } from "./check-components.mjs";
 import { tableCells } from "./markdown-table.mjs";
@@ -206,6 +206,14 @@ export function untestedModules(tracked, pairs, read) {
       const test = `${module}_test.${ext}`;
       const folders = [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
       if (folders.some((place) => files.has(`${root}/${place}${test}`))) continue;
+      // A module whose behavior only one system shows has its test file in the test folder of that system (docs/spec/hosts.md).
+      const systemFolder = `${root}/tests/platform/`;
+      const inSystem = (path) => {
+        if (!path.startsWith(systemFolder)) return false;
+        const place = path.slice(systemFolder.length).replace(/^[^/]+\/(system\/)?/, "");
+        return place === `${folder}${test}`;
+      };
+      if (tracked.some(inSystem)) continue;
       errors.push(`${path}: no test file ${test} in ${folders.slice(0, -1).join(", ")} or ${folders.at(-1)}`);
     }
   }
@@ -887,6 +895,8 @@ function enclosing(entry) {
  * 4.1 (auditLinuxFolder). A platform without a compiler of its layer rejects with PlatformOperationNotImplemented.
  */
 export async function auditMainThreadCalls(sources, { platform = currentSystem(), indirectCalls = [] } = {}) {
+  const layer = await mainThreadLayer({ platform });
+  if (layer === null) return [];
   const folder = mkdtempSync(join(tmpdir(), "main-thread-audit-"));
   try {
     for (const [path, text] of Object.entries(sources)) {
@@ -894,7 +904,7 @@ export async function auditMainThreadCalls(sources, { platform = currentSystem()
       mkdirSync(dirname(join(folder, path)), { recursive: true });
       writeFileSync(join(folder, path), text);
     }
-    const audit = platform === "linux" ? auditLinuxFolder : auditFolder;
+    const audit = { darwin: auditFolder, linux: auditLinuxFolder }[layer];
     return await audit(folder, Object.keys(sources), platform, indirectCalls);
   } finally {
     rmSync(folder, { recursive: true, force: true });
@@ -2113,7 +2123,6 @@ export const PENDING_FINDINGS = [
     reason: "The Windows modules and test support of the host libraries that the Windows line brought at its merge into the gpuikit line get their tests and counterparts in the Windows work, which runs them on Windows.",
     findings: [
       "packages/host/go/src/platform/windows/file_mode_test.go: runs the contract case platform.windows.file-mode.program-extensions, which packages/host/rust runs in no file",
-      "packages/host/rust/src/platform/windows/file_mode_test.rs: runs the contract case platform.windows.file-mode.access-list-mapping, which packages/host/go runs in no file",
     ],
   },
   {

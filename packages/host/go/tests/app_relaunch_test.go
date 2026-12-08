@@ -31,7 +31,7 @@ func TestTheRelaunchStartsSokOfTheRunningBundleWithTheArgumentsOfTheApplication(
 	if err != nil {
 		t.Fatal(err)
 	}
-	sok := filepath.Join(testplatform.ExecutableFolder(running), "sok")
+	sok := sokSystem(t).ProgramFile(filepath.Join(testplatform.ExecutableFolder(running), "sok"))
 	want := []string{sok, "app", "relaunch", "--wait", "4321", "--target", running, "--", "--config-dir", "/config"}
 	if command.Path != sok || !slices.Equal(command.Args[1:], want[1:]) {
 		t.Fatalf("the command is %v, want %v", command.Args, want)
@@ -51,7 +51,9 @@ func TestTheRelaunchStartsSokOfTheRunningBundleWithTheArgumentsOfTheApplication(
 func TestTheDetachedRelaunchCommandIsRecordedWhenItStarts(t *testing.T) {
 	config := t.TempDir()
 	log := support.StartWriter(t, config)
-	started := exec.Command("/bin/sh", "-c", "exit 0")
+	startedFolder := t.TempDir()
+	support.Fixture(t, startedFolder, "started", "exit 0\n")
+	started := exec.Command(filepath.Join(startedFolder, "started"))
 	if err := host.StartAppRelaunch(started); err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +74,7 @@ func TestTheDetachedRelaunchCommandIsRecordedWhenItStarts(t *testing.T) {
 			seen = append(seen, event["fields"].(map[string]any))
 		}
 	}
-	if len(seen) != 1 || seen[0]["pid"] != float64(started.Process.Pid) || seen[0]["command"] != "/bin/sh -c exit 0" {
+	if len(seen) != 1 || seen[0]["pid"] != float64(started.Process.Pid) || seen[0]["command"] != started.String() {
 		t.Fatalf("host.relaunch.start events = %v, want one for pid %d with the command line", seen, started.Process.Pid)
 	}
 }
