@@ -31,6 +31,9 @@ fn the_activity_observers_register_under_the_policy_of_the_host_start() -> Resul
     )
     .map_err(|error| format!("write the policy file: {error}"))?;
     let log = Arc::new(event_log::start_host(directory.path())?);
+    // The start attaches the writer to the records of the host before the policy, so the records that the platform code of a system
+    // without a native library (Windows) stores are written to the log, as the records of the native ring are on the other systems.
+    soksak_host::event_record::use_host_event_log(Some(Arc::clone(&log)));
     let _watch = event_log::start_host_log_policy(&log, None)?;
     log.flush()?;
     let text = std::fs::read_to_string(log.path())

@@ -13,6 +13,10 @@ const CHILD: &str = "SOKSAK_AGENT_VARIABLES_START";
 /// The variable of an agent, as the sidecar of another application sets it.
 const VARIABLE: &str = "SOKSAK_CONFIG_DIR";
 
+/// The environment variable that makes this test binary a process that prints the variable that it names, as the role of the Go
+/// test does.
+const PRINT_VARIABLE: &str = "SOKSAK_TEST_PRINT_VARIABLE";
+
 // The child inherits SOKSAK_CONFIG_DIR of another application, runs the start of the host and then starts a process, as the host
 // starts the sok of an application update or a sidecar; that process does not hold the variable.
 // contract: host.environment.removes-the-agent-variable
@@ -33,25 +37,37 @@ fn the_start_removes_the_agent_variable_before_it_starts_a_process() -> Result<(
     Ok(())
 }
 
-/// Runs the start of the process, then starts /usr/bin/printenv for SOKSAK_CONFIG_DIR and prints its value or `absent`.
+/// Runs the start of the process, then starts this test binary as a process that prints SOKSAK_CONFIG_DIR with its value or
+/// `absent`, and prints what it printed.
 fn environment_after_the_start() {
     soksak_host::start_process();
-    let name = VARIABLE;
-    let output = match Command::new("/usr/bin/printenv").arg(name).output() {
-        Ok(output) => output,
+    let program = match std::env::current_exe() {
+        Ok(program) => program,
         Err(error) => {
-            println!("printenv {name}: {error}");
+            println!("the test binary: {error}");
             std::process::exit(2);
         }
     };
-    match output.status.code() {
-        Some(0) => print!("{name}: {}", String::from_utf8_lossy(&output.stdout)),
-        // printenv ends with the status 1 for a variable that the environment does not hold.
-        Some(1) => println!("{name}: absent"),
-        _ => {
-            println!("printenv {name} ended with {:?}", output.status);
+    let output = match Command::new(program).env(PRINT_VARIABLE, VARIABLE).output() {
+        Ok(output) => output,
+        Err(error) => {
+            println!("the printing child: {error}");
             std::process::exit(2);
         }
+    };
+    if !output.status.success() {
+        println!("the printing child ended with {:?}", output.status);
+        std::process::exit(2);
+    }
+    print!("{}", String::from_utf8_lossy(&output.stdout));
+}
+
+/// Prints the variable name of the environment of this process with its value, or `absent` when it holds none.
+fn print_variable(name: &std::ffi::OsStr) {
+    let name = name.to_string_lossy();
+    match std::env::var_os(&*name) {
+        Some(value) => println!("{name}: {}", value.to_string_lossy()),
+        None => println!("{name}: absent"),
     }
 }
 
@@ -61,6 +77,10 @@ const TESTS: &[main_thread::MainTest] = &[(
 )];
 
 fn main() {
+    if let Some(name) = std::env::var_os(PRINT_VARIABLE) {
+        print_variable(&name);
+        return;
+    }
     if std::env::var_os(CHILD).is_some() {
         environment_after_the_start();
         return;

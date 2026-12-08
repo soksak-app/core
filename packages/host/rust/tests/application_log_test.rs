@@ -14,6 +14,10 @@ use soksak_host::application_log::{log_error, open_log, start_standard_error};
 /// The environment variable that tells the child process the configuration directory.
 const CHILD: &str = "SOKSAK_APPLICATION_LOG_CHILD";
 
+/// The environment variable that makes this test binary a process that writes `child line` to its standard error, the child of the
+/// child of the standard error test, as the child role stderr-line of the Go test.
+const STANDARD_ERROR_LINE: &str = "SOKSAK_TEST_STANDARD_ERROR_LINE";
+
 const NAME: &str = "start_standard_error_writes_the_start_line_and_takes_the_standard_error_of_the_process_and_its_children";
 
 // contract: log.open.rotates-at-100mb
@@ -95,6 +99,10 @@ fn open_log_appends_to_a_smaller_file_and_creates_a_private_file() {
 #[test]
 fn start_standard_error_writes_the_start_line_and_takes_the_standard_error_of_the_process_and_its_children()
  {
+    if std::env::var_os(STANDARD_ERROR_LINE).is_some() {
+        eprintln!("child line");
+        return;
+    }
     if let Some(config) = std::env::var_os(CHILD) {
         let writer = records::start_writer(std::path::Path::new(&config));
         if let Err(error) = start_standard_error(std::path::Path::new(&config), "com.soksak.test") {
@@ -103,8 +111,13 @@ fn start_standard_error_writes_the_start_line_and_takes_the_standard_error_of_th
         }
         let mut standard_error = std::io::stderr();
         standard_error.write_all(b"host line\n").unwrap();
-        let status = Command::new("/bin/sh")
-            .args(["-c", "echo child line >&2"])
+        // The child is this test binary in the role that writes a line to its standard error, a program of every system; its
+        // standard output, where the harness writes, is discarded.
+        let status = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
+            .env(STANDARD_ERROR_LINE, "1")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
             .status()
             .unwrap();
         assert!(status.success());

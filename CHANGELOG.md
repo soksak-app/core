@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-134-10-3: The Rust host standard error and agent variable tests start the test binary in a child role, where they started `/bin/sh` and `/usr/bin/printenv`, and the Windows test support starts a host with the message loop of the main thread, so these tests and the activity observer start test run on Windows.
 - F1798-90-2-134-10-2: The Rust host tests of a closing sidecar and of the replacement of a persistent service endpoint wait for the exit of the fixture process before they remove their folders, which Windows refused while the process ran.
 - F1798-90-2-134-10-1: The Rust host foreign process test starts the sidecar fixture program as the foreign process and takes the ended process of the test support, where it started `/bin/sleep` and `/usr/bin/true`, which Windows does not have.
 - F1798-90-2-117-6: The Rust host foreign process test takes the local time of the system from jiff on every system, so it no longer fails on Windows at the local time of the test support, which is removed.

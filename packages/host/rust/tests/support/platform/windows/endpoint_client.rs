@@ -2,11 +2,6 @@
 //! (docs/spec/endpoint.md#transport). A read has no time limit until the test sets one: the answer of the endpoint or the end
 //! of its connection ends it.
 
-#[path = "unsupported.rs"]
-mod unsupported;
-
-pub use unsupported::*;
-
 /// A connection to the endpoint.
 pub type Connection = crate::test_system::LocalStream;
 
