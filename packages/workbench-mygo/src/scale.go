@@ -1,8 +1,11 @@
 package workbench
 
 import (
+	"errors"
 	"fmt"
 	"math"
+	"sort"
+	"strconv"
 )
 
 // ScaleRules are the rules of the scale of workbench.json, from which every step of space, radius, text, line, mix, alpha, weight and
@@ -22,6 +25,37 @@ type ScaleRules struct {
 	Alpha  []float64          `json:"alpha"`
 	Weight map[string]float64 `json:"weight"`
 	Ratio  map[string]float64 `json:"ratio"`
+	// RoleStep is the step in units of which a width and a breakpoint are a multiple.
+	RoleStep   int                `json:"roleStep"`
+	Width      map[string]float64 `json:"width"`
+	Breakpoint map[string]float64 `json:"breakpoint"`
+}
+
+// roleLengths calls each with the step name and the length of each width (w-<role>) and each breakpoint (bp-<role>) of the rules.
+func (r ScaleRules) roleLengths(each func(kind, role, name string, value float64)) {
+	for role, value := range r.Width {
+		each("width", role, "w-"+role, value)
+	}
+	for role, value := range r.Breakpoint {
+		each("breakpoint", role, "bp-"+role, value)
+	}
+}
+
+// Check refuses a width or a breakpoint that is no multiple of the role step, the message of scaleOf of packages/workbench/scale.js.
+// The first refusal in the order of the names is returned, so the same rules give the same error.
+func (r ScaleRules) Check() error {
+	step := float64(r.RoleStep) * r.Unit
+	var refused []string
+	r.roleLengths(func(kind, role, _ string, value float64) {
+		if value <= 0 || math.Mod(value, step) != 0 {
+			refused = append(refused, fmt.Sprintf("workbench.json: scale %s %s %s is no multiple of %s", kind, role, strconv.FormatFloat(value, 'f', -1, 64), strconv.FormatFloat(step, 'f', -1, 64)))
+		}
+	})
+	if len(refused) == 0 {
+		return nil
+	}
+	sort.Strings(refused)
+	return errors.New(refused[0])
 }
 
 // roundTo rounds value to a multiple of step with round, after an error of the floating point below 1e-9 is dropped.
@@ -30,7 +64,7 @@ func roundTo(value, step float64, round func(float64) float64) float64 {
 }
 
 // Steps are the steps of the scale at the text size and the radius in points, by the names of scaleOf: u-k, r-k, size-<text>,
-// line-<text>, mix-k, alpha-k, weight-<name> and ratio-<name>.
+// line-<text>, mix-k, alpha-k, weight-<name>, ratio-<name>, w-<role> and bp-<role>.
 func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 	steps := map[string]float64{}
 	for _, k := range r.Space {
@@ -56,6 +90,7 @@ func (r ScaleRules) Steps(size, radius float64) map[string]float64 {
 	for name, value := range r.Ratio {
 		steps["ratio-"+name] = value
 	}
+	r.roleLengths(func(_, _, name string, value float64) { steps[name] = value })
 	return steps
 }
 

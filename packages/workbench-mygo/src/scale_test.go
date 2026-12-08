@@ -10,7 +10,7 @@ func TestScaleStepsAreTheStepsOfThePage(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]float64{
-		"u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "u-12": 24, "u-16": 32,
+		"u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "u-12": 24, "u-16": 32, "u-24": 48, "u-32": 64,
 		"r-0": 10, "r-1": 8, "r-2": 6, "r-3": 4, "r-4": 2,
 		"size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
 		"line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,
@@ -69,5 +69,36 @@ func TestTheDeclarationsReadASpaceStepAsAChromeLength(t *testing.T) {
 	}
 	if _, ok := declared.Metric("u-2"); ok {
 		t.Fatal("the chrome metrics still name u-2")
+	}
+}
+
+// A width and a breakpoint are lengths named by their role, w-<role> and bp-<role>, each a multiple of the role step of units, and the
+// rules refuse another (docs/spec/host-parity.md#the-scale).
+func TestScaleRoleLengthsAreMultiplesOfTheRoleStep(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := declared.Scale
+	if rules.RoleStep != 4 {
+		t.Fatalf("RoleStep = %d; want 4", rules.RoleStep)
+	}
+	rules.Width = map[string]float64{"menu": 208}
+	rules.Breakpoint = map[string]float64{"narrow": 320}
+	if err := rules.Check(); err != nil {
+		t.Fatal(err)
+	}
+	steps := rules.Steps(16, 4)
+	if steps["w-menu"] != 208 || steps["bp-narrow"] != 320 {
+		t.Fatalf("w-menu = %v, bp-narrow = %v; want 208 and 320", steps["w-menu"], steps["bp-narrow"])
+	}
+	rules.Width = map[string]float64{"menu": 204}
+	if err := rules.Check(); err == nil || err.Error() != "workbench.json: scale width menu 204 is no multiple of 8" {
+		t.Fatalf("Check() = %v; want the width menu refused", err)
+	}
+	rules.Width = nil
+	rules.Breakpoint = map[string]float64{"wide": 482}
+	if err := rules.Check(); err == nil || err.Error() != "workbench.json: scale breakpoint wide 482 is no multiple of 8" {
+		t.Fatalf("Check() = %v; want the breakpoint wide refused", err)
 	}
 }

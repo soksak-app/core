@@ -4,7 +4,7 @@
 use gpui_kit::{FontWeight, px};
 use soksak_workbench_gpuikit::{
     components::{FrameLook, Palette},
-    declarations::declarations,
+    declarations::{Declarations, declarations},
 };
 
 #[test]
@@ -19,6 +19,8 @@ fn the_steps_of_the_scale_are_the_steps_of_the_page() {
         ("u-8", 16.),
         ("u-12", 24.),
         ("u-16", 32.),
+        ("u-24", 48.),
+        ("u-32", 64.),
         ("r-0", 10.),
         ("r-1", 8.),
         ("r-2", 6.),
@@ -97,4 +99,29 @@ fn the_frame_look_reads_a_step_at_its_frame_factor_and_a_weight_of_the_scale() {
 fn the_declarations_read_a_space_step_as_a_chrome_length() {
     assert_eq!(declarations().length("u-2"), px(4.));
     assert_eq!(declarations().number("u-6"), 12.);
+}
+
+/// A width and a breakpoint are lengths named by their role, w-<role> and bp-<role>, each a multiple of the role step of units, and the
+/// rules refuse another ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+#[test]
+fn a_role_length_of_the_scale_is_a_multiple_of_the_role_step() {
+    let scale = |width: &str, breakpoint: &str| {
+        let text = format!(
+            r#"{{"unit":2,"space":[1],"inset":[0],"text":{{"ratio":1.08,"round":0.5,"steps":{{"base":0}}}},"line":1.45,"mix":[8],"alpha":[0.25],"weight":{{"regular":400}},"ratio":{{}},"roleStep":4,"width":{width},"breakpoint":{breakpoint}}}"#
+        );
+        serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&text).unwrap()
+    };
+    let steps =
+        Declarations::steps_of_scale(&scale(r#"{"menu":208}"#, r#"{"narrow":320}"#), 16., 4.)
+            .unwrap();
+    assert_eq!(steps.get("w-menu"), Some(&208.));
+    assert_eq!(steps.get("bp-narrow"), Some(&320.));
+    assert_eq!(
+        Declarations::steps_of_scale(&scale(r#"{"menu":204}"#, "{}"), 13., 10.).unwrap_err(),
+        "workbench.json: scale width menu 204 is no multiple of 8"
+    );
+    assert_eq!(
+        Declarations::steps_of_scale(&scale("{}", r#"{"wide":482}"#), 13., 10.).unwrap_err(),
+        "workbench.json: scale breakpoint wide 482 is no multiple of 8"
+    );
 }
