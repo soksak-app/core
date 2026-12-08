@@ -137,6 +137,12 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
       if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
     }
     if (typeof look.height === "string") findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
+    // A track of a grid is fr, auto or a width of the scale.
+    for (const track of look.columns ?? []) {
+      if (track !== "fr" && track !== "auto" && !(steps.has(track) && track.startsWith("w-"))) {
+        findings.push(`${component.family} ${component.name}: ${place} columns ${track}`);
+      }
+    }
     // A padding of four sides holds space steps, and u-0 for no space.
     for (const side of look.padding ?? []) {
       if (side !== "u-0" && !onScale("padX", side)) findings.push(`${component.family} ${component.name}: ${place} padding ${side}`);

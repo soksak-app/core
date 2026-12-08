@@ -76,8 +76,11 @@ export const DECLARATION = "packages/workbench/workbench.json";
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them.
 const STRUCTURE_KEYS = Object.freeze(["padding"]);
 
-// The structure fields of a row only: direction column stacks its items from the top.
-const ROW_STRUCTURE_KEYS = Object.freeze(["direction"]);
+// The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
+// (the rest of the room, down to no width), auto (the width of its content) or w-<role> (a width of the scale).
+const ROW_STRUCTURE_KEYS = Object.freeze(["direction", "columns"]);
+/** Whether track is a track of a grid of the scale steps steps. */
+const isTrack = (steps, track) => track === "fr" || track === "auto" || (steps.has(track) && track.startsWith("w-"));
 
 /** The four sides of a padding of one to four steps, top, right, bottom and left, as the CSS shorthand reads them. */
 export const paddingSides = (padding) => {
@@ -215,6 +218,13 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
       structure("the look", value);
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
+      if (value.columns !== undefined) {
+        if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
+        for (const track of value.columns) {
+          if (!isTrack(steps, track)) refuse(name, `the look columns track ${track} is not fr, auto or a width w- of the scale`);
+        }
+        if (value.direction !== undefined) refuse(name, "the look has both columns and direction column");
+      }
       for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
@@ -370,7 +380,8 @@ function pageRules(component) {
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "row") {
     const look = component.look;
-    const out = ["display:flex"];
+    const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
+    const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
     if (look.gap !== undefined) out.push(`gap:var(--${look.gap})`);
@@ -501,7 +512,9 @@ function goRow(component) {
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
   }
-  let chain = `ui.${look.direction === "column" ? "Column" : "Row"}(s.binder.Name(c, ${component.element}, ""))`;
+  let chain = `ui.${look.columns !== undefined ? "Grid" : look.direction === "column" ? "Column" : "Row"}(s.binder.Name(c, ${component.element}, ""))`;
+  const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${goLength(value)})`);
+  if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   if (look.padX !== undefined) chain += `.Padding(0, ${goLength(look.padX)}, 0, ${goLength(look.padX)})`;
   chain += goStructure(look);
@@ -673,7 +686,16 @@ function rustRow(component) {
   calls.push(...rustStructure(look));
   if (look.background !== undefined) calls.push(`.bg(p.${rustField(look.background)})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(p.${rustField(look.borderTop.color)})`);
-  calls.push(".children(self.children);");
+  if (look.columns === undefined) calls.push(".children(self.children);");
+  else {
+    // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
+    // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
+    const cell = (value) => (value === "fr" ? "div().flex_1().min_w_0()" : value === "auto" ? "div().flex_none()"
+      : `div().flex_none().w(self.look.step(${JSON.stringify(value)}))`);
+    calls.push(".children(self.children.into_iter().enumerate().map(|(at, child)| {", "    match at {",
+      ...look.columns.slice(0, -1).map((value, at) => `        ${at} => ${cell(value)},`),
+      `        _ => ${cell(look.columns.at(-1))},`, "    }", "    .child(child)", "}));");
+  }
   return [
     ...rustDoc("", `${type} is ${component.summary}: a row of its size in ${look.background} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`),
     "#[derive(IntoElement)]",
