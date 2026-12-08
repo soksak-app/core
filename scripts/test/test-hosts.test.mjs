@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
 import { currentSystem } from '../platform/platform.js';
-import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, WORKBENCH_HOST_CALL_TESTS, goTestList, groupResults, listedRuns, goBuildPlatforms, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, rustFilePlatforms, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
+import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, WORKBENCH_HOST_CALL_TESTS, goTestList, groupResults, listedRuns, goBuildPlatforms, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, rustFilePlatforms, selectRustDeclarations, sourceFiles, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
 
 const SPEC = `# Hosts
 
@@ -139,6 +139,27 @@ test('a Go test of a platform folder declares a case of every platform only on t
   assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', unix)], 'linux').declared.get('mygo')], ['a.every']);
   const shared = parseDeclarations('// contract: a.every\nfunc TestShared(t *testing.T) {}\n', 'go', 'packages/host/go/tests/a_test.go');
   assert.deepEqual([...auditDeclarations(cases, [staticHost('mygo', 'go', shared)], 'windows').declared.get('mygo')], ['a.every']);
+});
+
+// A path of the inventory separates its folders with "/" on every system; the path that Windows gives, with "\", names no folder
+// platform/<os>/, so its test would count on every platform (F2008).
+test('a test file whose path separates its folders with a backslash fails, because its platform folder is not read', { timeout: 1000 }, () => {
+  const cases = parseContractCases(`\n## Contract cases\n\n| Case | Behavior | Scope |\n| --- | --- | --- |\n| \`a.linux\` | Every host does this on Linux. | all on linux: a reason |\n`);
+  const file = 'packages/host/go/tests/platform\\linux\\capture_test.go';
+  const windowsPath = parseDeclarations('// contract: a.linux\nfunc TestCapture(t *testing.T) {}\n', 'go', file);
+  assert.throws(() => auditDeclarations(cases, [staticHost('mygo', 'go', windowsPath)], 'linux'),
+    new RegExp(`^Error: ${file.replaceAll('\\', '\\\\')} is no path from the root of the repository: it separates its folders with "\\\\", not "/"$`));
+});
+
+test('the inventory of a source folder names each file by its path from the root of the repository with "/" on every system', { timeout: 1000 }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'host-contract-sources-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'packages', 'host', 'go', 'tests', 'platform', 'linux'), { recursive: true });
+  writeFileSync(join(root, 'packages', 'host', 'go', 'tests', 'platform', 'linux', 'capture_test.go'), '');
+  writeFileSync(join(root, 'packages', 'host', 'go', 'tests', 'a_test.go'), '');
+  writeFileSync(join(root, 'packages', 'host', 'go', 'tests', 'notes.md'), '');
+  assert.deepEqual(sourceFiles('packages/host/go/tests', '.go', root),
+    ['packages/host/go/tests/a_test.go', 'packages/host/go/tests/platform/linux/capture_test.go']);
 });
 
 test('a test outside a platform folder runs on every platform and declares only cases of every platform', { timeout: 1000 }, () => {

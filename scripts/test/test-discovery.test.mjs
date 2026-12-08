@@ -4,10 +4,19 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
-import { auditStatus, discoverGo, discoverRust, runGoPackageChecks } from "../test-discovery.mjs";
+import { auditStatus, discoverGo, discoverRust, repositoryPath, runGoPackageChecks } from "../test-discovery.mjs";
 import { runTests } from "../test-runner.mjs";
 
 const folder = () => mkdtempSync(join(tmpdir(), "discovery-"));
+
+// The owner of a discovered test is the path of its package or crate from the root of the repository, which the host-contract check
+// compares with the owner of a declaration, a path with "/"; on Windows path.relative separates the folders with "\" (F2008).
+test("a path from the root of the repository separates its folders with / on every system", () => {
+  const root = folder();
+  assert.equal(repositoryPath(root, join(root, "packages", "host", "go", "tests")), "packages/host/go/tests");
+  assert.equal(repositoryPath(root, root), ".");
+  rmSync(root, { recursive: true, force: true });
+});
 
 test("Go discovery preserves the selected CGO0 environment through compilation, binary listing and test execution", async (t) => {
   const root = folder();
