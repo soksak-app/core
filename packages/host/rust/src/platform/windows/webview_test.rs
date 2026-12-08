@@ -1,18 +1,49 @@
 use super::*;
 
+use std::collections::HashMap;
+use std::io::Write;
+use std::path::PathBuf;
 use std::sync::mpsc;
 
-use ::windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
+use ::windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-use ::windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
-use webview2_com::Microsoft::Web::WebView2::Win32::CreateCoreWebView2Environment;
+use ::windows::Win32::System::Threading::{
+    INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+};
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
+    TranslateMessage,
+};
+use ::windows::core::{HSTRING, PCWSTR};
+use webview2_com::Microsoft::Web::WebView2::Win32::CreateCoreWebView2EnvironmentWithOptions;
 use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
 };
 
 use crate::platform::windows::window::tests::{TestWindow, dark_caption, hold_desktop};
 
+/// The test web views of the thread: the number that are open and a handle of each browser process that ran one, which the close of
+/// the last one waits for.
+#[derive(Default)]
+struct TestWebviews {
+    open: usize,
+    browsers: HashMap<u32, HANDLE>,
+}
+
+thread_local! {
+    static TEST_WEBVIEWS: RefCell<TestWebviews> = RefCell::default();
+}
+
+/// The user data folder of the WebView2 environments of the test process, a temporary folder of its own, so no other process shares
+/// the browser process of its test web views.
+fn user_data_folder() -> PathBuf {
+    std::env::temp_dir().join(format!("soksak-test-webview2-{}", std::process::id()))
+}
+
 /// A WebView2 that a test creates in window on its thread, as a framework creates the web view of its window. The test closes it.
+/// The web views of a test process share one browser process. WebView2 ends a browser process some seconds after its last
+/// controller closed, so the drop of the last test web view of the thread waits for that end, and the test leaves no process of
+/// WebView2 running (docs/spec/hosts.md).
 pub(in crate::platform) struct TestWebview(pub(in crate::platform) ICoreWebView2Controller);
 
 impl TestWebview {
@@ -25,11 +56,21 @@ impl TestWebview {
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
             .ok()
             .expect("COM did not start on the test thread");
+        let folder = user_data_folder();
+        std::fs::create_dir_all(&folder).unwrap_or_else(|error| {
+            panic!(
+                "the user data folder of WebView2 {}: {error}",
+                folder.display()
+            )
+        });
+        let data = HSTRING::from(folder.as_os_str());
         let (sent, environment) = mpsc::channel();
         CreateCoreWebView2EnvironmentCompletedHandler::wait_for_async_operation(
-            Box::new(|handler| {
-                unsafe { CreateCoreWebView2Environment(&handler) }
-                    .map_err(webview2_com::Error::WindowsError)
+            Box::new(move |handler| {
+                unsafe {
+                    CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &data, None, &handler)
+                }
+                .map_err(webview2_com::Error::WindowsError)
             }),
             Box::new(move |result, environment| {
                 result?;
@@ -57,12 +98,31 @@ impl TestWebview {
             }),
         )
         .expect("the WebView2 controller was not created");
-        Self(
+        let web = Self(
             controller
                 .recv()
                 .expect("the controller did not arrive")
                 .expect("the WebView2 controller is missing"),
-        )
+        );
+        TEST_WEBVIEWS.with(|webviews| webviews.borrow_mut().open += 1);
+        let mut browser = 0u32;
+        unsafe {
+            web.0
+                .CoreWebView2()
+                .expect("the core of the test web view")
+                .BrowserProcessId(&mut browser)
+        }
+        .expect("the browser process of the test web view");
+        if !TEST_WEBVIEWS.with(|webviews| webviews.borrow().browsers.contains_key(&browser)) {
+            // The handle opens while the web view runs in the process, so the process exists and its identifier names no later
+            // process.
+            let process = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, browser) }
+                .unwrap_or_else(|error| {
+                    panic!("the browser process {browser} of WebView2: {error}")
+                });
+            TEST_WEBVIEWS.with(|webviews| webviews.borrow_mut().browsers.insert(browser, process));
+        }
+        web
     }
 
     /// The identity of the web view, as view_id reads it.
@@ -73,7 +133,66 @@ impl TestWebview {
 
 impl Drop for TestWebview {
     fn drop(&mut self) {
-        unsafe { self.0.Close() }.expect("the test web view did not close");
+        let mut failures = Vec::new();
+        if let Err(error) = unsafe { self.0.Close() } {
+            failures.push(format!("the test web view did not close: {error}"));
+        }
+        let browsers = TEST_WEBVIEWS.with(|webviews| {
+            let mut webviews = webviews.borrow_mut();
+            webviews.open -= 1;
+            if webviews.open == 0 {
+                std::mem::take(&mut webviews.browsers)
+            } else {
+                HashMap::new()
+            }
+        });
+        let last = !browsers.is_empty();
+        // The signal of the handle of a browser process is the event of its end, so the wait has no bound of its own: the runner
+        // limits the test, and the identifier written before the wait names a process that stays. The messages of the thread run
+        // meanwhile, so the close of the controllers completes.
+        for (browser, process) in browsers {
+            // The line goes to the standard error of the process, not to the output of the test that the harness keeps until the
+            // test ends.
+            if let Err(error) = writeln!(
+                std::io::stderr(),
+                "the close of the last test web view waits for the WebView2 browser process {browser}"
+            ) {
+                failures.push(format!(
+                    "the line of the wait for the browser process {browser} was not written: {error}"
+                ));
+            }
+            while unsafe {
+                MsgWaitForMultipleObjects(Some(&[process]), false, INFINITE, QS_ALLINPUT)
+            } != WAIT_OBJECT_0
+            {
+                let mut message = MSG::default();
+                while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
+                    // default: the answer of TranslateMessage tells only whether the message was a key that gave a character.
+                    let _translated = unsafe { TranslateMessage(&message) };
+                    unsafe { DispatchMessageW(&message) };
+                }
+            }
+            if let Err(error) = unsafe { CloseHandle(process) } {
+                failures.push(format!(
+                    "the handle of the browser process {browser}: {error}"
+                ));
+            }
+        }
+        if last && let Err(error) = std::fs::remove_dir_all(user_data_folder()) {
+            failures.push(format!(
+                "the user data folder of WebView2 {}: {error}",
+                user_data_folder().display()
+            ));
+        }
+        if failures.is_empty() {
+            return;
+        }
+        // A test that already fails unwinds through this drop, and a second panic would abort the run, so its failure is written.
+        if std::thread::panicking() {
+            eprintln!("{}", failures.join("; "));
+        } else {
+            panic!("{}", failures.join("; "));
+        }
     }
 }
 

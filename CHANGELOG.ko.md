@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117-8: Windows의 Rust platform test는 WebView2 browser process를 남기지 않는다. 각 test web view는 test process의 임시 user data folder의 environment에서 돌고, 마지막 것을 닫으면 그것을 실행한 각 browser process를 한도 없이 기다리며 standard error에 이름하고 folder를 지운다. 전에는 runner가 `the_presentation_wait_ends_after_the_frames_of_the_page`처럼 page를 load한 test를 그것이 남긴 `msedgewebview2.exe` process로 실패시켰다. layout test가 page의 message를 기다리는 대기는 자기 10 s 한도를 갖지 않는다. Red 다음 Green: `the_close_of_the_last_test_web_view_ends_its_browser_process`는 마지막 닫기 뒤에도 browser process가 도는 것을 찾았고, 이제 통과한다.
 - F1798-90-9-22: Windows desktop lock을 잡은 Go 또는 Rust host test의 thread는 잡을 때부터 놓을 때까지 `SetThreadExecutionState`로 display와 system을 요구하므로, desktop test 실행 중에는 screen saver도 idle session의 잠금도 시작하지 않는다. 이미 도는 screen saver나 잠긴 session에서는 input test가 여전히 input desktop을 이름하는 message로 곧바로 실패한다. Red 다음 Green: `TestTheHolderOfTheDesktopLockKeepsTheDisplayAndTheSystemAwake`와 `the_holder_of_the_desktop_lock_keeps_the_display_and_the_system_awake`는 lock을 잡은 동안 ES_CONTINUOUS를 읽었고, 이제 통과한다.
 - F1798-90-2-117-7: Rust host는 Windows에서 창이 가라앉고 presentation이 그것을 보일 때까지 기다리며, wait의 단계는 settle state에, 검사의 주입한 실패도 Go host처럼 가진다.
 - F1798-90-2-117-7: Rust host는 device pixel 하나보다 좁은 surface를 device pixel 하나가 아니라 크기 없음으로 맞추므로, Go host처럼 각 변이 안쪽으로만 움직인다.
