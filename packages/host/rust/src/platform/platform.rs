@@ -874,7 +874,7 @@ pub trait Platform: CoreRootHost + Send + Sync {
         &self,
     ) -> Result<Option<Vec<(std::ffi::OsString, std::ffi::OsString)>>, String>;
     /// Writes the value of the secret setting of service and account as one keychain generic password, replacing an earlier value
-    /// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
+    /// (docs/spec/settings.md#secret-settings), or on Windows as one generic credential of the current user.
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String>;
     /// Returns the value of the secret setting of service and account, or None when no item exists.
     fn secret_get(&self, service: &str, account: &str) -> Result<Option<Vec<u8>>, String>;

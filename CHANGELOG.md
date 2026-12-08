@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117: On Windows the Rust host keeps a secret setting as a generic credential of the current user with the target name `<service>/<account>`, as the Go host does, and refuses a value longer than 2560 bytes; before, the secret store answered `secret store is not implemented on windows`.
 - F1798-90-10: On Windows the Rust `sok` starts the application `sok-<host>.exe` of the folder for `sok app update` and `sok app relaunch`, with the arguments in a new process group without a console, `NUL` as its standard input and output, only its standard streams inherited, and a first show without activation when the start does not activate; before, it answered `application bundles are not implemented on windows`.
 
 ## 2026-12-08
