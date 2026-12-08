@@ -285,7 +285,7 @@ test("core.layout.move of the tab of a layer into its home returns it, and a ref
   const ids = await arrange();
   await run("core.layer.place", { tab: ids.layered });
   await refuses(run("core.layout.move", { tab: ids.layered, card: "card-9" }), `card card-9 is not in the layout of window ${WINDOW}`);
-  await refuses(run("core.layout.move", { tab: ids.layered, card: "main", side: "middle" }), "unknown side middle; use left, right, top or bottom");
+  await refuses(run("core.layout.move", { tab: ids.layered, card: "main", side: "middle" }), "invalid params for core.layout.move");
   assert.equal((await layers()).length, 1);
   assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "main" }), { card: "main", tab: ids.layered });
   assert.deepEqual(tabsOfCard("main"), [ids.other, ids.layered]);
