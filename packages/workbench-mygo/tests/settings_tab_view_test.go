@@ -813,12 +813,11 @@ func TestKoreanTextBreaksAtTheSpaces(t *testing.T) {
 	}
 }
 
-// The browser rings a focused slider around its track and its thumb, in the focus color of the system.
-func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
+// A focused slider takes the focus of the settings (.set-range:focus-visible), not the ring of the system: the rail line around its
+// track and the acc-soft ring set-focus-ring wide outside it, as a focused Text has.
+func TestAFocusedSliderTakesTheFocusOfTheSettings(t *testing.T) {
 	f := opened(t)
-	ring := ui.Color{R: 200, G: 30, B: 90, A: 255}
-	want := color.RGBA{ring.R, ring.G, ring.B, 255}
-	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
+	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ui.Color{R: 200, G: 30, B: 90, A: 255}})
 	f.tester.Key(0, ui.KeyTab)
 	f.settle()
 	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.set", "index": sliderIndex(t, f)})
@@ -828,29 +827,18 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 	if !ok {
 		t.Fatal("no slider of the gap")
 	}
-	// The element is the track, and the ring goes around the thumb that stands out of it by reach above and below.
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The ring of the system is as wide as the ring of a focused Text, set-focus-ring.
-	track, width := slider.Bounds, float32(declared.ChromeNumber("set-focus-ring", "px"))
-	thumb, _ := declared.Metric("set-range-thumb")
-	trackH, _ := declared.Metric("set-range-h")
-	reach := float32(thumb-trackH) / 2
-	box := ui.Rect{X: track.X, Y: track.Y - reach, W: track.W, H: track.H + 2*reach}
-	x := box.X + box.W/2
-	if got := f.pixelOf(x, box.Y-width/2); got != want {
-		t.Fatalf("the ring is %v, not %v, around %+v", got, want, box)
+	track, width, palette := slider.Bounds, float32(declared.ChromeNumber("set-focus-ring", "px")), f.palette()
+	y := track.Y + track.H/2
+	if got := f.pixelOf(track.X-palette.BorderWidth/2, y); got != opaque(palette.Rail) {
+		t.Fatalf("the line beside the track is %v, not the rail %v", got, opaque(palette.Rail))
 	}
-	if got := f.pixelOf(box.X-width/2, box.Y+box.H/2); got != want {
-		t.Fatalf("the ring beside the track is %v, not %v, around %+v", got, want, box)
-	}
-	if got := f.pixelOf(x, box.Y-width-.5); got == want {
-		t.Fatalf("the ring goes past its width, around %+v", box)
-	}
-	if got := f.pixelOf(box.X+box.W/4, box.Y+.5); got == want {
-		t.Fatalf("the ring goes inside the box %+v", box)
+	want := over(f.pixelOf(track.X-palette.BorderWidth-width-.5, y), palette.AccSoft, float32(palette.AccSoft.A)/255)
+	if got := f.pixelOf(track.X-palette.BorderWidth-width/2, y); !nearColor(got, want, 2) {
+		t.Fatalf("the ring beside the track is %v, not acc-soft %v", got, want)
 	}
 }
 
