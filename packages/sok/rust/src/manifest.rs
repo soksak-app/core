@@ -1922,7 +1922,9 @@ fn check_sections(where_: &str, id: &str, sidecars: &[&str], raw: &Value) -> Res
         }
         // default: caption is optional; a section without it has no caption row in a list set.
         if section.get("caption").is_some_and(|raw| !raw.is_boolean()) {
-            return Err(format!("{where_}: section {section_id} caption must be a boolean"));
+            return Err(format!(
+                "{where_}: section {section_id} caption must be a boolean"
+            ));
         }
         if let Some(raw) = section.get("unload") {
             check_unload(where_, &format!("section {section_id}"), raw)?;
