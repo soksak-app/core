@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117: watch를 끝내는 interrupt의 Rust `sok` check는 Windows에서 실행된다. Go check처럼 `sok`를 새 process group에서 시작하고 그 group에 Ctrl+Break를 보낸다.
 - F1798-90-2-117: Windows에서 Rust host의 event writer는 Go host처럼 timer 없이 프로세스의 auto-reset event object 하나에서 native ring의 wake를 기다린다. 전에는 각 wake가 아무것도 set하지 않는 자기만의 새 event였다.
 - F1798-90-2-117: Windows에서 Rust host는 secret 설정을 Go host처럼 target name `<service>/<account>`를 가진 현재 사용자의 generic credential로 두고, 2560 byte보다 긴 값을 거부한다. 전에는 secret store가 `secret store is not implemented on windows`로 답했다.
 - F1798-90-2-121: umask 077에서 plugin install mode를 보는 Go와 Rust `sok` check는 contract 행이 이제 적는 대로 `tests/platform/unix/`에서 macOS와 Linux에서만 돈다. 전에는 Windows를 건너뛰었다.

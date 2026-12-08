@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-117: The Rust `sok` check of an interrupt that ends a watch runs on Windows: it starts `sok` in a new process group and sends Ctrl+Break to it, as the Go check does.
 - F1798-90-2-117: On Windows the event writer of the Rust host waits for the wake of the native ring on one auto-reset event object of the process, without a timer, as the Go host does; before, each wake was a new event of its own that nothing set.
 - F1798-90-2-117: On Windows the Rust host keeps a secret setting as a generic credential of the current user with the target name `<service>/<account>`, as the Go host does, and refuses a value longer than 2560 bytes; before, the secret store answered `secret store is not implemented on windows`.
 - F1798-90-2-121: The Go and the Rust `sok` checks of the plugin install modes under the umask 077 run only on macOS and Linux from `tests/platform/unix/`, as its contract row now states, where they skipped Windows.

@@ -66,11 +66,6 @@ pub fn process_replacement() -> Result<(), String> {
     Err("process replacement is not implemented on windows".to_string())
 }
 
-/// The reason that a test sends no signal: Windows sends no signal to a process.
-pub fn signals() -> Result<(), String> {
-    Err("windows sends no signal to a process".to_string())
-}
-
 /// The reason that a test reads no Unix mode: Windows keeps no Unix mode of a file, and a process has no umask.
 pub fn unix_modes() -> Result<(), String> {
     Err("windows keeps no unix mode of a file, and a process has no umask".to_string())
@@ -354,9 +349,21 @@ pub fn end_process(pid: u32) -> std::io::Result<()> {
     closed.map_err(std::io::Error::other)
 }
 
-/// Asks the process pid to terminate.
-pub fn request_termination(_pid: u32) -> std::io::Result<()> {
-    panic!("the termination signal of a process is not implemented on windows")
+/// Makes command the leader of a new process group, the group to which interrupt sends its event. A Ctrl+Break event to the
+/// group of the test would end the test itself.
+pub fn prepare_interrupt(command: &mut std::process::Command) {
+    use std::os::windows::process::CommandExt;
+    command.creation_flags(windows::Win32::System::Threading::CREATE_NEW_PROCESS_GROUP.0);
+}
+
+/// Sends the interrupt of Windows to the process pid, which prepare_interrupt made the leader of its process group: a Ctrl+Break
+/// event of the console to that group, which sok receives as SIGINT.
+pub fn interrupt(pid: u32) -> std::io::Result<()> {
+    use windows::Win32::System::Console::{CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent};
+    // SAFETY: the call takes the event and the group by value.
+    unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, pid) }.map_err(|error| {
+        std::io::Error::other(format!("the Ctrl+Break event to the process group {pid}: {error}"))
+    })
 }
 
 /// The transport of the endpoint that a test writes in endpoint.json: the named pipe (docs/spec/endpoint.md#transport).
