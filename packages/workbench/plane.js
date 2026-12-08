@@ -528,6 +528,7 @@ function paintFoot(statusText, card, text) {
   const notice = notificationStore().lineOf(card.id);
   const line = foot.querySelector(":scope > .notice-line");
   if (notice === null) {
+    line?.release();
     line?.remove();
     statusText.hidden = false;
     setText(statusText, text);
@@ -535,6 +536,7 @@ function paintFoot(statusText, card, text) {
   }
   statusText.hidden = true;
   if (line?.dataset.notice === notice.id) return;
+  line?.release();
   line?.remove();
   foot.append(cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice)));
 }

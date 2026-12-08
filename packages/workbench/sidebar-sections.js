@@ -395,6 +395,10 @@ function paintStatus(container, footer, sidebar, text) {
 
 function paintFooter(footer, sidebar, text) {
   const notice = notificationStore().sidebarLineOf(sidebar);
+  const line = footer.querySelector(":scope > .notice-line");
+  // The line of the same notice stays, so the pointer over it and the focus in it keep holding its timers.
+  if (notice !== null && line?.dataset.notice === notice.id) return;
+  line?.release();
   footer.replaceChildren();
   if (notice === null) {
     footer.title = text;
