@@ -4,12 +4,60 @@ package windows
 
 import (
 	"archive/zip"
+	"bufio"
 	"bytes"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	sys "golang.org/x/sys/windows"
 )
+
+// startedPipe is the variable that makes the test executable the started application: it writes what it received to the named
+// pipe of the value and ends.
+const startedPipe = "SOKSAK_TEST_STARTED_PIPE"
+
+func TestMain(m *testing.M) {
+	if pipe := os.Getenv(startedPipe); pipe != "" {
+		os.Exit(reportStart(pipe))
+	}
+	os.Exit(m.Run())
+}
+
+// reportStart writes the arguments, whether the process has a console, the type of its standard input and output, and the show
+// state of its startup information to the pipe, one line each.
+func reportStart(pipe string) int {
+	connection, err := DialPipe(pipe)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	defer connection.Close()
+	var lines []string
+	for _, argument := range os.Args[1:] {
+		lines = append(lines, "argument "+argument)
+	}
+	window, _, _ := sys.NewLazySystemDLL("kernel32.dll").NewProc("GetConsoleWindow").Call()
+	lines = append(lines, fmt.Sprintf("console %v", window != 0))
+	for name, handle := range map[string]sys.Handle{"input": sys.Stdin, "output": sys.Stdout} {
+		kind, _ := sys.GetFileType(handle)
+		lines = append(lines, fmt.Sprintf("%s %d", name, kind))
+	}
+	var startup sys.StartupInfo
+	sys.GetStartupInfo(&startup)
+	lines = append(lines, fmt.Sprintf("show %v %d", startup.Flags&sys.STARTF_USESHOWWINDOW != 0, startup.ShowWindow))
+	slices.Sort(lines[len(os.Args)-1:])
+	_, err = io.WriteString(connection, strings.Join(lines, "\n")+"\n")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	return 0
+}
 
 // applicationFolder writes an application folder with the version file text and an executable, and returns the folder.
 func applicationFolder(t *testing.T, text string) string {
@@ -141,5 +189,82 @@ func TestTheWindowsApplicationCopyCopiesTheFolder(t *testing.T) {
 	}
 	if err := (windows{}).CopyBundle(source, destination); err == nil || !os.IsExist(err) && !strings.Contains(err.Error(), "exists") {
 		t.Fatalf("a copy to a destination that exists gave %v", err)
+	}
+}
+
+// startedApplication writes an application folder whose executable is a copy of the test executable, which reports its start to a
+// named pipe, and returns the folder and a function that reads the lines of the report. The read waits for the started executable
+// to open the pipe, so the test waits for the start without a timer.
+func startedApplication(t *testing.T) (string, func() []string) {
+	t.Helper()
+	folder := applicationFolder(t, "0.0.9\n")
+	if err := os.Remove(filepath.Join(folder, "sok-wailsv3.exe")); err != nil {
+		t.Fatal(err)
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := os.ReadFile(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "sok-fixture.exe"), program, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pipe := fmt.Sprintf(`\\.\pipe\soksak-test-started-%d-%s`, os.Getpid(), filepath.Base(filepath.Dir(folder)))
+	listener, err := ListenPipe(pipe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { listener.Close() })
+	t.Setenv(startedPipe, pipe)
+	read := func() []string {
+		connection, err := listener.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer connection.Close()
+		var lines []string
+		scanner := bufio.NewScanner(connection)
+		for scanner.Scan() {
+			lines = append(lines, scanner.Text())
+		}
+		if err := scanner.Err(); err != nil {
+			t.Fatal(err)
+		}
+		return lines
+	}
+	return folder, read
+}
+
+// A start gives the application the arguments in a new process group without a console and with the standard input and output on
+// NUL, a character device; a start without activation asks the first show of the window not to activate it, and a start with
+// activation gives no show state.
+// contract: sok.windows.start-without-activation-shows-without-activating
+func TestTheStartWithoutActivationShowsWithoutActivating(t *testing.T) {
+	arguments := []string{"--config-dir", `C:\config with space`, `quote "inside"`}
+	common := func(show string) []string {
+		lines := []string{"console false", fmt.Sprintf("input %d", sys.FILE_TYPE_CHAR), fmt.Sprintf("output %d", sys.FILE_TYPE_CHAR), show}
+		slices.Sort(lines)
+		var want []string
+		for _, argument := range arguments {
+			want = append(want, "argument "+argument)
+		}
+		return append(want, lines...)
+	}
+	folder, read := startedApplication(t)
+	if err := (windows{}).OpenApplication(folder, arguments, false); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := read(), common(fmt.Sprintf("show true %d", sys.SW_SHOWNOACTIVATE)); !slices.Equal(got, want) {
+		t.Fatalf("the start without activation gave %q, want %q", got, want)
+	}
+	folder, read = startedApplication(t)
+	if err := (windows{}).OpenApplication(folder, arguments, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := read(), common("show false 0"); !slices.Equal(got, want) {
+		t.Fatalf("the start with activation gave %q, want %q", got, want)
 	}
 }

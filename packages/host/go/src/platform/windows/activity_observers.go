@@ -58,10 +58,22 @@ var activity struct {
 	threadManager, source uintptr
 }
 
-// ObserveActivity installs the activity observers on the UI thread; a second call installs nothing more. A registration that the
-// system refuses stores native.observe.failed, and the others still record their activity.
+// ObserveActivity installs the activity observers on the UI thread and returns after they are installed; a second call installs
+// nothing more. A call on the UI thread installs them at once, and a call on another thread waits for the task of the UI thread, so
+// the records of the registration follow the policy that the caller applied before it. A registration that the system refuses
+// stores native.observe.failed, and the others still record their activity.
 func (implementation) ObserveActivity() error {
-	return post(installActivityObservers)
+	if onUIThread() {
+		installActivityObservers()
+		return nil
+	}
+	installed := make(chan struct{})
+	if err := post(func() { defer close(installed); installActivityObservers() }); err != nil {
+		return err
+	}
+	// The message loop of the UI thread runs the task; the host runs that loop for its whole life.
+	<-installed
+	return nil
 }
 
 // installActivityObservers registers the observers on the UI thread.

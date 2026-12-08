@@ -27,3 +27,15 @@ func RequestQuit(process *os.Process) error {
 	}
 	return nil
 }
+
+// QuitRequestSignal is the number of the signal that the Go runtime delivers for the Ctrl+Break event of RequestQuit: SIGINT.
+const QuitRequestSignal = int(syscall.SIGINT)
+
+// statusControlCExit is STATUS_CONTROL_C_EXIT, the exit status of a process that the default handler of a console control event
+// ended.
+const statusControlCExit = 0xC000013A
+
+// EndedByQuitRequest reports whether the process ended by the default handler of the console control event of RequestQuit.
+func EndedByQuitRequest(state *os.ProcessState) bool {
+	return uint32(state.ExitCode()) == statusControlCExit
+}

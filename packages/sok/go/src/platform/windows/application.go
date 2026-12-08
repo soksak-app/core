@@ -17,6 +17,9 @@ import (
 	"syscall"
 	"unicode"
 	"unicode/utf8"
+	"unsafe"
+
+	sys "golang.org/x/sys/windows"
 )
 
 // versionFile is the file of the application folder that declares its core version and marks the folder as an application.
@@ -150,4 +153,103 @@ func (windows) CopyBundle(source, destination string) error {
 		return err
 	}
 	return os.CopyFS(destination, os.DirFS(source))
+}
+
+// executablePrefix and executableSuffix bound the name of the executable of the application, sok-<host>.exe.
+const (
+	executablePrefix = "sok-"
+	executableSuffix = ".exe"
+)
+
+// applicationExecutable is the executable of the application folder: the one file whose name begins with sok- and ends in .exe.
+func applicationExecutable(folder string) (string, error) {
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return "", err
+	}
+	var found []string
+	for _, entry := range entries {
+		if name := entry.Name(); strings.HasPrefix(name, executablePrefix) && strings.HasSuffix(strings.ToLower(name), executableSuffix) {
+			found = append(found, filepath.Join(folder, name))
+		}
+	}
+	if len(found) != 1 {
+		return "", fmt.Errorf("%s: the application folder holds %d executables sok-<host>.exe, not one", folder, len(found))
+	}
+	return found[0], nil
+}
+
+// OpenApplication starts the executable of the application folder with the arguments in a new process group without a console,
+// with the standard input and output on NUL and the standard error of sok. A start without activation asks the first show of
+// the window not to activate it through the startup information (STARTF_USESHOWWINDOW with SW_SHOWNOACTIVATE), so the active
+// window stays active; a start with activation gives no show state. The SysProcAttr of the standard library sets no show state
+// other than SW_HIDE, so the start calls CreateProcess with the startup information itself, and passes the process only the
+// three handles of its standard streams through PROC_THREAD_ATTRIBUTE_HANDLE_LIST, as os/exec does. The application outlives
+// sok, which ends after the update.
+func (windows) OpenApplication(bundle string, arguments []string, activate bool) (err error) {
+	executable, err := applicationExecutable(bundle)
+	if err != nil {
+		return err
+	}
+	null, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	defer null.Close()
+	errorOutput := sys.Stderr
+	if errorOutput == 0 || errorOutput == sys.InvalidHandle {
+		// A sok without a standard error gives the application none either: its errors go to NUL.
+		errorOutput = sys.Handle(null.Fd())
+	}
+	var streams [3]sys.Handle
+	for index, handle := range []sys.Handle{sys.Handle(null.Fd()), sys.Handle(null.Fd()), errorOutput} {
+		if err := sys.DuplicateHandle(sys.CurrentProcess(), handle, sys.CurrentProcess(), &streams[index], 0, true,
+			sys.DUPLICATE_SAME_ACCESS); err != nil {
+			return errors.Join(fmt.Errorf("start %s: the standard streams: %w", executable, err), closeHandles(streams[:index]))
+		}
+	}
+	// A duplicate that fails to close stays open in sok, which ends after the start, and the failure is reported with the start.
+	defer func() { err = errors.Join(err, closeHandles(streams[:])) }()
+	attributes, err := sys.NewProcThreadAttributeList(1)
+	if err != nil {
+		return fmt.Errorf("start %s: %w", executable, err)
+	}
+	defer attributes.Delete()
+	if err := attributes.Update(sys.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, unsafe.Pointer(&streams[0]),
+		uintptr(len(streams))*unsafe.Sizeof(streams[0])); err != nil {
+		return fmt.Errorf("start %s: %w", executable, err)
+	}
+	startup := sys.StartupInfoEx{ProcThreadAttributeList: attributes.List()}
+	startup.Cb = uint32(unsafe.Sizeof(startup))
+	startup.Flags = sys.STARTF_USESTDHANDLES
+	startup.StdInput, startup.StdOutput, startup.StdErr = streams[0], streams[1], streams[2]
+	if !activate {
+		startup.Flags |= sys.STARTF_USESHOWWINDOW
+		startup.ShowWindow = sys.SW_SHOWNOACTIVATE
+	}
+	program, err := sys.UTF16PtrFromString(executable)
+	if err != nil {
+		return err
+	}
+	commandLine, err := sys.UTF16PtrFromString(sys.ComposeCommandLine(append([]string{executable}, arguments...)))
+	if err != nil {
+		return err
+	}
+	var process sys.ProcessInformation
+	flags := uint32(sys.CREATE_NEW_PROCESS_GROUP | sys.DETACHED_PROCESS | sys.CREATE_UNICODE_ENVIRONMENT | sys.EXTENDED_STARTUPINFO_PRESENT)
+	if err := sys.CreateProcess(program, commandLine, nil, nil, true, flags, nil, nil, &startup.StartupInfo, &process); err != nil {
+		return fmt.Errorf("start %s: %w", executable, err)
+	}
+	return errors.Join(sys.CloseHandle(process.Thread), sys.CloseHandle(process.Process))
+}
+
+// closeHandles closes the handles that the start duplicated and returns the failure of each close.
+func closeHandles(handles []sys.Handle) error {
+	var failures []error
+	for _, handle := range handles {
+		if err := sys.CloseHandle(handle); err != nil {
+			failures = append(failures, fmt.Errorf("close a standard stream of the application: %w", err))
+		}
+	}
+	return errors.Join(failures...)
 }
