@@ -1232,6 +1232,11 @@ impl Platform for Windows {
         // Windows has no signals: every process ends with an exit code.
         None
     }
+    fn signal_name(&self, signal: i32) -> String {
+        // Windows has no signals, so exit_signal gives no number to name; a number is named by the form of a signal without a
+        // name.
+        format!("signal {signal}")
+    }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
         child_process::end_process_group(pid)
     }

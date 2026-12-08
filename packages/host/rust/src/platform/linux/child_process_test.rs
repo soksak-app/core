@@ -5,6 +5,7 @@ use super::super::{Platform, ProgramInput, ProgramStart, StartedProgram};
 use super::Linux;
 use super::child_process::{
     exit_signal, group_signal_result, process_group_id, running_group_processes, set_program_name,
+    signal_name,
 };
 
 // The system refuses a signal to a process group with an error other than ESRCH or EPERM, or the read of the processes of
@@ -269,4 +270,25 @@ fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
     let mut output = String::new();
     leader.stdout.read_to_string(&mut output).unwrap();
     assert_eq!(output, "start");
+}
+
+// A process that a signal ended is named by the SIG name of that signal by its number on Linux, where SIGUSR1 is 10, SIGUSR2 is 12,
+// SIGBUS is 7 and SIGSYS is 31, numbers that macOS gives to other signals (docs/spec/native-surfaces.md#program-runs).
+// contract: program.run.signal-is-named-by-its-number-on-the-system
+#[test]
+fn a_signal_that_ends_a_process_is_named_by_its_number_on_linux() {
+    for (signal, name) in [
+        (libc::SIGUSR1, "SIGUSR1"),
+        (libc::SIGUSR2, "SIGUSR2"),
+        (libc::SIGBUS, "SIGBUS"),
+        (libc::SIGSYS, "SIGSYS"),
+    ] {
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-c", &format!("kill -{signal} $$")])
+            .status()
+            .unwrap();
+        let ended = exit_signal(status);
+        assert_eq!(ended, Some(signal), "{status}");
+        assert_eq!(signal_name(signal), name, "the signal {signal}");
+    }
 }

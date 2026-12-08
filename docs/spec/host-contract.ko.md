@@ -2325,6 +2325,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `program.run.refuses-without-project` | 프로젝트를 보이지 않는 창의 실행은 `program run: the window shows no project`로 거부된다. | all |
 | `program.run.refuses-fifth-open-run` | Surface의 다섯 번째 열린 실행은 `program run: 4 runs are open on surface <surface>`로 거부되며, 앞의 네 실행은 계속된다. | all |
 | `program.run.cancel-ends-the-group` | 열린 실행의 cancel은 프로그램의 process group에 `SIGKILL`을 보내므로 프로그램이 시작한 자식도 끝나며, 실행은 결과 `cancelled`의 `host.program.end`를 기록하고 응답을 보내지 않는다. | all |
+| `program.run.signal-is-named-by-its-number-on-the-system` | signal로 끝난 program은 시스템에서 그 번호가 가리키는 signal의 `SIG` 이름으로 부른다. Linux에서 10은 `SIGUSR1`, 12는 `SIGUSR2`이고, macOS에서 10은 `SIGBUS`, 12는 `SIGSYS`다. `SIG` 이름이 없는 signal은 `signal <n>`이다. | all on darwin, linux: Windows has no signals, so every process there ends with an exit code |
 | `program.run.view-end-ends-the-run` | View process의 끝은 열린 실행을 결과 `process-ended`로 끝내며, 각 실행의 process group에 `SIGKILL`을 보낸다. | all |
 | `program.run.window-reload-ends-the-run` | 창의 reload는 각 surface의 view에 열린 실행을 결과 `process-ended`로 끝내며, 각 실행의 process group에 `SIGKILL`을 보낸다. Reload된 page가 그 surface에 만드는 view는 다시 실행 네 개를 연다. | all |
 | `program.run.surface-close-ends-the-run` | Surface의 닫힘은 열린 실행을 결과 `surface-closed`로 끝낸다. | all |

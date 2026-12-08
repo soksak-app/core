@@ -1260,6 +1260,9 @@ impl Platform for Linux {
     fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32> {
         child_process::exit_signal(status)
     }
+    fn signal_name(&self, signal: i32) -> String {
+        child_process::signal_name(signal)
+    }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
         child_process::end_process_group(pid)
     }

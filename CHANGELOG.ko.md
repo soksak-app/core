@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-135: Rust host는 program run을 끝낸 signal을 자기 시스템의 signal 표로 부른다. 전에는 모든 signal을 macOS의 번호로 불렀으므로, Linux에서 SIGUSR1(10)이나 SIGUSR2(12)로 끝난 run을 `SIGBUS`나 `SIGSYS`로 썼고, Linux의 SIGBUS(7)와 SIGSYS(31)는 `signal 7`과 `signal 31`로 썼다.
 - F1798-90-8-8-3: Windows에서 Go host의 주입된 input은 사람의 input을 받을 native web view로 간다: press는 그 점 아래의 가장 위에 보이는 native web view로 가서 그것을 답하고, 그 drag와 release는 press의 web view로, key, 기다린 key, composition step은 focus를 가진 native web view로 간다. virtual key window의 focus emulation은 input을 받은 그 창의 각 web view를 덮는다. 전에는 주입된 모든 input이 main web view로 갔다. Go host test의 native test interface는 main page의 message를 읽는다.
 - F1798-90-8-8-2: Windows에서 Go host의 modal은 title과 둥근 모서리를 갖고, 자신을 올리고 keyboard를 가지며, 다른 modal이 가지지 않는 한 그것을 workbench에 돌려주고, fault point `SOKSAK_FAULT_VIEW_PRESENTATION=hold`와 함께 presentation 대기에 답한다. 창의 settled wait는 보이는 modal을 기다린다. 전에는 `ConfigureModal`과 `FocusModal`이 process를 멈췄고 `AfterViewPresentation`은 false를 답했다.
 - F1798-90-2-117: Rust host plugin operation test가 Windows에서 통과한다. 동시 operation check는 release 자리의 FIFO 읽기 대신 Go check처럼 첫 install을 그 변경의 apply에서 붙잡고, registry fixture는 backslash가 든 경로 앞에 `file://`를 쓰던 것 대신 release와 index를 file URL로 쓴다.

@@ -2325,6 +2325,7 @@ Items:
 | `program.run.refuses-without-project` | A run from a window that shows no project is refused with `program run: the window shows no project`. | all |
 | `program.run.refuses-fifth-open-run` | The fifth open run of a surface is refused with `program run: 4 runs are open on surface <surface>`, and the first four runs continue. | all |
 | `program.run.cancel-ends-the-group` | A cancel of an open run sends `SIGKILL` to the process group of the program, so a child that the program started ends too, and the run writes `host.program.end` with result `cancelled` and sends no reply. | all |
+| `program.run.signal-is-named-by-its-number-on-the-system` | A program that a signal ends is named by the `SIG` name of that signal by its number on the system: on Linux 10 is `SIGUSR1` and 12 `SIGUSR2`, on macOS 10 is `SIGBUS` and 12 `SIGSYS`; a signal without a `SIG` name is `signal <n>`. | all on darwin, linux: Windows has no signals, so every process there ends with an exit code |
 | `program.run.view-end-ends-the-run` | The end of the view process ends its open runs with the result `process-ended`, each with `SIGKILL` to its process group. | all |
 | `program.run.window-reload-ends-the-run` | A reload of the window ends the open runs of the view of each surface with the result `process-ended`, each with `SIGKILL` to its process group, and the view that the reloaded page creates on the surface opens four runs again. | all |
 | `program.run.surface-close-ends-the-run` | The close of a surface ends its open runs with the result `surface-closed`. | all |

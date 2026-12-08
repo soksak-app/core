@@ -2,7 +2,9 @@ use std::io::Read;
 
 use super::super::{Platform, ProgramInput, ProgramStart};
 use super::Darwin;
-use super::child_process::{exit_signal, group_signal_result, process_group_id, set_program_name};
+use super::child_process::{
+    exit_signal, group_signal_result, process_group_id, set_program_name, signal_name,
+};
 
 // The system refuses a signal to a process group with an error other than ESRCH or EPERM, or the read of the processes of
 // the group fails, only for an input that the host does not make; the test hands the judgement of the signal answer those
@@ -115,4 +117,24 @@ fn the_end_of_an_output_ends_its_reads_while_another_process_holds_the_pipe() {
     let mut output = String::new();
     leader.stdout.read_to_string(&mut output).unwrap();
     assert_eq!(output, "start");
+}
+
+// A process that a signal ended is named by the SIG name of that signal by its number on macOS, where SIGBUS is 10, SIGSYS is 12,
+// SIGUSR1 is 30 and SIGUSR2 is 31, numbers that Linux gives to other signals (docs/spec/native-surfaces.md#program-runs).
+// contract: program.run.signal-is-named-by-its-number-on-the-system
+#[test]
+fn a_signal_that_ends_a_process_is_named_by_its_number_on_macos() {
+    for (signal, name) in [
+        (libc::SIGUSR1, "SIGUSR1"),
+        (libc::SIGUSR2, "SIGUSR2"),
+        (libc::SIGBUS, "SIGBUS"),
+        (libc::SIGSYS, "SIGSYS"),
+    ] {
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-c", &format!("kill -{signal} $$")])
+            .status()
+            .unwrap();
+        assert_eq!(exit_signal(status), Some(signal), "{status}");
+        assert_eq!(signal_name(signal), name, "the signal {signal}");
+    }
 }

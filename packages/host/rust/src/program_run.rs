@@ -660,28 +660,6 @@ fn decode(mut kept: Vec<u8>, truncated: bool) -> (String, bool) {
     }
 }
 
-/// The name of a signal that ended a program, as the event host.program.end writes it.
-fn signal_name(signal: i32) -> String {
-    let name = match signal {
-        1 => "SIGHUP",
-        2 => "SIGINT",
-        3 => "SIGQUIT",
-        4 => "SIGILL",
-        5 => "SIGTRAP",
-        6 => "SIGABRT",
-        8 => "SIGFPE",
-        9 => "SIGKILL",
-        10 => "SIGBUS",
-        11 => "SIGSEGV",
-        12 => "SIGSYS",
-        13 => "SIGPIPE",
-        14 => "SIGALRM",
-        15 => "SIGTERM",
-        _ => return format!("signal {signal}"),
-    };
-    name.to_string()
-}
-
 /// Starts the program of the request and waits for its end, and writes host.program.start, host.program.end and
 /// host.program.failed. The thread that waits for the exit owns the child; this thread ends the group on a cause.
 fn execute(
@@ -849,13 +827,16 @@ fn wait_and_collect(
         Some(_) => (None, Some("SIGKILL".to_string())),
         None => match status.code() {
             Some(code) => (Some(code), None),
-            None => (
-                None,
-                current()
-                    .map_err(|error| format!("program {}: {error}", declaration.program))?
-                    .exit_signal(status)
-                    .map(signal_name),
-            ),
+            None => {
+                let platform = current()
+                    .map_err(|error| format!("program {}: {error}", declaration.program))?;
+                (
+                    None,
+                    platform
+                        .exit_signal(status)
+                        .map(|signal| platform.signal_name(signal)),
+                )
+            }
         },
     };
     let stdout_truncated = stdout.total > stdout.kept.len() as u64;

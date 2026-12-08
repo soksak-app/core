@@ -1743,6 +1743,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// The number of the signal that ended an ended process, or None when the process exited with a code. A system
     /// without signals ends no process by a signal, so it answers None for every process.
     fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32>;
+    /// The name of the signal `signal` of this system, as the event `host.program.end` writes it: its `SIG` name, or
+    /// `signal <n>` for a signal without one (docs/spec/native-surfaces.md#program-runs). The systems number the signals
+    /// differently, so the same number names another signal on macOS and on Linux.
+    fn signal_name(&self, signal: i32) -> String;
     /// Sends the force-kill signal to the process group whose leader is `pid`. A group without a process has ended.
     fn end_process_group(&self, pid: u32) -> Result<(), String>;
     /// Sends the terminate signal to the process group whose leader is `pid`, the stop of a sidecar
