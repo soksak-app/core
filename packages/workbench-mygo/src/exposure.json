@@ -643,7 +643,7 @@
       },
       {
         "name": "core.sessions",
-        "description": "The owned sessions of this page: each open session with its session identifier, plugin, owner surface, shownBy, the tab that shows it or null, and program, the program state {state} (idle, working or blocked) or null (docs/spec/plugins.md#owned-sessions).",
+        "description": "The owned sessions of this page: each open session with its session identifier, plugin, owner surface, shownBy, the tab that shows it or null, program, the program state {state} (idle, working or blocked) or null, params, the params of its open, and input, the input {steer, sendNow?} that core.session.send and core.session.sendnow type after the paste, {steer: \"\\r\"} for an open that declared none (docs/spec/plugins.md#owned-sessions).",
         "schema": {
           "type": "array",
           "items": {
@@ -657,9 +657,17 @@
                 "type": ["object", "null"],
                 "properties": { "state": { "enum": ["idle", "working", "blocked"] } },
                 "required": ["state"]
+              },
+              "input": {
+                "type": "object",
+                "properties": {
+                  "steer": { "type": "string" },
+                  "sendNow": { "type": "string" }
+                },
+                "required": ["steer"]
               }
             },
-            "required": ["session", "plugin", "owner", "shownBy", "program"]
+            "required": ["session", "plugin", "owner", "shownBy", "program", "input"]
           }
         }
       },
@@ -4596,7 +4604,7 @@
       },
       {
         "name": "core.session.open",
-        "description": "Opens an owned session of plugin with params in a size of the width and height of a card in points and the backing scale of the window, owned by the calling surface, which the sidecar of the plugin opens; the result is {session}. The session opens with its size whatever the occlusion of the window. env is the secret environment of the session, and deferred holds the session until core.session.start (docs/spec/plugins.md#owned-sessions).",
+        "description": "Opens an owned session of plugin with params in a size of the width and height of a card in points and the backing scale of the window, owned by the calling surface, which the sidecar of the plugin opens; the result is {session}. The session opens with its size whatever the occlusion of the window. env is the secret environment of the session, deferred holds the session until core.session.start, and input {steer, sendNow?} names the input bytes that core.session.send and core.session.sendnow type after the paste, each a non-empty text; without input, steer is Enter and the session has no sendNow (docs/spec/plugins.md#owned-sessions).",
         "params": {
           "type": "object",
           "properties": {
@@ -4612,7 +4620,8 @@
               "required": ["width", "height", "scale"]
             },
             "env": { "type": "array", "secret": true },
-            "deferred": { "type": "boolean" }
+            "deferred": { "type": "boolean" },
+            "input": { "type": "object" }
           },
           "required": ["plugin", "size"]
         },
@@ -4696,8 +4705,21 @@
         "result": { "type": "object" }
       },
       {
-        "name": "core.session.submit",
-        "description": "Pastes text into an open owned session and then sends Enter. The text must not contain CR or LF. Only its owner surface may call it; the result is {} (docs/spec/plugins.md#owned-sessions).",
+        "name": "core.session.send",
+        "description": "Pastes text into an open owned session and then types the steer input of the session, which its core.session.open declared, Enter without a declaration: the program takes the text into its running work. The text must not contain CR or LF. Only its owner surface may call it; the result is {} (docs/spec/plugins.md#owned-sessions).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "session": { "type": "string" },
+            "text": { "type": "string" }
+          },
+          "required": ["session", "text"]
+        },
+        "result": { "type": "object" }
+      },
+      {
+        "name": "core.session.sendnow",
+        "description": "Pastes text into an open owned session and then types the sendNow input that its core.session.open declared: the program takes the text now. A session whose open declared no sendNow is refused. The text must not contain CR or LF. Only its owner surface may call it; the result is {} (docs/spec/plugins.md#owned-sessions).",
         "params": {
           "type": "object",
           "properties": {

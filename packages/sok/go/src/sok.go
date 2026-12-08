@@ -25,7 +25,7 @@ const Usage = `usage: sok <command> [options]
 
 commands:
   <declared command> [window] [--surface S] [--<parameter> VALUE]... [--params JSON]
-                            A declared submit command sends its text as one paste, which the sidecar brackets when the program enabled bracketed paste mode, and Enter as a separate input after the reply of the paste, refuses text that contains CR or LF, and returns only that the sidecar answered both inputs; confirm acceptance from the status of the input line and of the agent busy state, never by waiting with a timer.
+                            A declared send command sends its text as one paste, which the sidecar brackets when the program enabled bracketed paste mode, and then the steer input of the session, Enter unless its open declared another, as a separate input after the reply of the paste; a declared sendnow command sends the paste and then the sendNow input that the open of the session declared, and refuses a session that declares none. Both refuse text that contains CR or LF and return only that the sidecar answered both inputs; confirm acceptance from the status of the input line and of the agent busy state, never by waiting with a timer.
   commands [window]
   windows
   exposures [window]

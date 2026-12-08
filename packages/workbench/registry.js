@@ -9,6 +9,8 @@ import { WINDOW_SIDES } from "@soksak/plugin-api";
 // no surface.
 
 const registeredPlugins = [];
+// The ids of the plugins that each loaded plugin depends on, by plugin id, for every loaded plugin, also one without a tab surface.
+const registeredDependencies = new Map();
 const registeredSections = [];
 const registeredDialogs = [];
 const registeredServices = [];
@@ -123,6 +125,23 @@ export const overlay = (name) => registeredOverlays.find((o) => o.overlay === na
 
 /** Returns the plugins in registration order. The `+` menu uses this order. */
 export const plugins = () => registeredPlugins;
+
+/**
+ * Registers the ids of the installed plugins whose packages the plugin lists in dependencies, whose statuses and project data its views
+ * read and follow (docs/spec/plugins.md#project-data). Every loaded plugin registers them, because the section, dialog, service and
+ * overlay views of a plugin without a tab surface follow statuses of its dependencies too (F1969).
+ */
+export function registerDependencies(id, ids) {
+  if (registeredDependencies.has(id)) throw new Error(`plugin dependencies already registered: ${id}`);
+  registeredDependencies.set(id, ids);
+}
+
+/** The ids of the plugins that the loaded plugin depends on. Throws if the plugin is not loaded. */
+export function dependencies(id) {
+  const ids = registeredDependencies.get(id);
+  if (ids === undefined) throw new Error(`unknown plugin: ${id}`);
+  return ids;
+}
 
 /** Looks up by id. Throws if the id is not registered. */
 export function plugin(id) {

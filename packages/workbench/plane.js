@@ -2938,7 +2938,7 @@ function layoutTab(id) {
  * workbench order, adds a content card inside it and splits its rectangle (docs/spec/groups.md#card-commands-on-a-group-card); the
  * neighbour toward side is a content card of the level of card. Returns {card, tab}, the card that holds the tab; a refusal changes nothing.
  */
-export function openInLayout({ card: cardId, plugin: kind, params, path, side, neighbour = false, presentation = "tab" }, caller = null) {
+export function openInLayout({ card: cardId, plugin: kind, params, path, side, neighbour = false, presentation = "tab" }, caller = null, adding = () => {}) {
   if (kind !== undefined && path !== undefined) throw new Error("core.layout.open takes plugin or path, not both");
   if (kind === undefined && path === undefined) throw new Error("core.layout.open needs plugin or path");
   if (path !== undefined && params !== undefined) throw new Error("core.layout.open takes params only with plugin");
@@ -2989,6 +2989,8 @@ export function openInLayout({ card: cardId, plugin: kind, params, path, side, n
       return { card: target, tab: found.id };
     }
   }
+  // adding refuses an added tab before the layout changes, such as a tab for a session that another tab shows.
+  adding();
   if (side === undefined && tree.isGroup(id)) {
     const tab = addToGroup(id, opener, wanted);
     return { card: focusedId, tab };

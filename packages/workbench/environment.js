@@ -6,7 +6,7 @@ import { contributionsOf, installContributions } from "./contributions.js";
 import { overlaySurfaceId } from "./tab-overlays.js";
 import { registry as exposure } from "./exposure.js";
 import { declareProjectData } from "./plugin-data.js";
-import { registerDialog, registerOverlay, registerPlugin, registerSection, registerService } from "./registry.js";
+import { registerDependencies, registerDialog, registerOverlay, registerPlugin, registerSection, registerService } from "./registry.js";
 import { compositionKindOf } from "./surface-composition-kind.js";
 import { nameOfWindow } from "./window-name.js";
 import { setPluginSettings, setSidebarDefaults } from "./settings.js";
@@ -175,6 +175,11 @@ export function installEnvironment(environmentDocument, installedDocument) {
     const diagnostics = diagnosticPlugins[name] ?? null;
     // default: exposes is an optional field of plugin.json; without it there is no declaration (docs/spec/plugins.md).
     const exposes = diagnostics ? mergeExposes(manifest.exposes ?? {}, diagnostics.exposes) : manifest.exposes;
+    // The ids of the installed plugins whose packages the plugin lists in dependencies, whose statuses and project data its views read and
+    // follow (docs/spec/plugins.md#project-data); every view of the plugin reads them, also one of a plugin without a tab surface.
+    // default: dependencies is an optional field of plugin.json; without it the plugin depends on no plugin.
+    const dependencyIds = Object.keys(manifest.dependencies ?? {}).filter((name) => pluginIds.has(name)).map((name) => pluginIds.get(name));
+    registerDependencies(manifest.id, dependencyIds);
     if (manifest.surface) {
       registerPlugin({
         id: manifest.id, name: manifest.name, mark: manifest.mark, svg: manifest.icon,
@@ -203,10 +208,6 @@ export function installEnvironment(environmentDocument, installedDocument) {
         // The statuses that declare activity, which the activity of each tab of the plugin follows (docs/spec/activity.md).
         // default: exposes and its status are optional; a plugin without them declares no activity.
         activity: (exposes?.status ?? []).filter((entry) => entry.activity === true).map(({ name }) => name),
-        // The ids of the installed plugins whose packages the plugin lists in dependencies, whose statuses and project data its views
-        // read and follow (docs/spec/plugins.md#project-data).
-        // default: dependencies is an optional field of plugin.json; without it the plugin depends on no plugin.
-        plugins: Object.keys(manifest.dependencies ?? {}).filter((name) => pluginIds.has(name)).map((name) => pluginIds.get(name)),
         surface: surfaceOf(name, manifest.id, {
           ...manifest.surface,
           // default: exposes is an optional field of plugin.json; without it there is no declaration.

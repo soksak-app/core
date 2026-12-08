@@ -1,5 +1,5 @@
 // The owned session messages of the main page against the page-wire case owned-sessions-open: the restart listing, and open, resize,
-// input, submit, read, a read of retained rows, program and end through the owner surface (docs/spec/plugins.md#owned-sessions, docs/spec/persistent-services.md#owned-session-messages).
+// input, send, sendnow, read, a read of retained rows, program and end through the owner surface (docs/spec/plugins.md#owned-sessions, docs/spec/persistent-services.md#owned-session-messages).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -23,6 +23,8 @@ wire.declareReply("viewSidecarSend", { result: { session: "ses-1", size: { width
 wire.declareReply("sidecarSend", [
   { result: { session: "ses-1", creation: "$creation-1" } },
   { result: { session: "ses-1", size: { width: 1000, height: 600, scale: 2 } } },
+  { result: { session: "ses-1" } },
+  { result: { session: "ses-1" } },
   { result: { session: "ses-1" } },
   { result: { session: "ses-1" } },
   { result: { session: "ses-1" } },
@@ -68,7 +70,7 @@ registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", imp
 const { begin } = await import("../projects.js");
 const plane = await import("../plane.js");
 const { installCoreExposure } = await import("../core-exposure.js");
-const { endOwnedSession, inputOwnedSession, ownedReplyFailure, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, startOwnedSessions, submitOwnedSession } = await import("../owned-sessions.js");
+const { endOwnedSession, inputOwnedSession, ownedReplyFailure, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, sendNowOwnedSession, sendOwnedSession, startOwnedSessions } = await import("../owned-sessions.js");
 const { flushEvents } = await import("../page-log.js");
 const { endSourceOrigin, registerSourceOrigin } = await import("../source-origins.js");
 // The stored policy of the settings, which the page applies at its start, stores the lifecycle events at info (the case records them).
@@ -90,6 +92,13 @@ test("core.session.open refuses a size whose width, height or scale is not posit
     /size width, height and scale must be positive numbers/);
 });
 
+test("core.session.open refuses an input that is not {steer, sendNow?} with non-empty texts before any sidecar request", async () => {
+  for (const input of [null, "\r", [], {}, { steer: "" }, { steer: 13 }, { steer: "\r", sendNow: "" }, { steer: "\r", sendNow: null }, { steer: "\r", queue: "\t" }]) {
+    await assert.rejects(openOwnedSession({ plugin: SESSION, params: {}, size: { width: 640, height: 384, scale: 2 }, input }, OWNER),
+      { message: "core.session.open input must be {steer, sendNow?} with non-empty texts" }, JSON.stringify(input));
+  }
+});
+
 test("a refusal of the sidecar that states its rule and reason keeps them in the failure text", () => {
   assert.equal(ownedReplyFailure("core.session.input", { error: "guardRefused", rule: "untracked", reason: "the line is not followed" }).message,
     "core.session.input: guardRefused: untracked: the line is not followed");
@@ -100,9 +109,12 @@ test("a refusal of the sidecar that states its rule and reason keeps them in the
 test("the owned session messages open, resize and end a session through the owner surface", async () => {
   // The restart reconciliation reads the sessions of the sidecar, which the case answers with none.
   await startOwnedSessions();
-  const opened = await openOwnedSession({ plugin: SESSION, params: { name: "agent" }, size: { width: 640, height: 384, scale: 2 } }, OWNER);
+  // The open declares the input that send and sendnow type after the paste; the open message carries it to the sidecar, which stores it.
+  const opened = await openOwnedSession({ plugin: SESSION, params: { name: "agent" }, size: { width: 640, height: 384, scale: 2 },
+    input: { steer: "\r", sendNow: "\x18\x13" } }, OWNER);
   assert.deepEqual(opened, { session: "ses-1" });
-  assert.deepEqual(ownedSessionsState(), [{ session: "ses-1", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { name: "agent" } }]);
+  assert.deepEqual(ownedSessionsState(), [{ session: "ses-1", plugin: SESSION, owner: OWNER, shownBy: null, program: null, params: { name: "agent" },
+    input: { steer: "\r", sendNow: "\x18\x13" } }]);
   assert.deepEqual(await resizeOwnedSession({ session: "ses-1", size: { width: 1000, height: 600, scale: 2 } }, OWNER),
     { session: "ses-1", size: { width: 1000, height: 600, scale: 2 } });
   // While the host holds a view source of the owner, the request goes through that view with its source generation, because the host
@@ -114,10 +126,14 @@ test("the owned session messages open, resize and end a session through the owne
   // Another surface is refused before any sidecar request, and a text that contains CR or LF is refused before the paste.
   await assert.rejects(inputOwnedSession({ session: "ses-1", text: "ls\r" }, "tab-other"), /^Error: session ses-1 is owned by tab-aaaaa1$/);
   await assert.rejects(readOwnedSession({ session: "ses-1" }, "tab-other"), /^Error: session ses-1 is owned by tab-aaaaa1$/);
-  await assert.rejects(submitOwnedSession({ session: "ses-1", text: "ls\r" }, OWNER), /^Error: core.session.submit text must not contain CR or LF$/);
-  // The owner types the text as given, submits a text as one paste and Enter, and reads the screen of the sidecar.
+  await assert.rejects(sendOwnedSession({ session: "ses-1", text: "ls\r" }, OWNER), /^Error: core.session.send text must not contain CR or LF$/);
+  await assert.rejects(sendNowOwnedSession({ session: "ses-1", text: "ls\n" }, OWNER), /^Error: core.session.sendnow text must not contain CR or LF$/);
+  await assert.rejects(sendNowOwnedSession({ session: "ses-1", text: "ls" }, "tab-other"), /^Error: session ses-1 is owned by tab-aaaaa1$/);
+  // The owner types the text as given, sends a text as one paste and the steer input, sends one now as one paste and the sendNow input,
+  // and reads the screen of the sidecar.
   assert.deepEqual(await inputOwnedSession({ session: "ses-1", text: "ls\r" }, OWNER), {});
-  assert.deepEqual(await submitOwnedSession({ session: "ses-1", text: "ls" }, OWNER), {});
+  assert.deepEqual(await sendOwnedSession({ session: "ses-1", text: "ls" }, OWNER), {});
+  assert.deepEqual(await sendNowOwnedSession({ session: "ses-1", text: "stop" }, OWNER), {});
   assert.deepEqual(await readOwnedSession({ session: "ses-1" }, OWNER),
     { from: 40, rows: ["$ ls", "README.md"], cells: READ_CELLS, cursor: { row: 1, column: 0 } });
   // A screen reply of the sidecar without a from of 0 or more is refused.

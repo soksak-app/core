@@ -10,7 +10,7 @@ import { createViewSubscriptions } from "@soksak/plugin-api/view-events";
 import { createViewCommands } from "@soksak/plugin-api/view-commands";
 import { onSourceOriginEnded, onSourceOriginRegistered, sourceOrigin } from "./source-origins.js";
 import { callReporter } from "./plugin-processes.js";
-import { plugin } from "./registry.js";
+import { dependencies, plugin } from "./registry.js";
 import { pageIdentity } from "./page-identity.js";
 import { pluginDiagnostics } from "./environment.js";
 import { onPluginSettingsChange, pluginSettings, settingNamesPlugin, value as settingValue } from "./settings.js";
@@ -619,7 +619,9 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
       // Whether the plugin of the view lists the package of the other plugin in its dependencies, which lets the view follow the statuses that
       // the other plugin declares; the environment resolves each package to the id of its plugin (view-answer.js of @soksak/plugin-api,
       // docs/spec/plugins.md#pluginjson).
-      dependsOn: (viewPlugin, dependency) => viewPlugin === surface.pluginId && plugin(viewPlugin).plugins.includes(dependency),
+      // Every loaded plugin registers its dependencies, so the view of a plugin without a tab surface, such as an overlay or a service, is
+      // answered too (F1969).
+      dependsOn: (viewPlugin, dependency) => viewPlugin === surface.pluginId && dependencies(viewPlugin).includes(dependency),
       // Whether a category setting of the plugin of the view names the other plugin as its value now, which lets the view follow the
       // statuses and run the commands that the other plugin declares as those of a dependency (view-answer.js of @soksak/plugin-api,
       // docs/spec/plugins.md#plugin-categories).
