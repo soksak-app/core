@@ -1645,8 +1645,6 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Replaces the content of the file at path with data. If it does not exist, it is created as a file that only the
     /// current user reads and writes. The permissions of an existing file are not changed.
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String>;
-    /// The options that create a file for the current user only. The caller adds how it opens the file.
-    fn private_file_options(&self) -> std::fs::OpenOptions;
     /// The permission bits of the file or directory at path, in the form of the Unix mode (`0o7777`); a symbolic link is
     /// followed. On Windows they are read from the access list (docs/spec/hosts.md#windows-state).
     fn file_mode(&self, path: &Path) -> Result<u32, String>;

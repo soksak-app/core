@@ -1216,7 +1216,6 @@ pub struct Endpoint {
     process_lock: Mutex<Option<ProcessLock>>,
     unrecorded_end: Option<UnrecordedEnd>,
     address: String,
-    directory: PathBuf,
     file: PathBuf,
     // The content of the endpoint.json that this endpoint publishes. At close, the file is deleted only when it has
     // this content.
@@ -1466,7 +1465,6 @@ impl Endpoint {
             process_lock: Mutex::new(Some(process_lock)),
             unrecorded_end,
             address,
-            directory: directory.to_path_buf(),
             file,
             record: Value::Null,
             published: AtomicBool::new(false),
@@ -1520,7 +1518,7 @@ impl Endpoint {
         if self.published.swap(true, Ordering::SeqCst) {
             return Err("endpoint.json is already written".into());
         }
-        write_record(&self.directory, &self.file, &self.record)
+        write_record(&self.file, &self.record)
     }
 
     /// The earlier run that left process.lock without removing it. The host reports it with [`report_unrecorded_end`].
@@ -1742,16 +1740,9 @@ pub fn read_frame<R: Read + ?Sized>(reader: &mut R) -> Result<Option<Value>, Str
     }
 }
 
-/// Writes endpoint.json at once by renaming a file.
-fn write_record(directory: &Path, file: &Path, record: &Value) -> Result<(), String> {
-    platform::current()?.create_private_directories(directory)?;
-    let mut temporary = tempfile::NamedTempFile::new_in(directory).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut temporary, record).map_err(|e| e.to_string())?;
-    temporary.write_all(b"\n").map_err(|e| e.to_string())?;
-    temporary
-        .persist(file)
-        .map_err(|e| format!("{}: {e}", file.display()))?;
-    Ok(())
+/// Writes endpoint.json at once by renaming a file, as the settings files are written.
+fn write_record(file: &Path, record: &Value) -> Result<(), String> {
+    crate::workspace::write(file, record)
 }
 
 /// Converts a time to an ISO 8601 UTC string in seconds.

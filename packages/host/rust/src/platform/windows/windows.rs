@@ -1141,10 +1141,6 @@ impl Platform for Windows {
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String> {
         private_files::write_private_file(path, data)
     }
-    fn private_file_options(&self) -> std::fs::OpenOptions {
-        // The access of a new file comes from its folder.
-        std::fs::OpenOptions::new()
-    }
     fn file_mode(&self, path: &Path) -> Result<u32, String> {
         file_mode::file_mode(path)
     }

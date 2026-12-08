@@ -78,13 +78,6 @@ pub fn write_private_file(path: &Path, data: &[u8]) -> Result<(), String> {
         .map_err(|error| format!("{}: {error}", path.display()))
 }
 
-/// The options that create a file with mode 0600.
-pub fn private_file_options() -> OpenOptions {
-    let mut options = OpenOptions::new();
-    options.mode(0o600);
-    options
-}
-
 /// The Unix mode of the file that metadata describes, its permission bits and the set-id and sticky bits.
 pub fn file_mode(metadata: &std::fs::Metadata) -> u32 {
     metadata.permissions().mode() & 0o7777
