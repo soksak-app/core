@@ -1,26 +1,29 @@
-//go:build windows
+package adapter_test
 
-// Package system_test holds the tests of the mygo framework adapter that hold only on Windows, where mygo draws the window buttons
-// of its windows over the first row of the page (docs/spec/hosts.md#window-buttons).
-package system_test
+// Checks the title bar of the windows of the mygo framework adapter on a system where mygo draws their window buttons over the first
+// row of the page (src/window_buttons.go, docs/spec/hosts.md#window-buttons).
 
 import (
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	adapterplatform "github.com/soksak-app/core/packages/host/mygo/src/platform"
 	"github.com/soksak-app/core/packages/host/mygo/tests/support"
 )
 
-func TestMain(m *testing.M) { support.Main(m, nil, func() {}) }
-
 // The window buttons that mygo draws fill the title bar at the height of the first row that the host sets, the window controls are
-// the region that they take at the right end of that row, and the buttons take the scheme of the theme of the page.
+// the region that they take at the right end of that row, and the buttons take the scheme of the theme of the page. The framework
+// gives the title bar exactly on a system whose layer registered the window buttons of mygo, which the Windows layer does
+// (tests/platform/windows/window_buttons_test.go); on another system the title bar belongs to the layer of the host.
 // contract: mygo.framework.window-buttons-fill-the-title-bar
 func TestTheWindowButtonsFillTheTitleBarAtTheHeightOfTheRow(t *testing.T) {
 	framework, _, window := support.Open(t, "buttons")
 	buttons := framework.WindowButtons()
+	if drawn := adapterplatform.DrawsWindowButtons(); (buttons != nil) != drawn {
+		t.Fatalf("the mygo framework gives the title bar %v while the layer of this system registered the window buttons %v", buttons != nil, drawn)
+	}
 	if buttons == nil {
-		t.Fatal("the mygo framework leaves the title bar of its windows to the operating system layer on Windows")
+		t.Skip("mygo draws no window buttons on this system, so the title bar belongs to the layer of the host")
 	}
 	for _, height := range []float64{52, 38} {
 		var row float64
