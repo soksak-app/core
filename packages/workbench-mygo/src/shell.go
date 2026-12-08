@@ -668,7 +668,10 @@ type Shell struct {
 	modals       []*modalEntry
 	modalCount   int
 	modalsOpened map[string]bool
-	debugView    debugViewState
+	// layers holds the layers of each space of the window by the key of the space, in the order of their places
+	// (docs/spec/plugins.md#layers).
+	layers    map[string][]*layerEntry
+	debugView debugViewState
 	// Diagnostic listing input belongs to this shell lifetime, not the live log store.
 	debugFixtureEntries []DebugEntry
 	debugFixtureActive  bool
@@ -1392,6 +1395,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.drawClosedSettingsHint(c)
 		s.drawStatusBar(c, width)
 	})
+	s.drawLayerSeats(c)
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {

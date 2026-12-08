@@ -134,6 +134,11 @@ export function dialogSeat() {
   return element("div", "dialog-seat slot");
 }
 
+/** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
+export function layerSeat() {
+  return element("div", "layer-seat slot");
+}
+
 /** The question of a picker, shown above its groups; a layer with no question has no head. */
 export function pickerHead(ask, doc) {
   return element("div", "picker__head", ask, doc);

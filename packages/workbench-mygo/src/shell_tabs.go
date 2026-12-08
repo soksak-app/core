@@ -364,6 +364,11 @@ func (s *Shell) activityProjects() ([]ActivityProject, error) {
 			if project.ID == s.active && space.ID == project.ActiveSpaceID && s.plane != nil && s.planes != nil {
 				// silent: the activities read the cards and tabs of the state; the leader and the last card number name no activity.
 				state, _, _ := s.planes.Stored()
+				// The tab of a layer counts in its home card, as the stored layout holds it (docs/spec/plugins.md#layers).
+				state, err := s.storedWithLayers(state)
+				if err != nil {
+					return nil, fmt.Errorf("the drawn layout of space %s: %w", space.ID, err)
+				}
 				drawn, err := json.Marshal(map[string]any{"state": state})
 				if err != nil {
 					return nil, fmt.Errorf("the drawn layout of space %s: %w", space.ID, err)
@@ -387,6 +392,10 @@ func (s *Shell) eachLayoutTab(visit func(project, space string, tab layout.Tab, 
 		for _, space := range project.Spaces {
 			if project.ID == s.active && space.ID == project.ActiveSpaceID && s.plane != nil {
 				eachTab(s.contentCards(), func(tab layout.Tab, active bool) { visit(project.ID, space.ID, tab, active) })
+				// A shown layer is shown, as the active tab of a card is (docs/spec/plugins.md#layers).
+				for _, entry := range s.shownLayers() {
+					visit(project.ID, space.ID, entry.tab, entry.shown)
+				}
 				continue
 			}
 			var stored storedLayout

@@ -43,6 +43,7 @@ import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceh
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
+import { layerSeat } from "./components-shell.js";
 import { emitEvent } from "./page-log.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
@@ -2171,6 +2172,7 @@ function build(kept) {
       keepHiddenSidebars();
       // The seat of the dialog covers the content of the window below the title bar, the first row of the window.
       drawDialogSeat(plane, document.querySelector(".chrome-bar").getBoundingClientRect().bottom);
+      drawLayerSeats();
       const fullscreen = view.fullscreenCard;
       drawGroupCards(plane, tree, drawnRects(fullscreen), { head: HEADER, fullscreen, focused: focusedId,
         renaming: groupRename.state(), renameField: () => groupRename.field() });
@@ -2267,7 +2269,7 @@ export function setGap(half) {
  */
 export const capture = (path = null) => {
   keepWindowSidebarWidths(grid.cards, windowSidebars);
-  const displayed = grid.toJSON();
+  const displayed = storedWithLayers(grid.toJSON());
   // A write names its writing path, and each view tab that it stores without an origin member is recorded (docs/spec/projects.md#tab-origin).
   for (const text of missingOriginRecords(displayed, path)) report(text);
   const { leader, lastCard } = tree.stored();
@@ -2292,6 +2294,7 @@ export function adopt(kept, space) {
   if (space !== heldSpace) keepCardScope(() => false);
   heldSpace = space;
   bindPlane();
+  kept = withoutLayerTabs(kept);
   if (!grid) return build(kept);
   const restored = restoreWindowState(kept);
   logRefusals(recordStoredOrigins(kept));
@@ -2884,7 +2887,7 @@ function inactiveSpaceOf(found) {
  */
 export function surfaceSpace(surface) {
   const holds = (cards) => cards.some((card) => tabsOf(card).some((tab) => tab.id === surface));
-  if (grid && heldSpace !== null && holds(contentCards())) return heldSpace;
+  if (grid && heldSpace !== null && (holds(contentCards()) || layerOf(surface) !== null)) return heldSpace;
   // default: a window that shows no space has no project of a shown space.
   const shown = allProjects().find((entry) => entry.spaces.some((space) => space.id === heldSpace));
   for (const project of new Set([...(shown ? [shown] : []), ...localProjects()])) {
@@ -3612,6 +3615,181 @@ export function railState() {
       w: parseFloat(mark.style.width), h: parseFloat(mark.style.height),
     },
   };
+}
+
+/* ── Layers (docs/spec/plugins.md#layers) ─────────────────────────────────
+   A layer is a tab of the shown space in a floating frame instead of in a card. It keeps its tab record and its surface id, so its view,
+   its session and its origin stay. The stored layout keeps the tab in its home card, so the format of the layout does not change. */
+
+/** The frame of a layer placed without one, and the least size of a frame, in points of the content of the window. */
+export const LAYER_FRAME = Object.freeze({ x: 80, y: 80, width: 640, height: 420 });
+export const LAYER_LEAST = Object.freeze({ width: 200, height: 120 });
+/** The layer of a layer seat among the surface hosts: above the cards (10) and below a dialog (30). */
+const LAYER_SEAT = "20";
+
+/* The layers of each space by space id, in the order of their places: {tab, frame, shown, home}, tab being the tab record. */
+const layersBySpace = new Map();
+
+// default: a space without a layer has none.
+const spaceLayers = (space = heldSpace) => layersBySpace.get(space) ?? [];
+
+/** The layer of the shown space whose tab is id, or null. */
+// default: a tab that is no layer of the shown space has no layer.
+export const layerOf = (id) => spaceLayers().find((layer) => layer.tab.id === id) ?? null;
+
+/** The layer of the shown space whose tab is id; another tab is refused. */
+function namedLayer(id) {
+  const layer = layerOf(id);
+  if (layer === null) throw new Error(`tab ${id} is no layer of window ${nameOfWindow()}`);
+  return layer;
+}
+
+/** The checked copy of a frame of a layer command. */
+function layerFrame(frame) {
+  const fields = ["x", "y", "width", "height"];
+  if (!frame || typeof frame !== "object" || !fields.every((key) => Number.isFinite(frame[key]))
+    || frame.width < LAYER_LEAST.width || frame.height < LAYER_LEAST.height) {
+    throw new Error(`frame needs finite x and y and a size of at least ${LAYER_LEAST.width} by ${LAYER_LEAST.height}`);
+  }
+  return Object.fromEntries(fields.map((key) => [key, frame[key]]));
+}
+
+/**
+ * core.layer.place: turns the tab of a content card of the shown space into a shown layer at frame, or at LAYER_FRAME, whose home is the
+ * card it left, or changes only the frame of a layer. Answers {tab, frame}.
+ */
+export function placeLayer({ tab: id, frame }) {
+  const checked = frame === undefined ? null : layerFrame(frame);
+  const layer = layerOf(id);
+  if (layer !== null) {
+    if (checked !== null) layer.frame = checked;
+    settle();
+    return { tab: id, frame: { ...layer.frame } };
+  }
+  const named = layoutTab(id);
+  if (named === null) throw new Error(`tab ${id} is not in the layout of window ${nameOfWindow()}`);
+  const { card, tab } = named;
+  if (!plugin(tab.plugin).presentations.includes("layer")) throw new Error(`plugin ${tab.plugin} does not declare the presentation layer`);
+  // The card selects the tab that a close would select, or stays as an empty card: it is the home of the layer.
+  removeTab(card, tab.id);
+  settleActiveTab(card);
+  const placed = { tab, frame: checked ?? { ...LAYER_FRAME }, shown: true, home: card.id };
+  layersBySpace.set(heldSpace, [...spaceLayers(), placed]);
+  settle();
+  return { tab: id, frame: { ...placed.frame } };
+}
+
+/** core.layer.show and core.layer.hide: shows or hides the layer tab. Answers {tab, shown}. */
+export function showLayer({ tab: id }, shown) {
+  const layer = namedLayer(id);
+  layer.shown = shown;
+  settle();
+  return { tab: id, shown };
+}
+
+/** core.layer.off: ends the layer tab and its tab; a tab with changes that are not saved is kept and refused. */
+export function offLayer({ tab: id }) {
+  const layer = namedLayer(id);
+  if (tabModified(id)) throw new Error(`tab ${id} holds changes that are not saved`);
+  layersBySpace.set(heldSpace, spaceLayers().filter((entry) => entry !== layer));
+  recordClosedTabs([id]);
+  settle();
+  return { closed: true };
+}
+
+/** The ids of the tabs of the shown layers, which hold the keyboard as the active tabs of cards do. */
+export const shownLayerIds = () => spaceLayers().filter((layer) => layer.shown).map((layer) => layer.tab.id);
+
+/** core.layers: the layers of the shown space in the order of their places. */
+export function layersState() {
+  const { tabs } = readActivities();
+  return spaceLayers().map((layer) => ({
+    tab: layer.tab.id, plugin: layer.tab.plugin, title: tabLabel(layer.tab.id), frame: { ...layer.frame }, shown: layer.shown,
+    // default: a home card that left the space is no home.
+    home: grid?.card(layer.home)?.data ? layer.home : null,
+    // default: a tab without an activity reports null.
+    activity: Object.hasOwn(tabs, layer.tab.id) ? tabs[layer.tab.id] : null,
+  }));
+}
+
+/**
+ * The stored state of the displayed state: the tab of each layer of the shown space is the last tab of its home card, or of the focused
+ * card when home is no content card, selected only when the card holds no other tab.
+ */
+function storedWithLayers(state) {
+  const layers = spaceLayers();
+  if (layers.length === 0) return state;
+  const cards = stateCards(state).filter((card) => card.data && !isPlace(card.id));
+  for (const layer of layers) {
+    // default: a layer whose home left the space is stored in the focused card, else in the first content card, else nowhere.
+    const card = cards.find((entry) => entry.id === layer.home) ?? cards.find((entry) => entry.id === focusedId) ?? cards[0];
+    if (!card) continue;
+    card.data.tabs = [...card.data.tabs, structuredClone(layer.tab)];
+    if (card.data.activeId === null) card.data.activeId = layer.tab.id;
+  }
+  return state;
+}
+
+/** The stored layout of the space shown next without the tabs of its layers, which the layers hold again. */
+function withoutLayerTabs(kept) {
+  const ids = new Set(spaceLayers().map((layer) => layer.tab.id));
+  if (ids.size === 0) return kept;
+  const next = structuredClone(kept);
+  for (const card of stateCards(next.state)) {
+    if (!card.data?.tabs?.some((tab) => ids.has(tab.id))) continue;
+    removeTabs(card, ids);
+  }
+  return next;
+}
+
+/** Takes the tabs ids out of the stored card and selects the first tab left when the active tab left. */
+function removeTabs(card, ids) {
+  card.data.tabs = card.data.tabs.filter((tab) => !ids.has(tab.id));
+  // default: a card with no tab left selects none.
+  if (!card.data.tabs.some((tab) => tab.id === card.data.activeId)) card.data.activeId = card.data.tabs[0]?.id ?? null;
+}
+
+/**
+ * Draws a seat for each layer of the shown space: the seat of a shown layer stands at its frame, and the seat of a hidden layer is hidden,
+ * so the placement keeps its view with a seat that is not visible. The seat of a layer that ended or of another space is removed.
+ */
+function drawLayerSeats() {
+  const layers = surfacesHidden ? [] : spaceLayers().filter((layer) => hasPlugin(layer.tab.plugin));
+  const wanted = new Set(layers.map((layer) => layer.tab.id));
+  for (const seat of plane.querySelectorAll(":scope > .layer-seat")) {
+    if (wanted.has(seat.dataset.nativeSurfaceId)) continue;
+    clearSlotSurface(seat);
+    seat.remove();
+  }
+  for (const layer of layers) {
+    const id = layer.tab.id;
+    let seat = plane.querySelector(`:scope > .layer-seat[data-native-surface-id="${CSS.escape(id)}"]`);
+    const created = seat === null;
+    if (created) {
+      seat = layerSeat();
+      plane.append(seat);
+    }
+    const surface = surfaceForTab(layer.tab);
+    setData(seat, "nativeSurface", "view");
+    setData(seat, "nativeSurfaceId", id);
+    setData(seat, "nativeSeat", "layer");
+    setData(seat, "nativeLayer", LAYER_SEAT);
+    setData(seat, "nativePlugin", layer.tab.plugin);
+    setData(seat, "nativeTitle", layer.tab.title);
+    setData(seat, "nativeDim", "false");
+    const { x, y, width, height } = layer.frame;
+    Object.assign(seat.style, { left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px` });
+    seat.hidden = !layer.shown;
+    setSlotSurface(seat, surface);
+    if (!created) continue;
+    mountSurface(seat, surface, {
+      onState: (state) => {
+        seat.dataset.surfaceStatus = state.phase;
+        surfaceStates.set(id, { phase: state.phase, error: state.phase === "error" ? surfaceErrorText(state) : null });
+        surfaceStateChanged();
+      },
+    }).catch((error) => report(`layer ${id}: ${error.message}`));
+  }
 }
 
 export { settle, tabsOf, activeTab, plane };

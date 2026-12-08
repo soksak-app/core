@@ -292,6 +292,20 @@ core 0.0.77과 그 이전의 reader는 `"layer"`를 `<plugin>: surface.presentat
 
 이유. 모달은 host에게 dialog 표면이다. host가 이미 dialog 표면을 위에 두고, 나머지를 흐리게 하고, 그 키보드를 기다리고, 그 id로 알아보므로, 두 번째 종류의 맨 위 표면은 그 규칙을 모든 host에서 되풀이했을 것이다. 표면은 사는 동안 id를 지키고 host는 dialog 표면의 host를 만들 때 표시하므로, 모달은 카드로 옮겨지지 않는다. 자리는 같은 params로 같은 plugin의 탭을 열고 모달의 상태를 넘기며, `surface.unload`를 선언한 plugin은 이어가는 데 필요한 상태를 지킨다. 메인 페이지는 surface host 아래에 있어 그 위에 그릴 수 없고 모든 host가 같은 module을 제공하므로, 틀은 `@soksak/plugin-api`가 view 안에 그린다. 여러 열기는 서로를 바꾸지 않고 기다린다. 바뀐 페이지가 바로 프로그램이 기다리는 페이지일 수 있기 때문이다.
 
+### Layers
+
+레이어는 창의 한 space에 속한다. `core.layers`와 아래 command는 보이는 space의 레이어에 작용하며, 다른 space의 레이어는 그 space가 다시 보일 때까지 view를 보이지 않게 지킨다. 틀 `{x, y, width, height}`는 창 내용의 왼쪽 위 모서리에서 잰 point이며 `core.layer.drag`의 point와 같다.
+
+- **놓기.** `core.layer.place {tab, frame?}`은 보이는 space의 content card의 탭 `tab`을 레이어로 바꾼다. 탭은 카드를 떠나고, 카드는 닫기가 고를 탭을 고르거나 빈 카드가 된다. 레이어는 `frame`에, 없으면 `{x: 80, y: 80, width: 640, height: 420}`에 보이며, `home`은 떠난 카드다. 표면과 view와 session은 그대로이므로 아무것도 다시 불러오지 않는다. 레이어에 대한 놓기는 틀만 바꾸며, `frame`이 없으면 아무것도 바꾸지 않는다. 답은 `{tab, frame}`이다. plugin이 `"layer"`를 선언하지 않은 탭은 `plugin <plugin> does not declare the presentation layer`로, 좌표가 유한한 수가 아니거나 크기가 200×120보다 작은 틀은 `frame needs finite x and y and a size of at least 200 by 120`로, 보이는 space의 탭이 아닌 탭은 `core.layout.select`의 거부로 거부된다.
+- **보이기와 숨기기.** `core.layer.show {tab}`와 `core.layer.hide {tab}`은 레이어 `tab`을 보이고 숨기며 `{tab, shown}`으로 답한다. 숨긴 레이어도 view와 틀을 지킨다.
+- **끄기.** `core.layer.off {tab}`은 `core.tab.close`가 탭을 끝내듯 레이어와 그 탭을 끝내고 `{closed: true}`로 답한다. 저장하지 않은 변경이 있는 탭은 남고 `tab <tab> holds changes that are not saved`로 거부된다. 닫기의 질문은 카드에 서는데 레이어에는 카드가 없기 때문이다.
+- **거부.** `show`, `hide`, `off`의 `tab`이 보이는 space의 레이어가 아니면 `tab <tab> is no layer of window <name>`으로 거부된다.
+- **자리.** workbench는 보이는 레이어의 표면을 그 틀에 앉히고, 숨긴 레이어와 보이지 않는 space의 레이어의 표면은 보이지 않는 자리에 앉혀 host가 view를 지키게 한다. 페이지는 레이어의 자리에 layer 20을 주어 카드(10) 위와 dialog(30) 아래에 둔다. 표면 host의 순서는 F1982의 레이어 host를 따른다.
+- **Status.** `core.layers`는 보이는 space의 레이어를 놓은 순서로 나열한다: `[{tab, plugin, title, frame, shown, home, activity}]`. `title`은 view가 알린 제목 또는 `null`, `home`은 레이어가 떠난 카드가 space의 content card인 동안 그 카드이고 아니면 `null`, `activity`는 탭의 activity([activity](activity.ko.md)) 또는 `null`이다. 레이어가 없으면 `[]`이다.
+- **저장.** 저장된 layout은 레이어의 탭을 `home` 카드의, `home`이 space의 카드가 아니면 focus된 카드의 마지막 탭으로 둔다. 그 카드에 다른 탭이 없을 때만 선택된 탭이다. 그래서 layout의 형식은 바뀌지 않고, 레이어의 탭은 다시 시작한 뒤 탭으로 돌아온다. 다시 보이는 space는 그 레이어를 다시 카드에서 꺼낸다.
+
+이유. 표면은 평생 id를 지키고 view, session, origin이 그 id를 따르므로 레이어는 탭 기록과 표면 id를 지킨다. 저장된 layout은 레이어 저장(F1981)까지 그 탭을 카드에 두어 어떤 저장된 layout도 탭을 잃지 않는다.
+
 ### Layer head
 
 `@soksak/plugin-api`는 모달의 틀을 그리듯 모든 host에서 레이어의 머리줄을 view의 문서에 그린다. `layer-frame.js`의 `installLayerFrame`은 `core.layers`와 `core.grid`를 지켜보며, `core.layers`가 view의 표면을 나열하는 동안 머리줄을 그리고, 레이어가 다시 탭이 되면 같은 문서에서 머리줄을 지운다. 레이어와 탭은 같은 표면이기 때문이다. 머리줄은 view 위쪽에 높이 30 point로 있고, 페이지의 body는 그 아래에서 시작한다. 가장자리 색의 선이 view를 두른다. 머리줄은 왼쪽부터 다음을 가진다.

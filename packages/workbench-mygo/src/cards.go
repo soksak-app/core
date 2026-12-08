@@ -1094,6 +1094,7 @@ type layoutOpenParam struct {
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
 	s.registerModals()
+	s.registerLayers()
 	s.registerURLOpen()
 	s.registry.CommandLater("core.layout.open", func(raw json.RawMessage, answer func(any, error)) {
 		value, err := params[layoutOpenParam](raw)

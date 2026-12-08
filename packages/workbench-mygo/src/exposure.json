@@ -1953,6 +1953,77 @@
         }
       },
       {
+        "name": "core.layers",
+        "description": "The layers of the shown space in the order of their places: tab is the tab identifier of the layer, title the title that its view reported or null, frame its frame in points of the content of the window, shown whether it is shown, home the content card that it left or null when that card is no card of the space, activity the activity of the tab or null (docs/spec/plugins.md#layers).",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tab": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "frame": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "width": {
+                    "type": "number"
+                  },
+                  "height": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "width",
+                  "height"
+                ]
+              },
+              "shown": {
+                "type": "boolean"
+              },
+              "home": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "activity": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "tab",
+              "plugin",
+              "title",
+              "frame",
+              "shown",
+              "home",
+              "activity"
+            ]
+          }
+        }
+      },
+      {
         "name": "core.modal",
         "description": "The open native modal of this window, or null; document, the state that the modal document reported, is reported only on a host that creates modal web views. An open dialog surface is the modal of the mode dialog with the dialog surface as id, document null and its plugin as plugin; a native modal reports plugin null.",
         "schema": {
@@ -5560,6 +5631,150 @@
       {
         "name": "core.modal.close",
         "description": "Ends the modal tab of the window, shown or waiting. A modal that already ended answers closed true as well.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "closed": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.place",
+        "description": "Turns the tab tab of a content card of the shown space into a shown layer at frame, or at x 80, y 80, width 640 and height 420 without it, whose home is the card it left; the surface stays and nothing reloads. On a layer it changes only the frame. A plugin that does not declare the presentation layer and a frame below 200 by 120 are refused (docs/spec/plugins.md#layers).",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "frame": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ]
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "frame": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.show",
+        "description": "Shows the layer tab of the shown space.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.hide",
+        "description": "Hides the layer tab of the shown space; its view and its frame stay.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tab"
+          ]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "shown": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      {
+        "name": "core.layer.off",
+        "description": "Ends the layer tab of the shown space and its tab as core.tab.close ends a tab. A tab with changes that are not saved is kept and refused.",
         "params": {
           "type": "object",
           "properties": {

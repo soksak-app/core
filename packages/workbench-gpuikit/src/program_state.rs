@@ -246,7 +246,8 @@ impl Model {
         });
     }
 
-    /// held_tabs returns the stored tabs of every space of the projects of the window.
+    /// held_tabs returns the stored tabs of every space of the projects of the window and the tab of each of their layers
+    /// ([layers](crate::layers)).
     pub(crate) fn held_tabs(&self) -> Vec<Value> {
         self.open
             .iter()
@@ -254,6 +255,7 @@ impl Model {
             // silent: a project whose stored layout the window cannot read shows no tab, so it holds no tab.
             .filter_map(|project| space_tabs(&project.record).ok())
             .flatten()
+            .chain(self.layer_tabs())
             .collect()
     }
 

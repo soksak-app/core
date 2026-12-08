@@ -397,6 +397,14 @@ impl Model {
         tab_activity(&plugin, tab, &statuses)
     }
 
+    /// tab_activity_of returns the activity of the tab, the activity of the statuses of its surface or else the activity of its
+    /// background session, None when it has none ([activity of a tab](../../../docs/spec/activity.md#activity-of-a-tab)).
+    pub fn tab_activity_of(&self, tab: &str) -> Option<&'static str> {
+        self.surface_activity(tab)
+            .0
+            .or_else(|| self.activities.background.get(tab).copied())
+    }
+
     /// activity_source returns the plugin of the tab and the statuses that it declares with `activity`, in the order of their
     /// declaration, or None for a tab that no space of the projects of the window holds or whose plugin the window did not load.
     fn activity_source(&self, tab: &str) -> Option<(String, Vec<String>)> {

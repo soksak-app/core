@@ -499,7 +499,7 @@ export function publishAhead(rects, seated, titlebar, grabs) {
   let unseated = 0;
   // The seat of the dialog covers the content of the window below the title bar and stands in no card (docs/spec/plugins.md#dialogs),
   // so the prediction measures it in the document, where its fixed position already follows the window, and counts it apart from the
-  // card seats.
+  // card seats; so does the seat of a layer at its frame (docs/spec/plugins.md#layers).
   let dialogs = 0;
   // The device pixel scale that this layout was made on, which every card seat of seated carries (plane.js). Each surface of the
   // prediction names it (verify V7c), a kept section as well.
@@ -507,8 +507,9 @@ export function publishAhead(rects, seated, titlebar, grabs) {
   const layoutGrid = seated.values().next().value?.grid ?? null;
   for (const slot of slots()) {
     const id = slot.dataset.nativeSurfaceId;
-    // The seat of a dialog lies in the window and stands in no card, so the prediction measures it in the document at its fixed position.
-    if (slot.dataset.nativeSeat === "dialog") {
+    // The seat of a dialog and the seat of a layer lie in the window and stand in no card, so the prediction measures them in the document
+    // at their fixed position (docs/spec/plugins.md#layers).
+    if (slot.dataset.nativeSeat === "dialog" || slot.dataset.nativeSeat === "layer") {
       dialogs++;
       seats.push({
         id,

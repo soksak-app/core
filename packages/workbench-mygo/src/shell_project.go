@@ -587,6 +587,10 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 	if err := json.Unmarshal(space.Layout, &stored); err != nil {
 		return fmt.Errorf("space %s: %w", space.ID, err)
 	}
+	// The layers of the space take their tabs out of the cards of the stored layout again (docs/spec/plugins.md#layers).
+	if stored.State, err = s.takeLayersOut(stored.State, spaceKey(project.ID, space.ID)); err != nil {
+		return fmt.Errorf("space %s: %w", space.ID, err)
+	}
 	if space.ID != s.planeSpace {
 		s.leavePlace()
 	}
@@ -720,6 +724,10 @@ func (s *Shell) keepPlane(project *projectRecord) error {
 		return err
 	}
 	state, leader, last := s.planes.Stored()
+	// The stored layout keeps the tab of each layer in its home card (docs/spec/plugins.md#layers).
+	if state, err = s.storedWithLayers(state); err != nil {
+		return err
+	}
 	if kept["state"], err = json.Marshal(state); err != nil {
 		return err
 	}

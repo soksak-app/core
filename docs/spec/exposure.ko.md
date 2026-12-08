@@ -291,6 +291,14 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 - Element `core.modal.place`, `core.modal.places`(여럿), `core.modal.close`: 보이는 모달 틀의 탭으로 열기, 다른 자리 줄의 버튼, 닫기이며 view bridge가 모달 문서에 등록한다. 요청은 `surface`로 모달을 지정한다.
 - Status `core.surfaces`는 보이는 모달을 `kind` `modal`로 나열한다.
 
+## Layers
+
+창의 [레이어](plugins.ko.md#layers)는 main page, mygo workbench, gpuikit workbench에서 다음 항목을 가진다.
+
+- Command `core.layer.place {tab, frame?}`은 보이는 space의 content card의 탭 `tab`을 `frame`에, 없으면 `{x: 80, y: 80, width: 640, height: 420}`에 보이는 레이어로 바꾸며 `home`은 떠난 카드다. 레이어에 대해서는 틀만 바꾼다. 답은 `{tab, frame}`이다. presentation `layer`가 없는 plugin은 `plugin <plugin> does not declare the presentation layer`로, 200×120보다 작거나 좌표가 유한한 수가 아닌 틀은 `frame needs finite x and y and a size of at least 200 by 120`로 거부된다.
+- Command `core.layer.show {tab}`와 `core.layer.hide {tab}`은 레이어 `tab`을 보이고 숨기며 `{tab, shown}`으로 답한다. `core.layer.off {tab}`은 레이어와 그 탭을 끝내고 `{closed: true}`로 답하며, 저장하지 않은 변경이 있는 탭은 `tab <tab> holds changes that are not saved`로 거부한다. 보이는 space의 레이어가 아닌 `tab`은 `tab <tab> is no layer of window <name>`으로 거부된다.
+- Status `core.layers`: `[{tab, plugin, title, frame, shown, home, activity}]`. 보이는 space의 레이어를 놓은 순서로 나열하며 없으면 `[]`이다.
+
 ## Plugin processes
 
 메인 페이지는 [plugin process 설계](plugin-processes.ko.md#메시지와-event)의 status 네 개를 게시한다. 각 status는 plugin id를 담은 record의 목록이다. plugin process가 상태를 메인 페이지에 보고하기 전까지 각 목록은 `[]`이다.

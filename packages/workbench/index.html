@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, seatedId, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -395,7 +395,8 @@ onCommit((record) => {
     record.surfaces = record.surfaces.filter(({ id }) => !refusedViews.has(id));
     const placed = all.filter((entry) => !entry.refused);
     // The seat of a shown tab holds its shown overlay (docs/spec/plugins.md#tab-overlays).
-    const activeIds = new Set((currentGrid()?.cards ?? []).map((card) => activeTab(card)).filter(Boolean).map(seatedId));
+    // A shown layer is active as the active tab of a card is (docs/spec/plugins.md#layers).
+    const activeIds = new Set([...(currentGrid()?.cards ?? []).map((card) => activeTab(card)).filter(Boolean).map(seatedId), ...shownLayerIds()]);
     // The keyboard can go to every surface that the host holds, a retained view outside the record included.
     let hostHeld = [];
     const answer = await placeSurfaces(() => placeCompositorRecord(record, placed,

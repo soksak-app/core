@@ -83,6 +83,8 @@ type installedUnit struct {
 	Service *serviceDeclaration
 	// Modal tells that surface.presentations holds modal (docs/spec/plugins.md#presentations).
 	Modal bool
+	// Layer tells that surface.presentations holds layer (docs/spec/plugins.md#layers).
+	Layer bool
 	// Icon is the icon of plugin.json, which the view of a tab of the plugin receives as its start value icon, and empty for a plugin
 	// without one (docs/spec/native-surfaces.md#view-surfaces).
 	Icon string
@@ -226,6 +228,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Drop = plugin.Manifest.Surface.Drop
 		unit.Program = plugin.Manifest.Surface.Program
 		unit.Modal = slices.Contains(plugin.Manifest.Surface.Presentations, "modal")
+		unit.Layer = slices.Contains(plugin.Manifest.Surface.Presentations, "layer")
 	}
 	return units, nil
 }
@@ -733,6 +736,10 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 
 // surfaceDimmed tells whether the setting dims the surface: a card has one surface shown, and the card without focus dims it.
 func (s *Shell) surfaceDimmed(id string) bool {
+	// A layer stands in no card, so no card focus dims it (docs/spec/plugins.md#layers).
+	if s.layerOf(id) != nil {
+		return false
+	}
 	return s.settings.Value("dim") == true && s.cardOfTab(s.tabOfSurface(id)) != s.focused
 }
 

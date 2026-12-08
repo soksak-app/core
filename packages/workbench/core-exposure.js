@@ -32,6 +32,7 @@ import {
   openInLayout, openUrlInLayout, placeModalInLayout, shownTabIds, selectInLayout, moveInLayout, tabInLayout, setTabOverlayReader, showTabOverlay, openOverlaysOf, storedOverlayOf, storedOverlaysOf, seatedId, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames, setBackgroundProgramReceiver, readBackgroundTab, holdsBackgroundSession,
+  placeLayer, showLayer, offLayer, layersState,
 } from "./plane.js";
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
@@ -1186,6 +1187,12 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return { closed: true };
   });
   status("core.modals", () => modalsState());
+  // The layers of the shown space (docs/spec/plugins.md#layers).
+  registry.command("core.layer.place", (params) => placeLayer(params));
+  registry.command("core.layer.show", (params) => showLayer(params, true));
+  registry.command("core.layer.hide", (params) => showLayer(params, false));
+  registry.command("core.layer.off", (params) => offLayer(params));
+  status("core.layers", () => layersState());
   onDialogChange(coreChanged);
   registry.command("core.tab.overlay", ({ tab, overlay, shown }) => {
     if (typeof shown !== "boolean") throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "shown must be a boolean");
