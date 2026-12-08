@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"unsafe"
@@ -228,6 +229,38 @@ func fixtureAddress(t *testing.T, name string) string {
 		t.Fatal(err)
 	}
 	return "file:///" + filepath.ToSlash(path)
+}
+
+// contract: platform.windows.document-region.created-in-an-open-apartment
+func TestARegionIsCreatedOnAThreadWhoseApartmentIsOpen(t *testing.T) {
+	surface := testRegionHost(t)
+	// The UI thread of a framework joined the single-threaded apartment before the first region.
+	apartment(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
+		t.Fatal("the region refused soksak://probe/second.html")
+	}
+	states.wait(t, "the load of the page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+	browser.hold(t, documentRegionOf(document))
+
+	// A thread of the multithreaded apartment refuses the environment.
+	refused := make(chan error)
+	go func() {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		if err := sys.CoInitializeEx(0, sys.COINIT_MULTITHREADED); err != nil {
+			refused <- fmt.Errorf("the multithreaded apartment: %w", err)
+			return
+		}
+		defer sys.CoUninitialize()
+		refused <- withEnvironment(filepath.Join(t.TempDir(), "other"), func(uintptr, error) {})
+	}()
+	if err := <-refused; err == nil || !strings.HasPrefix(err.Error(), "the COM apartment of the UI thread: ") {
+		t.Errorf("the environment of a thread of the multithreaded apartment answered %v, want the refusal of its apartment", err)
+	}
 }
 
 // contract: host.document.creation-error-states-the-cause
