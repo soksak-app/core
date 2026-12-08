@@ -251,7 +251,7 @@ func settingsChipFont(mono string) string {
 
 // chromeTools draws the group of tools at the end of the title bar: a row of no element name, and children draws its items.
 func (s *Shell) chromeTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1"))).Children(children)
 }
 
 // generated:end chromeTools

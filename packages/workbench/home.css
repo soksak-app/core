@@ -55,7 +55,7 @@ body[data-screen=home] #projectBar{display:none}
 .home-clone-progress{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--set-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home__hint{display:flex;flex-wrap:wrap;gap:var(--home-foot-gap);margin:0;padding:var(--home-foot-pad-y) var(--home-foot-pad-x);color:var(--muted);font-size:var(--set-text-xs)}
 .home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg2)}
-.chrome-sep{width:var(--pixel);height:var(--title-bar-sep-h);margin:0 var(--title-bar-sep-mx);background:var(--line2)}
+.chrome-sep{width:var(--pixel);height:var(--u-8);margin:0 var(--u-2);background:var(--line2)}
 .sr-only{position:absolute;width:var(--pixel);height:var(--pixel);overflow:hidden;clip-path:inset(var(--clip-all));white-space:nowrap}
 body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 /* The edge of a hidden side with a choice: the + <side> button shows while the pointer is over the edge (docs/spec/external-sidebars.md). */
@@ -80,8 +80,8 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 /* The settings tab chip beside the project tabs and the container of the settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip{display:flex;align-items:center;gap:0;flex:0 0 auto;margin-left:var(--u-2)}
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}
-.settings-chip__open{display:inline-flex;align-items:center;gap:var(--title-bar-chip-gap);border:var(--bw) solid transparent;border-radius:var(--r-xs);background:transparent;color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--text-control);padding:0 var(--title-bar-chip-pad);height:var(--title-bar-chip-h)}
-.settings-chip__close{display:grid;place-items:center;width:var(--title-bar-chip-x);height:var(--title-bar-chip-x);margin-right:var(--title-bar-chip-x-end);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg3);padding:0}
+.settings-chip__open{display:inline-flex;align-items:center;gap:var(--u-3);border:var(--bw) solid transparent;border-radius:var(--r-xs);background:transparent;color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--text-control);padding:0 var(--u-6);height:calc(var(--line-base) + 2 * var(--u-1))}
+.settings-chip__close{display:grid;place-items:center;width:calc(var(--size-control) + 2 * var(--u-2));height:calc(var(--size-control) + 2 * var(--u-2));margin-right:var(--u-1);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg3);padding:0}
 .settings-chip__close:hover{background:var(--line2);color:var(--fg)}
 .settings-chip__close svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
 /* While the settings tab is in front, the chip and its close control share one frame and the open control has no frame of its own (design: tgroup). */

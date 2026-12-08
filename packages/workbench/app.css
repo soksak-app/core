@@ -100,7 +100,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* The root holds it, so the toasts and the notice center below the row read the same height. */
 :root{--chrome-row:round(nearest,max(var(--chrome-h),calc(var(--chrome-row-h) * var(--frame-text))),var(--pixel))}
 .chrome-bar{position:relative;flex:0 0 var(--chrome-row);height:var(--chrome-row);display:flex;align-items:center;
-  gap:var(--title-bar-gap);padding:0 var(--title-bar-pad-r) 0 calc(var(--u-6) + var(--controls-w));
+  gap:var(--u-6);padding:0 var(--u-4) 0 calc(var(--u-6) + var(--controls-w));
   border-bottom:var(--bw) solid var(--edge);background:var(--card);user-select:none}
 /* Area that drags the window. It covers the whole bar, and the tabs and buttons are placed above it.
 
@@ -118,7 +118,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 
 
 /* generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
-.chrome-bar__acts{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}
+.chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}
 :root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
 /* generated:end chromeTools */
 

@@ -10,7 +10,7 @@
 
 - `core.settings.open`은 프로젝트 탭 옆에 설정 탭을 연다. 열린 탭이 있으면 그 탭을 앞으로 가져온다. 탭에는 칩 `⚙ 설정`과 닫기 컨트롤이 있다. 칩의 ⚙는 제목줄 ⚙와 같은 크기와 굵기의 설정 icon이다. 크롬 버튼(요소 `core.chrome.settings`), 앱 메뉴 항목 설정…, `cmd+,`가 이 명령을 실행한다.
 - 프로젝트 창마다 설정 탭이 하나 있다. 탭은 `projectTabs`의 모든 위치에서 프로젝트 탭 뒤에 놓인다. 탭의 범위는 창의 프로젝트다. 창이 프로젝트 홈을 보이면 선택된 프로젝트가 없으며, 페이지 머리에 범위 컨트롤이 없다([페이지 머리](#페이지-머리)).
-- 칩의 닫기 컨트롤(요소 `core.settings-tab.close`)은 `core.settings.close`를 실행한다. 이 명령은 탭을 닫고 창의 작업 화면을 앞으로 가져온다. 이 컨트롤은 디자인의 `.tchip-x`다: 한 변이 `title-bar-chip-x`이고 모서리가 `set-r-in`인 정사각형으로, 칩 바로 뒤에 간격 없이 서고 묶음 끝 앞에 `title-bar-chip-x-end`를 두며, `set-menu-icon` 크기의 아이콘 `settings-close`를 `fg3`로 그린다. pointer가 위에 있는 동안 `line2`로 채우고 아이콘은 `fg`가 된다.
+- 칩의 닫기 컨트롤(요소 `core.settings-tab.close`)은 `core.settings.close`를 실행한다. 이 명령은 탭을 닫고 창의 작업 화면을 앞으로 가져온다. 이 컨트롤은 디자인의 `.tchip-x`다: 한 변이 `size-control`과 `u-2` 두 번의 아이콘 상자이고 모서리가 `set-r-in`인 정사각형으로, 칩 바로 뒤에 간격 없이 서고 묶음 끝 앞에 `u-1`을 두며, `set-menu-icon` 크기의 아이콘 `settings-close`를 `fg3`로 그린다. pointer가 위에 있는 동안 `line2`로 채우고 아이콘은 `fg`가 된다.
 - 칩은 설정 탭이 앞에 있을 때 아이콘과 글자를 fg token으로 그리고, 탭이 다른 화면 뒤에 있을 때 fg2 token으로 그린다. 디자인의 `.tgroup.on .tchip`과 `.tchip`이 그렇게 그린다(docs/design/settings-projects-plugins.html).
 - 설정 탭이 앞에 있는 동안 창의 표면은 그려지지 않는다. 표면은 숨겨진 탭이 세션을 유지하듯 세션을 유지한다.
 - 설정 탭이 열린 동안 프로젝트 탭을 누르면 작업 화면이 앞으로 오고 설정 탭은 열린 채 뒤에 남는다. `core.projects.browse`와 `core.home.show`도 같은 방식으로 project home을 앞으로 가져온다. 그때 칩은 디자인 `.tchip`의 비활성 모양을 보인다. 글자와 ⚙는 `fg2`, 테두리는 투명하다. 칩을 누르면(`core.settings.open`) 탭이 다시 앞으로 오고, 칩은 활성 모양을 보인다. 글자와 ⚙는 `fg`, 그룹 표면은 `bg4`, 테두리는 `line2`다.

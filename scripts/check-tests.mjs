@@ -1677,9 +1677,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1217-18-17",
-    implementation: [{ file: "packages/workbench/app.css", symbol: "gap:var(--title-bar-gap);padding:0 var(--title-bar-pad-r)" }],
-    tests: [{ file: "packages/workbench/test/chrome-bar-gap.test.mjs", id: "the title bar spaces its items by the declared title-bar-gap of the design, 10px" }],
-    expected: "The title bar spaces its items by the declared title-bar-gap, 10px as the design .tb gap.",
+    implementation: [{ file: "packages/workbench/app.css", symbol: "gap:var(--u-6);padding:0 var(--u-4)" }],
+    tests: [{ file: "packages/workbench/test/chrome-bar-gap.test.mjs", id: "the title bar spaces its items by the step u-6 of the scale, the nearest step to the design gap" }],
+    expected: "The title bar spaces its items by the step u-6 of the scale, 12px, the nearest step to the design .tb gap of 10px.",
     levels: ["unit"],
   },
   {

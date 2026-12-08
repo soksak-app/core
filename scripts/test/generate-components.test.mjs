@@ -983,16 +983,16 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
   const tools = repositorySpec().find((component) => component.name === "chromeTools");
   assert.ok(tools !== undefined, "docs/spec/components/menu.json declares no chromeTools");
   // The rules of .chrome-bar__acts in app.css before F1987-4.7: its own rule and the zoom of the frame text, which it shared with
-  // the brand, the project tabs and the space tabs.
-  assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--title-bar-tools-gap);flex:0 0 auto}",
+  // the brand, the project tabs and the space tabs. The gap is the step u-1, 2px as the chrome metric title-bar-tools-gap was.
+  assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}",
     ":root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}"].join("\n"));
   const { chromeToolsElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
   const root = fakeDocument().createElement("div");
   assert.equal(String(chromeToolsElement(root)), '<div class="chrome-bar__acts"></div>');
-  // The row of drawChrome in components_chrome.go before F1987-4.7, with the metric named after its chrome metric and the tools as
-  // the children.
+  // The row of drawChrome in components_chrome.go before F1987-4.7, with the gap as the step u-1 at the frame factor and the tools
+  // as the children.
   assert.deepEqual(goStatements(writerOf("mygo")(tools)), goStatements(`func (s *Shell) chromeTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1"))).Children(children)
 }`));
   // The div of the tools in ChromeBar of components_chrome.rs before F1987-4.7.
   const rust = writerOf("gpuikit")(tools);
@@ -1000,7 +1000,7 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
             .flex()
             .items_center()
             .flex_none()
-            .gap(self.look.length("title-bar-tools-gap"))
+            .gap(self.look.step("u-1"))
             .children(self.children)`)), rust);
 });
 

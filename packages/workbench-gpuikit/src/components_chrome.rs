@@ -834,7 +834,7 @@ impl RenderOnce for ChromeTools {
             .flex()
             .items_center()
             .flex_none()
-            .gap(self.look.length("title-bar-tools-gap"))
+            .gap(self.look.step("u-1"))
             .children(self.children)
     }
 }
