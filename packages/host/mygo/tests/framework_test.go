@@ -25,6 +25,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	adapter "github.com/soksak-app/core/packages/host/mygo/src"
 	"github.com/soksak-app/core/packages/host/mygo/tests/support"
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
@@ -281,12 +282,22 @@ const newWindowTitle = "Open a Window"
 
 // The adapter installs the Dock menu through the host platform operation, so the platform reads the new window item with the title
 // that the caller passes and runs it as the system does: the Dock menu of the mygo Dock API on macOS and the launcher actions of the
-// desktop entry on Linux.
+// desktop entry on Linux, and the jump list of the application identifier on Windows, which the host sets before it installs the
+// menu, as the test does; the test removes what the identifier registered for the user.
 // contract: mygo.framework.dock-menu-has-the-new-window-item
 func TestTheDockMenuHasTheNewWindowItem(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
 	system, err := platform.Current()
 	if err != nil {
+		t.Fatal(err)
+	}
+	const identifier = "app.soksak.mygo.test"
+	t.Cleanup(func() {
+		if err := testplatform.RemoveApplicationRegistration(identifier); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := system.SetApplicationIdentifier(identifier); err != nil {
 		t.Fatal(err)
 	}
 	opened := make(chan struct{}, 1)
