@@ -63,9 +63,10 @@ pub struct ButtonLook {
     pub edge: Rgba,
     pub fill: Rgba,
     pub ink: Rgba,
-    /// hover is the fill under the pointer, and hover_ink the color of the label under the pointer.
+    /// hover is the fill under the pointer, hover_ink the color of the label and hover_edge the color of the edge under the pointer.
     pub hover: Rgba,
     pub hover_ink: Rgba,
+    pub hover_edge: Rgba,
 }
 
 /// button_look returns the look of a Button of the variant variant, small when small is true.
@@ -86,30 +87,42 @@ pub fn button_look(look: &Look, variant: Variant, small: bool) -> ButtonLook {
         ink: p.fg,
         hover: p.bg4,
         hover_ink: p.fg,
+        hover_edge: p.edge,
     };
     match variant {
         Variant::Secondary => base,
-        Variant::Primary => ButtonLook {
-            edge: p.rail,
-            fill: p.rail,
-            ink: p.acc_fg,
-            hover: p.rail,
-            hover_ink: p.acc_fg,
-            ..base
-        },
+        // The primary Button keeps the accent under the pointer, a step lighter, the brightness 1.08 of the design
+        // .c-btn.primary:hover: rail with acc-fg mixed in at set-primary-hover-mix, on the fill and the edge.
+        Variant::Primary => {
+            let lit = mix(p.acc_fg, d.share("set-primary-hover-mix"), p.rail);
+            ButtonLook {
+                edge: p.rail,
+                fill: p.rail,
+                ink: p.acc_fg,
+                hover: lit,
+                hover_ink: p.acc_fg,
+                hover_edge: lit,
+                ..base
+            }
+        }
         Variant::Ghost => ButtonLook {
             edge: transparent(),
             fill: transparent(),
             ink: p.fg2,
+            hover_edge: transparent(),
             ..base
         },
-        Variant::Danger => ButtonLook {
-            edge: mix(p.no, d.share("set-danger-edge-mix"), p.edge),
-            ink: p.no,
-            hover: mix(p.no, d.share("set-danger-hover-mix"), transparent()),
-            hover_ink: p.no,
-            ..base
-        },
+        Variant::Danger => {
+            let edge = mix(p.no, d.share("set-danger-edge-mix"), p.edge);
+            ButtonLook {
+                edge,
+                ink: p.no,
+                hover: mix(p.no, d.share("set-danger-hover-mix"), transparent()),
+                hover_ink: p.no,
+                hover_edge: edge,
+                ..base
+            }
+        }
     }
 }
 
@@ -213,7 +226,7 @@ impl RenderOnce for Button {
         let look = button_look(&self.look, self.variant, self.small);
         let press = self.press.filter(|_| !self.disabled);
         let icon_size = d.length("set-menu-icon");
-        let hover = (look.hover, look.hover_ink);
+        let hover = (look.hover, look.hover_ink, look.hover_edge);
         let text = if self.icon_only {
             SharedString::default()
         } else {
@@ -233,7 +246,7 @@ impl RenderOnce for Button {
             .text_size(px(look.text))
             .font_weight(FontWeight(d.number("set-btn-weight")))
             .whitespace_nowrap()
-            .hover(move |style| style.bg(hover.0).text_color(hover.1))
+            .hover(move |style| style.bg(hover.0).text_color(hover.1).border_color(hover.2))
             .when(self.disabled, |button| {
                 button.opacity(d.number("set-disabled-opacity"))
             })
