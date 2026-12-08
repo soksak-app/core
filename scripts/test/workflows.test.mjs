@@ -209,7 +209,7 @@ test('ci keeps language host checks independent and gates release on every requi
   const processIdentityTest = native.findIndex((step) => step.name === 'Native process identity package tests');
   assert.ok(nativeBuild >= 0 && nativeTest > nativeBuild && processIdentityTest > nativeBuild,
     'the native build and tests are not ordered');
-  assert.match(native[processIdentityTest].text, /pnpm -C core\/packages\/process-identity test/);
+  assert.match(native[processIdentityTest].text, /node core\/scripts\/node-tests\.mjs --only packages\/process-identity\//);
   const equivalence = steps(job('equivalence'));
   assert.ok(equivalence.some((step) => step.name === 'Structure checks'), 'equivalence has no structure checks');
   // A hosted runner serves one job, so its Rust builds use every processor; a one-job limit builds each crate on one processor.
@@ -256,15 +256,18 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
   const packages = listedPackages()
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
-  const { tests } = discoverNodeTests({ root: ROOT, packages });
+  // The jobs that this case reads run on macOS, so the discovery is the one of macOS on every system that runs the case.
+  const { tests } = discoverNodeTests({ root: ROOT, packages, system: 'darwin' });
   const system = tests.filter(({ name }) => name.includes('/platform/darwin/system/')).map(({ name }) => name).sort();
   assert.ok(system.length > 0, 'no discovered test file is a system owner under platform/darwin/system');
-  // The scopes of the macOS jobs core-node and equivalence, and the selection of linux-node, as ci.yml and the Makefile state them.
+  // The scopes of the macOS jobs core-node, equivalence and build-native, and the selection of linux-node, as ci.yml and the Makefile
+  // state them.
   assert.match(ciJob('core-node'), /node core\/scripts\/node-tests\.mjs --exclude scripts\/ --exclude packages\/process-identity\//);
   assert.match(ciJob('equivalence'), /node core\/scripts\/node-tests\.mjs --only scripts\//);
+  assert.match(ciJob('build-native'), /node core\/scripts\/node-tests\.mjs --only packages\/process-identity\//);
   assert.match(ciJob('linux-node'), /make -C core test-headless-owners/);
-  const macos = [...selectNodeTests(tests, { exclude: ['scripts/', 'packages/process-identity/'] }), ...selectNodeTests(tests, { only: 'scripts/' })]
-    .map(({ name }) => name);
+  const macos = [...selectNodeTests(tests, { exclude: ['scripts/', 'packages/process-identity/'] }), ...selectNodeTests(tests, { only: 'scripts/' }),
+    ...selectNodeTests(tests, { only: 'packages/process-identity/' })].map(({ name }) => name);
   assert.deepEqual(system.filter((name) => !macos.includes(name)), [], 'a system owner runs in no macOS job');
   const linux = selectNodeTests(tests, { only: ['scripts/test/', 'e2e/test/', 'packages/window-check/test/'],
     excludeFolder: ['platform/darwin/system', 'platform/windows/system'] }).map(({ name }) => name);
@@ -289,7 +292,8 @@ test('the linux-node job checks the Linux build after it installs the system lib
 });
 
 test('make check-linux-build builds the shared native library before the Rust host library reads soksak-linux.pc', { timeout: 10_000 }, () => {
-  const output = execFileSync('make', ['-n', 'check-linux-build'], { cwd: ROOT, encoding: 'utf8' });
+  // SYSTEM=Linux selects the commands of the Linux build on every system that runs the case.
+  const output = execFileSync('make', ['-n', 'SYSTEM=Linux', 'check-linux-build'], { cwd: ROOT, encoding: 'utf8' });
   const native = output.search(/make[^\n]* -C packages\/native( |$)/m);
   const cargo = output.search(/ check --locked --all-targets -p soksak-host /);
   assert.ok(native >= 0, `check-linux-build does not build packages/native:\n${output}`);
@@ -300,8 +304,12 @@ test('make check-windows-rust checks the Rust host library for x86_64-pc-windows
   const output = execFileSync('make', ['-n', 'check-windows-rust'], { cwd: ROOT, encoding: 'utf8' });
   // A local make does not change the toolchain: the target requires the installed Windows target, and CI adds it.
   assert.doesNotMatch(output, /^\S*rustup target add/m, output);
-  assert.match(output, /rustup target list --installed \| grep -qx 'x86_64-pc-windows-msvc' \|\| \{ echo "the Rust target x86_64-pc-windows-msvc is not installed; run rustup target add x86_64-pc-windows-msvc" >&2; exit 1; \}/, output);
-  const checks = output.split('\n').filter((line) => / check --locked -p soksak-host --target x86_64-pc-windows-msvc/.test(line))
+  // The target runs on a Windows host, whose make runs a recipe line without sh, so Node reads the installed targets of rustup
+  // (docs/spec/verification.md#node-programs).
+  assert.match(output, /^node scripts\/check-rust-target\.mjs \S*rustup x86_64-pc-windows-msvc\r?$/m, output);
+  assert.doesNotMatch(output, /\bgrep\b|\|\||>&2/, output);
+  // The make of Windows ends each line of `make -n` with \r\n.
+  const checks = output.split(/\r?\n/).filter((line) => / check --locked -p soksak-host --target x86_64-pc-windows-msvc/.test(line))
     .map((line) => line.replace(/^.* check --locked/, 'check --locked'));
   assert.deepEqual(checks, [
     'check --locked -p soksak-host --target x86_64-pc-windows-msvc',
@@ -323,7 +331,8 @@ test('make test-mygo runs the unit tests of the Go packages of the mygo host', {
 });
 
 test('make test-mygo runs the contract run of the mygo host and the unit tests of the mygo application', { timeout: 10_000 }, () => {
-  const output = execFileSync('make', ['-n', '-o', 'build-native', '-o', 'build', 'test-mygo'], { cwd: ROOT, encoding: 'utf8' });
+  // The native test libraries are taken as built, because the make file of Windows does not build them.
+  const output = execFileSync('make', ['-n', '-o', 'build-native', '-o', 'build-native-tests', '-o', 'build', 'test-mygo'], { cwd: ROOT, encoding: 'utf8' });
   assert.match(output, /pnpm -F @soksak\/mygo test/, output);
   assert.match(output, /test-hosts\.mjs --host mygo/, output);
 });
@@ -333,11 +342,13 @@ test('CI JavaScript scopes cover every discovered test file exactly once', { tim
   const packages = listedPackages()
     .map((item) => relative(ROOT, item.path) || '.')
     .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a.localeCompare(b)));
-  const { tests } = discoverNodeTests({ root: ROOT, packages });
+  // The three scopes are macOS jobs, so the inventory is the discovery of macOS on every system that runs the case.
+  const { tests } = discoverNodeTests({ root: ROOT, packages, system: 'darwin' });
   const core = selectNodeTests(tests, { exclude: ['scripts/', 'packages/process-identity/'] });
   const scripts = selectNodeTests(tests, { only: 'scripts/' });
   const native = selectNodeTests(tests, { only: 'packages/process-identity/' });
-  assert.deepEqual(native.map(({ name }) => name), ['packages/process-identity/tests/package.test.mjs']);
+  assert.deepEqual(native.map(({ name }) => name), ['packages/process-identity/tests/package.test.mjs',
+    'packages/process-identity/tests/platform/darwin/system/native-tests.test.mjs']);
   const assigned = [...core, ...scripts, ...native].map(({ name }) => name);
   assert.deepEqual([...assigned].sort(), tests.map(({ name }) => name).sort(), 'the three CI scopes do not cover the complete discovered inventory');
   assert.equal(new Set(assigned).size, tests.length, 'a Node test file is assigned to both CI scopes');

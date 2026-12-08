@@ -107,7 +107,7 @@ function trackedFiles() {
   return execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.length > 2) {
     console.error("usage: node scripts/check-timers.mjs");
     process.exit(2);

@@ -43,7 +43,7 @@ const lane = (capability, language, implementation, tests, options = {}) => ({
 
 // The connections of existing components are also kept as a file list. They are not interpreted as behavior evidence.
 const MATRIX = [
-  lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/platform/unix/macos-minimum-commands.test.mjs", "scripts/test/support/macos-minimum-commands.mjs", "scripts/test/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/platform/unix/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/platform/unix/macos-minimum-commands.test.mjs", "scripts/test/support/macos-minimum-commands.mjs", "scripts/test/makefile-recipes.test.mjs", "scripts/test/platform/unix/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("macOS application bundle preparation", "js-ts", ["scripts/platform/darwin/prepare-app-bundle.mjs"], ["scripts/test/platform/darwin/bundle-preparation.test.mjs", "scripts/test/platform/darwin/system/bundle-installation.test.mjs", "scripts/test/platform/darwin/system/app-icon.test.mjs"], { sharedTests: true }),
   lane("Linux application folder preparation", "js-ts", ["scripts/platform/linux/prepare-app-folder.mjs"], ["scripts/test/platform/linux/folder-preparation.test.mjs"]),
   lane("Windows application folder preparation", "js-ts", ["scripts/platform/windows/prepare-app-folder.mjs"], ["scripts/test/platform/windows/folder-preparation.test.mjs"]),
@@ -155,9 +155,13 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("replay fixture program", "shell", ["docs/spec/cases/log-contract/replay/engine.sh"], ["packages/sok/go/tests/replay_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("native setup fixture program", "go", ["docs/spec/cases/setup/fixture.go"], ["packages/host/go/tests/setup_test.go", "packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/codex_test.go"], { testLanguage: "go", sharedTests: true }),
   lane("setup fixture program", "shell", ["docs/spec/cases/setup/fixture.sh"], ["packages/sok/go/tests/setup_test.go", "packages/sok/go/tests/platform/darwin/setup_test.go"], { testLanguage: "go", sharedTests: true }),
-  lane("build environment audit", "shell", ["scripts/check-tools.sh"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.sh"], {
-    testLanguage: "js-ts", testExtensions: new Set([".mjs", ".sh"]), sharedTests: true,
-  }),
+  // The shell program of the shell language cases of macOS and Linux (scripts/language-test-cases.json).
+  lane("shell language case", "shell", ["scripts/platform/unix/arguments.sh"], ["scripts/test/platform/unix/arguments.test.sh"], { testExtensions: new Set([".sh"]) }),
+  // .go and .mod: the standalone pnpm of the audit test is a program that the test builds for its system.
+  lane("build environment audit", "js-ts", ["scripts/check-tools.mjs", "scripts/platform/darwin/host.mjs", "scripts/platform/linux/host.mjs", "scripts/platform/windows/host.mjs"],
+    ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-tools.test.mjs", "scripts/test/fixtures/check-tools/pnpm/main.go", "scripts/test/fixtures/check-tools/pnpm/go.mod"], {
+      testExtensions: new Set([".mjs", ".go", ".mod"]), sharedTests: true,
+    }),
   // .go: the owner of the ended copies of the sweep test (packages/soksak/test/fixtures/ended-owner) is a program that the test builds for its system.
   lane("break and mutation inventory", "js-ts", [
     "packages/soksak/scripts/check-breaks.mjs",
@@ -188,7 +192,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("frame records", "js-ts", ["scripts/frame-records.mjs"], ["scripts/test/frame-records.test.mjs"]),
   lane("application update check", "js-ts", ["scripts/check-app-update.mjs"], ["scripts/test/check-app-update.test.mjs"]),
   lane("Go native package declaration", "declaration", ["scripts/go-native-packages.json"], ["scripts/test/go-repeat-inputs.test.mjs", "scripts/test/repeat-go.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Go repeat tests", "js-ts", ["scripts/go-tests.mjs"], ["scripts/test/repeat-go.test.mjs", "scripts/test/platform/darwin/system/repeat-go.test.mjs", "scripts/test/platform/linux/system/repeat-go.test.mjs", "scripts/test/fixtures/repeat-go/**/*"], { sharedTests: true, testExtensions: new Set([".mjs", ".go", ".mod", ".json", ".c", ".h"]) }),
+  lane("Go repeat tests", "js-ts", ["scripts/go-tests.mjs"], ["scripts/test/repeat-go.test.mjs", "scripts/test/platform/unix/repeat-go.test.mjs", "scripts/test/platform/darwin/system/repeat-go.test.mjs", "scripts/test/platform/linux/system/repeat-go.test.mjs", "scripts/test/fixtures/repeat-go/**/*"], { sharedTests: true, testExtensions: new Set([".mjs", ".go", ".mod", ".json", ".c", ".h"]) }),
   lane("Node repeat tests", "js-ts", ["scripts/repeat-node.mjs"], ["scripts/test/repeat-node.test.mjs", "scripts/test/fixtures/repeat-node/**/*"]),
   lane("benchmark runner tests", "js-ts", ["scripts/benchmarks.mjs"], ["scripts/test/platform/darwin/system/benchmark-runner.test.mjs", "scripts/test/platform/darwin/system/benchmarks.test.mjs", "scripts/test/fixtures/benchmarks/**/*"], { testExtensions: new Set([".mjs", ".go", ".mod", ".c", ".h", ".rs", ".toml", ".lock"]) }),
   lane("Go repeat inputs", "js-ts", ["scripts/go-repeat-inputs.mjs"], ["scripts/test/go-repeat-inputs.test.mjs"], { sharedTests: true }),
@@ -295,8 +299,9 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   ], { sharedTests: true }),
   lane("Darwin window", "objective-c", ["packages/native/src/platform/darwin/window_*.m"], ["packages/native/tests/platform/darwin/window_*_test.m"], { sharedTests: true }),
   lane("Darwin host callbacks", "objective-c", ["packages/native/src/platform/darwin/host_callbacks.m"], ["packages/native/tests/platform/darwin/host_callbacks_test.m"], { sharedTests: true }),
-  lane("Host callback binding generation", "js-ts", ["scripts/check-host-callbacks.mjs"], ["scripts/test/host-callbacks.test.mjs", "scripts/test/fixtures/host-callbacks/**/*"], { testExtensions: new Set([".mjs", ".h"]) }),
-  lane("Host native API binding generation", "js-ts", ["scripts/check-host-api.mjs"], ["scripts/test/host-api.test.mjs"]),
+  lane("Host callback binding generation", "js-ts", ["scripts/check-host-callbacks.mjs"], ["scripts/test/host-callbacks.test.mjs", "scripts/test/platform/unix/host-callbacks.test.mjs", "scripts/test/fixtures/host-callbacks/**/*"], { testExtensions: new Set([".mjs", ".h"]) }),
+  lane("Host native API binding generation", "js-ts", ["scripts/check-host-api.mjs"], ["scripts/test/host-api.test.mjs", "scripts/test/platform/unix/host-api.test.mjs"]),
+  lane("Rust target check", "js-ts", ["scripts/check-rust-target.mjs"], ["scripts/test/check-rust-target.test.mjs"]),
   lane("host API declaration reader", "js-ts", ["scripts/host-api-declaration.mjs"], ["scripts/test/host-api-declaration.test.mjs"]),
   lane("Darwin signal masks", "objective-c", ["packages/native/src/platform/darwin/signals.m"], ["packages/native/tests/platform/darwin/signals_test.m"], { sharedTests: true }),
   lane("Darwin main-thread dispatch", "objective-c", ["packages/native/src/platform/darwin/main_thread.m"], ["packages/native/tests/platform/darwin/main_thread_test.m"], { sharedTests: true }),
@@ -5582,7 +5587,7 @@ const FEATURE_LINKS = [
   {
     id: "F1388",
     implementation: [{ file: "packages/host/go/src/platform/darwin/abi/callback_types.go", symbol: "type CallbackTable" }],
-    tests: [{ file: "scripts/test/host-callbacks.test.mjs", id: "the repository callback artifacts match the native callback header" }],
+    tests: [{ file: "scripts/test/platform/unix/host-callbacks.test.mjs", id: "the repository callback artifacts match the native callback header" }],
     expected: "The Go callback table of the darwin host holds one slot per callback of the native header.",
     levels: ["unit"],
   },
@@ -7644,7 +7649,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/test-discovery.test.mjs", id: "Go discovery preserves the selected CGO0 environment through compilation, binary listing and test execution" },
       { file: "scripts/test/repeat-go.test.mjs", id: "Go test runner preserves the selected native environment through graph, build, listing and execution without cgo-only flags in CGO0" },
       { file: "scripts/test/platform/darwin/system/repeat-go.test.mjs", id: "Go test runner keeps generic linker flags and applies cgo linker flags to a CGO1 build" },
-      { file: "scripts/test/repeat-go.test.mjs", id: "Go test runner links the static library that pkg-config names now, also when another location held the same content earlier" },
+      { file: "scripts/test/platform/unix/repeat-go.test.mjs", id: "Go test runner links the static library that pkg-config names now, also when another location held the same content earlier" },
       { file: "scripts/test/platform/unix/native-pkgconfig.test.mjs", id: "native artifact variables follow relocation and preserve unchanged pkg-config files" },
       { file: "scripts/test/workflows.test.mjs", id: "make test-mygo runs the contract run of the mygo host and the unit tests of the mygo application" },
     ],
@@ -8600,7 +8605,7 @@ const FEATURE_LINKS = [
   {
     id: "F708",
     implementation: [{ file: "make/platform/linux/linux.mk", symbol: "export CARGO := $(shell PATH=\"$(PATH)\" command -v cargo)" }],
-    tests: [{ file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" }],
+    tests: [{ file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" }],
     expected: "The Makefile runs the cargo of the cargo folder of HOME when its PATH holds no cargo folder, which the real cargo of the toolchain linked there shows.",
     levels: ["unit"],
   },
@@ -9123,8 +9128,8 @@ const FEATURE_LINKS = [
       { file: "make/platform/darwin/darwin.mk", symbol: "export PATH := $(CARGO_HOME)/bin:$(PATH)" }, { file: "make/platform/linux/linux.mk", symbol: "export PATH := $(CARGO_HOME)/bin:$(PATH)" },
     ],
     tests: [
-      { file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line runs the cargo of CARGO_HOME when CARGO_HOME is not the cargo folder of HOME" },
-      { file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" },
+      { file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "a recipe line runs the cargo of CARGO_HOME when CARGO_HOME is not the cargo folder of HOME" },
+      { file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" },
     ],
     expected: "The Makefile puts $(CARGO_HOME)/bin, ~/.cargo/bin unless the environment sets CARGO_HOME, before the PATH of make and resolves CARGO there, so it finds the cargo that rustup installs on a hosted runner.",
     levels: ["unit"],
@@ -9197,10 +9202,10 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "check-cargo:" },
     ],
     tests: [
-      { file: "scripts/test/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" },
+      { file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "a recipe line without shell characters runs CARGO when the PATH of make holds no cargo folder" },
       { file: "scripts/test/makefile-recipes.test.mjs", id: "no recipe or variable of the Makefile runs cargo other than through CARGO" },
       { file: "scripts/test/makefile-recipes.test.mjs", id: "each target whose recipe runs CARGO requires check-cargo" },
-      { file: "scripts/test/makefile-recipes.test.mjs", id: "check-cargo stops with a message when neither the PATH of make nor the cargo folder of HOME holds cargo" },
+      { file: "scripts/test/platform/unix/makefile-recipes.test.mjs", id: "check-cargo stops with a message when neither the PATH of make nor the cargo folder of HOME holds cargo" },
     ],
     expected: "Every recipe of the Makefile runs cargo through CARGO, which the exported PATH resolves, so GNU Make 3.81 finds cargo when it starts without the cargo folder of rustup, and check-cargo stops a target that runs cargo when none is found.",
     levels: ["unit"],
@@ -9832,7 +9837,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/workflows.test.mjs", id: "release builds audited candidate packages and publication consumes their immutable identities" },
       { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the four applications, checks and quits them in this order" },
       { file: "scripts/test/native-pkgconfig.test.mjs", id: "release host checks audit only their own optimized bundle" },
-      { file: "scripts/test/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
+      { file: "scripts/test/platform/unix/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
       { file: "packages/window-check/test/required-apps.test.mjs", id: "requiresAll holds only for a set that covers the mygo application" },
     ],
     expected: "A release builds, audits and packages the three applications, and make test-app builds and starts them, so a window session without SOKSAK_APP covers the three.",
@@ -10352,8 +10357,8 @@ const FEATURE_LINKS = [
       { file: "packages/native/tests/platform/darwin/host_callback_abi.m", symbol: "int sp_test_callback_run(void)" },
     ],
     tests: [
-      { file: "scripts/test/host-callbacks.test.mjs", id: "cgo-free callback bindings preserve native types and reject unsupported declarations" },
-      { file: "scripts/test/host-callbacks.test.mjs", id: "cgo-free generated artifacts are checked and obsolete diagnostics are removed" },
+      { file: "scripts/test/platform/unix/host-callbacks.test.mjs", id: "cgo-free callback bindings preserve native types and reject unsupported declarations" },
+      { file: "scripts/test/platform/unix/host-callbacks.test.mjs", id: "cgo-free generated artifacts are checked and obsolete diagnostics are removed" },
       { file: "packages/host/mygo/tests/platform/darwin/nativecallback/callbacks_test.go", id: "TestMissingCallbacksAllocateNoAddresses" },
       { file: "packages/host/mygo/tests/platform/darwin/nativecallback/callbacks_test.go", id: "TestNativeCallbacksPreserveTheDeclaredABI" },
     ],
@@ -10374,8 +10379,8 @@ const FEATURE_LINKS = [
       { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "the diagnostic owner copies its table and dispatches the registered callback" },
       { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "a rejected diagnostic replacement preserves its installed callback" },
       { file: "packages/native/tests/platform/darwin/host_callbacks_test.m", id: "presentation completion invokes and releases its transferred block on the main thread" },
-      { file: "scripts/test/host-callbacks.test.mjs", id: "callback bindings follow the declared native entries and a repeated write preserves the artifact" },
-      { file: "scripts/test/host-callbacks.test.mjs", id: "a header without callback entry points is rejected by its path" },
+      { file: "scripts/test/platform/unix/host-callbacks.test.mjs", id: "callback bindings follow the declared native entries and a repeated write preserves the artifact" },
+      { file: "scripts/test/platform/unix/host-callbacks.test.mjs", id: "a header without callback entry points is rejected by its path" },
       { file: "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", id: "main-thread audit protects registered native callback entries with the same worker boundary" },
     ],
     expected: "Native code invokes the complete registered callback ABI, preserves callback ownership and the worker boundary, and generated bindings follow the base and diagnostic header profiles.",
@@ -10388,8 +10393,8 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "check-host-files: check-windows-build check-host-debug" },
     ],
     tests: [
-      { file: "scripts/test/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
-      { file: "scripts/test/host-debug-check.test.mjs", id: "check-host-files runs the debug check" },
+      { file: "scripts/test/platform/unix/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
+      { file: "scripts/test/platform/unix/host-debug-check.test.mjs", id: "check-host-files runs the debug check" },
     ],
     expected: "make check-host-files compiles the sources and the tests of the two hosts and the two apps with the features and the tags of the debug apps, and the update step of the Rust diagnostics ends the application through quit.",
     levels: ["unit"],
@@ -16529,8 +16534,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F169",
-    implementation: [{ file: "scripts/check-tools.sh", symbol: "node_major=" }],
-    tests: [{ file: "scripts/test/check-tools.sh", id: "a node executable of the declared major version is accepted" }],
+    implementation: [{ file: "scripts/check-tools.mjs", symbol: "const nodeMajor = major(nodeActual);" }],
+    tests: [{ file: "scripts/test/check-tools.test.mjs", id: "a node executable of the declared major version is accepted" }],
     expected: "The build runs the major Node version that .node-version declares, and another major version stops the toolchain check.",
     levels: ["unit"],
   },
@@ -17154,10 +17159,10 @@ const FEATURE_LINKS = [
   {
     id: "F29",
     implementation: [
-      { file: "scripts/check-tools.sh", symbol: "pnpm_actual=$(pnpm --version" },
+      { file: "scripts/check-tools.mjs", symbol: "await nodeProgramCommand('pnpm', ['--version'])" },
     ],
     tests: [
-      { file: "scripts/test/check-tools.sh", id: "a standalone pnpm executable of the declared version is accepted" },
+      { file: "scripts/test/check-tools.test.mjs", id: "a standalone pnpm executable of the declared version is accepted" },
     ],
     expected: "The build environment check accepts a pnpm executable of the declared major version wherever it is installed and rejects another major version.",
     levels: ["unit"],

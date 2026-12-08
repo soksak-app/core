@@ -490,10 +490,11 @@ test-go-linux: build-native-tests
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
 # check-windows-build does for the Go hosts. The host tests run on macOS and Linux and not on Windows
 # (docs/spec/host-contract.md#check), so they are not compiled.
-# The target does not change the toolchain: it fails when the Windows target of rustup is not installed.
+# The target does not change the toolchain: it fails when the Windows target of rustup is not installed, which Node checks, because
+# the make of Windows runs a recipe line without sh.
 WINDOWS_RUST_TARGET = x86_64-pc-windows-msvc
 check-windows-rust: check-cargo
-	@$(dir $(CARGO))rustup target list --installed | grep -qx '$(WINDOWS_RUST_TARGET)' || { echo "the Rust target $(WINDOWS_RUST_TARGET) is not installed; run rustup target add $(WINDOWS_RUST_TARGET)" >&2; exit 1; }
+	@node scripts/check-rust-target.mjs $(dir $(CARGO))rustup $(WINDOWS_RUST_TARGET)
 	@echo "START: Rust host library cargo check --target $(WINDOWS_RUST_TARGET)"
 	@$(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET)
 	@echo "PASS: Rust host library for $(WINDOWS_RUST_TARGET)"
@@ -523,7 +524,7 @@ check-host-files: check-windows-build check-host-debug
 	@node scripts/check-host-files.mjs
 
 check-tools:
-	@scripts/check-tools.sh
+	@node scripts/check-tools.mjs
 
 # make exports the environment of pnpm, because the cmd.exe that runs a recipe on Windows has no assignment before a command.
 install: export CI = 1

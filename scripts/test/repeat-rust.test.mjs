@@ -6,13 +6,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { cargoTargetArgs, runRustTests, runnableTestNames } from '../rust-tests.mjs';
+import { programFile } from '../platform/platform.js';
 
 const root = resolve(import.meta.dirname, '../..');
 const manifest = 'scripts/test/fixtures/repeat-rust/Cargo.toml';
 const build = (name) => `scripts/test/fixtures/repeat-rust/${name}/Cargo.toml`;
+// The file name ending of a program of the system, .exe on Windows.
+const programEnding = (await programFile('program')).slice('program'.length);
 
 /** A folder that holds the Cargo target of one test, removed when the test ends. */
 function targetFolder(t) {
@@ -22,16 +25,16 @@ function targetFolder(t) {
 }
 
 /**
- * The test executables that cargo built for the `profile` folder of the target: the `<target>-<16 hex digits>` files that cargo
- * writes into `<profile>/build/<package>/<16 hex digits>/out`.
+ * The test executables that cargo built for the `profile` folder of the target: the `<target>-<16 hex digits>` programs that cargo
+ * writes into `<profile>/build/<package>/<16 hex digits>/out`, named without the program ending of the system.
  */
 function testExecutables(target, profile = 'debug') {
   const build = join(target, profile, 'build');
   if (!existsSync(build)) return [];
   return readdirSync(build, { recursive: true })
-    .map((path) => path.split('/'))
-    .filter((parts) => parts.length === 4 && parts[2] === 'out' && /^[a-z]+-[0-9a-f]{16}$/.test(parts[3]))
-    .map((parts) => parts[3]);
+    .map((path) => path.split(sep))
+    .filter((parts) => parts.length === 4 && parts[2] === 'out' && new RegExp(`^[a-z]+-[0-9a-f]{16}${RegExp.escape(programEnding)}$`).test(parts[3]))
+    .map((parts) => parts[3].slice(0, parts[3].length - programEnding.length));
 }
 
 /** Runs `make` in the repository root with the Cargo target of the test and the manifest of the fixture (or of `file`). */
@@ -52,13 +55,15 @@ function cli(t, args, { file = manifest, env = {} } = {}) {
   return { ...result, target };
 }
 
-const docTest = 'src/lib.rs - doc_example (line 3)';
+// Cargo names a documentation test by the path of its file with the separator of the system.
+const docTest = `${join('src', 'lib.rs')} - doc_example (line 3)`;
+const docTestPattern = RegExp.escape(docTest);
 
 for (const profile of ['release', 'owner-custom']) {
   test(`Rust CLI forwards ${profile} profile to build and both doctest paths`, { timeout: 240000 }, (t) => {
     const result = cli(t, ['--package', 'fixture', '--profile', profile, '--test', docTest]);
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.match(result.stdout, /^PASS src\/lib\.rs - doc_example \(line 3\) \d+\.\d{3}s$/m, result.stdout + result.stderr);
+    assert.match(result.stdout, new RegExp(`^PASS ${docTestPattern} \\d+\\.\\d{3}s$`, 'm'), result.stdout + result.stderr);
     assert.ok(existsSync(join(result.target, profile, 'build')), `the build did not use the ${profile} profile`);
   });
 }
@@ -66,7 +71,7 @@ for (const profile of ['release', 'owner-custom']) {
 test('make repeat-rust forwards its explicit Cargo profile without changing test selection', { timeout: 240000 }, (t) => {
   const result = make(t, ['repeat-rust', 'PACKAGE=fixture', 'COUNT=1', 'RUST_PROFILE=release', `TEST=${docTest}`]);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /^PASS src\/lib\.rs - doc_example \(line 3\) \d+\.\d{3}s$/m, result.stdout + result.stderr);
+  assert.match(result.stdout, new RegExp(`^PASS ${docTestPattern} \\d+\\.\\d{3}s$`, 'm'), result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /^RUN  fixture::/m, 'a test outside TEST ran');
   assert.ok(existsSync(join(result.target, 'release', 'build')), 'the build did not use the release profile');
 });
@@ -98,7 +103,8 @@ test('Rust owner CLI reports captured Cargo metadata failure output', { timeout:
   const missing = join(targetFolder(t), 'missing', 'Cargo.toml');
   const result = cli(t, ['--package', 'fixture', '--test-target', 'lib'], { env: { SOKSAK_FAULT_METADATA_MANIFEST: missing } });
   assert.notEqual(result.status, 0, 'a failed discovery must fail the check');
-  assert.match(result.stderr, /manifest path `[^`]*missing\/Cargo\.toml` does not exist/, result.stdout + result.stderr);
+  // cargo names the manifest with the separator of the system.
+  assert.match(result.stderr, new RegExp(`manifest path \`[^\`]*${RegExp.escape(join('missing', 'Cargo.toml'))}\` does not exist`), result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /^(RUN|PASS) /m, 'a test ran after the metadata stage failed');
 });
 
@@ -198,8 +204,8 @@ test('make repeat-rust runs each documentation test of the library with its own 
   // A documentation test is compiled by each run, so its limit is 60 seconds; the limit of the kill test is too short for a compile.
   const result = make(t, ['repeat-rust', 'PACKAGE=fixture', 'COUNT=1', `TEST=${docTest}`, 'TEST_TIMEOUT=60']);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /^RUN  src\/lib\.rs - doc_example \(line 3\) \(1 running, limit 60\.000s\)$/m, result.stdout + result.stderr);
-  assert.match(result.stdout, /^PASS src\/lib\.rs - doc_example \(line 3\) \d+\.\d{3}s$/m, result.stdout + result.stderr);
+  assert.match(result.stdout, new RegExp(`^RUN  ${docTestPattern} \\(1 running, limit 60\\.000s\\)$`, 'm'), result.stdout + result.stderr);
+  assert.match(result.stdout, new RegExp(`^PASS ${docTestPattern} \\d+\\.\\d{3}s$`, 'm'), result.stdout + result.stderr);
 });
 
 for (const target of ['repeat-rust', 'test-rust-alone']) {

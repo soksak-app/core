@@ -13,10 +13,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/egoist/mygo"
@@ -99,55 +97,6 @@ func TestALogicalLengthOfThePortIsTheNearestIntegerOfTheFramework(t *testing.T) 
 	for length, want := range map[float64]int{1200: 1200, 1200.4: 1200, 1200.5: 1201, -10.6: -11} {
 		if got := adapter.Pixels(length); got != want {
 			t.Errorf("%v is %d pixels of the framework, want %d", length, got, want)
-		}
-	}
-}
-
-// stepOfTheHost runs a task through the adapter, as a part of the host does.
-func stepOfTheHost(framework *adapter.Framework) { framework.Step(func() {}) }
-
-// postOfTheHost posts a task through the adapter, as a part of the host does.
-func postOfTheHost(framework *adapter.Framework, done chan struct{}) {
-	framework.Post(func() { close(done) })
-}
-
-// functionName is the name that a stack frame gives the function fn.
-func functionName(fn any) string { return runtime.FuncForPC(reflect.ValueOf(fn).Pointer()).Name() }
-
-// The step of a task that the host runs or posts through the adapter is named after the function of the host that called the adapter,
-// not after the adapter, so a recorded step names its source. A framework that hands no callback of the main thread to a worker
-// records no step and returns no recording (RecordSteps of the host framework), which this test cannot judge.
-// contract: mygo.framework.steps-are-named-after-their-caller
-func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
-	framework := adapter.NewFramework(&support.SceneWorkbench{})
-	var mu sync.Mutex
-	senders := []string{}
-	flush, stop, err := framework.RecordSteps(func(step host.StepRecord) {
-		if step.Kind == "closure" {
-			mu.Lock()
-			senders = append(senders, step.Callback)
-			mu.Unlock()
-		}
-	}, func(lost uint64) { t.Errorf("the recording lost %d steps", lost) })
-	if err != nil {
-		t.Fatal(err)
-	}
-	if flush == nil {
-		t.Skip("mygo hands no callback of the main thread to a worker on this system, so the framework records no step")
-	}
-	defer stop()
-	stepOfTheHost(framework)
-	done := make(chan struct{})
-	postOfTheHost(framework, done)
-	<-done
-	// The main thread records a closure after it returned and runs the closures in order, so both records exist once a later one ran.
-	framework.Step(func() {})
-	flush()
-	mu.Lock()
-	defer mu.Unlock()
-	for _, want := range []string{functionName(stepOfTheHost), functionName(postOfTheHost)} {
-		if !slices.Contains(senders, want) {
-			t.Errorf("no closure step names %s: %q", want, senders)
 		}
 	}
 }

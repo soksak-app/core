@@ -1,8 +1,9 @@
-//go:build e2e
+//go:build darwin && e2e
 
-package adapter_test
+package system_test
 
-// Checks that native pointer input reaches a window of the mygo framework adapter as the steps that diagnostics.drag times. Input
+// Checks that native pointer input reaches a window of the mygo framework adapter as the steps that diagnostics.drag times. Only
+// macOS records the steps of the main thread of mygo (row P10 of the host tree). Input
 // reaches a view only on a display, so this test is an end-to-end check (docs/operations/examples.md#test-kinds).
 
 import (
@@ -33,7 +34,7 @@ func TestE2EEachDeliveredDragIsOneStepOfItsCallback(t *testing.T) {
 		t.Fatal(err)
 	}
 	if stop == nil {
-		t.Skip("mygo hands no callback of the main thread to a worker on this system, so the framework records no step")
+		t.Fatal("the framework returned no recording of the steps on macOS")
 	}
 	for _, input := range []struct {
 		x     float64
