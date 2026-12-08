@@ -1002,3 +1002,145 @@ pub fn a_step_of_the_main_thread_opens_a_window_at_once() -> Result<(), String> 
         .take()
         .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
 }
+
+// The adapter reports the resize, the move, the activation and the end of the GPUI window, which the subclass of the window reads
+// from the messages that GPUI handled, to the listener of the window that the host library gives it, as the window events of the
+// Frontend port. Windows activates a window of a process in the background only after an input of a person reached that process,
+// so the test presses the centre of the window as a person through SendInput before it moves the activation to a second window and
+// back. Each step runs in a task of the event loop of GPUI and waits for the window event that it causes; the runner of the tests
+// limits the test.
+// contract: application.framework.window-events-are-port-events
+pub fn each_change_of_the_gpui_window_is_an_event_of_the_frontend() -> Result<(), String> {
+    use ::windows::Win32::Foundation::{HWND, POINT, RECT};
+    use ::windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+    use futures::StreamExt as _;
+    use futures::channel::mpsc::{UnboundedReceiver, unbounded};
+    use soksak_host::framework::{LogicalPosition, LogicalSize, WindowEvent};
+    use soksak_host_gpuikit::platform::windows::{self, window};
+    use soksak_host_test_support::platform::desktop::{
+        hold_desktop, input_desktop_failure, send_person,
+    };
+    use std::cell::RefCell;
+    use std::ffi::c_void;
+    use std::rc::Rc;
+    use std::sync::{Arc, Mutex};
+
+    /// Waits until the listener received want, past the events before it.
+    async fn event(
+        received: &mut UnboundedReceiver<WindowEvent>,
+        want: WindowEvent,
+    ) -> Result<(), String> {
+        loop {
+            match received.next().await {
+                Some(event) if event == want => return Ok(()),
+                Some(_) => {}
+                None => return Err(format!("the listener ended before {want:?}")),
+            }
+        }
+    }
+
+    /// The steps of the test on the first window and the second window.
+    async fn steps(
+        first: *mut c_void,
+        second: *mut c_void,
+        received: &mut UnboundedReceiver<WindowEvent>,
+    ) -> Result<(), String> {
+        window::set_size(first, LogicalSize::new(400.0, 300.0))?;
+        event(received, WindowEvent::Resized).await?;
+        window::set_position(first, LogicalPosition::new(30.0, 40.0))?;
+        event(received, WindowEvent::Moved).await?;
+        let mut frame = RECT::default();
+        // SAFETY: the handle names the GPUI window of this thread, and frame receives its rectangle.
+        unsafe { GetWindowRect(HWND(first), &mut frame) }
+            .map_err(|error| format!("the rectangle of the window: {error}"))?;
+        let centre = POINT {
+            x: (frame.left + frame.right) / 2,
+            y: (frame.top + frame.bottom) / 2,
+        };
+        send_person(true, centre, 0);
+        event(received, WindowEvent::Focused(true)).await?;
+        window::focus_window(second)?;
+        event(received, WindowEvent::Focused(false)).await?;
+        window::focus_window(first)?;
+        event(received, WindowEvent::Focused(true)).await
+    }
+
+    let _desktop = hold_desktop();
+    if let Some(failure) = input_desktop_failure() {
+        return Err(failure);
+    }
+    let events = Arc::new(Mutex::new(Vec::<WindowEvent>::new()));
+    let (sender, mut received) = unbounded::<WindowEvent>();
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = windows::application()?;
+    let shared = Rc::clone(&answer);
+    let sink = Arc::clone(&events);
+    application.run(move |cx: &mut gpui::App| {
+        let opened = (|| {
+            let open = |cx: &mut gpui::App| {
+                let window = cx
+                    .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                    .map_err(|error| format!("open window: {error}"))?;
+                window
+                    .update(cx, |_, window, _| windows::parent_window(window))
+                    .map_err(|error| format!("window update: {error}"))?
+                    .map(|parent| parent.window())
+            };
+            let first = open(cx)?;
+            window::observe(
+                first,
+                Box::new(move |event| {
+                    sink.lock()
+                        .expect("a thread panicked while it held the events of the window")
+                        .push(*event);
+                    if let Err(error) = sender.unbounded_send(*event) {
+                        // The steps ended and dropped the receiver; the list keeps the events after them, such as the end of the window.
+                        assert!(
+                            error.is_disconnected(),
+                            "the event {event:?} was not sent: {error}"
+                        );
+                    }
+                }),
+            )?;
+            let second = open(cx)?;
+            Ok((first, second))
+        })();
+        match opened {
+            Ok((first, second)) => {
+                cx.spawn(async move |cx| {
+                    let stepped = steps(first, second, &mut received).await;
+                    *shared.borrow_mut() = Some(stepped);
+                    cx.update(|cx| cx.quit());
+                })
+                .detach();
+            }
+            Err(failure) => {
+                *shared.borrow_mut() = Some(Err(failure));
+                // The event loop of GPUI starts after this callback, so the quit runs in a task of that loop.
+                cx.spawn(async move |cx| cx.update(|cx| cx.quit())).detach();
+            }
+        }
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it answered".to_string()))?;
+    // The quit of the application ends the windows, so the end of the window is read after it.
+    let received = events
+        .lock()
+        .expect("a thread panicked while it held the events of the window")
+        .clone();
+    if received.last() != Some(&WindowEvent::Destroyed)
+        || received
+            .iter()
+            .filter(|event| **event == WindowEvent::Destroyed)
+            .count()
+            != 1
+    {
+        return Err(format!(
+            "the listener received {received:?}, want one Destroyed at the end of the window"
+        ));
+    }
+    Ok(())
+}

@@ -131,6 +131,12 @@ pub mod crash_child;
 #[path = "windows/crash_child.rs"]
 pub mod crash_child;
 
+/// The desktop lock, the input desktop and the input of a person of the Windows tests, which the host tests of src and the
+/// framework tests share.
+#[cfg(windows)]
+#[path = "windows/desktop.rs"]
+pub mod desktop;
+
 /// The message wait of the Windows tests, which the host tests of src and the framework tests share.
 #[cfg(windows)]
 #[path = "windows/messages.rs"]
