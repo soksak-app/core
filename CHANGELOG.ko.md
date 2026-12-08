@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-8-2: Windows에서 Go host의 modal은 title과 둥근 모서리를 갖고, 자신을 올리고 keyboard를 가지며, 다른 modal이 가지지 않는 한 그것을 workbench에 돌려주고, fault point `SOKSAK_FAULT_VIEW_PRESENTATION=hold`와 함께 presentation 대기에 답한다. 창의 settled wait는 보이는 modal을 기다린다. 전에는 `ConfigureModal`과 `FocusModal`이 process를 멈췄고 `AfterViewPresentation`은 false를 답했다.
 - F1798-90-8-8-5: Windows에서 Go host test의 native test interface는 전에 있던 30초 timer 없이 `NavigationCompleted`나 page의 process의 끝까지 main page의 load를 기다린다.
 - F1798-90-8-8-4: Windows에서 Go host test의 native test interface의 끝은 WebView2의 browser process를 test runner의 시간 한도만을 한도로 그 끝까지 기다리고, 가지고 기다리는 각 browser process의 식별자를 쓰며, native web view가 controller를 가지고 있으면 실패한다. 전에는 부하가 걸린 기계가 process를 더 늦게 끝내는 동안 process를 이름하지 않고 30초 뒤에 실행을 실패시켰다. `CloseWebview`는 container를 파괴하기 전에 controller를 닫는다.
 - F1798-90-8-8-1: Windows에서 Go host는 창에 native web view를 더한다: surface host 위의 child window 안의 WebView2로, main web view의 environment에서 만들어지고, 창의 pixel에 배치되며, main page에 대해 navigate하고, host의 script, main page origin의 string message, commit, page의 끝을 가지며, WebView2가 controller를 주기 전에도 닫힌다. view의 document는 WebView2의 web message로 host를 부른다. 전에는 `CreateWebview`가 `native webview is not implemented on windows`로 답했다.

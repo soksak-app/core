@@ -222,11 +222,11 @@ func TitledWindowWithMainPage(t testing.TB, onMain func(func()), width, height f
 	return mainPage(t, onMain, TitledWindow(t, onMain, width, height), fixture)
 }
 
-// ReleaseHeldPresentations fails the test: the platform of Windows has no fault point SOKSAK_FAULT_VIEW_PRESENTATION, because it
-// creates no modal web view whose presentation the point holds.
+// ReleaseHeldPresentations releases the presentation waits that the fault point SOKSAK_FAULT_VIEW_PRESENTATION=hold of the platform
+// holds (docs/spec/native-surfaces.md#native-web-views-on-windows), as the darwin facade releases those of the native library.
 func ReleaseHeldPresentations(t testing.TB) {
 	t.Helper()
-	t.Fatal("the release of the held presentations is not implemented on windows: the platform creates no modal web view")
+	windowsplatform.ReleaseHeldPresentations()
 }
 
 // ImageRegions returns the number of image region views that the window holds: the windows of the class of the image regions under

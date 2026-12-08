@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -29,6 +28,15 @@ var (
 	procIsWindow        = user32.NewProc("IsWindow")
 	procIsWindowVisible = user32.NewProc("IsWindowVisible")
 	procGetDpiForWindow = user32.NewProc("GetDpiForWindow")
+	procGetWindowTextW  = user32.NewProc("GetWindowTextW")
+	procGetWindowRgn    = user32.NewProc("GetWindowRgn")
+	procGetFocus        = user32.NewProc("GetFocus")
+	procIsChild         = user32.NewProc("IsChild")
+	gdi32               = sys.NewLazySystemDLL("gdi32.dll")
+	procCreateRectRgn   = gdi32.NewProc("CreateRectRgn")
+	procPtInRegion      = gdi32.NewProc("PtInRegion")
+	procGetRgnBox       = gdi32.NewProc("GetRgnBox")
+	procDeleteObject    = gdi32.NewProc("DeleteObject")
 )
 
 const (
@@ -36,9 +44,6 @@ const (
 	gwHwndNext = 2
 	// nativeWebviewClass is the class of the containers of the native web views of the platform.
 	nativeWebviewClass = "soksak-native-webview"
-	// webviewBound bounds the waits for the documents and the messages of a native web view, so a WebView2 that never answers fails
-	// the test with its reason.
-	webviewBound = 30 * time.Second
 )
 
 // windowHandle is the window handle that the platform gives as a pointer.
@@ -256,21 +261,13 @@ window.chrome.webview.postMessage("started " + location.pathname + location.sear
 	if !navigated || refused {
 		t.Fatalf("the navigation answered %v and the navigation to an address that does not resolve %v, want true and false", navigated, refused)
 	}
-	var committed, message string
-	select {
-	case committed = <-commits:
-	case <-time.After(webviewBound):
-		t.Fatalf("the native web view committed no document within %s", webviewBound)
-	}
+	// The commit and the message are the events; the time limit of the test runner bounds a WebView2 that never answers.
+	committed := <-commits
 	address, err := url.Parse(strings.TrimPrefix(committed, "4 "))
 	if err != nil || !strings.HasPrefix(committed, "4 ") || !strings.HasSuffix(address.Path, "/fixtures/main-page.html") || address.RawQuery != "view" {
 		t.Fatalf("the native web view committed %q, want the fixture main-page.html?view beside the main page", committed)
 	}
-	select {
-	case message = <-messages:
-	case <-time.After(webviewBound):
-		t.Fatalf("the native web view delivered no message within %s", webviewBound)
-	}
+	message := <-messages
 	if want := "4 started " + address.Path + "?view"; message != want {
 		t.Fatalf("the native web view delivered %q, want %q and no message that is not a string", message, want)
 	}
@@ -310,5 +307,172 @@ func TestTheCloseOfANativeWebViewDestroysItsWindow(t *testing.T) {
 	})
 	if exists != [2]uintptr{} || !refused {
 		t.Fatalf("the closed native web views exist %v and the navigation of a closed one was refused %v, want no window and a refusal", exists, refused)
+	}
+}
+
+// windowRegion returns the window region of window as a region of its own and its type, ERROR (0) for a window without a region. It
+// runs on the main thread, and the caller deletes the region.
+func windowRegion(window uintptr) (region, kind uintptr) {
+	// default: CreateRectRgn of an empty rectangle answers a region unless the system has no GDI object left, which fails the test below.
+	region, _, _ = procCreateRectRgn.Call(0, 0, 0, 0)
+	// default: GetWindowRgn answers the type of the region, and ERROR for a window without a region.
+	kind, _, _ = procGetWindowRgn.Call(window, region)
+	return region, kind
+}
+
+// presented waits for the presentation update of view, which comes after the operations that the view received before it.
+func presented(t *testing.T, system platform.Platform, view unsafe.Pointer) {
+	t.Helper()
+	done := make(chan struct{})
+	var started bool
+	onMainThread(func() { started = system.AfterViewPresentation(view, func() { close(done) }) })
+	if !started {
+		t.Fatal("the platform started no presentation wait of the native web view")
+	}
+	// The presentation update is the event; the time limit of the test runner bounds a WebView2 that never answers.
+	<-done
+}
+
+// contract: platform.windows.native-webview.modal-pane-and-corners
+func TestAModalNamesItsPaneAndRoundsItsCornersAtTheDPIOfItsWindow(t *testing.T) {
+	window := windows.WindowWithMainPage(t, onMainThread, 320, 200, "main-page.html")
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := createWebview(t, window, platform.WebviewOptions{Identifier: 7, Width: 100, Height: 80})
+	container := windowHandle(view)
+	var title string
+	var kind, corner, middle uintptr
+	var box, grown rectangle
+	var grownKind, squareKind uintptr
+	var scale float64
+	onMainThread(func() {
+		system.ConfigureModal(view, "Picker", 8)
+		text := make([]uint16, 64)
+		// default: GetWindowTextW answers the length of the text it copied, 0 for a window without text.
+		procGetWindowTextW.Call(container, uintptr(unsafe.Pointer(&text[0])), uintptr(len(text)))
+		title = sys.UTF16ToString(text)
+		// default: GetDpiForWindow answers the DPI of an existing window.
+		dpi, _, _ := procGetDpiForWindow.Call(uintptr(window))
+		scale = float64(dpi) / 96
+		region, got := windowRegion(container)
+		kind = got
+		// default: PtInRegion answers whether the point lies in the region.
+		corner, _, _ = procPtInRegion.Call(region, 0, 0)
+		middle, _, _ = procPtInRegion.Call(region, uintptr(50*scale), uintptr(40*scale))
+		// default: GetRgnBox answers the type of the region and fills its bounding box.
+		procGetRgnBox.Call(region, uintptr(unsafe.Pointer(&box)))
+		procDeleteObject.Call(region)
+
+		system.SetWebviewBounds(view, 0, 0, 150, 90)
+		region, grownKind = windowRegion(container)
+		procGetRgnBox.Call(region, uintptr(unsafe.Pointer(&grown)))
+		procDeleteObject.Call(region)
+
+		system.ConfigureModal(view, "Picker", 0)
+		region, squareKind = windowRegion(container)
+		procDeleteObject.Call(region)
+	})
+	if title != "Picker" {
+		t.Fatalf("the container of the modal has the text %q, want the title Picker", title)
+	}
+	const complexRegion, noRegion = 3, 0
+	width, height := int32(math.Round(100*scale)), int32(math.Round(80*scale))
+	if kind != complexRegion || corner != 0 || middle == 0 || box != (rectangle{0, 0, width, height}) {
+		t.Fatalf("the region of the modal has the type %d, the corner %d, the middle %d and the box %v, want a rounded region of %dx%d", kind, corner, middle, box, width, height)
+	}
+	if want := (rectangle{0, 0, int32(math.Round(150 * scale)), int32(math.Round(90 * scale))}); grownKind != complexRegion || grown != want {
+		t.Fatalf("the region of the modal after its new size has the type %d and the box %v, want a rounded region of %v", grownKind, grown, want)
+	}
+	if squareKind != noRegion {
+		t.Fatalf("the modal with the radius 0 has a region of the type %d, want none", squareKind)
+	}
+}
+
+// contract: platform.windows.native-webview.modal-keyboard
+func TestTheKeyboardMoveIntoAModalRaisesItAndItsReturnGoesToTheWorkbench(t *testing.T) {
+	window := windows.WindowWithMainPage(t, onMainThread, 320, 200, "main-page.html")
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := createWebview(t, window, platform.WebviewOptions{Identifier: 8, Width: 100, Height: 80})
+	second := createWebview(t, window, platform.WebviewOptions{Identifier: 9, Width: 100, Height: 80})
+	inside := func(container uintptr) bool {
+		// default: GetFocus answers the focus window of the thread, and IsChild whether it lies in the container.
+		focus, _, _ := procGetFocus.Call()
+		child, _, _ := procIsChild.Call(container, focus)
+		return focus == container || child != 0
+	}
+	onMainThread(func() { system.FocusModal(first, true) })
+	presented(t, system, first)
+	var raised, focused bool
+	onMainThread(func() {
+		raised = above(t, uintptr(window), windowHandle(first), windowHandle(second))
+		focused = inside(windowHandle(first))
+	})
+	if !raised || !focused {
+		t.Fatalf("the modal that took the keyboard lies above the later one %v and holds the focus %v, want both: %#x", raised, focused, childOrder(uintptr(window)))
+	}
+	// The return of a modal keeps the keyboard in another modal that holds it.
+	var kept bool
+	onMainThread(func() { system.FocusModal(second, true) })
+	presented(t, system, second)
+	onMainThread(func() {
+		system.FocusModal(first, false)
+		kept = inside(windowHandle(second))
+	})
+	if !kept {
+		t.Fatal("the return of a modal took the keyboard from the modal that holds it")
+	}
+	// The return of the modal that holds the keyboard gives it to the main web view of the window.
+	var returned bool
+	onMainThread(func() {
+		system.FocusModal(second, false)
+		returned = !inside(windowHandle(first)) && !inside(windowHandle(second)) && inside(uintptr(window))
+	})
+	if !returned {
+		t.Fatal("the return of the modal did not give the keyboard to the workbench of its window")
+	}
+}
+
+// settled requests the settled wait of window and returns the channel of its answer.
+func settled(t *testing.T, system platform.Platform, window platform.Window) <-chan error {
+	t.Helper()
+	answered := make(chan error, 1)
+	var err error
+	onMainThread(func() {
+		var present unsafe.Pointer
+		if present, err = system.MainPresentation(window); err != nil {
+			return
+		}
+		err = system.AfterSettled(window, present, func(_ float64, failure error) { answered <- failure })
+	})
+	if err != nil {
+		t.Fatalf("the settled wait did not start: %v", err)
+	}
+	return answered
+}
+
+// contract: platform.windows.native-webview.settled-wait-waits-for-the-modals
+func TestTheSettledWaitOfAWindowWaitsForItsShownModalsAndNotForAClosedOne(t *testing.T) {
+	window := windows.WindowWithMainPage(t, onMainThread, 320, 200, "main-page.html")
+	system, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown := createWebview(t, window, platform.WebviewOptions{Identifier: 10, Width: 100, Height: 80})
+	closing := createWebview(t, window, platform.WebviewOptions{Identifier: 11, Width: 100, Height: 80})
+	presented(t, system, shown)
+	presented(t, system, closing)
+	// The answer of the wait is its event; the time limit of the test runner bounds a wait that never answers.
+	if err := <-settled(t, system, window); err != nil {
+		t.Fatalf("the settled wait of a window with a shown modal failed: %v", err)
+	}
+	answered := settled(t, system, window)
+	onMainThread(func() { system.CloseWebview(closing) })
+	if err := <-answered; err != nil {
+		t.Fatalf("the settled wait of a window whose modal closed during the wait failed: %v", err)
 	}
 }

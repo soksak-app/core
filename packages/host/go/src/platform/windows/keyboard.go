@@ -6,9 +6,9 @@ package windows
 // docs/spec/native-modals.md#keyboard), with the key wait of the other systems (window_keyboard.c of the native library on Linux).
 // The workbench of a window is its registered main web view, which takes the keyboard through ICoreWebView2Controller::MoveFocus,
 // or, in a window without one, the window itself, which takes it through SetFocus. A surface host of Windows holds no view, no
-// document region and no image region yet (F1798-90-8-5), and Windows holds no modal web view yet (F1798-90-8-8), so a move of the
-// keyboard to a surface gives it to the workbench of the window of the surface, as for a surface module of the main page, and only
-// the modal wait keeps the keyboard where it is.
+// document region and no image region yet (F1798-90-8-5), so a move of the keyboard to a surface gives it to the workbench of the
+// window of the surface, as for a surface module of the main page. A modal keeps the keyboard where it is: while the keys wait for a
+// modal, or while the focus is in a native web view of the window (webview.go).
 //
 // The key wait of a window keeps the keys that InjectKey gives the window while the decision of the workbench or a modal waits, and
 // gives them in their order to the input queue of the web view of the window when the last wait ends. No pointer input waits, and no
@@ -241,8 +241,8 @@ func (implementation) FocusSurface(surface unsafe.Pointer) {
 	moveKeyboard(host.top, "surface keyboard")
 }
 
-// moveKeyboard gives the keyboard of window to its workbench, or records the move while a modal waits; where names the operation in a
-// failure.
+// moveKeyboard gives the keyboard of window to its workbench, or records the move while a modal keeps the keyboard; where names the
+// operation in a failure.
 func moveKeyboard(window uintptr, where string) {
 	keyboard, err := keyboardOf(window)
 	if err != nil {
@@ -251,9 +251,8 @@ func moveKeyboard(window uintptr, where string) {
 	}
 	keyboards.Lock()
 	keyboard.moved = true
-	modal := keyboard.modal
 	keyboards.Unlock()
-	if !modal {
+	if !modalKeepsKeyboard(window, 0) {
 		focusWorkbenchNow(window)
 	}
 }
@@ -292,9 +291,8 @@ func (implementation) ModalHold(window platform.Window) {
 	keyboards.Unlock()
 }
 
-// ModalHoldEnd ends the modal wait of window. Windows has no modal web view that takes the keyboard, so the keyboard goes to the last
-// move that came while the modal waited, and the keys go once the decision does not wait either. A window without a modal wait
-// changes nothing.
+// ModalHoldEnd ends the modal wait of window. Unless a modal took the keyboard, the keyboard goes to the last move that came while
+// the modal waited, and the keys go once the decision does not wait either. A window without a modal wait changes nothing.
 func (implementation) ModalHoldEnd(window platform.Window) {
 	if !windowExists(uintptr(window)) {
 		reportKeyboard("modal keyboard", fmt.Errorf("the end of the modal hold names no window: %#x", uintptr(window)))
@@ -310,7 +308,7 @@ func (implementation) ModalHoldEnd(window platform.Window) {
 	keyboard.modal = false
 	moved, decision := keyboard.moved, keyboard.decision
 	keyboards.Unlock()
-	if moved {
+	if moved && !modalKeepsKeyboard(uintptr(window), 0) {
 		focusWorkbenchNow(uintptr(window))
 	}
 	if !decision {
