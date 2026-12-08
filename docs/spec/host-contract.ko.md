@@ -2304,6 +2304,11 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `account.home.lists-the-folders` | `accountHomes`는 plugin data folder의 `accounts/` 절대 경로와 그 안 folder 이름을 byte 순서로 답하며, `accounts/`가 없으면 이름이 없다. | all |
 | `account.home.creates-a-private-folder` | `accountHomeCreate`는 `accounts/<id>`를 mode 0700으로 만들고, `accountHomeRemove`는 그것을 내용과 함께 지우며 없으면 아무것도 바꾸지 않는다. | all |
 | `account.home.refuses-an-identifier` | `id`가 `^[a-z0-9_-]{1,40}$`에 맞는 account home은 만들어지고 지워지며, 맞지 않는 account home은 `account home <id> is not an account identifier`로, plugin 식별자가 아닌 `plugin`은 `account home: plugin <plugin> is not a plugin identifier`로 거부된다. | all |
+| `data-file.append.answers-the-offset-and-the-size` | `dataFileAppend`는 첫 덧붙이기에 plugin data folder의 `files/`를 mode 0700으로, 파일을 mode 0600으로 만들고, text의 UTF-8 byte를 덧붙이고, 덧붙이기 전후의 크기 `{offset, size}`로 답한다. 빈 text는 크기를 두 번 답한다. | all |
+| `data-file.append.one-after-the-other` | 함께 시작한 한 파일의 덧붙이기는 각자 byte를 온전히 한 자리에 둔다. 답한 offset과 크기는 틈도 겹침도 없이 파일을 덮는다. | all |
+| `data-file.read.answers-the-range` | `dataFileRead`는 `from`부터 `to` 앞까지의 byte를 `text`로, 파일 크기를 함께 답한다. 없는 파일은 `{from: 0, to: 0}`에 `{text: "", size: 0}`으로 답한다. | all |
+| `data-file.read.refuses-a-range` | 0부터 크기 밖의 범위는 `data file <name>: range <from> to <to> is outside 0 to <size>`로, 1048576 byte보다 긴 범위는 `data file <name>: range <from> to <to> is longer than 1048576 bytes`로, 글자를 자르는 범위는 `data file <name>: bytes <from> to <to> are not UTF-8`로 거부된다. | all |
+| `data-file.name.refuses-a-path` | `../x`, `a/b`, 빈 텍스트처럼 `^[a-z0-9][a-z0-9._-]{0,127}$`에 맞지 않는 `name`은 `data file <name> is not a file name`으로, plugin 식별자가 아닌 `plugin`은 `data file: plugin <plugin> is not a plugin identifier`로 파일을 만들기 전에 거부된다. | all |
 | `files.watch.answers-after-the-system-holds-the-paths` | 현재 view 문서의 `filesWatch`는 시스템이 모든 경로를 잡은 뒤 양의 정수 `{watch}`로 답하고, 답 뒤 감시하는 파일의 변경은 그 문서에 감시의 event를 보낸다. | all |
 | `files.watch.event-names-only-the-watch` | 변경의 event는 `{sok: 1, event: "files.changed", data: {watch}}`이며 경로와 내용을 싣지 않는다. | all |
 | `files.watch.same-paths-answer-the-same-watch` | 한 view 문서에서 같은 경로와 같은 재귀는 같은 감시로 답한다. 감시는 마지막 `filesUnwatch`까지 event를 보내고, 문서가 갖지 않은 감시의 unwatch는 `file watch: no watch <watch>`로 거부된다. | all |
