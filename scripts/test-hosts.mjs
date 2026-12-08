@@ -389,8 +389,9 @@ function declaresOfTheOtherLanguageHost(name, test, contract) {
  * undefined cases, cases outside the host scope, cases outside the platforms of the run of a test (its folder `platform/<os>/`,
  * or every platform), and Rust leaf names that several listed tests of one crate share in one run.
  * Returns the errors and, per host, the set of cases its tests declare on `platform`. A test with `platforms`, the platforms that
- * compile its file (rustFilePlatforms), counts only when they include `platform`; a test without them was selected for the current
- * target by `go list` or by the list of a built Rust executable, so it counts.
+ * compile its file (rustFilePlatforms), counts only when they include `platform`; a test without them counts on the platforms of its
+ * file: its folder `platform/<os>/`, else the systems of its Go build constraint, else every platform. The Go inventory lists the
+ * tests of the darwin target on every system, so a test that `go list` selected only for macOS does not count on another system.
  * hosts: [{ name, language, tests, errors, items }] — items are the listed tests of a Rust host.
  */
 export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
@@ -416,8 +417,9 @@ export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}, and the file runs on every platform`);
         } else if (contract.hosts.includes(host.name)) {
           // A test that runs on platform declares on it only a case of platform: a module test of another system that compiles
-          // here, as the Windows module tests of the Go host library do, declares its cases for that system alone.
-          const runsHere = test.platforms === undefined || test.platforms.includes(platform);
+          // here, as the Windows module tests of the Go host library do, declares its cases for that system alone. A test without
+          // platforms of its own, as every Go test, runs on the platforms of its file.
+          const runsHere = (test.platforms ?? filePlatforms ?? PLATFORMS).includes(platform);
           if (runsHere && contract.platforms.includes(platform)) declared.get(host.name).add(id);
         }
         else if (!declaresOfTheOtherLanguageHost(host.name, test, contract)) errors.push(`${where} declares ${id}, which the specification limits to ${contract.hosts.join(', ')}`);
