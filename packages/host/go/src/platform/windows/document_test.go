@@ -1460,3 +1460,54 @@ func TestAViewSendsItsMessagesItsResponsivenessAndItsEnd(t *testing.T) {
 		t.Errorf("the end receiver was called %d times, want once", ended)
 	}
 }
+
+// contract: platform.windows.document-region.document-scripts
+func TestADocumentScriptRunsAtTheStartOfEachMainFrameDocument(t *testing.T) {
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, states := openPluginRegion(t, surface, directory, "")
+	region := documentRegionOf(document)
+	// A script that the host adds before the controller comes runs in the first document.
+	if err := (implementation{}).AddDocumentScript(document, `(window.sokProbe ??= []).push("first");`); err != nil {
+		t.Fatal(err)
+	}
+	loaded := func(address, what string) string {
+		t.Helper()
+		if !(implementation{}).LoadDocument(document, address) {
+			t.Fatalf("the region refused %s", address)
+		}
+		return states.wait(t, what, func(s regionState) bool {
+			return s.URL == webAddress(address) && strings.HasPrefix(s.Title, "{") && !s.Loading
+		}).Title
+	}
+	if got, want := loaded("soksak://probe/scripts.html", "the first load of the page of scripts"), `{"page":["first"],"frame":null}`; got != want {
+		t.Errorf("the first document reported %s, want %s", got, want)
+	}
+	browser.hold(t, region)
+
+	// A script added after a load runs from the next document, after the script added before it.
+	if err := (implementation{}).AddDocumentScript(document, `(window.sokProbe ??= []).push("second");`); err != nil {
+		t.Fatal(err)
+	}
+	if got := runInPage(t, region, `return JSON.stringify(window.sokProbe);`); got != `["first"]` {
+		t.Errorf("the loaded document holds %s after the second script was added, want [\"first\"]", got)
+	}
+	if got, want := loaded("soksak://probe/scripts.html?again", "the second load of the page of scripts"), `{"page":["first","second"],"frame":null}`; got != want {
+		t.Errorf("the second document reported %s, want %s", got, want)
+	}
+
+	for source, refusal := range map[string]string{
+		"window.a = 1;\x00":  "the document script holds a NUL character",
+		"window.a = '\xff';": "the document script is not UTF-8",
+	} {
+		if err := (implementation{}).AddDocumentScript(document, source); err == nil || err.Error() != refusal {
+			t.Errorf("the document script %q was added with %v, want %q", source, err, refusal)
+		}
+	}
+	implementation{}.CloseDocument(document)
+	if err := (implementation{}).AddDocumentScript(document, "window.a = 1;"); err == nil || err.Error() != "the document script names no document region" {
+		t.Errorf("the document script of a closed region was added with %v", err)
+	}
+}
