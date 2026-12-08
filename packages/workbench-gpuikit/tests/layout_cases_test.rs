@@ -131,7 +131,7 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
         "layout/stored.json",
         &[List {
             name: "cases",
-            fields: &["check", "layout", "records", "returns", "throws"],
+            fields: &["check", "layout", "layers", "records", "returns", "throws"],
         }],
         &["plugins"],
         run_stored,
