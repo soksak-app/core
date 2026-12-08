@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-8-9-1: Windows surface host의 window overlay test가 두 host 모두 Windows에서 통과하고, Tauri와 gpuikit application은 그곳에서 `window DOM overlays is not implemented on windows` error 없이 창을 present한다.
 - F1798-90-8-1-7: Windows에서 Go와 Rust host는 결과가 없는 연산이나 host 및 그 child window의 window procedure에서 난, caller가 없는 surface host의 실패를 `where` `surface host`인 `native.record.error`로 저장하므로 event log가 그것을 담는다. 이전에는 둘 다 그것을 standard error에 썼다.
 - F1798-90-8-1-6: Wails adapter의 Windows test가 창의 크기 변경, dark appearance, 창의 focus, workbench로의 keyboard 이동 뒤에도 Go host library의 surface host가 Wails 창의 WebView2 위에 있는지, 각각 main page의 다음 presentation 뒤에 읽어 확인한다. 이전에는 gpuikit adapter만 그런 test를 가졌다.
 - F1798-90-8-10-3: Windows에서 Go와 Rust host는 창의 color space를 Windows가 창의 monitor에 연결한 ICC profile, 곧 recording이 이미 담는 profile의 description과 SHA-256으로 읽는다. description은 ICC version 2 또는 4의 `desc` tag이다. 전에는 둘 다 `window color space is not implemented on windows`로 답했다.
