@@ -44,6 +44,7 @@ const lane = (capability, language, implementation, tests, options = {}) => ({
 // The connections of existing components are also kept as a file list. They are not interpreted as behavior evidence.
 const MATRIX = [
   lane("Makefile check targets", "build", ["Makefile"], ["scripts/test/repeat-rust.test.mjs", "scripts/test/repeat-go-package.test.mjs", "scripts/test/platform/darwin/system/repeat-rust.test.mjs", "scripts/test/check-windows-build.test.mjs", "scripts/test/host-debug-check.test.mjs", "scripts/test/platform/unix/host-debug-check.test.mjs", "scripts/test/create-test-certificates.test.mjs", "scripts/test/macos-minimum-commands.test.mjs", "scripts/test/platform/unix/macos-minimum-commands.test.mjs", "scripts/test/support/macos-minimum-commands.mjs", "scripts/test/makefile-recipes.test.mjs", "scripts/test/platform/unix/makefile-recipes.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("registry check certificates", "go", ["scripts/create-test-certificates/main.go"], ["scripts/test/create-test-certificates.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("macOS application bundle preparation", "js-ts", ["scripts/platform/darwin/prepare-app-bundle.mjs"], ["scripts/test/platform/darwin/bundle-preparation.test.mjs", "scripts/test/platform/darwin/system/bundle-installation.test.mjs", "scripts/test/platform/darwin/system/app-icon.test.mjs"], { sharedTests: true }),
   lane("Linux application folder preparation", "js-ts", ["scripts/platform/linux/prepare-app-folder.mjs"], ["scripts/test/platform/linux/folder-preparation.test.mjs"]),
   lane("Windows application folder preparation", "js-ts", ["scripts/platform/windows/prepare-app-folder.mjs"], ["scripts/test/platform/windows/folder-preparation.test.mjs"]),
@@ -19254,16 +19255,16 @@ const FEATURE_LINKS = [
   },
   {
     id: "F279-1",
-    implementation: [{ file: "Makefile", symbol: "> tls.cnf" }],
-    tests: [{ file: "scripts/test/create-test-certificates.test.mjs", id: "the registry TLS target writes only its own extensions, whatever the openssl configuration of the machine adds" }],
-    expected: "The registry TLS target passes its own openssl configuration, so the certificates hold only the extensions that it declares.",
+    implementation: [{ file: "scripts/create-test-certificates/main.go", symbol: "ExtraExtensions: []pkix.Extension{basicConstraints(false, false)}," }],
+    tests: [{ file: "scripts/test/create-test-certificates.test.mjs", id: "the registry TLS target writes an authority and a server certificate of 127.0.0.1 that hold only the extensions that it declares" }],
+    expected: "The registry TLS target writes an authority and a server certificate of 127.0.0.1 without a shell or openssl, and each holds only the extensions that it declares.",
     levels: ["unit"],
   },
   {
     id: "F279",
-    implementation: [{ file: "Makefile", symbol: "E2E_REGISTRY_TLS_PARSE = node -e" }],
+    implementation: [{ file: "scripts/create-test-certificates/main.go", symbol: "holds no certificate: %v" }],
     tests: [{ file: "scripts/test/create-test-certificates.test.mjs", id: "the registry TLS target fails and names the file when the authority file holds no certificate" }],
-    expected: "The registry TLS target reports the errors of openssl, parses each certificate, and fails and removes its folder when a certificate does not parse.",
+    expected: "The registry TLS target reports the errors of its program, parses each certificate, and fails and removes its folder when a certificate does not parse.",
     levels: ["unit"],
   },
   {
