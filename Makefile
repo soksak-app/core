@@ -524,7 +524,7 @@ check-host-files: check-windows-build check-host-debug
 	@node scripts/check-host-files.mjs
 
 check-tools:
-	@scripts/check-tools.sh
+	@node scripts/check-tools.mjs
 
 # make exports the environment of pnpm, because the cmd.exe that runs a recipe on Windows has no assignment before a command.
 install: export CI = 1

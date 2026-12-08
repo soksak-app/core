@@ -50,6 +50,40 @@ export function currentSystem({ platform = process.platform } = {}) {
   return platform;
 }
 
+// The modules that the audit of the build environment (scripts/check-tools.mjs) reads before the install of the dependencies: each
+// imports only modules of Node, so the selector loads them apart from the implementation of the platform, which imports packages of
+// the workspace. The start of a Node program of a package manager is the one of the window checks (docs/spec/verification.md#node-programs).
+const hostModules = new Map([
+  ['darwin', () => import('./darwin/host.mjs')],
+  ['linux', () => import('./linux/host.mjs')],
+  ['win32', () => import('./windows/host.mjs')],
+]);
+const nodeProgramModules = new Map([
+  ['darwin', () => import('../../packages/window-check/platform/darwin/node-programs.mjs')],
+  ['linux', () => import('../../packages/window-check/platform/linux/node-programs.mjs')],
+  ['win32', () => import('../../packages/window-check/platform/windows/node-programs.mjs')],
+]);
+
+/**
+ * The processor of the computer as a value of process.arch, `arm64` or `x64`, also when Node runs translated for another processor,
+ * or null for a processor that the build does not support.
+ */
+export async function hostArchitecture({ platform = process.platform } = {}) {
+  const load = hostModules.get(platform);
+  if (load === undefined) throw new PlatformOperationNotImplemented('hostArchitecture', platform);
+  return (await load()).hostArchitecture();
+}
+
+/**
+ * The `{file, args}` that starts the Node program `name` of a package manager (npm, npx or pnpm) with `args` through execFile or spawn
+ * without a shell, before the dependencies of the workspace are installed.
+ */
+export async function nodeProgramCommand(name, args, { platform = process.platform } = {}) {
+  const load = nodeProgramModules.get(platform);
+  if (load === undefined) throw new PlatformOperationNotImplemented('nodeProgramCommand', platform);
+  return (await load()).nodeProgramCommand(name, args);
+}
+
 /** Metadata uses the runtime key that selects a sidecar release; it does not require live process lookup. */
 export function releasePlatform({ platform = process.platform, arch = process.arch } = {}) {
   const os = releaseSystems.get(platform);
