@@ -262,10 +262,19 @@ func headTitle(c *ui.Context, name string, metrics SidebarMetrics, color ui.Colo
 	ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(metrics.HeadText).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
 }
 
-// headBadge draws the badge that tells the kind of the sidebar's content in its head.
-func headBadge(c *ui.Context, badge string, metrics SidebarMetrics, color ui.Color) {
-	ui.Text(c, badge).SingleLine().FontSize(metrics.HeadDesc).FontWeight(metrics.HeadWeight).Font(metrics.HeadFont).TextColor(color)
+// generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarHeadLayout draws the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
+// the color fg3. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
 }
+
+// generated:end sidebarHeadLayout
 
 // headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
 func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
@@ -404,12 +413,12 @@ type SidebarMetrics struct {
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	OrderMin, OrderPad, OrderRadius, OrderText float32
 	OrderWeight                                int
-	// HeadText and HeadDesc are the sizes of the name and of the layout word of a head; HeadWeight and HeadFont their weight and font stack;
-	// HeadNameColor and HeadDescColor their colors (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	HeadText, HeadDesc           float32
-	HeadWeight                   int
-	HeadFont                     string
-	HeadNameColor, HeadDescColor ui.Color
+	// HeadText is the size of the name of a head, HeadWeight and HeadFont its weight and font stack, and HeadNameColor its color; the
+	// layout word of a head is the generated sidebarHeadLayout (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	HeadText      float32
+	HeadWeight    int
+	HeadFont      string
+	HeadNameColor ui.Color
 	// SectionCapText is the size of the caption of a section, SectionCapWeight and SectionCapFont its weight and font stack, and
 	// SectionCapColor its color (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	SectionCapText float32
@@ -520,11 +529,10 @@ type ButtonLook struct {
 	Weight                                        float32
 }
 
-// sidebarColors sets the colors of metrics from the tokens of palette: the order badge acc-soft, the name and the layout word of a head
-// fg2 and fg3, the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
+// sidebarColors sets the colors of metrics from the tokens of palette: the order badge acc-soft, the name of a head fg2, the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab
 // the rail (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarColors(metrics *SidebarMetrics, palette Palette) {
-	metrics.OrderBg, metrics.HeadNameColor, metrics.HeadDescColor = palette.AccSoft, palette.Fg2, palette.Fg3
+	metrics.OrderBg, metrics.HeadNameColor = palette.AccSoft, palette.Fg2
 	metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4
 	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
 }

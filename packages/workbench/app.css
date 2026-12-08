@@ -21,7 +21,6 @@
   --text-caption:calc(var(--size) * var(--text-caption-at-base) / var(--text-base));
   --order-badge-font-size:calc(var(--size) * var(--order-badge-at-base) / var(--text-base));
   --sidebar-head-font-size:calc(var(--size) * var(--sidebar-head-at-base) / var(--text-base));
-  --sidebar-head-desc-font-size:calc(var(--size) * var(--sidebar-head-desc-at-base) / var(--text-base));
   --sidebar-section-font-size:calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base));
   --bar-tab-font-size:calc(var(--size) * var(--bar-tab-at-base) / var(--text-base));
   --card-tab-font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
@@ -820,7 +819,9 @@ button.statusbar__item:hover{color:var(--fg);text-decoration:underline}
 .sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
 .sidebar-head__order{display:inline-grid;place-items:center;box-sizing:border-box;min-width:var(--order-badge-min);height:var(--order-badge-min);padding:0 var(--order-badge-pad);border-radius:var(--order-badge-radius);background:var(--acc-soft);color:var(--fg);font-family:var(--order-badge-font-stack);font-size:var(--order-badge-font-size);font-weight:var(--order-badge-weight);flex:none}
 .sidebar-head__spacer{flex:1 1 auto}
-.sidebar-head__layout{font-size:var(--sidebar-head-desc-font-size);color:var(--fg3)}
+/* generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head__layout{font-family:var(--font-mono);font-size:var(--size-control);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end sidebarHeadLayout */
 .sidebar-head > .sidebar-head__fold{margin-left:0}
 .sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
 .card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;

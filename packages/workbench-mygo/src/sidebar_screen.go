@@ -424,7 +424,7 @@ func (s *Shell) drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFram
 		headNumber(c, frame, metrics, theme.Text)
 		headTitle(c, name, metrics, metrics.HeadNameColor)
 		if badge != "" {
-			headBadge(c, badge, metrics, metrics.HeadDescColor)
+			s.sidebarHeadLayout(c, "", badge)
 		}
 		// The spacer takes the free space of the head before the hide button, as the design's .sp does (docs/design/settings-projects-plugins.html).
 		statusSpacer(c)

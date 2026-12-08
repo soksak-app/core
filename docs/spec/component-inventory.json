@@ -2866,7 +2866,7 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ":root[data-focus-ind=border] .group[data-focus]::after"
+          "symbol": ":root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after"
         },
         {
           "file": "packages/workbench/components-cards.js",
@@ -3750,7 +3750,7 @@
       "name": "sidebarHeadLayout",
       "family": "sidebar",
       "summary": "the layout word in a sidebar head: 탭 or 목록 for the layout of the set",
-      "spec": null,
+      "spec": "sidebarHeadLayout",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3762,18 +3762,22 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".sidebar-head__layout"
+        },
+        {
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarHeadLayoutElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "headBadge"
+          "symbol": "sidebarHeadLayout"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_badge"
+          "symbol": "SidebarHeadLayout"
         }
       ]
     },

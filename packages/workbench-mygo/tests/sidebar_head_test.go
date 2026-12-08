@@ -228,8 +228,8 @@ func TestTheHeadOfAWindowSidebarStandsAtItsTopWithTheSetNameAndBadge(t *testing.
 	}
 }
 
-// The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600, and the
-// layout word is 11.5 px (docs/design/settings-projects-plugins.html, .sb-h and .c-desc).
+// The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600
+// (docs/design/settings-projects-plugins.html, .sb-h). The layout word is the generated sidebarHeadLayout, which reads the scale.
 func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -237,9 +237,6 @@ func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
 	}
 	if size, ok := declared.Metric("sidebar-head-at-base"); !ok || size != 11 {
 		t.Fatalf("the chrome metric sidebar-head-at-base is %v (declared %v), want 11", size, ok)
-	}
-	if size, ok := declared.Metric("sidebar-head-desc-at-base"); !ok || size != 11.5 {
-		t.Fatalf("the chrome metric sidebar-head-desc-at-base is %v (declared %v), want 11.5", size, ok)
 	}
 	if weight, ok := declared.Metric("sidebar-head-weight"); !ok || weight != 600 {
 		t.Fatalf("the chrome metric sidebar-head-weight is %v (declared %v), want 600", weight, ok)

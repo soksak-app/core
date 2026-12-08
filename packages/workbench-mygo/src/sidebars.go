@@ -68,8 +68,8 @@ type SidebarsOptions struct {
 	Look func() (float32, float32)
 	// OrderText is the text size of the order badge of a head at the size setting.
 	OrderText func() float32
-	// HeadText returns the sizes of the name and of the layout word of a window sidebar head.
-	HeadText func() (float32, float32)
+	// HeadText returns the size of the name of a window sidebar head.
+	HeadText func() float32
 	// SectionCapText returns the size of the caption of a section in a list sidebar.
 	SectionCapText func() float32
 	// Palette returns the palette of the window, whose tokens color the heads, the captions, the tabs, the warnings and the rail mark
@@ -588,7 +588,7 @@ func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
 	metrics.OrderText, metrics.SectionCapText = s.options.OrderText(), s.options.SectionCapText()
-	metrics.HeadText, metrics.HeadDesc = s.options.HeadText()
+	metrics.HeadText = s.options.HeadText()
 	sidebarColors(&metrics, s.options.Palette())
 	return metrics
 }

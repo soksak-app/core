@@ -5,6 +5,7 @@ import { mark } from "./commands.js";
 import { designIcon, icon } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { keyText } from "./settings-components.js";
+import { sidebarHeadLayoutElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -175,7 +176,7 @@ export function sidebarHeadParts() {
   return [
     element("span", "sidebar-head__order"),
     element("span", "sidebar-head__name"),
-    element("span", "sidebar-head__layout"),
+    sidebarHeadLayoutElement(document),
     element("span", "sidebar-head__spacer"),
   ];
 }

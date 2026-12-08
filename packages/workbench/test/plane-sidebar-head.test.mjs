@@ -87,7 +87,8 @@ test("the order badge of the head has the design box, colors and font", () => {
 });
 
 // The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600 in fg2, and the
-// layout word is 11.5 px in fg3 (docs/design/settings-projects-plugins.html, .sb-h and .c-desc).
+// layout word is the generated sidebarHeadLayout, the steps size-control, mono and weight-strong of the scale in fg3, which 11.5 px of
+// .c-desc and the head weight 600 take (docs/design/settings-projects-plugins.html, .sb-h and .c-desc; docs/spec/host-parity.md#the-scale).
 test("the head name and layout word draw the design text sizes, weight and colors", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
@@ -97,13 +98,12 @@ test("the head name and layout word draw the design text sizes, weight and color
   assert.match(head, /font-weight:var\(--sidebar-head-weight\)/, "the head text is weight 600");
   assert.match(head, /color:var\(--fg2\)/, "the head text is fg2");
   const word = css.match(/\.sidebar-head__layout\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(word, /font-size:var\(--sidebar-head-desc-font-size\)/, "the layout word is 11.5 px at the base size");
+  assert.match(word, /font-family:var\(--font-mono\)/, "the layout word states the mono font of the head");
+  assert.match(word, /font-size:var\(--size-control\)/, "the layout word is the control step of the scale");
+  assert.match(word, /font-weight:var\(--weight-strong\)/, "the layout word is the strong weight of the scale");
   assert.match(word, /color:var\(--fg3\)/, "the layout word is fg3");
-  assert.doesNotMatch(word, /font-family|font-weight/, "the layout word inherits the mono font and the weight 600 of the head");
   assert.match(css, /--sidebar-head-font-size:calc\(var\(--size\) \* var\(--sidebar-head-at-base\) \/ var\(--text-base\)\)/);
-  assert.match(css, /--sidebar-head-desc-font-size:calc\(var\(--size\) \* var\(--sidebar-head-desc-at-base\) \/ var\(--text-base\)\)/);
   assert.equal(declared.chrome["sidebar-head-at-base"], "11");
-  assert.equal(declared.chrome["sidebar-head-desc-at-base"], "11.5");
   assert.equal(declared.chrome["sidebar-head-weight"], "600");
   assert.equal(declared.chrome["sidebar-head-font"], "mono-system");
 });

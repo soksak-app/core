@@ -21,7 +21,7 @@ use crate::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
     components_sidebar::{
-        SidebarLook, card_surface, head_badge, head_fold_absent, head_number, head_spacer,
+        SidebarHeadLayout, SidebarLook, card_surface, head_fold_absent, head_number, head_spacer,
         head_title, set_header,
     },
     components_spaces::{SpaceRow, space_row_height},
@@ -356,7 +356,7 @@ fn window_sidebar(draw: &Draw, side: &str, rect: Bounds<Pixels>, seam: bool) -> 
                 Some(head_number(head.number, &look, look.text).into_any_element()),
                 Some(head_title(head.title, &look).into_any_element()),
                 head.badge
-                    .map(|badge| head_badge(badge, &look).into_any_element()),
+                    .map(|badge| SidebarHeadLayout::new(badge, draw.frame).into_any_element()),
                 Some(head_spacer().into_any_element()),
                 Some(fold.into_any_element()),
             ]

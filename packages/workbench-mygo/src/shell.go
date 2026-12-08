@@ -112,7 +112,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarHeadDescAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad               float32
 	spaceStripPad, spaceStripPadY, spaceTabPad float32
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
@@ -269,7 +269,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("text-caption-at-base", &m.textCaptionAtBase)
 	read("order-badge-at-base", &m.orderBadgeAtBase)
 	read("sidebar-head-at-base", &m.sidebarHeadAtBase)
-	read("sidebar-head-desc-at-base", &m.sidebarHeadDescAtBase)
 	read("sidebar-section-at-base", &m.sidebarSectionAtBase)
 	read("dbg-card-w", &m.debugW)
 	share, ok := declared.HeightMetric("set-card-max-h")
@@ -919,7 +918,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.sidebars, err = NewSidebars(SidebarsOptions{Shell: s, Declared: options.Declared, Registry: s.registry, Binder: s.binder,
 		Look:           func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
 		OrderText:      s.textOrder,
-		HeadText:       func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
+		HeadText:       s.textSidebarHead,
 		SectionCapText: s.textSidebarSection,
 		Palette:        func() Palette { return s.palette },
 		Environment:    options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,

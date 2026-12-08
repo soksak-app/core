@@ -11,6 +11,17 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
+// generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line in the document doc, showing text, exposed when name is a string. */
+export function sidebarHeadLayoutElement(doc, text = "", name = null) {
+  const el = doc.createElement("span");
+  el.className = "sidebar-head__layout";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end sidebarHeadLayout
+
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */
 export function missingChip(doc, { sectionId, name, pluginId }) {
   const chip = element("span", "set-chip set-chip--missing", sectionId, doc);

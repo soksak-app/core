@@ -1,0 +1,42 @@
+{
+  "family": "sidebar",
+  "components": [
+    {
+      "name": "sidebarHeadLayout",
+      "family": "sidebar",
+      "summary": "the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-control",
+        "mono": true,
+        "weight": "weight-strong",
+        "wrap": "none",
+        "color": "fg3"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-head__layout"
+        }
+      }
+    }
+  ]
+}

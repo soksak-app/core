@@ -15,7 +15,7 @@ use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, FrameLook, Palette},
     components_sidebar::{
-        SetInsets, SidebarLook, SidebarNotice, head_badge, head_fold, head_fold_absent,
+        SetInsets, SidebarHeadLayout, SidebarLook, SidebarNotice, head_fold, head_fold_absent,
         head_number, head_spacer, head_title, hidden_section_header, hidden_set, hidden_status,
         section_cap_h, section_column, section_header, section_tab, section_title, set_header,
         set_tab_label, set_tab_missing, set_tab_strip, sidebar_edge_absent, sidebar_edge_button,
@@ -24,13 +24,18 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
 };
 
-/// look is the look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
-fn look() -> SidebarLook {
-    SidebarLook::declared(&FrameLook {
+/// frame_look is the frame look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
+fn frame_look() -> FrameLook {
+    FrameLook {
         palette: Palette::declared("midnight", "dark").unwrap(),
         size: declarations().number("text-base"),
         frame: 1.,
-    })
+    }
+}
+
+/// look is the sidebar look of frame_look.
+fn look() -> SidebarLook {
+    SidebarLook::declared(&frame_look())
 }
 
 /// counted returns a press handler that counts its runs in count.
@@ -53,7 +58,7 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                 [
                     head_number(2, &look, look.text).into_any_element(),
                     head_title("왼쪽", &look).into_any_element(),
-                    head_badge("탭", &look).into_any_element(),
+                    SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
                     head_spacer().into_any_element(),
                     head_fold(
                         binder,
@@ -325,8 +330,8 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
 }
 
 /// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
-/// fallbacks over the families of the text system: the number of a head (order-badge-font), its name and its layout badge
-/// (sidebar-head-font), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
+/// fallbacks over the families of the text system: the number of a head (order-badge-font), its name (sidebar-head-font), its layout
+/// word (mono-system, the generated SidebarHeadLayout), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     let look = look();
@@ -337,7 +342,7 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
             .w(px(300.))
             .child(head_number(1, &look, color))
             .child(head_title("Left", &look))
-            .child(head_badge("2x1", &look))
+            .child(SidebarHeadLayout::new("2x1", frame_look()))
             .child(section_title(binder, "Files", &look))
             .child(set_tab_label("Tree", color, 400., &look))
             .child(set_tab_missing("gone", &look, color))
@@ -349,7 +354,7 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     for (text, font) in [
         ("1", token("order-badge-font")),
         ("Left", token("sidebar-head-font")),
-        ("2x1", token("sidebar-head-font")),
+        ("2x1", stack("mono-system")),
         ("Files", token("sidebar-section-font")),
         ("Tree", stack("mono-system")),
         ("gone", stack("mono-system")),

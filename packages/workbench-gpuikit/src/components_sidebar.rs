@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use gpui_kit::{
     App, Bounds, BoxShadow, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
-    ParentElement, Pixels, SharedString, Styled, Window,
+    ParentElement, Pixels, RenderOnce, SharedString, Styled, Window,
     base::{Button, Tab, Tabs},
     div, point, px,
 };
@@ -52,14 +52,12 @@ pub struct SidebarLook {
     pub order_weight: f32,
     pub order_font: FontStack,
     pub order_bg: Hsla,
-    /// head_text and head_desc are the sizes of the name and of the layout badge of a head, head_weight and head_font their weight and
-    /// font, and head_name_color and head_desc_color their colors.
+    /// head_text is the size of the name of a head, head_weight and head_font its weight and font, and head_name_color its color; the
+    /// layout word of a head is the generated SidebarHeadLayout.
     pub head_text: f32,
-    pub head_desc: f32,
     pub head_weight: f32,
     pub head_font: FontStack,
     pub head_name_color: Hsla,
-    pub head_desc_color: Hsla,
     /// The caption of a section (`sidebar-section-*`): its size, its margins above and below, its line height as a share of the size,
     /// its weight, its font and its color.
     pub section_cap_text: f32,
@@ -151,11 +149,9 @@ impl SidebarLook {
             order_font: font("order-badge-font"),
             order_bg: palette.acc_soft.into(),
             head_text: text("sidebar-head-at-base"),
-            head_desc: text("sidebar-head-desc-at-base"),
             head_weight: declared.number("sidebar-head-weight"),
             head_font: font("sidebar-head-font"),
             head_name_color: palette.fg2.into(),
-            head_desc_color: palette.fg3.into(),
             section_cap_text: text("sidebar-section-at-base"),
             section_cap_top: length("sidebar-section-mt"),
             section_cap_bottom: length("sidebar-section-mb"),
@@ -827,16 +823,55 @@ pub fn head_title(name: impl Into<SharedString>, look: &SidebarLook) -> impl Int
         .child(name.into())
 }
 
-/// head_badge draws the layout word of a sidebar in its head.
-pub fn head_badge(badge: impl Into<SharedString>, look: &SidebarLook) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_size(px(look.head_desc))
-        .font_weight(FontWeight(look.head_weight))
-        .stack_font(&look.head_font)
-        .text_color(look.head_desc_color)
-        .child(badge.into())
+// generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarHeadLayout is the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
+/// the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct SidebarHeadLayout {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl SidebarHeadLayout {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look,
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for SidebarHeadLayout {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-control"))
+            .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end sidebarHeadLayout
 
 /// head_spacer takes the free space of a head before its fold control, as the design `.sp` does.
 pub fn head_spacer() -> impl IntoElement {
