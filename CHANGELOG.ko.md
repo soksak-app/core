@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-122: mygo step 이름의 host contract case는 mygo framework adapter가 step을 기록하는 유일한 system인 macOS로 scope가 정해진다.
 - F1798-90-2-122: `make create-test-certificates`는 internal linker flag로 선언된 macOS minimum에 맞게 Go program을 link하고, 모든 make command의 macOS minimum check는 `CGO_ENABLED=0`을 export하는 target을 안다.
 - F1798-90-2-122: CI workflow test는 job이 cargo를 시작하는 Node test를 고를 때에만 그 job의 Node test 앞에 Rust를 요구하므로, `build-native`의 process identity test는 Rust 없이 실행된다.
 - F1798-90-2-122: Operations examples의 Windows build 문단은 Makefile의 build target을 이름해, 이름한 target의 test가 통과한다.
