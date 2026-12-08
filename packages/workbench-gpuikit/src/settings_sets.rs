@@ -353,7 +353,11 @@ pub fn defaults(
 
 /// beside_defaults returns the entries of the environment in their order, then each default whose key no entry of the environment
 /// has: a set is keyed by its id and a link by its place and its plugin ([default sidebar sets](../../../docs/spec/plugins.md#default-sidebar-sets)).
-fn beside_defaults(environment: &[Value], defaults: &Value, key: impl Fn(&Value) -> Option<Value>) -> Value {
+fn beside_defaults(
+    environment: &[Value],
+    defaults: &Value,
+    key: impl Fn(&Value) -> Option<Value>,
+) -> Value {
     let named: Vec<Option<Value>> = environment.iter().map(&key).collect();
     let kept = defaults
         .as_array()

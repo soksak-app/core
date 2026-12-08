@@ -200,7 +200,12 @@ fn layer_frame(frame: &Value) -> bool {
     };
     let mut keys: Vec<&str> = fields.keys().map(String::as_str).collect();
     keys.sort_unstable();
-    let number = |key: &str| fields.get(key).and_then(Value::as_f64).filter(|n| n.is_finite());
+    let number = |key: &str| {
+        fields
+            .get(key)
+            .and_then(Value::as_f64)
+            .filter(|n| n.is_finite())
+    };
     keys == ["height", "width", "x", "y"]
         && number("x").is_some()
         && number("y").is_some()
@@ -211,7 +216,11 @@ fn layer_frame(frame: &Value) -> bool {
 /// Checks the layers of a space against its stored layout ([owned members](../../../../docs/spec/projects.md#owned-members)):
 /// a list of `{tab, frame}`, each tab read as a tab of a content card, each frame a rectangle of a positive size, and each
 /// tab identifier once in the space.
-pub fn check_stored_layers(layers: &Value, layout: &Value, plugins: &[LoadedPlugin]) -> Result<(), String> {
+pub fn check_stored_layers(
+    layers: &Value,
+    layout: &Value,
+    plugins: &[LoadedPlugin],
+) -> Result<(), String> {
     let Some(items) = layers.as_array() else {
         return Err(format!("layers {layers} is not a list of layers"));
     };
@@ -220,7 +229,12 @@ pub fn check_stored_layers(layers: &Value, layout: &Value, plugins: &[LoadedPlug
     let mut seen: Vec<String> = root
         .cards()
         .iter()
-        .filter_map(|card| card.data.as_ref().and_then(|data| data.get("tabs")).and_then(Value::as_array))
+        .filter_map(|card| {
+            card.data
+                .as_ref()
+                .and_then(|data| data.get("tabs"))
+                .and_then(Value::as_array)
+        })
         .flatten()
         .filter_map(|tab| tab.get("id").and_then(Value::as_str).map(str::to_string))
         .collect();
@@ -241,7 +255,12 @@ pub fn check_stored_layers(layers: &Value, layout: &Value, plugins: &[LoadedPlug
                 Some(fields) => {
                     let mut sorted: Vec<(&String, &Value)> = fields.iter().collect();
                     sorted.sort_by(|a, b| a.0.cmp(b.0));
-                    Value::Object(sorted.into_iter().map(|(key, value)| (key.clone(), value.clone())).collect())
+                    Value::Object(
+                        sorted
+                            .into_iter()
+                            .map(|(key, value)| (key.clone(), value.clone()))
+                            .collect(),
+                    )
                 }
                 None => frame.clone(),
             };
