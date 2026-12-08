@@ -21,6 +21,10 @@
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, mpsc};
+use std::thread::JoinHandle;
+
+use crate::program_run::{Finished, ProgramRuns, Request};
 
 /// The variable that names the program child role of a run of this test binary.
 pub(crate) const PROGRAM_CHILD_ROLE: &str = "SOKSAK_TEST_PROGRAM_CHILD";
@@ -204,5 +208,54 @@ pub(crate) fn read_started(stream: &mut impl Read) -> std::io::Result<()> {
         Err(std::io::Error::other(format!(
             "the group role wrote {text:?}, not the line started"
         )))
+    }
+}
+
+/// What a test of a group run receives first: the line of the group role after its start, or the end of the run.
+enum GroupEvent {
+    Started(std::io::Result<()>),
+    Ended,
+}
+
+/// Starts the request that request_of makes for the role group with the address of a local socket at socket, and waits for the
+/// first of two events: the role writes the line "started" to that socket after it started its sleeper, or the run ends. The
+/// sleeper holds the standard output of the run, so the run ends only when the kill of its end reaches the whole group, and a run
+/// that no end reaches never ends; the limit of the runner bounds the test (docs/spec/verification.md#agent-verification-rules).
+/// A run that ends before its start fails the test with its answer.
+pub(crate) fn start_group_run(
+    runs: &Arc<ProgramRuns>,
+    socket: &Path,
+    request_of: impl FnOnce(String) -> Request,
+) -> JoinHandle<Result<Finished, String>> {
+    let listener = crate::test_system::bind_listener(socket).unwrap();
+    let request = request_of(format!(
+        "group:{}",
+        crate::test_system::endpoint_address(socket)
+    ));
+    let (events, received) = mpsc::channel();
+    let ended = events.clone();
+    let runs = Arc::clone(runs);
+    let handle = std::thread::spawn(move || {
+        let finished = runs.run(request);
+        if ended.send(GroupEvent::Ended).is_err() {
+            // default: the test took the start of the run first and no longer receives its events.
+        }
+        finished
+    });
+    std::thread::spawn(move || {
+        let started = listener
+            .accept()
+            .and_then(|(mut stream, _)| read_started(&mut stream));
+        if events.send(GroupEvent::Started(started)).is_err() {
+            // default: the test took the end of the run first and no longer receives its events.
+        }
+    });
+    match received.recv().expect("an event of the run") {
+        GroupEvent::Started(Ok(())) => handle,
+        GroupEvent::Started(Err(error)) => panic!("the start of the group role: {error}"),
+        GroupEvent::Ended => panic!(
+            "the run ended before its start: {:?}",
+            handle.join().unwrap()
+        ),
     }
 }

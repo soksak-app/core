@@ -125,8 +125,11 @@ fn a_group_ends_before_its_leader_is_reaped() {
         // the process that writes it until its read end closes, which no reap of the host ends.
         let mut line = String::new();
         stdout.read_to_string(&mut line).unwrap();
-        assert_eq!(line, "ended
-");
+        assert_eq!(
+            line,
+            "ended
+"
+        );
         drop(stdout);
         let mut ended = false;
         exit.end_group(|| {

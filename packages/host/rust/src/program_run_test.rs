@@ -5,11 +5,10 @@
 use std::ffi::OsString;
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::mpsc;
 use std::thread::JoinHandle;
 
 use crate::program_child_test::{
-    child_environment, child_program, place_child_program, program_file, read_started,
+    child_environment, child_program, place_child_program, program_file, start_group_run,
 };
 use crate::program_run::{
     Declaration, Declarations, End, Finished, ProgramRuns, RUNS_PER_SURFACE, Request, Slot,
@@ -95,17 +94,8 @@ fn request(id: u64, name: &str, args: &[&str], project: &Path) -> Request {
     }
 }
 
-/// What a test of a group run receives first: the line of the group role after its start, or the end of the run.
-enum GroupEvent {
-    Started(std::io::Result<()>),
-    Ended,
-}
-
-/// Starts a run of `bin/tool` of the project, declared with one pattern slot, in the role group, and waits for the first of two
-/// events: the role writes the line "started" to a local socket of the test after it started its sleeper, or the run ends. The
-/// sleeper holds the standard output of the run, so the run ends only when the kill of its end reaches the whole group, and a run
-/// that no end reaches never ends; the limit of the runner bounds the test (docs/spec/verification.md#agent-verification-rules).
-/// A run that ends before its start fails the test with its answer. Each start uses the socket `started-<id>-<n>` of the project.
+/// Starts a run of `bin/tool` of the project, declared with one pattern slot, in the role group, and returns after the role
+/// started its sleeper (start_group_run). Each start uses the socket `started-<id>-<n>` of the project.
 fn start_group(
     runs: &Arc<ProgramRuns>,
     project: &Path,
@@ -116,35 +106,9 @@ fn start_group(
         "started-{id}-{}",
         NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
-    let listener = crate::test_system::bind_listener(&socket).unwrap();
-    let address = crate::test_system::endpoint_address(&socket);
-    let request = child_request(id, &format!("group:{address}"), &["group"], project);
-    let (events, received) = mpsc::channel();
-    let ended = events.clone();
-    let runs = Arc::clone(runs);
-    let handle = std::thread::spawn(move || {
-        let finished = runs.run(request);
-        if ended.send(GroupEvent::Ended).is_err() {
-            // default: the test took the start of the run first and no longer receives its events.
-        }
-        finished
-    });
-    std::thread::spawn(move || {
-        let started = listener
-            .accept()
-            .and_then(|(mut stream, _)| read_started(&mut stream));
-        if events.send(GroupEvent::Started(started)).is_err() {
-            // default: the test took the end of the run first and no longer receives its events.
-        }
-    });
-    match received.recv().expect("an event of the run") {
-        GroupEvent::Started(Ok(())) => handle,
-        GroupEvent::Started(Err(error)) => panic!("the start of the group role: {error}"),
-        GroupEvent::Ended => panic!(
-            "the run ended before its start: {:?}",
-            handle.join().unwrap()
-        ),
-    }
+    start_group_run(runs, &socket, |role| {
+        child_request(id, &role, &["group"], project)
+    })
 }
 
 /// The programs of a project whose run of `run` is the group role: `bin/tool` with one pattern slot.
