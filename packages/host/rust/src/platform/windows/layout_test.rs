@@ -3,7 +3,6 @@ use super::*;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 
 use ::windows::Win32::Foundation::RECT;
 use ::windows::Win32::System::Threading::INFINITE;
@@ -17,28 +16,18 @@ use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::window::set_cloaked;
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop, load_page};
 
-/// The longest time that a test waits for a presentation; a wait that ends later is a failure of the test.
-const WAIT: Duration = Duration::from_secs(10);
-
-/// Runs the messages of the test thread until ended holds or the test waited WAIT, and tells whether ended holds.
-fn run_until(ended: &Cell<bool>) -> bool {
-    run_messages_until(|| ended.get())
-}
-
-/// Runs the messages of the test thread until ended answers true or the test waited WAIT, and tells whether ended answers true.
-fn run_messages_until(ended: impl Fn() -> bool) -> bool {
-    let start = Instant::now();
-    while !ended() && start.elapsed() < WAIT {
-        // The wait returns at the next message of the thread or after the rest of the time, so the loop takes no turn without one.
-        let rest = WAIT.saturating_sub(start.elapsed()).as_millis() as u32;
-        unsafe { MsgWaitForMultipleObjects(None, false, rest, QS_ALLINPUT) };
+/// Runs the messages of the test thread until ended answers true. Each step of a presentation, a preparation or a settled wait comes
+/// as a message of the thread, so the loop waits for the next message without a bound of its own; the runner limits the test.
+fn run_messages_until(ended: impl Fn() -> bool) {
+    while !ended() {
+        // The wait returns at the next message of the thread.
+        unsafe { MsgWaitForMultipleObjects(None, false, INFINITE, QS_ALLINPUT) };
         let mut message = MSG::default();
         while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
             let _translated = unsafe { TranslateMessage(&message) };
             unsafe { DispatchMessageW(&message) };
         }
     }
-    ended()
 }
 
 /// A window shown cloaked with a main web view that loaded a page: the web view draws its frames while the test puts nothing on the
@@ -79,7 +68,7 @@ fn the_presentation_wait_ends_after_the_frames_of_the_page() {
     let noting = presented.clone();
     after_presentation(&platform_view(&main), Box::new(move || noting.set(true)))
         .expect("the wait did not start");
-    assert!(run_until(&presented), "the page presented no frame");
+    run_messages_until(|| presented.get());
 }
 
 // contract: platform.windows.presentation.waits-need-a-main-web-view
@@ -109,7 +98,7 @@ fn the_settled_wait_takes_the_main_presentation() {
     )
     .expect("the settled wait did not start");
     assert!(!holds_presentation(present));
-    run_messages_until_settled(|| answer.borrow().is_some());
+    run_messages_until(|| answer.borrow().is_some());
     assert!(
         matches!(*answer.borrow(), Some(Ok(_))),
         "the settled wait of the main page answered {:?}",
@@ -221,7 +210,7 @@ fn a_preparation_after_the_drawing_notice_waits_for_the_end_of_the_transaction()
         [(1, true)],
         "a waiting preparation started in the turn of the end"
     );
-    assert!(run_messages_until(|| answers.borrow().len() == 3));
+    run_messages_until(|| answers.borrow().len() == 3);
     assert_eq!(*answers.borrow(), [(1, true), (2, true), (3, true)]);
     assert!(
         commit_layout(window.handle(), 3),
@@ -272,7 +261,7 @@ fn the_cancel_of_a_ticket_refuses_or_ends_only_that_ticket() {
     );
     cancel_layout_ticket(window.handle(), 1);
     assert_eq!(ended(&ends), [window.handle()]);
-    assert!(run_messages_until(|| answers.borrow().len() == 3));
+    run_messages_until(|| answers.borrow().len() == 3);
     assert_eq!(answers.borrow()[2], (3, true));
     assert!(
         commit_layout(window.handle(), 3),
@@ -444,20 +433,6 @@ fn the_layout_observer_sees_each_start_and_end() {
     );
 }
 
-/// Runs the messages of the test thread until ended answers true. Each step of a settled wait comes as a message of the thread, so the
-/// loop waits for the next message without a bound of its own; the runner limits the test.
-fn run_messages_until_settled(ended: impl Fn() -> bool) {
-    while !ended() {
-        // The wait returns at the next message of the thread.
-        unsafe { MsgWaitForMultipleObjects(None, false, INFINITE, QS_ALLINPUT) };
-        let mut message = MSG::default();
-        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-            let _translated = unsafe { TranslateMessage(&message) };
-            unsafe { DispatchMessageW(&message) };
-        }
-    }
-}
-
 /// The answer of a settled wait of a test, None before it answered.
 type SettledAnswer = Rc<std::cell::RefCell<Option<Result<f64, String>>>>;
 
@@ -536,7 +511,7 @@ fn the_settled_wait_waits_for_the_transactions_of_its_window() {
         settled.borrow().is_none() && calls.get() == 0,
         "the settled wait answered while a preparation waited for the next turn"
     );
-    run_messages_until_settled(|| answers.borrow().len() == 2);
+    run_messages_until(|| answers.borrow().len() == 2);
     assert!(
         settled.borrow().is_none(),
         "the settled wait answered while the started preparation was open"

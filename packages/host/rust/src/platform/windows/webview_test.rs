@@ -2,7 +2,9 @@ use super::*;
 
 use std::sync::mpsc;
 
+use ::windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+use ::windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
 use webview2_com::Microsoft::Web::WebView2::Win32::CreateCoreWebView2Environment;
 use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
@@ -198,6 +200,41 @@ fn a_window_keeps_its_first_main_web_view() {
             main.id(),
             second.id()
         ))
+    );
+}
+
+// The close of the last test web view of the process waits until its browser process ended, so the test leaves no process of
+// WebView2 running (docs/spec/hosts.md). The handle opens while the web view runs, so the process exists and its identifier names no
+// later process; the read of its state after the close does not wait.
+#[test]
+fn the_close_of_the_last_test_web_view_ends_its_browser_process() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let first = TestWebview::new(&window);
+    let second = TestWebview::new(&window);
+    let mut browser = 0u32;
+    unsafe {
+        first
+            .0
+            .CoreWebView2()
+            .unwrap()
+            .BrowserProcessId(&mut browser)
+    }
+    .expect("the browser process of the test web view");
+    let process = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, browser) }
+        .expect("the handle of the browser process");
+    drop(first);
+    assert_eq!(
+        unsafe { WaitForSingleObject(process, 0) },
+        WAIT_TIMEOUT,
+        "the browser process {browser} ended while a test web view still ran in it"
+    );
+    drop(second);
+    let ended = unsafe { WaitForSingleObject(process, 0) };
+    unsafe { CloseHandle(process) }.expect("the handle of the browser process was not closed");
+    assert_eq!(
+        ended, WAIT_OBJECT_0,
+        "the browser process {browser} runs after the close of the last test web view"
     );
 }
 
