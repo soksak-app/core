@@ -7,9 +7,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Rgba, SharedString, StatefulInteractiveElement, Styled, Window, base::Button, div, px,
-    relative,
+    AnyElement, App, Bounds, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    MouseButton, ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
+    Styled, Subscription, Window, base::Button, div, px, relative,
 };
 
 use crate::{
@@ -228,21 +228,107 @@ pub fn toast_line(look: &Look, parts: Vec<AnyElement>) -> impl IntoElement {
         .children(parts)
 }
 
-/// notice_hold draws content, a toast or a status line of the notice id, in a box that tells hold whether the pointer is over it, so
-/// the timers of the notice stop while it is ([places](../../../docs/spec/notifications.md#places)). The box takes the width of a
-/// toast, or the full width of the status line when fill is true.
-pub fn notice_hold(
-    id: &str,
+/// Holder tells the notice of a drawn place whether the place holds it ([NoticeHold]).
+pub type Holder = Rc<dyn Fn(bool, &mut App)>;
+
+/// notice_hold draws content, a toast or a status line of a notice, in a box that tells hold whether the pointer is over it or the
+/// keyboard focus is in it, so the timers of the notice stop while one is ([places](../../../docs/spec/notifications.md#places)).
+/// key names the place of the notice, and the box takes the width of a toast, or the full width of the status line when fill is true.
+pub fn notice_hold(key: String, fill: bool, hold: Holder, content: impl IntoElement) -> NoticeHold {
+    NoticeHold {
+        key,
+        fill,
+        hold,
+        content: content.into_any_element(),
+    }
+}
+
+/// NoticeHold is the box of a drawn place of a notice ([notice_hold]).
+#[derive(IntoElement)]
+pub struct NoticeHold {
+    key: String,
     fill: bool,
-    hold: impl Fn(&bool, &mut Window, &mut App) + 'static,
-    content: impl IntoElement,
-) -> impl IntoElement {
-    let place = div().id(ElementId::Name(format!("{id}/hold").into()));
-    let place = match fill {
-        true => place.w_full().flex_shrink_0(),
-        false => place.flex_none(),
-    };
-    place.on_hover(hold).child(content)
+    hold: Holder,
+    content: AnyElement,
+}
+
+/// HoldState is what holds a drawn place of a notice: the pointer over it and the keyboard focus in it, which the focus handle of the
+/// box follows. The state lives while the place is drawn; when the place is no longer drawn, its hold ends, as the page releases the
+/// hold of an element that it removes.
+struct HoldState {
+    focus: FocusHandle,
+    hovered: bool,
+    focused: bool,
+    hold: Holder,
+    _focus: [Subscription; 2],
+}
+
+impl HoldState {
+    fn new(hold: Holder, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let focus = cx.focus_handle();
+        let state = cx.weak_entity();
+        let follow = |focused: bool| {
+            let state = state.clone();
+            move |_: &mut Window, cx: &mut App| {
+                state
+                    .update(cx, |state, cx| state.set(state.hovered, focused, cx))
+                    // default: the state of a place that is no longer drawn ended its hold when it was released.
+                    .unwrap_or_default();
+            }
+        };
+        let focus_in = window.on_focus_in(&focus, cx, follow(true));
+        let focus_out = window.on_focus_out(&focus, cx, {
+            let follow = follow(false);
+            move |_, window, cx| follow(window, cx)
+        });
+        cx.on_release(|state: &mut HoldState, cx| {
+            if state.hovered || state.focused {
+                (state.hold)(false, cx);
+            }
+        })
+        .detach();
+        Self {
+            focus,
+            hovered: false,
+            focused: false,
+            hold,
+            _focus: [focus_in, focus_out],
+        }
+    }
+
+    /// set takes whether the pointer is over the place and whether the keyboard focus is in it, and tells the notice when whether the
+    /// place holds it changed.
+    fn set(&mut self, hovered: bool, focused: bool, cx: &mut App) {
+        let was = self.hovered || self.focused;
+        (self.hovered, self.focused) = (hovered, focused);
+        if was != (hovered || focused) {
+            (self.hold)(hovered || focused, cx);
+        }
+    }
+}
+
+impl RenderOnce for NoticeHold {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/hold", self.key).into());
+        let hold = self.hold.clone();
+        let state = window.use_keyed_state(id.clone(), cx, |window, cx| {
+            HoldState::new(hold, window, cx)
+        });
+        let focus = state.read(cx).focus.clone();
+        let place = div().id(id).track_focus(&focus);
+        let place = match self.fill {
+            true => place.w_full().flex_shrink_0(),
+            false => place.flex_none(),
+        };
+        place
+            // A press on the box outside its controls does not move the keyboard focus into it, as on the page, where the box takes
+            // no focus.
+            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+            .on_hover(move |hovered, _, cx| {
+                state.update(cx, |state, cx| state.set(*hovered, state.focused, cx));
+            })
+            .child(self.content)
+    }
 }
 
 /// toast_deck_behind draws a toast of the deck form behind its front toast, which rises by `toast-deck-lift` under the toast below it.

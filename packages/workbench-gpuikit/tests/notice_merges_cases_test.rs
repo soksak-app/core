@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     commands::ModelCommand,
-    notices::{Clock, counted_title},
+    notices::{Clock, NoticePlace, counted_title},
     shell::{Model, Project},
 };
 
@@ -106,12 +106,21 @@ fn each_notice_merge_case_gives_its_entries() {
                     .expect("core.notices.toggle");
                 ids.push(Value::Null);
             } else if let Some(at) = step["hold"].as_u64() {
-                // default: a hold names a step that showed a notice, whose id is a text.
-                model.hold_notice(ids[at as usize].as_str().unwrap_or_default(), true);
+                // default: a hold names a step that showed a notice, whose id is a text. The hold of the
+                // merge cases is the hold of the toast of the notice.
+                model.hold_notice(
+                    ids[at as usize].as_str().unwrap_or_default(),
+                    NoticePlace::Toast,
+                    true,
+                );
                 ids.push(Value::Null);
             } else if let Some(at) = step["release"].as_u64() {
                 // default: a release names a step that showed a notice, whose id is a text.
-                model.hold_notice(ids[at as usize].as_str().unwrap_or_default(), false);
+                model.hold_notice(
+                    ids[at as usize].as_str().unwrap_or_default(),
+                    NoticePlace::Toast,
+                    false,
+                );
                 ids.push(Value::Null);
             } else if let Some(card) = step["focus"].as_str() {
                 model.appearance = Some("dark".into());

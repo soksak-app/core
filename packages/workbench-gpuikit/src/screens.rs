@@ -32,7 +32,7 @@ use crate::{
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
     declarations::declarations,
-    notices::{Filter, Notice, counted_title},
+    notices::{Filter, Notice, NoticePlace, counted_title},
     shell::Draw,
     toasts::{CARD_SHOWN, Toast},
 };
@@ -87,10 +87,11 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         parts
     };
     let card = |toast: &Toast| {
+        let (key, holder) = draw.hold(&toast.id, NoticePlace::Toast);
         notice_hold(
-            &toast.id,
+            key,
             false,
-            draw.hold(&toast.id),
+            holder,
             toast_box(
                 &draw.look,
                 p.r,
@@ -136,7 +137,8 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         let line = toast_line(&draw.look, parts);
         column.push(match toasts.first() {
             Some(toast) => {
-                notice_hold(&toast.id, false, draw.hold(&toast.id), line).into_any_element()
+                let (key, holder) = draw.hold(&toast.id, NoticePlace::Toast);
+                notice_hold(key, false, holder, line).into_any_element()
             }
             None => line.into_any_element(),
         });

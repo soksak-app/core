@@ -39,6 +39,7 @@ use crate::{
     components_cards::StageDrag,
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
+    components_errors::Holder,
     components_settings::PaneScroll,
     components_work::settings_tab_host,
     contributions, debug, debug_timeline,
@@ -50,7 +51,7 @@ use crate::{
     keyboard::Keyboard,
     layout::spaces::{new_space_layout, space_tab_ids},
     modified_tabs::{Settle, Unsettled},
-    notices::{self, Clock, Notices, system_clock},
+    notices::{self, Clock, NoticePlace, Notices, system_clock},
     owned_sessions,
     placement::{self, Held},
     plugin_apply::{self, PluginsApply, Restart},
@@ -2061,19 +2062,22 @@ pub struct Draw<'a> {
 }
 
 impl Draw<'_> {
-    /// hold returns the handler of the pointer over a toast or a status line of the shown notice id: the timers of the notice stop
-    /// while the pointer is over it and run on when it leaves ([places](../../../docs/spec/notifications.md#places)).
-    pub fn hold(&self, id: &str) -> impl Fn(&bool, &mut Window, &mut App) + 'static {
+    /// hold returns the key and the holder of the drawn place place of the shown notice id, its toast or its status line: the timers
+    /// of the notice stop while the pointer is over a place or the keyboard focus is in it, and run on when none holds it
+    /// ([places](../../../docs/spec/notifications.md#places)).
+    pub fn hold(&self, id: &str, place: NoticePlace) -> (String, Holder) {
         let (shell, id) = (self.shell.clone(), id.to_string());
-        move |hovered: &bool, _: &mut Window, cx: &mut App| {
+        let key = format!("{id}/{place:?}");
+        let holder: Holder = Rc::new(move |held: bool, cx: &mut App| {
             shell
                 .update(cx, |shell, cx| {
-                    shell.model.hold_notice(&id, *hovered);
+                    shell.model.hold_notice(&id, place, held);
                     cx.notify();
                 })
-                // default: a shell that ended holds no notice, so the pointer over a toast that it drew changes nothing.
+                // default: a shell that ended holds no notice, so a place that it drew changes nothing.
                 .unwrap_or_default();
-        }
+        });
+        (key, holder)
     }
 
     /// press returns the handler that runs the declared command command with params on the shell and draws the window again; an

@@ -35,7 +35,7 @@ use crate::{
         state::{Axis, read_state},
         tree::is_place,
     },
-    notices::{Line, Notice, counted_title},
+    notices::{Line, Notice, NoticePlace, counted_title},
     program_state::ProgramState,
     shell::{Draw, Model, Project},
     tab_overlays::TabOverlayState,
@@ -696,7 +696,8 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         ),
         tail,
     );
-    notice_hold(&entry.id, true, draw.hold(&entry.id), line)
+    let (key, holder) = draw.hold(&entry.id, NoticePlace::Line);
+    notice_hold(key, true, holder, line)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.

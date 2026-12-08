@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use serde_json::{Value, json};
 
 use crate::{
-    notices::{Timer, counted_title},
+    notices::{NoticePlace, Timer, counted_title},
     shell::Model,
 };
 
@@ -176,32 +176,39 @@ impl Model {
     }
 
     /// start_timer starts the timer of the shown notice id at the time of the window, again for a notice that occurs again; a
-    /// notice that the pointer holds keeps its timer stopped with its whole span.
+    /// notice that a drawn place holds keeps its timer stopped with its whole span.
     pub(crate) fn start_timer(&mut self, id: &str) {
         let now = self.now().timestamp().as_millisecond();
-        let held = self
+        // default: a notice without a timer has no place that holds it.
+        let holders = self
             .notices
             .timers
-            .get(id)
-            .is_some_and(|timer| timer.held.is_some());
+            .remove(id)
+            .map(|timer| timer.holders)
+            .unwrap_or_default();
         let timer = Timer {
             started: now,
-            held: held.then_some(now),
+            held: (!holders.is_empty()).then_some(now),
+            holders,
         };
         self.notices.timers.insert(id.to_string(), timer);
     }
 
-    /// hold_notice stops the timers of the shown notice id while held is true, as the pointer over its toast or its status line or the
-    /// keyboard focus in it does, and runs them on with their remaining time when held is false
+    /// hold_notice tells whether the drawn place of the shown notice id holds it: the pointer is over the place or the keyboard focus
+    /// is in it. The timers of the notice stop while a place holds it and run on with their remaining time when none does
     /// ([places](../../../docs/spec/notifications.md#places)).
-    pub fn hold_notice(&mut self, id: &str, held: bool) {
+    pub fn hold_notice(&mut self, id: &str, place: NoticePlace, held: bool) {
         let now = self.now().timestamp().as_millisecond();
         let Some(timer) = self.notices.timers.get_mut(id) else {
             return;
         };
-        match (timer.held, held) {
-            (None, true) => timer.held = Some(now),
-            (Some(at), false) => {
+        match held {
+            true => timer.holders.insert(place),
+            false => timer.holders.remove(&place),
+        };
+        match (timer.held, timer.holders.is_empty()) {
+            (None, false) => timer.held = Some(now),
+            (Some(at), true) => {
                 timer.started += now - at;
                 timer.held = None;
             }

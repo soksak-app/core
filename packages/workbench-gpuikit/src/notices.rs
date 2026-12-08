@@ -323,12 +323,22 @@ pub struct AppToast {
     pub after: u64,
 }
 
-/// Timer is the timer of a shown notice: the time in milliseconds since the epoch from which it counts, and the time at which the
-/// pointer or the keyboard focus stopped it while it holds the notice.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// Timer is the timer of a shown notice: the time in milliseconds since the epoch from which it counts, the time at which the
+/// pointer or the keyboard focus stopped it while it holds the notice, and the drawn places that hold it, its toast or its status
+/// line ([NoticePlace]).
+#[derive(Clone, Debug, PartialEq)]
 pub struct Timer {
     pub started: i64,
     pub held: Option<i64>,
+    pub holders: BTreeSet<NoticePlace>,
+}
+
+/// NoticePlace is a drawn place of a shown notice that the pointer or the keyboard focus holds
+/// ([places](../../../docs/spec/notifications.md#places)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum NoticePlace {
+    Toast,
+    Line,
 }
 
 /// counted_title returns the title of a notice as the center, the toasts, the status lines and `core.notices` show it:
