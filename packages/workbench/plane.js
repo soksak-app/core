@@ -3347,6 +3347,7 @@ function planSpace(scope = null) {
   const content = inside === null ? everyCard : everyCard.filter((card) => inside.has(card.id));
   const rects = content.map((card) => ({ card, rect: grid.rect(card.id) }));
   const x0 = Math.min(...rects.map(({ rect }) => rect.x)), y0 = Math.min(...rects.map(({ rect }) => rect.y));
+  // default: a scope without a group card is the card in whose place a new group card is made.
   const whole = scope === null ? null : drawnCardRects().get(scope.box ?? scope.card);
   const size = whole ? { width: whole.w, height: whole.h } : {
     width: Math.max(...rects.map(({ rect }) => rect.x + rect.w)) - x0,
@@ -3370,6 +3371,7 @@ function planSpace(scope = null) {
     // default: a card with no parent group has no group, which the description reports as null. A group of a scope keeps only a group
     // card inside the group card of the scope.
     groupOf: (card) => {
+      // default: a card that no group card holds has the holder null.
       const holder = tree.parentOf(card)?.card ?? null;
       if (scope === null) return holder;
       return scope.box !== undefined && holder !== scope.box ? holder : null;

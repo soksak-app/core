@@ -600,6 +600,7 @@ func buildGroupPlanTree(ops planOperations, tree *planNode, ids []string, place 
 			return nil, err
 		}
 	}
+	// silent: the group cards inside the box were unwrapped above, so only its content cards take the cards of the tree.
 	cards, _ := ops.inside(box)
 	if err := placePlanCards(ops, inner, ids, cards); err != nil {
 		return nil, err

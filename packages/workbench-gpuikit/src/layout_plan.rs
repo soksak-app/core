@@ -290,9 +290,9 @@ impl Space {
         match &self.scope {
             Some(scope) if self.every.contains(id) => match (&scope.group, &scope.place) {
                 (Some(group), _) => format!("tab {id} is not a tab of the group {group}"),
-                // default: a scope without a group card names the card of its new group card.
                 (None, place) => format!(
                     "tab {id} is not a tab of card {}",
+                    // default: a scope without a group card names the card of its new group card.
                     place.as_deref().unwrap_or_default()
                 ),
             },

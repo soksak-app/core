@@ -358,6 +358,7 @@ const requestEntry = ({ tab, plugin, params }) => (tab !== null ? { tab } : { pl
  * refusal of an entry {tab} that names no tab of the group. Its tree is a split, and the answer holds `group`.
  */
 export function planArrangement(request, space) {
+  // default: a space without a scope plans the whole plane.
   const scope = space.scope ?? null;
   const refused = (reason) => ({
     feasible: false, tree: null, cards: [], plane: space.plane, minimum: space.minimum, kept: [], closed: [], reason, needed: null, proposal: null,
