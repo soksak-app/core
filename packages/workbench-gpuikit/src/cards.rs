@@ -15,7 +15,7 @@ use crate::{
     },
     components_chrome::BarAdd,
     components_controls::WorkbenchButton,
-    components_errors::toast_close,
+    components_errors::{notice_hold, toast_close},
     components_notice::{notice_action, notice_card_line, notice_icon},
     components_plane::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
@@ -684,7 +684,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         )
         .into_any_element(),
     );
-    notice_card_line(
+    let line = notice_card_line(
         draw.binder,
         &draw.look,
         tone,
@@ -695,7 +695,8 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             icon,
         ),
         tail,
-    )
+    );
+    notice_hold(&entry.id, true, draw.hold(&entry.id), line)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.

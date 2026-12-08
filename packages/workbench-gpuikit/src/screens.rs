@@ -18,8 +18,9 @@ use crate::{
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind, toast_line,
-        toast_more, toast_popup, toast_stack, toast_text, toast_title,
+        Align, notice_hold, toast_action_row, toast_body, toast_box, toast_close,
+        toast_deck_behind, toast_line, toast_more, toast_popup, toast_stack, toast_text,
+        toast_title,
     },
     components_notice::{
         FilterChoice, HeadButton, Section, notice_action, notice_bar, notice_body_text,
@@ -86,14 +87,19 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         parts
     };
     let card = |toast: &Toast| {
-        toast_box(
-            &draw.look,
-            p.r,
-            toast_width,
-            vec![
-                toast_body(notice_column(parts(toast))).into_any_element(),
-                close(toast),
-            ],
+        notice_hold(
+            &toast.id,
+            false,
+            draw.hold(&toast.id),
+            toast_box(
+                &draw.look,
+                p.r,
+                toast_width,
+                vec![
+                    toast_body(notice_column(parts(toast))).into_any_element(),
+                    close(toast),
+                ],
+            ),
         )
         .into_any_element()
     };
@@ -127,7 +133,13 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             parts.push(more(rest.to_string(), p.no));
         }
         parts.extend(toasts.first().map(close));
-        column.push(toast_line(&draw.look, parts).into_any_element());
+        let line = toast_line(&draw.look, parts);
+        column.push(match toasts.first() {
+            Some(toast) => {
+                notice_hold(&toast.id, false, draw.hold(&toast.id), line).into_any_element()
+            }
+            None => line.into_any_element(),
+        });
     } else {
         if rest > 0 && style.as_str() == Some("card") {
             column.push(more(format!("+{rest}개 더"), p.muted));

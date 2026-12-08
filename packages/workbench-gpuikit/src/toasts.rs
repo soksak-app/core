@@ -7,7 +7,10 @@ use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
 
-use crate::{notices::counted_title, shell::Model};
+use crate::{
+    notices::{Timer, counted_title},
+    shell::Model,
+};
 
 /// TITLE_MAX is the most characters of the title of a notice.
 const TITLE_MAX: usize = 120;
@@ -17,6 +20,10 @@ const TEXT_MAX: usize = 1024;
 
 /// TOAST_MS is the time in milliseconds that a `success` or `info` toast shows ([places](../../../docs/spec/notifications.md#places)).
 pub const TOAST_MS: i64 = 4000;
+
+/// LINE_MS is the time in milliseconds that a `success` or `info` notice shows on the status line of its card
+/// ([places](../../../docs/spec/notifications.md#places)).
+pub const LINE_MS: i64 = 6000;
 
 /// CARD_SHOWN is the number of toasts that the card form shows; a line above them counts the rest.
 pub const CARD_SHOWN: usize = 3;
@@ -87,12 +94,11 @@ impl Model {
                 (failure.id, 0, 0, toast)
             })
             .collect();
-        let focused = self.focused_card();
         toasts.extend(self.notices.lines.iter().filter_map(|line| {
             let entry = self.notices.entry(&line.id)?;
-            let toasted = matches!(entry.kind.as_str(), "warning" | "error")
-                && focused != Some(line.card.as_str())
-                && !untoasted.contains(&line.id);
+            // Whether the notice shows as a toast was decided when it appeared, by its kind and the focus then
+            // ([toasts](../../../docs/spec/notifications.md#toasts)).
+            let toasted = !untoasted.contains(&line.id);
             toasted.then(|| {
                 let toast = Toast {
                     id: entry.id.clone(),
@@ -163,57 +169,129 @@ impl Model {
         }
     }
 
-    /// start_toast starts the timer of the toast of the shown notice id at the time of the window, again for a notice that shows
-    /// again; a notice that shows no toast takes none.
-    pub(crate) fn start_toast(&mut self, id: &str) {
-        if self.notices.untoasted.contains(id) {
-            return;
-        }
+    /// line_span returns the milliseconds that a notice of kind shows on the status line of its card, or None while it waits for the
+    /// person: a `success` or `info` line shows [LINE_MS] ([places](../../../docs/spec/notifications.md#places)).
+    pub fn line_span(&self, kind: &str) -> Option<i64> {
+        matches!(kind, "success" | "info").then_some(LINE_MS)
+    }
+
+    /// start_timer starts the timer of the shown notice id at the time of the window, again for a notice that occurs again; a
+    /// notice that the pointer holds keeps its timer stopped with its whole span.
+    pub(crate) fn start_timer(&mut self, id: &str) {
         let now = self.now().timestamp().as_millisecond();
-        self.notices.toast_started.insert(id.to_string(), now);
+        let held = self
+            .notices
+            .timers
+            .get(id)
+            .is_some_and(|timer| timer.held.is_some());
+        let timer = Timer {
+            started: now,
+            held: held.then_some(now),
+        };
+        self.notices.timers.insert(id.to_string(), timer);
+    }
+
+    /// hold_notice stops the timers of the shown notice id while held is true, as the pointer over its toast or its status line or the
+    /// keyboard focus in it does, and runs them on with their remaining time when held is false
+    /// ([places](../../../docs/spec/notifications.md#places)).
+    pub fn hold_notice(&mut self, id: &str, held: bool) {
+        let now = self.now().timestamp().as_millisecond();
+        let Some(timer) = self.notices.timers.get_mut(id) else {
+            return;
+        };
+        match (timer.held, held) {
+            (None, true) => timer.held = Some(now),
+            (Some(at), false) => {
+                timer.started += now - at;
+                timer.held = None;
+            }
+            _ => {}
+        }
+    }
+
+    /// elapsed returns the milliseconds that the timer of the notice id ran: none for a notice whose timer did not start.
+    fn elapsed(&self, id: &str) -> i64 {
+        let now = self.now().timestamp().as_millisecond();
+        self.notices
+            .timers
+            .get(id)
+            .map_or(0, |timer| timer.held.unwrap_or(now) - timer.started)
     }
 
     /// toast_remaining returns the milliseconds left before the toast of the notice id of kind closes, or None while it waits for
     /// the person; `core.toasts` reports it, so each expiry is a change of that status.
     pub fn toast_remaining(&self, id: &str, kind: &str) -> Option<i64> {
         let span = self.toast_span(kind)?;
-        let now = self.now().timestamp().as_millisecond();
-        // default: a toast whose timer did not start shows its whole span.
-        let started = self.notices.toast_started.get(id).copied().unwrap_or(now);
-        Some((span - (now - started)).max(0))
+        Some((span - self.elapsed(id)).max(0))
     }
 
-    /// next_toast_end returns the milliseconds until the first toast whose timer runs closes, or None while no timer runs; the
-    /// window runs a timer for it.
-    pub fn next_toast_end(&self) -> Option<i64> {
-        self.timed_toasts()
-            .iter()
-            .filter_map(|toast| self.toast_remaining(&toast.id, &toast.kind))
+    /// line_remaining returns the milliseconds left before the status line notice id of kind ends, or None while it waits for the
+    /// person.
+    fn line_remaining(&self, id: &str, kind: &str) -> Option<i64> {
+        let span = self.line_span(kind)?;
+        Some((span - self.elapsed(id)).max(0))
+    }
+
+    /// running returns the remaining time of each toast and each status line notice whose timer runs, with its id and whether it is
+    /// a status line; a held timer does not run.
+    fn running(&self) -> Vec<(String, bool, i64)> {
+        let running = |id: &String| {
+            self.notices
+                .timers
+                .get(id)
+                .is_some_and(|timer| timer.held.is_none())
+        };
+        let toasts = self.timed_toasts().into_iter().filter_map(|toast| {
+            let remaining = self.toast_remaining(&toast.id, &toast.kind)?;
+            running(&toast.id).then_some((toast.id, false, remaining))
+        });
+        let lines = self.notices.lines.iter().filter_map(|line| {
+            let entry = self.notices.entry(&line.id)?;
+            let remaining = self.line_remaining(&line.id, &entry.kind)?;
+            running(&line.id).then(|| (line.id.clone(), true, remaining))
+        });
+        toasts.chain(lines.collect::<Vec<_>>()).collect()
+    }
+
+    /// next_timer_end returns the milliseconds until the first toast or status line notice whose timer runs ends, or None while no
+    /// timer runs; the window runs a timer for it.
+    pub fn next_timer_end(&self) -> Option<i64> {
+        self.running()
+            .into_iter()
+            .map(|(_, _, remaining)| remaining)
             .min()
     }
 
-    /// expire_toasts closes the toasts whose time passed at the time of the window and answers whether one closed: a toast of no
-    /// card leaves the window, and an error or a card notice shows no toast while its error or its status line stays
+    /// end_timers ends the toasts and the status line notices whose time passed at the time of the window and answers whether one
+    /// ended: a toast of no card leaves the window, an error or a card notice shows no toast while its error or its status line
+    /// stays, and a status line notice leaves its line; each entry stays in the center
     /// ([places](../../../docs/spec/notifications.md#places)).
-    pub fn expire_toasts(&mut self) -> bool {
-        let ended: Vec<String> = self
-            .timed_toasts()
+    pub fn end_timers(&mut self) -> bool {
+        let ended: Vec<(String, bool)> = self
+            .running()
             .into_iter()
-            .filter(|toast| self.toast_remaining(&toast.id, &toast.kind) == Some(0))
-            .map(|toast| toast.id)
+            .filter(|(_, _, remaining)| *remaining == 0)
+            .map(|(id, line, _)| (id, line))
             .collect();
         if ended.is_empty() {
             return false;
         }
-        self.notices.apps.retain(|toast| !ended.contains(&toast.id));
-        self.notices.untoasted.extend(ended);
-        self.forget_toast_timers();
+        for (id, line) in ended {
+            match line {
+                true => self.notices.lines.retain(|shown| shown.id != id),
+                false => {
+                    self.notices.apps.retain(|toast| toast.id != id);
+                    self.notices.untoasted.insert(id);
+                }
+            }
+        }
+        self.forget_timers();
         true
     }
 
-    /// forget_toast_timers drops the timers and the marks of the notices that no longer show, so the window keeps no state for a
-    /// notice that left its places.
-    pub(crate) fn forget_toast_timers(&mut self) {
+    /// forget_timers drops the timers and the marks of the notices that no longer show, so the window keeps no state for a notice
+    /// that left its places.
+    pub(crate) fn forget_timers(&mut self) {
         let shown: BTreeSet<String> = self
             .failures
             .iter()
@@ -222,10 +300,7 @@ impl Model {
             .chain(self.notices.apps.iter().map(|toast| toast.id.clone()))
             .collect();
         self.notices.untoasted.retain(|id| shown.contains(id));
-        let untoasted = &self.notices.untoasted;
-        self.notices
-            .toast_started
-            .retain(|id, _| shown.contains(id) && !untoasted.contains(id));
+        self.notices.timers.retain(|id, _| shown.contains(id));
     }
 
     /// arrival returns the place of the entry id among the entries, which an occurrence moves to the newest place.

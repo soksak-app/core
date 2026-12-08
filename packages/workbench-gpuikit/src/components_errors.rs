@@ -7,8 +7,9 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, Bounds, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, base::Button, div, px, relative,
+    AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Rgba, SharedString, StatefulInteractiveElement, Styled, Window, base::Button, div, px,
+    relative,
 };
 
 use crate::{
@@ -225,6 +226,23 @@ pub fn toast_line(look: &Look, parts: Vec<AnyElement>) -> impl IntoElement {
         .overflow_hidden()
         .whitespace_nowrap()
         .children(parts)
+}
+
+/// notice_hold draws content, a toast or a status line of the notice id, in a box that tells hold whether the pointer is over it, so
+/// the timers of the notice stop while it is ([places](../../../docs/spec/notifications.md#places)). The box takes the width of a
+/// toast, or the full width of the status line when fill is true.
+pub fn notice_hold(
+    id: &str,
+    fill: bool,
+    hold: impl Fn(&bool, &mut Window, &mut App) + 'static,
+    content: impl IntoElement,
+) -> impl IntoElement {
+    let place = div().id(ElementId::Name(format!("{id}/hold").into()));
+    let place = match fill {
+        true => place.w_full().flex_shrink_0(),
+        false => place.flex_none(),
+    };
+    place.on_hover(hold).child(content)
 }
 
 /// toast_deck_behind draws a toast of the deck form behind its front toast, which rises by `toast-deck-lift` under the toast below it.

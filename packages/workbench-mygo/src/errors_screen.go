@@ -256,6 +256,18 @@ func (e *ShownErrors) quietFor(kind string, source NoticeSource) bool {
 	return source.Card == e.focusOf()
 }
 
+// endShowing ends the time of the record at: a warning or an error of a card or a sidebar leaves its toast and stays on its status line
+// until the person closes it, and any other notice leaves its place (docs/spec/notifications.md#places).
+func (e *ShownErrors) endShowing(at int) {
+	toast := e.toasts[at]
+	if onLine(toast.source) && (toast.kind == "warning" || toast.kind == "error") {
+		toast.stopTimer()
+		toast.quiet, toast.timed = true, false
+		return
+	}
+	e.closeToast(at)
+}
+
 func (e *ShownErrors) closeToast(at int) {
 	toast := e.toasts[at]
 	toast.closed = true
@@ -296,8 +308,11 @@ func (e *ShownErrors) Hold(id string, held bool) {
 // StartToastExpiry also starts the clocks of any errors found before the window connected its ports.
 func (e *ShownErrors) StartToastExpiry(schedule func(int64, func()) func(), expired func()) {
 	e.schedule, e.expired = schedule, expired
-	for _, toast := range e.shownToasts() {
-		e.scheduleNotice(toast)
+	// A notice on a status line only has the timer of its line too.
+	for _, toast := range e.toasts {
+		if !toast.closed {
+			e.scheduleNotice(toast)
+		}
 	}
 }
 
@@ -337,7 +352,7 @@ func (e *ShownErrors) scheduleSpan(toast *errorToast, span int64) {
 	// timer clock error toast: a toast shows its error for its span, so elapsed time hides it and the screen is drawn again.
 	toast.cancel = e.schedule(span, func() {
 		if at := slices.Index(e.toasts, toast); at >= 0 {
-			e.closeToast(at)
+			e.endShowing(at)
 			e.expired()
 		}
 	})

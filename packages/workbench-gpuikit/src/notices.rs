@@ -323,6 +323,14 @@ pub struct AppToast {
     pub after: u64,
 }
 
+/// Timer is the timer of a shown notice: the time in milliseconds since the epoch from which it counts, and the time at which the
+/// pointer or the keyboard focus stopped it while it holds the notice.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Timer {
+    pub started: i64,
+    pub held: Option<i64>,
+}
+
 /// counted_title returns the title of a notice as the center, the toasts, the status lines and `core.notices` show it:
 /// `<title> ×<count>` once occurrences merged into it ([notices](../../../docs/spec/notifications.md#notices)).
 pub fn counted_title(title: &str, count: u64) -> String {
@@ -356,9 +364,9 @@ pub struct Notices {
     pub shown: Option<String>,
     pub lines: Vec<Line>,
     pub apps: Vec<AppToast>,
-    /// toast_started holds the time in milliseconds since the epoch at which the timer of the toast of each shown notice started
+    /// timers holds the timer of each shown notice, which its toast and its status line count from
     /// ([places](../../../docs/spec/notifications.md#places)).
-    pub toast_started: BTreeMap<String, i64>,
+    pub timers: BTreeMap<String, Timer>,
     /// untoasted holds the shown notices that show no toast, because their timer ended or because they appeared where no toast
     /// appears, such as while the center was open; their status line, if any, stays.
     pub untoasted: BTreeSet<String>,
@@ -380,7 +388,7 @@ impl Notices {
             shown: None,
             lines: Vec::new(),
             apps: Vec::new(),
-            toast_started: BTreeMap::new(),
+            timers: BTreeMap::new(),
             untoasted: BTreeSet::new(),
             store: Store::Unread,
             unwritten: false,
@@ -816,12 +824,12 @@ impl Model {
                 check_group(group).map_err(invalid)?;
                 let now = self.now();
                 self.notices.remove(|entry| entry.group(&now) == group);
-                self.forget_toast_timers();
+                self.forget_timers();
                 Ok(Value::Null)
             }
             "core.notices.clear-all" => {
                 self.notices.remove(|_| true);
-                self.forget_toast_timers();
+                self.forget_timers();
                 Ok(Value::Null)
             }
             "core.notices.show" => {
@@ -966,7 +974,7 @@ impl Model {
                 id: id.clone(),
                 after: self.next_failure,
             });
-            self.start_toast(&id);
+            self.start_timer(&id);
         }
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("plugin {plugin}"), &entry);
@@ -1050,7 +1058,7 @@ impl Model {
         if new && !self.wants_toast(&notice.kind, Some(&notice.card)) {
             self.notices.untoasted.insert(id.clone());
         }
-        self.start_toast(&id);
+        self.start_timer(&id);
         if let Some(entry) = self.notices.entry(&id).cloned() {
             self.record_occurrence(&format!("card {}", notice.card), &entry);
         }
@@ -1067,7 +1075,7 @@ impl Model {
             return false;
         }
         self.notices.mark_read(|entry| entry.id == id);
-        self.forget_toast_timers();
+        self.forget_timers();
         true
     }
 
@@ -1105,7 +1113,7 @@ impl Model {
         {
             return Err(format!("notice {id} is not shown"));
         }
-        self.forget_toast_timers();
+        self.forget_timers();
         Ok(())
     }
 

@@ -18,6 +18,24 @@ const noticeCenterAge = 7 * 24 * time.Hour
 // noticeTimeoutMs is the time that a success or info toast stays shown (TOAST_MS of packages/workbench/notices.js).
 const noticeTimeoutMs = 4000
 
+// lineTimeoutMs is the time that a success or info notice stays on the status line of its card (LINE_MS of
+// packages/workbench/notices.js, docs/spec/notifications.md#places).
+const lineTimeoutMs = 6000
+
+// onLine reports whether a notice of source shows on a status line: a notice of a card or of a sidebar.
+func onLine(source NoticeSource) bool {
+	return source.Kind == "card" || source.Kind == "sidebar"
+}
+
+// CardFocused marks the notices of card read, as focusing the card does (docs/spec/notifications.md#places).
+func (e *ShownErrors) CardFocused(card string) {
+	for _, toast := range e.toasts {
+		if toast.source.Kind == "card" && toast.source.Card == card {
+			toast.read = true
+		}
+	}
+}
+
 // shownToasts returns the records that are shown, oldest first.
 func (e *ShownErrors) shownToasts() []*errorToast {
 	return slices.DeleteFunc(slices.Clone(e.toasts), func(toast *errorToast) bool { return toast.closed || toast.quiet })
@@ -180,15 +198,23 @@ func actionsOf(fields noticeFields) []NoticeAction {
 	return []NoticeAction{*fields.Action}
 }
 
-// scheduleNotice gives a shown record the deadline of its kind: a progress notice has none, a success or info notice has a fixed
-// time, and a warning or an error follows the setting of the problem toasts.
+// scheduleNotice gives a shown record the deadline of its kind: a progress notice has none, a success or info notice has the fixed
+// time of its toast, or of its status line for a notice of a card or a sidebar, and a warning or an error that shows as a toast follows
+// the setting of the problem toasts, while one that shows only on its status line waits for the person
+// (docs/spec/notifications.md#places).
 func (e *ShownErrors) scheduleNotice(toast *errorToast) {
 	toast.stopTimer()
-	switch toast.kind {
-	case "progress":
+	switch {
+	case toast.kind == "progress":
 		toast.timed = false
-	case "success", "info":
-		e.scheduleSpan(toast, noticeTimeoutMs)
+	case toast.kind == "success" || toast.kind == "info":
+		if onLine(toast.source) {
+			e.scheduleSpan(toast, lineTimeoutMs)
+		} else {
+			e.scheduleSpan(toast, noticeTimeoutMs)
+		}
+	case toast.quiet:
+		toast.timed = false
 	default:
 		e.scheduleToast(toast)
 	}
