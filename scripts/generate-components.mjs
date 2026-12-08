@@ -72,7 +72,8 @@ export const FAMILIES = Object.freeze({
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
-const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children"]);
+// A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4).
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag"]);
 const PART_KINDS = Object.freeze(["text", "button", "row", "space"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
@@ -87,9 +88,11 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // gives its items by inheritance; the look of a space is its growth.
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "background", "borderTop", "text"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
-const STATES = Object.freeze(["hover"]);
+// checked is the state of a radio while its flag checked is set (F1987-6.4).
+const STATES = Object.freeze(["hover", "checked"]);
 const BEHAVIORS = Object.freeze(["press"]);
-const ROLES = Object.freeze([null, "button", "group"]);
+// A radio is a button that one of its row checks (F1987-6.4).
+const ROLES = Object.freeze([null, "button", "group", "radio"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "params", "parts", "look", "states", "behaviors", "targets"]);
 
@@ -153,7 +156,8 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
-    if (kind === "button" && component.role !== "button") refuse(name, "a button part needs the role button");
+    if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
+    if (kind === "button" && component.role !== "button" && component.role !== "radio") refuse(name, "a button part needs the role button");
     if (kind === "row" && component.role !== "group") refuse(name, "a row needs the role group");
     const color = (where, value) => {
       if (params.get(value)?.kind === "color") return;
@@ -217,7 +221,16 @@ export function readSpec(spec, declaration) {
       look(`the state ${state.state}`, state.look);
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
-    if (component.behaviors.includes("press") !== (component.role === "button")) refuse(name, "a press needs the role button and a button needs press");
+    const pressed = component.role === "button" || component.role === "radio";
+    if (component.behaviors.includes("press") !== pressed) refuse(name, "a press needs the role button and a button needs press");
+    // A radio draws the state checked while its flag checked is set, and a flag is read by its state.
+    const checked = component.states.some((state) => state.state === "checked");
+    if (component.role === "radio" && !checked) refuse(name, "a radio needs the state checked");
+    if (checked && component.role !== "radio") refuse(name, "the state checked needs the role radio");
+    if (checked && params.get("checked")?.kind !== "flag") refuse(name, "the state checked needs the flag parameter checked");
+    for (const param of paramsOf(component, "flag")) {
+      if (param.name !== "checked" || !checked) refuse(name, `the flag parameter ${param.name} is read by no state`);
+    }
     for (const [target, value] of Object.entries(component.targets ?? {})) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       onlyKeys(name, `the target ${target}`, value, target === "page" && kind === "text" ? ["class", "tag", "inherits", "reason"] : ["class", "inherits", "reason"]);
@@ -288,11 +301,12 @@ function pageTextFactory(component) {
   const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
   const lines = [
     `/** Creates ${component.summary} in the document doc, showing ${text.name}, exposed ${exposed}. */`,
-    `export function ${component.name}Element(doc, ${[text, element].map(arg).join(", ")}) {`,
+    `export function ${component.name}Element(doc, ${[text, element, ...paramsOf(component, "flag")].map(arg).join(", ")}) {`,
     `  const el = doc.createElement(${JSON.stringify(tag)});`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
   ];
   if (tag === "button") lines.push(`  el.type = "button";`);
+  if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`, `  el.setAttribute("aria-checked", String(checked));`);
   lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   lines.push(`  el.textContent = ${text.name};`, "  return el;", "}");
   return lines.join("\n");
@@ -373,8 +387,10 @@ function pageTextRules(component) {
     const stateDeclarations = [];
     const stateColor = pageColor(component, state.look.color);
     if (stateColor !== null) stateDeclarations.push(`color:${stateColor}`);
+    if (state.look.weight !== undefined) stateDeclarations.push(`font-weight:${isStep(state.look.weight) ? `var(--${state.look.weight})` : state.look.weight}`);
     if (state.look.underline === true) stateDeclarations.push("text-decoration:underline");
-    rules.push(`${selector}:${state.state}{${stateDeclarations.join(";")}}`);
+    const stateSelector = state.state === "checked" ? `${selector}[aria-checked="true"]` : `${selector}:${state.state}`;
+    rules.push(`${stateSelector}{${stateDeclarations.join(";")}}`);
   }
   return rules.join("\n");
 }
@@ -411,7 +427,7 @@ function goColor(component, value) {
 /** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric. */
 const goLength = (value) => (isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`);
 
-function goText(component, look) {
+function goText(component, look, weight = undefined) {
   let chain = "";
   if (look.wrap === "none") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
@@ -421,9 +437,13 @@ function goText(component, look) {
   if (look.scale !== undefined) chain += `.FontSize(s.text${goName(look.scale, true)}())`;
   if (look.line !== undefined && isStep(look.line)) chain += `.FixedLineHeight(${goLength(look.line)})`;
   else if (look.line !== undefined) chain += `.FixedLineHeight(lineBox(s.metrics.${goName(look.size)}, s.metrics.${goName(look.line)}))`;
-  if (look.weight !== undefined) chain += `.FontWeight(${isStep(look.weight) ? `s.weight(${JSON.stringify(look.weight)})` : look.weight})`;
+  if (weight !== undefined) chain += `.FontWeight(${weight})`;
+  else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
   return chain;
 }
+
+/** The Go value of a weight of a look: a step of the scale of the shell, or a number. */
+const goWeight = (value) => (isStep(value) ? `s.weight(${JSON.stringify(value)})` : String(value));
 
 /** The parameters of a Go function as Go writes them: consecutive parameters of one type share it. */
 function goParams(params) {
@@ -488,18 +508,54 @@ function goTextMethod(component) {
   const press = component.behaviors.includes("press");
   const strings = [element.name, ...(press ? ["command"] : []), ...paramsOf(component, "text").map((param) => param.name)];
   const colors = paramsOf(component, "color").map((param) => param.name);
+  const flags = paramsOf(component, "flag").map((param) => param.name);
   const look = lookOf(component, "mygo");
   const hover = component.states.find((state) => state.state === "hover");
+  const checked = component.states.find((state) => state.state === "checked");
   const exposed = element.optional ? `A nonempty ${element.name} exposes the item as the element of that name, whose text the commands read.`
     : press ? `It presses the command command under the element name ${element.name}.` : `It is the element ${element.name}.`;
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}, showing ${text.name} in the color ${look.color}. ${exposed}`),
-    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : [])].join(", ")}) {`,
+    `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []),
+      ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
   ];
-  const textLine = (at) => `ui.Text(${at}, ${text.name})${goText(component, look)}.TextColor(${goColor(component, look.color)})`;
+  // A checked radio draws the color and the weight of the state checked: the label reads them from the variables color and weight.
+  let colorValue = goColor(component, look.color);
+  let weightValue;
+  if (checked !== undefined) {
+    const names = [];
+    const values = [];
+    const declared = [];
+    const bases = [];
+    if (checked.look.color !== undefined) {
+      const param = component.params.some((item) => item.name === look.color && item.kind === "color");
+      const variable = param ? look.color : "color";
+      if (!param) declared.push(variable), bases.push(colorValue);
+      names.push(variable);
+      values.push(goColor(component, checked.look.color));
+      colorValue = variable;
+    }
+    if (checked.look.weight !== undefined) {
+      declared.push("weight");
+      bases.push(look.weight === undefined ? 's.weight("weight-regular")' : goWeight(look.weight));
+      names.push("weight");
+      values.push(goWeight(checked.look.weight));
+      weightValue = "weight";
+    }
+    if (declared.length > 0) lines.push(`\t${declared.join(", ")} := ${bases.join(", ")}`);
+    lines.push("\tif checked {", `\t\t${names.join(", ")} = ${values.join(", ")}`, "\t}");
+  }
+  const textLine = (at) => `ui.Text(${at}, ${text.name})${goText(component, look, weightValue)}.TextColor(${colorValue})`;
   if (press) {
-    const role = component.role === "button" ? `.Role(ui.RoleButton).Label(${text.name})` : "";
-    lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}`);
+    const role = component.role === "radio" ? `.Role(ui.RoleRadio).Label(${text.name})` : `.Role(ui.RoleButton).Label(${text.name})`;
+    // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
+    let font = "";
+    if (look.size !== undefined) font += `.FontSize(${goLength(look.size)})`;
+    if (look.scale !== undefined) font += `.FontSize(s.text${goName(look.scale, true)}())`;
+    if (weightValue !== undefined) font += `.FontWeight(${weightValue})`;
+    else if (look.weight !== undefined) font += `.FontWeight(${goWeight(look.weight)})`;
+    const marked = component.role === "radio" ? ".Checked(checked)" : "";
+    lines.push(`\tbutton := s.binder.Press(c, ${element.name}, command, "", nil)${role}${font}${marked}`);
     if (hover === undefined) {
       lines.push(`\tbutton.Children(func() {`, `\t\t${textLine("c")}`, "\t})");
     } else {
@@ -684,13 +740,16 @@ function rustTextComponent(component) {
   const press = component.behaviors.includes("press");
   const texts = paramsOf(component, "text").map((param) => param.name);
   const colors = paramsOf(component, "color").map((param) => param.name);
+  const flags = paramsOf(component, "flag").map((param) => param.name);
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
+  const checked = component.states.find((state) => state.state === "checked");
   const named = element.optional;
   const fields = [
     ...(named ? [`named: Option<(Rc<Binder>, SharedString)>`] : ["binder: Rc<Binder>", `${element.name}: SharedString`]),
     ...texts.map((name) => `${name}: SharedString`),
     ...colors.map((name) => `${name}: Rgba`),
+    ...flags.map((name) => `${name}: bool`),
     "look: FrameLook",
     ...(press ? ["press: Option<Press>"] : []),
   ];
@@ -698,12 +757,14 @@ function rustTextComponent(component) {
     ...(named ? [] : ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`]),
     ...texts.map((name) => `${name}: impl Into<SharedString>`),
     ...colors.map((name) => `${name}: Rgba`),
+    ...flags.map((name) => `${name}: bool`),
     "look: FrameLook",
   ];
   const values = [
     ...(named ? ["named: None"] : ["binder: binder.clone()", `${element.name}: ${element.name}.into()`]),
     ...texts.map((name) => `${name}: ${name}.into()`),
     ...colors,
+    ...flags,
     "look",
     ...(press ? ["press: None"] : []),
   ];
@@ -747,6 +808,18 @@ function rustTextComponent(component) {
   if (hover !== undefined) {
     const style = [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : [])];
     lines.push(`            .hover(move |style| style${style.join("")})`);
+  }
+  // A checked radio draws the color and the weight of the state checked over its look.
+  if (checked !== undefined) {
+    const calls = [];
+    if (checked.look.color !== undefined) calls.push(`.text_color(${rustColor(component, checked.look.color)})`);
+    if (checked.look.weight !== undefined) {
+      calls.push(isStep(checked.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(checked.look.weight)}))` : `.font_weight(FontWeight(${checked.look.weight}.))`);
+    }
+    // The formatter keeps the chain on one line within 100 columns and breaks it into one call per line beyond.
+    const one = `                ${local}${calls.join("")}`;
+    const body = one.length <= 100 ? [one] : [`                ${local}`, ...calls.map((call) => `                    ${call}`)];
+    lines.push(`            .when(self.checked, |${local}| {`, ...body, "            })");
   }
   if (press) {
     lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");

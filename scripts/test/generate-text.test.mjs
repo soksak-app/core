@@ -79,11 +79,12 @@ test("a radio of mygo is a radio element checked by its flag, and its label take
 test("a radio of gpuikit keeps its flag, draws the checked look while it is set and records the role radio", () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const rust = writerOf("gpuikit")(component);
-  for (const part of ["    checked: bool,", "        checked: bool,", "            checked,",
-    '.when(self.checked, |button| {', 'button.text_color(self.look.palette.fg).font_weight(self.look.weight("weight-strong"))',
-    '.role("radio")']) {
+  for (const part of ["    checked: bool,", "        checked: bool,", "            checked,", '.role("radio")']) {
     assert.ok(rust.includes(part), `${JSON.stringify(part)} in\n${rust}`);
   }
+  // The formatter breaks the chain of the checked look over lines, so it is compared without its white space.
+  const tokens = rust.replace(/\s+/g, "");
+  assert.ok(tokens.includes('.when(self.checked,|button|{button.text_color(self.look.palette.fg).font_weight(self.look.weight("weight-strong"))})'), rust);
 });
 
 test("the reader takes a checked state only on a radio with the flag checked, and a flag only with that state", () => {
