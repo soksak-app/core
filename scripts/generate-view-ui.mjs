@@ -18,6 +18,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { scaleProperties } from "../packages/workbench/scale.js";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -138,7 +139,7 @@ export function themeTokenNames(declaration) {
  * The stylesheet of the kit: the declarations of the custom properties that its rules read, on the elements of the kit, then each rule of
  * settings.css with its kit selectors and its declarations as settings.css writes them. Returns {css, properties}.
  */
-export function kitStyle({ settingsCss, appCss, chrome, tokens, classes = KIT_CLASSES }) {
+export function kitStyle({ settingsCss, appCss, chrome, tokens, classes = KIT_CLASSES, scale = scaleProperties() }) {
   const kit = new Set(classes);
   const kitSelectors = (prelude) => splitTop(prelude, ",").filter((selector) => {
     const classes = classesOf(selector);
@@ -169,8 +170,9 @@ export function kitStyle({ settingsCss, appCss, chrome, tokens, classes = KIT_CL
     const metric = name.slice(2);
     let value;
     if (Object.hasOwn(chrome, metric)) value = chrome[metric];
+    else if (Object.hasOwn(scale, metric)) value = scale[metric];
     else if (appRoot.has(name)) value = appRoot.get(name);
-    else throw new Error(`the kit reads ${name}, which is no theme token, no chrome metric and no :root value of app.css`);
+    else throw new Error(`the kit reads ${name}, which is no theme token, no chrome metric, no step of the scale and no :root value of app.css`);
     properties.set(name, value);
     pending.push(...readsOf(value));
   }
