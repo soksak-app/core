@@ -76,6 +76,9 @@ export const DECLARATION = "packages/workbench/workbench.json";
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them.
 const STRUCTURE_KEYS = Object.freeze(["padding"]);
 
+// The structure fields of a row only: direction column stacks its items from the top.
+const ROW_STRUCTURE_KEYS = Object.freeze(["direction"]);
+
 /** The four sides of a padding of one to four steps, top, right, bottom and left, as the CSS shorthand reads them. */
 export const paddingSides = (padding) => {
   const [top, right = top, bottom = top, left = right] = padding;
@@ -95,7 +98,7 @@ const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time"]);
 // The look of a row: its height on the page, its side padding and gap (chrome metrics), the center alignment of its items, a fixed size
 // that neither grows nor shrinks, its background and top line (theme tokens and a length parameter), and the text look that the page
 // gives its items by inheritance; the look of a space is its growth.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "background", "borderTop", "text", ...STRUCTURE_KEYS]);
+const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "background", "borderTop", "text", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 const STATES = Object.freeze(["hover"]);
 const BEHAVIORS = Object.freeze(["press"]);
@@ -211,6 +214,7 @@ export function readSpec(spec, declaration) {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
       structure("the look", value);
+      if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
@@ -367,6 +371,7 @@ function pageRules(component) {
   if (component.parts.kind === "row") {
     const look = component.look;
     const out = ["display:flex"];
+    if (look.direction === "column") out.push("flex-direction:column");
     if (look.align === "center") out.push("align-items:center");
     if (look.gap !== undefined) out.push(`gap:var(--${look.gap})`);
     if (look.fixed === true) out.push("flex:0 0 auto");
@@ -496,7 +501,7 @@ function goRow(component) {
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
   }
-  let chain = `ui.Row(s.binder.Name(c, ${component.element}, ""))`;
+  let chain = `ui.${look.direction === "column" ? "Column" : "Row"}(s.binder.Name(c, ${component.element}, ""))`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   if (look.padX !== undefined) chain += `.Padding(0, ${goLength(look.padX)}, 0, ${goLength(look.padX)})`;
   chain += goStructure(look);
@@ -658,6 +663,7 @@ function rustRow(component) {
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook"];
   const values = ["binder: binder.clone()", `${element}: ${element}.into()`, ...(hasSize ? ["size"] : []), ...lengths, "look", "children: Vec::new()"];
   const calls = [".flex()"];
+  if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
