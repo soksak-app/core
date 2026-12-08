@@ -292,3 +292,9 @@ func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.Fil
 	read, err := conn.Read(buffer)
 	return read, nil, err
 }
+
+// PeerClosedWrite answers true for EPIPE, the write to a socket whose peer closed it, and ECONNRESET, the write to a socket that
+// its peer reset.
+func (implementation) PeerClosedWrite(err error) bool {
+	return errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET)
+}

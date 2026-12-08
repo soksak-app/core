@@ -61,6 +61,12 @@ func (implementation) PeerProcess(conn net.Conn) (int, error) {
 	return int(pid), nil
 }
 
+// PeerClosedWrite answers true for ERROR_NO_DATA, the write to a pipe whose client closed its end, and ERROR_BROKEN_PIPE, the
+// write to a pipe that ended.
+func (implementation) PeerClosedWrite(err error) bool {
+	return errors.Is(err, windows.ERROR_NO_DATA) || errors.Is(err, windows.ERROR_BROKEN_PIPE)
+}
+
 // unixEpoch is the time of the Unix epoch as a FILETIME, in units of 100 ns since 1601-01-01.
 const unixEpoch = 116444736000000000
 
