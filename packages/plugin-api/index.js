@@ -13,6 +13,7 @@ import { isAbsolutePath } from "./absolute-path.js";
 import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
 import { causeCids, isCommandCaller } from "./calls.js";
+import { TONES } from "./ui-shapes.js";
 
 export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
@@ -506,7 +507,6 @@ const PROP_COMPONENTS = Object.freeze({
 });
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
 const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
-const BADGE_TONES = Object.freeze(["ok", "warn", "acc", "neutral"]);
 /* The entries of the rowControls of an Order: "toggle", or {select: "sidebar-sets", prefix}, where the prefix is a text that may be empty
  * (docs/spec/settings.md#controls). */
 function checkRowControls(where, rowControls) {
@@ -683,7 +683,8 @@ function checkSettingItem(where, item, core, declared) {
     if (item.iconOnly !== undefined && typeof item.iconOnly !== "boolean") throw new Error(`${where}: iconOnly must be a boolean`);
     if (item.iconOnly === true && item.icon === undefined) throw new Error(`${where}: an icon-only button needs an icon`);
   }
-  if (item.component === "Badge" && item.tone !== undefined && !BADGE_TONES.includes(item.tone)) {
+  // A declared Badge takes the tones of a Badge but err (docs/spec/settings.md#declarations).
+  if (item.component === "Badge" && item.tone !== undefined && (!TONES.includes(item.tone) || item.tone === "err")) {
     throw new Error(`${where}: tone must be ok, warn, acc or neutral`);
   }
   if (item.component === "Chip") {

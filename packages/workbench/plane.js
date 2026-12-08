@@ -44,7 +44,7 @@ import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, open
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
 import { emitEvent } from "./page-log.js";
-import { formBadge } from "./components-form.js";
+import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
 import { trace } from "./performance.js";
@@ -3525,9 +3525,6 @@ export function groupOwner(id) {
   return boxDataIn(grid.toJSON().root, id)?.owner ?? null;
 }
 
-/** The badge tones of a card head, as the Badge of the view component kit states them (docs/spec/plugins.md#view-component-kit). */
-const BADGE_TONES = ["ok", "warn", "err", "acc", "neutral"];
-
 /* The badges of the card heads by card: {text, tone, group, owner}. The window holds them and stores none (docs/spec/groups.md#owned-groups). */
 const badges = new Map();
 
@@ -3575,7 +3572,7 @@ export function setCardBadge({ card: id, text, tone }, caller) {
     if (trimmed.length < 1 || [...trimmed].length > 12) throw new Error("badge text must be 1 to 12 characters");
     // default: a badge without a tone takes the accent tone.
     const shade = tone ?? "acc";
-    if (!BADGE_TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");
+    if (!TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");
     badges.set(id, { text: trimmed, tone: shade, group: held.group, owner: held.owner });
   }
   if (!sameJson(before, cardBadge(id))) view?.render();

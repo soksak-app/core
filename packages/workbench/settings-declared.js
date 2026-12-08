@@ -5,6 +5,7 @@ import { THEMES, debugOn, missingPluginValue, pluginsOfCategory, schemeOf } from
 import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
 import { badge, button as componentButton, toggle } from "./settings-components.js";
+import { TONES } from "./components-form.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
 import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
@@ -81,10 +82,13 @@ const isText = (value) => typeof value === "string";
 const isList = (value, members, row) => Array.isArray(value) && value.every((entry) => entry !== null && typeof entry === "object"
   && Object.keys(entry).every((name) => members.includes(name)) && row(entry));
 
-/** The value form of a plugin status for each data component (docs/spec/settings.md#controls), as the text of its form. */
+/**
+ * The value form of a plugin status for each data component (docs/spec/settings.md#controls), as the text of its form. The source of a
+ * Badge takes the tones of a Badge but err (docs/spec/settings.md#special-components).
+ */
 const PLUGIN_FORMS = {
   Badge: ["[{label, tone}] with a tone of ok, warn, acc or neutral",
-    (value) => isList(value, ["label", "tone"], (entry) => isText(entry.label) && ["ok", "warn", "acc", "neutral"].includes(entry.tone))],
+    (value) => isList(value, ["label", "tone"], (entry) => isText(entry.label) && TONES.includes(entry.tone) && entry.tone !== "err")],
   Chip: ["[{value, label}] with a text or number value and a text label",
     (value) => isList(value, ["value", "label"], (entry) => (isText(entry.value) || Number.isFinite(entry.value)) && isText(entry.label))],
   Status: ["[{id, label, path, state}] of texts with a state of ok, diff, missing or error",
