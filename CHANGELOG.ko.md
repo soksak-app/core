@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-117: Rust host image envelope test가 Go test처럼 Windows에서 section token으로 실행된다. test support는 frame 크기의 paging file section을 만들어 token에 그 handle을 정하고 이 process를 message의 supplier로 주며, 거부되는 token은 section을 가리키지 않는 handle과 한 page의 section이다.
 - F1798-90-2-117: Rust host setup test는 cargo가 test 전에 soksak-sok의 main으로 build하는 soksak-host의 binary `workspace-sok`을 실행한다. 이전에는 첫 test가 test runner의 limit 안에서 cargo로 sok을 build했다.
 - F1798-90-2-117: Go와 Rust host의 held update test의 이전 service는 빈 control을 가진 build한 sidecar fixture program이며, 이는 표준 입력을 끝까지 읽는다. 이전에는 plain Windows에 없는 `cat`이었다.
 - F1798-90-2-117: 실제 native ring의 Rust host test는 `tests/platform/unix/`에 있고, Windows platform의 ring은 항상 비어 있으므로 test support는 macOS와 Linux에서만 ring에 기록한다. "not implemented"로 답하던 Windows 형태의 기록은 제거된다.

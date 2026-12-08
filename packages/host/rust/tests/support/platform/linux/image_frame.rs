@@ -16,7 +16,7 @@ pub fn nonce() -> [u8; 16] {
 
 /// A transfer image as a supplier sends it: a memfd sealed against shrinking and growing. It panics when the system refuses the
 /// memfd or its seals.
-pub fn transfer_image() -> Option<TransferImage> {
+fn transfer_image() -> TransferImage {
     let descriptor = unsafe {
         libc::memfd_create(
             c"soksak-image-envelope-test".as_ptr(),
@@ -37,14 +37,32 @@ pub fn transfer_image() -> Option<TransferImage> {
     {
         panic!("F_ADD_SEALS: {}", std::io::Error::last_os_error());
     }
-    Some(TransferImage::from(image))
+    TransferImage::from(image)
 }
 
-/// The token identifier that the decision presents for a frame of the image: the number of its descriptor.
-pub fn token_id(image: Option<&TransferImage>) -> u32 {
-    image
-        .expect("a memfd frame has a transfer image")
-        .token_id()
+/// The body of an envelope as a supplier sends it, with the transfer image that comes with its line: a memfd sealed against
+/// shrinking and growing. A memfd token names no supplier process.
+pub fn supply(body: &str) -> super::SuppliedFrame {
+    super::SuppliedFrame {
+        body: body.to_string(),
+        image: Some(transfer_image()),
+        supplier: None,
+        held: None,
+    }
+}
+
+/// Checks the image that the decision presents for a frame: the transfer image sent, by the number of its descriptor.
+pub fn check_presented(sent: Option<u32>, id: u32, presented: Option<&TransferImage>) {
+    let sent = sent.expect("a memfd frame has a transfer image");
+    assert_eq!(
+        id, sent,
+        "the decision presents the identifier of another image"
+    );
+    assert_eq!(
+        presented.map(|image| image.token_id()),
+        Some(sent),
+        "the presentation holds the transfer image of its line"
+    );
 }
 
 /// The tokens of the platform kind that the host refuses with a recorded cause: a memfd token that names a nonce is malformed,
