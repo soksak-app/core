@@ -111,7 +111,8 @@ func postOfTheHost(framework *adapter.Framework, done chan struct{}) {
 func functionName(fn any) string { return runtime.FuncForPC(reflect.ValueOf(fn).Pointer()).Name() }
 
 // The step of a task that the host runs or posts through the adapter is named after the function of the host that called the adapter,
-// not after the adapter, so a recorded step names its source.
+// not after the adapter, so a recorded step names its source. A framework that hands no callback of the main thread to a worker
+// records no step and returns no recording (RecordSteps of the host framework), which this test cannot judge.
 // contract: mygo.framework.steps-are-named-after-their-caller
 func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
@@ -126,6 +127,9 @@ func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
 	}, func(lost uint64) { t.Errorf("the recording lost %d steps", lost) })
 	if err != nil {
 		t.Fatal(err)
+	}
+	if flush == nil {
+		t.Skip("mygo hands no callback of the main thread to a worker on this system, so the framework records no step")
 	}
 	defer stop()
 	stepOfTheHost(framework)
