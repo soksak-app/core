@@ -4494,10 +4494,6 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".act.tb-tg"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".act svg"
         },
         {
