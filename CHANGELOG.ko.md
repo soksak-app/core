@@ -10,6 +10,11 @@
 - F1798-90-8-5-7: Windows의 Go test 실행 파일의 manifest test는 case `platform.windows.test-executable.may-make-layered-child-windows`를 선언한다. 전에는 host test의 static check가 그것을 case 없는 test로 보고했다.
 - F1798-90-8-21: Windows의 Go host test는 native test window에 WebView2 main page를 주고 platform은 그것을 window의 main web view로 가지며, test 뒤에 WebView2의 browser process를 끝내고 그 user data folder를 지운다. 전에는 main page가 필요한 모든 test가 `the native test interface creates no WebView2`로 실패했다.
 - F1798-90-10: Windows에서 Rust `sok`은 `sok app update`와 `sok app relaunch`를 위해 folder의 애플리케이션 `sok-<host>.exe`를 console 없는 새 process group에서 인자와 함께, 표준 입력과 출력을 `NUL`로, 표준 stream만 상속하게, 활성화하지 않는 시작에서는 활성화 없는 첫 show로 시작한다. 전에는 `application bundles are not implemented on windows`로 답했다.
+- F1798-90-2-117: Windows에서 Rust host의 event writer는 Go host처럼 timer 없이 프로세스의 auto-reset event object 하나에서 native ring의 wake를 기다린다. 전에는 각 wake가 아무것도 set하지 않는 자기만의 새 event였다.
+- F1798-90-2-117: Windows에서 Rust host는 secret 설정을 Go host처럼 target name `<service>/<account>`를 가진 현재 사용자의 generic credential로 두고, 2560 byte보다 긴 값을 거부한다. 전에는 secret store가 `secret store is not implemented on windows`로 답했다.
+- F1798-90-10: Windows에서 Rust `sok`은 `sok app update`와 `sok app relaunch`를 위해 folder의 애플리케이션 `sok-<host>.exe`를 console 없는 새 process group에서 인자와 함께, 표준 입력과 출력을 `NUL`로, 표준 stream만 상속하게, 활성화하지 않는 시작에서는 활성화 없는 첫 show로 시작한다. 전에는 `application bundles are not implemented on windows`로 답했다.
+- F1798-90-8-5-7: Windows의 Go test 실행 파일의 manifest test는 case `platform.windows.test-executable.may-make-layered-child-windows`를 선언한다. 전에는 host test의 static check가 그것을 case 없는 test로 보고했다.
+- F1798-90-8-21: Windows의 Go host test는 native test window에 WebView2 main page를 주고 platform은 그것을 window의 main web view로 가지며, test 뒤에 WebView2의 browser process를 끝내고 그 user data folder를 지운다. 전에는 main page가 필요한 모든 test가 `the native test interface creates no WebView2`로 실패했다.
 
 ## 2026-12-08
 - F1798-90-2-121: Go `sok`의 파일 교체 write 실패 check는 새 파일을 읽기 전용으로 열어 돌려주는 등록된 platform으로 write를 실패시키므로 모든 system에서 돈다. 전에는 `sh`로 file size limit을 두고 Windows를 건너뛰었다.
