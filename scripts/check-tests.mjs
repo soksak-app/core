@@ -9761,7 +9761,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "scripts/test/check-release-paths.test.mjs", id: "the view root of a host without a main page is every staged file, and the audit asks for no page module" },
       { file: "scripts/test/workflows.test.mjs", id: "release builds audited candidate packages and publication consumes their immutable identities" },
-      { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the three applications, checks and quits them in this order" },
+      { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the four applications, checks and quits them in this order" },
       { file: "scripts/test/native-pkgconfig.test.mjs", id: "release host checks audit only their own optimized bundle" },
       { file: "scripts/test/host-debug-check.test.mjs", id: "the debug check compiles the features and tags of the debug apps" },
       { file: "packages/window-check/test/required-apps.test.mjs", id: "requiresAll holds only for a set that covers the mygo application" },
@@ -20910,7 +20910,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/test-app.test.mjs", id: "each run gets a new configuration root under target/e2e that names only its runner" },
-      { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the three applications, checks and quits them in this order" },
+      { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the four applications, checks and quits them in this order" },
       { file: "scripts/test/test-app.test.mjs", id: "a failed preparation skips the checks, runs the cleanup and names the failed step" },
       { file: "scripts/test/test-app.test.mjs", id: "a failed check does not skip the next check" },
       { file: "scripts/test/test-app.test.mjs", id: "a start step ends when the application writes endpoint.json and fails when the application exits first" },
