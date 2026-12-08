@@ -1,28 +1,18 @@
 use super::*;
 
-use ::windows::Win32::Foundation::{
-    CloseHandle, E_INVALIDARG, HANDLE, HWND, RECT, WAIT_ABANDONED, WAIT_OBJECT_0, WAIT_TIMEOUT,
-};
+use ::windows::Win32::Foundation::{E_INVALIDARG, HWND, RECT};
 use ::windows::Win32::Graphics::Dwm::{
     DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DwmGetWindowAttribute,
 };
-use ::windows::Win32::System::Power::{
-    ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, EXECUTION_STATE,
-    SetThreadExecutionState,
-};
-use ::windows::Win32::System::Threading::{CreateMutexW, GetCurrentThreadId, ReleaseMutex};
+use ::windows::Win32::System::Power::{ES_CONTINUOUS, SetThreadExecutionState};
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, DispatchMessageW, IsWindow, IsWindowVisible,
-    MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, SW_SHOWNOACTIVATE,
-    ShowWindow, TranslateMessage, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
+    CW_USEDEFAULT, CreateWindowExW, DestroyWindow, IsWindow, IsWindowVisible, SW_SHOWNOACTIVATE,
+    ShowWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
 };
-use ::windows::core::{PCWSTR, w};
+use ::windows::core::w;
 
-use std::io::Write;
-use std::marker::PhantomData;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
 
 use webview2_com::NavigationCompletedEventHandler;
 
@@ -31,140 +21,10 @@ use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
 use soksak_host_test_support::platform::messages::run_messages_until;
 
-/// The name of the desktop lock of the Windows tests of both hosts, a mutex of the session that the Go tests take under the same name.
-const DESKTOP_LOCK: PCWSTR = w!(r"Local\soksak-windows-desktop-tests");
-
-/// The time after which a test that waits for the desktop lock writes again which test of this process holds it. No event announces
-/// that a wait is long, so the wait wakes at this interval only to write that line; it ends only when the lock is free.
-const LOCK_REPORT: Duration = Duration::from_secs(60);
-
-/// The name of the test of this process that holds the desktop lock, which a test that waits long names.
-static HOLDER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
-
-/// The hold of the desktop lock by a test. The windows, the foreground window, the keyboard focus, the cursor and the input of the
-/// system belong to the one desktop of the session, so a test that shows a window, moves the foreground or the focus, sends input or
-/// captures a window on the screen changes what another such test reads; each of them holds the lock, so they run one at a time in a
-/// process and across the test processes of the Go and the Rust host. The lock is a mutex, which only the thread that took it
-/// releases, so the hold is not Send: its drop runs on that thread, and a release that fails fails the test. The thread requires the
-/// display and the system from the hold to the release (AWAKE), so neither the screen saver nor the lock of an idle session starts
-/// during a run (docs/spec/verification.md#windows-desktop-lock).
-pub(in crate::platform) struct DesktopHold {
-    lock: HANDLE,
-    thread: u32,
-    _owner_thread: PhantomData<*const ()>,
-}
-
-impl Drop for DesktopHold {
-    fn drop(&mut self) {
-        *lock_holder() = None;
-        let mut failures = Vec::new();
-        let thread = unsafe { GetCurrentThreadId() };
-        if thread != self.thread {
-            failures.push(format!(
-                "the desktop lock that thread {} took is released on thread {thread}",
-                self.thread
-            ));
-        }
-        // SetThreadExecutionState answers 0 when it fails and the previous state otherwise.
-        if unsafe { SetThreadExecutionState(ES_CONTINUOUS) }.0 == 0 {
-            failures.push(format!(
-                "the execution state of the holder of the desktop lock was not cleared: {}",
-                ::windows::core::Error::from_thread()
-            ));
-        }
-        if let Err(failure) = unsafe { ReleaseMutex(self.lock) } {
-            failures.push(format!("the desktop lock was not released: {failure}"));
-        }
-        if let Err(failure) = unsafe { CloseHandle(self.lock) } {
-            failures.push(format!("the desktop lock was not closed: {failure}"));
-        }
-        if failures.is_empty() {
-            return;
-        }
-        // A test that already fails unwinds through this drop, and a second panic would abort the run, so its failure is written.
-        if std::thread::panicking() {
-            eprintln!("{}", failures.join("; "));
-        } else {
-            panic!("{}", failures.join("; "));
-        }
-    }
-}
-
-/// The holder of the desktop lock in this process.
-fn lock_holder() -> std::sync::MutexGuard<'static, Option<String>> {
-    // default: a test that panicked while it held the name left a valid name or none.
-    HOLDER
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-/// Takes the desktop lock for the test on this thread. The thread handles its messages while it waits, so a thread that owns a window
-/// answers the messages that the holder of the lock sends to it. A lock that an ended test process left is taken over
-/// (WAIT_ABANDONED), because the desktop holds no state of the lock.
-pub(in crate::platform) fn hold_desktop() -> DesktopHold {
-    let lock = unsafe { CreateMutexW(None, false, DESKTOP_LOCK) }.expect("the desktop lock");
-    let test = std::thread::current()
-        .name()
-        // default: a thread without a name is named by its identifier in the line of a long wait.
-        .map_or_else(
-            || format!("{:?}", std::thread::current().id()),
-            str::to_string,
-        );
-    let began = Instant::now();
-    loop {
-        let waited = unsafe {
-            MsgWaitForMultipleObjects(
-                Some(&[lock]),
-                false,
-                LOCK_REPORT.as_millis() as u32,
-                QS_ALLINPUT,
-            )
-        };
-        if waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED {
-            break;
-        }
-        if waited.0 == WAIT_OBJECT_0.0 + 1 {
-            let mut message = MSG::default();
-            while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.as_bool() {
-                let _translated = unsafe { TranslateMessage(&message) };
-                unsafe { DispatchMessageW(&message) };
-            }
-            continue;
-        }
-        assert_eq!(
-            waited,
-            WAIT_TIMEOUT,
-            "the wait for the desktop lock answered {:#x}: {}",
-            waited.0,
-            ::windows::core::Error::from_thread()
-        );
-        // default: a lock that no test of this process holds is held by another test process.
-        let holder = lock_holder()
-            .clone()
-            .unwrap_or_else(|| "a test of another process".to_string());
-        // The line goes to the standard error of the process, not to the output of the test that the harness keeps until the test ends.
-        writeln!(
-            std::io::stderr(),
-            "{test} has waited {} s for the desktop lock, which {holder} holds",
-            began.elapsed().as_secs()
-        )
-        .expect("the line of a long wait for the desktop lock was not written");
-    }
-    *lock_holder() = Some(test);
-    let hold = DesktopHold {
-        lock,
-        thread: unsafe { GetCurrentThreadId() },
-        _owner_thread: PhantomData,
-    };
-    // A failed set fails the test, whose unwind drops the hold and so releases the lock.
-    assert_ne!(
-        unsafe { SetThreadExecutionState(AWAKE) }.0,
-        0,
-        "the holder of the desktop lock did not require the display and the system: {}",
-        ::windows::core::Error::from_thread()
-    );
-    hold
-}
+// The desktop lock of the tests is the hold of the test support, which the tests of the framework adapters share.
+pub(in crate::platform) use soksak_host_test_support::platform::desktop::{
+    DesktopHold, hold_desktop,
+};
 
 /// A hidden top-level window that a test creates on its thread and that ends with the test.
 pub(in crate::platform) struct TestWindow(pub(in crate::platform) HWND);
@@ -228,15 +88,12 @@ impl Drop for TestWindow {
     }
 }
 
-/// The execution state that the holder of the desktop lock requires (docs/spec/verification.md#windows-desktop-lock).
-const AWAKE: EXECUTION_STATE =
-    EXECUTION_STATE(ES_CONTINUOUS.0 | ES_DISPLAY_REQUIRED.0 | ES_SYSTEM_REQUIRED.0);
-
 // The holder of the desktop lock requires the display and the system until its release, so neither the screen saver nor the lock of
 // an idle session starts during a run. SetThreadExecutionState answers the state of the thread before the call, so a call with the
 // state that the test expects reads that state and leaves it.
 #[test]
 fn the_holder_of_the_desktop_lock_keeps_the_display_and_the_system_awake() {
+    use soksak_host_test_support::platform::desktop::AWAKE;
     let desktop = hold_desktop();
     let held = unsafe { SetThreadExecutionState(AWAKE) };
     assert_eq!(
@@ -751,4 +608,168 @@ fn an_event_of_a_gone_window_ends_its_occlusion_observation() {
         "the observation outlived its window"
     );
     assert_eq!(*states.borrow(), Vec::<bool>::new());
+}
+
+// contract: platform.windows.window.screens-are-the-monitors
+#[test]
+fn the_screens_are_the_monitors_with_their_work_areas_and_scales() {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    use ::windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CMONITORS};
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let screens = Windows.screens().expect("the displays were not read");
+    let screens = screens.as_array().expect("the displays are no list");
+    let count = unsafe { GetSystemMetrics(SM_CMONITORS) };
+    assert_eq!(screens.len(), count as usize, "the displays {screens:?}");
+    let number = |value: &Value| value.as_f64().expect("a member of a display is no number");
+    for screen in screens {
+        let visible = &screen["visible"];
+        assert!(
+            number(&screen["width"]) > 0.0
+                && number(&screen["height"]) > 0.0
+                && number(&screen["scale"]) >= 1.0
+                && number(&visible["x"]) >= number(&screen["x"])
+                && number(&visible["y"]) >= number(&screen["y"])
+                && number(&visible["x"]) + number(&visible["width"])
+                    <= number(&screen["x"]) + number(&screen["width"])
+                && number(&visible["y"]) + number(&visible["height"])
+                    <= number(&screen["y"]) + number(&screen["height"]),
+            "the display {screen} is no monitor with its work area inside it and a scale of at least 1"
+        );
+    }
+    let facts = read_facts(&window);
+    let display = facts["display"]
+        .as_u64()
+        .expect("the window is on no display") as usize;
+    let screen = &screens[display];
+    let frame = window_rect(window.0).expect("no frame");
+    let (x, y) = (
+        f64::from(frame.left + frame.right) / 2.0,
+        f64::from(frame.top + frame.bottom) / 2.0,
+    );
+    assert!(
+        x >= number(&screen["x"])
+            && x < number(&screen["x"]) + number(&screen["width"])
+            && y >= number(&screen["y"])
+            && y < number(&screen["y"]) + number(&screen["height"]),
+        "the display {screen} of the window does not hold the frame {frame:?}"
+    );
+    let dpi = unsafe { GetDpiForWindow(window.0) };
+    assert_eq!(number(&screen["scale"]), f64::from(dpi) / 96.0);
+}
+
+// contract: platform.windows.window.refresh-rate-is-the-rate-of-the-facts
+#[test]
+fn the_refresh_rate_of_a_window_is_the_rate_of_its_facts() {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let rate = Windows
+        .window_refresh_rate(window.handle())
+        .expect("the refresh rate was not read");
+    assert_eq!(json!(rate), read_facts(&window)["refreshRate"]);
+    let gone = window.handle();
+    drop(window);
+    assert_eq!(Windows.window_refresh_rate(gone), Ok(None));
+}
+
+// contract: platform.windows.window.color-space-is-the-icc-profile-of-the-monitor
+#[cfg(feature = "diagnostics")]
+#[test]
+fn the_color_space_of_a_window_is_the_icc_profile_of_its_monitor() {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let space = Windows
+        .window_color_space(window.handle())
+        .expect("the color space was not read");
+    let name = space["name"].as_str().expect("the color space has no name");
+    let digest = space["iccSHA256"]
+        .as_str()
+        .expect("the color space has no profile digest");
+    assert!(
+        !name.is_empty()
+            && digest.len() == 64
+            && digest
+                .chars()
+                .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c)),
+        "the color space {space}, want the description and the lowercase SHA-256 of a profile"
+    );
+    let gone = window.handle();
+    drop(window);
+    assert!(
+        Windows.window_color_space(gone).is_err(),
+        "a destroyed window has a color space"
+    );
+}
+
+/// The bytes of an ICC profile of version 4 whose desc tag of the type mluc holds a record of each language, country and text, in
+/// their order.
+#[cfg(feature = "diagnostics")]
+fn mluc_profile(records: &[(&str, &str, &str)]) -> Vec<u8> {
+    let texts: Vec<Vec<u16>> = records
+        .iter()
+        .map(|(_, _, text)| text.encode_utf16().collect())
+        .collect();
+    let mut tag = b"mluc\0\0\0\0".to_vec();
+    tag.extend((records.len() as u32).to_be_bytes());
+    tag.extend(12u32.to_be_bytes());
+    let mut offset = 16 + 12 * records.len();
+    for ((language, country, _), text) in records.iter().zip(&texts) {
+        tag.extend(language.as_bytes());
+        tag.extend(country.as_bytes());
+        tag.extend((2 * text.len() as u32).to_be_bytes());
+        tag.extend((offset as u32).to_be_bytes());
+        offset += 2 * text.len();
+    }
+    for unit in texts.iter().flatten() {
+        tag.extend(unit.to_be_bytes());
+    }
+    let mut profile = vec![0; 128];
+    profile.extend(1u32.to_be_bytes());
+    profile.extend(b"desc");
+    profile.extend(144u32.to_be_bytes());
+    profile.extend((tag.len() as u32).to_be_bytes());
+    profile.extend(tag);
+    profile
+}
+
+// contract: platform.windows.window.color-space-is-the-icc-profile-of-the-monitor
+#[cfg(feature = "diagnostics")]
+#[test]
+fn the_name_of_a_color_space_is_the_description_of_its_profile() {
+    // Windows installs the sRGB profile of version 2 with every system, the profile of a monitor that no profile was given.
+    let root = std::env::var("SystemRoot").expect("the system has no SystemRoot");
+    let srgb = std::fs::read(format!(
+        r"{root}\System32\spool\drivers\color\sRGB Color Space Profile.icm"
+    ))
+    .expect("the sRGB profile was not read");
+    assert_eq!(
+        profile_description(&srgb),
+        Ok("sRGB IEC61966-2.1".to_string())
+    );
+    assert_eq!(
+        profile_description(&mluc_profile(&[
+            ("de", "DE", "Farbraum"),
+            ("en", "US", "Color space")
+        ])),
+        Ok("Color space".to_string())
+    );
+    assert_eq!(
+        profile_description(&mluc_profile(&[
+            ("de", "DE", "Farbraum"),
+            ("fr", "FR", "Espace")
+        ])),
+        Ok("Farbraum".to_string())
+    );
+    assert!(
+        profile_description(&srgb[..128]).is_err(),
+        "a profile without a tag table has a description"
+    );
 }

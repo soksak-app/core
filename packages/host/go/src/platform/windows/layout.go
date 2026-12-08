@@ -741,3 +741,128 @@ func settleWindow(window uintptr) {
 		wait.settle()
 	}
 }
+
+var procCreateDXGIFactory1 = sys.NewLazySystemDLL("dxgi.dll").NewProc("CreateDXGIFactory1")
+
+// iidDXGIFactory1 is the interface identifier of IDXGIFactory1.
+var iidDXGIFactory1 = sys.GUID{Data1: 0x770aae78, Data2: 0xf26f, Data3: 0x4dba, Data4: [8]byte{0xa8, 0x29, 0x25, 0x3c, 0x83, 0xd1, 0xb3, 0x87}}
+
+// The vtable slots of the DXGI interfaces that the refresh wait calls (dxgi.h), and DXGI_ERROR_NOT_FOUND, the answer of an enumeration
+// after its last item.
+const (
+	factoryEnumAdapters  = 7  // IDXGIFactory.EnumAdapters
+	adapterEnumOutputs   = 7  // IDXGIAdapter.EnumOutputs
+	outputGetDesc        = 7  // IDXGIOutput.GetDesc
+	outputWaitForVBlank  = 10 // IDXGIOutput.WaitForVBlank
+	dxgiErrorNotFound    = 0x887A0002
+	noScreenRefreshError = "the window is on no screen"
+)
+
+// outputDesc is a DXGI_OUTPUT_DESC of the system.
+type outputDesc struct {
+	deviceName [32]uint16
+	desktop    rect
+	attached   int32
+	rotation   uint32
+	monitor    uintptr
+}
+
+// AfterRefresh calls done once on the UI thread after the next vertical blank of the output that shows window, with the target time of
+// the refresh after it (ms, the clock of the capture): the time of the blank plus the refresh period of the rate of the monitor, which
+// it reads at the blank (docs/spec/native-surfaces.md#windows). The wait runs on a goroutine, because WaitForVBlank holds its thread
+// until the blank. A window that is not shown, a destroyed one among them, or that is on no monitor answers that it is on no screen at
+// once. Call it on the UI thread.
+func (implementation) AfterRefresh(window platform.Window, done func(refreshed float64, err error)) error {
+	if done == nil {
+		return errors.New("display refresh wait: the wait has no answer function")
+	}
+	handle := uintptr(window)
+	// default: IsWindowVisible answers whether the window and its ancestors are shown, 0 for a handle of no window, and sets no error.
+	visible, _, _ := procIsWindowVisible.Call(handle)
+	// default: MonitorFromWindow with MONITOR_DEFAULTTONULL answers 0 for a window on no monitor and sets no error.
+	monitor, _, _ := procMonitorFromWindow.Call(handle, monitorDefaultToNull)
+	if visible == 0 || monitor == 0 {
+		done(0, errors.New(noScreenRefreshError))
+		return nil
+	}
+	go func() {
+		target, err := waitForRefresh(monitor)
+		if postErr := post(func() { done(target, err) }); postErr != nil {
+			logError("display refresh wait", fmt.Sprintf("window %#x: %v", handle, postErr))
+		}
+	}()
+	return nil
+}
+
+// waitForRefresh waits for the next vertical blank of the DXGI output of monitor and returns the target time of the refresh after it on
+// the clock of the capture (ms).
+func waitForRefresh(monitor uintptr) (float64, error) {
+	output, err := monitorOutput(monitor)
+	if err != nil {
+		return 0, err
+	}
+	defer comCall(output, slotRelease)
+	if result := comCall(output, outputWaitForVBlank); failedResult(result) {
+		return 0, resultError("IDXGIOutput.WaitForVBlank", result)
+	}
+	blank, err := (implementation{}).MonotonicNanos()
+	if err != nil {
+		return 0, err
+	}
+	rate, err := monitorRefreshRate(monitor)
+	if err != nil {
+		return 0, err
+	}
+	if rate == nil {
+		return 0, fmt.Errorf("the monitor %#x reports no refresh rate", monitor)
+	}
+	return float64(blank)/1e6 + 1000/float64(*rate), nil
+}
+
+// monitorOutput returns the DXGI output of monitor among the outputs of every adapter, which the caller releases.
+func monitorOutput(monitor uintptr) (uintptr, error) {
+	var factory uintptr
+	// default: CreateDXGIFactory1 reports its failure in the HRESULT that it returns, not through GetLastError.
+	if result, _, _ := procCreateDXGIFactory1.Call(uintptr(unsafe.Pointer(&iidDXGIFactory1)), uintptr(unsafe.Pointer(&factory))); failedResult(result) {
+		return 0, resultError("CreateDXGIFactory1", result)
+	}
+	defer comCall(factory, slotRelease)
+	for index := uintptr(0); ; index++ {
+		var adapter uintptr
+		result := comCall(factory, factoryEnumAdapters, index, uintptr(unsafe.Pointer(&adapter)))
+		if uint32(result) == dxgiErrorNotFound {
+			return 0, fmt.Errorf("the monitor %#x has no DXGI output", monitor)
+		}
+		if failedResult(result) {
+			return 0, resultError("IDXGIFactory.EnumAdapters", result)
+		}
+		output, err := adapterOutput(adapter, monitor)
+		comCall(adapter, slotRelease)
+		if err != nil || output != 0 {
+			return output, err
+		}
+	}
+}
+
+// adapterOutput returns the output of adapter whose monitor is monitor, which the caller releases, or 0 when the adapter has none.
+func adapterOutput(adapter, monitor uintptr) (uintptr, error) {
+	for index := uintptr(0); ; index++ {
+		var output uintptr
+		result := comCall(adapter, adapterEnumOutputs, index, uintptr(unsafe.Pointer(&output)))
+		if uint32(result) == dxgiErrorNotFound {
+			return 0, nil
+		}
+		if failedResult(result) {
+			return 0, resultError("IDXGIAdapter.EnumOutputs", result)
+		}
+		var desc outputDesc
+		if result := comCall(output, outputGetDesc, uintptr(unsafe.Pointer(&desc))); failedResult(result) {
+			comCall(output, slotRelease)
+			return 0, resultError("IDXGIOutput.GetDesc", result)
+		}
+		if desc.monitor == monitor {
+			return output, nil
+		}
+		comCall(output, slotRelease)
+	}
+}

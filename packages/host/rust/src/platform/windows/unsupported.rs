@@ -2,7 +2,6 @@
 //! error.
 
 use crate::framework::PlatformWebview;
-use serde_json::Value;
 
 use super::super::{Frame, Handle, Hit, ImagePresentation};
 
@@ -11,10 +10,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on windows"))
 }
 
-#[cfg(feature = "diagnostics")]
-pub fn window_color_space(_window: Handle) -> Result<Value, String> {
-    missing("window color space")
-}
 pub fn fullscreen(
     _window: Handle,
     _on: bool,
@@ -196,13 +191,6 @@ pub fn set_document_background(_document: Handle, _enabled: bool) -> Result<(), 
     missing("document background")
 }
 
-pub fn after_refresh(
-    _window: Handle,
-    _done: Box<dyn Fn(Result<f64, String>)>,
-) -> Result<(), String> {
-    missing("display refresh wait")
-}
-
 pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {
     missing("native shapes")
 }
@@ -263,20 +251,12 @@ pub fn main_window() -> Result<Handle, String> {
     missing("main window")
 }
 
-pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
-    missing("window refresh rate")
-}
-
 pub fn processor_time() -> Result<std::time::Duration, String> {
     missing("processor time")
 }
 
 pub fn move_window(_window: Handle, _x: f64, _y: f64) -> Result<(), String> {
     missing("window placement")
-}
-
-pub fn screens() -> Result<Value, String> {
-    missing("display list")
 }
 
 pub fn present_image(_image: Handle, _presentation: ImagePresentation) -> Result<bool, String> {

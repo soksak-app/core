@@ -972,3 +972,24 @@ fn the_opacity_of_a_surface_host_is_its_layered_alpha() {
         "the host at the opacity 1 is a layered window"
     );
 }
+
+// A failure in the window procedure of a host or of its child windows has no caller to answer, so the report stores it in the
+// records of the native layer.
+// contract: platform.windows.surface-host.failure-without-a-caller-is-recorded
+#[test]
+fn a_failure_of_a_surface_host_without_a_caller_is_recorded() {
+    let from = crate::event_record::buffered_events().len();
+    report("the region of the host 0x1 was not set".to_string());
+    let records: Vec<(String, serde_json::Value)> = crate::event_record::buffered_events()[from..]
+        .iter()
+        .filter(|(_, fields)| fields["where"] == "surface host")
+        .cloned()
+        .collect();
+    assert_eq!(
+        records,
+        [(
+            "native.record.error".to_string(),
+            serde_json::json!({"where": "surface host", "text": "the region of the host 0x1 was not set"})
+        )]
+    );
+}

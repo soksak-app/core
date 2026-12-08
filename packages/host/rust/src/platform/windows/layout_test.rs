@@ -2,15 +2,20 @@ use super::*;
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 
 use ::windows::Win32::Foundation::RECT;
 use ::windows::Win32::UI::WindowsAndMessaging::{DestroyWindow, SW_SHOWNOACTIVATE, ShowWindow};
 
+use crate::platform::windows::activity_observers::tests::{on_ui, start_test_ui_thread};
+use crate::platform::windows::events::monotonic_ns;
+use crate::platform::windows::ui_thread::on_ui_thread;
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::window::set_cloaked;
-use crate::platform::windows::window::tests::{TestWindow, hold_desktop, load_page};
+use crate::platform::windows::window::tests::{
+    TestWindow, hold_desktop, load_page, show_transparent,
+};
 use soksak_host_test_support::platform::messages::run_messages_until;
 
 /// A window shown cloaked with a main web view that loaded a page: the web view draws its frames while the test puts nothing on the
@@ -413,6 +418,84 @@ fn the_layout_observer_sees_each_start_and_end() {
             ("started", window.handle()),
             ("ended", window.handle())
         ]
+    );
+}
+
+/// Starts the refresh wait of window on the UI thread of the test and returns the receiver of its answer: the result, the time of
+/// the clock of the capture at the answer, and whether the answer ran on the UI thread.
+fn after_refresh(window: Handle) -> mpsc::Receiver<(Result<f64, String>, f64, bool)> {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    let (sender, answers) = mpsc::channel();
+    on_ui(move || {
+        Windows.after_refresh(
+            window,
+            Box::new(move |result| {
+                let answered = capture_clock();
+                sender
+                    .send((result, answered, on_ui_thread()))
+                    .expect("the test waits for the answer");
+            }),
+        )
+    })
+    .expect("the refresh wait was refused");
+    answers
+}
+
+/// The time (ms) of the clock of the capture.
+fn capture_clock() -> f64 {
+    monotonic_ns().expect("the clock of the capture was not read") as f64 / 1e6
+}
+
+// contract: platform.windows.presentation.refresh-wait-answers-the-next-refresh
+#[test]
+fn the_refresh_wait_answers_at_the_next_refresh_of_the_display_of_the_window() {
+    use super::super::super::Platform;
+    use super::super::Windows;
+    let _desktop = hold_desktop();
+    start_test_ui_thread();
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let rate = Windows
+        .window_refresh_rate(window.handle())
+        .expect("the refresh rate was not read")
+        .expect("the window has no refresh rate");
+    let called = capture_clock();
+    let (result, answered, on_ui) = after_refresh(window.handle())
+        .recv()
+        .expect("the refresh wait answers");
+    let target = result.expect("the refresh wait failed");
+    assert!(on_ui, "the refresh wait answered outside the UI thread");
+    let period = 1000.0 / rate as f64;
+    assert!(
+        target > called && target <= answered + period,
+        "the target time {target}, want later than the call at {called} and at most the period {period} ms later than the answer at {answered}"
+    );
+}
+
+// contract: platform.windows.presentation.refresh-wait-answers-the-next-refresh
+#[test]
+fn the_refresh_wait_of_a_window_on_no_screen_answers_its_error() {
+    let _desktop = hold_desktop();
+    start_test_ui_thread();
+    let window = TestWindow::new();
+    let hidden = window.handle();
+    let (result, _, on_ui) = after_refresh(hidden)
+        .recv()
+        .expect("the refresh wait answers");
+    assert_eq!(result, Err("the window is on no screen".to_string()));
+    assert!(
+        on_ui,
+        "the refresh wait of a hidden window answered outside the UI thread"
+    );
+    drop(window);
+    let (result, _, on_ui) = after_refresh(hidden)
+        .recv()
+        .expect("the refresh wait answers");
+    assert_eq!(result, Err("the window is on no screen".to_string()));
+    assert!(
+        on_ui,
+        "the refresh wait of a destroyed window answered outside the UI thread"
     );
 }
 

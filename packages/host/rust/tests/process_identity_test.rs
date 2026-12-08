@@ -1,116 +1,36 @@
-//! The surface of a process (docs/spec/sidecars.md#process-identity), checked with real processes. The process sidecar is this
-//! test binary: a script in the folder of the declaration runs the test with PROCESS_SIDECAR set. The fixture branch starts
-//! real shells for surfaces and answers the process queries. The test harness writes its
-//! own lines to standard output, so the script moves standard output to descriptor 3, where the role writes its lines, and sends
-//! the output of the harness to standard error.
+//! The surface of a process (docs/spec/sidecars.md#process-identity), checked with real processes. The process sidecar is the
+//! binary process-sidecar of this package (tests/fixtures/process-sidecar/main.rs), which cargo builds before the tests; it
+//! starts real processes for surfaces and answers the process queries.
 
 use soksak_host_test_support::folder;
 use soksak_host_test_support::sidecar_recorder;
 
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 use serde_json::value::RawValue;
-use serde_json::{Value, json};
 use sidecar_recorder::{SendAsRecorder, SidecarRecorder, owner};
 use soksak_host::sidecars::{ProcessSurfaceError, SidecarDeclaration, Sidecars};
 
-/// The variable that runs `process_sidecar_role` as the process sidecar.
-const PROCESS_SIDECAR: &str = "SOKSAK_PROCESS_SIDECAR_ROLE";
 const SIDECAR: &str = "@fixture/process-sidecar";
 
-/// The start time of `pid` in milliseconds since the Unix epoch, as the process sidecar records it.
-fn started(pid: u32) -> i64 {
-    soksak_host::platform::current()
-        .and_then(|platform| platform.process_entry(pid))
-        .unwrap()
-        .unwrap_or_else(|| panic!("process {pid} is not in the process table"))
-        .started
-}
+/// The program of the process sidecar, which cargo builds for the tests of this package.
+const PROCESS_SIDECAR: &str = env!("CARGO_BIN_EXE_process-sidecar");
 
-/// Ends `child` and waits for it; the end of a sleep that the role or a test started is not a failure.
+/// Ends `child` and waits for it; the end of a sleeper that a test started is not a failure.
 fn end(mut child: Child) {
     let _ = child.kill();
     let _ = child.wait();
 }
 
-/// The process sidecar: a body {"start": "surface"} starts a shell for the surface whose child sleeps and answers {"root",
-/// "child"}; {"start": "helper"} starts a sleep for no surface and answers {"helper"}; a process query is answered from the
-/// processes that it started, which it records before it answers the line that started them.
-fn process_sidecar_role() -> ! {
-    // SAFETY: the script of the role opens descriptor 3 on the standard output of the sidecar, and nothing else owns it.
-    let mut output = unsafe { soksak_host_test_support::test_system::inherited_file(3) };
-    let mut write = |value: Value| {
-        let mut line = serde_json::to_vec(&value).unwrap();
-        line.push(b'\n');
-        output.write_all(&line).unwrap();
-    };
-    let mut records: HashMap<u32, (Option<String>, i64)> = HashMap::new();
-    let mut children = Vec::new();
-    for line in std::io::stdin().lock().lines() {
-        let line: Value = serde_json::from_str(&line.unwrap()).unwrap();
-        if let Some(process) = line.get("process").and_then(Value::as_u64) {
-            let request = &line["request"];
-            match records.get(&(process as u32)) {
-                Some((Some(surface), at)) => write(
-                    json!({"process": process, "request": request, "surface": surface, "started": at}),
-                ),
-                _ => write(json!({"process": process, "request": request, "surface": null})),
-            }
-            continue;
-        }
-        let surface = line["surface"].as_str().unwrap().to_string();
-        if line.get("closed").is_some() {
-            write(json!({"surface": surface, "closed": true}));
-            continue;
-        }
-        match line["body"]["start"].as_str() {
-            Some("surface") => {
-                let mut shell = Command::new("/bin/sh")
-                    .args(["-c", "/bin/sleep 600 & echo $!; wait"])
-                    .stdout(Stdio::piped())
-                    .spawn()
-                    .unwrap();
-                let root = shell.id();
-                records.insert(root, (Some(surface.clone()), started(root)));
-                let mut first = String::new();
-                BufReader::new(shell.stdout.take().unwrap())
-                    .read_line(&mut first)
-                    .unwrap();
-                let child: u32 = first.trim().parse().unwrap();
-                children.push(shell);
-                write(json!({"surface": surface, "body": {"root": root, "child": child}}));
-            }
-            Some("helper") => {
-                let helper = Command::new("/bin/sleep").arg("600").spawn().unwrap();
-                records.insert(helper.id(), (None, started(helper.id())));
-                write(json!({"surface": surface, "body": {"helper": helper.id()}}));
-                children.push(helper);
-            }
-            other => panic!("unknown start {other:?}"),
-        }
-    }
-    for child in children {
-        end(child);
-    }
-    // The harness would write its result to the output of the sidecar after the test, so the role ends here.
-    std::process::exit(0);
-}
-
-/// Declares the process sidecar in `folder` with the declaration `manifest`, whose executable is `role`.
+/// Declares the process sidecar in `folder` with the declaration `manifest`, whose executable is `role`: a copy of the program
+/// of the process sidecar under the program file of that name, as the sidecar fixture is installed (folder.rs).
 fn process_sidecars(folder: &Path, manifest: &str) -> Sidecars<SidecarRecorder> {
-    let script = format!(
-        "#!/bin/sh\nexec 3>&1 1>&2\n{PROCESS_SIDECAR}=1 exec '{}' --exact the_surface_of_a_process_is_the_surface_of_the_nearest_sidecar_child --nocapture --test-threads=1\n",
-        std::env::current_exe().unwrap().display()
-    );
-    let role = folder.join("role");
-    std::fs::write(&role, script).unwrap();
-    soksak_host::platform::current()
+    let role = soksak_sok::platform::current()
         .unwrap()
-        .set_file_mode(&role, 0o755)
-        .unwrap();
+        .program_file(&folder.join("role"));
+    std::fs::copy(PROCESS_SIDECAR, &role).unwrap();
     Sidecars::new(
         &[SidecarDeclaration {
             name: SIDECAR.to_string(),
@@ -144,6 +64,15 @@ fn started_pids(
     serde_json::from_str(message.body.get()).unwrap()
 }
 
+/// Stops sidecars and ends each process of the answers started of the process sidecar, waiting for its end, so no process
+/// runs the copy of the program in the folder of the test when the folder is removed.
+fn stop(sidecars: &Sidecars<SidecarRecorder>, started: &[&HashMap<String, u32>]) {
+    sidecars.stop();
+    for (name, pid) in started.iter().flat_map(|answer| answer.iter()) {
+        soksak_host_test_support::test_system::kill_and_reap(*pid as i32, name).unwrap();
+    }
+}
+
 /// The text of a refusal of `process_surface`; another result fails the test.
 fn refusal(result: Result<String, ProcessSurfaceError>) -> String {
     match result {
@@ -155,9 +84,6 @@ fn refusal(result: Result<String, ProcessSurfaceError>) -> String {
 // contract: sidecars.process-identity.answers-the-surface-of-the-process-chain
 #[test]
 fn the_surface_of_a_process_is_the_surface_of_the_nearest_sidecar_child() {
-    if std::env::var_os(PROCESS_SIDECAR).is_some() {
-        process_sidecar_role();
-    }
     let folder = folder::Folder::new();
     let sidecars = process_sidecars(folder.path(), WITH_PROCESSES);
     let first = started_pids(&sidecars, "tab-a", "surface");
@@ -173,7 +99,7 @@ fn the_surface_of_a_process_is_the_surface_of_the_nearest_sidecar_child() {
             "process {pid}"
         );
     }
-    sidecars.stop();
+    stop(&sidecars, &[&first, &second]);
 }
 
 // contract: sidecars.process-identity.refuses-a-process-outside-every-surface
@@ -181,8 +107,11 @@ fn the_surface_of_a_process_is_the_surface_of_the_nearest_sidecar_child() {
 fn the_surface_of_a_process_outside_every_surface_is_refused() {
     let folder = folder::Folder::new();
     let sidecars = process_sidecars(folder.path(), WITH_PROCESSES);
-    started_pids(&sidecars, "tab-a", "surface");
-    let outside = Command::new("/bin/sleep").arg("600").spawn().unwrap();
+    let surface = started_pids(&sidecars, "tab-a", "surface");
+    let outside = Command::new(PROCESS_SIDECAR)
+        .env("SOKSAK_TEST_PROCESS_CHILD", "sleeper")
+        .spawn()
+        .unwrap();
     let pid = outside.id();
     let text = refusal(sidecars.process_surface(pid));
     end(outside);
@@ -192,7 +121,7 @@ fn the_surface_of_a_process_outside_every_surface_is_refused() {
             "process {pid} is not a process of a surface: no parent process of it is a running sidecar of the application that started it for a surface"
         )
     );
-    sidecars.stop();
+    stop(&sidecars, &[&surface]);
 }
 
 // A process whose parent has ended is outside every surface: Windows keeps the id of the ended parent, which the process table
@@ -248,14 +177,15 @@ fn the_surface_of_a_process_whose_parent_ended_is_refused() {
 fn the_surface_of_a_process_that_the_sidecar_started_for_no_surface_is_refused() {
     let folder = folder::Folder::new();
     let sidecars = process_sidecars(folder.path(), WITH_PROCESSES);
-    let helper = started_pids(&sidecars, "tab-a", "helper")["helper"];
+    let started = started_pids(&sidecars, "tab-a", "helper");
+    let helper = started["helper"];
     assert_eq!(
         refusal(sidecars.process_surface(helper)),
         format!(
             "process {helper} is not a process of a surface: sidecar {SIDECAR} did not start process {helper} for a surface"
         )
     );
-    sidecars.stop();
+    stop(&sidecars, &[&started]);
 }
 
 // contract: sidecars.process-identity.asks-only-a-sidecar-that-declares-processes
@@ -263,12 +193,13 @@ fn the_surface_of_a_process_that_the_sidecar_started_for_no_surface_is_refused()
 fn the_surface_of_a_process_of_a_sidecar_without_processes_is_refused() {
     let folder = folder::Folder::new();
     let sidecars = process_sidecars(folder.path(), WITHOUT_PROCESSES);
-    let child = started_pids(&sidecars, "tab-a", "surface")["child"];
+    let started = started_pids(&sidecars, "tab-a", "surface");
+    let child = started["child"];
     assert_eq!(
         refusal(sidecars.process_surface(child)),
         format!(
             "process {child} is a process of sidecar {SIDECAR}, which declares no processes of surfaces"
         )
     );
-    sidecars.stop();
+    stop(&sidecars, &[&started]);
 }

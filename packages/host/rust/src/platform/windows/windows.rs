@@ -238,7 +238,7 @@ impl Platform for Windows {
     }
     #[cfg(feature = "diagnostics")]
     fn window_color_space(&self, window: Handle) -> Result<Value, String> {
-        unsupported::window_color_space(window)
+        window::window_color_space(window)
     }
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String> {
         // The Rust host has no preparation of its own: the registration of the main web view is the step of each new window before its
@@ -335,7 +335,7 @@ impl Platform for Windows {
         window::window_on_screen(window)
     }
     fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
-        unsupported::window_refresh_rate(window)
+        window::window_refresh_rate(window)
     }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
         process_footprint::process_footprint(pid)
@@ -373,7 +373,7 @@ impl Platform for Windows {
         Err("host.window.lower is not implemented on windows".into())
     }
     fn screens(&self) -> Result<Value, String> {
-        unsupported::screens()
+        window::screens()
     }
     /// A Windows application ends when its last window closes.
     fn stays_open_without_windows(&self) -> bool {
@@ -754,7 +754,7 @@ impl Platform for Windows {
         window: Handle,
         done: Box<dyn Fn(Result<f64, String>)>,
     ) -> Result<(), String> {
-        unsupported::after_refresh(window, done)
+        layout::after_refresh(window, done)
     }
     fn inject_settled_failure(&self) -> Result<(), String> {
         layout::inject_settled_failure();

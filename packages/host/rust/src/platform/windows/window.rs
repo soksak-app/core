@@ -21,7 +21,7 @@ use ::windows::Win32::System::StationsAndDesktops::{
 };
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
 use ::windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
-use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
+use ::windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use ::windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
@@ -35,6 +35,13 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 use ::windows::core::{BOOL, Interface, PCWSTR};
 use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::{COREWEBVIEW2_COLOR, ICoreWebView2Controller2};
+
+#[cfg(feature = "diagnostics")]
+use ::windows::Win32::Graphics::Gdi::{CreateDCW, DeleteDC};
+#[cfg(feature = "diagnostics")]
+use ::windows::Win32::UI::ColorSystem::GetICMProfileW;
+#[cfg(feature = "diagnostics")]
+use ::windows::core::{PWSTR, w};
 
 use crate::framework::Window;
 use crate::platform::{Handle, WindowFactsRead};
@@ -299,15 +306,10 @@ pub(super) fn content_size(window: HWND) -> Result<(f64, f64), String> {
     ))
 }
 
-/// The index of the monitor that holds the most of window among the monitors in the order of EnumDisplayMonitors, or None when no
-/// monitor holds it.
-fn display_index(window: HWND) -> Result<Option<usize>, String> {
-    let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) };
-    if monitor.is_invalid() {
-        return Ok(None);
-    }
+/// The monitors in the order of EnumDisplayMonitors, the order of the display index of the facts of a window.
+fn display_monitors() -> Result<Vec<HMONITOR>, String> {
     unsafe extern "system" fn add(monitor: HMONITOR, _: HDC, _: *mut RECT, found: LPARAM) -> BOOL {
-        // SAFETY: display_index passes its vector, which lives until EnumDisplayMonitors returns.
+        // SAFETY: display_monitors passes its vector, which lives until EnumDisplayMonitors returns.
         unsafe { &mut *(found.0 as *mut Vec<HMONITOR>) }.push(monitor);
         true.into()
     }
@@ -320,6 +322,52 @@ fn display_index(window: HWND) -> Result<Option<usize>, String> {
             ::windows::core::Error::from_thread()
         ));
     }
+    Ok(monitors)
+}
+
+/// The monitors in the order of the display index of the facts of a window, each as {x, y, width, height, scale, visible}: its
+/// rectangle and its work area in the physical pixels of the virtual screen, the coordinates of the frame of a window, and its effective
+/// DPI over 96 (docs/spec/hosts.md#windows-state). Call it on the main thread.
+pub fn screens() -> Result<Value, String> {
+    let area = |r: RECT| json!({"x": r.left, "y": r.top, "width": r.right - r.left, "height": r.bottom - r.top});
+    let mut screens = Vec::new();
+    for monitor in display_monitors()? {
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
+            return Err(format!(
+                "monitor {:?}: {}",
+                monitor.0,
+                ::windows::core::Error::from_thread()
+            ));
+        }
+        let (mut dpi_x, mut dpi_y) = (0, 0);
+        unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) }
+            .map_err(|e| format!("the DPI of the monitor {:?}: {e}", monitor.0))?;
+        let mut screen = area(info.rcMonitor);
+        screen["scale"] = json!(f64::from(dpi_x) / 96.0);
+        screen["visible"] = area(info.rcWork);
+        screens.push(screen);
+    }
+    Ok(Value::Array(screens))
+}
+
+/// The refresh rate of the facts of window: the rate of the current mode of the monitor that holds the most of it, or None on no
+/// monitor (refresh_rate). Call it on the main thread.
+pub fn window_refresh_rate(window: Handle) -> Result<Option<u64>, String> {
+    refresh_rate(HWND(window as *mut c_void)).map(|rate| rate.map(u64::from))
+}
+
+/// The index of the monitor that holds the most of window among the monitors in the order of EnumDisplayMonitors, or None when no
+/// monitor holds it.
+fn display_index(window: HWND) -> Result<Option<usize>, String> {
+    let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) };
+    if monitor.is_invalid() {
+        return Ok(None);
+    }
+    let monitors = display_monitors()?;
     monitors
         .iter()
         .position(|each| *each == monitor)
@@ -339,6 +387,12 @@ fn refresh_rate(window: HWND) -> Result<Option<u32>, String> {
     if monitor.is_invalid() {
         return Ok(None);
     }
+    monitor_refresh_rate(monitor)
+}
+
+/// The refresh rate (Hz) of the current mode of monitor, or None when the mode names the default rate of the hardware, which the
+/// values 0 and 1 mean.
+pub(super) fn monitor_refresh_rate(monitor: HMONITOR) -> Result<Option<u32>, String> {
     let mut info = MONITORINFOEXW::default();
     info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
     if !unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) }.as_bool() {
@@ -841,6 +895,194 @@ unsafe extern "system" fn occlusion_event(
     if object == OBJID_WINDOW.0 && child == CHILDID_SELF as i32 && !window.is_invalid() {
         occlusion_changed(event, window);
     }
+}
+
+/// The ICC profile of the monitor that holds the most of window, which names the colour space of the pixels that the desktop window
+/// manager sends to it: GetICMProfileW of a device context of that monitor names the file of the profile.
+#[cfg(feature = "diagnostics")]
+pub(super) fn display_profile(window: Handle) -> Result<Vec<u8>, String> {
+    let monitor =
+        unsafe { MonitorFromWindow(HWND(window as *mut c_void), MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+    if !unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) }.as_bool() {
+        return Err(format!(
+            "the colour profile of the display of window {window}: GetMonitorInfoW: {}",
+            ::windows::core::Error::from_thread()
+        ));
+    }
+    let device = String::from_utf16_lossy(
+        &info.szDevice[..info
+            .szDevice
+            .iter()
+            .position(|&unit| unit == 0)
+            // default: a device name of 32 characters has no terminating 0 and ends at the end of the field.
+            .unwrap_or(info.szDevice.len())],
+    );
+    let context = unsafe {
+        CreateDCW(
+            w!("DISPLAY"),
+            PCWSTR(info.szDevice.as_ptr()),
+            PCWSTR::null(),
+            None,
+        )
+    };
+    if context.is_invalid() {
+        return Err(format!(
+            "the colour profile of the display {device}: CreateDCW: {}",
+            ::windows::core::Error::from_thread()
+        ));
+    }
+    let profile = profile_of(context, &device);
+    if !unsafe { DeleteDC(context) }.as_bool() {
+        let deleted = format!("the device context of the display {device} was not deleted");
+        return Err(match profile {
+            Ok(_) => deleted,
+            Err(failure) => format!("{failure}; {deleted}"),
+        });
+    }
+    profile
+}
+
+/// The ICC profile that GetICMProfileW names for the device context of the display device.
+#[cfg(feature = "diagnostics")]
+fn profile_of(context: HDC, device: &str) -> Result<Vec<u8>, String> {
+    let mut size = 260u32;
+    loop {
+        let mut name = vec![0u16; size as usize];
+        let got = unsafe { GetICMProfileW(context, &mut size, Some(PWSTR(name.as_mut_ptr()))) };
+        if !got.as_bool() && size as usize > name.len() {
+            continue;
+        }
+        if !got.as_bool() {
+            return Err(format!(
+                "the colour profile of the display {device}: GetICMProfileW: {}",
+                ::windows::core::Error::from_thread()
+            ));
+        }
+        let end = name
+            .iter()
+            .position(|&unit| unit == 0)
+            // default: a name that fills the buffer has no terminating 0 and ends at the end of the buffer.
+            .unwrap_or(name.len());
+        let path = String::from_utf16(&name[..end])
+            .map_err(|e| format!("the colour profile of the display {device}: {e}"))?;
+        return std::fs::read(&path)
+            .map_err(|e| format!("the colour profile of the display {device}: {path}: {e}"));
+    }
+}
+
+/// The color space of window as {name, iccSHA256}: the description of the ICC profile of the monitor that holds the most of it, or the
+/// monitor nearest to it (display_profile), and the lowercase SHA-256 of the profile (docs/spec/hosts.md#windows-state). A destroyed
+/// window is an error. Call it on the UI thread.
+#[cfg(feature = "diagnostics")]
+pub fn window_color_space(window: Handle) -> Result<Value, String> {
+    use sha2::{Digest, Sha256};
+    if !unsafe { IsWindow(Some(HWND(window as *mut c_void))) }.as_bool() {
+        return Err(format!(
+            "window color space: the window {window:#x} is gone"
+        ));
+    }
+    let profile = display_profile(window).map_err(|e| format!("window color space: {e}"))?;
+    let name = profile_description(&profile).map_err(|e| format!("window color space: {e}"))?;
+    let digest: String = Sha256::digest(&profile)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    Ok(json!({"name": name, "iccSHA256": digest}))
+}
+
+/// Reads the big-endian 32-bit number at offset of bytes, which the caller has checked to hold it.
+#[cfg(feature = "diagnostics")]
+fn big_u32(bytes: &[u8], offset: usize) -> usize {
+    u32::from_be_bytes([
+        bytes[offset],
+        bytes[offset + 1],
+        bytes[offset + 2],
+        bytes[offset + 3],
+    ]) as usize
+}
+
+/// The description of an ICC profile: the text of its desc tag, of the type desc of ICC version 2, or of the English record, or else
+/// the first record, of the type mluc of ICC version 4.
+#[cfg(feature = "diagnostics")]
+pub(super) fn profile_description(profile: &[u8]) -> Result<String, String> {
+    if profile.len() < 132 {
+        return Err("the ICC profile has no tag table".to_string());
+    }
+    for index in 0..big_u32(profile, 128) {
+        let entry = 132 + 12 * index;
+        if entry + 12 > profile.len() {
+            return Err("the tag table of the ICC profile ends before its last tag".to_string());
+        }
+        if &profile[entry..entry + 4] != b"desc" {
+            continue;
+        }
+        let (start, size) = (big_u32(profile, entry + 4), big_u32(profile, entry + 8));
+        if size < 12 || start + size > profile.len() {
+            return Err("the desc tag of the ICC profile lies outside the profile".to_string());
+        }
+        return tag_text(&profile[start..start + size]);
+    }
+    Err("the ICC profile has no desc tag".to_string())
+}
+
+/// The text of the desc tag tag of an ICC profile, of the type desc or mluc.
+#[cfg(feature = "diagnostics")]
+fn tag_text(tag: &[u8]) -> Result<String, String> {
+    let text = match &tag[..4] {
+        b"desc" => {
+            let length = big_u32(tag, 8);
+            if 12 + length > tag.len() {
+                return Err(
+                    "the text of the desc tag of the ICC profile lies outside the tag".to_string(),
+                );
+            }
+            String::from_utf8_lossy(&tag[12..12 + length]).into_owned()
+        }
+        b"mluc" => {
+            if tag.len() < 16 {
+                return Err("the mluc tag of the ICC profile has no records".to_string());
+            }
+            let (records, record_size) = (big_u32(tag, 8), big_u32(tag, 12));
+            if records == 0 || record_size < 12 || 16 + records * record_size > tag.len() {
+                return Err(
+                    "the records of the mluc tag of the ICC profile lie outside the tag"
+                        .to_string(),
+                );
+            }
+            let chosen = (0..records)
+                .find(|index| &tag[16 + index * record_size..][..2] == b"en")
+                // default: a profile without an English record is named by its first record.
+                .unwrap_or(0);
+            let record = 16 + chosen * record_size;
+            let (length, offset) = (big_u32(tag, record + 4), big_u32(tag, record + 8));
+            if length % 2 != 0 || offset + length > tag.len() {
+                return Err(
+                    "the text of the mluc tag of the ICC profile lies outside the tag".to_string(),
+                );
+            }
+            let units: Vec<u16> = tag[offset..offset + length]
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|pair| u16::from_be_bytes(*pair))
+                .collect();
+            String::from_utf16(&units)
+                .map_err(|e| format!("the mluc tag of the ICC profile: {e}"))?
+        }
+        kind => {
+            return Err(format!(
+                "the desc tag of the ICC profile has the type {:?}, not desc or mluc",
+                String::from_utf8_lossy(kind)
+            ));
+        }
+    };
+    let text = text.trim_end_matches('\0');
+    if text.is_empty() {
+        return Err("the desc tag of the ICC profile has no text".to_string());
+    }
+    Ok(text.to_string())
 }
 
 #[cfg(test)]

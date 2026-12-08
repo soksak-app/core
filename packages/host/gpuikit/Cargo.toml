@@ -101,8 +101,10 @@ dunce = "1.0.5"
 soksak-host = { path = "../rust", features = ["test-seam"] }
 
 # The Windows window test reads the drawing of a window through PrintWindow and sets the key state of the thread for a key
-# message.
+# message. The window event test holds the desktop lock of the Windows tests, checks the input desktop and presses its window as a
+# person through the test support of the host library (packages/host/rust/tests/support/platform/windows/desktop.rs).
 [target.'cfg(windows)'.dev-dependencies]
+soksak-host-test-support = { workspace = true }
 windows = { version = "0.62", features = [
     "Win32_Graphics_Gdi",
     "Win32_Storage_Xps",
