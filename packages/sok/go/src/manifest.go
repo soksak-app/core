@@ -1701,8 +1701,8 @@ func checkProgram(where string, raw any, manifest map[string]any) error {
 	return nil
 }
 
-// checkPresentations checks surface.presentations: a list of different presentations among tab and modal that holds tab,
-// because a surface is a tab surface first (docs/spec/plugins.md#presentations).
+// checkPresentations checks surface.presentations: a list of different presentations among tab, modal and layer that holds
+// tab, because a surface is a tab surface first (docs/spec/plugins.md#presentations).
 func checkPresentations(where string, raw any) error {
 	list, ok := raw.([]any)
 	if !ok {
@@ -1711,8 +1711,8 @@ func checkPresentations(where string, raw any) error {
 	seen := []string{}
 	for _, item := range list {
 		name, isText := item.(string)
-		if !isText || name != "tab" && name != "modal" {
-			return fmt.Errorf("%s: surface.presentations %s is not tab or modal", where, jsValueText(item))
+		if !isText || !slices.Contains([]string{"tab", "modal", "layer"}, name) {
+			return fmt.Errorf("%s: surface.presentations %s is not tab, modal or layer", where, jsValueText(item))
 		}
 		if slices.Contains(seen, name) {
 			return fmt.Errorf("%s: surface.presentations %s is repeated", where, name)

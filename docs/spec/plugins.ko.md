@@ -81,7 +81,7 @@ plugin 동작의 창 검사는 그 plugin의 repository에서 실행된다([검�
 | `mark` | `surface`가 있으면 | 추가 메뉴와 새 탭 제목에 표시하는 짧은 텍스트 |
 | `icon` | `surface`가 있으면 | 16×16 뷰박스용 SVG 요소 |
 | `sections` | 아니오 | 사이드바 섹션 `{ "id": "<플러그인 id>.<이름>", "name", "composition", "height", "unload"?, "caption"? }`. 각 섹션은 [section surface](#섹션), 즉 사이드바에 그려지는 plugin의 view다. `composition`은 `view` 합성이고, `height`는 `"fill"` 또는 포인트 단위 양의 정수이며, `caption`은 `list` 세트에서 이름 머리 줄을 요청하는 불리언으로 없으면 `false`다 |
-| `surface.presentations` | 아니오 | `[ "tab", "modal"? ]`: core가 표면을 보이는 자리, 탭과 창 위의 모달([presentations](#presentations)). 없으면 `["tab"]` |
+| `surface.presentations` | 아니오 | `[ "tab", "modal"?, "layer"? ]`: core가 표면을 보이는 자리, 탭, 창 위의 모달, 떠 있는 틀의 레이어([presentations](#presentations)). 없으면 `["tab"]` |
 | `dialogs` | 아니오 | `{ "<name>": { "page": "<path>", "regions"?: [ ... ] } }`: plugin의 view가 [dialog](#dialogs)로 여는 page. `name`은 `[a-z0-9][a-z0-9-]{0,63}` 형식이고, `page`는 view composition의 `page`와 같은 page 경로이며, `regions`는 view composition의 `regions`와 같은 dialog page의 region이다. `surface`나 `sections`가 필요하다 |
 | `service` | 아니오 | `{ "page": "<path>" }`: 플러그인의 [service](#services) page. plugin을 불러오는 각 창이 실행하는, 표시가 없는 view이므로 그 command와 status는 layout에 기대지 않는다 |
 | `sidebars` | 아니오 | 로컬 기본 세트와 선택적인 네 변 `card` 연결([기본 사이드바 세트](#기본-사이드바-세트)) |
@@ -267,14 +267,18 @@ installer는 view page가 없는 release를 거부하듯 dialog page가 없는 r
 
 plugin의 표면은 카드의 탭으로 보인다. `surface.presentations`는 core가 같은 표면을 보일 수 있는 다른 자리를 선언한다. `"modal"`은 표면을 창 위의 모달로 보인다. 모달은 [dialog 자리](native-surfaces.ko.md#dialog-seat)에 놓이는 plugin의 view이며 core가 그리는 틀 안에 있고, 사람이 닫거나 탭으로 바꾼다. plugin은 이를 위한 페이지를 쓰지 않는다. 모달은 탭의 `params`로 `surface.composition`의 페이지를 보이므로 같은 view가 탭과 모달을 맡고, 에이전트의 로그인 페이지처럼 프로그램이 잠깐 여는 주소는 카드의 자리를 차지하지 않고 사람의 작업 위에 보인다.
 
-`surface.presentations`는 `"tab"`과 `"modal"` 가운데 서로 다른 값 1개나 2개의 목록이며 `"tab"`을 가진다. 표면은 무엇보다 탭 표면이기 때문이다. 없으면 presentation은 `["tab"]`이다. `@soksak/plugin-api`, Go `sok`, Rust `sok`의 reader는 다른 값을 아래 글로 거부한다. `<plugin>`은 `plugin <id>`이고 `<value>`는 JavaScript template literal이 쓰는 값이다(`docs/spec/cases/manifest-validation.json`의 case `presentations.*`):
+`"layer"`는 표면을 레이어로 보인다. 레이어는 탭 표면 그 자체다. 탭 id, view, 보이는 세션을 그대로 가진 채 카드 안이 아니라 창의 한 space의 카드들 위에 떠 있는 틀 안에 놓인다. 레이어는 모달과 달리 막지 않는다. 틀은 자기 사각형 안에서만 pointer와 키보드를 받고, 모든 레이어 밖의 점은 그 아래에 있는 것, 곧 카드, plane의 chrome, 다른 레이어에 닿는다. 창을 덮는 backdrop이 없고 아무것도 흐려지지 않으며, 여러 레이어가 함께 열릴 수 있다. 레이어와 탭은 같은 표면이므로, 레이어가 된 탭과 탭이 된 레이어는 view와 세션을 그대로 지키고 아무것도 다시 불러오지 않는다. plugin이 `"layer"`를 선언하지 않은 표면은 레이어가 되지 않는다.
+
+`surface.presentations`는 `"tab"`, `"modal"`, `"layer"` 가운데 서로 다른 값 1개에서 3개의 목록이며 `"tab"`을 가진다. 표면은 무엇보다 탭 표면이기 때문이다. 없으면 presentation은 `["tab"]`이다. `@soksak/plugin-api`, Go `sok`, Rust `sok`의 reader는 다른 값을 아래 글로 거부한다. `<plugin>`은 `plugin <id>`이고 `<value>`는 JavaScript template literal이 쓰는 값이다(`docs/spec/cases/manifest-validation.json`의 case `presentations.*`):
 
 | 발견 | 글 |
 | --- | --- |
 | 목록이 아닌 값 | `<plugin>: surface.presentations must be a list of presentations` |
-| `"tab"`도 `"modal"`도 아닌 항목 | `<plugin>: surface.presentations <value> is not tab or modal` |
+| `"tab"`, `"modal"`, `"layer"` 어느 것도 아닌 항목 | `<plugin>: surface.presentations <value> is not tab, modal or layer` |
 | 앞 항목에 이미 있는 항목 | `<plugin>: surface.presentations <value> is repeated` |
 | `"tab"`이 없는 목록 | `<plugin>: surface.presentations must hold tab` |
+
+core 0.0.77과 그 이전의 reader는 `"layer"`를 `<plugin>: surface.presentations layer is not tab or modal`로 거부한다. 그래서 `"layer"`를 선언하는 plugin은 `engines.soksak`을 `>=0.0.78`로 선언한다. core가 어떤 release에서 더한 manifest 필드를 쓰는 plugin의 규칙이다([plugin release](installation.ko.md#plugin-release)). `plugin.json`에는 `@soksak/plugin-api` version을 적는 멤버가 없으므로, core와 registry가 이를 위해 읽는 version은 그 범위뿐이다.
 
 - **열기.** `core.layout.open {card, plugin, params?, side?, neighbour?, presentation: "modal"}`은 `plugin`의 표면을 `params`로 모달로 연다([layout 다루기](cli.ko.md#레이아웃에-동작하기)). `surface.presentations`에 `"modal"`이 없는 plugin은 `plugin <plugin> does not declare the presentation modal`로, `presentation` `"modal"`과 함께 온 `path`는 `core.layout.open takes path only for a tab`으로 거부된다. `params`는 탭과 같이 `surface.params`로 검사된다. `card`, `side`, `neighbour`는 모달을 놓지 않는다. 이들은 모달의 *자리*, 곧 탭으로 열기가 모달을 탭으로 놓는 곳이며, 모달이 열리기 전에 탭의 열기가 검사하듯 검사된다. 보이거나 기다리는 같은 plugin의 모달 가운데 params가 JSON 값으로 같은 것이 있으면 그것이 다시 결과이고, 다른 것은 바뀌지 않는다. 그 밖에는 모달을 더하고 그 표면 id로 `{card: null, tab}`을 답한다. 열기는 모달이 보이거나 닫히기를 기다리지 않는다.
 - **Id.** 모달의 표면 id는 `dialog/<window>/<plugin>/@modal-<n>`이며, `<n>`은 창의 페이지가 연 모달을 1부터 센다. host는 dialog 표면을 접두사 `dialog/`로 알아보므로([dialogs](#dialogs)), dialog처럼 모달의 surface host를 다른 surface host 위에 두고, 모달이 보이는 동안 다른 것을 흐리게 하며, 그 키보드를 기다리고 그 뒤로 wheel을 넘기지 않는다. 선언된 dialog 이름은 `@`로 시작하지 않으므로 이 id는 선언된 dialog를 가리키지 않는다.

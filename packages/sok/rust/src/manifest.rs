@@ -96,8 +96,8 @@ pub fn plugin_category_list(value: &Value, member: &str) -> Result<Vec<String>, 
         .collect()
 }
 
-/// Checks surface.presentations: a list of different presentations among tab and modal that holds tab, because a surface
-/// is a tab surface first (docs/spec/plugins.md#presentations).
+/// Checks surface.presentations: a list of different presentations among tab, modal and layer that holds tab, because a
+/// surface is a tab surface first (docs/spec/plugins.md#presentations).
 fn check_presentations(where_: &str, raw: &Value) -> Result<(), String> {
     let items = raw.as_array().ok_or_else(|| {
         format!("{where_}: surface.presentations must be a list of presentations")
@@ -105,10 +105,10 @@ fn check_presentations(where_: &str, raw: &Value) -> Result<(), String> {
     let mut seen: Vec<&str> = vec![];
     for item in items {
         let name = match item.as_str() {
-            Some(name @ ("tab" | "modal")) => name,
+            Some(name @ ("tab" | "modal" | "layer")) => name,
             _ => {
                 return Err(format!(
-                    "{where_}: surface.presentations {} is not tab or modal",
+                    "{where_}: surface.presentations {} is not tab, modal or layer",
                     js_value_text(item)
                 ));
             }
