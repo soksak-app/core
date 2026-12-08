@@ -726,6 +726,34 @@
   {"call":"rect","args":["c2"],"returns":{"x":24,"y":480,"w":464,"h":96}},
   {"call":"rect","args":["c4"],"returns":{"x":536,"y":312,"w":464,"h":288}}
  ]},
- {"name":"two nodes with one id are refused","state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"a"}}]}},"throws":"soksak: card a is stored twice","steps":[]}
+ {"name":"two nodes with one id are refused","state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"card":"a"}}]}},"throws":"soksak: card a is stored twice","steps":[]},
+ {"name":"a split beside a neighbour on its cut gives the new card half the fraction of the card, so the two halves are drawn equal","state":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"card":"a","fixed":false}},{"share":0.75,"node":{"card":"b","fixed":false}}]}},"options":{"width":1108,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":274,"h":600},"b":{"x":286,"y":0,"w":822,"h":600}}},
+  {"call":"split","args":["a","x"],"returns":"card-1"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.125,"node":{"card":"a","fixed":false}},{"share":0.125,"node":{"card":"card-1","fixed":false}},{"share":0.75,"node":{"card":"b","fixed":false}}]}}},
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":135.5,"h":600},"card-1":{"x":147.5,"y":0,"w":135.5,"h":600},"b":{"x":295,"y":0,"w":813,"h":600}}}
+ ]},
+ {"name":"a split on a new line beside a neighbour on its cut draws the same two equal halves","state":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"card":"a","fixed":false}},{"share":0.75,"node":{"card":"b","fixed":false}}]}},"options":{"width":1108,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":274,"h":600},"b":{"x":286,"y":0,"w":822,"h":600}}},
+  {"call":"split","args":["a","x",{"newLine":true}],"returns":"card-1"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.125,"node":{"card":"a","fixed":false}},{"share":0.125,"node":{"card":"card-1","fixed":false}},{"share":0.75,"node":{"card":"b","fixed":false}}]}}},
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":135.5,"h":600},"card-1":{"x":147.5,"y":0,"w":135.5,"h":600},"b":{"x":295,"y":0,"w":813,"h":600}}}
+ ]},
+ {"name":"a split of a card inside a cut across divides it into two equal halves one corridor apart","state":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.75,"node":{"card":"b","fixed":false}}]}},"options":{"width":1108,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":274,"h":294},"c":{"x":0,"y":306,"w":274,"h":294},"b":{"x":286,"y":0,"w":822,"h":600}}},
+  {"call":"split","args":["a","x"],"returns":"card-1"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"cut":"y","kids":[{"share":0.5,"node":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"card-1","fixed":false}}]}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.75,"node":{"card":"b","fixed":false}}]}}},
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":131,"h":294},"card-1":{"x":143,"y":0,"w":131,"h":294},"c":{"x":0,"y":306,"w":274,"h":294},"b":{"x":286,"y":0,"w":822,"h":600}}}
+ ]},
+ {"name":"a split of a card inside a cut across whose halves are drawn at the minimum is accepted","state":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.75,"node":{"card":"b","fixed":false}}]}},"options":{"width":1076,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":266,"h":294},"c":{"x":0,"y":306,"w":266,"h":294},"b":{"x":278,"y":0,"w":798,"h":600}}},
+  {"call":"split","args":["a","x"],"returns":"card-1"},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"cut":"y","kids":[{"share":0.5,"node":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"card-1","fixed":false}}]}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.75,"node":{"card":"b","fixed":false}}]}}},
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":127,"h":294},"card-1":{"x":139,"y":0,"w":127,"h":294},"c":{"x":0,"y":306,"w":266,"h":294},"b":{"x":278,"y":0,"w":798,"h":600}}}
+ ]},
+ {"name":"a split of a card inside a cut across whose halves would be drawn below the minimum is refused","state":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.75,"node":{"card":"b","fixed":false}}]}},"options":{"width":1068,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":264,"h":294},"c":{"x":0,"y":306,"w":264,"h":294},"b":{"x":276,"y":0,"w":792,"h":600}}},
+  {"call":"split","args":["a","x"],"throws":"card a would be 126x294, below its minimum 127x80"}
+ ]}
 ]
 }
