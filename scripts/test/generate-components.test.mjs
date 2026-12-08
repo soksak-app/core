@@ -921,3 +921,12 @@ test("the mygo writer reads the lengths of a row of the look frame at the frame 
 	ui.Row(c).Shrink(0).Padding(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.titleBarToolsGap)).Children(children)
 }`));
 });
+
+test("the gpuikit writer reads the chrome metrics of a row of the look frame from the frame look", () => {
+  const [row] = readSpec({ components: [bareRow({ align: "center", gap: "title-bar-tools-gap", padX: "u-2", fixed: true, frame: true })] }, DECLARATION);
+  const rust = writerOf("gpuikit")(row);
+  // The frame look gives a chrome metric and a step of the scale at its frame factor.
+  assert.ok(rust.includes('.gap(self.look.length("title-bar-tools-gap"))'), rust);
+  assert.ok(rust.includes('.px(self.look.step("u-2"))'), rust);
+  assert.ok(!rust.includes("let d = declarations();"), "a row of the frame reads no declared length");
+});
