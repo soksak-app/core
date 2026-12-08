@@ -18,7 +18,7 @@ use crate::platform::windows::webview::{set_main, set_main_appearance};
 use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 
 /// A shown test window with a registered main web view at the bounds left, top, right, bottom of the window.
-pub(super) fn main_window(bounds: RECT) -> (TestWindow, TestWebview) {
+pub(in crate::platform) fn main_window(bounds: RECT) -> (TestWindow, TestWebview) {
     let window = TestWindow::new();
     let _was_shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
     let main = TestWebview::new(&window);
@@ -27,7 +27,7 @@ pub(super) fn main_window(bounds: RECT) -> (TestWindow, TestWebview) {
     (window, main)
 }
 
-pub(super) fn whole() -> RECT {
+pub(in crate::platform) fn whole() -> RECT {
     RECT {
         left: 0,
         top: 0,
@@ -37,14 +37,14 @@ pub(super) fn whole() -> RECT {
 }
 
 /// A surface host of window, which the test closes when it still exists.
-pub(super) struct TestSurface(pub(super) Handle);
+pub(in crate::platform) struct TestSurface(pub(in crate::platform) Handle);
 
 impl TestSurface {
-    pub(super) fn new(window: &TestWindow) -> Self {
+    pub(in crate::platform) fn new(window: &TestWindow) -> Self {
         Self(create_surface(window.handle()).expect("the surface host was not created"))
     }
 
-    pub(super) fn window(&self) -> HWND {
+    pub(in crate::platform) fn window(&self) -> HWND {
         hwnd(self.0)
     }
 }

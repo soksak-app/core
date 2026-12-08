@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>view</title>
+<script>
+  // The view reports the import map that its page holds and the answers of the core root to a served and a refused path.
+  const answer = async (address) => {
+    try {
+      const response = await fetch(address);
+      return { status: response.status, type: response.headers.get("content-type"), body: await response.text() };
+    } catch (error) {
+      return { failed: error.name };
+    }
+  };
+  (async () => {
+    const map = document.querySelector('script[type="importmap"]');
+    const answers = [map ? map.textContent : null];
+    for (const address of ["http://soksak.core.localhost/module.js", "http://soksak.core.localhost/refused.js"]) {
+      answers.push(await answer(address));
+    }
+    document.title = JSON.stringify(answers);
+  })();
+</script>
