@@ -45,11 +45,6 @@ pub fn executable_path(path: &str) -> String {
     path.to_string()
 }
 
-/// Whether a test hands a command to another sok: a process replaces itself with another program (execve).
-pub fn process_replacement() -> Result<(), String> {
-    Ok(())
-}
-
 /// Whether a test sends a signal to a process: this system sends one.
 pub fn signals() -> Result<(), String> {
     Ok(())

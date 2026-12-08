@@ -47,11 +47,5 @@ func ByteEnvironment() error {
 	return errors.New("windows keeps the environment as utf-16 text, which holds no value that is not utf-8")
 }
 
-// ProcessReplacement is the reason that a test hands no command to another sok: the replacement of a process is not implemented on
-// windows (docs/spec/cli.md#operating-systems).
-func ProcessReplacement() error {
-	return errors.New("process replacement is not implemented on windows")
-}
-
 // ClosedFileError is ERROR_INVALID_HANDLE, the error of a call on a closed file.
 func ClosedFileError() error { return sys.ERROR_INVALID_HANDLE }

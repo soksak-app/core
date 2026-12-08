@@ -60,12 +60,6 @@ pub fn executable_path(path: &str) -> String {
     format!("{path}.exe")
 }
 
-/// The reason that a test hands no command to another sok: the replacement of a process is not implemented on windows
-/// (docs/spec/cli.md#operating-systems).
-pub fn process_replacement() -> Result<(), String> {
-    Err("process replacement is not implemented on windows".to_string())
-}
-
 /// The reason that a test sends no signal: Windows sends no signal to a process.
 pub fn signals() -> Result<(), String> {
     Err("windows sends no signal to a process".to_string())
