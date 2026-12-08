@@ -54,7 +54,7 @@ func TestTheBellCountIsTheAccentWithoutAnUnreadProblem(t *testing.T) {
 	}
 }
 
-// The count is the .tb-n pill of the design (docs/design/settings-projects-plugins.html line 90): it stands bell-count-offset (less u-2, -4)
+// The count is the .tb-n pill of the design (docs/design/settings-projects-plugins.html line 90): it stands less u-2 (-4)
 // over the top right corner of the bell, so a pixel right of the bell, inside that offset, has the tone of the count.
 func TestTheBellCountStandsOverTheCornerOfTheBell(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))

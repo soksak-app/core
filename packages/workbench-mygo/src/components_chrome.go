@@ -24,14 +24,15 @@ func (s *Shell) drawBell(c *ui.Context) {
 		}
 		// The count is the .tb-n pill of the design (docs/design/settings-projects-plugins.html line 90) in the accent rail, or in no
 		// while an unread warning or error exists (docs/spec/notifications.md#bell); its text is acc-fg, the text on the accent.
-		m := s.metrics
+		// Its values are steps of the scale (docs/spec/host-parity.md#the-scale): u-8 high at less u-2 over the corner, the padding u-2,
+		// the radius r-1 and the text size-caption at weight-strong, at the factor of the frame.
 		tone := s.palette.Rail
 		if problems {
 			tone = s.palette.No
 		}
-		h, at := scale*m.bellCountH, scale*m.bellCountOffset
-		ui.Box(c).Absolute().Top(at).Right(at).MinWidth(h).Height(h).PaddingX(scale * m.bellCountPad).Radius(scale * m.bellCountR).Background(tone).Center().Children(func() {
-			ui.Text(c, strconv.Itoa(unread)).SingleLine().FontSize(scale * m.bellCountText).FontWeight(int(m.bellCountWeight)).FixedLineHeight(h).TextColor(s.palette.AccFg)
+		h, at := scale*s.step("u-8"), -scale*s.step("u-2")
+		ui.Box(c).Absolute().Top(at).Right(at).MinWidth(h).Height(h).PaddingX(scale * s.step("u-2")).Radius(scale * s.step("r-1")).Background(tone).Center().Children(func() {
+			ui.Text(c, strconv.Itoa(unread)).SingleLine().FontSize(scale * s.step("size-caption")).FontWeight(s.weight("weight-strong")).FixedLineHeight(h).TextColor(s.palette.AccFg)
 		})
 	}
 	s.drawAct(c, s.binder.Press(c, "core.chrome.notices", "core.notices.toggle", "", nil), s.bellTitle(), "bell", s.errors.noticeOpen, scale, badge)
