@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-3-3-10: A mygo window on Windows gives the host its menu under `soksak.menu` through the fork tag `v0.7.4-244-g4abb83d-soksak.38`, so `host.menu` and `host.menu.select` work for the mygo application there.
 - F1798-90-2-116: Closed: the run test of the mygo application, the bundled executable and the host in the test process pass on Windows, with the endpoint read tests of the Go `sok`.
 - F1798-90-3-3-10: The Go host reads the application menu on Windows from the menu that a window holds under `soksak.menu` and runs an item by its `WM_COMMAND`, as the Rust host does.
 - F1798-90-2-116: The Go `sok` reads `endpoint.json` with its deletion shared on Windows, so a read while the host publishes the endpoint no longer fails with a sharing violation; the mygo run test passes on Windows with a program as the sok of its setup and a Ctrl+Break event as the quit request, and the waits of the mygo test support fail before the limit of the run with what they waited for.

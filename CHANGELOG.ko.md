@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-3-3-10: Windows에서 mygo 창은 fork tag `v0.7.4-244-g4abb83d-soksak.38`로 host에 menu를 `soksak.menu`로 주므로, 그곳에서 mygo application의 `host.menu`와 `host.menu.select`가 동작한다.
 - F1798-90-2-116: 완료: Windows에서 mygo application의 실행 test, bundle된 executable, test process 안의 host test가 Go `sok`의 endpoint 읽기 test와 함께 통과한다.
 - F1798-90-3-3-10: Go host는 Windows에서 창이 `soksak.menu`로 가진 menu에서 application menu를 읽고, item을 그 `WM_COMMAND`로 실행한다. Rust host와 같다.
 - F1798-90-2-116: Windows에서 Go `sok`는 삭제를 공유하여 `endpoint.json`을 읽으므로, host가 endpoint를 공개하는 동안의 읽기가 더 이상 sharing violation으로 실패하지 않는다. mygo 실행 test는 setup sok인 program과 종료 요청인 Ctrl+Break event로 Windows에서 통과하고, mygo test support의 대기는 run의 limit 전에 기다린 것을 밝히며 실패한다.
