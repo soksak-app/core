@@ -1,0 +1,54 @@
+package workbench
+
+import "testing"
+
+// The scale of workbench.json gives the steps that the generated components read through s.step, the same steps as scaleOf of
+// packages/workbench/scale.js (docs/spec/host-parity.md#the-scale).
+func TestScaleStepsAreTheStepsOfThePage(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]float64{
+		"u-1": 2, "u-2": 4, "u-3": 6, "u-4": 8, "u-6": 12, "u-8": 16, "u-12": 24, "u-16": 32,
+		"r-0": 10, "r-1": 8, "r-2": 6, "r-3": 4, "r-4": 2,
+		"size-caption": 10.5, "size-small": 11, "size-control": 12, "size-base": 13, "size-lead": 14, "size-title": 15, "size-heading": 17.5,
+		"line-caption": 16, "line-small": 16, "line-control": 18, "line-base": 20, "line-lead": 22, "line-title": 22, "line-heading": 26,
+		"mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
+		"alpha-1": 0.25, "alpha-2": 0.45, "alpha-3": 0.7,
+		"weight-regular": 400, "weight-strong": 600,
+	}
+	got := declared.Scale.Steps(13, 10)
+	if len(got) != len(want) {
+		t.Fatalf("the scale gives %d steps; want %d: %v", len(got), len(want), got)
+	}
+	for name, value := range want {
+		if got[name] != value {
+			t.Errorf("%s = %v; want %v", name, got[name], value)
+		}
+	}
+	at16 := declared.Scale.Steps(16, 4)
+	for name, value := range map[string]float64{"size-caption": 12.5, "line-caption": 20, "size-heading": 22, "line-heading": 32, "r-1": 2, "r-2": 0, "u-4": 8} {
+		if at16[name] != value {
+			t.Errorf("at size 16 and radius 4, %s = %v; want %v", name, at16[name], value)
+		}
+	}
+}
+
+// A shell computes the steps once for a text size and a radius and keeps them until one of them changes, so a frame reads a step
+// without computing the scale again.
+func TestScaleStepsAreComputedOnceForATextSizeAndARadius(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cache scaleSteps
+	first := cache.of(declared.Scale, 13, 10)
+	first["u-1"] = -1
+	if cache.of(declared.Scale, 13, 10)["u-1"] != -1 {
+		t.Fatal("the same text size and radius computed the steps again")
+	}
+	if cache.of(declared.Scale, 14, 10)["u-1"] != 2 || cache.of(declared.Scale, 14, 10)["size-base"] != 14 {
+		t.Fatal("a new text size kept the old steps")
+	}
+}
