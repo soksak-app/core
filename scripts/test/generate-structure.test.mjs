@@ -85,3 +85,16 @@ test("a padding that is no space step is outside the scale", () => {
     ["settings sampleRow: the look padding set-row-pad-x"]);
   assert.deepEqual(outsideScale([text({ padding: ["u-0", "u-4"] })]), []);
 });
+
+// ---- column stack --------------------------------------------------------------------------------------------------------------------
+
+// direction column stacks the items of a row from the top, as a section stacks its title, its description and its box.
+test("direction column stacks the items of a row, and the reader refuses another direction", () => {
+  const stack = row({ direction: "column", gap: "u-2" });
+  assert.equal(read(stack).look.direction, "column");
+  refused(row({ direction: "row" }), /the look direction row is not column/);
+  assert.match(css(stack), /^\.sample-row\{display:flex;flex-direction:column;gap:var\(--u-2\)\}$/);
+  assert.match(go(stack), /ui\.Column\(s\.binder\.Name\(c, name, ""\)\)\.Gap\(s\.step\("u-2"\)\)/);
+  assert.doesNotMatch(go(stack), /ui\.Row\(/);
+  assert.match(rust(stack), /div\(\)\s*\.flex\(\)\s*\.flex_col\(\)\s*\.gap\(self\.look\.step\("u-2"\)\)/);
+});
