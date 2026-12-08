@@ -4,16 +4,17 @@
 // this test for macOS and Linux.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { commandsOf, makeTargets, missing, PROBE, recipeDeployment } from "../../support/macos-minimum-commands.mjs";
+import { cgoFreeTargets, commandsOf, makeTargets, missing, PROBE, recipeDeployment } from "../../support/macos-minimum-commands.mjs";
 
 test("every Go and Rust command of a make target compiles and links for the declared macOS minimum", { timeout: 300000 }, () => {
   const targets = makeTargets();
   const failures = [];
   const seen = new Set();
   const exported = recipeDeployment([`MACOS_MINIMUM=${PROBE}`]);
+  const cgoFree = cgoFreeTargets();
   for (const target of targets) {
     for (const line of commandsOf(target, targets, [`MACOS_MINIMUM=${PROBE}`])) {
-      const { uses, absent } = missing(line, PROBE, { exported });
+      const { uses, absent } = missing(line, PROBE, { exported, cgoFree: cgoFree.has(target) });
       if (uses.go) seen.add(`${target} go`);
       if (uses.rust) seen.add(`${target} rust`);
       if (absent.length > 0) failures.push(`${target}: ${line.trim()}\n    lacks ${absent.join(", ")}`);

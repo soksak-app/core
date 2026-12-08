@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import test from "node:test";
 import { macosMinimum } from "../macos-minimum.mjs";
-import { commandsOf, lines, makeTargets, missing, PROBE, recipeDeployment, root } from "./support/macos-minimum-commands.mjs";
+import { cgoFreeTargets, commandsOf, lines, makeTargets, missing, PROBE, recipeDeployment, root } from "./support/macos-minimum-commands.mjs";
 
 test("the Makefile exports the declared macOS minimum to the environment of every recipe over the caller's value", { timeout: 60000 }, () => {
   assert.equal(recipeDeployment([]), macosMinimum());
@@ -40,6 +40,18 @@ test("CGO0 minimum verification requires the exact internal flag rather than cgo
   const mygo = `MACOSX_DEPLOYMENT_TARGET=${PROBE} node scripts/test-hosts.mjs --host mygo`;
   assert.deepEqual(missing(`${mygo} --go-ldflags="-macos=${PROBE}"`, PROBE).absent, []);
   assert.ok(missing(`${mygo} --go-ldflags="-macos=13.0"`, PROBE).absent.includes(`-macos=${PROBE}`));
+});
+
+// A target that exports CGO_ENABLED=0 to its recipe builds its Go commands without cgo, as a command line that sets it does: the
+// internal linker of Go links them, so they need -macos and neither CGO_CFLAGS nor -extldflags.
+test("a Go command of a target that exports CGO_ENABLED=0 needs the internal flag of the minimum and no cgo setting", () => {
+  assert.ok(cgoFreeTargets().has("create-test-certificates"), "create-test-certificates exports CGO_ENABLED=0");
+  assert.ok(!cgoFreeTargets().has("build-wailsv3"));
+  const command = 'go run -C scripts/create-test-certificates . "/tmp"';
+  assert.deepEqual(missing(command, PROBE, { exported: PROBE, cgoFree: true }).absent, [`-macos=${PROBE}`]);
+  assert.deepEqual(missing(`go run -C scripts/create-test-certificates -ldflags "-macos=${PROBE}" . "/tmp"`, PROBE, { exported: PROBE, cgoFree: true }).absent, []);
+  assert.deepEqual(missing(command, PROBE, { exported: PROBE }).absent,
+    [`CGO_CFLAGS with -mmacosx-version-min=${PROBE}`, `-extldflags=-mmacosx-version-min=${PROBE}`]);
 });
 
 test("mixed host minimum verification requires both internal and external linker profiles", () => {

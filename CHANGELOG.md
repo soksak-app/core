@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1798-90-2-122: `make create-test-certificates` links its Go program for the declared macOS minimum through the internal linker flag, and the check of the macOS minimum of every make command knows the targets that export `CGO_ENABLED=0`.
 - F1798-90-2-122: The CI workflow test requires Rust before the Node tests of a job only when the job selects a Node test that starts cargo, so the process identity tests of `build-native` run without it.
 - F1798-90-2-122: The Windows build paragraph of the operations examples names the build targets of the Makefile, so the test of the named targets passes.
 - F1798-90-2-122: The boundary audit makes no core package of a manifest in `docs/` or in a folder that a `package.json` publishes in `files`, so the tests that read the contract cases of the Go fixture programs pass it again; the host test support names `soksak-sok` through the workspace dependencies; the window-source audit accepts a sleep that states its bound as `timer bound <event>: <reason>`, read as `scripts/check-timers.mjs` reads it; `make create-published-cases` runs `scripts/create-published-cases.mjs`, and the published case test compares folders recursively.

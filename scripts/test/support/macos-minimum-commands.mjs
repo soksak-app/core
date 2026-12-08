@@ -22,6 +22,16 @@ export function makeTargets() {
   return names;
 }
 
+/** The targets of the Makefile whose rules export CGO_ENABLED=0 to their recipes, so their Go commands build without cgo. */
+export function cgoFreeTargets() {
+  const names = new Set();
+  for (const line of readFileSync(join(root, "Makefile"), "utf8").split(/\r?\n/)) {
+    const match = /^([A-Za-z0-9][A-Za-z0-9_. -]*):\s*export\s+CGO_ENABLED\s*:?=\s*0\s*$/.exec(line);
+    if (match) for (const name of match[1].trim().split(/\s+/)) names.add(name);
+  }
+  return names;
+}
+
 /**
  * The commands that `make -n` prints for `target` on macOS, each continued line joined. `-i` keeps a recipe line that make runs
  * under -n, a line that calls $(MAKE), from ending the expansion when it fails. `SYSTEM=Darwin` selects the Go flags of macOS on
@@ -43,7 +53,7 @@ const GO_COMMAND = /(?:^|[\s;&|(])go(?: -C \S+)? (build|test|run|vet)\b/;
 const RUST_COMMAND = /(?:^|[\s;&|(])(?:\S*\/)?cargo (build|test|check|clippy|bench|run|doc)\b/;
 
 /** The toolchains that a command line runs, and whether its Go programs link: a go command or a runner script of the repository. */
-function toolchains(line) {
+function toolchains(line, exportedCgoFree = false) {
   // A line that prints the name of a step runs no command.
   if (/^\s*echo /.test(line)) return { go: false, goLink: false, rust: false };
   // The static check of the host contracts reads the test sources and lists the Go packages; it compiles and links nothing.
@@ -59,7 +69,7 @@ function toolchains(line) {
   const mygo = hostRunner && /--host(?:=|\s+)mygo\b/.test(line);
   const wails = hostRunner && /--host(?:=|\s+)wailsv3\b/.test(line);
   const mixed = hostRunner && !/--host(?:=|\s+)(?:wailsv3|mygo|tauriv2|gpuikit)\b/.test(line);
-  const cgoFree = /\bCGO_ENABLED=0\b/.test(line) || mygo;
+  const cgoFree = /\bCGO_ENABLED=0\b/.test(line) || exportedCgoFree || mygo;
   const linksGo = !otherSystem && ((go !== null && go[1] !== "vet") || goRunner);
   return {
     go: !otherSystem && (go !== null || goRunner || languages),
@@ -94,10 +104,11 @@ export function recipeDeployment(variables) {
 
 /**
  * The missing settings of a command line for the minimum `version`. `exported` is the deployment target that the Makefile exports to
- * the environment of every recipe, which a command line then does not set itself.
+ * the environment of every recipe, which a command line then does not set itself; `cgoFree` tells that the target of the line exports
+ * CGO_ENABLED=0 to its recipe.
  */
-export function missing(line, version, { exported } = {}) {
-  const uses = toolchains(line);
+export function missing(line, version, { exported, cgoFree = false } = {}) {
+  const uses = toolchains(line, cgoFree);
   const absent = [];
   const deployment = `MACOSX_DEPLOYMENT_TARGET=${version} `;
   if ((uses.go || uses.rust) && exported !== version && !line.includes(deployment)) absent.push(deployment.trim());

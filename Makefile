@@ -206,12 +206,12 @@ check-agent-layout-runs:
 # check and a server certificate for 127.0.0.1 in the folder soksak-check-registry-tls of SOKSAK_CONFIG_ROOT, or else of TMPDIR. The
 # Go program of scripts/create-test-certificates writes them with the standard library alone and prints the folder, so the recipe
 # needs no shell and no openssl; it is a module of its own outside go.work. The check application of a diagnostic build starts with
-# --registry-ca <folder>/ca.pem.
+# --registry-ca <folder>/ca.pem. The program builds without cgo, so the Go linker takes the macOS minimum from GO_INTERNAL_LINK.
 create-test-certificates: export GOWORK = off
 create-test-certificates: export CGO_ENABLED = 0
 create-test-certificates:
 	@$(if $(or $(SOKSAK_CONFIG_ROOT),$(TMPDIR)),,$(error create-test-certificates needs TMPDIR or SOKSAK_CONFIG_ROOT))
-	@go run -C scripts/create-test-certificates . "$(or $(SOKSAK_CONFIG_ROOT),$(TMPDIR))"
+	@go run -C scripts/create-test-certificates -ldflags "$(GO_INTERNAL_LINK)" . "$(or $(SOKSAK_CONFIG_ROOT),$(TMPDIR))"
 
 # Checks that window checks use only the declared entries of the endpoint and native input.
 # Opens a project in the staged browser example and checks with headless Chrome that no page error occurs.
