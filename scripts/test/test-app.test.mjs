@@ -102,22 +102,23 @@ test("each run gets a new configuration root under target/e2e that names only it
   }
 });
 
-test("the plan prepares, starts the three applications, checks and quits them in this order", { timeout: 5000 }, async () => {
+test("the plan prepares, starts the four applications, checks and quits them in this order", { timeout: 5000 }, async () => {
   const root = "/work";
   const configRoot = "/work/target/e2e/run";
   const plan = await e2ePlan({ root, configRoot, script: "verify", native: "e2e", platform: "darwin", fixtures: ["probe", "probe2"] });
   assert.deepEqual(plan.map((item) => [item.phase, item.name]), [
     ["prepare", "display session"],
     ["prepare", "registry certificates"],
-    ...["wailsv3", "tauriv2", "mygo"].flatMap((app) => [
+    ...["wailsv3", "tauriv2", "mygo", "gpuikit"].flatMap((app) => [
       ["prepare", `registry ${app}`], ["prepare", `install probe ${app}`], ["prepare", `install probe2 ${app}`]]),
     // Each start follows the verification of the signature of its bundle (docs/operations/examples.md#end-to-end-run).
-    ...["wailsv3", "tauriv2", "mygo"].flatMap((app) => [["prepare", `verify artifact ${app}`], ["prepare", `start ${app}`]]),
+    ...["wailsv3", "tauriv2", "mygo", "gpuikit"].flatMap((app) => [["prepare", `verify artifact ${app}`], ["prepare", `start ${app}`]]),
     ["check", "window checks"],
     ["check", "native end-to-end tests"],
     ["cleanup", "quit wailsv3"],
     ["cleanup", "quit tauriv2"],
     ["cleanup", "quit mygo"],
+    ["cleanup", "quit gpuikit"],
     ["cleanup", "persistent services end"],
     ["cleanup", "display session end"],
     ["cleanup", "remaining processes"],
@@ -143,7 +144,7 @@ test("the plan prepares, starts the three applications, checks and quits them in
   assert.ok(plan.find((item) => item.name === "remaining processes").paths.includes("/work/target/debug/sok-mygo.app"));
   // A person quits through the quit item of the application menu or the quit key: the last application ends by the key.
   assert.deepEqual(plan.filter((item) => item.kind === "quit").map((item) => [item.app, item.by]),
-    [["wailsv3", "menu"], ["tauriv2", "menu"], ["mygo", "key"]]);
+    [["wailsv3", "menu"], ["tauriv2", "menu"], ["mygo", "menu"], ["gpuikit", "key"]]);
   assert.equal(checks.env.SOKSAK_CANDIDATE_REGISTRY, "file:///work/target/fixture-registry/index.json");
   // The debug bundles install the fixtures of the checkout through the sok of each bundle, and no step builds or installs the
   // workspace registry.
@@ -164,7 +165,7 @@ test("test-app resolves the executables of each platform from its declared appli
   const configRoot = "/work/target/e2e/run";
   const plan = await e2ePlan({ root, configRoot, script: "test-app", native: "test-app", platform: "darwin" });
   const checks = plan.find((item) => item.name === "window checks");
-  for (const app of ["wailsv3", "tauriv2", "mygo"]) {
+  for (const app of ["wailsv3", "tauriv2", "mygo", "gpuikit"]) {
     const artifact = await applicationArtifact(join(root, "target", "debug"), app, { platform: "darwin" });
     const { application } = await applicationExecutables(artifact, app, { platform: "darwin" });
     assert.equal(plan.find((item) => item.name === `start ${app}`).argv[0], application, app);
@@ -199,7 +200,7 @@ test("--application runs one application, and the window checks cover that appli
     /^Error: --application browser is not one of wailsv3, tauriv2, mygo, gpuikit$/);
 });
 
-test("--application gpuikit runs the gpuikit application alone, which a run without --application does not start", { timeout: 5000 }, async () => {
+test("--application gpuikit runs the gpuikit application alone, which a run without --application also starts", { timeout: 5000 }, async () => {
   const plan = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "darwin",
     fixtures: ["probe"], app: "gpuikit" });
   const checks = plan.find((item) => item.name === "window checks");
@@ -207,7 +208,7 @@ test("--application gpuikit runs the gpuikit application alone, which a run with
   assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_GPUIKIT"]);
   assert.equal(plan.find((item) => item.name === "start gpuikit").argv[0], "/work/target/debug/sok-gpuikit.app/Contents/MacOS/sok-gpuikit");
   const all = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "darwin", fixtures: ["probe"] });
-  assert.equal(all.some((item) => item.name === "start gpuikit"), false);
+  assert.equal(all.some((item) => item.name === "start gpuikit"), true);
 });
 
 test("--without-plugins starts the applications with the registry certificates and without a registry or a plugin", { timeout: 5000 }, async () => {
@@ -256,7 +257,7 @@ test("the test-app plan carries platform operations as neutral steps, with no qu
   assert.deepEqual(plan.filter((item) => item.kind === "quit").map(({ name, phase, kind, by, app, configDir, sok, platform }) =>
     ({ name, phase, kind, by, app, configDir, sok, platform })), plan.filter((item) => item.kind === "quit"));
   assert.deepEqual(plan.filter((item) => item.kind === "quit").map((item) => item.sok),
-    ["wailsv3", "tauriv2", "mygo"].map((app) => `/work/target/debug/sok-${app}.app/Contents/MacOS/sok`));
+    ["wailsv3", "tauriv2", "mygo", "gpuikit"].map((app) => `/work/target/debug/sok-${app}.app/Contents/MacOS/sok`));
   assert.deepEqual(plan.find((item) => item.kind === "native"), { name: "native end-to-end tests", phase: "check", kind: "native",
     target: "test-app", platform: "darwin", env: { SOKSAK_CONFIG_ROOT: "/work/target/e2e/run" } });
   assert.deepEqual(Object.keys(plan.find((item) => item.kind === "remaining")).sort(), ["kind", "name", "paths", "phase", "platform"]);
