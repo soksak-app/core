@@ -90,3 +90,10 @@ test("a Select of a modal copy opens from its markup, answers its choice and sta
   assert.equal(copied.value, "warn");
   copy.window.close();
 });
+
+test("the modal document gives the Select boxes of each content their behavior after it draws the content", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../overlay.html", import.meta.url), "utf8");
+  assert.match(source, /import \{ attachSelects \} from "\.\/components-form\.js";/);
+  assert.match(source, /updateContent\(root, html\);\s*attachSelects\(root, \{ check: designIcon\("settings-check"\), gap: parseFloat\(CHROME\["set-pop-gap"\]\), edge: parseFloat\(CHROME\["set-pop-edge"\]\) \}\);/);
+});
