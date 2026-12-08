@@ -67,7 +67,7 @@ func TestTheDeclarationsReadASpaceStepAsAChromeLength(t *testing.T) {
 	if value := declared.ChromeNumber("u-6", "px"); value != 12 {
 		t.Fatalf("ChromeNumber(u-6) = %v; want 12", value)
 	}
-	if _, ok := declared.Metric("space-1"); ok {
-		t.Fatal("the chrome metrics still name space-1")
+	if _, ok := declared.Metric("u-2"); ok {
+		t.Fatal("the chrome metrics still name u-2")
 	}
 }

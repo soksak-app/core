@@ -52,7 +52,7 @@ func TestTheSearchFieldDrawsTheDesignValues(t *testing.T) {
 		{"set-text-kbd", 10.5},
 		{"set-kbd-line", 16},
 		{"set-r-in", 4},
-		{"space-1", 4},
+		{"u-2", 4},
 		{"set-focus-ring", 3},
 	}
 	for _, l := range lengths {

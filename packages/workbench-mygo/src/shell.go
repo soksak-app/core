@@ -217,7 +217,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 			panic(fmt.Sprintf("readMetrics takes no target of type %T for %s", into, name))
 		}
 	}
-	for name, into := range map[string]*float32{"space-1": &m.space1, "space-2": &m.space2, "space-3": &m.space3, "space-4": &m.space4,
+	for name, into := range map[string]*float32{"u-2": &m.space1, "u-4": &m.space2, "u-6": &m.space3, "u-8": &m.space4,
 		"field-pad-y": &m.fieldPadY} {
 		read(name, into)
 	}
@@ -258,8 +258,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("space-tabs-pad-x", &m.spaceStripPad)
 	read("space-tabs-pad-y", &m.spaceStripPadY)
 	read("space-tab-pad", &m.spaceTabPad)
-	read("space-3", &m.spacePad)
-	read("space-2", &m.chromeGap)
+	read("u-6", &m.spacePad)
+	read("u-4", &m.chromeGap)
 	read("bar-tab-gap", &m.barGap)
 	read("bar-tab-x-pad", &m.barXPad)
 	read("bar-tab-x-opacity", &m.barXOpacity)

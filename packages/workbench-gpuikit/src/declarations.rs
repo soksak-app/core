@@ -263,8 +263,23 @@ impl Declarations {
                 ))
             })
             .collect::<Result<_, String>>()?;
-        let chrome = object("workbench.json", &mut workbench, "chrome")?;
+        let mut chrome = object("workbench.json", &mut workbench, "chrome")?;
         let scale = object("workbench.json", &mut workbench, "scale")?;
+        // A space step of the scale does not follow the text size or the radius, so a reader of a chrome length reads it by its name
+        // ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+        let unit = scale
+            .get("unit")
+            .and_then(Value::as_f64)
+            .ok_or_else(|| "workbench.json: scale declares no unit".to_string())?;
+        for k in scale
+            .get("space")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_f64)
+        {
+            chrome.insert(format!("u-{k}"), Value::String(format!("{}px", k * unit)));
+        }
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
         let card_tools = object("workbench.json", &mut workbench, "cardTools")?;

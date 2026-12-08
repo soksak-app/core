@@ -15,7 +15,7 @@
 - 설정 탭이 앞에 있는 동안 창의 표면은 그려지지 않는다. 표면은 숨겨진 탭이 세션을 유지하듯 세션을 유지한다.
 - 설정 탭이 열린 동안 프로젝트 탭을 누르면 작업 화면이 앞으로 오고 설정 탭은 열린 채 뒤에 남는다. `core.projects.browse`와 `core.home.show`도 같은 방식으로 project home을 앞으로 가져온다. 그때 칩은 디자인 `.tchip`의 비활성 모양을 보인다. 글자와 ⚙는 `fg2`, 테두리는 투명하다. 칩을 누르면(`core.settings.open`) 탭이 다시 앞으로 오고, 칩은 활성 모양을 보인다. 글자와 ⚙는 `fg`, 그룹 표면은 `bg4`, 테두리는 `line2`다.
 - 제목줄은 앞에 있는 화면의 도구만 보여 준다. 작업 화면은 사이드바 토글 네 개, 구분선, ⚙ 버튼을 보여 준다. 프로젝트 홈은 ⚙ 버튼을 보여 준다. 앞에 있는 설정 탭은 도구를 보여 주지 않는다. ⚙ 버튼은 `core.settings.open`을 실행하므로 화면마다 설정 입구가 하나다.
-- 설정 탭을 닫은 뒤에는 작업 화면의 오른쪽 아래에 안내가 보인다. 글자 `설정이 닫혀 있다`와 버튼 `설정 열기`(element `core.settings-tab.reopen`)이며, 버튼은 `core.settings.open`을 실행한다. 힌트는 디자인 `.closed-hint`의 상자로, 오른쪽에서 `space-4`, status bar 위에 선다. 위아래에 `closed-hint-pad-y`, 글자 앞에 `closed-hint-pad-start`, 버튼 뒤에 `closed-hint-pad-end`를 두고, 테두리 `line2`, 반지름 `closed-hint-radius`, 바탕 `bg2`, 그림자 `closed-hint-shadow-y`, `closed-hint-shadow-blur`, `closed-hint-shadow-alpha`를 쓰며, 글자는 `fg2`의 `set-text-sm`으로 버튼과 `space-2` 떨어진다. 안내는 작업 화면이 앞에 있고 이 페이지가 설정 탭을 연 적이 있을 때만 보이므로, 한 번도 연 적 없는 창에는 보이지 않는다. 탭이 다시 열리면 안내가 숨는다.
+- 설정 탭을 닫은 뒤에는 작업 화면의 오른쪽 아래에 안내가 보인다. 글자 `설정이 닫혀 있다`와 버튼 `설정 열기`(element `core.settings-tab.reopen`)이며, 버튼은 `core.settings.open`을 실행한다. 힌트는 디자인 `.closed-hint`의 상자로, 오른쪽에서 `u-8`, status bar 위에 선다. 위아래에 `closed-hint-pad-y`, 글자 앞에 `closed-hint-pad-start`, 버튼 뒤에 `closed-hint-pad-end`를 두고, 테두리 `line2`, 반지름 `closed-hint-radius`, 바탕 `bg2`, 그림자 `closed-hint-shadow-y`, `closed-hint-shadow-blur`, `closed-hint-shadow-alpha`를 쓰며, 글자는 `fg2`의 `set-text-sm`으로 버튼과 `u-4` 떨어진다. 안내는 작업 화면이 앞에 있고 이 페이지가 설정 탭을 연 적이 있을 때만 보이므로, 한 번도 연 적 없는 창에는 보이지 않는다. 탭이 다시 열리면 안내가 숨는다.
 - 설정 탭은 자기 드래그와 자기 사각형이 없다. 내용은 메인 창의 내용이다.
 
 ## 메뉴
@@ -231,14 +231,14 @@
 - 선언: 플러그인의 `settings`에서 `kind`가 `secret`이고 `consumer`가 plugin id인 Text 항목이다. 선언은 `{ "type": "secret", "consumer": "<plugin id>" }`로 읽힌다. `consumer`는 값을 읽을 수 있는 플러그인 하나를 밝힌다. `secret` 항목은 `default`, `maxLength`, `scope` 필드를 받지 않으며, 값은 프로젝트 값이 되지 않는다. `consumer`가 없거나 plugin id가 아니면 manifest reader가 플러그인, 페이지, 키를 밝혀 거부한다.
 - 저장: 값은 macOS 키체인의 일반 암호 항목 하나이고, Linux에서는 attribute `service`와 `account`를 가진 session bus의 Secret Service의 item 하나다([Linux 상태](hosts.ko.md#linux-상태)). 서비스는 `app.soksak.plugin-secret`, 계정은 `<plugin id>/<key>`다. 설정 파일에는 이 값의 항목이 없다: `core.settings.change`로 이 키를 바꾸는 변경은 아무것도 저장하지 않고 `Invalid setting <plugin id>.<key>: secret value is never stored in the settings files`로 거부되고, environment declaration의 `settings`에 있는 이 키의 값은 load에서 같은 오류로 거부된다(`settings.plugin-values.declared-by-the-loaded-plugins`). 저장된 값이 없는 키를 읽으면 값이 없고 오류가 아니다.
 - 호스트 호출: 명령은 `secretSet`, `secretGet`, `secretDelete` 호스트 호출로 키체인을 부른다([호스트 계약](host-contract.ko.md#contract-cases), `settings.secret.host-calls`). 페이지와 명령은 표시를 위해 값을 읽지 않는다.
-- 설정 페이지: 행은 가려진 텍스트 칸(요소 `core.settings-tab.secret`)과 버튼 `설정`(`core.settings.secret.set {plugin, key, value}` 실행)과 `지우기`(`core.settings.secret.clear {plugin, key}` 실행)를 그린다. 칸은 저장 상태를 상태 `core.settings.secret`로 `set` 또는 `unset`만 보이며, 값 자체는 보이지 않는다. 칸에서 Enter를 누르면 버튼 `설정`과 같은 명령, 즉 입력한 글을 `value`로 한 `core.settings.secret.set {plugin, key, value}`를 실행한다. 칸은 다른 명령을 실행하지 않는다. 입력한 글은 set 명령이 돌아온 뒤 페이지에 남지 않는다. 컨트롤은 한 줄에 `space-2` 간격으로 다음을 담는다. 가려진 칸은 늘 비어 있고, 항목 label을 label로 가지며 placeholder가 없고, 줄의 나머지를 차지한다. 저장 상태의 badge(요소 `core.settings-tab.secret-state`)는 `set`이면 `설정됨`(ok), `unset`이면 `설정 안 됨`(neutral)이며, 키에 상태가 있는 동안만 그린다. 버튼 `설정`(primary, sm, 요소 `core.settings-tab.secret-set`)과 버튼 `지우기`(기본 variant, sm, 요소 `core.settings-tab.secret-clear`)가 뒤따른다. 명령의 plugin은 설정 이름에서 첫 점 앞 부분이다. 꺼진 `dependsOn`은 칸과 두 버튼을 비활성으로 만든다.
+- 설정 페이지: 행은 가려진 텍스트 칸(요소 `core.settings-tab.secret`)과 버튼 `설정`(`core.settings.secret.set {plugin, key, value}` 실행)과 `지우기`(`core.settings.secret.clear {plugin, key}` 실행)를 그린다. 칸은 저장 상태를 상태 `core.settings.secret`로 `set` 또는 `unset`만 보이며, 값 자체는 보이지 않는다. 칸에서 Enter를 누르면 버튼 `설정`과 같은 명령, 즉 입력한 글을 `value`로 한 `core.settings.secret.set {plugin, key, value}`를 실행한다. 칸은 다른 명령을 실행하지 않는다. 입력한 글은 set 명령이 돌아온 뒤 페이지에 남지 않는다. 컨트롤은 한 줄에 `u-4` 간격으로 다음을 담는다. 가려진 칸은 늘 비어 있고, 항목 label을 label로 가지며 placeholder가 없고, 줄의 나머지를 차지한다. 저장 상태의 badge(요소 `core.settings-tab.secret-state`)는 `set`이면 `설정됨`(ok), `unset`이면 `설정 안 됨`(neutral)이며, 키에 상태가 있는 동안만 그린다. 버튼 `설정`(primary, sm, 요소 `core.settings-tab.secret-set`)과 버튼 `지우기`(기본 variant, sm, 요소 `core.settings-tab.secret-clear`)가 뒤따른다. 명령의 plugin은 설정 이름에서 첫 점 앞 부분이다. 꺼진 `dependsOn`은 칸과 두 버튼을 비활성으로 만든다.
 - 읽기: `core.settings.secret.read {plugin, key}`는 호출한 플러그인이 `consumer`로 밝힌 플러그인일 때만 값을 돌려준다. 다른 호출자는 `secret <plugin>.<key> is read by <consumer> only` 오류를 받는다. 값은 애플리케이션 log에 쓰이지 않는다.
 - 상태: `core.settings.secret`은 선언된 각 secret 키에 `set` 또는 `unset`을 보고한다. 설정 페이지가 열리면 workbench는 선언된 모든 secret 키를 호스트 호출 `secretGet`으로 읽으므로, 명령이 건드리지 않은 키도 저장 상태를 가진다. 이후 workbench 명령이 키를 설정, 지우기 또는 읽으면 그 키의 상태가 갱신된다. 읽기가 실패한 키는 상태가 없고, 그 실패는 오류 표시 경로로 보인다. 값은 상태에 들어가지 않는다. 선언되지 않은 키는 키체인을 부르기 전에 `secret <plugin>.<key> is not a declared secret setting`으로 거부되고, 텍스트가 아닌 값은 `secret <plugin>.<key>: the value is not a text`로 거부된다.
 - 오류: 키체인 실패는 오류 표시 경로로 `error: secret <plugin>.<key>: <text>`로 보이고, 저장 상태는 그대로 남는다. macOS와 Linux가 아닌 플랫폼은 플랫폼 코드가 `not implemented on <os>`를 돌려주고, 페이지는 설정과 지우기 버튼을 그 이유와 함께 비활성으로 보인다. 키체인 호출이 그 거부를 돌려주면 모든 secret 행은 칸과 두 버튼을 비활성으로 그리고, label 아래의 설명 줄에 선언된 설명 대신 그 거부를 보인다. 각 호출의 거부는 다른 키체인 실패처럼 오류 표시 경로로 간다.
 
 ### 사이드바 세트
 
-페이지는 선언에서 그린다. 섹션에는 이름이 없으므로 묶음에는 제목도 설명도 없다. 설계의 renderSets가 제목 없이 줄을 그리기 때문이다. SetList 항목은 세트마다 한 줄, 고른 세트의 편집기를 그 줄 바로 아래에, 마지막에 버튼 새 세트를 그린다. 줄들은 묶음의 카드 없이 페이지에 바로 `space-2` 간격으로 서고, 버튼 새 세트는 그 아래 줄의 시작에 자기 너비로 선다. 디자인이 `.sets`를 그리는 대로다. 편집기는 SetEditor 컴포넌트가 그리며, 페이지는 SetEditor 항목을 선언하지 않는다.
+페이지는 선언에서 그린다. 섹션에는 이름이 없으므로 묶음에는 제목도 설명도 없다. 설계의 renderSets가 제목 없이 줄을 그리기 때문이다. SetList 항목은 세트마다 한 줄, 고른 세트의 편집기를 그 줄 바로 아래에, 마지막에 버튼 새 세트를 그린다. 줄들은 묶음의 카드 없이 페이지에 바로 `u-4` 간격으로 서고, 버튼 새 세트는 그 아래 줄의 시작에 자기 너비로 선다. 디자인이 `.sets`를 그리는 대로다. 편집기는 SetEditor 컴포넌트가 그리며, 페이지는 SetEditor 항목을 선언하지 않는다.
 
 
 페이지 사이드바 세트의 제목은 `사이드바 세트`, 설명은 `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.`이다. 세트는 범위 규칙을 따르므로 범위 컨트롤을 보인다.
@@ -289,7 +289,7 @@
 
 페이지는 도구 행, 행들의 카드(core 업데이트 행, 오래된 사이드카 행, 플러그인 행), 찾아보기를 여는 카드의 순서로 선다. 도구 행과 찾아보기 카드는 행들의 카드 바깥에 선다.
 
-도구 행은 감싸는 한 줄이며, 간격은 `space-2`, 아래 여백은 `space-3`이고, 다음을 가진다.
+도구 행은 감싸는 한 줄이며, 간격은 `u-4`, 아래 여백은 `u-6`이고, 다음을 가진다.
 
 - 너비 `set-tool-search-w`의 Search([컨트롤](#컨트롤)), placeholder `설치된 플러그인 찾기`. `core.settings-tab.search {query}`를 실행한다. 검색은 플러그인의 이름, id, 설명, 분류 이름과 맞춘다.
 - 거르기. 접근 라벨 `거르기`이고 보이는 라벨이 없는 Segmented([컨트롤](#컨트롤))의 선택지 `전체 <n>`, `사용 중 <n>`, `꺼짐 <n>`, `업데이트 <n>`, `문제 <n>`. 각 선택지는 `core.settings-tab.filter {filter}`를 `all`, `active`, `disabled`, `updates`, `problems` 중 하나로 실행한다. `updates` 필터는 `core.plugins.show-updates`가 고르는 필터다.
@@ -297,7 +297,7 @@
 
 행은 왼쪽부터 plugin의 [Mark](projects.ko.md#mark), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 plugin이 선언한 plugin category의 label, key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. category의 label은 `workbench.json`의 `categoryLabels`에서 category 이름에 대응하는 값이고, 값이 없는 category는 plugin이 선언한 이름을 보인다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
 
-플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 260 point 너비의 동작 열이다. 동작은 그 열의 시작에 한 줄로 `space-2` 간격을 두고 선다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
+플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 260 point 너비의 동작 열이다. 동작은 그 열의 시작에 한 줄로 `u-4` 간격을 두고 선다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
 
 lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으로 가진다. 배지를 포함한 이름은 머리의 첫 줄이다. 이름은 `set-text`의 굵기 550이고, 배지는 그 뒤에 `set-plugin-lab-gap`(6 point) 간격으로 서며, 줄의 높이는 적어도 `set-plugin-lab-min-h`(22 point)다. 메타 줄은 그 아래 `set-plugin-meta-gap` 밑의 한 줄이다. 메타 줄은 11 point 등폭 글꼴과 fg3 토큰을 쓰며, 행이 좁아 들어가지 않으면 끝을 말줄임표로 줄인다.
 
@@ -522,7 +522,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 
 모든 행의 배치는 디자인 파일의 규칙 표를 따른다. 컨트롤은 28 point, 작은 버튼은 24 point 높이, 행은 최소 36 point 높이이며, 행은 라벨과 설명, 범위 칩, 컨트롤을 260 point 열의 격자로 둔다. 넓은 컨트롤은 행 전체를 차지한다. Status 행은 배지를 78 point 열에 보이고, 제목을 경로 위에, 동작을 끝에 둔다.
 
-전체 행을 쓰는 컴포넌트는 디자인이 칩 행을 그리는 것(`.c-row.wide .c-chips`)처럼 `Theme`, `LookPreview`, `Order`, `Status`, `Chip`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList`다. 전체 행은 라벨을 컨트롤 위에 `space-2` 간격으로 보인다. 나머지 컴포넌트는 260 point 컨트롤 열에 놓이며, 항목에는 `wide` 필드가 없다.
+전체 행을 쓰는 컴포넌트는 디자인이 칩 행을 그리는 것(`.c-row.wide .c-chips`)처럼 `Theme`, `LookPreview`, `Order`, `Status`, `Chip`, `PluginHead`, `InstalledList`, `BrowseHead`, `BrowseRow`, `SetList`다. 전체 행은 라벨을 컨트롤 위에 `u-4` 간격으로 보인다. 나머지 컴포넌트는 260 point 컨트롤 열에 놓이며, 항목에는 `wide` 필드가 없다.
 
 세트 편집기도 같은 컨트롤을 쓴다. 이름은 글자 입력, 배치는 세그먼트, 섹션 행은 셀렉트와 ▲ ▼ −다. 버튼(`편집`, `삭제`, `새 세트`, `완료`, `+ 섹션 추가`, `목록`, `찾아보기`, `설치`, `업데이트` 등)은 동작을 실행하며 설정 컨트롤이 아니다. 변 행의 ▲ ▼는 순서의 컨트롤이다. 범위 컨트롤의 칩은 범위를 고르며 설정이 아니다. `sets`, `diagnostics.performance`, `diagnostics.log`처럼 이 표에 컨트롤이 없는 설정은 자기 명령이나 설정 파일로 바꾼다.
 
@@ -655,7 +655,7 @@ part의 상태는 이 표의 라벨과 톤으로 배지를 그리며, 색은 [�
 
 `rowControls`가 없는 Order는 디자인의 `.c-order`(UI.order)다. 행을 gap 없이 이어 담는 1 point 테두리(`line2`) 상자 하나다. 각 행은 `set-order-row-h`(32) 높이이고, 첫 행 뒤 각 행의 구분선 1 point는 그 행 윗변에서 행 높이 안에 그린다. 모든 요소가 border-box 크기이기 때문이다. 그래서 행 간격은 32이고 목록 높이는 4 × 32 + 2다.
 
-`rowControls`가 있는 Order는 모든 사이드바 묶음이 그리는 디자인의 side list(`sideList`, `.sl`)다. 행은 자기 상자 없이, 둘레의 카드 안쪽 여백 없이 섹션 카드에 바로 놓인다. 행이 세트 select와 버튼을 담는데 32 point 행은 그것을 담지 못하기 때문이다. 각 행은 `set-side-n`(18), `set-side-name-w`(56), 남은 폭, `set-order-select-w`(200), 그 뒤 행 컨트롤마다 자동 열 하나와 버튼 열 하나로 된 grid이고, gap은 `space-2`(8)다. 행은 최소 `set-side-row-min-h`(44) 높이이고, 안쪽 여백은 위아래 `set-side-pad-y`(6), 오른쪽 `set-side-pad-end`(8), 왼쪽 `set-side-pad-start`(14)다. 첫 행 뒤 각 행의 구분선은 윗변의 1 point `line`이다. 번호는 mono 글꼴 `set-text-xs`(11), 굵기 600, `fg3`이고, 변 이름은 `set-text`(12.5), 굵기 600이다.
+`rowControls`가 있는 Order는 모든 사이드바 묶음이 그리는 디자인의 side list(`sideList`, `.sl`)다. 행은 자기 상자 없이, 둘레의 카드 안쪽 여백 없이 섹션 카드에 바로 놓인다. 행이 세트 select와 버튼을 담는데 32 point 행은 그것을 담지 못하기 때문이다. 각 행은 `set-side-n`(18), `set-side-name-w`(56), 남은 폭, `set-order-select-w`(200), 그 뒤 행 컨트롤마다 자동 열 하나와 버튼 열 하나로 된 grid이고, gap은 `u-4`(8)다. 행은 최소 `set-side-row-min-h`(44) 높이이고, 안쪽 여백은 위아래 `set-side-pad-y`(6), 오른쪽 `set-side-pad-end`(8), 왼쪽 `set-side-pad-start`(14)다. 첫 행 뒤 각 행의 구분선은 윗변의 1 point `line`이다. 번호는 mono 글꼴 `set-text-xs`(11), 굵기 600, `fg3`이고, 변 이름은 `set-text`(12.5), 굵기 600이다.
 
 Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린다. 순서는 `key`에 저장된 값이며, 행 하나가 변 하나다. 각 행은 왼쪽부터 다음을 보인다.
 
@@ -670,7 +670,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하고, `note`는 없으며, `shortcuts`는 `true`다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다.
 
-작업 공간 묶음은 `shortcuts`가 `true`인 Order를 선언하고, 디자인의 `.lay-cap`처럼 상자 아래에 단축키 줄을 보인다. `shortcuts`는 핵심 선언에서만 받는 불리언이며, 플러그인 선언은 그 속성을 알 수 없는 필드로 거부한다. 줄은 변을 행 순서와 상관없는 고정 순서 `왼쪽`, `오른쪽`, `위`, `아래`로 보인다. 각 항목은 `shortcuts.json`에서 그 변을 받는 `core.sidebar.toggle`의 키를 key box에 넣고, 공백과 변 이름을 붙인 것이며, 키는 platform의 key text다([키보드 단축키](exposure.ko.md#키보드-단축키)). macOS에서는 `⌘B 왼쪽`, `⌥⌘B 오른쪽`, `⇧⌘J 위`, `⌘J 아래`이고, Linux와 Windows에서는 `Ctrl+B 왼쪽`, `Ctrl+Alt+B 오른쪽`, `Ctrl+Shift+J 위`, `Ctrl+J 아래`다. 키가 빈 변은 빠진다. 줄은 상자 아래 `space-2`(8)에 `set-text-help`(11.5), `fg3`로 그리고, 항목은 행 간격 `set-keys-gap-y`(6)와 열 간격 `set-keys-gap-x`(14)로 줄바꿈한다. key box는 `set-text-kbd`(10.5) mono font, `fg2`이며, `line2` 1 point 테두리, 반지름 `set-r-in`(4), 가로 padding `space-1`(4)를 갖는다.
+작업 공간 묶음은 `shortcuts`가 `true`인 Order를 선언하고, 디자인의 `.lay-cap`처럼 상자 아래에 단축키 줄을 보인다. `shortcuts`는 핵심 선언에서만 받는 불리언이며, 플러그인 선언은 그 속성을 알 수 없는 필드로 거부한다. 줄은 변을 행 순서와 상관없는 고정 순서 `왼쪽`, `오른쪽`, `위`, `아래`로 보인다. 각 항목은 `shortcuts.json`에서 그 변을 받는 `core.sidebar.toggle`의 키를 key box에 넣고, 공백과 변 이름을 붙인 것이며, 키는 platform의 key text다([키보드 단축키](exposure.ko.md#키보드-단축키)). macOS에서는 `⌘B 왼쪽`, `⌥⌘B 오른쪽`, `⇧⌘J 위`, `⌘J 아래`이고, Linux와 Windows에서는 `Ctrl+B 왼쪽`, `Ctrl+Alt+B 오른쪽`, `Ctrl+Shift+J 위`, `Ctrl+J 아래`다. 키가 빈 변은 빠진다. 줄은 상자 아래 `u-4`(8)에 `set-text-help`(11.5), `fg3`로 그리고, 항목은 행 간격 `set-keys-gap-y`(6)와 열 간격 `set-keys-gap-x`(14)로 줄바꿈한다. key box는 `set-text-kbd`(10.5) mono font, `fg2`이며, `line2` 1 point 테두리, 반지름 `set-r-in`(4), 가로 padding `u-2`(4)를 갖는다.
 
 프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 단축키 줄의 끝, 단축키 뒤에 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 디자인의 `.lay-cap`이 둘을 함께 담기 때문이다. 버튼은 덮어쓴 키의 목록을 `keys`로 담은 `core.settings.reset {keys, scope: "project"}`를 한 번 실행한다. plugin 목록 상자 아래의 줄도 배지 `<project> 순서`와 버튼 `지우기`를 같은 간격과 상자 아래 간격으로 보인다. 목록의 키가 바뀌면 그 목록의 section 전체를 다시 그려, 상자 뒤의 줄이 변경을 따른다.
 

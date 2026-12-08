@@ -139,7 +139,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 }
 
 // drawWideRow draws a row of a wide component (Theme, Order, Chip) as the design's .c-row.wide: the label area over the control,
-// space-2 apart, and the control across the whole row (docs/spec/settings.md#rows).
+// u-4 apart, and the control across the whole row (docs/spec/settings.md#rows).
 func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 	ui.Column(c).FillWidth().Gap(pane.rowGap).Disabled(row.disabled).DimDisabled(false).Children(func() {
 		if row.name != "" || row.description != "" {
@@ -156,7 +156,7 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 				}
 			})
 		default:
-			// .c-chips: the controls in the flow of a line, space-1 apart.
+			// .c-chips: the controls in the flow of a line, u-2 apart.
 			ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
 				for _, control := range row.controls {
 					s.drawControl(c, control, pane)
@@ -869,7 +869,7 @@ func (s *Shell) drawPreview(c *ui.Context) {
 	headGap := float32(s.options.Declared.ChromeNumber("card-head-gap", "px"))
 	dot := float32(s.options.Declared.ChromeNumber("card-head-dot", "px"))
 	padY := float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px"))
-	padX := float32(s.options.Declared.ChromeNumber("space-3", "px"))
+	padX := float32(s.options.Declared.ChromeNumber("u-6", "px"))
 	lineHeight, err := strconv.ParseFloat(s.options.Declared.ChromeValue("set-preview-line-height"), 64)
 	if err != nil {
 		panic(fmt.Sprintf("set-preview-line-height is not a number: %v", err))
@@ -995,7 +995,7 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 	})
 }
 
-// drawBareRows draws the rows of a group without its card, space-2 apart, as the design's .sets: a set card and the line of the button New
+// drawBareRows draws the rows of a group without its card, u-4 apart, as the design's .sets: a set card and the line of the button New
 // set stand on the page, and each run of other rows, the editor of the edited set, stands in one card with the padding of a row
 // (docs/spec/settings.md#sidebar-sets).
 func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner settingsPane) {
@@ -1058,7 +1058,7 @@ func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
 		Padding(pane.setCardPadY, pane.setCardPadX, pane.setCardPadY, pane.setCardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setCardR).Background(s.palette.Bg)
 	card.Children(func() {
 		// .set-set__body: the lines stand set-card-line-gap apart; the head holds its controls set-card-name-gap apart, and each other line
-		// wraps its controls with the gap space-1 of the chips. .set-set__actions: the actions with the gap space-1.
+		// wraps its controls with the gap u-2 of the chips. .set-set__actions: the actions with the gap u-2.
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.setCardLineGap).Children(func() {
 			for index, line := range row.lines {
 				gap := pane.nameGap
@@ -1097,7 +1097,7 @@ func (s *Shell) drawSideList(c *ui.Context, rows []settingsRow, pane settingsPan
 
 // drawSideRow draws a row of a side list as the grid of the design's .sl-r: the number in set-side-n, the side name in
 // set-side-name-w, the badges and the note in the remaining width, then the set select of set-order-select-w, each further control and
-// the order buttons, space-2 apart, with the padding set-side-pad-y, set-side-pad-end and set-side-pad-start.
+// the order buttons, u-4 apart, with the padding set-side-pad-y, set-side-pad-end and set-side-pad-start.
 func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, height float32) {
 	ui.Row(c).FillWidth().MinHeight(height).Padding(pane.sidePadY, pane.sidePadEnd, pane.sidePadY, pane.sidePadStart).Gap(pane.rowGap).AlignItems(ui.Center).
 		Role(ui.RoleListItem).Children(func() {
@@ -1153,7 +1153,7 @@ func (s *Shell) drawOrderList(c *ui.Context, name string, rows []settingsRow, pa
 	})
 }
 
-// drawOrderRow draws a row of the design's .c-order-row: the number, the label that fills the row and the order buttons, space-2 apart.
+// drawOrderRow draws a row of the design's .c-order-row: the number, the label that fills the row and the order buttons, u-4 apart.
 func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane, height float32) {
 	ui.Row(c).FillWidth().Height(height).Padding(0, pane.orderPadEnd, 0, pane.orderPadStart).Gap(pane.rowGap).AlignItems(ui.Center).
 		Role(ui.RoleListItem).Children(func() {
@@ -1450,8 +1450,8 @@ func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPan
 	return look
 }
 
-// drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap space-2 and the margin
-// space-3 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
+// drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap u-4 and the margin
+// u-6 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
 // and the room that is left stands before the other buttons, so they end at the end of the line.
 // drawBrowseCard draws the browse card of Installed as the web .set-browse-card: one line of the title and its text on the left and the
 // button on the right, set-browse-card-gap apart, in a dashed box of the line2 token with the radius set-browse-card-r, the padding
@@ -1472,7 +1472,7 @@ func (s *Shell) drawBrowseCard(c *ui.Context, row settingsRow, pane settingsPane
 }
 
 func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
-	// .set-tool: the line wraps with the gap space-2 (docs/spec/settings.md#installed).
+	// .set-tool: the line wraps with the gap u-4 (docs/spec/settings.md#installed).
 	ui.Row(c).FillWidth().Wrap().Gap(pane.rowGap).AlignItems(ui.Center).Margin(0, 0, pane.toolMargin, 0).Children(func() {
 		controls := row.controls
 		filled := false
@@ -1535,7 +1535,7 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 		s.drawStepButton(c, control, "−", "down", value <= control.lo, down, pane)
 		s.drawStepNumber(c, control, pane, &focused)
 		// The unit in the small muted text (.set-unit-in).
-		// .set-unit-in: set-unit-in-pad-start before the unit and space-2 after it, then the rule line before the up step.
+		// .set-unit-in: set-unit-in-pad-start before the unit and u-4 after it, then the rule line before the up step.
 		if control.unit != "" {
 			ui.Row(c).Shrink(0).AlignItems(ui.Center).Padding(0, pane.unitInPadR, 0, pane.unitInPadL).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
 				ui.Text(c, control.unit).NoWrap().FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
@@ -1813,12 +1813,12 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane sett
 // opens it (docs/spec/settings.md#opening-and-closing). The hint stands above the status bar, so the status line keeps its own content.
 func (s *Shell) drawClosedHint(c *ui.Context) {
 	metric := func(name string) float32 { return float32(s.options.Declared.ChromeNumber(name, "px")) }
-	// The box is the design's .closed-hint, as .closed-hint of packages/workbench/app.css draws it: space-4 from the right and from the
+	// The box is the design's .closed-hint, as .closed-hint of packages/workbench/app.css draws it: u-8 from the right and from the
 	// status bar, its padding, the border line2, the surface bg2 and its shadow, and its text at set-text-sm in fg2.
-	edge, padY := metric("space-4"), metric("closed-hint-pad-y")
+	edge, padY := metric("u-8"), metric("closed-hint-pad-y")
 	box := ui.Box(c).Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
 	// The hint sets no font of its own on the page, so its text has the UI font of the page.
-	box.Font(s.settingsFont()).Row().AlignItems(ui.Center).Gap(metric("space-2")).Padding(padY, metric("closed-hint-pad-end"), padY, metric("closed-hint-pad-start")).
+	box.Font(s.settingsFont()).Row().AlignItems(ui.Center).Gap(metric("u-4")).Padding(padY, metric("closed-hint-pad-end"), padY, metric("closed-hint-pad-start")).
 		Border(s.palette.BorderWidth, s.palette.Line2).Radius(metric("closed-hint-radius")).Background(s.palette.Bg2).
 		Shadow(0, metric("closed-hint-shadow-y"), metric("closed-hint-shadow-blur"), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-alpha", ""))))
 	box.Children(func() {
@@ -1911,7 +1911,7 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 }
 
 // drawKeyPair draws one item of a key line (KeyLine, docs/spec/settings.md#order-rows): the key in the mono font at set-text-kbd in fg2,
-// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding space-1, then a space and the label at
+// in a key box with a border of the edge color, the radius set-r-in and the horizontal padding u-2, then a space and the label at
 // set-text-help in fg3, as the design's .lay-cap.
 func (s *Shell) drawKeyPair(c *ui.Context, pair keyPair, pane settingsPane) {
 	ui.Row(c).AlignItems(ui.Center).Children(func() {

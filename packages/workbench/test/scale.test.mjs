@@ -104,7 +104,7 @@ test("an icon box is the size of its text step and twice a space step, not a lin
 
 test("the chrome metrics name no space step of the scale again, and no stylesheet reads the old names", async () => {
   const { chrome } = declared();
-  assert.deepEqual(Object.keys(chrome).filter((name) => /^space-\d+$/.test(name)), [], "space-1 to space-4 are u-2, u-4, u-6 and u-8 of the scale");
+  assert.deepEqual(Object.keys(chrome).filter((name) => /^space-\d+$/.test(name)), [], "u-2 to u-8 are u-2, u-4, u-6 and u-8 of the scale");
   const { readdirSync } = await import("node:fs");
   const sheets = readdirSync(new URL("..", import.meta.url)).filter((name) => /\.(css|js|html)$/.test(name))
     .filter((name) => /var\(--space-\d|CHROME\["space-\d/.test(readFileSync(new URL(`../${name}`, import.meta.url), "utf8")));

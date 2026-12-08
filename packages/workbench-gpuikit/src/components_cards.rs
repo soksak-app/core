@@ -604,7 +604,7 @@ pub fn overlay_tip(label: &str, shown: bool) -> String {
 
 /// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head, the `.chrome__overlay` of the page workbench: the
 /// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-xs, at the height
-/// `card-button`, with its label in fg at the small text size inside the padding `space-2` on each side. While its overlay is shown
+/// `card-button`, with its label in fg at the small text size inside the padding `u-4` on each side. While its overlay is shown
 /// it is pressed and takes the fill rail mixed with bg at `chip-on-mix` and the border rail. It runs `core.tab.overlay` with its
 /// press, its label is its accessible name, its Tooltip names what a press shows, the overlay while it is hidden and the tab while
 /// it is shown, and it is a stop of the Tab key. A toggle that the head folds into ⋯ is recorded out of the layout with its press
@@ -649,7 +649,7 @@ impl OverlayToggle {
     }
 
     /// width returns the width in points that the toggle lays out in window: its label at the small text size, the padding
-    /// `space-2` and the border on each side. The label takes the font of the text style of window, which the head reads where it
+    /// `u-4` and the border on each side. The label takes the font of the text style of window, which the head reads where it
     /// draws the toggle.
     fn width(&self, window: &Window) -> f64 {
         let size = self.look.text("text-small-at-base");
@@ -659,7 +659,7 @@ impl OverlayToggle {
             .layout_line(&self.label, size, &[run], None);
         // A text element lays out at the whole points above the width of its line.
         f64::from(f32::from(line.width.ceil()))
-            + 2. * points("space-2")
+            + 2. * points("u-4")
             + 2. * f64::from(f32::from(self.look.palette.bw))
     }
 }
@@ -691,7 +691,7 @@ impl RenderOnce for OverlayToggle {
             .items_center()
             .justify_center()
             .h(d.length("card-button"))
-            .px(d.length("space-2"))
+            .px(d.length("u-4"))
             .border(p.bw)
             .border_color(border)
             .hover(move |style| style.border_color(p.rail))
@@ -753,7 +753,7 @@ fn pair_frame(look: &Look, tools: [HeadButton; 2]) -> impl IntoElement {
 }
 
 /// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
-/// the side padding `space-2` and the line of the theme border width in line above it, which holds the state and the text of its
+/// the side padding `u-4` and the line of the theme border width in line above it, which holds the state and the text of its
 /// active tab.
 pub fn card_status_row(
     binder: &Rc<Binder>,
@@ -772,7 +772,7 @@ pub fn card_status_row(
             .flex()
             .flex_row()
             .items_center()
-            .px(declarations().length("space-2"))
+            .px(declarations().length("u-4"))
             .overflow_hidden()
             .border_t(look.palette.bw)
             .border_color(line)
@@ -810,7 +810,7 @@ pub fn card_status(
             .flex()
             .flex_row()
             .items_center()
-            .gap(declarations().length("space-2"))
+            .gap(declarations().length("u-4"))
             .child(status_note(look, "표면 오류", color))
             .child(
                 WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
@@ -823,7 +823,7 @@ pub fn card_status(
         .flex_row()
         .items_center()
         .min_w_0()
-        .gap(declarations().length("space-2"))
+        .gap(declarations().length("u-4"))
         .children(failure)
         .child(status_note(look, status, color))
 }

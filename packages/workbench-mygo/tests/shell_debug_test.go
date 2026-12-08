@@ -657,7 +657,7 @@ func TestTheDebugViewIsDrawnAsThePage(t *testing.T) {
 	}
 	view := f.box("core.debug.view", "logs/app.log")
 	save := f.box("core.debug.save", "logs/app.log")
-	if view.W != metric("dbg-act-w") || save.X-view.X != metric("dbg-act-w")+metric("space-2") {
+	if view.W != metric("dbg-act-w") || save.X-view.X != metric("dbg-act-w")+metric("u-4") {
 		t.Fatalf("the actions of a file are %+v and %+v", view, save)
 	}
 }

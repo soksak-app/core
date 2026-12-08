@@ -985,14 +985,14 @@ func TestTheChromeBarHoldsTheLogoAndTheSwitchesOfThePage(t *testing.T) {
 }
 
 // The chrome bar keeps the window button area that windowControls answers, as applyControls of packages/workbench/index.html: the logo
-// starts at the end of the buttons (x + w) after the padding space-3, and not at the title bar inset of the project home. The fixture
+// starts at the end of the buttons (x + w) after the padding u-6, and not at the title bar inset of the project home. The fixture
 // answers the buttons at x 7 with width 52.
 func TestTheChromeBarKeepsTheWindowButtonAreaOfTheAnswer(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, _ := declared.Metric("space-3")
+	pad, _ := declared.Metric("u-6")
 	f := projectWithPlugins(t)
 	if got, want := f.box("core.chrome.projects", "").X, float32(pad)+7+52; got != want {
 		t.Fatalf("the logo starts at x %v, want %v", got, want)
@@ -1012,7 +1012,7 @@ func TestTheChromeBarKeepsTheButtonAreaOfTheLastAnswerWithButtons(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, _ := declared.Metric("space-3")
+	pad, _ := declared.Metric("u-6")
 	f, stored := placingShell(t)
 	resized(f, 1100)
 	inset := func() float64 {

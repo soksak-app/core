@@ -55,7 +55,7 @@ test("each sidebar group of a plugin page holds the four rows of the side list d
 test("a side list row has the grid, height, padding, separator and text of the design's .sl-r", () => {
   assert.equal(ruleOf(".set-side-list"), "margin:0;padding:0;list-style:none;");
   assert.equal(ruleOf(".set-side-row"), "display:grid;grid-template-columns:var(--set-side-n)var(--set-side-name-w)minmax(0,1fr)var(--set-order-select-w);"
-    + "grid-auto-flow:column;grid-auto-columns:auto;column-gap:var(--space-2);align-items:center;box-sizing:border-box;min-height:var(--set-side-row-min-h);"
+    + "grid-auto-flow:column;grid-auto-columns:auto;column-gap:var(--u-4);align-items:center;box-sizing:border-box;min-height:var(--set-side-row-min-h);"
     + "padding:var(--set-side-pad-y)var(--set-side-pad-end)var(--set-side-pad-y)var(--set-side-pad-start);border-top:var(--bw)solidvar(--rule);");
   assert.equal(ruleOf(".set-side-row:first-child"), "border-top:0;");
   assert.equal(ruleOf(".set-side__n"), "color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:600;");

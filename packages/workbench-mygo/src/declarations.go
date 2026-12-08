@@ -333,6 +333,11 @@ func ReadDeclarations() (*Declarations, error) {
 	if values.Scale.Unit <= 0 || len(values.Scale.Space) == 0 || len(values.Scale.Text.Steps) == 0 {
 		return nil, fmt.Errorf("workbench.json: scale declares no unit, space or text step")
 	}
+	// A space step of the scale does not follow the text size or the radius, so a reader of a chrome length reads it by its name
+	// (docs/spec/host-parity.md#the-scale).
+	for _, k := range values.Scale.Space {
+		values.Chrome[fmt.Sprintf("u-%d", k)] = strconv.FormatFloat(float64(k)*values.Scale.Unit, 'f', -1, 64) + "px"
+	}
 	if len(values.ThemeTokens) == 0 {
 		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
 	}

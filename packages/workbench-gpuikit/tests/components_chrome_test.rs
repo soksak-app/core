@@ -106,7 +106,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     let brand = named(&binder, "core.chrome.projects")[0].bounds.unwrap();
     assert_eq!(
         brand.origin.x - bar.origin.x,
-        declarations().length("space-3") + px(70.),
+        declarations().length("u-6") + px(70.),
         "the brand stands after the controls of the window"
     );
     let high = look.text("brand-logo-at-base");
