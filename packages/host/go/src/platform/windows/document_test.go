@@ -1347,3 +1347,23 @@ func TestARegionKeepsTheBinaryStoreOfItsPlugin(t *testing.T) {
 		t.Errorf("a put of a closed region failed with %v", err)
 	}
 }
+
+// contract: platform.windows.document-region.restores-only-an-empty-state
+func TestARegionRestoresOnlyAnEmptyInteractionState(t *testing.T) {
+	surface := testRegionHost(t)
+	directory := t.TempDir()
+	browser := &regionBrowser{}
+	endRegionEnvironment(t, directory, browser)
+	document, _ := openPluginRegion(t, surface, directory, "")
+	if err := (implementation{}).RestoreDocument(document, ""); err != nil {
+		t.Errorf("the restore of the empty interaction state failed with %v", err)
+	}
+	refusal := "a document region on Windows restores no interactionState, because WebView2 restores no session history"
+	if err := (implementation{}).RestoreDocument(document, "AAAA"); err == nil || err.Error() != refusal {
+		t.Errorf("the restore of a stored interaction state failed with %v, want %q", err, refusal)
+	}
+	implementation{}.CloseDocument(document)
+	if err := (implementation{}).RestoreDocument(document, ""); err == nil || err.Error() != "the document region is closed" {
+		t.Errorf("the restore of a closed region failed with %v", err)
+	}
+}
