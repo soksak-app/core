@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-99-6: Windows의 mygo 창 단추도 mygo fork `v0.7.4-244-g4abb83d-soksak.39`를 통해 UI Automation의 button element이다.
 - F1798-90-2-99-6: Windows에서 Go와 Rust host가 그리는 창 단추는 system의 caption 단추처럼 command 이름과 Invoke pattern을 가진 UI Automation의 button element이다.
 - F1798-90-2-120: Windows에서 `@soksak/window-check`의 `trusted`와 `readWindowElements`는 UI Automation으로 application 창의 element를 읽는다. 전에는 `automationScript is not implemented on win32`로 실패했다.
 - F1798-90-2-120: Windows에서 `@soksak/window-check`의 `frontmostApp`, `windowPlace`, `windowsBehind`는 user32, dwmapi, kernel32로 foreground 창과 보통의 top-level 창을 읽는다. 전에는 `automationScript is not implemented on win32`로 실패했다.

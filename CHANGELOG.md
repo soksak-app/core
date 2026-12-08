@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1798-90-2-99-6: The window buttons of the mygo windows on Windows are button elements of UI Automation too, through the mygo fork `v0.7.4-244-g4abb83d-soksak.39`.
 - F1798-90-2-99-6: The window buttons that the Go and the Rust host draw on Windows are button elements of UI Automation with the name of their command and the Invoke pattern, as the caption buttons of the system are.
 - F1798-90-2-120: On Windows `trusted` and `readWindowElements` of `@soksak/window-check` read the elements of the windows of an application through UI Automation, where they failed with `automationScript is not implemented on win32`.
 - F1798-90-2-120: On Windows `frontmostApp`, `windowPlace` and `windowsBehind` of `@soksak/window-check` read the foreground window and the ordinary top-level windows through user32, dwmapi and kernel32, where they failed with `automationScript is not implemented on win32`.

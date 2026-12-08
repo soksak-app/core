@@ -48,8 +48,9 @@ require (
 // draws the frames of a hidden window and sets the height of a hidden title
 // bar after the window was created; on Windows it holds the menu of each
 // window under a window property, from which the host reads the
-// application menu.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.38
+// application menu, and names its window buttons to UI Automation as
+// buttons that run their commands.
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.39
 
 replace github.com/soksak-app/core/packages/host/go => ../go
 
