@@ -136,3 +136,9 @@ pub fn request_termination(pid: u32) -> std::io::Result<()> {
     }
     Ok(())
 }
+
+/// Whether the tests of the agent setup run: they start the fixture agents of docs/spec/cases/setup/fixture.sh, scripts of sh, and
+/// register the running sok of an application, both of which this system does.
+pub fn agent_fixtures() -> Result<(), String> {
+    Ok(())
+}

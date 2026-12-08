@@ -44,6 +44,9 @@ fn mcp_install_requires_the_claude_command() {
 // contract: cli.mcp.install-registers-once
 #[test]
 fn mcp_install_registers_once() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("mcp-once");
     let sok = machine.bundle_sok("Test.app");
     let path = machine.claude_path();
@@ -73,6 +76,9 @@ fn mcp_install_registers_once() {
 // contract: cli.mcp.install-registers-the-running-sok
 #[test]
 fn mcp_install_registers_the_running_sok() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("mcp-running");
     let first = machine.bundle_sok("First.app");
     let second = machine.bundle_sok("Second.app");
@@ -128,6 +134,9 @@ fn mcp_install_registers_the_running_sok() {
 // contract: cli.mcp.install-registers-a-moved-executable-again
 #[test]
 fn mcp_install_registers_a_moved_executable_again() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let earlier = [
         serde_json::json!({"type": "stdio", "command": "/Volumes/Old/Old.app/Contents/MacOS/sok", "args": ["mcp"]}),
         serde_json::json!({"type": "stdio", "command": "<sok>", "args": ["mcp", "--window", "main"]}),
@@ -169,6 +178,9 @@ fn mcp_install_registers_a_moved_executable_again() {
 // contract: cli.mcp.install-reads-the-claude-config-dir
 #[test]
 fn mcp_install_reads_the_claude_config_dir() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("mcp-config-dir");
     let sok = machine.bundle_sok("Test.app");
     let config = machine.root.path().join("claude-config");
@@ -206,6 +218,9 @@ fn mcp_install_reads_the_claude_config_dir() {
 // contract: cli.mcp.install-reports-claude-failures
 #[test]
 fn mcp_install_reports_claude_failures() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let old = serde_json::json!({"mcpServers": {"soksak": {"type": "stdio", "command": "/Old.app/Contents/MacOS/sok", "args": ["mcp"]}}}).to_string();
     // (earlier file, fault variable of the fixture, expected error without the sok: prefix)
     let cases: [(Option<&str>, (&str, &str), &str); 4] = [
@@ -337,6 +352,9 @@ fn parts_value(parts: &[soksak_sok::setup::Part]) -> Value {
 // contract: cli.setup.check-reports-each-part
 #[test]
 fn setup_check_reports_each_part() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("setup-check");
     let test = test_setup(&machine, "Test's App.app");
     let claude = machine.folder(".claude");
@@ -415,6 +433,9 @@ fn setup_check_reports_each_part() {
 // contract: cli.setup.install-installs-missing-parts
 #[test]
 fn setup_install_installs_missing_parts() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("setup-install");
     let test = test_setup(&machine, "Test.app");
     let claude = machine.folder(".claude");
@@ -477,6 +498,9 @@ fn setup_install_installs_missing_parts() {
 // contract: cli.no-administrator-rights
 #[test]
 fn setup_install_installs_every_part_and_runs_no_sudo() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("setup-terminal");
     let sok = machine.bundle_sok("Test.app");
     machine.folder(".claude");

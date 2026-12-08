@@ -18,6 +18,18 @@ use serde_json::Value;
 use super::folder::Folder;
 use super::signal_end;
 
+/// Whether the tests of the agent setup run on this system (system::agent_fixtures). A test that does not run ends at once with the
+/// reason on the standard error, because a test cannot be skipped at run time.
+pub fn agent_fixtures_run() -> bool {
+    match system::agent_fixtures() {
+        Ok(()) => true,
+        Err(reason) => {
+            eprintln!("skipped: {reason}");
+            false
+        }
+    }
+}
+
 /// The fixture program of the external commands of the setup operations, found from the manifest folder upwards.
 pub fn fixture_program() -> PathBuf {
     let start = Path::new(env!("CARGO_MANIFEST_DIR"));

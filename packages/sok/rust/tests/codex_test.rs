@@ -16,6 +16,9 @@ use agents::{Machine, calls, path_of, run_sok, skill_text};
 // contract: cli.skill.installs-the-codex-folder
 #[test]
 fn skill_install_creates_the_codex_agent_folder_when_codex_is_present() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("codex-skill");
     let sok = machine.bundle_sok("Test.app");
     std::fs::create_dir_all(machine.home.join(".codex")).expect("codex folder");
@@ -37,6 +40,9 @@ fn skill_install_creates_the_codex_agent_folder_when_codex_is_present() {
 // contract: cli.mcp.registers-with-codex
 #[test]
 fn mcp_install_registers_the_sok_with_codex_when_codex_is_on_path() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("codex-mcp");
     let sok = machine.bundle_sok("Test.app");
     let running = dunce::canonicalize(&sok).expect("canonical sok");
@@ -80,6 +86,9 @@ fn mcp_install_registers_the_sok_with_codex_when_codex_is_on_path() {
 // contract: cli.setup.install-writes-the-skill-of-the-folder-that-the-registration-creates
 #[test]
 fn setup_install_writes_the_skill_of_the_codex_folder_that_the_registration_creates() {
+    if !agents::agent_fixtures_run() {
+        return;
+    }
     let machine = Machine::new("codex-setup");
     let sok = machine.bundle_sok("Test.app");
     machine.folder(".claude");
