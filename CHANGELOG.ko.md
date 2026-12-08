@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1798-90-2-116: 완료: Windows에서 mygo application의 실행 test, bundle된 executable, test process 안의 host test가 Go `sok`의 endpoint 읽기 test와 함께 통과한다.
 - F1798-90-3-3-10: Go host는 Windows에서 창이 `soksak.menu`로 가진 menu에서 application menu를 읽고, item을 그 `WM_COMMAND`로 실행한다. Rust host와 같다.
 - F1798-90-2-116: Windows에서 Go `sok`는 삭제를 공유하여 `endpoint.json`을 읽으므로, host가 endpoint를 공개하는 동안의 읽기가 더 이상 sharing violation으로 실패하지 않는다. mygo 실행 test는 setup sok인 program과 종료 요청인 Ctrl+Break event로 Windows에서 통과하고, mygo test support의 대기는 run의 limit 전에 기다린 것을 밝히며 실패한다.
 - F1798-90-2-113: Windows에서 Rust `sok`는 `installed.json`과 manifest의 상대 path를 부분마다 이으므로, system의 구분자로 path를 열고 출력한다. 이전에는 `plugins/broken/1.0.0\events.json` 같은 path를 출력했다. Pipe listener는 accept 전에 쓰고 자기 끝을 닫은 client를 받아들인다. 이전에는 `ERROR_NO_DATA`로 거절했다. Status watch는 끝날 때 연결의 closer를 버리므로, watch가 끝나면 연결이 닫힌다. 명세는 Windows process의 command line이 `sok message send`가 argument로 받는 text를 제한한다고 밝힌다. `sok`의 Rust test는 test support에 Windows의 형태를 주고, system의 path, JSON text, 이유를 읽으며, text 한도 test를 test process 안에서 실행하고, case player의 accept loop를 listener로 깨우며(Windows에서는 listener를 멈춘다. test의 client가 마지막 pipe instance를 가져가면 깨우는 연결이 끝없이 기다렸다), Windows에 file size limit, sh script, process 교체, signal, user PATH 등록이 없는 곳에서는 이유와 함께 끝난다. Windows에서 library와 bf20dda5f6에서 실패한 19개 target 각각을 홀로 `cargo test --locked`로 실행해 검증했으며 통과하고, `packages/sok/rust`의 전체 Rust suite는 Windows의 3ccd1a27cc에서 67개 target 모두 통과한다.
