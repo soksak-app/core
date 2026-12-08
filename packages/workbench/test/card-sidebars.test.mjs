@@ -229,13 +229,14 @@ test("a section with an integer height gives way when the sidebar is short, and 
   const { JSDOM } = await import("jsdom");
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
-  const dom = new JSDOM(`<style>${css}</style><div class="set"><section class="set__section" data-height="160"><div class="set__body"></div></section><section class="set__section" data-height="fill"><div class="set__body"></div></section></div>`);
+  const dom = new JSDOM(`<style>${css}</style><div class="set"><section class="set__section" data-height="160"><div class="set__body"></div></section><section class="set__section" data-height="fill" id="plain"><div class="set__body"></div></section><section class="set__section" data-height="fill" data-caption id="captioned"><div class="set__body"></div></section></div>`);
   try {
     const of = (selector) => dom.window.getComputedStyle(dom.window.document.querySelector(selector));
     assert.equal(of(`[data-height="160"]`).getPropertyValue("flex"), "0 1 auto", "the section of an integer height shrinks");
     assert.equal(of(`[data-height="160"]`).getPropertyValue("min-height"), "0px");
     assert.equal(of(`[data-height="160"] > .set__body`).getPropertyValue("flex"), "0 1 var(--section-height)", "its body shrinks");
-    assert.equal(of(`[data-height="fill"]`).getPropertyValue("min-height"), "calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))", "a fill section keeps its caption and the minimum height");
+    assert.equal(of("#plain").getPropertyValue("min-height"), "var(--section-min-h)", "a fill section without a caption keeps only the minimum height");
+    assert.equal(of("#captioned").getPropertyValue("min-height"), "calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))", "a fill section with a declared caption keeps its caption and the minimum height");
     const { default: declaration } = await import("../workbench.json", { with: { type: "json" } });
     assert.equal(declaration.chrome["section-min-h"], "32px", "the minimum height of a fill section below its head");
   } finally {
