@@ -293,6 +293,15 @@ export function checkShowOwnedSession(session, id) {
 }
 
 /**
+ * Refuses a new tab for a session that another tab shows, before the layout changes: a second tab would fail to attach, because the
+ * sidecar attaches a session to one view (docs/spec/plugins.md#owned-sessions).
+ */
+export function refuseShownSession(session) {
+  const entry = sessions.get(session);
+  if (entry && entry.shownBy !== null) throw new Error(`session ${session} is shown by tab ${entry.shownBy}`);
+}
+
+/**
  * Records that tab shows session and sizes the session to the card of the tab at once. card is the size of the card in points and the
  * scale of the window, or null while the card has no size yet: the first frame of the card then sizes the session (cardFrameChanged).
  */

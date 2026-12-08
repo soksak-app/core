@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-08
+- F1970: layout command가 다른 탭이 보이는 세션의 두 번째 탭을 layout이 바뀌기 전에 거절하므로, terminal 없는 탭이 남지 않는다.
 - F1969: agent GUI overlay처럼 tab surface가 없는 plugin의 view도 `unknown plugin`으로 실패하지 않고, 의존하는 plugin의 status를 따른다.
 - F1967-1: 버전 0.0.77을 선언한다.
 - F1798-90: Windows line을 main에 merge하고, 모든 system의 검사가 macOS에서 다시 통과한다. Windows module은 default, 버린 결과, timer의 이유를 적고 goroutine을 routine package로 시작하며, Windows release folder는 압축을 푸는 system의 path로 풀리고, start check recipe는 실행하는 e2e script를 적으며, muda는 macOS와 Linux에서만 framework binding으로 센다. Linux test는 main이 구현한 crash child를 다시 쓰고, 모든 system에서 도는 test는 macOS의 make에 없는 `make --eval`을 부르지 않는다.

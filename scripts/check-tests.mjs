@@ -403,6 +403,16 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1970",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export function refuseShownSession(session) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "const placed = openInLayout(params, null, () => refuseShownSession(session));" },
+    ],
+    tests: [{ file: "packages/workbench/test/owned-sessions-apply.test.mjs", id: "a new tab of a layout apply that names a session shows it and sends the size of its card" }],
+    expected: "core.layout.open and core.layout.apply refuse a second tab for a session that another tab shows before the layout changes, and an open in the card of the showing tab selects it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1969",
     implementation: [
       { file: "packages/workbench/environment.js", symbol: "registerDependencies(manifest.id, dependencyIds);" },

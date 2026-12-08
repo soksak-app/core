@@ -64,7 +64,7 @@ import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
 import { errorToasts } from "./shown-errors.js";
 import { stateCards } from "./layout-tree.js";
 import { windowSidebar } from "./window-sidebars.js";
-import { bindShown, cardFramesRedrawn, checkShowOwnedSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, startOwnedSession, submitOwnedSession } from "./owned-sessions.js";
+import { bindShown, cardFramesRedrawn, checkShowOwnedSession, refuseShownSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, startOwnedSession, submitOwnedSession } from "./owned-sessions.js";
 
 /* Receivers of the watched core statuses. */
 const watchers = new Set();
@@ -699,6 +699,7 @@ export function applySessionCheck(entry) {
   if (session === undefined) return;
   if (typeof session !== "string" || session === "") throw new Error("core.layout.apply: session must be a session identifier");
   checkShowOwnedSession(session, entry.plugin);
+  refuseShownSession(session);
 }
 
 /** Records that the new tab of core.layout.apply shows the session that its params name, and sizes the session to its card. */
@@ -1081,7 +1082,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     if (typeof session !== "string" || session === "") throw new Error("core.layout.open: session must be a session identifier");
     if (params.plugin === undefined) throw new Error("core.layout.open: session requires plugin");
     checkShowOwnedSession(session, params.plugin);
-    const placed = openInLayout(params);
+    // An open that finds the showing tab in its target selects it; an open that would add a tab refuses before the layout changes.
+    const placed = openInLayout(params, null, () => refuseShownSession(session));
     bindShown(session, placed.tab, cardSizeOf(placed.tab));
     return placed;
   };

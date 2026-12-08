@@ -88,6 +88,17 @@ test("a new tab of a layout apply that names a session shows it and sends the si
   const applied = plane.applyInLayout(tree(session), applySessionCheck, applySessionShow);
   const shown = applied.cards[1].tabs[0].tab;
   assert.deepEqual(ownedSessionsState(), [{ session, plugin: SESSION, owner: OWNER, shownBy: shown, program: null, params: { name: "agent" } }]);
+  // F1970: a second tab for the shown session is refused before the layout changes, by core.layout.open in a card that
+  // does not hold the showing tab and by a new tab of core.layout.apply; an open in the card of the showing tab selects it.
+  const before = plane.layoutDescription();
+  const refusal = `session ${session} is shown by tab ${shown}`;
+  await assert.rejects(registry.run("core.layout.open", { card: applied.cards[0].card, plugin: SESSION, params: { session } }),
+    (error) => error.message === refusal);
+  assert.throws(() => plane.applyInLayout({ tree: { direction: "row", children: [{ tabs: [{ tab: OWNER }, { plugin: SESSION, params: { session } }] },
+    { tabs: [{ tab: shown }] }] } }, applySessionCheck, applySessionShow), (error) => error.message === refusal);
+  assert.deepEqual(plane.layoutDescription(), before);
+  assert.deepEqual(await registry.run("core.layout.open", { card: applied.cards[1].card, plugin: SESSION, params: { session } }),
+    { card: applied.cards[1].card, tab: shown });
   await endOwnedSession({ session }, OWNER);
   await flushEvents();
   assert.deepEqual(wire.calls.filter(({ name }) => name === "sidecarSend").map(({ payload }) => payload.body.operation), ["open", "resize", "end"]);

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1970: A layout command refuses a second tab for a session that another tab shows before the layout changes, so no tab stays without its terminal.
 - F1969: A view of a plugin without a tab surface, such as the agent GUI overlay, follows the statuses of the plugins it depends on instead of failing with `unknown plugin`.
 - F1967-1: Declare version 0.0.77.
 - F1798-90: The Windows line is merged into main, and the checks of every system pass on macOS again: the Windows modules state the reasons of their defaults, discarded results and timers and start their goroutines through the routine package, a Windows release folder is extracted with the paths of the system that runs the extraction, the start check recipes name the e2e script that they run, muda counts as a binding of a framework only on macOS and Linux, the Linux tests take the crash child that main implements again, and the tests that run on every system no longer call `make --eval`, which the make of macOS lacks.
