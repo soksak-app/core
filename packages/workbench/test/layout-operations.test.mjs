@@ -1140,14 +1140,17 @@ async function parentOfTab(id) {
   return grid.cards.find((card) => card.tabs.some((tab) => tab.tab === id)).parent;
 }
 
+/** The first tab of the tree of a plan answer when that tree is one card, or null for a split or no tree. */
+const oneCardFirst = (tree) => (tree && !tree.direction && tree.tabs ? tree.tabs[0].tab : null);
+
 // contract: layout.apply.owned-one-card
 test("an owned group holds one card, a group of the person keeps two or more", { timeout: 5000 }, async () => {
-  const { applied } = await ownedRoom();
-  const room = applied.group;
+  const room = (await ownedRoom()).applied.group;
   const one = { group: room, tree: { tabs: [{ tab: "tab-aaaaa2" }] } };
   const plan = await asTab("tab-aaaaa1", "core.layout.plan", one);
   assert.equal(plan.feasible, true, plan.reason);
-  await asTab("tab-aaaaa1", "core.layout.apply", one);
+  const applied = await asTab("tab-aaaaa1", "core.layout.apply", one);
+  assert.equal(oneCardFirst(applied.tree), "tab-aaaaa2", JSON.stringify(applied.tree));
   const after = plane.currentGrid().toJSON();
   assert.equal(boxData(room).owner, "tab-aaaaa1");
   assert.equal(await parentOfTab("tab-aaaaa2"), room);
@@ -1168,6 +1171,34 @@ test("an owned group holds one card, a group of the person keeps two or more", {
   await refuses(asTab("tab-aaaaa1", "core.layout.apply", { group: { name: "Room", card: "b" }, tree: { tabs: [{ tab: "tab-aaaaa2" }] } }),
     "a group of the tree holds at least two cards");
   assert.deepEqual(plane.currentGrid().toJSON(), before);
+});
+
+// contract: layout.apply.owned-one-card.new-owner
+test("owner true on a group of the person takes a tree of one card and records the owner", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.7, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+  ] }, "a");
+  const made = await asTab("tab-aaaaa1", "core.layout.apply", { group: { name: "Room", card: "b" },
+    tree: { direction: "column", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] } });
+  const room = made.group;
+  assert.equal(boxData(room).owner, undefined);
+  const one = { group: room, tree: { tabs: [{ tab: "tab-aaaaa2" }] } };
+  // Without owner the group stays a group of the person, which keeps two or more.
+  const before = plane.currentGrid().toJSON();
+  await refuses(asTab("tab-aaaaa1", "core.layout.apply", one), "a group of the tree holds at least two cards");
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  // The plan with owner is feasible and records nothing.
+  const plan = await asTab("tab-aaaaa1", "core.layout.plan", { ...one, owner: true });
+  assert.equal(plan.feasible, true, plan.reason);
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  // The apply records the owner before the group of one member is judged, so the group card stays around its one card.
+  const applied = await asTab("tab-aaaaa1", "core.layout.apply", { ...one, owner: true });
+  assert.equal(applied.group, room);
+  assert.equal(oneCardFirst(applied.tree), "tab-aaaaa2", JSON.stringify(applied.tree));
+  assert.deepEqual(applied.cards.length, 1);
+  assert.deepEqual(boxData(room), { name: "Room", leader: boxData(room).leader, owner: "tab-aaaaa1" });
+  assert.equal(await parentOfTab("tab-aaaaa2"), room);
 });
 
 // contract: layout.group-owner.release-one-card

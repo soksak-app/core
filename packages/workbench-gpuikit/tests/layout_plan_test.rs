@@ -1531,8 +1531,13 @@ fn an_owned_group_holds_one_card_and_a_group_of_the_person_keeps_two_or_more() {
     let plan = run_as(&shell, cx, "tab-aaaaa1", "core.layout.plan", one.clone())
         .expect("the plan of one card");
     assert_eq!(plan["feasible"], true, "{plan}");
-    run_as(&shell, cx, "tab-aaaaa1", "core.layout.apply", one.clone())
+    let applied = run_as(&shell, cx, "tab-aaaaa1", "core.layout.apply", one.clone())
         .expect("the apply of one card");
+    assert_eq!(
+        one_card_first(&applied["tree"]),
+        Some("tab-aaaaa2"),
+        "{applied}"
+    );
     assert_eq!(
         box_data(&layout(&shell, cx)["state"]["root"], &room)["owner"],
         "tab-aaaaa1"
@@ -1570,6 +1575,66 @@ fn an_owned_group_holds_one_card_and_a_group_of_the_person_keeps_two_or_more() {
         Err("a group of the tree holds at least two cards".to_string())
     );
     assert_eq!(layout(&shell, cx), before);
+}
+
+/// one_card_first returns the first tab of the tree of a plan answer when that tree is one card, or None for a split or no tree.
+fn one_card_first(tree: &Value) -> Option<&str> {
+    if tree.get("direction").is_some() {
+        return None;
+    }
+    tree["tabs"][0]["tab"].as_str()
+}
+
+// contract: layout.apply.owned-one-card.new-owner
+#[test]
+fn owner_true_on_a_group_of_the_person_takes_a_tree_of_one_card_and_records_the_owner() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, uneven());
+    let tree = json!({"direction": "column", "children": [{"tabs": [{"tab": "tab-aaaaa2"}, {"tab": "tab-aaaaa3"}]}, {"tabs": [{"plugin": TERM}]}]});
+    let made = run_as(
+        &shell,
+        cx,
+        "tab-aaaaa1",
+        "core.layout.apply",
+        json!({"group": {"name": "Room", "card": "b"}, "tree": tree}),
+    )
+    .expect("the group of the person");
+    let room = made["group"].as_str().expect("the group").to_string();
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], &room)["owner"],
+        Value::Null
+    );
+    let one =
+        json!({"group": room, "tree": {"tabs": [{"tab": "tab-aaaaa2"}, {"tab": "tab-aaaaa3"}]}});
+    let mut owned = one.clone();
+    owned["owner"] = json!(true);
+    // Without owner the group stays a group of the person, which keeps two or more.
+    let before = layout(&shell, cx);
+    assert_eq!(
+        run_as(&shell, cx, "tab-aaaaa1", "core.layout.apply", one),
+        Err("a group of the tree holds at least two cards".to_string())
+    );
+    assert_eq!(layout(&shell, cx), before);
+    // The plan with owner is feasible and records nothing.
+    let plan = run_as(&shell, cx, "tab-aaaaa1", "core.layout.plan", owned.clone())
+        .expect("the plan with owner");
+    assert_eq!(plan["feasible"], true, "{plan}");
+    assert_eq!(layout(&shell, cx), before);
+    // The apply records the owner before the group of one member is judged, so the group card stays around its one card.
+    let applied =
+        run_as(&shell, cx, "tab-aaaaa1", "core.layout.apply", owned).expect("the apply with owner");
+    assert_eq!(applied["group"], json!(room));
+    assert_eq!(
+        one_card_first(&applied["tree"]),
+        Some("tab-aaaaa2"),
+        "{applied}"
+    );
+    assert_eq!(applied["cards"].as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        box_data(&layout(&shell, cx)["state"]["root"], &room)["owner"],
+        "tab-aaaaa1"
+    );
+    assert_eq!(parent_of_tab(&shell, cx, "tab-aaaaa2"), json!(room));
 }
 
 /// owned_one returns the model whose space holds the card c beside the group grp-aaaaaa owned by owner around the one card d.

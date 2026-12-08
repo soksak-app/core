@@ -263,14 +263,18 @@ func (f *tabShell) parentOfTab(id string) any {
 
 // contract: layout.apply.owned-one-card
 func TestAnOwnedGroupHoldsOneCardAndAGroupOfThePersonKeepsTwoOrMore(t *testing.T) {
-	f, applied := ownedRoom(t)
-	room, _ := applied["group"].(string)
+	f, made := ownedRoom(t)
+	room, _ := made["group"].(string)
 	one := `{"group":"` + room + `","tree":{"tabs":[{"tab":"tab-bbbbbb"}]}}`
 	if plan, err := f.applyAs("tab-aaaaaa", "core.layout.plan", one); err != nil || plan["feasible"] != true {
 		t.Fatalf("the plan of one card answered %v, %v", plan, err)
 	}
-	if _, err := f.applyAs("tab-aaaaaa", "core.layout.apply", one); err != nil {
+	applied, err := f.applyAs("tab-aaaaaa", "core.layout.apply", one)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if got := applied["tree"]; oneCardFirst(got) != "tab-bbbbbb" {
+		t.Fatalf("the apply of one card answered the tree %v", got)
 	}
 	if got := f.boxData(room)["owner"]; got != "tab-aaaaaa" {
 		t.Fatalf("the group of one card holds the owner %v", got)
@@ -304,9 +308,68 @@ func TestAnOwnedGroupHoldsOneCardAndAGroupOfThePersonKeepsTwoOrMore(t *testing.T
 	g := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
 		kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"))))))
 	before := g.storedLayout()
-	_, err := g.applyAs("tab-aaaaaa", "core.layout.apply", `{"group":{"name":"Room","card":"b"},"tree":{"tabs":[{"tab":"tab-bbbbbb"}]}}`)
+	_, err = g.applyAs("tab-aaaaaa", "core.layout.apply", `{"group":{"name":"Room","card":"b"},"tree":{"tabs":[{"tab":"tab-bbbbbb"}]}}`)
 	if err == nil || err.Error() != "a group of the tree holds at least two cards" || !reflect.DeepEqual(g.storedLayout(), before) {
 		t.Fatalf("a group of the person took one card: %v", err)
+	}
+}
+
+// oneCardFirst is the first tab of the tree of a plan answer when that tree is one card, or "" for a split or no tree.
+func oneCardFirst(tree any) string {
+	node, _ := tree.(map[string]any)
+	if _, split := node["direction"]; split {
+		return ""
+	}
+	tabs, _ := node["tabs"].([]any)
+	if len(tabs) == 0 {
+		return ""
+	}
+	first, _ := tabs[0].(map[string]any)
+	id, _ := first["tab"].(string)
+	return id
+}
+
+// contract: layout.apply.owned-one-card.new-owner
+func TestOwnerTrueOnAGroupOfThePersonTakesATreeOfOneCardAndRecordsTheOwner(t *testing.T) {
+	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))),
+		kidNode(0.7, cardNode("b", tab("tab-bbbbbb", "plain"))))))
+	tree := `{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	made, err := f.applyAs("tab-aaaaaa", "core.layout.apply", `{"group":{"name":"Room","card":"b"},"tree":`+tree+`}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, _ := made["group"].(string)
+	if got := f.boxData(room)["owner"]; got != nil {
+		t.Fatalf("a group made without owner records %v", got)
+	}
+	one := `{"group":"` + room + `","tree":{"tabs":[{"tab":"tab-bbbbbb"}]}`
+	// Without owner the group stays a group of the person, which keeps two or more.
+	before := f.storedLayout()
+	if _, err := f.applyAs("tab-aaaaaa", "core.layout.apply", one+`}`); err == nil || err.Error() != "a group of the tree holds at least two cards" ||
+		!reflect.DeepEqual(f.storedLayout(), before) {
+		t.Fatalf("a group of the person took one card: %v", err)
+	}
+	// The plan with owner is feasible and records nothing.
+	if plan, err := f.applyAs("tab-aaaaaa", "core.layout.plan", one+`,"owner":true}`); err != nil || plan["feasible"] != true ||
+		!reflect.DeepEqual(f.storedLayout(), before) {
+		t.Fatalf("the plan with owner answered %v, %v or changed the layout", plan, err)
+	}
+	// The apply records the owner before the group of one member is judged, so the group card stays around its one card.
+	applied, err := f.applyAs("tab-aaaaaa", "core.layout.apply", one+`,"owner":true}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if applied["group"] != room || oneCardFirst(applied["tree"]) != "tab-bbbbbb" {
+		t.Fatalf("the apply answered %v", applied)
+	}
+	if cards, _ := applied["cards"].([]any); len(cards) != 1 {
+		t.Fatalf("the apply answered the cards %v", applied["cards"])
+	}
+	if got := f.boxData(room)["owner"]; got != "tab-aaaaaa" {
+		t.Fatalf("the group of one card holds the owner %v", got)
+	}
+	if got := f.parentOfTab("tab-bbbbbb"); got != room {
+		t.Fatalf("the card of tab-bbbbbb stands in %v", got)
 	}
 }
 
