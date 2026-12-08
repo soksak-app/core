@@ -45,7 +45,7 @@ spec의 component는 아래 field를 가진다. reader는 다른 field, 모르�
 | Field | 값 |
 | --- | --- |
 | `name` | component 이름, lower camel case: `statusText` |
-| `family` | 각 workbench의 component file: `bars`는 page의 `components-bars.js`, mygo의 `components_bars.go`, gpuikit의 `components_bars.rs`다 |
+| `family` | component의 묶음, `scripts/generate-components.mjs`의 `FAMILIES` key이며 각 target의 file을 이름한다: `status`는 page의 `components-bars.js`와 `app.css`, mygo의 `components_bars.go`, gpuikit의 `components_bars.rs`다 |
 | `summary` | instance 하나가 무엇인지, 각 target의 문서 주석 글 |
 | `element` | element name을 주는 parameter. `optional`이면 주어졌을 때만 element를 기록한다. element가 아닌 space는 `null`이다 |
 | `role` | `null`, `button`, `group`, element의 role. row는 group이다 |
@@ -63,3 +63,54 @@ spec의 component는 아래 field를 가진다. reader는 다른 field, 모르�
 - **gpuikit.** `components_<family>.rs`의 component `<Name>`, 한 번 render하는 struct다. `new`는 binder와 element name, text, color, frame look을 받고, optional element name은 builder `named`, press는 builder `on_press`다. `Bound`가 role, text, 그리고 press가 있으면 press가 없는 동안의 disabled state와 함께 기록하는 `div`를 render한다. press는 div에 element name과 text로 만든 id와 click을 준다. look은 style chain이다: `wrap: none`은 `flex_none`과 `whitespace_nowrap`, `size`는 선언된 length, `line`은 frame look의 line, token은 그 palette의 색이다. `weight`는 `font_weight`, `scale`은 `text-<scale>-at-base`에서 frame look의 text, `wrap: wrap`은 호출 없음(div는 줄을 바꾼다), `mono`는 `mono-system`의 font stack, box는 글을 감싸고 radius와 fill을 가진 padding된 `div`다. hover는 div의 `hover` style이다. row는 page가 `part`나 `ParentElement`로 더하는 children을 가지고, space는 div가 늘어나는(`flex_1`) unit struct다. spec이 주고 target이 물려받지 않는 font는 writer가 그릴 때까지 거부한다.
 
 생성된 block은 주석 줄 `generated:begin <name>`으로 시작해 `generated:end <name>` 줄로 끝나며, 주석 문법은 그 file의 것을 따른다. 그래서 block 밖의 글은 손으로 쓴 채 남는다. 새 component는 이 두 줄로 block의 자리를 한 번 표시하고, `node scripts/generate-components.mjs`가 모든 block을 쓴다. `make check-generated-copies`는 각 block을 지금 writer가 주는 것과 비교하고, 다른 block, 없는 block, spec의 component를 이름하지 않는 block에서 실패한다.
+
+### 생성기의 target
+
+target은 그리는 engine이다. core에는 셋이 있다: page(Wails v3, Tauri v2, Windows web view host가 함께 쓰는 DOM과 CSS), mygo, gpuikit. 네 번째 target은 plugin이다. plugin은 view를 순수 JavaScript나 TypeScript, React, Vue, Svelte 같은 view framework로 그리므로, 생성기는 같은 spec에서 어느 framework에도 속하지 않는 binding을 쓴다:
+
+- design token을 CSS custom property로 내보내고, host가 실행 중에 view의 theme token 경로(F1867)로 각 view의 root에 값을 넣는다. component가 읽는 shape와 metric token도 함께 넣는다.
+- 각 component를 custom element로 쓰고, 그 attribute, property, event의 TypeScript 선언을 함께 쓴다. 그래서 모든 framework가 같은 element를 쓴다.
+- element가 type을 실을 수 없는 framework에만 얇은 wrapper를 같은 spec에서 쓴다. 예를 들면 React의 props와 event type이다.
+
+plugin이 그리는 sidebar section은 plugin binding을 쓰고, core가 그리는 sidebar 틀은 core target이다. clubhouse plugin의 view가 그리는 묶음 `room`은 plugin target만 갖는다.
+
+### 값은 token이다
+
+look의 모든 값은 token을 이름한다: theme 색, `workbench.json`의 chrome metric, 사람이 정하는 token. spec에는 숫자도 색도 없다. token이 없는 값은 먼저 chrome metric을 얻는다. 종류의 이름(`center`, `none`, `caption`)은 값이 아니다. 생성은 build 때 돌고 같은 spec에 같은 글을 준다. 각 target은 token 값을 실행 중에 읽고(page는 `var()`, mygo는 metric과 palette, gpuikit은 declaration과 look, plugin binding은 view의 custom property), 어느 writer도 값을 code에 박지 않는다. 사람이 token을 바꾸면 모든 target의 모든 component가 같은 규칙으로 따라간다.
+
+부품 안의 radius와 간격은 사람이 정한 token에서 spec이 쓴 규칙으로 유도한다: card 안 부품의 radius는 모서리 `r`에서 부품의 inset을 뺀 값이고 0 아래로 내려가지 않는다. 통로는 padding이 아니다: 부품은 card 사이 거리에서 padding을 얻지 않는다. 통로가 0이면 card가 선 하나를 공유해 부품이 무너지기 때문이다.
+
+| Token | 정하는 곳 | 미치는 곳 |
+| --- | --- | --- |
+| `--r` | 모양 › 형태 › 모서리 | card의 모서리, 그리고 card 안에서 규칙이 그것에서 유도하는 모든 radius |
+| `--half-gap` | 모양 › 형태 › 통로 | card 사이 거리와 그 사이 seam. 부품의 padding은 아니다 |
+| `--bw` | theme의 shape | 모든 선의 너비 |
+| `--font` | 모양 › 형태 › 폰트 | look이 글꼴 token을 이름하는 모든 부품의 글 |
+| `--size` | 모양 › 형태 › 글자 크기와 글자 크기 단계 | 모든 글자 크기 metric `*-at-base`, 크기를 `text-base`로 나눈 비율로 |
+| theme 색(`--bg`부터 `--acc-soft`) | 모양 › 테마와 mode | 모든 부품의 모든 색 |
+
+유도 token은 `workbench.json`의 `derived`에 한 번 `{"<name>": {"op": <op>, "of": <token 또는 token들>, "by": <계수 또는 token>}}`으로 선언하고, 모든 target이 읽는 token에서 실행 중에 계산해서 그것을 따라간다: `scale`은 `of`에 계수 `by`를 곱한다(`r-xs`는 `r` × .5, `r-sm`은 `r` × .75). `inset`은 `of`에서 token `by`를 빼고 0 아래로 가지 않는다(card 안 부품의 radius). `sum`은 `of`의 token을 더한다. `mix`는 `of`의 두 색을 percent token `by`로 `color-mix`한다. `foreground`는 색 `of` 위에서 읽히는 글 색이다(`no-fg`는 `no`의 foreground, `rail`의 `acc-fg`처럼). 규칙의 계수는 규칙의 일부이지 부품의 값이 아니다. component는 유도 token을 다른 token처럼 이름한다.
+
+`scripts/component-coverage.mjs`가 규칙을 지킨다: spec file에는 literal 값이 없고, plugin이 그리는 모든 부품(묶음 `controls`와 `room`)은 plugin binding에 custom element를 갖는다.
+
+### The scale
+
+component의 모든 값의 기준은 canvas, design 파일, page가 아니라 규칙적이고 멱등한 scale 하나다. 그것들은 부품의 뜻을 보여 주고, 부품의 값은 그 뜻에 가장 가까운 scale 단계다. 그 단계가 지금 target이 그리는 값을 바꾸어도 그렇다. scale의 우선순위는 성능, 멱등성, 규칙성 순이고, 많은 부품이 쓰는 값이라도 규칙을 깨면 단계를 따로 받지 않는다.
+
+사람이 정하는 token은 다섯이다: 통로, 모서리 `r`, 글자 크기, 글꼴, 테마 색. `packages/workbench/workbench.json`의 `scale`이 규칙을 data로 갖고, `packages/workbench/scale.js`의 `scaleOf`가 글자 크기와 모서리에서 모든 단계를 만든다:
+
+| 단계 | 규칙 | 글자 크기 13, 모서리 10에서 |
+| --- | --- | --- |
+| 간격 `u-1` … `u-16` | 2px 단위의 `k`배(`k`는 1, 2, 3, 4, 6, 8, 12, 16). 글자 크기를 따르지 않는다 | 2, 4, 6, 8, 12, 16, 24, 32 |
+| 모서리 `r-0` … `r-4` | 모서리에서 `k`단위를 뺀 값이고 0 아래로 가지 않는다. 부품 안의 부품은 바깥 모서리에서 inset을 뺀다 | 10, 8, 6, 4, 2 |
+| 글자 `size-caption` … `size-heading` | 글자 크기 × 1.08의 -3, -2, -1, 0, 1, 2, 4제곱(caption, small, control, base, lead, title, heading)을 반 픽셀로 반올림 | 10.5, 11, 12, 13, 14, 15, 17.5 |
+| 줄 `line-<글자>` | 글자 단계 × 줄 비율 1.45(chrome metric `line-height`)를 단위로 올림 | 16, 16, 18, 20, 22, 22, 26 |
+| 높이 | `heightOf`: 글자 단계의 줄 + 간격 단계 두 배, 또는 줄만(`u-0`) | status bar와 작은 button 24(`small`, `u-2`), field 28(`base`, `u-2`), settings row 36(`base`, `u-4`) |
+| mix `mix-1` … `mix-5` | 테마 색 둘의 `color-mix` 퍼센트 | 8, 15, 25, 40, 55 |
+| alpha `alpha-1` … `alpha-3` | 아래에 겹치는 테마 색의 alpha | .25, .45, .7 |
+
+색은 테마 색, mix 단계로 섞은 테마 색, alpha 단계의 테마 색 중 하나다. scrim은 테마와 mode의 색에 alpha 단계를 쓰고, 고정된 검정을 쓰지 않는다. 통로는 card 사이의 거리일 뿐이다. look은 단계 이름(`u-4`, `r-1`, `size-small`, `line-base`)을 쓰고, 글자 크기는 모든 target에서 글자 단계라서 page, mygo, gpuikit의 모든 글자가 똑같이 글자 크기를 따른다. target이 두 단계 사이 값을 그리면 모든 종류에 같은 규칙 하나, `nearestStep`으로 정규화한다: 더 가까운 단계로 가고, 두 단계의 정가운데 값은 큰 쪽으로 간다(5는 `u-3`, 10은 `u-6`, 모서리 10에서 모서리 5는 `r-2`, 글자 12.5는 `size-base`). 맨 위 단계보다 큰 값은 맨 위 단계로 간다(mix 70은 `mix-5`). 맨 위 mix 단계보다 진해야 하는 부품은 mix 대신 테마 색을 쓴다. 줄과 간격 단계로 만들 수 없는 높이는 같은 규칙으로 가까운 높이로 가고, 정규화 표(부품, 이전 값, 단계)가 바뀐 값마다 남는다. `scripts/component-coverage.mjs`는 component 값 중 scale 밖 값을 모두 찾는다.
+
+성능. 생성은 build 때 한 번 돈다. page는 생성기가 쓴 정적 class와 token이 바뀔 때 core가 root에 두는 custom property로 부품을 그리고, 그리는 동안 따로 style을 쓰지 않는다. mygo와 gpuikit은 token이 바뀔 때 단계를 한 번 계산해 두고, frame마다 계산하지 않는다. plugin binding의 custom element는 adopted stylesheet 하나를 함께 쓴다. scale로 옮기는 묶음마다 같은 기계에서 application별로 `make benchmark-input-latency`, `make benchmark-layout-redraw`, `make benchmark-idle-tab`, `make benchmark-split-load`(각각 `B3_OUT`과 함께)를 전후로 재고, 커진 수치는 그 변경의 결함이다.
+
+멱등성. 같은 spec과 같은 scale은 같은 생성 결과를 주고, `make check-generated-copies`가 다른 곳마다 실패한다. 같은 token은 모든 target에서 같은 단계를 준다. token이 바뀌면 다시 생성하거나 build하지 않고 run time에 적용된다.

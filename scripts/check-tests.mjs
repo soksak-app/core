@@ -391,7 +391,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("Darwin host process footprint bridge", "objective-c", ["packages/native/src/platform/darwin/host_api_process_footprint.m"], ["packages/native/tests/platform/darwin/host_api_process_footprint_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin test native fixture", "objective-c", ["packages/native/tests/platform/darwin/support/host_test_api.m"], ["packages/native/tests/platform/darwin/host_test_api_test.m"], { sharedTests: true }),
   lane("Darwin test native facade", "go", ["packages/host/go/tests/platform/darwin/stack_sampler.go"], ["packages/host/go/tests/platform/darwin/stack_sampler_test.go", "packages/host/mygo/tests/platform/darwin/main_thread_stack_test.go", "packages/host/wailsv3/tests/platform/darwin/main_thread_stack_test.go"], { sharedTests: true }),
-  lane("Workbench styles", "stylesheet", ["packages/workbench/app.css", "packages/workbench/home.css", "packages/workbench/settings.css"], ["packages/workbench/test/background.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Workbench styles", "stylesheet", ["packages/workbench/app.css", "packages/workbench/home.css", "packages/workbench/settings.css", "packages/workbench/room.css"], ["packages/workbench/test/background.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Workbench declarations", "declaration", ["packages/workbench/exposure.json"], ["packages/workbench/test/exposure.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("mygo workbench declarations", "declaration", ["packages/workbench-mygo/src/exposure.json"], ["scripts/test/check-exposure.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("gpuikit workbench declarations", "declaration", ["packages/workbench-gpuikit/src/exposure.json"], ["scripts/test/check-exposure.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -604,6 +604,35 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-1-1",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },
+      { file: "packages/workbench/scale.js", symbol: "export function heightOf(steps, text, space) {" },
+      { file: "packages/workbench/workbench.json", symbol: "\"scale\": {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "the scale gives the steps of space, radius, text, line, mix and alpha at the default text size and radius" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "the text, line and radius steps follow the text size and the radius, and an inner radius stops at zero" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "a height is the line of a text step and twice a space step" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "workbench.json declares the scale once, and its line ratio is the line height of the chrome metrics" },
+    ],
+    expected: "scaleOf derives the space, radius, text, line, mix and alpha steps from the text size and the radius by the rules of scale in workbench.json, and heightOf gives a line and twice a space step.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-1-3",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function nearestStep(steps, kind, value) {" },
+      { file: "packages/workbench/scale.js", symbol: "if (space === \"u-0\") return line;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "a value goes to the nearer step of its kind, and a value halfway between two steps goes to the larger" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "a height may take no space step, so a line alone is a height" },
+    ],
+    expected: "nearestStep names the nearer step of a kind and the larger of two steps for a value halfway between them, and heightOf takes u-0 for the line alone.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1",
     implementation: [
       { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
@@ -614,6 +643,8 @@ const FEATURE_LINKS = [
       { file: "scripts/test/component-coverage.test.mjs", id: "a part is from the spec only when every workbench draws it inside its generated block" },
       { file: "scripts/test/component-coverage.test.mjs", id: "a part that the page draws in the files of the plugin kit is a part of the kit in the state of the page" },
       { file: "scripts/test/component-coverage.test.mjs", id: "every part of the inventory is written from the components spec in the three workbenches" },
+      { file: "scripts/test/component-coverage.test.mjs", id: "the spec files hold no literal value" },
+      { file: "scripts/test/component-coverage.test.mjs", id: "every part that a plugin draws has its custom element in the plugin binding" },
     ],
     expected: "Every design part of docs/spec/component-inventory.json is drawn by the page, mygo, gpuikit and the plugin kit that copies the page controls only inside the generated block of its component of docs/spec/components/<family>.json.",
     levels: ["unit"],
@@ -22576,7 +22607,7 @@ const FEATURE_LINKS = [
   {
     id: "F1865-3",
     implementation: [
-      { file: "scripts/generate-view-ui.mjs", symbol: "export function kitStyle({ settingsCss, appCss, chrome, tokens }) {" },
+      { file: "scripts/generate-view-ui.mjs", symbol: "export function kitStyle({ settingsCss, appCss, chrome, tokens, classes = KIT_CLASSES }) {" },
       { file: "scripts/generate-view-ui.mjs", symbol: "export async function viewUiFindings(root = ROOT) {" },
       { file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(root = ROOT) {" },
     ],
