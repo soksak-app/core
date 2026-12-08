@@ -11,10 +11,11 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeEntryTitle, NoticeFilterLook, NoticeHeading,
-        NoticeSource, Section, notice_bar, notice_card_line, notice_column, notice_entry,
-        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_meta_row,
-        notice_panel, notice_ring, notice_scroll, notice_text_button,
+        FilterChoice, HeadButton, NoticeButton, NoticeButtonLook, NoticeEntryTitle,
+        NoticeFilterLook, NoticeHeading, NoticeLine, NoticeSource, Section, notice_bar,
+        notice_card_line, notice_column, notice_entry, notice_filter_look, notice_filters,
+        notice_head_button, notice_icon, notice_meta_row, notice_panel, notice_ring, notice_scroll,
+        notice_text_button,
     },
     declarations::declarations,
 };
@@ -330,5 +331,56 @@ fn the_notice_filters_draw_the_look_of_the_page() {
             },
             "on {on}"
         );
+    }
+}
+
+/// The center draws the lines and the text buttons of the page (`packages/workbench/app.css`, F2011-4): the border of its panel in
+/// line2 (`.notice-center`), a line in rule under the filter row and above each entry and the foot (`.notice-center__filters`,
+/// `.notice-center__entry`, `.notice-center__foot`), the clear button of a group in fg3 at the caption size and weight 650
+/// (`.notice-center__label button`), the clear-all button in rail at the caption size (`.notice-center__foot button`), and an action
+/// in focus at the small size and weight 600 (`.toast__action`), none of which changes under the pointer.
+#[test]
+fn the_notice_lines_and_text_buttons_draw_the_look_of_the_page() {
+    let look = look();
+    let p = look.palette;
+    for (line, color) in [
+        (NoticeLine::Panel, p.line2),
+        (NoticeLine::Filters, p.rule),
+        (NoticeLine::Entry, p.rule),
+        (NoticeLine::Foot, p.rule),
+    ] {
+        assert_eq!(notice_line(&look, line), Some(color), "{line:?}");
+    }
+    let caption = look.text("text-caption-at-base");
+    for (button, want) in [
+        (
+            NoticeButton::Clear,
+            NoticeButtonLook {
+                size: caption,
+                weight: Some(650.),
+                color: p.fg3,
+                hover: None,
+            },
+        ),
+        (
+            NoticeButton::ClearAll,
+            NoticeButtonLook {
+                size: caption,
+                weight: None,
+                color: p.rail,
+                hover: None,
+            },
+        ),
+        (
+            NoticeButton::Action,
+            NoticeButtonLook {
+                size: look.text("text-small-at-base"),
+                weight: Some(600.),
+                color: p.focus,
+                hover: None,
+            },
+        ),
+    ] {
+        assert_eq!(notice_button_look(&look, button), want, "{button:?}");
     }
 }
