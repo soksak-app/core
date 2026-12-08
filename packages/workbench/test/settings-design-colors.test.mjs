@@ -150,6 +150,7 @@ const RULES = [
   { css: ".set-btn:hover:not(:disabled)", design: ".c-btn:hover:not(:disabled)" },
   { css: ".set-button--nav:focus-visible, .set-button--name:focus-visible, .set-button--chip:focus-visible, .set-btn:focus-visible, .set-toggle:focus-visible, .set-segmented__b:focus-visible, .set-chip__x:focus-visible, .set-select:focus-visible, .set-fold:focus-visible", design: ":focus-visible" },
   { css: '.set-btn[data-variant="primary"]', design: ".c-btn.primary" },
+  { css: '.set-btn[data-variant="primary"]:hover:not(:disabled)', why: "the design lights the accent by filter:brightness(1.08) (.c-btn.primary:hover, line 179); a filter would light the label too, so the fill and the edge mix acc-fg into rail at set-primary-hover-mix" },
   { css: '.set-btn[data-variant="ghost"]', design: ".c-btn.ghost" },
   { css: '.set-btn[data-variant="ghost"]:hover:not(:disabled)', design: ".c-btn.ghost:hover:not(:disabled)" },
   { css: '.set-btn[data-variant="danger"]', design: ".c-btn.danger" },
@@ -296,3 +297,14 @@ for (const entry of RULES) {
     assert.deepEqual(lines, []);
   });
 }
+
+// The primary Button keeps the accent under the pointer, a step lighter, as the design .c-btn.primary:hover (line 179) does by
+// filter:brightness(1.08): the fill and the edge are rail with acc-fg mixed in at set-primary-hover-mix, and the label stays acc-fg.
+// The rule outranks .set-btn:hover:not(:disabled), whose bg4 fill under the acc-fg label is a slip of the cascade of the canvas.
+test("the primary Button is rail with acc-fg mixed in when hovered", () => {
+  const hover = Object.fromEntries(OUR_RULES.get('.set-btn[data-variant="primary"]:hover:not(:disabled)') ?? []);
+  const lit = "color-mix(in srgb,var(--acc-fg) var(--set-primary-hover-mix),var(--rail))";
+  assert.equal(hover.background, lit);
+  assert.equal(hover["border-color"], lit);
+  assert.equal(workbench.chrome["set-primary-hover-mix"], "8%");
+});
