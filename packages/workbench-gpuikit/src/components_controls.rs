@@ -509,6 +509,15 @@ impl RenderOnce for Toggle {
     }
 }
 
+/// segment_ink returns the color of the label of a segment of a Segmented in look: fg while the segment is chosen, muted while it is not.
+pub fn segment_ink(look: &Look, on: bool) -> Rgba {
+    if on {
+        look.palette.fg
+    } else {
+        look.palette.muted
+    }
+}
+
 /// Choice is one choice of a Segmented: its value, its text and an optional declared icon before the text.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Choice {
@@ -624,7 +633,7 @@ impl RenderOnce for Segmented {
                 let value = choice.value.clone();
                 Rc::new(move |window, cx| choose(value.clone(), window, cx))
             });
-            let ink = if on { p.fg } else { p.muted };
+            let ink = segment_ink(&self.look, on);
             let segment = Radio::new(ElementId::Name(format!("{id}/{index}").into()))
                 .checked(on)
                 .disabled(self.disabled)
