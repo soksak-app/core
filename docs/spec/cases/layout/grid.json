@@ -758,6 +758,16 @@
  {"name":"a split whose halves would be drawn half a point below the minimum is refused, with the size written whole points down","state":{"root":{"cut":"x","kids":[{"share":0.25,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.75,"node":{"card":"b","fixed":false}}]}},"options":{"width":1072,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
   {"call":"rects","returns":{"a":{"x":0,"y":0,"w":265,"h":294},"c":{"x":0,"y":306,"w":265,"h":294},"b":{"x":277,"y":0,"w":795,"h":600}}},
   {"call":"split","args":["a","x"],"throws":"card a would be 126x294, below its minimum 127x80"}
+ ]},
+ {"name":"a split on a new line cuts at the middle of the card even beside a line below it, so the two halves are drawn equal","state":{"root":{"cut":"x","kids":[{"share":0.27125506072874495,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"cut":"x","kids":[{"share":0.50390625,"node":{"card":"b","fixed":false}},{"share":0.49609375,"node":{"card":"c","fixed":false}}]}}]}},{"share":0.728744939271255,"node":{"card":"d","fixed":false}}]}},"options":{"width":1000,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":268,"h":294},"b":{"x":0,"y":306,"w":129,"h":294},"c":{"x":141,"y":306,"w":127,"h":294},"d":{"x":280,"y":0,"w":720,"h":600}}},
+  {"call":"split","args":["a","x",{"newLine":true}],"returns":"card-1"},
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":128,"h":294},"card-1":{"x":140,"y":0,"w":128,"h":294},"b":{"x":0,"y":306,"w":129,"h":294},"c":{"x":141,"y":306,"w":127,"h":294},"d":{"x":280,"y":0,"w":720,"h":600}}}
+ ]},
+ {"name":"a split without a new line lands on the line below it within its snap distance, so the halves line up with the cards below","state":{"root":{"cut":"x","kids":[{"share":0.27125506072874495,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"cut":"x","kids":[{"share":0.50390625,"node":{"card":"b","fixed":false}},{"share":0.49609375,"node":{"card":"c","fixed":false}}]}}]}},{"share":0.728744939271255,"node":{"card":"d","fixed":false}}]}},"options":{"width":1000,"height":600,"gap":12,"minWidth":127,"minHeight":80},"steps":[
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":268,"h":294},"b":{"x":0,"y":306,"w":129,"h":294},"c":{"x":141,"y":306,"w":127,"h":294},"d":{"x":280,"y":0,"w":720,"h":600}}},
+  {"call":"split","args":["a","x"],"returns":"card-1"},
+  {"call":"rects","returns":{"a":{"x":0,"y":0,"w":129,"h":294},"card-1":{"x":141,"y":0,"w":127,"h":294},"b":{"x":0,"y":306,"w":129,"h":294},"c":{"x":141,"y":306,"w":127,"h":294},"d":{"x":280,"y":0,"w":720,"h":600}}}
  ]}
 ]
 }
