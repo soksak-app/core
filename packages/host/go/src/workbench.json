@@ -1364,6 +1364,7 @@
     "dbg-row-h": "30px",
     "dbg-act-w": "56px",
     "dbg-bar-gap": "12px",
+    "dbg-filter-w": "20ch",
     "field-pad-y": "5px",
     "field-h": "28px",
     "button-sm-h": "24px",
