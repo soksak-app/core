@@ -79,7 +79,7 @@ test("a radio of mygo is a radio element checked by its flag, and its label take
 test("a radio of gpuikit keeps its flag, draws the checked look while it is set and records the role radio", () => {
   const [component] = readSpec({ components: [radio()] }, DECLARATION);
   const rust = writerOf("gpuikit")(component);
-  for (const part of ["    checked: bool,", "        checked: bool,", "            checked,", '.role("radio")']) {
+  for (const part of ["    checked: bool,", "        checked: bool,", "            checked,", '.role("radio")', ".checked(self.checked)"]) {
     assert.ok(rust.includes(part), `${JSON.stringify(part)} in\n${rust}`);
   }
   // The formatter breaks the chain of the checked look over lines, so it is compared without its white space.
@@ -99,4 +99,48 @@ test("the reader takes a checked state only on a radio with the flag checked, an
   ]) {
     assert.throws(() => read(component), refusal);
   }
+});
+
+/** A text of the family notice that elides its end: one line that shrinks below its width and ends in an ellipsis. */
+const elided = (look = {}) => ({
+  name: "sampleText",
+  family: "notice",
+  summary: "a sample text that elides its end",
+  element: "name",
+  role: null,
+  params: [{ name: "name", kind: "element", optional: true }, { name: "text", kind: "text" }],
+  parts: { kind: "text", text: "text" },
+  look: { size: "size-small", line: "line-small", wrap: "ellipsis", color: "muted", ...look },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-text" } },
+});
+
+// F1987-6.5: a text that elides its end is one line, takes no width of its own (min-width 0) and ends in … where its row cuts it, as
+// the hand-written texts of a card notice line do (.notice-line__text, noticeCardTitle and the truncate of gpuikit).
+test("a text that elides its end shrinks to no width and ends in an ellipsis in the three hosts", () => {
+  const [component] = readSpec({ components: [elided()] }, DECLARATION);
+  assert.equal(writerOf("page", 1)(component),
+    ".sample-text{font-size:var(--size-small);line-height:var(--line-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}");
+  assert.ok(writerOf("mygo")(component).includes(
+    'ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.step("size-small")).FixedLineHeight(s.step("line-small")).TextColor(s.palette.Muted)'));
+  const rust = writerOf("gpuikit")(component);
+  const calls = rust.slice(rust.indexOf("let text = div()"), rust.indexOf(".child(self.text.clone())")).split("\n").map((line) => line.trim()).filter(Boolean);
+  assert.deepEqual(calls.slice(1, 5), [".min_w_0()", ".overflow_hidden()", ".whitespace_nowrap()", ".text_ellipsis()"], rust);
+});
+
+test("the reader takes the wrap ellipsis of a text and refuses it on a box", () => {
+  const read = (component) => readSpec({ components: [component] }, DECLARATION);
+  assert.equal(read(elided()).length, 1);
+  assert.throws(() => read(elided({ fill: "bg4", padding: ["u-2"], radius: "r-3" })), /a text that elides draws no box/);
+  assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis/);
+});
+
+// F1987-6.7: the reader takes a text that elides its start, one line cut at its start so the end of its text stays after an
+// ellipsis, and refuses it on a box as it refuses a text that elides its end.
+test("the reader takes the wrap elide-start of a text and refuses it on a box", () => {
+  const read = (component) => readSpec({ components: [component] }, DECLARATION);
+  assert.equal(read(elided({ wrap: "elide-start" })).length, 1);
+  assert.throws(() => read(elided({ wrap: "elide-start", fill: "bg4", padding: ["u-2"], radius: "r-3" })), /a text that elides draws no box/);
+  assert.throws(() => read(elided({ wrap: "clip" })), /the look wrap clip is not none or wrap or ellipsis or elide-start/);
 });

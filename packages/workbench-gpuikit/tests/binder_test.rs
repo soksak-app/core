@@ -220,6 +220,7 @@ fn an_element_keeps_the_facts_that_its_component_states() {
         radius: Some([6., 6., 0., 0.]),
         params: Some(serde_json::json!({"card": "a"})),
         level: None,
+        checked: None,
     };
     binder.record(
         "core.card.tab".into(),

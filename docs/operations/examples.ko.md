@@ -42,6 +42,17 @@ Windows에서는 debug target이 application folder `target/debug/<host>/soksak`
 
 Rust build는 `target/`을 빠르게 늘린다. Cargo는 `CARGO_INCREMENTAL=0`으로 실행한다. 각 verification checkout은 자기 `target/`, native build output과 application bundle을 보유한다. Cargo가 build한 실행 파일을 복사하거나 실행하는 모든 Makefile target은 그 실행 파일을 `cargo metadata`가 보고하는 target 폴더에서 가져오며, 이 폴더는 `CARGO_TARGET_DIR`와 Cargo configuration의 `build.target-dir`를 따른다. 여러 checkout이 공유하는 target 폴더에서는 다른 checkout의 build가 recipe의 build와 복사 사이에 실행 파일을 바꿀 수 있으므로, 다른 checkout과 동시에 build하는 각 checkout은 자기 target 폴더를 사용한다. 다른 checkout의 host crate를 정리하지 않는다. 시작 전에 계획한 build에 필요한 disk 공간을 확인한다. 현재 task가 소유하고 실행 중인 process가 사용하지 않는 verification output만 제거한다. `target/test-runs/`는 test runner의 실행을 보관하며(Test runner 참고), `node scripts/test-runs.mjs prune`이 실패 없는 실행을 제거한다.
 
+## 로컬 mygo fork
+
+`apps/mygo`, `packages/host/mygo`, `packages/workbench-mygo`의 go.mod는 `github.com/egoist/mygo`를 fork `github.com/min-0-max/mygo`의 tag 판으로 바꾼다. tag 전의 fork 변경을 build하고 시험하려면 그 checkout을 준다.
+
+```sh
+make test-mygo MYGO_PATH=~/path/to/mygo
+make create-mygo-path MYGO_PATH=~/path/to/mygo
+```
+
+`scripts/mygo-path.mjs`는 `target/mygo-path/go.work`를 쓴다. 이 파일은 `go.work`의 module을 절대 경로로 쓰고 mygo를 checkout으로 바꾼다. Makefile은 그것을 `GOWORK`로 go에 주므로 저장소의 go.mod, go.sum, `go.work.sum`은 바뀌지 않는다. `go.mod`가 mygo module이 아닌 폴더는 거부한다. `make create-mygo-path`는 `GOWORK`와 `MYGO_PATH`를 쓰고 보인다. release는 go.mod가 이름 붙인 tag된 fork를 build하므로, 모든 release target(`build-<host>-release`, `check-release`, `check-release-<host>`)은 `check-no-mygo-path`로 `MYGO_PATH`를 거부한다.
+
 ## Linux 시스템 패키지
 
 Linux test target(`make -C packages/native test`, `repeat`, `repeat-suite`, `make test-rust-linux`, `make test-go-linux`, `make test-gpuikit-linux`)은 display run `scripts/platform/linux/display-run.mjs`를 통해 test를 실행하고, display run은 그 실행의 display session을 시작한다([X11 display](../spec/hosts.md#x11-display)). test와 session은 저장소의 어떤 package manager도 설치하지 않는 system command를 시작하고 session bus service를 activate하며, `scripts/platform/linux/system-packages.json`은 그 각각을 Debian·Ubuntu package와 함께 한 번 선언한다.

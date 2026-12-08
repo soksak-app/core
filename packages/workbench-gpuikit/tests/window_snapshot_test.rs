@@ -22,6 +22,7 @@ fn an_item_carries_the_facts_of_its_element() {
         radius: Some([4., 4., 4., 4.]),
         params: Some(json!({"card": "a"})),
         level: None,
+        checked: None,
     };
     binder.record(
         "core.card.tab".into(),
