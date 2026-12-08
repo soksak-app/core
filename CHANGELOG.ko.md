@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2012: fixture가 shell script이고 PATH가 ":"를 쓰는 macOS와 Linux의 `cargoCommand` case는 darwin과 linux에서 실행되는 `packages/window-check/test/platform/unix/system/cargo.test.mjs`로 옮긴다. 전에는 Windows에서 실행되어 실패했다. 어떤 script도 cargo를 bare name으로 시작하지 않음을 보는 검사는 `test/cargo.test.mjs`에 남아 모든 system에서 실행된다.
 - F2011: `scripts/node-tests.mjs`는 `platform/<os>/system/` folder의 test file을 그 folder의 system(darwin과 linux는 `unix`)에서만 실행하고 다른 system의 선택된 file마다 `SKIP` line을 쓰며, `@soksak/window-check`의 test script는 `test/platform/windows/system/`을 나열한다. 전에는 harness의 Windows system test를 나열하면 macOS에서도 실행되었으므로 그것이 어떤 선택에서도 실행되지 않았다.
 - F2010: `scripts/test/test-discovery.test.mjs`의 Go list test는 각 test binary의 경로를 `join`이 주는 대로 맞추므로, 경로가 folder를 "\"로 나누는 Windows에서도 통과한다. 전에는 `no list start line`으로 실패했다.
 - F2009: test runner는 MSVC linker가 사용자 session을 위해 시작하는 telemetry process `VCTIP.EXE`를 test의 group과 함께 끝내고 kill line에 이름하며, 그것 때문에 test를 실패시키지 않는다. 전에는 link가 그것을 시작한 Windows의 cargo build가 `left running after exit: pid <n> ...\VCTIP.EXE`로 실패했고, 이 때문에 `scripts/test/test-hosts.test.mjs`의 Rust run 두 개가 실패했다.

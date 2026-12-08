@@ -97,7 +97,7 @@
     "sok-test-app": "./sok-test-app.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs test/platform/linux/*.test.mjs test/platform/windows/*.test.mjs test/platform/darwin/system/*.test.mjs test/platform/windows/system/*.test.mjs"
+    "test": "node --test test/*.test.mjs test/platform/linux/*.test.mjs test/platform/windows/*.test.mjs test/platform/darwin/system/*.test.mjs test/platform/windows/system/*.test.mjs test/platform/unix/system/*.test.mjs"
   },
   "specFiles": [
     "docs/spec/events.json"

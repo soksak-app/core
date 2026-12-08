@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2012: The macOS and Linux cases of `cargoCommand`, whose fixtures are shell scripts and whose PATH uses ":", move to `packages/window-check/test/platform/unix/system/cargo.test.mjs`, which runs on darwin and linux; before, they ran and failed on Windows. The check that no script starts cargo by its bare name stays in `test/cargo.test.mjs` and runs on every system.
 - F2011: `scripts/node-tests.mjs` runs a test file of a folder `platform/<os>/system/` only on the systems of that folder (`unix` for darwin and linux) and writes a `SKIP` line for each selected file of another system, and the test script of `@soksak/window-check` lists `test/platform/windows/system/`. Before, the Windows system tests of the harness ran in no selection, because listing them would also run them on macOS.
 - F2010: The Go list test of `scripts/test/test-discovery.test.mjs` matches the path of each test binary as `join` gives it, so it passes on Windows, where the path separates its folders with "\"; before, it failed with `no list start line`.
 - F2009: The test runner ends `VCTIP.EXE`, the telemetry process that the MSVC linker starts for the session of the user, with the group of a test and names it in the kill line, and fails no test for it. Before, a cargo build on Windows whose link started it failed with `left running after exit: pid <n> ...\VCTIP.EXE`, which failed the two Rust runs of `scripts/test/test-hosts.test.mjs`.
