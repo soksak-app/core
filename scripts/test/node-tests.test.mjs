@@ -2,13 +2,13 @@
 // each package names its flags and files, and each file becomes one test with its folder and flags.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import { discoverNodeTests, parseTestScript, planNodeRun, selectNodeTests } from "../node-tests.mjs";
+import { discoverNodeTests, parseTestScript, planNodeRun, selectNodeTests, workspacePackages } from "../node-tests.mjs";
 import { MAX_TEST_TIMEOUT_MS, runTests } from "../test-runner.mjs";
 
 // The reporter that a test file writes its events with (scripts/test-event-reporter.mjs).
@@ -464,4 +464,28 @@ test("a changed range whose tests the exclusions remove runs no test and says wh
   assert.deepEqual(planNodeRun([], { range: "origin/main..HEAD" }), { skip: "SKIP no test file of a package changed in origin/main..HEAD" });
   assert.deepEqual(planNodeRun(all, { only: "a.test" }), { tests: [all[0]] });
   assert.throws(() => planNodeRun(all, { only: "missing" }), /no test file contains "missing"/);
+});
+
+test("each Node test file under a platform folder of a package runs on its system through a script of its package", { timeout: 120_000 }, () => {
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const systems = new Map([["darwin", "darwin"], ["linux", "linux"], ["windows", "win32"]]);
+  const missing = [];
+  for (const folder of workspacePackages(root)) {
+    const manifest = JSON.parse(readFileSync(join(root, folder, "package.json"), "utf8"));
+    const scripts = ["test", "verify"].filter((name) => typeof manifest.scripts?.[name] === "string");
+    if (scripts.length === 0) continue;
+    const prefix = folder === "." ? "" : `${folder}/`;
+    const files = globSync("**/platform/{darwin,linux,windows,unix}/**/*.test.mjs", { cwd: join(root, folder), exclude: (name) => name === "node_modules" || name === "fixtures" })
+      .map((file) => `${prefix}${file.split("\\").join("/")}`)
+      .filter((file) => folder !== "." || file.startsWith("scripts/test/"));
+    for (const file of files) {
+      const owner = /(?:^|\/)platform\/(darwin|linux|windows|unix)\//.exec(file)[1];
+      const owners = owner === "unix" ? ["darwin", "linux"] : [owner];
+      for (const system of owners.map((name) => systems.get(name))) {
+        const found = scripts.some((script) => discoverNodeTests({ root, packages: [folder], script, system }).tests.some((item) => item.name === file));
+        if (!found) missing.push(`${file} on ${system}`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
 });
