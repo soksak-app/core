@@ -9,24 +9,30 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// LibraryWakePipe makes a pipe as the native library makes the wake pipe of its event ring: both ends do not block and close on
-// exec, and no file owns the read end, whose descriptor it returns with a file of the write end.
-func LibraryWakePipe() (int, *os.File, error) {
+// LibraryWake makes the wake of a native event ring as the native library makes it: a pipe whose ends do not block and close on
+// exec, and of which no file owns the read end. It returns the descriptor of the read end, the set of the wake, which writes one
+// byte to the write end, and the release of the write end.
+func LibraryWake() (wake int, set func() error, release func() error, err error) {
 	ends := make([]int, 2)
 	if err := syscall.Pipe(ends); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	for _, end := range ends {
 		if err := syscall.SetNonblock(end, true); err != nil {
-			return 0, nil, err
+			return 0, nil, nil, err
 		}
 		syscall.CloseOnExec(end)
 	}
-	return ends[0], os.NewFile(uintptr(ends[1]), "native event wake writer"), nil
+	writer := os.NewFile(uintptr(ends[1]), "native event wake writer")
+	set = func() error {
+		_, err := writer.Write([]byte{0})
+		return err
+	}
+	return ends[0], set, writer.Close, nil
 }
 
-// DescriptorOpen returns nil when descriptor names an open file of the process, and the error of fcntl(2) otherwise.
-func DescriptorOpen(descriptor int) error {
-	_, err := unix.FcntlInt(uintptr(descriptor), unix.F_GETFD, 0)
+// WakeOpen returns nil when the wake names an open descriptor of the process, and the error of fcntl(2) otherwise.
+func WakeOpen(wake int) error {
+	_, err := unix.FcntlInt(uintptr(wake), unix.F_GETFD, 0)
 	return err
 }
