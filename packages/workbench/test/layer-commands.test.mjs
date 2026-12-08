@@ -306,3 +306,48 @@ test("core.layout.move with a side splits the empty card that a layer left, whic
   assert.deepEqual(await run("core.layout.move", { tab: ids.layered, card: "main", side: "right" }), answer);
   assert.deepEqual(tabsOfCard("main"), []);
 });
+
+const dragStatus = () => registry.handle({ id: null, method: "status.get", params: { name: "core.drag" } }).then((reply) => reply.result);
+
+test("core.layer.drag names the content card under the point as the drop target, and a drop over it moves the tab into it", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "start" }), { tab: ids.layered, card: "card-2" });
+  const started = await dragStatus();
+  assert.deepEqual({ ...started, preview: started.preview !== null },
+    { tab: ids.layered, card: "", moved: false, target: { card: "card-2", zone: "centre" }, preview: true, layer: true });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 400, y: 800, phase: "move" }), { tab: ids.layered, card: "main" });
+  const moved = await dragStatus();
+  assert.deepEqual({ moved: moved.moved, target: moved.target }, { moved: true, target: { card: "main", zone: "centre" } });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "drop" }), { tab: ids.layered, card: "card-2" });
+  assert.equal(await dragStatus(), null);
+  assert.deepEqual(await layers(), []);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side, ids.layered]);
+});
+
+test("core.layer.drag keeps the layer for a drop over no card and for a cancel, and a point over a shown layer names no card", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await run("core.layer.place", { tab: ids.layered });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 300, y: 300, phase: "start" }), { tab: ids.layered, card: null });
+  const over = await dragStatus();
+  assert.deepEqual({ target: over.target, preview: over.preview }, { target: null, preview: null });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 300, y: 300, phase: "drop" }), { tab: ids.layered, card: null });
+  assert.equal((await layers()).length, 1);
+  await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "start" });
+  assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "cancel" }), { tab: ids.layered, card: null });
+  assert.equal(await dragStatus(), null);
+  assert.equal((await layers()).length, 1);
+  assert.deepEqual(tabsOfCard("card-2"), [ids.side]);
+});
+
+test("core.layer.drag refuses a tab that is no layer and a tab that is not dragged, and the end of the layer ends its drag", { timeout: 5000 }, async () => {
+  const ids = await arrange();
+  await refuses(run("core.layer.drag", { tab: ids.other, x: 1200, y: 600, phase: "start" }), `tab ${ids.other} is no layer of window ${WINDOW}`);
+  await run("core.layer.place", { tab: ids.layered });
+  for (const phase of ["move", "drop", "cancel"]) {
+    await refuses(run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase }), `tab ${ids.layered} is not dragged`);
+  }
+  await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "start" });
+  await run("core.layer.off", { tab: ids.layered });
+  assert.equal(await dragStatus(), null);
+});
