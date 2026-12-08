@@ -473,15 +473,23 @@ fn whole_numbers(value: Value) -> Value {
     }
 }
 
+/// stored_text returns the text of a stored file that holds value, without the line end that [write] adds: two spaces of indent,
+/// and each whole number without a fraction part, as JSON.stringify writes it
+/// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
+pub fn stored_text(value: &impl serde::Serialize) -> Result<String, String> {
+    let value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
+    serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
+}
+
 /// Writes value to the stored file path, each whole number without a fraction part, as JSON.stringify writes it, so the file holds
 /// the text that the Go host writes for the same value also when a native workbench hands a double
 /// ([stored data formats](../../../../docs/spec/installation.md#stored-data-formats)).
 pub(crate) fn write(path: &Path, value: &impl serde::Serialize) -> Result<(), String> {
     let dir = path.parent().ok_or("settings file has no parent")?;
     crate::platform::current()?.create_private_directories(dir)?;
-    let value = whole_numbers(serde_json::to_value(value).map_err(|e| e.to_string())?);
+    let text = stored_text(value)?;
     let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-    serde_json::to_writer_pretty(&mut file, &value).map_err(|e| e.to_string())?;
+    file.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
     file.write_all(b"\n").map_err(|e| e.to_string())?;
     file.as_file().sync_all().map_err(|e| e.to_string())?;
     soksak_sok::platform::persist_file(file, path).map_err(|e| e.to_string())?;
