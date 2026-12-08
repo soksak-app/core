@@ -29,9 +29,7 @@ import (
 )
 
 func run(args ...string) (int, string, string) {
-	var stdout, stderr bytes.Buffer
-	code := sok.Run(args, &stdout, &stderr, sok.Options{Identifier: "com.soksak.test", CoreVersion: "0.0.2"})
-	return code, stdout.String(), stderr.String()
+	return support.Run(args...)
 }
 
 // contract: cli.usage.unknown-command-exits-2

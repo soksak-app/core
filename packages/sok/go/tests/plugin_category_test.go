@@ -191,7 +191,7 @@ func categoryRegistry(t *testing.T, plugins ...categoryPlugin) string {
 			manifest["requires"] = item.requires
 		}
 		dir := t.TempDir()
-		writeTree(t, dir, map[string]string{
+		support.WriteTree(t, dir, map[string]string{
 			"package.json": `{"name": "@scope/plugin-` + item.id + `", "version": "` + item.version + `", "engines": {"soksak": "^0.0.2"},
 				"files": ["plugin.json", "ui/page.html"]}`,
 			"plugin.json":  jsonText(t, manifest),
@@ -217,7 +217,7 @@ func categoryRegistry(t *testing.T, plugins ...categoryPlugin) string {
 	}
 	registry := t.TempDir()
 	support.ServeGitHubReleases(t, registry)
-	writeTree(t, registry, map[string]string{"index.json": jsonText(t, entry{"format": 4, "plugins": list, "sidecars": []any{},
+	support.WriteTree(t, registry, map[string]string{"index.json": jsonText(t, entry{"format": 4, "plugins": list, "sidecars": []any{},
 		"packs": []any{}, "revoked": entry{"plugins": []any{}, "sidecars": []any{}}})})
 	return registry
 }

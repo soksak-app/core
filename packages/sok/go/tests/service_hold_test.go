@@ -30,7 +30,7 @@ func heldRegistry(t *testing.T, versions ...string) string {
 	var entries []string
 	for _, version := range versions {
 		dir := t.TempDir()
-		writeTree(t, dir, map[string]string{
+		support.WriteTree(t, dir, map[string]string{
 			"package.json": `{"name": "@scope/plugin-probe", "version": "` + version + `", "engines": {"soksak": "^0.0.2"}, "files": ["plugin.json", "ui"]}`,
 			"plugin.json": `{"id": "probe", "maker": "soksak", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]},
 				"dependencies": {"` + heldSidecar + `": "` + ranges[version] + `"}}`,
@@ -43,7 +43,7 @@ func heldRegistry(t *testing.T, versions ...string) string {
 	var sidecars []string
 	for _, version := range []string{"0.1.0", "0.2.0"} {
 		dir := t.TempDir()
-		writeTree(t, dir, map[string]string{
+		support.WriteTree(t, dir, map[string]string{
 			"package.json": `{"name": "` + heldSidecar + `", "version": "` + version + `", "files": ["sidecar.json", "` + support.ExecutablePath("build/worker") + `"]}`,
 			"sidecar.json": `{"executable": "build/worker", "protocol": 1, "displayName": "soksak://sidecar/probe", "transport": "persistent"}`,
 			support.ExecutablePath("build/worker") + "*": "binary " + version,
@@ -53,13 +53,13 @@ func heldRegistry(t *testing.T, versions ...string) string {
 	}
 	registry := t.TempDir()
 	support.ServeGitHubReleases(t, registry)
-	writeTree(t, registry, map[string]string{
+	support.WriteTree(t, registry, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
 			"license": "MIT", "repository": "https://github.com/soksak-app/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
 		"sidecars/scope-sidecar-worker.json": `{"name": "` + heldSidecar + `", "repository": "https://github.com/soksak-app/worker", "versions": [` + strings.Join(sidecars, ",") + `]}`,
 		"revoked.json":                       `{"plugins": [], "sidecars": []}`,
 	})
-	runJSON(t, "registry", "build", registry)
+	support.RunJSON(t, "registry", "build", registry)
 	return registry
 }
 
@@ -85,7 +85,7 @@ func startService(t *testing.T, config string) func() {
 		}
 	}
 	t.Cleanup(end)
-	writeTree(t, config, map[string]string{
+	support.WriteTree(t, config, map[string]string{
 		"services/worker/endpoint.json": `{"protocol": 1, "pid": ` + jsonText(t, child.Process.Pid) + `, "socket": "/nowhere", "token": "t"}`,
 	})
 	return end
