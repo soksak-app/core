@@ -54,7 +54,7 @@ test("the separator of the tools is the design .tb-sep: sized by the separator k
 });
 
 test("the bar ends with the design right padding and the tools are the design tools gap apart", () => {
-  assertDeclarations(".chrome-bar", ["padding:0 var(--title-bar-pad-r) 0 calc(var(--space-3) + var(--controls-w))"]);
+  assertDeclarations(".chrome-bar", ["padding:0 var(--title-bar-pad-r) 0 calc(var(--u-6) + var(--controls-w))"]);
   assertDeclarations(".chrome-bar__acts", ["gap:var(--title-bar-tools-gap)"]);
 });
 

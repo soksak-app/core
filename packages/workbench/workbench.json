@@ -889,12 +889,14 @@
   ],
   "scale": {
     "unit": 2,
-    "space": [1, 2, 3, 4, 6, 8, 12, 16],
+    "space": [1, 2, 3, 4, 6, 8, 12, 16, 24, 32],
     "inset": [0, 1, 2, 3, 4],
     "text": {"ratio": 1.08, "round": 0.5, "steps": {"caption": -3, "small": -2, "control": -1, "base": 0, "lead": 1, "title": 2, "heading": 4}},
     "line": 1.45,
     "mix": [8, 15, 25, 40, 55],
-    "alpha": [0.25, 0.45, 0.7]
+    "alpha": [0.25, 0.45, 0.7],
+    "weight": {"regular": 400, "strong": 600},
+    "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5}
   },
   "chrome": {
     "set-control-w": "260px",
@@ -1089,10 +1091,6 @@
     "bar-tab-radius": "5px",
     "line-height": "1.45",
     "section-tracking": ".04em",
-    "space-1": "4px",
-    "space-2": "8px",
-    "space-3": "12px",
-    "space-4": "16px",
     "r-sm-ratio": ".75",
     "pixel": "1px",
     "r-xs-ratio": ".5",

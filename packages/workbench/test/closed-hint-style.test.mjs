@@ -1,6 +1,6 @@
 // The hint of a closed settings tab is the design's .closed-hint (docs/design/settings-projects-plugins.html): its padding closed-hint-pad-y, closed-hint-pad-end
 // and closed-hint-pad-start, the border line2, the radius closed-hint-radius, the surface bg2, its text at set-text-sm in fg2 and its shadow,
-// space-4 from the right and from the bottom of the work screen (docs/spec/settings.md#opening-and-closing).
+// u-8 from the right and from the bottom of the work screen (docs/spec/settings.md#opening-and-closing).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,9 +11,9 @@ const rule = app.match(/(?:^|\})\.closed-hint\{([^}]*)\}/m)?.[1];
 test("the closed hint draws the box of the design's .closed-hint", () => {
   assert.ok(rule, "app.css has no rule of .closed-hint");
   for (const part of [
-    "right:var(--space-4)",
-    "bottom:var(--space-4)",
-    "gap:var(--space-2)",
+    "right:var(--u-8)",
+    "bottom:var(--u-8)",
+    "gap:var(--u-4)",
     "padding:var(--closed-hint-pad-y) var(--closed-hint-pad-end) var(--closed-hint-pad-y) var(--closed-hint-pad-start)",
     "border:var(--bw) solid var(--line2)",
     "border-radius:var(--closed-hint-radius)",

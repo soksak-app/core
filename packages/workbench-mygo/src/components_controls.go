@@ -101,8 +101,8 @@ func (s *Shell) formControls() FormControls {
 	return FormControls{Background: s.palette.Bg, Edge: s.palette.Edge, HoverEdge: mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix")),
 		Rail: s.palette.Rail, AccSoft: s.palette.AccSoft, Fg: s.palette.Fg, Muted: s.palette.Muted, Card: s.palette.Card, Highlight: s.palette.AccSoft,
 		Font: s.settingsFont(), Text: s.settingsText("set-text"), TextXs: s.settingsText("set-text-xs"),
-		EdgeW: s.palette.BorderWidth, Height: metric("field-h"), PadX: metric("set-input-pad"), PadEnd: metric("space-2"), Gap: metric("space-2"),
-		Radius: metric("set-r"), Ring: metric("set-focus-ring"), MenuIcon: metric("set-menu-icon"), PopPad: metric("space-1"),
+		EdgeW: s.palette.BorderWidth, Height: metric("field-h"), PadX: metric("set-input-pad"), PadEnd: metric("u-4"), Gap: metric("u-4"),
+		Radius: metric("set-r"), Ring: metric("set-focus-ring"), MenuIcon: metric("set-menu-icon"), PopPad: metric("u-2"),
 		PopRadius: metric("set-pop-r"), OptPadStart: metric("set-opt-pad-start"), OptRadius: metric("set-r-chip"),
 		Chevron: s.designIcon("settings-down"), Check: s.designIcon("settings-check")}
 }

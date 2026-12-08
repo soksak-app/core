@@ -62,7 +62,7 @@ test("the group labels stand apart from the search field and the items", () => {
     const style = getComputedStyle(label);
     assert.equal(style.margin, "0px", "a label keeps the margin of a paragraph");
     assert.deepEqual([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
-      ["var(--space-3)", "var(--set-menu-item-pad-start)", "var(--space-1)", "var(--set-menu-item-pad-start)"]);
+      ["var(--u-6)", "var(--set-menu-item-pad-start)", "var(--u-2)", "var(--set-menu-item-pad-start)"]);
     assert.equal(style.fontSize, "var(--text-small)");
     assert.equal(style.fontWeight, "600");
   }
@@ -75,7 +75,7 @@ test("each page item has the height of the design, its page icon at the start an
   for (const item of items) {
     const style = getComputedStyle(item);
     assert.equal(style.height, "var(--set-menu-item-h)", `${item.dataset.key} has no item height`);
-    assert.deepEqual([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft], ["0px", "var(--space-2)", "0px", "var(--set-menu-item-pad-start)"]);
+    assert.deepEqual([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft], ["0px", "var(--u-4)", "0px", "var(--set-menu-item-pad-start)"]);
     assert.equal(style.justifyContent, "flex-start", `${item.dataset.key} centers its label`);
     assert.equal(style.borderStyle, "none", `${item.dataset.key} has a border`);
     const glyph = item.firstElementChild;

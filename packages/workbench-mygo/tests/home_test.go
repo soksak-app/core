@@ -830,14 +830,14 @@ func TestTheHomeLogoIsTwentyTwoPointsHigh(t *testing.T) {
 }
 
 // The search field starts below the brand by the column gap plus the brand's bottom margin: the design's .ln-brand has a margin of
-// home-brand-below under the brand, and the launcher column has a gap of space-3 (docs/design/settings-projects-plugins.html, .ln-brand and .ln-in).
+// home-brand-below under the brand, and the launcher column has a gap of u-6 (docs/design/settings-projects-plugins.html, .ln-brand and .ln-in).
 func TestTheHomeSearchStartsBelowTheBrandByTheGapAndTheBrandMargin(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	gap, _ := declared.Metric("space-3")
+	gap, _ := declared.Metric("u-6")
 	below, _ := declared.Metric("home-brand-below")
 	bar := f.box("core.chrome.bar", "")
 	logo, ok := homeLogo(f, bar.Y+bar.H)

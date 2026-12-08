@@ -1258,7 +1258,7 @@ page workbench는 element의 tooltip을 HTML attribute `title`로 주고, web vi
 - pointer가 element 위에 500 ms 머문 뒤 보인다. 이것은 GPUI tooltip의 delay(gpui-pre 0.3.15 `div.rs`의 `DEFAULT_TOOLTIP_SHOW_DELAY`)이고, GTK(`gtktooltip.c`의 `HOVER_TIMEOUT`)와 Windows(tooltip control의 `TTDT_INITIAL`, double-click time 500 ms) platform tooltip의 기본 delay와 같다. page는 delay를 읽지 않으므로 delay는 platform의 것이다.
 - `title`의 platform tooltip처럼 pointer에 선다: GPUI는 그 왼쪽 위 모서리를 pointer의 오른쪽 아래 1 point에 두고, window에 자리가 없는 쪽에서는 pointer의 반대쪽에 둔다(`window.rs`의 `prepaint_tooltip`).
 - platform tooltip처럼 pointer가 element를 떠날 때, press, scroll에서 숨고, key press에서도 숨는다: key down은 window의 input을 keyboard로 바꾸고 window를 다시 그리며, 마지막 input이 keyboard인 동안 element는 tooltip에 대해 hover되지 않으므로(`div.rs`의 `check_is_hovered_during_prepaint`), tooltip은 pointer가 움직이고 delay가 지난 뒤에만 다시 보인다.
-- look은 design의 popover `.set-pop`의 frame이다. tooltip은 popover처럼 content 위의 surface이기 때문이다: edge의 theme 폭 border, radius `set-pop-r`, fill card, shadow `set-pop-shadow-y`, `set-pop-shadow-blur`, `set-pop-shadow-opacity`. 위아래 padding `space-1`과 양옆 `space-2` 안에 text가 fg, card head label의 크기인 small text size `text-small-at-base`, line height `line-height-tight`로 text의 줄마다 한 줄씩 서고, font는 family 없는 GPUI text의 font, 곧 platform이 tooltip을 그리는 system UI font `.SystemUIFont`이다.
+- look은 design의 popover `.set-pop`의 frame이다. tooltip은 popover처럼 content 위의 surface이기 때문이다: edge의 theme 폭 border, radius `set-pop-r`, fill card, shadow `set-pop-shadow-y`, `set-pop-shadow-blur`, `set-pop-shadow-opacity`. 위아래 padding `u-2`과 양옆 `u-4` 안에 text가 fg, card head label의 크기인 small text size `text-small-at-base`, line height `line-height-tight`로 text의 줄마다 한 줄씩 서고, font는 family 없는 GPUI text의 font, 곧 platform이 tooltip을 그리는 system UI font `.SystemUIFont`이다.
 
 답한 반론:
 

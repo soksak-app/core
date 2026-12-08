@@ -21,7 +21,7 @@ test("the caption of the debug view is .dbg-card__caption with the gap and the s
 });
 
 // The actions of the debug view are .dbg-card__actions of app.css, set-actions-gap apart: settings.css sets the gap of .set-actions,
-// the actions of the agent page, to space-1, and a debug row of that class took it.
+// the actions of the agent page, to u-2, and a debug row of that class took it.
 test("the actions of the debug view are .dbg-card__actions set-actions-gap apart", () => {
   assert.match(source, /<div class="dbg-card__actions"><\/div>/, "the debug card draws its actions as .dbg-card__actions");
   const own = rule(app, ".dbg-card__actions");

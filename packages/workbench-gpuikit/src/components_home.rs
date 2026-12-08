@@ -68,7 +68,7 @@ pub struct HomeLook {
     pub text_help: f32,
     /// caption is the text size of the line of a row whose folder the host cannot read.
     pub caption: f32,
-    /// A row: its minimum height, its padding (`home-row-pad-y`, `space-2` at the end, `space-3` at the start), its gap, the size and
+    /// A row: its minimum height, its padding (`home-row-pad-y`, `u-4` at the end, `u-6` at the start), its gap, the size and
     /// gap of its name, the gap of its buttons, the size of a button and of its icon, the share of the error color of a confirm row
     /// and the text size of a control.
     pub row_min_h: f32,
@@ -135,7 +135,7 @@ impl HomeLook {
             pad_top: length("home-pad-top"),
             pad_x: length("home-pad-x"),
             pad_bottom: length("home-pad-bottom"),
-            gap: length("space-3"),
+            gap: length("u-6"),
             brand_gap: length("home-brand-gap"),
             brand_below: length("home-brand-below"),
             text: text("set-text"),
@@ -147,7 +147,7 @@ impl HomeLook {
             search_text: length("home-search-text"),
             search_icon_x: length("home-search-icon-x"),
             search_icon_y: length("home-search-icon-y"),
-            search_icon: length("space-4"),
+            search_icon: length("u-8"),
             search_key_top: length("home-search-key-top"),
             search_key_end: length("home-search-key-end"),
             kbd_text: text("set-text-kbd"),
@@ -163,9 +163,9 @@ impl HomeLook {
             caption: f32::from(look.text("text-caption-at-base")),
             row_min_h: length("home-row-min-h"),
             row_pad_y: length("home-row-pad-y"),
-            row_pad_end: length("space-2"),
-            row_pad_start: length("space-3"),
-            row_gap: length("space-3"),
+            row_pad_end: length("u-4"),
+            row_pad_start: length("u-6"),
+            row_gap: length("u-6"),
             name_text: text("home-name-text"),
             name_gap: length("home-name-gap"),
             ra_gap: length("home-ra-gap"),

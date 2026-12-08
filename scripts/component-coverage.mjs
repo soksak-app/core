@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { scaleOf } from "../packages/workbench/scale.js";
 import { blocksOf } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -120,6 +121,34 @@ export function families(states) {
   return [...out.values()].map(({ seen, ...family }) => family);
 }
 
+/** The fields of a look that take a step of the scale, by the kind of the step (docs/spec/host-parity.md#the-scale). */
+const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", pad: "u", padX: "u", gap: "u", radius: "r" });
+
+/**
+ * Each value of a look of components that is no step of the scale of its field, as "<family> <name>: <place> <field> <value>": a chrome
+ * metric or a number where the field takes a step, in the look, the row text and each state. A row height of a text step and a space
+ * step is on the scale. A font and a color are tokens, which the scale does not hold.
+ */
+export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 })))) {
+  const findings = [];
+  const onScale = (field, value) => typeof value === "string" && steps.has(value) && value.startsWith(`${STEP_FIELDS[field]}-`);
+  const check = (component, place, look) => {
+    for (const field of Object.keys(STEP_FIELDS)) {
+      if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${look[field]}`);
+    }
+    if (typeof look.height === "string") findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
+    // scale names the text size of a caption or a small text by a chrome ratio; size-caption and size-small replace it.
+    if (look.scale !== undefined) findings.push(`${component.family} ${component.name}: ${place} scale ${look.scale}`);
+  };
+  for (const component of components) {
+    if (component.parts.kind === "space") continue;
+    check(component, "the look", component.look);
+    if (component.look.text !== undefined) check(component, "the look text", component.look.text);
+    for (const state of component.states) check(component, `the state ${state.state}`, state.look);
+  }
+  return findings;
+}
+
 export function repositoryCoverage(root = ROOT) {
   const read = (path) => readFileSync(join(root, path), "utf8");
   return coverage(JSON.parse(read(INVENTORY)), read);
@@ -132,5 +161,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const kit = states.filter((state) => state.hosts.plugin !== "none");
   console.log(`plugin kit: ${kit.filter((state) => state.hosts.plugin === "hand").length} of ${kit.length} parts by hand`);
   console.log(`${hand} of ${states.length} parts are drawn by hand`);
-  process.exitCode = hand === 0 ? 0 : 1;
+  const { repositorySpec } = await import("./generate-components.mjs");
+  const outside = outsideScale(repositorySpec());
+  for (const finding of outside) console.log(`outside the scale: ${finding}`);
+  console.log(`${outside.length} values of the spec are outside the scale`);
+  process.exitCode = hand === 0 && outside.length === 0 ? 0 : 1;
 }

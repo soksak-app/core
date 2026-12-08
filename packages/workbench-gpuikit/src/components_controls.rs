@@ -289,7 +289,7 @@ impl MapPress for Bound {
 }
 
 /// WorkbenchButton is the workbench button, `.ui-button` of the page workbench: its label at the control text size in fg, in a
-/// line of `line-height`, inside the padding `field-pad-y` and `space-3` and the border of the theme width in edge, with the radius
+/// line of `line-height`, inside the padding `field-pad-y` and `u-6` and the border of the theme width in edge, with the radius
 /// r-xs on the fill bg; the border takes rail while the pointer is over it. A width sets the width of the button. Its press runs its
 /// handler; a disabled button takes no press and dims at `button-disabled-opacity` with the not-allowed cursor. Its label is its
 /// accessible name unless another is given, and a title shows as its Tooltip, also while the button is disabled, as the page shows
@@ -384,7 +384,7 @@ impl RenderOnce for WorkbenchButton {
             .justify_center()
             .items_center()
             .py(d.length("field-pad-y"))
-            .px(d.length("space-3"))
+            .px(d.length("u-6"))
             .border(p.bw)
             .border_color(p.edge)
             .rounded(px((f32::from(p.r) * d.number("r-xs-ratio")).round()))
@@ -818,7 +818,7 @@ impl RenderOnce for Badge {
                 .flex()
                 .flex_none()
                 .items_center()
-                .gap(d.length("space-1"))
+                .gap(d.length("u-2"))
                 .h(d.length(height))
                 .px(d.length(pad))
                 .rounded(d.length("set-r-pill"))
@@ -988,7 +988,7 @@ impl RenderOnce for Folder {
             .flex_row()
             .items_center()
             .min_w(px(0.))
-            .gap(d.length("space-2"))
+            .gap(d.length("u-4"))
             .child(
                 div()
                     .min_w(px(0.))
@@ -1079,7 +1079,7 @@ impl RenderOnce for Chip {
         let end = if self.remove.is_some() {
             d.length("set-chip-rm-pad")
         } else {
-            d.length("space-2")
+            d.length("u-4")
         };
         let remove = self.remove.map(|remove| {
             let side = d.length("set-chip-x");
@@ -1109,7 +1109,7 @@ impl RenderOnce for Chip {
             .items_center()
             .gap(d.length("set-chip-gap"))
             .h(d.length("set-chip-h"))
-            .pl(d.length("space-2"))
+            .pl(d.length("u-4"))
             .pr(end)
             .border(p.bw)
             .border_color(p.rule)
@@ -1639,7 +1639,7 @@ impl RenderOnce for Search {
                         .absolute()
                         .right(d.length("set-kbd-x") - p.bw)
                         .h(d.length("set-kbd-h"))
-                        .px(d.length("space-1"))
+                        .px(d.length("u-2"))
                         .border(p.bw)
                         .border_color(p.edge)
                         .rounded(d.length("set-r-in"))
@@ -1884,7 +1884,7 @@ impl RenderOnce for Number {
                                 .flex()
                                 .items_center()
                                 .pl(d.length("set-unit-in-pad-start"))
-                                .pr(d.length("space-2"))
+                                .pr(d.length("u-4"))
                                 .border_r(p.bw)
                                 .border_color(p.rule)
                                 .text_color(p.muted)
@@ -2380,10 +2380,10 @@ impl RenderOnce for Select {
             })
             .flex()
             .items_center()
-            .gap(d.length("space-2"))
+            .gap(d.length("u-4"))
             .size_full()
             .pl(d.length("set-input-pad"))
-            .pr(d.length("space-2"))
+            .pr(d.length("u-4"))
             // The value text is the element core.settings-tab.select-value of every Select, as exposure.json declares it.
             .child(
                 Bound::new(
@@ -2536,7 +2536,7 @@ impl RenderOnce for Select {
                     .min_w(trigger.size.width)
                     .max_h(d.length("set-pop-max-h"))
                     .overflow_y_scroll()
-                    .p(d.length("space-1"))
+                    .p(d.length("u-2"))
                     .border(p.bw)
                     .border_color(p.edge)
                     .rounded(d.length("set-pop-r"))

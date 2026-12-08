@@ -226,7 +226,7 @@ impl RenderOnce for TextAct {
             .items_center()
             .flex_none()
             .h(look.length("act-h"))
-            .px(look.length("space-2"))
+            .px(look.length("u-4"))
             .rounded(look.length("set-r"))
             .whitespace_nowrap()
             .text_size(look.text("text-control-at-base"))
@@ -432,7 +432,7 @@ impl RenderOnce for SettingsChip {
             .flex()
             .items_center()
             .flex_none()
-            .ml(look.length("space-2"))
+            .ml(look.length("u-4"))
             .when(self.front, |group| {
                 group
                     .bg(p.bg4)
@@ -656,7 +656,7 @@ impl RenderOnce for ChromeBar {
             .flex_none()
             .w(self.width)
             .h(chrome_height(&look))
-            .pl(d.length("space-3") + self.controls_width)
+            .pl(d.length("u-6") + self.controls_width)
             .pr(d.length("title-bar-pad-r"))
             .gap(d.length("title-bar-gap"))
             .bg(p.card)

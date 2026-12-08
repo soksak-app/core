@@ -91,6 +91,9 @@ pub struct Declarations {
     surface_document: Map<String, Value>,
     /// entries holds, by kind, every entry of `exposure.json` in the order of the file.
     entries: Map<String, Value>,
+    /// scale holds the rules of the scale (`scale`), from which [Declarations::scale_steps] gives the steps
+    /// ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+    scale: Map<String, Value>,
 }
 
 /// declarations returns the declarations of the embedded copies.
@@ -260,7 +263,23 @@ impl Declarations {
                 ))
             })
             .collect::<Result<_, String>>()?;
-        let chrome = object("workbench.json", &mut workbench, "chrome")?;
+        let mut chrome = object("workbench.json", &mut workbench, "chrome")?;
+        let scale = object("workbench.json", &mut workbench, "scale")?;
+        // A space step of the scale does not follow the text size or the radius, so a reader of a chrome length reads it by its name
+        // ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+        let unit = scale
+            .get("unit")
+            .and_then(Value::as_f64)
+            .ok_or_else(|| "workbench.json: scale declares no unit".to_string())?;
+        for k in scale
+            .get("space")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_f64)
+        {
+            chrome.insert(format!("u-{k}"), Value::String(format!("{}px", k * unit)));
+        }
         let themes = list("workbench.json", &mut workbench, "themes")?;
         let icons = object("workbench.json", &mut workbench, "icons")?;
         let card_tools = object("workbench.json", &mut workbench, "cardTools")?;
@@ -294,6 +313,7 @@ impl Declarations {
             many,
             shortcuts,
             chrome,
+            scale,
             themes,
             icons,
             card_tools,
@@ -567,6 +587,75 @@ impl Declarations {
                 "workbench.json: chrome token {name} is {text:?}, not a number of the unit {unit}"
             ),
         }
+    }
+
+    /// scale_steps returns the steps of the scale at the text size and the radius in points, by the names of scaleOf of
+    /// packages/workbench/scale.js: u-k, r-k, size-<text>, line-<text>, mix-k, alpha-k, weight-<name> and ratio-<name>
+    /// ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+    pub fn scale_steps(&self, size: f32, radius: f32) -> HashMap<String, f32> {
+        let scale = &self.scale;
+        let number = |value: &Value, what: &str| {
+            value
+                .as_f64()
+                .unwrap_or_else(|| panic!("workbench.json: scale {what} is {value}, not a number"))
+        };
+        let numbers = |key: &str| -> Vec<f64> {
+            match scale.get(key) {
+                Some(Value::Array(items)) => items.iter().map(|item| number(item, key)).collect(),
+                other => panic!("workbench.json: scale {key} is {other:?}, not a list"),
+            }
+        };
+        let named = |value: Option<&Value>, key: &str| -> Vec<(String, f64)> {
+            match value {
+                Some(Value::Object(items)) => items
+                    .iter()
+                    .map(|(name, item)| (name.clone(), number(item, key)))
+                    .collect(),
+                other => panic!("workbench.json: scale {key} is {other:?}, not an object"),
+            }
+        };
+        // round_to rounds value to a multiple of step, after an error of the floating point below 1e-9 is dropped.
+        let round_to = |value: f64, step: f64, round: fn(f64) -> f64| {
+            round((value / step * 1e9).round() / 1e9) * step
+        };
+        let unit = number(&scale["unit"], "unit");
+        let line = number(&scale["line"], "line");
+        let text = &scale["text"];
+        let (ratio, half) = (
+            number(&text["ratio"], "text ratio"),
+            number(&text["round"], "text round"),
+        );
+        let mut steps = HashMap::new();
+        for k in numbers("space") {
+            steps.insert(format!("u-{k}"), (k * unit) as f32);
+        }
+        for k in numbers("inset") {
+            steps.insert(
+                format!("r-{k}"),
+                (f64::from(radius) - k * unit).max(0.) as f32,
+            );
+        }
+        for (name, n) in named(text.get("steps"), "text steps") {
+            let text_size = round_to(f64::from(size) * ratio.powf(n), half, f64::round);
+            steps.insert(format!("size-{name}"), text_size as f32);
+            steps.insert(
+                format!("line-{name}"),
+                round_to(text_size * line, unit, f64::ceil) as f32,
+            );
+        }
+        for (at, value) in numbers("mix").into_iter().enumerate() {
+            steps.insert(format!("mix-{}", at + 1), value as f32);
+        }
+        for (at, value) in numbers("alpha").into_iter().enumerate() {
+            steps.insert(format!("alpha-{}", at + 1), value as f32);
+        }
+        for (name, value) in named(scale.get("weight"), "weight") {
+            steps.insert(format!("weight-{name}"), value as f32);
+        }
+        for (name, value) in named(scale.get("ratio"), "ratio") {
+            steps.insert(format!("ratio-{name}"), value as f32);
+        }
+        steps
     }
 
     /// length returns the chrome token name, a length in points.

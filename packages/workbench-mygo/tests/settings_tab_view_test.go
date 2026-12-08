@@ -1616,9 +1616,9 @@ func TestTheDependentRowsAreIndentedAndDisabledWhileTheirParentIsOff(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	indent, ok := declared.Metric("space-3")
+	indent, ok := declared.Metric("u-6")
 	if !ok {
-		t.Fatal("no metric space-3")
+		t.Fatal("no metric u-6")
 	}
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "behavior"})

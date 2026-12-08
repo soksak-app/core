@@ -498,8 +498,8 @@ fn a_tooltip_shows_at_the_pointer_after_the_delay_and_hides_on_leave_press_and_k
     );
 }
 
-/// The tooltip draws the frame of the popover of the design around its text: the border of the theme width, the padding space-1
-/// above and below and space-2 at the sides, and the text at the small text size with the line height line-height-tight.
+/// The tooltip draws the frame of the popover of the design around its text: the border of the theme width, the padding u-2
+/// above and below and u-4 at the sides, and the text at the small text size with the line height line-height-tight.
 #[gpui_kit::test]
 fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppContext) {
     let look = Look {
@@ -529,7 +529,7 @@ fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppCon
     });
     let d = declarations();
     let line = f32::from(look.text("text-small-at-base")) * d.number("line-height-tight");
-    let frame = 2. * f32::from(look.palette.bw) + 2. * f32::from(d.length("space-1"));
+    let frame = 2. * f32::from(look.palette.bw) + 2. * f32::from(d.length("u-2"));
     assert_eq!(
         sizes,
         [px(frame + 2. * line)],

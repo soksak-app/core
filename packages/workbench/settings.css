@@ -44,9 +44,9 @@
 
 .set-menu__label {
   margin: 0;
-  padding-top: var(--space-3);
+  padding-top: var(--u-6);
   padding-right: var(--set-menu-item-pad-start);
-  padding-bottom: var(--space-1);
+  padding-bottom: var(--u-2);
   padding-left: var(--set-menu-item-pad-start);
   color: var(--muted);
   font-size: var(--text-small);
@@ -64,11 +64,11 @@
   align-items: center;
   justify-content: flex-start;
   flex: none;
-  gap: var(--space-2);
+  gap: var(--u-4);
   width: var(--fill);
   height: var(--set-menu-item-h);
   padding-top: 0;
-  padding-right: var(--space-2);
+  padding-right: var(--u-4);
   padding-bottom: 0;
   padding-left: var(--set-menu-item-pad-start);
   border: none;
@@ -107,8 +107,8 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--set-pad-x) var(--set-head-pad-b);
+  gap: var(--u-8);
+  padding: var(--u-8) var(--set-pad-x) var(--set-head-pad-b);
   border-bottom: var(--bw) solid var(--rule);
 }
 
@@ -182,7 +182,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: var(--space-4) var(--set-pad-x) var(--set-pane-pad-b);
+  padding: var(--u-8) var(--set-pad-x) var(--set-pane-pad-b);
 }
 
 /* The Section of the component set is the group of the design (.c-grp, .c-grp-t, .c-grp-d) with its rows in the box .c-card, one line
@@ -227,12 +227,12 @@
 .set-fold {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--u-2);
   box-sizing: border-box;
   width: var(--fill);
   height: var(--field-h);
   padding-top: 0;
-  padding-right: var(--space-2);
+  padding-right: var(--u-4);
   padding-bottom: 0;
   padding-left: var(--set-grp-indent);
   border: 0;
@@ -278,7 +278,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--u-4);
   font-weight: 400;
 }
 
@@ -363,7 +363,7 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--u-2);
   min-width: 0;
 }
 
@@ -377,7 +377,7 @@
 .set-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--u-2);
 }
 
 /* A row has the label on the left and the control in the control column (docs/spec/settings.md#rows). */
@@ -385,7 +385,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--set-control-w);
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--u-4);
   min-height: var(--set-row-h);
 }
 
@@ -408,7 +408,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: var(--space-1);
+  gap: var(--u-2);
 }
 
 .set-row__name {
@@ -425,7 +425,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--u-4);
   min-width: 0;
   max-width: var(--set-control-w);
 }
@@ -447,15 +447,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--u-2);
 }
 
-/* The actions of a plugin row stand in one line at the start of the action column, space-2 apart, as the design's .pl-go
+/* The actions of a plugin row stand in one line at the start of the action column, u-4 apart, as the design's .pl-go
    (docs/spec/settings.md#installed). */
 .set-plugin-row__actions {
   flex-wrap: nowrap;
   justify-content: flex-start;
-  gap: var(--space-2);
+  gap: var(--u-4);
 }
 
 .set-account__name,
@@ -472,7 +472,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--u-2);
 }
 
 
@@ -515,7 +515,7 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--u-2);
 }
 .set-set__title {
   overflow-wrap: anywhere;
@@ -526,7 +526,7 @@
 .sets {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--u-4);
   width: var(--fill);
 }
 
@@ -539,8 +539,8 @@
   display: grid;
   grid-template-columns: var(--set-label-w) minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3);
+  gap: var(--u-4) var(--u-6);
+  padding: var(--u-6);
   border: var(--bw) solid var(--rail);
   border-radius: var(--r-sm);
   background: var(--card);
@@ -548,7 +548,7 @@
 .set-secs {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--u-2);
 }
 .lab {
   font-weight: 550;
@@ -560,7 +560,7 @@
 .set-browse-head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--u-4);
 }
 .set-button--name {
   padding: 0;
@@ -575,7 +575,7 @@
 .set-step {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--u-4);
 }
 
 .set-accounts-list {
@@ -598,7 +598,7 @@
 .set-account {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--u-4);
 }
 
 .set-browse-card {
@@ -713,7 +713,7 @@
 .set-needs {
   display: flex;
   flex-wrap: wrap;
-  column-gap: var(--space-2);
+  column-gap: var(--u-4);
   color: var(--fg2);
   font-size: var(--set-text-sm);
 }
@@ -721,7 +721,7 @@
 .set-need {
   display: inline-flex;
   align-items: center;
-  column-gap: var(--space-1);
+  column-gap: var(--u-2);
 }
 
 /* The line under the box of a section (.c-grp-d with margin-top 10px). */
@@ -731,7 +731,7 @@
 
 .set-removal {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--u-4);
 }
 
 .set-preview {
@@ -791,7 +791,7 @@
 }
 
 .set-preview__body {
-  padding: var(--set-preview-pad-y) var(--space-3);
+  padding: var(--set-preview-pad-y) var(--u-6);
   font-family: var(--font);
   font-size: var(--size);
   line-height: var(--set-preview-line-height);
@@ -808,11 +808,11 @@
   justify-content: space-between;
   box-sizing: border-box;
   height: var(--set-foot-h);
-  column-gap: var(--space-2);
+  column-gap: var(--u-4);
   padding-top: 0;
-  padding-right: var(--space-4);
+  padding-right: var(--u-8);
   padding-bottom: 0;
-  padding-left: var(--space-4);
+  padding-left: var(--u-8);
   border-top: var(--bw) solid var(--rule);
   background: var(--bg1);
   color: var(--muted);
@@ -822,7 +822,7 @@
 .set-foot__line {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--u-4);
 }
 
 /* The ok icon of the line of saving: the ok token, as the ok Badge (docs/spec/settings.md#saving-and-undo). */
@@ -838,9 +838,9 @@
   align-items: center;
   box-sizing: border-box;
   height: var(--set-toast-h);
-  column-gap: var(--space-2);
+  column-gap: var(--u-4);
   padding-top: 0;
-  padding-right: var(--space-1);
+  padding-right: var(--u-2);
   padding-bottom: 0;
   padding-left: var(--set-toast-pad-l);
   border: var(--bw) solid var(--edge);
@@ -871,7 +871,7 @@
 .set-confirm {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--u-4);
 }
 
 /* The control of a setup part stacks its state and its file (docs/spec/settings.md#agents). */
@@ -880,7 +880,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--set-caption-gap);
-  padding: var(--space-2) 0;
+  padding: var(--u-4) 0;
 }
 
 /* The folder caption of the project scope breaks after a space, a hyphen and a path separator, and a name wider than the pane breaks at the
@@ -1165,7 +1165,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--u-2);
   box-sizing: border-box;
   height: var(--set-badge-h);
   padding-top: 0;
@@ -1211,9 +1211,9 @@
   box-sizing: border-box;
   height: var(--set-chip-h);
   padding-top: 0;
-  padding-right: var(--space-2);
+  padding-right: var(--u-4);
   padding-bottom: 0;
-  padding-left: var(--space-2);
+  padding-left: var(--u-4);
   border: var(--bw) solid var(--rule);
   border-radius: var(--set-r-chip);
   background: var(--bg4);
@@ -1320,8 +1320,8 @@
 .set-input--multi {
   display: block;
   height: auto;
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
+  padding-top: var(--u-2);
+  padding-bottom: var(--u-2);
   line-height: var(--line-height);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1352,8 +1352,8 @@
 .set-help {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
+  gap: var(--u-2);
+  margin-top: var(--u-2);
   font-family: var(--ui-font);
   font-size: var(--set-text-help);
   line-height: var(--set-help-line);
@@ -1380,12 +1380,12 @@
 .set-select {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--u-4);
   box-sizing: border-box;
   width: var(--fill);
   height: var(--field-h);
   padding-top: 0;
-  padding-right: var(--space-2);
+  padding-right: var(--u-4);
   padding-bottom: 0;
   padding-left: var(--set-input-pad);
   border: var(--bw) solid var(--edge);
@@ -1419,7 +1419,7 @@
   box-sizing: border-box;
   max-height: var(--set-pop-max-h);
   overflow: auto;
-  padding: var(--space-1);
+  padding: var(--u-2);
   border: var(--bw) solid var(--edge);
   border-radius: var(--set-pop-r);
   background: var(--card);
@@ -1602,7 +1602,7 @@
   display: flex;
   align-items: center;
   padding-top: 0;
-  padding-right: var(--space-2);
+  padding-right: var(--u-4);
   padding-bottom: 0;
   padding-left: var(--set-unit-in-pad-start);
   border-right: var(--bw) solid var(--rule);
@@ -1617,9 +1617,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-2);
-  row-gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  column-gap: var(--u-4);
+  row-gap: var(--u-4);
+  margin-bottom: var(--u-6);
 }
 
 .set-tool > .set-search-c {
@@ -1659,9 +1659,9 @@
   box-sizing: border-box;
   height: var(--set-kbd-h);
   padding-top: 0;
-  padding-right: var(--space-1);
+  padding-right: var(--u-2);
   padding-bottom: 0;
-  padding-left: var(--space-1);
+  padding-left: var(--u-2);
   border: var(--bw) solid var(--edge);
   border-radius: var(--set-r-in);
   color: var(--muted);
@@ -1693,7 +1693,7 @@
 .set-order-block {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--u-4);
   width: var(--fill);
 }
 
@@ -1703,7 +1703,7 @@
   flex-wrap: wrap;
   row-gap: var(--set-keys-gap-y);
   column-gap: var(--set-keys-gap-x);
-  margin-top: var(--space-2);
+  margin-top: var(--u-4);
   color: var(--muted);
   font-size: var(--set-text-help);
 }
@@ -1714,14 +1714,14 @@
   font-size: var(--set-text-kbd);
   border: var(--bw) solid var(--edge);
   border-radius: var(--set-r-in);
-  padding: 0 var(--space-1);
+  padding: 0 var(--u-2);
   color: var(--fg2);
 }
 
 .set-order-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--u-4);
   box-sizing: border-box;
   height: var(--set-order-row-h);
   padding-top: 0;
@@ -1765,7 +1765,7 @@
   grid-template-columns: var(--set-side-n) var(--set-side-name-w) minmax(0, 1fr) var(--set-order-select-w);
   grid-auto-flow: column;
   grid-auto-columns: auto;
-  column-gap: var(--space-2);
+  column-gap: var(--u-4);
   align-items: center;
   box-sizing: border-box;
   min-height: var(--set-side-row-min-h);
@@ -1792,7 +1792,7 @@
 .set-side__spare {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--u-4);
   min-width: 0;
 }
 

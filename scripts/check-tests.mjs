@@ -198,7 +198,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/client/testing/**/*.js",
     "packages/client/bench/**/*.mjs",
   ], ["packages/client/test/**/*.mjs"]),
-  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/chrome_bar_gap_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go", "packages/workbench-mygo/src/notice_log_test.go"]),
+  lane("mygo workbench layout", "go", ["packages/workbench-mygo/src/**/*.go"], ["packages/workbench-mygo/tests/**/*.go", "packages/workbench-mygo/src/folder_path_test.go", "packages/workbench-mygo/src/layout/minimum_test.go", "packages/workbench-mygo/src/settings_global_test.go", "packages/workbench-mygo/src/statusbar_names_test.go", "packages/workbench-mygo/src/host_calls_capture_test.go", "packages/workbench-mygo/src/host_calls_project_shown_test.go", "packages/workbench-mygo/src/host_calls_plugins_starter_test.go", "packages/workbench-mygo/src/host_calls_reply_test.go", "packages/workbench-mygo/src/notice_kind_color_test.go", "packages/workbench-mygo/src/text_close_colors_test.go", "packages/workbench-mygo/src/plugin_dependencies_test.go", "packages/workbench-mygo/src/sidebar_missing_error_test.go", "packages/workbench-mygo/src/settings_choice_entries_test.go", "packages/workbench-mygo/src/settings_language_choices_test.go", "packages/workbench-mygo/src/sidebar_head_fold_test.go", "packages/workbench-mygo/src/setup_state_tone_test.go", "packages/workbench-mygo/src/look_setters_test.go", "packages/workbench-mygo/src/plugin_folders_test.go", "packages/workbench-mygo/src/settings_declared_test.go", "packages/workbench-mygo/src/settings_secret_test.go", "packages/workbench-mygo/src/settings_registry_info_test.go", "packages/workbench-mygo/src/secret_params_test.go", "packages/workbench-mygo/src/settings_browse_categories_test.go", "packages/workbench-mygo/src/notice_glyph_test.go", "packages/workbench-mygo/src/notice_motion_test.go", "packages/workbench-mygo/src/accounts_error_test.go", "packages/workbench-mygo/src/settings_set_card_actions_test.go", "packages/workbench-mygo/src/settings_sets_declared_test.go", "packages/workbench-mygo/src/chrome_act_color_test.go", "packages/workbench-mygo/src/chrome_settings_chip_color_test.go", "packages/workbench-mygo/src/chrome_bar_gap_test.go", "packages/workbench-mygo/src/card_tab_colour_test.go", "packages/workbench-mygo/src/settings_needs_unloaded_test.go", "packages/workbench-mygo/src/settings_field_error_test.go", "packages/workbench-mygo/src/home_hint_color_test.go", "packages/workbench-mygo/src/settings_segment_box_test.go", "packages/workbench-mygo/src/settings_button_weight_test.go", "packages/workbench-mygo/src/accounts_row_design_test.go", "packages/workbench-mygo/src/accounts_form_design_test.go", "packages/workbench-mygo/src/accounts_kind_tip_test.go", "packages/workbench-mygo/src/accounts_source_test.go", "packages/workbench-mygo/src/host_calls_folder_save_test.go", "packages/workbench-mygo/src/host_calls_motion_test.go", "packages/workbench-mygo/src/host_calls_appearance_test.go", "packages/workbench-mygo/src/host_calls_secret_test.go", "packages/workbench-mygo/src/metrics_read_test.go", "packages/workbench-mygo/src/notice_panel_metrics_test.go", "packages/workbench-mygo/src/settings_language_label_test.go", "packages/workbench-mygo/src/settings_scheme_test.go", "packages/workbench-mygo/src/app_appearance_test.go", "packages/workbench-mygo/src/app_appearance_event_test.go", "packages/workbench-mygo/src/settings_look_rows_test.go", "packages/workbench-mygo/src/settings_look_shape_test.go", "packages/workbench-mygo/src/settings_look_test.go", "packages/workbench-mygo/src/settings_installed_declared_test.go", "packages/workbench-mygo/src/settings_browse_declared_test.go", "packages/workbench-mygo/src/settings_browse_install_icon_test.go", "packages/workbench-mygo/src/settings_menu_declared_test.go", "packages/workbench-mygo/src/settings_installed_commands_test.go", "packages/workbench-mygo/src/settings_look_text_size_test.go", "packages/workbench-mygo/src/settings_number_text_test.go", "packages/workbench-mygo/src/settings_step_test.go", "packages/workbench-mygo/src/settings_rows_form_test.go", "packages/workbench-mygo/src/preview_look_test.go", "packages/workbench-mygo/src/preview_box_test.go", "packages/workbench-mygo/src/settings_slider_step_test.go", "packages/workbench-mygo/src/title_bar_chip_test.go", "packages/workbench-mygo/src/group_body_look_test.go", "packages/workbench-mygo/src/card_frame_look_test.go", "packages/workbench-mygo/src/tab_pill_look_test.go", "packages/workbench-mygo/src/card_button_look_test.go", "packages/workbench-mygo/src/notice_log_test.go", "packages/workbench-mygo/src/scale_test.go"]),
   // The C file is the fault injection library that test/folder-wait-stream-start.test.mjs compiles and loads into its child process.
   lane("window check harness", "js-ts", ["packages/window-check/*.mjs", "packages/window-check/platform/*.mjs", "packages/window-check/platform/*/*.mjs", "packages/window-check/fixtures/*.mjs", "packages/window-check/fixtures/*/*.mjs"], ["packages/window-check/test/**/*.mjs", "packages/window-check/test/platform/darwin/*.c", "packages/window-check/test/fixtures/*.json"], { testExtensions: new Set([".mjs", ".c", ".json"]), sharedTests: true }),
   // The start probe that @soksak/window-check ships for the checks of plugin repositories.
@@ -618,12 +618,74 @@ const FEATURE_LINKS = [
   {
     id: "F1987-1-2",
     implementation: [
-      { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
+      { file: "scripts/component-coverage.mjs", symbol: "export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ size: 13, radius: 10 })))) {" },
     ],
     tests: [
+      { file: "scripts/test/component-coverage.test.mjs", id: "a value of a look that is no step of the scale is a finding by its component, its place and its field" },
       { file: "scripts/test/component-coverage.test.mjs", id: "every value of the spec files is a step of the scale" },
     ],
     expected: "Every value of a look of docs/spec/components/<family>.json is a step of the scale of workbench.json or a token that the person sets.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-1-4",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "for (const [name, value] of Object.entries(weight)) steps[`weight-${name}`] = value;" },
+      { file: "packages/workbench/scale.js", symbol: "for (const [name, value] of Object.entries(ratio)) steps[`ratio-${name}`] = value;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "the scale gives two weights and the named ratios, and a weight goes to the nearer of the two" },
+    ],
+    expected: "scaleOf gives weight-regular 400, weight-strong 600 and a ratio-<name> for each declared ratio, and nearestStep sends a weight to the nearer of the two.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-1-5",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function scaleProperties(scale = SCALE) {" },
+      { file: "packages/workbench/chrome-metrics.js", symbol: "for (const [name, value] of Object.entries(scaleProperties())) root.style.setProperty(`--${name}`, value);" },
+      { file: "packages/workbench-mygo/src/scale.go", symbol: "func (r ScaleRules) Steps(size, radius float64) map[string]float64 {" },
+      { file: "packages/workbench-mygo/src/scale.go", symbol: "func (s *Shell) step(name string) float32 {" },
+      { file: "packages/workbench-gpuikit/src/declarations.rs", symbol: "pub fn scale_steps(&self, size: f32, radius: f32) -> HashMap<String, f32> {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn step(&self, name: &str) -> Pixels {" },
+      { file: "scripts/generate-components.mjs", symbol: "const STEP_KINDS = Object.freeze({ size: \"size\", line: \"line\", weight: \"weight\", pad: \"u\", padX: \"u\", gap: \"u\", radius: \"r\" });" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-components.test.mjs", id: "a look that names steps of the scale draws them at the page from the custom properties of the root" },
+      { file: "scripts/test/generate-components.test.mjs", id: "a look that names steps of the scale draws them in mygo and gpuikit from the steps of the shell and of the frame look" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the spec reader takes a step only of the kind of its field and refuses a step that the scale does not have" },
+      { file: "packages/workbench/test/scale.test.mjs", id: "the page sets each step of the scale on the root as a CSS value computed from the text size and the radius" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "the kit carries the steps of the scale that its rules read, as the values that the page root sets" },
+      { file: "packages/workbench-mygo/src/scale_test.go", id: "TestScaleStepsAreTheStepsOfThePage" },
+      { file: "packages/workbench-mygo/src/scale_test.go", id: "TestScaleStepsAreComputedOnceForATextSizeAndARadius" },
+      { file: "packages/workbench-gpuikit/tests/scale_test.rs", id: "the_steps_of_the_scale_are_the_steps_of_the_page" },
+      { file: "packages/workbench-gpuikit/tests/scale_test.rs", id: "the_frame_look_reads_a_step_at_its_frame_factor_and_a_weight_of_the_scale" },
+    ],
+    expected: "A look names steps of the scale of their kind, the page reads them as custom properties that the root sets from the text size and the radius, and the mygo and gpuikit writers read them from the shell and the frame look.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-1-6",
+    implementation: [
+      { file: "packages/workbench/scale.js", symbol: "export function iconBoxOf(steps, text, space) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "an icon box is the size of its text step and twice a space step, not a line" },
+    ],
+    expected: "iconBoxOf gives the box of an icon as the size of its text step and twice a space step, or the icon alone for u-0.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-1-7",
+    implementation: [
+      { file: "packages/workbench/workbench.json", symbol: "\"scale\": {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/scale.test.mjs", id: "the chrome metrics name no space step of the scale again, and no stylesheet reads the old names" },
+      { file: "packages/workbench-mygo/src/scale_test.go", id: "TestTheDeclarationsReadASpaceStepAsAChromeLength" },
+      { file: "packages/workbench-gpuikit/tests/scale_test.rs", id: "the_declarations_read_a_space_step_as_a_chrome_length" },
+    ],
+    expected: "The chrome metrics hold no space-1 to space-4, every reader names u-2, u-4, u-6 and u-8 of the scale, and mygo and gpuikit read a space step wherever they read a chrome length.",
     levels: ["unit"],
   },
   {
@@ -22601,7 +22663,7 @@ const FEATURE_LINKS = [
   {
     id: "F1865-3",
     implementation: [
-      { file: "scripts/generate-view-ui.mjs", symbol: "export function kitStyle({ settingsCss, appCss, chrome, tokens, classes = KIT_CLASSES }) {" },
+      { file: "scripts/generate-view-ui.mjs", symbol: "export function kitStyle({ settingsCss, appCss, chrome, tokens, classes = KIT_CLASSES, scale = scaleProperties() }) {" },
       { file: "scripts/generate-view-ui.mjs", symbol: "export async function viewUiFindings(root = ROOT) {" },
       { file: "scripts/check-generated-copies.mjs", symbol: "export async function generatedCopyFindings(root = ROOT) {" },
     ],

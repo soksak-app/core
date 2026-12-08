@@ -2,6 +2,7 @@
 // page sets them as custom properties of the document root, so a stylesheet holds no literal of its own (docs/spec/settings.md#values).
 
 import declaration from "./workbench.json" with { type: "json" };
+import { scaleProperties } from "./scale.js";
 
 /** The chrome metrics of workbench.json: a custom property name without the leading dashes and its CSS value. */
 export const CHROME = declaration.chrome;
@@ -22,16 +23,16 @@ export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]
   .set-row {
     display: flex;
     align-items: center;
-    column-gap: var(--space-3);
+    column-gap: var(--u-6);
     min-height: 0;
   }
 
   .set-box > .set-row {
-    padding-top: var(--space-1);
-    padding-right: var(--space-3);
-    padding-bottom: var(--space-1);
-    padding-left: var(--space-3);
-    column-gap: var(--space-3);
+    padding-top: var(--u-2);
+    padding-right: var(--u-6);
+    padding-bottom: var(--u-2);
+    padding-left: var(--u-6);
+    column-gap: var(--u-6);
   }
 
   .set-box > .set-row--indent {
@@ -59,7 +60,7 @@ export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]
   .set-row--wide {
     flex-direction: column;
     align-items: stretch;
-    row-gap: var(--space-1);
+    row-gap: var(--u-2);
   }
 
   .set-row--wide > .set-row__label {
@@ -67,11 +68,11 @@ export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]
   }
 
   .set-box > .set-choice {
-    padding-top: var(--space-1);
-    padding-right: var(--space-3);
-    padding-bottom: var(--space-1);
-    padding-left: var(--space-3);
-    column-gap: var(--space-3);
+    padding-top: var(--u-2);
+    padding-right: var(--u-6);
+    padding-bottom: var(--u-2);
+    padding-left: var(--u-6);
+    column-gap: var(--u-6);
     min-height: 0;
   }
 }
@@ -80,12 +81,12 @@ export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]
   .set-row {
     flex-direction: column;
     align-items: stretch;
-    row-gap: var(--space-1);
+    row-gap: var(--u-2);
   }
 
   .set-box > .set-row {
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-2);
+    padding-top: var(--u-4);
+    padding-bottom: var(--u-4);
   }
 
   .set-row__label {
@@ -100,12 +101,12 @@ export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]
   .set-choice {
     flex-direction: column;
     align-items: flex-start;
-    row-gap: var(--space-2);
+    row-gap: var(--u-4);
   }
 
   .set-box > .set-choice {
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-2);
+    padding-top: var(--u-4);
+    padding-bottom: var(--u-4);
   }
 
   .set-choice__body {
@@ -128,9 +129,11 @@ export function installRowWidthRules(doc) {
 /** The sizes of the grip of a divider, for the stylesheet of the plane. */
 export const gripMetrics = () => ({ gripThickness: parseFloat(CHROME["sp-grip-thickness"]), gripLength: parseFloat(CHROME["sp-grip-length"]) });
 
-/** Sets every chrome metric on root as the custom property --<name>. */
+/** Sets every chrome metric and every step of the scale on root as the custom property --<name>. */
 export function installChromeMetrics(root) {
   for (const [name, value] of Object.entries(CHROME)) root.style.setProperty(`--${name}`, value);
+  // The steps of the scale, which the generated rules of the components read (docs/spec/host-parity.md#the-scale).
+  for (const [name, value] of Object.entries(scaleProperties())) root.style.setProperty(`--${name}`, value);
 }
 
 /**

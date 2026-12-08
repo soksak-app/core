@@ -196,7 +196,7 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
 }
 
 /// The workbench button has the measures of `.ui-button` of the page: its label at the control text size in a line of `line-height`,
-/// inside the padding `field-pad-y` and `space-3` and the border of the theme, so a key of buttons of one name runs its press, and a
+/// inside the padding `field-pad-y` and `u-6` and the border of the theme, so a key of buttons of one name runs its press, and a
 /// disabled one takes none.
 #[gpui_kit::test]
 fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppContext) {
@@ -234,7 +234,7 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
             .expect("the label of the button is drawn")
             .bounds()
     });
-    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("space-3")) + frame);
+    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("u-6")) + frame);
     for button in &buttons {
         let (w, h) = size_of(button);
         assert!(
@@ -892,7 +892,7 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         d.number("set-unit-in-pad-start"),
         sheet("Number", "unit-padding-left")
     );
-    assert_eq!(d.number("space-2"), sheet("Number", "unit-padding-right"));
+    assert_eq!(d.number("u-4"), sheet("Number", "unit-padding-right"));
     assert_eq!(
         d.number("set-step-disabled-opacity"),
         sheet("Number", "step-disabled-opacity")
@@ -1145,8 +1145,8 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(*chosen.borrow(), ["never", "auto"]);
     let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Select", "padding-left"));
-    assert_eq!(d.number("space-2"), sheet("Select", "padding-right"));
-    assert_eq!(d.number("space-2"), sheet("Select", "gap"));
+    assert_eq!(d.number("u-4"), sheet("Select", "padding-right"));
+    assert_eq!(d.number("u-4"), sheet("Select", "gap"));
 }
 
 /// The controls draw the values of code in the UI mono font of the declaration (ui-mono-font), where the settings of the page

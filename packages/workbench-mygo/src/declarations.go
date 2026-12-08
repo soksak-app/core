@@ -56,6 +56,8 @@ type Declarations struct {
 	// ThemeTokens are the names of the theme tokens that core sends to every page and view, themeTokens of workbench.json
 	// (docs/spec/settings.md#theme-tokens).
 	ThemeTokens []string
+	// Scale holds the rules of the scale of workbench.json (docs/spec/host-parity.md#the-scale).
+	Scale ScaleRules
 }
 
 // CardMinimumWidth is the smallest width of a content card, derived from the declared chrome metrics and the widest declared theme border
@@ -309,9 +311,18 @@ func ReadDeclarations() (*Declarations, error) {
 		Chrome      map[string]string `json:"chrome"`
 		Themes      []CatalogTheme    `json:"themes"`
 		ThemeTokens []string          `json:"themeTokens"`
+		Scale       ScaleRules        `json:"scale"`
 	}
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
+	}
+	if values.Scale.Unit <= 0 || len(values.Scale.Space) == 0 || len(values.Scale.Text.Steps) == 0 {
+		return nil, fmt.Errorf("workbench.json: scale declares no unit, space or text step")
+	}
+	// A space step of the scale does not follow the text size or the radius, so a reader of a chrome length reads it by its name
+	// (docs/spec/host-parity.md#the-scale).
+	for _, k := range values.Scale.Space {
+		values.Chrome[fmt.Sprintf("u-%d", k)] = strconv.FormatFloat(float64(k)*values.Scale.Unit, 'f', -1, 64) + "px"
 	}
 	if len(values.ThemeTokens) == 0 {
 		return nil, fmt.Errorf("workbench.json: themeTokens lists no theme token")
