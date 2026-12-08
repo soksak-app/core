@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import test from "node:test";
 
-import { auditStatus, discoverGo, discoverRust, repositoryPath, runGoPackageChecks } from "../test-discovery.mjs";
+import { auditStatus, cargoTestExecutables, discoverGo, discoverRust, repositoryPath, runGoPackageChecks } from "../test-discovery.mjs";
 import { runTests } from "../test-runner.mjs";
 
 const folder = () => mkdtempSync(join(tmpdir(), "discovery-"));
@@ -244,13 +244,15 @@ test("each Rust list step reports its start and elapsed time, and a list that ex
   const { tests, failures } = await discoverRust({ packageName: "listing", cwd: root, env, id: "listing", write: (l) => lines.push(l), timeoutMs: 20000 });
   const text = JSON.stringify(lines);
   assert.deepEqual(tests.map((item) => item.testName), ["case"]);
-  assert.ok(lines.some((line) => /^RUN  list listing answers \(.*\/answers-[0-9a-f]{16}\) .*no runner limit/.test(line)), `no list start line: ${text}`);
-  assert.ok(lines.some((line) => /^PASS list listing answers \(.*\/answers-[0-9a-f]{16}\) \d+\.\d{3}s$/.test(line)), `no list pass line: ${text}`);
-  assert.ok(lines.some((line) => /^RUN  list listing refused \(.*\/refused-[0-9a-f]{16}\) .*no runner limit/.test(line)), `no list start line: ${text}`);
-  assert.ok(lines.some((line) => /^FAIL list listing refused \(.*\/refused-[0-9a-f]{16}\) \d+\.\d{3}s exit 3$/.test(line)), `no list failure line: ${text}`);
+  // A list step names the executable by its path in the build folder of the target folder, with the extension .exe on Windows.
+  const executable = (name) => `${escapeRegExp(join(root, "target", "debug", "build", "listing"))}${escapeRegExp(sep)}[0-9a-f]{16}${escapeRegExp(join(sep, "out", name))}-[0-9a-f]{16}(?:\\.exe)?`;
+  assert.ok(lines.some((line) => new RegExp(`^RUN  list listing answers \\(${executable("answers")}\\) .*no runner limit`).test(line)), `no list start line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^PASS list listing answers \\(${executable("answers")}\\) \\d+\\.\\d{3}s$`).test(line)), `no list pass line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^RUN  list listing refused \\(${executable("refused")}\\) .*no runner limit`).test(line)), `no list start line: ${text}`);
+  assert.ok(lines.some((line) => new RegExp(`^FAIL list listing refused \\(${executable("refused")}\\) \\d+\\.\\d{3}s exit 3$`).test(line)), `no list failure line: ${text}`);
   assert.ok(lines.some((line) => /listing refused/.test(line)), `the failure output of the listing is missing: ${text}`);
   assert.equal(failures.length, 1, JSON.stringify(failures));
-  assert.match(failures[0], /^listing: the list of .*\/refused-[0-9a-f]{16} ended fail after \d+\.\d{3}s: exit 3/);
+  assert.match(failures[0], new RegExp(`^listing: the list of ${executable("refused")} ended fail after \\d+\\.\\d{3}s: exit 3`));
 });
 
 const fixtureRust = join(import.meta.dirname, "fixtures", "repeat-rust");
@@ -305,8 +307,17 @@ test("a Rust discovery that only lists fails and removes nothing when an executa
   assert.ok(outputs.some((name) => /^fixture-[0-9a-f]{16}$/.test(name)), JSON.stringify(outputs));
 });
 
-test("a cargo line that starts with a brace but is not JSON fails with the line", async () => {
-  const { cargoTestExecutables } = await import("../test-discovery.mjs");
+// cargo on Windows reports the executable of a test in its build folder with "/" between the package and the hash of the unit
+// (`target\debug\build\listing/<hash>\out\...`); the discovery names each executable by its path in the form of the system.
+test("a test executable that cargo reports with mixed separators is named by its path in the form of the system", () => {
+  const base = resolve("target-root");
+  const reported = `${join(base, "debug", "build", "listing")}/0123456789abcdef${join(sep, "out", "answers-0123456789abcdef")}`;
+  const artifact = JSON.stringify({ reason: "compiler-artifact", profile: { test: true }, executable: reported, manifest_path: join(base, "Cargo.toml"), target: { name: "answers", src_path: join(base, "tests", "answers.rs") } });
+  assert.deepEqual(cargoTestExecutables(artifact).map(({ executable }) => executable),
+    [join(base, "debug", "build", "listing", "0123456789abcdef", "out", "answers-0123456789abcdef")]);
+});
+
+test("a cargo line that starts with a brace but is not JSON fails with the line", async () => {  const { cargoTestExecutables } = await import("../test-discovery.mjs");
   const artifact = JSON.stringify({ reason: "compiler-artifact", profile: { test: true }, executable: "/t/a", manifest_path: "/p/Cargo.toml", target: { name: "a", src_path: "/p/tests/a.rs" } });
   assert.deepEqual(cargoTestExecutables(artifact), [{ executable: "/t/a", dir: "/p", target: "a", srcPath: "/p/tests/a.rs" }]);
   const missingTargetSource = JSON.stringify({ reason: "compiler-artifact", profile: { test: true }, executable: "/t/a", manifest_path: "/p/Cargo.toml", target: { name: "a" } });
