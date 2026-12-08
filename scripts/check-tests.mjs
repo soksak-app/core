@@ -652,9 +652,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1947",
-    implementation: [{ file: "scripts/test-hosts.mjs", symbol: "wailsv3: { language: 'go', files: (root) => goTestSourceInventory(darwinRuns(GO_RUNS.wailsv3()), root) }," }],
+    implementation: [{ file: "scripts/test-hosts.mjs", symbol: "wailsv3: { language: 'go', files: (root) => goTestSourceInventory(listedRuns('wailsv3', GO_RUNS.wailsv3()), root) }," }],
     tests: [{ file: "scripts/test/test-hosts.test.mjs", id: "the static check lists the Go test sources of the darwin target on any system" }],
-    expected: "The static host contract check lists the Go test sources of the darwin target on any system, so it gives the same declarations on Linux as on macOS.",
+    expected: "The static host contract check lists the Go test sources of the darwin target on any system, each target with the cgo setting of its builds, and those of the system it runs on, so a check on Linux reads the darwin declarations and the Linux ones.",
     levels: ["unit"],
   },
   {
