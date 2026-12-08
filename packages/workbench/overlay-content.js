@@ -20,15 +20,23 @@ function same(have, want) {
     && have.getAttribute("data-expose") === want.getAttribute("data-expose");
 }
 
+/** Whether node is an element that the modal document added itself (data-local), such as the open list of a Select, which an update keeps. */
+const local = (node) => node.nodeType === 1 && node.hasAttribute("data-local");
+
 function patchChildren(parent, source) {
   const wanted = [...source.childNodes];
+  // The children that the update matches, without the local ones, kept in step with each insertion.
+  const children = [...parent.childNodes].filter((node) => !local(node));
   wanted.forEach((want, index) => {
-    const have = parent.childNodes[index];
+    const have = children[index];
     if (have && same(have, want)) patchNode(have, want);
-    // default: when there are not enough children, that position is the end, so the node is appended with null.
-    else parent.insertBefore(want, parent.childNodes[index] ?? null);
+    else {
+      // default: when there are not enough children, that position is the end, so the node is appended with null.
+      parent.insertBefore(want, have ?? null);
+      children.splice(index, 0, want);
+    }
   });
-  while (parent.childNodes.length > wanted.length) parent.lastChild.remove();
+  for (const extra of children.slice(wanted.length)) extra.remove();
 }
 
 function patchNode(have, want) {

@@ -359,7 +359,8 @@ export function formHelpText(line, icon, message) {
  * Select: the value and the chevron in one box, and the list of its options under the box, or over it when no room is below
  * (docs/spec/settings.md#controls). ↑ and ↓ move the highlight, Enter chooses, Escape closes and Tab leaves; only a choice calls
  * choose(value, box). An option is [value, label] or [value, label, hint]; option(item, value) completes each drawn option. gap and edge are
- * the distances of the list from the box and from the edge of the window. Returns {wrap, box, shown}.
+ * the distances of the list from the box and from the edge of the window. The box carries its options (data-choices) and its value, so
+ * the copy of a native modal, which holds only the markup, draws the same Select through attachSelects. Returns {wrap, box, shown}.
  */
 export function formSelect(doc, { options, now, label = null, disabled = false, chevron, check, gap, edge, choose, option = () => {} }) {
   const chosen = options.find(([value]) => value === now);
@@ -368,17 +369,50 @@ export function formSelect(doc, { options, now, label = null, disabled = false, 
   const box = part(doc, "button", "set-select");
   box.type = "button";
   box.value = String(now);
+  box.setAttribute("value", String(now));
   box.setAttribute("aria-haspopup", "listbox");
   box.setAttribute("aria-expanded", "false");
+  box.dataset.choices = JSON.stringify(options);
   if (label !== null) box.setAttribute("aria-label", label);
   box.disabled = disabled;
   const shown = part(doc, "span", "set-select__v", chosen[1]);
   box.append(shown);
   box.insertAdjacentHTML("beforeend", chevron);
   wrap.append(box);
+  attachSelect(box, { options, check, gap, edge, choose, option });
+  return { wrap, box, shown };
+}
+
+/** The boxes that a Select behavior is attached to, so attachSelects attaches each box once. */
+const attached = new WeakSet();
+
+/**
+ * Gives every Select box in root that has no behavior yet the behavior of formSelect, from the options that the box carries
+ * (data-choices) and its value: the copy of a native modal draws the Select of the page from its markup (docs/spec/native-modals.md). A
+ * choice sets the value of the box and fires change, so the copy answers it as the value of the data-set of the box.
+ */
+export function attachSelects(root, { check, gap, edge }) {
+  const choose = (value, box) => {
+    box.value = String(value);
+    box.setAttribute("value", String(value));
+    box.dispatchEvent(new (box.ownerDocument.defaultView.Event)("change", { bubbles: true }));
+  };
+  for (const box of root.querySelectorAll(".set-select[data-choices]")) {
+    if (!attached.has(box)) attachSelect(box, { options: JSON.parse(box.dataset.choices), check, gap, edge, choose });
+  }
+}
+
+/**
+ * The behavior of the Select box box: its press opens the list of options under it in its wrap; the list is an element that the
+ * document adds itself (data-local), which an update of a modal copy keeps. The chosen option is the value of the box when the list opens.
+ */
+function attachSelect(box, { options, check, gap, edge, choose, option = () => {} }) {
+  attached.add(box);
+  const doc = box.ownerDocument;
+  const wrap = box.parentElement;
   let list = null;
   let at = 0;
-  const view = () => wrap.ownerDocument.defaultView;
+  const view = () => doc.defaultView;
   // The path of an event names the elements inside a shadow root too, where the target of a window listener is the host.
   const within = (e, el) => e.composedPath().includes(el);
   const close = () => {
@@ -398,19 +432,21 @@ export function formSelect(doc, { options, now, label = null, disabled = false, 
     list.children[index].scrollIntoView({ block: "nearest" });
   };
   const open = () => {
+    const now = box.value;
     const r = box.getBoundingClientRect();
     list = part(doc, "div", "set-pop");
     list.setAttribute("role", "listbox");
+    list.dataset.local = "";
     list.style.left = `${r.left}px`;
     list.style.top = `${r.bottom + gap}px`;
     list.style.minWidth = `${r.width}px`;
     for (const [value, text, hint] of options) {
       const item = part(doc, "div", "set-opt");
       item.setAttribute("role", "option");
-      item.setAttribute("aria-selected", String(value === now));
+      item.setAttribute("aria-selected", String(String(value) === now));
       option(item, value);
       const mark = part(doc, "span", "set-opt__check");
-      if (value === now) mark.innerHTML = check;
+      if (String(value) === now) mark.innerHTML = check;
       item.append(mark, part(doc, "span", "", text));
       if (hint !== undefined) item.append(part(doc, "span", "set-opt__hint", hint));
       // The press keeps the focus on the box, so ↑, ↓, Enter and Escape stay with it.
@@ -423,7 +459,7 @@ export function formSelect(doc, { options, now, label = null, disabled = false, 
     const placed = list.getBoundingClientRect();
     if (placed.bottom > view().innerHeight - edge) list.style.top = `${Math.max(edge, r.top - gap - placed.height)}px`;
     box.setAttribute("aria-expanded", "true");
-    highlight(Math.max(0, options.findIndex(([value]) => value === now)));
+    highlight(Math.max(0, options.findIndex(([value]) => String(value) === now)));
     view().addEventListener("mousedown", outside, true);
     view().addEventListener("click", afterChoice);
   };
@@ -442,5 +478,4 @@ export function formSelect(doc, { options, now, label = null, disabled = false, 
       close();
     } else if (e.key === "Tab") close();
   });
-  return { wrap, box, shown };
 }
