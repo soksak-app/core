@@ -164,6 +164,54 @@ pub fn window_pointer_for_test(view: &objc2_app_kit::NSView) -> Result<*mut c_vo
     window_pointer(view)
 }
 
+/// The GPUI application of macOS as the adapter starts it, without the deep links, which the application receives through the
+/// bound framework, for the main-thread keyboard test. Only the test-seam feature compiles it.
+#[cfg(feature = "test-seam")]
+pub fn application_for_test() -> Result<gpui::Application, String> {
+    gpui_application()
+}
+
+/// Whether the GPUI view of window offers an input context while a text view beside it holds the keyboard of the window, and
+/// whether it offers one when it holds the keyboard again, for the main-thread keyboard test. Only the test-seam feature compiles
+/// it.
+#[cfg(feature = "test-seam")]
+pub fn input_contexts_beside_a_text_view_for_test(
+    window: &gpui::Window,
+) -> Result<(bool, bool), String> {
+    let handle = HasWindowHandle::window_handle(window)
+        .map_err(|error| format!("the GPUI window has no raw handle: {error}"))?;
+    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+        return Err("the window is not an AppKit window".to_string());
+    };
+    // SAFETY: the raw handle of a GPUI window on macOS names its live GPUI view.
+    let gpui_view: &objc2_app_kit::NSView = unsafe { &*handle.ns_view.as_ptr().cast() };
+    let window = ns_window(window_pointer(gpui_view)?);
+    let content = window
+        .contentView()
+        .ok_or("the window of the test has no content view")?;
+    // SAFETY: a new text view on the main thread, which the test owns.
+    let text: Retained<objc2_app_kit::NSView> =
+        unsafe { msg_send![objc2::class!(NSTextView), new] };
+    content.addSubview(&text);
+    let read = || -> bool {
+        // SAFETY: the GPUI view is live, and inputContext answers an input context or nil.
+        let context: *mut objc2::runtime::AnyObject = unsafe { msg_send![gpui_view, inputContext] };
+        !context.is_null()
+    };
+    let result = if !window.makeFirstResponder(Some(&text)) {
+        Err("the text view of the test did not take the keyboard".to_string())
+    } else {
+        let beside = read();
+        if window.makeFirstResponder(Some(gpui_view)) {
+            Ok((beside, read()))
+        } else {
+            Err("the GPUI view did not take the keyboard again".to_string())
+        }
+    };
+    text.removeFromSuperview();
+    result
+}
+
 /// Runs work with a wry web view in a new window of the test and the content view of that window, and closes both after it,
 /// for the main-thread window test. Only the test-seam feature compiles it.
 #[cfg(feature = "test-seam")]
@@ -593,9 +641,83 @@ fn save_file(
     }
 }
 
+/// The GPUI application of macOS with the windows that the adapter needs: the view of each GPUI window offers its input context
+/// only while it holds the keyboard of its window (`offer_input_context_with_keyboard`).
+fn gpui_application() -> Result<gpui::Application, String> {
+    let application = gpui::application();
+    offer_input_context_with_keyboard()?;
+    Ok(application)
+}
+
+/// The name of the class of the view that GPUI puts into each of its windows (`build_classes` of gpui-pre-macos 0.3.15).
+const GPUI_VIEW_CLASS: &std::ffi::CStr = c"GPUIView";
+
+/// Gives the view class of GPUI an input context only while the view is the first responder of its window, once for the process.
+/// AppKit gives key input only to the input context of the first responder, and AppKit asks every view of the window to perform a
+/// key equivalent, such as an arrow key, whatever view holds the keyboard. gpui-pre-macos 0.3.15 hands such a key that no binding of
+/// GPUI takes to the input context of its view (`handle_key_event` of `window.rs`) also while a view beside it, as the web view of
+/// a page, holds the keyboard; the input method then receives the key a second time, through a context that is not the current
+/// one, and types the character of the key, U+001C to U+001F for the arrow keys, into the page that holds the keyboard (F1997).
+/// GPUI gives no interface that keeps the key from its input context: the native views of GPUI skip it, and the views of the host
+/// are no native views of GPUI (docs/spec/hosts.md#gpuikit-decisions, K2). The class of GPUI defines no `inputContext`, so the
+/// added method overrides the one of NSView, which it calls while the view holds the keyboard; a class that defines one is
+/// refused with an error, because the override would replace a method of GPUI.
+fn offer_input_context_with_keyboard() -> Result<(), String> {
+    static ADDED: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
+    ADDED
+        .get_or_init(|| {
+            let class = objc2::runtime::AnyClass::get(GPUI_VIEW_CLASS)
+                .ok_or("GPUI registered no view class GPUIView")?;
+            // SAFETY: the function has the signature of inputContext, `@@:`, and the class is a class of the process that lives
+            // until its end.
+            let added = unsafe {
+                objc2::ffi::class_addMethod(
+                    (class as *const objc2::runtime::AnyClass).cast_mut(),
+                    objc2::sel!(inputContext),
+                    std::mem::transmute::<
+                        extern "C-unwind" fn(
+                            &objc2::runtime::AnyObject,
+                            objc2::runtime::Sel,
+                        ) -> *mut objc2::runtime::AnyObject,
+                        objc2::runtime::Imp,
+                    >(input_context_with_keyboard),
+                    c"@@:".as_ptr(),
+                )
+            };
+            if added.as_bool() {
+                Ok(())
+            } else {
+                Err("the view class GPUIView of GPUI defines inputContext, which the adapter does not replace".to_string())
+            }
+        })
+        .clone()
+}
+
+/// The input context of the GPUI view view: the input context of NSView while the view is the first responder of its window or
+/// is in no window, and none while another view of its window holds the keyboard.
+extern "C-unwind" fn input_context_with_keyboard(
+    view: &objc2::runtime::AnyObject,
+    _selector: objc2::runtime::Sel,
+) -> *mut objc2::runtime::AnyObject {
+    // SAFETY: view is a live GPUIView, an NSView, and AppKit calls inputContext on the main thread.
+    unsafe {
+        let window: *mut objc2::runtime::AnyObject = msg_send![view, window];
+        if !window.is_null() {
+            let first: *mut objc2::runtime::AnyObject = msg_send![window, firstResponder];
+            if !std::ptr::eq(first, view) {
+                return std::ptr::null_mut();
+            }
+        }
+        msg_send![
+            super(view, <objc2_app_kit::NSView as objc2::ClassType>::class()),
+            inputContext
+        ]
+    }
+}
+
 impl Platform for Darwin {
     fn application(&self) -> Result<gpui::Application, String> {
-        let application = gpui::application();
+        let application = gpui_application()?;
         receive_deep_links(&application);
         Ok(application)
     }

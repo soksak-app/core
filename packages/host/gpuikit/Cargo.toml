@@ -136,6 +136,14 @@ path = "tests/platform/darwin/darwin_service_test.rs"
 harness = false
 required-features = ["test-seam"]
 
+# The keyboard test runs the GPUI application of the adapter, which takes the shared application of AppKit for its own class, so
+# its test has a target of its own on the main thread (harness = false).
+[[test]]
+name = "darwin_keyboard_test"
+path = "tests/platform/darwin/darwin_keyboard_test.rs"
+harness = false
+required-features = ["test-seam"]
+
 # The AppKit facts of the menu keys and the window events of GPUI on macOS hold only on macOS, so these targets sit under
 # platform/darwin.
 [[test]]

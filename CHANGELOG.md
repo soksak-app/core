@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-08
+- F1997: On macOS the view of a gpuikit window offers its input context only while it holds the keyboard, so GPUI no longer hands an arrow key that the web view of a page holds to the input method a second time; with the Korean input method active, such a key had typed U+001C to U+001F into the page, and Up and Down did not move the mark of an open mention list. Validated with `darwin_keyboard_test` and the arrow and composition steps of `sok input` on the virtual key window; the same steps in an active application remain.
 - F1972: `core.session.open` takes the input `{steer, sendNow?}` that each agent CLI declares, `core.session.submit` is renamed `core.session.send`, which types the steer input after the paste, and the new `core.session.sendnow` types the sendNow input, so a program takes a line at once with its own key.
 - F1970: A layout command refuses a second tab for a session that another tab shows before the layout changes, so no tab stays without its terminal.
 - F1969: A view of a plugin without a tab surface, such as the agent GUI overlay, follows the statuses of the plugins it depends on instead of failing with `unknown plugin`.
