@@ -2,7 +2,7 @@
 // (docs/spec/cases/page-wire/README.md). A case that two tests select records and replays the calls of both, so the failure of one
 // test is a failure of the case of the other. The scope of a call is the title of the nearest test( call above it in its file.
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // The first argument names the repository to check; the default is this repository.
@@ -20,10 +20,12 @@ walk(join(root, "packages"));
 
 const scopes = new Map();
 for (const file of files) {
-  let scope = `${relative(root, file)} (module)`;
+  // The repository path of the file, with / between its folders on every system.
+  const name = relative(root, file).split(sep).join("/");
+  let scope = `${name} (module)`;
   readFileSync(file, "utf8").split("\n").forEach((line) => {
     const title = line.match(/^\s*test\("((?:[^"\\]|\\.)*)"/);
-    if (title) scope = `${relative(root, file)} :: ${title[1]}`;
+    if (title) scope = `${name} :: ${title[1]}`;
     for (const match of line.matchAll(/selectPageWire\("([^"]+)"\)/g)) {
       if (!scopes.has(match[1])) scopes.set(match[1], new Set());
       scopes.get(match[1]).add(scope);

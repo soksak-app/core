@@ -356,7 +356,7 @@ func menuEntries(menu uintptr) ([]menuEntry, error) {
 			return nil, err
 		}
 		label := syscall.UTF16ToString(text[:info.length])
-		// An item without a key has no tab in its text.
+		// default: an item without a key has no tab in its text, so Cut gives the whole text and no key.
 		label, key, _ := strings.Cut(label, "\t")
 		entries = append(entries, menuEntry{
 			title:     withoutMnemonics(label),
@@ -434,6 +434,7 @@ func windowMenu(window uintptr) uintptr {
 	if err != nil {
 		return 0
 	}
+	// default: GetPropW answers zero for a window without the property, which is a window without a menu.
 	menu, _, _ := procGetPropW.Call(window, uintptr(unsafe.Pointer(name)))
 	return menu
 }
@@ -465,6 +466,7 @@ type hostMenu struct {
 // MenuItems returns the application menu in the host.menu format: the menu of the top-level windows of the UI thread, which every
 // window of the application holds. Call it on the UI thread.
 func (implementation) MenuItems() (string, error) {
+	// default: GetCurrentThreadId has no failure.
 	threadID, _, _ := procGetCurrentThreadID.Call()
 	threadMenus = nil
 	// EnumThreadWindows answers FALSE for a thread without a top-level window, which the empty list states.
@@ -514,6 +516,7 @@ func (implementation) MenuSelect(window platform.Window, menu, title string) err
 	failure := func(reason string) error {
 		return fmt.Errorf("window %d application menu %q item %q: %s", window, menu, title, reason)
 	}
+	// default: IsWindow answers zero for a handle that names no window, which is the missing window.
 	if valid, _, _ := procIsWindow.Call(uintptr(window)); valid == 0 {
 		return failure("the window is missing")
 	}

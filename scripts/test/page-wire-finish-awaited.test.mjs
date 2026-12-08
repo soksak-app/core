@@ -4,7 +4,7 @@
 // A receiver is a page wire when its name is bound in the same file to openPageWire, selectPageWire or startPage, whatever the name is.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
@@ -61,15 +61,17 @@ test("every page-wire finish in the workbench, plugin-api and script tests is aw
   const roots = ["packages/workbench/test", "packages/plugin-api/test", "scripts/test"].map((dir) => join(repo, dir));
   const self = "scripts/test/page-wire-finish-awaited.test.mjs";
   const offenders = [];
+  // The repository path of a source, with / between its folders on every system.
+  const named = (path) => relative(repo, path).split(sep).join("/");
   let scanned = 0;
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       const path = join(dir, name);
       if (statSync(path).isDirectory()) {
         if (name !== "node_modules") walk(path);
-      } else if (/\.m?js$/.test(name) && relative(repo, path) !== self) {
+      } else if (/\.m?js$/.test(name) && named(path) !== self) {
         scanned += 1;
-        for (const line of unawaitedFinishes(readFileSync(path, "utf8"))) offenders.push(`${relative(repo, path)}:${line}`);
+        for (const line of unawaitedFinishes(readFileSync(path, "utf8"))) offenders.push(`${named(path)}:${line}`);
       }
     }
   };
