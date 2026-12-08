@@ -92,7 +92,6 @@ func (e dataFileHostError) Error() string { return string(e) }
 // the answer of the host, or the refusal of the workbench before any host call (docs/spec/native-surfaces.md#data-files).
 func TestEachSharedDataFileCallReachesTheHost(t *testing.T) {
 	caseSurface, calls := dataFileCalls(t)
-	f, stored := surfaceShellOf(t, installedDocument)
 	type received struct {
 		name    string
 		payload map[string]any
@@ -117,11 +116,13 @@ func TestEachSharedDataFileCallReachesTheHost(t *testing.T) {
 			return answer.result, nil
 		}
 	}
+	stored := &surfaceHost{window: workbench.WindowView{Visible: true, Scale: 2, Width: 1200, Height: 800}}
 	stored.extra = map[string]workbench.HostCall{
 		"dataFileAppend": host("dataFileAppend"),
 		"dataFileRead":   host("dataFileRead"),
 		"dataFileRemove": host("dataFileRemove"),
 	}
+	f := surfaceShellOn(t, installedDocument, stored)
 	f.followCalls()
 	f.settle()
 	surface := pluginSurface(t, stored, "textprobe")
