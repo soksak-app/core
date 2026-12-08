@@ -1,0 +1,66 @@
+{
+  "description": "The merge of notices by their key (docs/spec/notifications.md#notices): the kind, the title with each run of digits as one run, and the card. Each case runs its steps on an empty notice center: restore adds the stored entries of notices.json, show adds an occurrence of kind and title from the source plugin (the plugin acme), card a or card b (a tab of acme on that card, which does not have the focus), and close closes the notice that the step at close showed. Then the entries of the center, the newest first, are the title of each, its count and whether it is read.",
+  "cases": [
+    {
+      "name": "titles that differ only in their numbers are one entry",
+      "steps": [
+        {"show": {"kind": "warning", "title": "port 4000 busy", "source": "plugin"}},
+        {"show": {"kind": "warning", "title": "port 4100 busy", "source": "plugin"}}
+      ],
+      "entries": [{"title": "port 4100 busy", "count": 2, "read": false}]
+    },
+    {
+      "name": "an occurrence after the notice was closed merges into its entry",
+      "steps": [
+        {"show": {"kind": "warning", "title": "row 1 failed", "source": "card a"}},
+        {"close": 0},
+        {"show": {"kind": "warning", "title": "row 2 failed", "source": "card a"}}
+      ],
+      "entries": [{"title": "row 2 failed", "count": 2, "read": false}]
+    },
+    {
+      "name": "the same title on two cards is two entries",
+      "steps": [
+        {"show": {"kind": "warning", "title": "row 1 failed", "source": "card a"}},
+        {"show": {"kind": "warning", "title": "row 1 failed", "source": "card b"}}
+      ],
+      "entries": [
+        {"title": "row 1 failed", "count": 1, "read": false},
+        {"title": "row 1 failed", "count": 1, "read": false}
+      ]
+    },
+    {
+      "name": "the same title of two kinds is two entries",
+      "steps": [
+        {"show": {"kind": "warning", "title": "disk 1 full", "source": "plugin"}},
+        {"show": {"kind": "error", "title": "disk 1 full", "source": "plugin"}}
+      ],
+      "entries": [
+        {"title": "disk 1 full", "count": 1, "read": false},
+        {"title": "disk 1 full", "count": 1, "read": false}
+      ]
+    },
+    {
+      "name": "restored entries of one key merge, and a later occurrence merges into them",
+      "steps": [
+        {"restore": [
+          {"id": "notice-1", "kind": "error", "title": "document title · the title has 300 characters", "text": "", "source": {"kind": "core"}, "actions": [], "at": "2026-12-05T10:00:00+09:00", "count": 2, "read": true},
+          {"id": "notice-2", "kind": "error", "title": "document title · the title has 512 characters", "text": "", "source": {"kind": "core"}, "actions": [], "at": "2026-12-05T11:00:00+09:00", "count": 1, "read": true},
+          {"id": "notice-3", "kind": "error", "title": "document title · the title has 257 characters", "text": "", "source": {"kind": "core"}, "actions": [], "at": "2026-12-05T09:00:00+09:00", "count": 1, "read": true}
+        ]},
+        {"show": {"kind": "error", "title": "document title · the title has 999 characters", "source": "plugin"}}
+      ],
+      "entries": [{"title": "document title · the title has 999 characters", "count": 5, "read": false}]
+    },
+    {
+      "name": "restored entries that are not all read merge into an unread entry",
+      "steps": [
+        {"restore": [
+          {"id": "notice-1", "kind": "warning", "title": "build 7 failed", "text": "", "source": {"kind": "core"}, "actions": [], "at": "2026-12-05T10:00:00+09:00", "count": 1, "read": false},
+          {"id": "notice-2", "kind": "warning", "title": "build 8 failed", "text": "", "source": {"kind": "core"}, "actions": [], "at": "2026-12-05T11:00:00+09:00", "count": 1, "read": true}
+        ]}
+      ],
+      "entries": [{"title": "build 8 failed", "count": 2, "read": false}]
+    }
+  ]
+}
