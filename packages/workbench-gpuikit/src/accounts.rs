@@ -730,9 +730,19 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
 }
 
 /// until_text writes until, the ISO 8601 instant of the end of a login, as the caption of an account row writes it in zone (shared
-/// cases `docs/spec/cases/until-texts.json`, [accounts](../../../docs/spec/plugins.md#accounts)).
-pub fn until_text(until: &str, _zone: &jiff::tz::TimeZone) -> String {
-    until.to_string()
+/// cases `docs/spec/cases/until-texts.json`, [accounts](../../../docs/spec/plugins.md#accounts)): `YYYY. MM. DD. HH:mm` with a 24-hour
+/// clock, every field of two digits but the year, and no seconds, as the design writes `2026. 12. 26. 04:24`. The status program
+/// printed an instant that is_instant took, so jiff reads it as is_instant does.
+pub fn until_text(until: &str, zone: &jiff::tz::TimeZone) -> String {
+    match instant(until) {
+        Some(moment) => moment
+            .to_zoned(zone.clone())
+            .strftime("%Y. %m. %d. %H:%M")
+            .to_string(),
+        // default: is_instant refused every other text before the state was kept, so no row reaches here; the text stays as it was
+        // printed.
+        None => until.to_string(),
+    }
 }
 
 /// is_instant returns whether value is an ISO 8601 text of an instant: a date, a time of minutes with optional seconds and a fraction of
@@ -740,21 +750,21 @@ pub fn until_text(until: &str, _zone: &jiff::tz::TimeZone) -> String {
 /// and the offset as a timestamp and refuses a date or a time that the calendar does not hold; it reads at most nine digits of a
 /// fraction, which ISO 8601 and RFC 3339 do not bound, so the digits after the ninth, which name no nanosecond, are not given to it.
 fn is_instant(value: &Value) -> bool {
-    let Some(text) = value.as_str() else {
-        return false;
-    };
+    value.as_str().and_then(instant).is_some()
+}
+
+/// instant reads text as is_instant tells it: the ISO 8601 form, with the digits of a fraction after the ninth left out.
+fn instant(text: &str) -> Option<jiff::Timestamp> {
     let form = regex::Regex::new(
         r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$",
     )
     .expect("the instant pattern");
-    let Some(found) = form.captures(text) else {
-        return false;
-    };
+    let found = form.captures(text)?;
     let time = match found[1].split_once('.') {
         Some((whole, fraction)) => format!("{whole}.{}", &fraction[..fraction.len().min(9)]),
         None => found[1].to_string(),
     };
     format!("{time}{}", &found[2])
         .parse::<jiff::Timestamp>()
-        .is_ok()
+        .ok()
 }
