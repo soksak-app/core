@@ -176,10 +176,10 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 	return map[string]any{"tab": id, "frame": frame}, nil
 }
 
-// moveLayerTab serves core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): the layer ends and its tab joins card as
-// its last tab, or moves on from there as a drop of the tab on the centre of a group card or on the side of card does. The tab keeps
-// its record and its surface id, so the view stays. A refusal puts the card and the layer back; a repeat finds the tab in its target
-// as a move of the tab of a card does.
+// moveLayerTab serves core.layout.move of the tab of a layer (docs/spec/plugins.md#layers): the layer ends and its tab record joins
+// card as its last tab, or a new card of the group card, or with a side a new card that a split of card toward the side makes, as a drop
+// of the tab does; an empty card splits as every card does. The tab keeps its record and its surface id, so the view stays. A refusal
+// keeps the layer, and a repeat finds the tab in its target as a move of the tab of a card does.
 func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[string]string, error) {
 	card, err := s.layoutCard(value.Card)
 	if err != nil {
@@ -188,49 +188,48 @@ func (s *Shell) moveLayerTab(entry *layerEntry, value layoutMoveParam) (map[stri
 	if err := s.layoutChangeable(card); err != nil {
 		return nil, err
 	}
-	// The tab stands first in card, or in the first content card inside the group card.
-	host := card
-	if s.isGroup(card) {
-		inside := s.planes.ContentInside(card)
-		if len(inside) == 0 {
-			return nil, fmt.Errorf("tab %s cannot move to the centre of %s", entry.tab.ID, card)
+	tab := entry.tab
+	at := card
+	switch {
+	case value.Side != nil || s.isGroup(card):
+		encoded, err := json.Marshal(tabData([]layout.Tab{tab}, tab.ID))
+		if err != nil {
+			return nil, err
 		}
-		host = inside[0]
-	}
-	held, ok := s.findCard(host)
-	if !ok {
-		return nil, fmt.Errorf("no card %s", host)
-	}
-	before := slices.Clone(held.Data)
-	data, err := s.cardData(host)
-	if err != nil {
-		return nil, err
-	}
-	key := s.shownSpaceKey()
-	layers := s.layers[key]
-	data.AppendTab(entry.tab)
-	if err := s.storeCard(host, data); err != nil {
-		return nil, err
-	}
-	s.layers[key] = slices.DeleteFunc(slices.Clone(layers), func(item *layerEntry) bool { return item == entry })
-	if value.Side != nil || host != card {
 		zone := "centre"
+		var born string
 		if value.Side != nil {
 			zone = *value.Side
+			born, err = s.planes.Split(card, zone, encoded)
+		} else {
+			born, err = s.planes.AddCard(card, encoded)
 		}
-		if err := s.moveTab(entry.tab.ID, layout.Target{card}, zone, nil); err != nil {
-			s.planes.SetData(host, before)
-			s.layers[key] = layers
-			s.settle()
+		if err != nil {
+			return nil, fmt.Errorf("tab %s cannot move to the %s of %s", tab.ID, zone, card)
+		}
+		at = born
+	default:
+		held, _ := s.findCard(card)
+		data, err := layout.DecodeCardData(held.Data)
+		if err != nil {
+			return nil, fmt.Errorf("card %s: %w", card, err)
+		}
+		// default: an empty card stored without data holds no tab.
+		if data == nil {
+			data = &layout.CardData{}
+		}
+		data.AppendTab(tab)
+		if err := s.storeCard(card, data); err != nil {
 			return nil, err
 		}
 	}
-	at := s.cardOfTab(entry.tab.ID)
+	key := s.shownSpaceKey()
+	s.layers[key] = slices.DeleteFunc(s.layers[key], func(item *layerEntry) bool { return item == entry })
 	// The select focuses the card and settles the plane, which seats the surface in the card.
-	if err := s.selectTab(entry.tab.ID); err != nil {
+	if err := s.selectTab(tab.ID); err != nil {
 		return nil, err
 	}
-	return map[string]string{"card": at, "tab": entry.tab.ID}, nil
+	return map[string]string{"card": at, "tab": tab.ID}, nil
 }
 
 // showLayer serves core.layer.show and core.layer.hide: the layer is shown or hidden and keeps its view and its frame.

@@ -255,7 +255,7 @@ impl Model {
     /// or the card splits toward side into a new card that holds the tab, as a drop on that edge does; the only tab of a card moves its
     /// card, whose id stays, and a card that the tab leaves without tabs closes. The answer names the card that holds the tab, which is
     /// focused. A move that the layout refuses fails with `tab <id> cannot move to the <side> of <card>`.
-    pub(crate) fn move_layout_tab(
+    fn move_layout_tab(
         &mut self,
         tab: &str,
         params: &Value,

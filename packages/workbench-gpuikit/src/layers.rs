@@ -202,9 +202,10 @@ impl Model {
     }
 
     /// move_layer_tab runs `core.layout.move {tab, card, side?}` on the tab of a layer of the shown space
-    /// ([layers](../../../docs/spec/plugins.md#layers)): the layer ends and its tab record joins card, or the first content card
-    /// inside the group card, as its last tab, and the move then runs on it as on the tab of a card, so the tab moves on toward side
-    /// as a drop of it does. The record keeps its surface id, so the view stays. A refusal puts the layout and the layer back.
+    /// ([layers](../../../docs/spec/plugins.md#layers)): the layer ends and its tab record joins card as its last tab, or a new card
+    /// of the group card, or with side a new card that a split of card toward side makes, as a drop of the tab does; an empty card
+    /// splits as every card does. The record keeps its surface id, so the view stays. A refusal keeps the layer, and a repeat finds
+    /// the tab in its target as a move of the tab of a card does.
     fn move_layer_tab(
         &mut self,
         tab: &str,
@@ -212,34 +213,38 @@ impl Model {
         params: &Value,
         plane: Option<gpui_kit::Size<gpui_kit::Pixels>>,
     ) -> Result<Value, String> {
-        let tree = self.plane_tree(plane)?;
+        let side = params.get("side").and_then(Value::as_str);
+        let mut tree = self.plane_tree(plane)?;
         let card = self.layout_card(&tree, card)?;
         self.changeable(&tree, &card)?;
-        let host = if tree.is_group(&card) {
-            tree.content_inside(&card)
-                .into_iter()
-                .next()
-                .ok_or_else(|| format!("tab {tab} cannot move to the centre of {card}"))?
-        } else {
-            card.clone()
-        };
         let at = self.shown_layer(tab)?;
-        let before = self.shown_layout_mut()?.clone();
-        let layer = self.layers.remove(at);
-        let placed = self.shown_layout_mut().and_then(|layout| {
-            let node = card_node_mut(&mut layout["state"]["root"], &host)
-                .ok_or_else(|| format!("card {host} is not in the stored layout"))?;
-            card_data::append_tab(&mut node["data"], layer.tab.clone());
-            Ok(())
-        });
-        let moved = placed.and_then(|()| self.move_layout_tab(tab, params, plane));
-        if moved.is_err() {
-            if let Ok(layout) = self.shown_layout_mut() {
-                *layout = before;
+        let record = self.layers[at].tab.clone();
+        let holder = if side.is_some() || tree.is_group(&card) {
+            let born = match side {
+                Some(side) => tree.split(&card, side),
+                None => tree.add(&card),
             }
-            self.layers.insert(at, layer);
-        }
-        moved
+            .map_err(|_| {
+                // default: a move without a side puts the tab in the centre of the card.
+                format!(
+                    "tab {tab} cannot move to the {} of {card}",
+                    side.unwrap_or("centre")
+                )
+            })?;
+            self.store_layout(&tree, &[])?;
+            self.fill_card(&born, record)?;
+            born
+        } else {
+            let layout = self.shown_layout_mut()?;
+            let node = card_node_mut(&mut layout["state"]["root"], &card)
+                .ok_or_else(|| format!("card {card} is not in the stored layout"))?;
+            card_data::append_tab(&mut node["data"], record);
+            card
+        };
+        self.layers.remove(at);
+        let tree = self.plane_tree(plane)?;
+        self.show_layout_tab(&tree, &holder, tab)?;
+        Ok(json!({"card": holder, "tab": tab}))
     }
 
     /// shown_project_and_space returns the id of the shown project and of its active space, or None while the window shows no project.
