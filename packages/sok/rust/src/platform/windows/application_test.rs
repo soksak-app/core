@@ -240,3 +240,116 @@ fn the_windows_application_copy_copies_the_folder() {
         "a copy to a destination that exists gave {error}"
     );
 }
+
+/// The start of a pipe name that makes a copy of this test program the started application: a copy that receives an argument
+/// with this start writes what it received to that pipe from the test below and ends.
+const STARTED_PIPE: &str = r"\\.\pipe\soksak-test-started-";
+
+/// The test that a copy of this test program runs as the started application. The libtest harness of the copy reads the options
+/// before `--` and takes every argument after it as a filter, which `--exact` matches only against the name of this test.
+const STARTED_TEST: &str =
+    "platform::windows::application_test::the_start_without_activation_shows_without_activating";
+
+/// Writes the arguments, whether the process has a console, the type of its standard input and output, and the show state of its
+/// startup information to the pipe, one line each. A failure is written as a line too, so the test reads it.
+fn report_start(pipe: &str) {
+    use std::io::Write;
+    use windows::Win32::Storage::FileSystem::GetFileType;
+    use windows::Win32::System::Console::{
+        GetConsoleWindow, GetStdHandle, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+    };
+    use windows::Win32::System::Threading::{GetStartupInfoW, STARTF_USESHOWWINDOW, STARTUPINFOW};
+    let mut connection = super::pipe::PipeConnection::open(pipe).unwrap();
+    let mut lines: Vec<String> = std::env::args()
+        .skip(1)
+        .map(|argument| format!("argument {argument}"))
+        .collect();
+    // SAFETY: GetConsoleWindow takes no argument.
+    let window = unsafe { GetConsoleWindow() };
+    lines.push(format!("console {}", !window.is_invalid()));
+    for (name, stream) in [("input", STD_INPUT_HANDLE), ("output", STD_OUTPUT_HANDLE)] {
+        // SAFETY: GetStdHandle and GetFileType read the handle of the stream of this process.
+        let kind = unsafe { GetStdHandle(stream) }
+            .map(|handle| unsafe { GetFileType(handle) }.0)
+            .map_err(|error| error.to_string());
+        lines.push(format!("{name} {kind:?}"));
+    }
+    let mut startup = STARTUPINFOW::default();
+    // SAFETY: startup receives the startup information of this process.
+    unsafe { GetStartupInfoW(&mut startup) };
+    lines.push(format!(
+        "show {} {}",
+        startup.dwFlags.contains(STARTF_USESHOWWINDOW),
+        startup.wShowWindow
+    ));
+    connection
+        .write_all(format!("{}\n", lines.join("\n")).as_bytes())
+        .unwrap();
+}
+
+/// Writes an application folder under `root` whose executable is a copy of this test program, which reports its start to a
+/// named pipe of the name `pipe`, and returns the folder and the listener of the pipe. The accept of the listener waits for the
+/// started program to open the pipe, so the test waits for the start without a timer.
+fn started_application(root: &Path, pipe: &str) -> (PathBuf, super::pipe::PipeListener) {
+    let folder = application_folder(root, "0.0.9\n");
+    std::fs::remove_file(folder.join("sok-tauriv2.exe")).unwrap();
+    std::fs::copy(
+        std::env::current_exe().unwrap(),
+        folder.join("sok-fixture.exe"),
+    )
+    .unwrap();
+    (folder, super::pipe::PipeListener::create(pipe).unwrap())
+}
+
+/// The lines that the started program wrote to the pipe of the listener.
+fn report(listener: &super::pipe::PipeListener) -> Vec<String> {
+    use std::io::Read;
+    let mut connection = listener.accept().unwrap();
+    let mut text = String::new();
+    connection.read_to_string(&mut text).unwrap();
+    text.lines().map(str::to_string).collect()
+}
+
+// A start gives the application the arguments in a new process group without a console and with the standard input and output
+// on NUL, a character device (FILE_TYPE_CHAR); a start without activation asks the first show of the window not to activate it
+// (SW_SHOWNOACTIVATE), and a start with activation gives no show state.
+// contract: sok.windows.start-without-activation-shows-without-activating
+#[test]
+fn the_start_without_activation_shows_without_activating() {
+    use crate::platform::Platform;
+    if let Some(pipe) = std::env::args().find(|argument| argument.starts_with(STARTED_PIPE)) {
+        report_start(&pipe);
+        return;
+    }
+    for (index, activate, show) in [(0, false, "show true 4"), (1, true, "show false 0")] {
+        let root = tempfile::tempdir().unwrap();
+        let pipe = format!("{STARTED_PIPE}{}-{index}", std::process::id());
+        let (folder, listener) = started_application(root.path(), &pipe);
+        let arguments: Vec<String> = [
+            "--exact",
+            STARTED_TEST,
+            "--",
+            &pipe,
+            "--config-dir",
+            r"C:\config with space",
+            r#"quote "inside""#,
+            r"trailing\ ",
+            "",
+        ]
+        .map(str::to_string)
+        .to_vec();
+        super::Windows
+            .open_application(&folder, &arguments, activate)
+            .unwrap();
+        let mut want: Vec<String> = arguments
+            .iter()
+            .map(|argument| format!("argument {argument}"))
+            .collect();
+        want.extend(["console false", "input Ok(2)", "output Ok(2)", show].map(str::to_string));
+        assert_eq!(
+            report(&listener),
+            want,
+            "the start with activate {activate}"
+        );
+    }
+}

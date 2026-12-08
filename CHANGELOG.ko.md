@@ -6,13 +6,16 @@
 ## 2026-12-09
 - F1798-90-8-5-7: Windows의 Go test 실행 파일의 manifest test는 case `platform.windows.test-executable.may-make-layered-child-windows`를 선언한다. 전에는 host test의 static check가 그것을 case 없는 test로 보고했다.
 - F1798-90-8-21: Windows의 Go host test는 native test window에 WebView2 main page를 주고 platform은 그것을 window의 main web view로 가지며, test 뒤에 WebView2의 browser process를 끝내고 그 user data folder를 지운다. 전에는 main page가 필요한 모든 test가 `the native test interface creates no WebView2`로 실패했다.
+- F1798-90-10: Windows에서 Rust `sok`은 `sok app update`와 `sok app relaunch`를 위해 folder의 애플리케이션 `sok-<host>.exe`를 console 없는 새 process group에서 인자와 함께, 표준 입력과 출력을 `NUL`로, 표준 stream만 상속하게, 활성화하지 않는 시작에서는 활성화 없는 첫 show로 시작한다. 전에는 `application bundles are not implemented on windows`로 답했다.
 
 ## 2026-12-08
+- F1798-90-2-121: Go `sok`의 파일 교체 write 실패 check는 새 파일을 읽기 전용으로 열어 돌려주는 등록된 platform으로 write를 실패시키므로 모든 system에서 돈다. 전에는 `sh`로 file size limit을 두고 Windows를 건너뛰었다.
 - F1798-90-2-128: Windows에서 Go host는 endpoint의 connection activity를 쥐고 놓을 때 macOS와 Linux처럼 `held`와 함께 `native.connection.activity`를 기록한다. 전에는 Windows에서 어떤 event도 hold를 기록하지 않았다.
 - F1798-90-2-128: Windows에서 파일인 Go host의 crash report 경로는 macOS와 Linux처럼 그 경로를 밝힌 오류다. 전에는 Windows가 그 나열을 없는 folder로 보고하여 lookup이 아무것도 알리지 않았다.
 - F1798-90-2-128: Windows debug build는 각 application folder에 checkout의 core version을 담은 파일 `version`을 쓰고, version 파일이 다른 형태인 folder의 설치를 거부하므로, `sok`은 빌드한 Windows 애플리케이션의 version을 읽는다. 전에는 folder에 `version`이 없어 `sok`에게 애플리케이션이 아니었다.
 - F1798-90-10-1: Windows에서 Go `sok`은 `sok app update`와 `sok app relaunch`를 위해 folder의 애플리케이션 `sok-<host>.exe`를 console 없는 새 process group에서 인자와 함께, 표준 입력과 출력을 `NUL`로, 활성화하지 않는 시작에서는 활성화 없는 첫 show로 시작한다. 전에는 `application bundles are not implemented on windows`로 답했다.
 - F1798-90-2-128: Windows에서 Go host의 activity observer는 다른 thread가 요청해도 설치된 뒤에 돌아오므로, host의 시작은 적용한 policy 아래 그 등록을 저장한다. 전에는 설치가 UI thread에 queue되기만 해서 그 기록이 시작의 flush 뒤에 올 수 있었다.
+- F1798-90-2-121: Windows에서 Go host는 plugin의 data folder를 사용자만의 protected access list로 만든다. 전에는 folder가 설정 디렉터리의 access list를 받았다.
 - F1798-90-2-121: Windows에서 Go host의 event writer는 native ring의 wake를 platform의 auto-reset event object에서 timer 없이 기다린다. 전에는 아무 layer도 쓰지 않는 pipe에서 thread 하나를 막았다. platform은 각 system의 wake waiter(`NativeEventWaiter`)를 준다.
 - F1798-90-2-121: Windows에서 Go host는 secret 설정을 현재 사용자의 Credential Manager의 generic credential(target `app.soksak.plugin-secret/<plugin>/<key>`, 컴퓨터에 유지)로 보관하고 credential의 2560 byte를 넘는 값을 거부한다. 전에는 secret store가 구현되지 않았다고 답했다.
 - F1798-90-2-121: Windows에서 Go host는 logon 환경이 `Path`라고 부르는 login 환경과 program run의 PATH를 대소문자와 관계없이 찾고, sidecar는 그 이름을 지키며 `sok`의 folder를 앞에 둔 PATH 항목 하나로 시작한다. 전에는 `Path`와 `sok`의 folder만 가진 두 번째 `PATH`를 함께 가졌다.

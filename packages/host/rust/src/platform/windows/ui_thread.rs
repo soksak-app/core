@@ -203,7 +203,6 @@ pub(super) fn start_task_window() -> Result<(), String> {
 }
 
 /// Whether the caller runs on the UI thread.
-#[cfg(feature = "diagnostics")]
 pub(super) fn on_ui_thread() -> bool {
     STARTED
         .get()

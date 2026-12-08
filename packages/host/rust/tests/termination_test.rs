@@ -15,7 +15,8 @@ use soksak_host::page_process::page_process_ended;
 use soksak_host::quit::Quit;
 use soksak_host::termination;
 use soksak_host_test_support::test_system::{
-    ended_by_termination, own_termination_group, raise_termination,
+    TERMINATION_SIGNAL, ended_by_termination, own_termination_group, raise_termination,
+    termination_sender,
 };
 
 /// The environment variable that says it is a child process.
@@ -108,7 +109,9 @@ fn a_termination_signal_records_log_closed_before_quit() {
     let status = child.wait().unwrap();
     assert!(status.success(), "status {status}, output {output:?}");
     assert!(
-        output.contains("log.closed: {\"cause\":\"signal\",\"signal\":15}"),
+        output.contains(&format!(
+            "log.closed: {{\"cause\":\"signal\",\"signal\":{TERMINATION_SIGNAL}}}"
+        )),
         "output {output:?}"
     );
 }
@@ -282,7 +285,10 @@ fn the_exit_request_names_the_source_of_its_quit() {
         vec![
             r#"{"cause":"exit-request","ready":1,"sender":"com.apple.dt.Xcode","sender_pid":77,"source":"apple-event","windows":2}"#.to_string(),
             r#"{"cause":"exit-request","ready":1,"request":"update","source":"host","windows":2}"#.to_string(),
-            format!(r#"{{"cause":"exit-request","ready":1,"sender_pid":{pid},"signal":15,"source":"signal","windows":2}}"#),
+            format!(
+                r#"{{"cause":"exit-request","ready":1,{}"signal":{TERMINATION_SIGNAL},"source":"signal","windows":2}}"#,
+                termination_sender(pid).map_or(String::new(), |sender| format!(r#""sender_pid":{sender},"#))
+            ),
             r#"{"cause":"exit-request","event_type":10,"ready":1,"source":"framework","windows":2}"#.to_string(),
             r#"{"cause":"exit-request","ready":0,"source":"framework","windows":0}"#.to_string(),
         ],

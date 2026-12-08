@@ -46,8 +46,6 @@ func ProcessReplacement() error {
 	return errors.New("process replacement is not implemented on windows")
 }
 
-// FileSizeLimit is the reason that a test sets no file size limit: Windows has no file size limit of a process.
-func FileSizeLimit() error { return errors.New("windows has no file size limit of a process") }
 
 // ClosedFileError is ERROR_INVALID_HANDLE, the error of a call on a closed file.
 func ClosedFileError() error { return sys.ERROR_INVALID_HANDLE }
