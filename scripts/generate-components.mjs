@@ -645,8 +645,9 @@ function rustRow(component) {
     "",
     `impl RenderOnce for ${type} {`,
     "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
-    "        let d = declarations();",
-    "        let p = self.look.palette;",
+    // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
+    ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
+    ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
     "        let row = div()",
     ...calls.map((call) => `            ${call}`),
     `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`,
